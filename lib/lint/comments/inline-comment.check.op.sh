@@ -30,6 +30,6 @@ DOC
   }
 
   @run() {
-    comment_lint_inline_comment "$@"
+    lint__comments__comment_lint_inline_comment "$@"
   }
 }

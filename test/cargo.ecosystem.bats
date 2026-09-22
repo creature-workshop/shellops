@@ -17,7 +17,7 @@ setup() {
 stub_manifest_crate() {
   export STUB_CRATE="$1"
   export STUB_WORKSPACE="$2"
-  manifest_get() {
+  manifest__get() {
     case "$1" in
       cargo_path) echo "$STUB_CRATE" ;;
       cargo_workspace) echo "$STUB_WORKSPACE" ;;
@@ -38,7 +38,7 @@ make_fake_tooling() {
 @test "cargo version_files: a single crate names the lockfile beside it and its Cargo.toml" {
   stub_manifest_crate backend/Cargo.toml false
 
-  run kinds_call ecosystem cargo version_files
+  run kinds__call ecosystem cargo version_files
   assert_success
   assert_output "$(@arr backend/Cargo.lock backend/Cargo.toml)"
 }
@@ -46,13 +46,13 @@ make_fake_tooling() {
 @test "cargo version_files: a workspace activates cargo, then names the lockfile and every manifest the sync writes" {
   stub_manifest_crate engine/Cargo.toml true
   CARGO_PREPARED=
-  rustup_prepare_cargo() { CARGO_PREPARED=1; }
-  cargo_workspace_sync_manifests() {
+  rustup__prepare_cargo() { CARGO_PREPARED=1; }
+  cargo__workspace_sync_manifests() {
     [ "$CARGO_PREPARED" = 1 ] || return 1
     @arr "$1" engine/member/Cargo.toml
   }
 
-  run kinds_call ecosystem cargo version_files
+  run kinds__call ecosystem cargo version_files
   assert_success
   assert_output "$(@arr engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml)"
 }
@@ -61,7 +61,7 @@ make_fake_tooling() {
   stub_manifest_crate engine/Cargo.toml true
   make_fake_tooling
 
-  SHELLOPS_DIR="$FAKE" run kinds_call ecosystem cargo sync_version 1.2.3
+  SHELLOPS_DIR="$FAKE" run kinds__call ecosystem cargo sync_version 1.2.3
   assert_success
   assert_equal "$(cat "$FAKE/calls")" "install rustup
 action cargo sync-version --workspace true --cargo-path engine/Cargo.toml 1.2.3"

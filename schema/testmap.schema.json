@@ -92,7 +92,7 @@
     },
     "suites": {
       "type": "object",
-      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
+      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing__suites_schema). Do not hand-edit beyond mirroring that composition.",
       "additionalProperties": {
         "type": "object",
         "required": ["runner"],

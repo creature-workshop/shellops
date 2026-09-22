@@ -28,12 +28,12 @@ under plugins/tools otherwise.
 ### `toolchain__tool__load`
 
 Loads and registers the tool plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 
 ### `toolchain__tool__load_all`
 
 Finds and loads every tool plugin under <root>; a root that is not a
-directory holds none. See kinds_scan.
+directory holds none. See kinds__scan.
 
 ### `toolchain__tool__names`
 

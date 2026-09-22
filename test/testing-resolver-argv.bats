@@ -63,7 +63,7 @@ require_4k_pages() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/wide.bats"]'
 }
@@ -76,7 +76,7 @@ require_4k_pages() {
   changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) \
     '[range($n) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_failure
   assert_output --partial "over the"
 }
@@ -90,7 +90,7 @@ require_4k_pages() {
   changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 100)) \
     '[range($n) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_failure
   assert_output --partial "over the"
 }

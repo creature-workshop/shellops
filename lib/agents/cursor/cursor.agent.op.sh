@@ -12,7 +12,7 @@ read from the run. A run routes to Cursor's own machines, or to a pool or
 machine the caller hosts, through the options' cursor.env block, which
 options.schema.json beside this file defines.
 
-Authored as the @agent.cursor structural contract below: agents_load_adaptor
+Authored as the @agent.cursor structural contract below: agents__load_adaptor
 re-homes each inner role to cursor_<role>, which lib/agents/api.sh
 dispatches to as agents_<role>. The request side is http.sh beside this
 file, the bodies and records payloads.sh. Implements the contract
@@ -44,7 +44,7 @@ FUN
     __agents__cursor__payloads__check_options "$1" || return 1
     __cursor_run__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
     __cursor_run__body="$(__agents__cursor__payloads__create_body "$1" "$2")"
-    __cursor_run__result="$(http_post "$(__agents__cursor__http__agents_url)" "$__cursor_run__body" "$__cursor_run__opts")" || return 1
+    __cursor_run__result="$(http__post "$(__agents__cursor__http__agents_url)" "$__cursor_run__body" "$__cursor_run__opts")" || return 1
     @obj \
       '.agent_id' "$(@get "$__cursor_run__result" '.agent.id')" \
       '.run_id'   "$(@get "$__cursor_run__result" '.run.id')" \
@@ -60,7 +60,7 @@ FUN
     __agents__cursor__payloads__check_options "$1" || return 1
     __cursor_followup__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
     __cursor_followup__body="$(@obj '.prompt.text' "$3")"
-    __cursor_followup__result="$(http_post "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_followup__body" "$__cursor_followup__opts")" || return 1
+    __cursor_followup__result="$(http__post "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_followup__body" "$__cursor_followup__opts")" || return 1
     @obj '.run_id' "$(@get "$__cursor_followup__result" '.run.id')"
   }
 
@@ -71,7 +71,7 @@ so the record carries what the contract names.
 FUN
   @get_run() {
     __cursor_get_run__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
-    __cursor_get_run__record="$(http_get "$(__agents__cursor__http__run_url "$2" "$3")" "$__cursor_get_run__opts")" || return 1
+    __cursor_get_run__record="$(http__get "$(__agents__cursor__http__run_url "$2" "$3")" "$__cursor_get_run__opts")" || return 1
     @set "$__cursor_get_run__record" '.reviews' "$(__agents__cursor__payloads__reviews "$__cursor_get_run__record")"
   }
 
@@ -82,7 +82,7 @@ FUN
   @list_agents() {
     __cursor_list_agents__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
     __cursor_list_agents__limit="$(@option "$1" 'list_limit' 100)"
-    __cursor_list_agents__result="$(http_get "$(__agents__cursor__http__agents_url)?limit=${__cursor_list_agents__limit}&includeArchived=false" "$__cursor_list_agents__opts")" || return 1
+    __cursor_list_agents__result="$(http__get "$(__agents__cursor__http__agents_url)?limit=${__cursor_list_agents__limit}&includeArchived=false" "$__cursor_list_agents__opts")" || return 1
     @get "$__cursor_list_agents__result" '.items' "$(@arr)"
   }
 
@@ -91,7 +91,7 @@ Prints the runs of the agent $2, newest first, as an array.
 FUN
   @list_runs() {
     __cursor_list_runs__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
-    __cursor_list_runs__result="$(http_get "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_list_runs__opts")" || return 1
+    __cursor_list_runs__result="$(http__get "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_list_runs__opts")" || return 1
     @get "$__cursor_list_runs__result" '.items' "$(@arr)"
   }
 
@@ -101,7 +101,7 @@ acknowledges.
 FUN
   @cancel() {
     __cursor_cancel__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
-    http_post "$(__agents__cursor__http__run_url "$2" "$3" cancel)" "$(@obj)" "$__cursor_cancel__opts"
+    http__post "$(__agents__cursor__http__run_url "$2" "$3" cancel)" "$(@obj)" "$__cursor_cancel__opts"
   }
 
   :<<'FUN'
@@ -110,7 +110,7 @@ provider acknowledges.
 FUN
   @archive() {
     __cursor_archive__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
-    http_post "$(__agents__cursor__http__agent_url "$2" archive)" "$(@obj)" "$__cursor_archive__opts"
+    http__post "$(__agents__cursor__http__agent_url "$2" archive)" "$(@obj)" "$__cursor_archive__opts"
   }
 
   :<<'FUN'
@@ -118,7 +118,7 @@ Prints the files the agent $2 produced, as an array of path, size and time.
 FUN
   @artifacts() {
     __cursor_artifacts__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
-    __cursor_artifacts__result="$(http_get "$(__agents__cursor__http__agent_url "$2" artifacts)" "$__cursor_artifacts__opts")" || return 1
+    __cursor_artifacts__result="$(http__get "$(__agents__cursor__http__agent_url "$2" artifacts)" "$__cursor_artifacts__opts")" || return 1
     @get "$__cursor_artifacts__result" '.items' "$(@arr)"
   }
 
@@ -128,7 +128,7 @@ returns.
 FUN
   @list_models() {
     __cursor_list_models__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
-    __cursor_list_models__result="$(http_get "$(__agents__cursor__http__models_url)" "$__cursor_list_models__opts")" || return 1
+    __cursor_list_models__result="$(http__get "$(__agents__cursor__http__models_url)" "$__cursor_list_models__opts")" || return 1
     @get "$__cursor_list_models__result" '.items' "$(@arr)"
   }
 }

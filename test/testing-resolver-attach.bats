@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # Deriving every area's per-suite tests (lib/testing/resolver.sh,
-# testing_attach_tests). Plain attachment, the glob/exclude/"default"
+# testing__attach_tests). Plain attachment, the glob/exclude/"default"
 # strategy switches, and the tracked-files-only rule share this file:
 # they are one derivation surface, exercised through the one entry point.
 
@@ -27,7 +27,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
 }
@@ -40,7 +40,7 @@ teardown() {
   local areas='{"shell":{"paths":["shell"]}}'
   local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.shell.tests.bats' <<< "$output")" '["test/pr-hygiene.bats"]'
 }
@@ -53,7 +53,7 @@ teardown() {
   local areas='{"parser":{"paths":["pkg/parser"]}}'
   local suites='{"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
 }
@@ -66,7 +66,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"],"tests":{"bats":["test/manual.bats"]}}}'
   local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/manual.bats","test/string.api.bats"]'
 }
@@ -81,7 +81,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]},"parser":{"paths":["pkg/parser"]}}'
   local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]},"go":{"runner":"gotest","root":"","glob":"*_test.go","discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
   assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
@@ -95,7 +95,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"bats":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
 }
@@ -109,7 +109,7 @@ teardown() {
   local areas='{"pkg":{"paths":["pkg"]}}'
   local suites='{"t":{"runner":"gotest","glob":["*_test.go","*_test.rs"],"discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/a_test.go","pkg/a_test.rs"]'
 }
@@ -122,7 +122,7 @@ teardown() {
   local areas='{"pkg":{"paths":["pkg"]}}'
   local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":"gen_*","discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/real_test.go"]'
 }
@@ -136,7 +136,7 @@ teardown() {
   local areas='{"pkg":{"paths":["pkg"]}}'
   local suites='{"t":{"runner":"gotest","glob":"*_test.go","exclude":["gen_*","snap_*"],"discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/keep_test.go"]'
 }
@@ -144,7 +144,7 @@ teardown() {
 @test "attach_tests: \"default\" expands to the runner's own default discovery" {
   setup_proj
   # bats's default discovery is [sibling, filename]; register the real runner so
-  # testing_suite_defaults can supply it.
+  # testing__suite_defaults can supply it.
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
   make_file "lib/string.api.sh"
   make_file "test/string.api.bats"
@@ -152,7 +152,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["default"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/string.api.bats"]'
 }
@@ -166,7 +166,7 @@ teardown() {
   local areas='{"pkg":{"paths":["pkg"]}}'
   local suites='{"t":{"runner":"gotest","glob":"?[0-9]_test.go","discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/a1_test.go"]'
 }
@@ -180,7 +180,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
 }
@@ -196,7 +196,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["sibling","filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
 }
@@ -210,7 +210,7 @@ teardown() {
   local areas='{"engine":{"paths":["engine"]}}'
   local suites='{"rust":{"runner":"cargo","glob":"*.rs","discovery":["sibling"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.engine.tests.rust' <<< "$output")" '["engine/src/lib.rs"]'
 }
@@ -224,7 +224,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
 }
@@ -246,7 +246,7 @@ make_loader() {
   local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"lexer":{"paths":["lib/lexer"],"tests":{"unit":["test/lexer.bats"]}},"chars":{"paths":["lib/chars"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":[]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/lexer.bats","test/parser.bats"]'
   assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" 2
@@ -263,7 +263,7 @@ make_loader() {
   local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"core":{"paths":["lib/core"],"full_suite":true}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":[]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.core.tests' <<< "$output")" '{}'
   assert_equal "$(jq -c '.core.importer_tests' <<< "$output")" 0
@@ -281,7 +281,7 @@ make_loader() {
   local areas='{"parser":{"paths":["lib/parser"],"tests":{"unit":["test/parser.bats"]}},"lexer":{"paths":["lib/lexer"],"tests":{"unit":["test/lexer.bats"]}},"chars":{"paths":["lib/chars"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_attach_own_tests "$areas" "$suites"
+  run testing__attach_own_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/chars.bats"]'
   assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" null
@@ -297,7 +297,7 @@ make_loader() {
 
   local areas='{"parser":{"paths":["lib/parser"]},"lexer":{"paths":["lib/lexer"]},"chars":{"paths":["lib/chars"]},"other":{"paths":["lib/other"]}}'
 
-  run testing_with_importers "$areas" '["chars"]'
+  run testing__with_importers "$areas" '["chars"]'
   assert_success
   assert_output '["chars","lexer","parser"]'
 }
@@ -309,7 +309,7 @@ make_loader() {
 
   local areas='{"chars":{"paths":["lib/chars"]},"other":{"paths":["lib/other"]}}'
 
-  run testing_with_importers "$areas" '["other"]'
+  run testing__with_importers "$areas" '["other"]'
   assert_success
   assert_output '["other"]'
 }

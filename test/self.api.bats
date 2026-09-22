@@ -10,7 +10,7 @@ setup() {
   unset SHELLOPS_TOOLS_HOME
   HOME="$BATS_TEST_TMPDIR/home"
 
-  run self_tool_home .fnm
+  run self__tool_home .fnm
   assert_success
   assert_output "$BATS_TEST_TMPDIR/home/.fnm"
 }
@@ -18,7 +18,7 @@ setup() {
 @test "tool_home: drops the dot under SHELLOPS_TOOLS_HOME" {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run self_tool_home .fnm
+  run self__tool_home .fnm
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/fnm"
 }
@@ -26,7 +26,7 @@ setup() {
 @test "tool_home: keeps an undotted name under SHELLOPS_TOOLS_HOME" {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run self_tool_home go
+  run self__tool_home go
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/go"
 }
@@ -35,8 +35,8 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_path "/opt/tool/bin"
-  self_add_persistent_path "/opt/tool/bin"
+  self__add_persistent_path "/opt/tool/bin"
+  self__add_persistent_path "/opt/tool/bin"
 
   run grep -c 'export PATH="/opt/tool/bin:$PATH"' "$PROJ/.ops/cache/env.sh"
   assert_output "1"
@@ -46,7 +46,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_path "$PROJ/.ops/cache/tools/fnm"
+  self__add_persistent_path "$PROJ/.ops/cache/tools/fnm"
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line 'export PATH="${PROJ}/.ops/cache/tools/fnm:$PATH"'
@@ -56,7 +56,7 @@ setup() {
 @test "add_persistent_path: a recorded dir resolves after the checkout moves" {
   export PROJ="$BATS_TEST_TMPDIR/before"
   mkdir -p "$PROJ/.ops/cache/tools/fnm"
-  self_add_persistent_path "$PROJ/.ops/cache/tools/fnm"
+  self__add_persistent_path "$PROJ/.ops/cache/tools/fnm"
 
   mv "$PROJ" "$BATS_TEST_TMPDIR/after"
   export PROJ="$BATS_TEST_TMPDIR/after"
@@ -70,7 +70,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_path "$BATS_TEST_TMPDIR/projects/other/bin"
+  self__add_persistent_path "$BATS_TEST_TMPDIR/projects/other/bin"
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line "export PATH=\"$BATS_TEST_TMPDIR/projects/other/bin:\$PATH\""
@@ -80,7 +80,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "$PROJ/.ops/cache/tools/cargo"
+  self__add_persistent_env CARGO_HOME "$PROJ/.ops/cache/tools/cargo"
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line 'export CARGO_HOME="${PROJ}/.ops/cache/tools/cargo"'
@@ -90,7 +90,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
+  self__add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line 'export CARGO_HOME="/p/.ops/cache/tools/cargo"'
@@ -100,8 +100,8 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
-  self_add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
+  self__add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
+  self__add_persistent_env CARGO_HOME "/p/.ops/cache/tools/cargo"
 
   run grep -c 'export CARGO_HOME=' "$PROJ/.ops/cache/env.sh"
   assert_output "1"
@@ -111,8 +111,8 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env CARGO_HOME "/first/cargo"
-  self_add_persistent_env CARGO_HOME "/second/cargo"
+  self__add_persistent_env CARGO_HOME "/first/cargo"
+  self__add_persistent_env CARGO_HOME "/second/cargo"
 
   run tail -n 1 "$PROJ/.ops/cache/env.sh"
   assert_output 'export CARGO_HOME="/second/cargo"'
@@ -122,7 +122,7 @@ setup() {
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
 
-  self_add_persistent_env "" "/p/.ops/cache/tools/cargo"
+  self__add_persistent_env "" "/p/.ops/cache/tools/cargo"
 
   run test -f "$PROJ/.ops/cache/env.sh"
   assert_failure

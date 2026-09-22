@@ -106,13 +106,13 @@ __promote__MANIFEST=""
 main() {
   parse_args "$@"
 
-  __promote__TOKEN="$(forge_require_token)" || exit 1
-  __promote__LINE="$(forge_default_branch)" || exit 1
+  __promote__TOKEN="$(forge__require_token)" || exit 1
+  __promote__LINE="$(forge__default_branch)" || exit 1
   __promote__MANIFEST="$(manifest_on_line)" || exit 1
   __main__plan="$(plan_promotion)" || exit 1
   @let "$__main__plan" __main__ latest planned
 
-  __main__branch="$(promotion_hop_branch "$__main__planned")"
+  __main__branch="$(promotion__hop_branch "$__main__planned")"
   __main__open="$(open_promotion "$__main__branch")" || exit 1
   if @defined "$__main__open"; then
     log "A promotion to $__main__planned is already open; leaving it as it is."
@@ -171,13 +171,13 @@ opened here.
   <auto-promote-until: rc>  check_hop_needs_review 0.66.0-rc.1 ->  refused
 FUN
 check_hop_needs_review() {
-  __check_hop_needs_review__automatic="$(promotion_hop_is_automatic "$1")" || return 1
+  __check_hop_needs_review__automatic="$(promotion__hop_is_automatic "$1")" || return 1
 
   if @is_false "$__check_hop_needs_review__automatic"; then
     return 0
   fi
 
-  __check_hop_needs_review__rung="$(promotion_rung_of_version "$1")"
+  __check_hop_needs_review__rung="$(promotion__rung_of_version "$1")"
   error "the release pipeline mints $__check_hop_needs_review__rung on its own, as manifest.json's auto-promote-until says; nothing to open. Land the merge that plans $1 and the tag follows."
   return 1
 }
@@ -190,7 +190,7 @@ line rather than climbing one.
 Usage: check_climb_up "0.66.0-dev.44"
 FUN
 check_climb_up() {
-  __check_climb_up__rung="$(promotion_rung_of_version "$1")" || return 1
+  __check_climb_up__rung="$(promotion__rung_of_version "$1")" || return 1
 
   if [ "$__check_climb_up__rung" != stable ]; then
     return 0
@@ -219,7 +219,7 @@ is earned from the rc it was proven as, so every other rung climbs to rc first.
 Usage: check_rung_is_rc "0.66.0-rc.1"
 FUN
 check_rung_is_rc() {
-  __check_rung_is_rc__rung="$(promotion_rung_of_version "$1")" || return 1
+  __check_rung_is_rc__rung="$(promotion__rung_of_version "$1")" || return 1
 
   if [ "$__check_rung_is_rc__rung" = "rc" ]; then
     return 0
@@ -240,21 +240,21 @@ Usage: check_line_stands_at_rc "0.66.0-rc.1"
 FUN
 check_line_stands_at_rc() {
   __check_line_stands_at_rc__ref="$(line_ref)"
-  __check_line_stands_at_rc__tag="$(tag_for_version "$1")"
+  __check_line_stands_at_rc__tag="$(versions__tag_for_version "$1")"
 
   if ! @defined "$__check_line_stands_at_rc__tag"; then
     error "no tag records the rc, $1, so there is nothing for $__check_line_stands_at_rc__ref to stand at. Wait for the rc's tag, or promote to rc again."
     return 1
   fi
 
-  __check_line_stands_at_rc__held="$(git_tree_of "$__check_line_stands_at_rc__ref")" || return 1
-  __check_line_stands_at_rc__proven="$(git_tree_of "$__check_line_stands_at_rc__tag")" || return 1
+  __check_line_stands_at_rc__held="$(git__tree_of "$__check_line_stands_at_rc__ref")" || return 1
+  __check_line_stands_at_rc__proven="$(git__tree_of "$__check_line_stands_at_rc__tag")" || return 1
 
   if [ "$__check_line_stands_at_rc__held" = "$__check_line_stands_at_rc__proven" ]; then
     return 0
   fi
 
-  __check_line_stands_at_rc__tip="$(git_commit_of "$__check_line_stands_at_rc__ref")" || return 1
+  __check_line_stands_at_rc__tip="$(git__commit_of "$__check_line_stands_at_rc__ref")" || return 1
   error "$__check_line_stands_at_rc__ref stands at $__check_line_stands_at_rc__tip, not at the $__check_line_stands_at_rc__tag tag, so a stable from it would ship what the rc was never proven with. Promote to rc again, then release that rc."
   return 1
 }
@@ -268,9 +268,9 @@ already shipped.
 Usage: manifest_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
 FUN
 manifest_on_line() {
-  git_fetch_prune "$__promote__REMOTE" || return 1
+  git__fetch_prune "$__promote__REMOTE" || return 1
 
-  git_file_at "$(line_ref)" manifest.json
+  git__file_at "$(line_ref)" manifest.json
 }
 
 : <<'FUN'
@@ -302,9 +302,9 @@ Usage: planned_version "0.66.0-dev.44"   # --up  -> 0.66.0-alpha.1
 FUN
 planned_version() {
   __planned_version__label="$(mode_field label)"
-  __planned_version__channel="$(default_channel)" || return 1
+  __planned_version__channel="$(bump__default_channel)" || return 1
 
-  compute_next_version "$1" "$(@arr "$__planned_version__label")" "$__planned_version__channel"
+  bump__compute_next_version "$1" "$(@arr "$__planned_version__label")" "$__planned_version__channel"
 }
 
 
@@ -328,7 +328,7 @@ Usage: open_promotion "promote/0.66.0-alpha.1"
 FUN
 open_promotion() {
   __open_promotion__options="$(@set "$(review_options)" '.branch' "$1")"
-  __open_promotion__review="$(forge_review_for_branch "$__open_promotion__options" 2>/dev/null)" || return 0
+  __open_promotion__review="$(forge__review_for_branch "$__open_promotion__options" 2>/dev/null)" || return 0
 
   __open_promotion__iid="$(@get "$__open_promotion__review" '.iid' '')"
   @defined "$__open_promotion__iid" || return 0
@@ -343,9 +343,9 @@ Usage: review_url 214
 FUN
 review_url() {
   __review_url__options="$(@set "$(review_options)" '.review_number' "$1")"
-  __review_url__review="$(forge_get_review "$__review_url__options")" || return 1
+  __review_url__review="$(forge__get_review "$__review_url__options")" || return 1
 
-  forge_review_url "$__review_url__review"
+  forge__review_url "$__review_url__review"
 }
 
 : <<'FUN'
@@ -357,7 +357,7 @@ Usage: push_promotion_branch "promote/0.66.0-alpha.1" "0.66.0-alpha.1"
 FUN
 push_promotion_branch() {
   log "Publishing $1 from $(line_ref)."
-  git_publish_empty_commit "$__promote__REMOTE" "$(line_ref)" "$1" "$(promotion_line "$2")" > /dev/null
+  git__publish_empty_commit "$__promote__REMOTE" "$(line_ref)" "$1" "$(promotion_line "$2")" > /dev/null
 }
 
 : <<'FUN'
@@ -369,12 +369,12 @@ Usage: open_review "promote/0.66.0-alpha.1" "0.66.0-dev.44" "0.66.0-alpha.1"
 FUN
 open_review() {
   __open_review__options="$(create_options "$1" "$2" "$3")" || return 1
-  __open_review__review="$(forge_create_review "$__open_review__options")" || return 1
+  __open_review__review="$(forge__create_review "$__open_review__options")" || return 1
   __open_review__iid="$(@get "$__open_review__review" '.iid' '.number' '')"
 
   request_review "$__open_review__iid" || return 1
 
-  forge_review_url "$__open_review__review"
+  forge__review_url "$__open_review__review"
 }
 
 : <<'FUN'
@@ -390,7 +390,7 @@ create_options() {
   __create_options__body="$(review_body "$2" "$3")" || return 1
   __create_options__labels="$(@arr "$(mode_field label)")"
   __create_options__assignees="$(assignees)"
-  __create_options__shape="$(forge_new_create_review_options)"
+  __create_options__shape="$(forge__new_create_review_options)"
 
   @set "$__create_options__shape" \
     '.title'     "$__create_options__title" \
@@ -439,7 +439,7 @@ Usage: release_body "0.66.0-rc.1" "0.66.0"
 FUN
 release_body() {
   __release_body__stable="$(stable_on_line)" || return 1
-  __release_body__from="$(tag_for_version "$__release_body__stable")"
+  __release_body__from="$(versions__tag_for_version "$__release_body__stable")"
 
   if ! @defined "$__release_body__from"; then
     error "no tag records the last stable, $__release_body__stable, so the release notes have nowhere to start."
@@ -454,7 +454,7 @@ below, read against what was promised.
 
 ## What ships since $__release_body__stable
 
-$(release_notes_between "$__release_body__from" "$(line_ref)" "$__promote__TOKEN")
+$(releases__release_notes_between "$__release_body__from" "$(line_ref)" "$__promote__TOKEN")
 BODY
 }
 
@@ -472,7 +472,7 @@ assignees() {
     return
   fi
 
-  if ! __assignees__user="$(forge_current_user "$(review_options)")"; then
+  if ! __assignees__user="$(forge__current_user "$(review_options)")"; then
     warn "The forge could not say who the token is, so the merge request is assigned to nobody."
     @arr
     return
@@ -495,7 +495,7 @@ request_review() {
     '.reviewer'      "$ARG_REVIEWER"
   )"
 
-  forge_request_review "$__request_review__options" > /dev/null
+  forge__request_review "$__request_review__options" > /dev/null
 }
 
 : <<'FUN'
@@ -505,7 +505,7 @@ is asked with.
 Usage: review_options
 FUN
 review_options() {
-  @set "$(forge_new_review_options)" '.token' "$__promote__TOKEN"
+  @set "$(forge__new_review_options)" '.token' "$__promote__TOKEN"
 }
 
 : <<'FUN'

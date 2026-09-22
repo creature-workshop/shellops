@@ -26,7 +26,7 @@ Importing this module loads every selector under lib/testing/selectors.
 
 Loads and registers the selector <id>, whose plugin file has been imported,
 then holds its confidence to the set: a selector answering a word outside
-testing__selectors__CONFIDENCE fails to load, naming the word. See kinds_load.
+testing__selectors__CONFIDENCE fails to load, naming the word. See kinds__load.
 
 Usage: testing__selectors__load <id>
 
@@ -34,7 +34,7 @@ Usage: testing__selectors__load <id>
 
 Finds and loads every selector under <root>; a root that is not a directory
 holds none. Every selector loaded is held to the confidence set, as
-testing__selectors__load holds one. See kinds_scan.
+testing__selectors__load holds one. See kinds__scan.
 
 Usage: testing__selectors__load_all <root>
 

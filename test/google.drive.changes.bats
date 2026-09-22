@@ -13,7 +13,7 @@ setup() {
 
   export GOOGLE_SERVICE_ACCOUNT_KEY="$SHELLOPS_DIR/lib/google/fixtures/service-account.json"
   export GOOGLE_TOKEN_CACHE="$BATS_TEST_TMPDIR/google-token.json"
-  OPTS="$(new_google_options)"
+  OPTS="$(google__new_google_options)"
   http_mock_enqueue '{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}'
   CHANGES_URL="https://www.googleapis.com/drive/v3/changes"
   FIELDS="nextPageToken,newStartPageToken,changes(fileId,time,removed,file(name,mimeType,modifiedTime,parents,trashed))"
@@ -23,22 +23,22 @@ setup() {
 
 # The requests after the token mint that opens every test, decoded.
 requests_after_token() {
-  http_query_decode "$(http_mock_request_log | tail -n +2)"
+  http__query_decode "$(http_mock_request_log | tail -n +2)"
 }
 
-@test "drive_changes_start_token: the token that names now, for a shared drive or the account's own" {
+@test "google__drive__changes_start_token: the token that names now, for a shared drive or the account's own" {
   http_mock_enqueue '{"startPageToken":"4821"}'
   http_mock_enqueue '{"startPageToken":"77"}'
-  [ "$(drive_changes_start_token 0ADTr "$OPTS")" = 4821 ]
-  [ "$(drive_changes_start_token "" "$OPTS")" = 77 ]
+  [ "$(google__drive__changes_start_token 0ADTr "$OPTS")" = 4821 ]
+  [ "$(google__drive__changes_start_token "" "$OPTS")" = 77 ]
   [ "$(requests_after_token | sed -n 1p)" = "GET $CHANGES_URL/startPageToken?driveId=0ADTr&supportsAllDrives=true" ]
   [ "$(requests_after_token | sed -n 2p)" = "GET $CHANGES_URL/startPageToken?supportsAllDrives=true" ]
 }
 
-@test "drive_list_changes: every change after the token across pages, oldest first, with the token to read from next" {
+@test "google__drive__list_changes: every change after the token across pages, oldest first, with the token to read from next" {
   http_mock_enqueue "{\"changes\":[$MOVED],\"nextPageToken\":\"4825\"}"
   http_mock_enqueue "{\"changes\":[$GONE],\"newStartPageToken\":\"4830\"}"
-  listed="$(drive_list_changes 4821 0ADTr "$OPTS")"
+  listed="$(google__drive__list_changes 4821 0ADTr "$OPTS")"
   [ "$(@get "$listed" '.token')" = 4830 ]
   [ "$(@pluck "$(@get "$listed" '.changes')" '.fileId')" = '["1OtM","1Old"]' ]
   first="$(@first "$(@get "$listed" '.changes')")"
@@ -47,17 +47,17 @@ requests_after_token() {
   [ "$(requests_after_token | sed -n 2p)" = "GET $CHANGES_URL?pageToken=4825&fields=$FIELDS&includeItemsFromAllDrives=true&restrictToMyDrive=false&driveId=0ADTr&supportsAllDrives=true" ]
 }
 
-@test "drive_list_changes: a token Google does not know is refused with a note to take a fresh start token" {
+@test "google__drive__list_changes: a token Google does not know is refused with a note to take a fresh start token" {
   http_mock_enqueue_error 400 '{"error":{"errors":[{"domain":"global","reason":"invalid","message":"Invalid Value","locationType":"parameter","location":"pageToken"}],"code":400,"message":"Invalid Value"}}'
-  run drive_list_changes 12 0ADTr "$OPTS"
+  run google__drive__list_changes 12 0ADTr "$OPTS"
   assert_failure
   assert_output --partial "change token 12 is too old or not one Google gave"
-  assert_output --partial "drive_changes_start_token"
+  assert_output --partial "google__drive__changes_start_token"
 }
 
-@test "drive_list_changes: any other refusal is the wrapper's, with no note about the token" {
+@test "google__drive__list_changes: any other refusal is the wrapper's, with no note about the token" {
   http_mock_enqueue_error 403 '{"error":{"errors":[{"domain":"global","reason":"insufficientFilePermissions","message":"The user does not have sufficient permissions for this file."}],"code":403,"message":"The user does not have sufficient permissions for this file."}}'
-  run drive_list_changes 4821 0ADTr "$OPTS"
+  run google__drive__list_changes 4821 0ADTr "$OPTS"
   assert_failure
   assert_output --partial "insufficientFilePermissions"
   refute_output --partial "too old"

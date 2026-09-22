@@ -6,7 +6,7 @@ Linear API client for issue queries, label management, and workflow operations.
 Built on graphql/api.sh for query execution.
 
 Operations are defined in lib/graphql/linear/*.graphql and loaded at
-call time via graphql_load.
+call time via graphql__load.
 MODULE
 
 import \
@@ -20,25 +20,25 @@ __linear__SERVICE="linear"
 # The token reaches this client as an option, but LINEAR_API_KEY is where it
 # comes from: an action reads that variable in order to call the operations
 # below, so importing them is what says a run needs it.
-fingerprint_secret LINEAR_API_KEY
+fingerprint__secret LINEAR_API_KEY
 
 :<<'PUB_FUN'
 Creates default Linear options.
 
-Usage: new_linear_options
+Usage: linear__new_linear_options
 PUB_FUN
-new_linear_options() {
+linear__new_linear_options() {
   @obj \
     '.token' ""
 }
 
 :<<'PUB_FUN'
-Creates a default attachment object for linear_add_attachment.
+Creates a default attachment object for linear__add_attachment.
 
 Usage:
-  att="$(@set "$(new_attachment)" '.title' "repo" '.url' "https://...")"
+  att="$(@set "$(linear__new_attachment)" '.title' "repo" '.url' "https://...")"
 PUB_FUN
-new_attachment() {
+linear__new_attachment() {
   @obj\
     '.title' "" \
     '.url' ""
@@ -72,16 +72,16 @@ Fetches a Linear issue by its identifier (e.g. "SHSH-48").
 Returns a JSON object with: identifier, url, title, description, priority,
 priorityLabel, state, and labels.
 
-Usage: linear_get_issue "$issue_id" "$options"
+Usage: linear__get_issue "$issue_id" "$options"
 PUB_FUN
-linear_get_issue() {
+linear__get_issue() {
   __linear__get_issue__token="$(__linear__validate_token "$2")" || return 1
   __linear__get_issue__http_opts="$(__linear__http_opts "$__linear__get_issue__token")"
-  __linear__get_issue__query="$(graphql_load "$__linear__SERVICE" "get-issue")" || return 1
+  __linear__get_issue__query="$(graphql__load "$__linear__SERVICE" "get-issue")" || return 1
   __linear__get_issue__variables="$(@obj '.id' "$1")"
 
   __linear__get_issue__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__get_issue__http_opts" \
       "$__linear__get_issue__query" \
@@ -98,16 +98,16 @@ An identifier Linear will not answer for is logged and left out rather than
 failing the batch: one deleted or mistyped reference among ten should cost that
 one reference. The array is therefore no longer than IDENTIFIERS.
 
-Usage: linear_get_issues "$identifiers" "$options"
+Usage: linear__get_issues "$identifiers" "$options"
 PUB_FUN
-linear_get_issues() {
+linear__get_issues() {
   @reduce __linear__collect_issue "$1" "$(@arr)" "$2"
 }
 
 __linear__collect_issue() {
   __linear__collect_issue__ref="$(@unwrap "$2")"
   __linear__collect_issue__issue="$(
-    linear_get_issue "$__linear__collect_issue__ref" "$3" 2>/dev/null || true
+    linear__get_issue "$__linear__collect_issue__ref" "$3" 2>/dev/null || true
   )"
 
   if ! @defined "$__linear__collect_issue__issue"; then
@@ -124,15 +124,15 @@ Lists all teams in the workspace, including their workflow states.
 
 Returns a JSON array of team objects with: id, name, key, states.
 
-Usage: linear_list_teams "$options"
+Usage: linear__list_teams "$options"
 PUB_FUN
-linear_list_teams() {
+linear__list_teams() {
   __linear__list_teams__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_teams__http_opts="$(__linear__http_opts "$__linear__list_teams__token")"
-  __linear__list_teams__query="$(graphql_load "$__linear__SERVICE" "list-teams")" || return 1
+  __linear__list_teams__query="$(graphql__load "$__linear__SERVICE" "list-teams")" || return 1
 
   __linear__list_teams__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__list_teams__http_opts" \
       "$__linear__list_teams__query"
@@ -149,15 +149,15 @@ carry a blizz/* label.
 
 Returns a JSON array of issue objects.
 
-Usage: linear_list_untriaged_issues "$options" "$team_ids_json"
+Usage: linear__list_untriaged_issues "$options" "$team_ids_json"
 PUB_FUN
-linear_list_untriaged_issues() {
+linear__list_untriaged_issues() {
   __linear__list_untriaged_issues__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_untriaged_issues__http_opts="$(__linear__http_opts "$__linear__list_untriaged_issues__token")"
-  __linear__list_untriaged_issues__query="$(graphql_load "$__linear__SERVICE" "list-untriaged-issues")" || return 1
+  __linear__list_untriaged_issues__query="$(graphql__load "$__linear__SERVICE" "list-untriaged-issues")" || return 1
   __linear__list_untriaged_issues__variables="$(@obj '.teamIds' "$2")"
 
-  graphql_paginate \
+  graphql__paginate \
     "$__linear__ENDPOINT" \
     "$__linear__list_untriaged_issues__http_opts" \
     "$__linear__list_untriaged_issues__query" \
@@ -170,16 +170,16 @@ Returns the current labels attached to an issue.
 
 Returns a JSON array of {id, name} objects.
 
-Usage: linear_get_issue_labels "$issue_id" "$options"
+Usage: linear__get_issue_labels "$issue_id" "$options"
 PUB_FUN
-linear_get_issue_labels() {
+linear__get_issue_labels() {
   __linear__get_issue_labels__token="$(__linear__validate_token "$2")" || return 1
   __linear__get_issue_labels__http_opts="$(__linear__http_opts "$__linear__get_issue_labels__token")"
-  __linear__get_issue_labels__query="$(graphql_load "$__linear__SERVICE" "get-issue-labels")" || return 1
+  __linear__get_issue_labels__query="$(graphql__load "$__linear__SERVICE" "get-issue-labels")" || return 1
   __linear__get_issue_labels__variables="$(@obj '.id' "$1")"
 
   __linear__get_issue_labels__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__get_issue_labels__http_opts" \
       "$__linear__get_issue_labels__query" \
@@ -194,14 +194,14 @@ Lists all workspace-level issue labels. Paginated.
 
 Returns a JSON array of {id, name, color} objects.
 
-Usage: linear_list_labels "$options"
+Usage: linear__list_labels "$options"
 PUB_FUN
-linear_list_labels() {
+linear__list_labels() {
   __linear__list_labels__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_labels__http_opts="$(__linear__http_opts "$__linear__list_labels__token")"
-  __linear__list_labels__query="$(graphql_load "$__linear__SERVICE" "list-labels")" || return 1
+  __linear__list_labels__query="$(graphql__load "$__linear__SERVICE" "list-labels")" || return 1
 
-  graphql_paginate \
+  graphql__paginate \
     "$__linear__ENDPOINT" \
     "$__linear__list_labels__http_opts" \
     "$__linear__list_labels__query" \
@@ -212,16 +212,16 @@ linear_list_labels() {
 :<<'PUB_FUN'
 Creates a comment on a Linear issue.
 
-Usage: linear_add_comment "$issue_id" "$body" "$options"
+Usage: linear__add_comment "$issue_id" "$body" "$options"
 PUB_FUN
-linear_add_comment() {
+linear__add_comment() {
   __linear__add_comment__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_comment__http_opts="$(__linear__http_opts "$__linear__add_comment__token")"
-  __linear__add_comment__query="$(graphql_load "$__linear__SERVICE" "comment-create")" || return 1
+  __linear__add_comment__query="$(graphql__load "$__linear__SERVICE" "comment-create")" || return 1
   __linear__add_comment__variables="$(@obj '.issueId' "$1" '.body' "$2")"
 
   __linear__add_comment__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__add_comment__http_opts" \
       "$__linear__add_comment__query" \
@@ -235,12 +235,12 @@ linear_add_comment() {
 Creates an issue on a Linear team and prints what was created
 ({id, identifier, url, title}).
 
-Usage: linear_create_issue "$team_id" "$title" "$description" "$options"
+Usage: linear__create_issue "$team_id" "$title" "$description" "$options"
 PUB_FUN
-linear_create_issue() {
+linear__create_issue() {
   __linear__create_issue__token="$(__linear__validate_token "$4")" || return 1
   __linear__create_issue__http_opts="$(__linear__http_opts "$__linear__create_issue__token")"
-  __linear__create_issue__query="$(graphql_load "$__linear__SERVICE" "issue-create")" || return 1
+  __linear__create_issue__query="$(graphql__load "$__linear__SERVICE" "issue-create")" || return 1
   __linear__create_issue__variables="$(@obj \
     '.teamId' "$1" \
     '.title' "$2" \
@@ -248,7 +248,7 @@ linear_create_issue() {
   )"
 
   __linear__create_issue__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__create_issue__http_opts" \
       "$__linear__create_issue__query" \
@@ -273,16 +273,16 @@ Attachment object fields:
 
 Usage:
   attachment="$(@set '{}' '.title' "repo" '.url' "https://..." '.subtitle' "info" '.metadata' "$meta")"
-  linear_add_attachment "$issue_id" "$attachment" "$options"
+  linear__add_attachment "$issue_id" "$attachment" "$options"
 PUB_FUN
-linear_add_attachment() {
+linear__add_attachment() {
   __linear__add_attachment__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_attachment__http_opts="$(__linear__http_opts "$__linear__add_attachment__token")"
-  __linear__add_attachment__query="$(graphql_load "$__linear__SERVICE" "attachment-create")" || return 1
+  __linear__add_attachment__query="$(graphql__load "$__linear__SERVICE" "attachment-create")" || return 1
   __linear__add_attachment__variables="$(@set "$2" '.issueId' "$1")"
 
   __linear__add_attachment__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__add_attachment__http_opts" \
       "$__linear__add_attachment__query" \
@@ -297,16 +297,16 @@ Creates a workspace-level issue label.
 
 Returns the created label object with id and name.
 
-Usage: linear_create_label "$name" "$color" "$options"
+Usage: linear__create_label "$name" "$color" "$options"
 PUB_FUN
-linear_create_label() {
+linear__create_label() {
   __linear__create_label__token="$(__linear__validate_token "$3")" || return 1
   __linear__create_label__http_opts="$(__linear__http_opts "$__linear__create_label__token")"
-  __linear__create_label__query="$(graphql_load "$__linear__SERVICE" "label-create")" || return 1
+  __linear__create_label__query="$(graphql__load "$__linear__SERVICE" "label-create")" || return 1
   __linear__create_label__variables="$(@obj '.name' "$1" '.color' "$2")"
 
   __linear__create_label__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__create_label__http_opts" \
       "$__linear__create_label__query" \
@@ -323,20 +323,20 @@ Adds labels to an issue, preserving existing ones.
 Fetches the issue's current labels, merges with the provided IDs,
 and updates the issue with the deduplicated combined set.
 
-Usage: linear_add_labels "$issue_id" "$label_ids_json" "$options"
+Usage: linear__add_labels "$issue_id" "$label_ids_json" "$options"
 PUB_FUN
-linear_add_labels() {
-  __linear__add_labels__current_labels="$(linear_get_issue_labels "$1" "$3")" || return 1
+linear__add_labels() {
+  __linear__add_labels__current_labels="$(linear__get_issue_labels "$1" "$3")" || return 1
   __linear__add_labels__current_ids="$(@pluck "$__linear__add_labels__current_labels" '.id')"
   __linear__add_labels__combined="$(@unique "$(@concat "$__linear__add_labels__current_ids" "$2")")"
 
   __linear__add_labels__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_labels__http_opts="$(__linear__http_opts "$__linear__add_labels__token")"
-  __linear__add_labels__query="$(graphql_load "$__linear__SERVICE" "issue-update-labels")" || return 1
+  __linear__add_labels__query="$(graphql__load "$__linear__SERVICE" "issue-update-labels")" || return 1
   __linear__add_labels__variables="$(@obj '.id' "$1" '.labelIds' "$__linear__add_labels__combined")"
 
   __linear__add_labels__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__add_labels__http_opts" \
       "$__linear__add_labels__query" \
@@ -349,16 +349,16 @@ linear_add_labels() {
 :<<'PUB_FUN'
 Transitions an issue to a new workflow state.
 
-Usage: linear_update_issue_state "$issue_id" "$state_id" "$options"
+Usage: linear__update_issue_state "$issue_id" "$state_id" "$options"
 PUB_FUN
-linear_update_issue_state() {
+linear__update_issue_state() {
   __linear__update_issue_state__token="$(__linear__validate_token "$3")" || return 1
   __linear__update_issue_state__http_opts="$(__linear__http_opts "$__linear__update_issue_state__token")"
-  __linear__update_issue_state__query="$(graphql_load "$__linear__SERVICE" "issue-update-state")" || return 1
+  __linear__update_issue_state__query="$(graphql__load "$__linear__SERVICE" "issue-update-state")" || return 1
   __linear__update_issue_state__variables="$(@obj '.id' "$1" '.stateId' "$2")"
 
   __linear__update_issue_state__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__update_issue_state__http_opts" \
       "$__linear__update_issue_state__query" \
@@ -370,13 +370,13 @@ linear_update_issue_state() {
 
 :<<'PUB_FUN'
 Finds the "Done" state ID for a team, given the teams JSON from
-linear_list_teams and a team key (e.g. "OPS").
+linear__list_teams and a team key (e.g. "OPS").
 
 Returns the state ID, or fails if no completed state is found.
 
-Usage: linear_find_done_state "$teams_json" "$team_key"
+Usage: linear__find_done_state "$teams_json" "$team_key"
 PUB_FUN
-linear_find_done_state() {
+linear__find_done_state() {
   __linear__find_done_state__matched_teams="$(@filter "$1" ".key == \"$2\"")"
   __linear__find_done_state__team="$(@first "$__linear__find_done_state__matched_teams")"
   @defined "$__linear__find_done_state__team" || return 0
@@ -392,16 +392,16 @@ Moves an issue to a different team, setting it to the given workflow state.
 
 The caller is responsible for looking up the target team's backlog state ID.
 
-Usage: linear_move_issue_to_team "$issue_id" "$team_id" "$state_id" "$options"
+Usage: linear__move_issue_to_team "$issue_id" "$team_id" "$state_id" "$options"
 PUB_FUN
-linear_move_issue_to_team() {
+linear__move_issue_to_team() {
   __linear__move_issue_to_team__token="$(__linear__validate_token "$4")" || return 1
   __linear__move_issue_to_team__http_opts="$(__linear__http_opts "$__linear__move_issue_to_team__token")"
-  __linear__move_issue_to_team__query="$(graphql_load "$__linear__SERVICE" "issue-move-team")" || return 1
+  __linear__move_issue_to_team__query="$(graphql__load "$__linear__SERVICE" "issue-move-team")" || return 1
   __linear__move_issue_to_team__variables="$(@obj '.id' "$1" '.teamId' "$2" '.stateId' "$3")"
 
   __linear__move_issue_to_team__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__move_issue_to_team__http_opts" \
       "$__linear__move_issue_to_team__query" \
@@ -416,16 +416,16 @@ Prints the one open issue titled exactly $1 on the team keyed $2, with its
 id, identifier, url, title and createdAt; nothing when none is open. Open
 means in any state but a completed or canceled one.
 
-Usage: linear_find_open_issue_by_title "$title" "$team_key" "$options"
+Usage: linear__find_open_issue_by_title "$title" "$team_key" "$options"
 PUB_FUN
-linear_find_open_issue_by_title() {
+linear__find_open_issue_by_title() {
   __linear__find_open_issue_by_title__token="$(__linear__validate_token "$3")" || return 1
   __linear__find_open_issue_by_title__http_opts="$(__linear__http_opts "$__linear__find_open_issue_by_title__token")"
-  __linear__find_open_issue_by_title__query="$(graphql_load "$__linear__SERVICE" "find-open-issue-by-title")" || return 1
+  __linear__find_open_issue_by_title__query="$(graphql__load "$__linear__SERVICE" "find-open-issue-by-title")" || return 1
   __linear__find_open_issue_by_title__variables="$(@obj '.title' "$1" '.teamKey' "$2")"
 
   __linear__find_open_issue_by_title__result="$(
-    graphql_request \
+    graphql__request \
       "$__linear__ENDPOINT" \
       "$__linear__find_open_issue_by_title__http_opts" \
       "$__linear__find_open_issue_by_title__query" \

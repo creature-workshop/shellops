@@ -101,7 +101,7 @@ setup() {
   make_repo_with_crate .
   cd "$WORK"
   stub_cargo_writer
-  manifest_get() { echo ""; }
+  manifest__get() { echo ""; }
   ARG_BRANCH="main"
 
   run main --push --from-manifest
@@ -116,14 +116,14 @@ setup() {
   make_repo_with_crate .
   cd "$WORK"
   stub_cargo_writer
-  cargo_fixture_crate_files member
+  cargo__fixture_crate_files member
   git add member
   git commit -qm "member crate"
-  cargo_set_workspace_version() {
-    cargo_fixture_write_version "$1" "Cargo.toml"
-    cargo_fixture_write_version "$1" "member/Cargo.toml"
+  cargo__set_workspace_version() {
+    cargo__fixture_write_version "$1" "Cargo.toml"
+    cargo__fixture_write_version "$1" "member/Cargo.toml"
   }
-  cargo_workspace_sync_manifests() { @arr "Cargo.toml" "member/Cargo.toml"; }
+  cargo__workspace_sync_manifests() { @arr "Cargo.toml" "member/Cargo.toml"; }
   ARG_BRANCH="main"
 
   run main --workspace true --push 1.3.0

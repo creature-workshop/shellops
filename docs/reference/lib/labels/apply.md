@@ -7,8 +7,8 @@ belong on the MR, then reconciles those labels onto the merge request through
 the GitLab API.
 
 Layering: the path/area logic is pure and framework-agnostic. It reuses the
-resolver (testing_areas_for_paths) and the filesystem area model (areas/api.sh
-compute_areas), and only the apply step touches the network -- through two seams
+resolver (testing__areas_for_paths) and the filesystem area model (areas/api.sh
+areas__compute_areas), and only the apply step touches the network -- through two seams
 (__labels__apply__send_request for the write, __labels__apply__fetch_established_labels
 for the read) so the planning logic is unit-testable without a live GitLab.
 
@@ -33,21 +33,21 @@ label.
 Usage:
   import "$SHELLOPS_DIR/lib/labels/apply.sh"
 
-  plan="$(labels_plan "$changed" "$added" "$established_labels")"  # add/remove lists
-  labels_apply "$changed" "$added"                                # reconcile onto the MR
+  plan="$(labels__plan "$changed" "$added" "$established_labels")"  # add/remove lists
+  labels__apply "$changed" "$added"                                # reconcile onto the MR
 
 ## Public functions
 
-### `labels_for_areas`
+### `labels__for_areas`
 
 Maps a sorted, unique struct array of area names to the matching area/* label
 names.
 
   area_names ["lib", "cli", ...]
 
-Usage: labels_for_areas "$area_names"
+Usage: labels__for_areas "$area_names"
 
-### `labels_universe`
+### `labels__universe`
 
 The full area/* label universe for an areas object: every defined area mapped to
 its label, plus the reserved area/new. This is the set the reconcile is allowed
@@ -55,9 +55,9 @@ to remove from, so area/new is dropped when no longer due.
 
   areas  the manifest `areas` object (area name -> {paths, ...})
 
-Usage: labels_universe "$areas"
+Usage: labels__universe "$areas"
 
-### `labels_plan`
+### `labels__plan`
 
 The reconcile plan for a review: which area/* labels to add and which to remove
 so the MR's labels match the diff.
@@ -72,9 +72,9 @@ areas, so applying the plan is a no-op. area/new is due when a touched area's
 label is not yet established, or an added file maps to no area; an edited or
 removed file under no area earns no label.
 
-Usage: labels_plan "$changed" "$added" "$established_labels"
+Usage: labels__plan "$changed" "$added" "$established_labels"
 
-### `labels_apply`
+### `labels__apply`
 
 Reconciles the area/* labels for a review onto the current merge request via the
 GitLab API.
@@ -96,7 +96,7 @@ caller can stay non-blocking. Returns 1 only on a genuine misconfiguration
 (missing API base/project/token while there are labels to apply) or an API
 failure.
 
-Usage: labels_apply "$changed" "$added"
+Usage: labels__apply "$changed" "$added"
 
 ## Private functions
 

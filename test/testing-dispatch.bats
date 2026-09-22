@@ -21,9 +21,9 @@ setup() {
 
   # Stub adapters register fresh in every test's subshell (adapter.sh is
   # re-source-safe, so the registry starts empty here).
-  @is_true "$(testing_adapter_registered aaa)" || testing_register_adapter aaa
-  @is_true "$(testing_adapter_registered bbb)" || testing_register_adapter bbb
-  @is_true "$(testing_adapter_registered ddd)" || testing_register_adapter ddd
+  @is_true "$(testing__adapter_registered aaa)" || testing__register_adapter aaa
+  @is_true "$(testing__adapter_registered bbb)" || testing__register_adapter bbb
+  @is_true "$(testing__adapter_registered ddd)" || testing__register_adapter ddd
 }
 
 teardown() {
@@ -106,13 +106,13 @@ __stub_suite_schema() {
 }
 
 @test "areas_from_labels: keeps area/* labels, strips prefix, sorts, dedupes" {
-  run testing_areas_from_labels '["area/lib","type/feature","area/cli","area/lib"]'
+  run testing__areas_from_labels '["area/lib","type/feature","area/cli","area/lib"]'
   assert_success
   assert_output '["cli","lib"]'
 }
 
 @test "areas_from_labels: no area labels yields an empty array" {
-  run testing_areas_from_labels '["type/feature","quality/test"]'
+  run testing__areas_from_labels '["type/feature","quality/test"]'
   assert_success
   assert_output '[]'
 }
@@ -121,7 +121,7 @@ __stub_suite_schema() {
   local selected='{"unit":["test/a.bats","test/b.bats"],"crate":["engine/x.rs"]}'
   local suites='{"unit":{"runner":"aaa"},"crate":{"runner":"bbb"}}'
 
-  run testing_dispatch_selected "$selected" "$suites"
+  run testing__dispatch_selected "$selected" "$suites"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/a.bats test/b.bats"
   assert_equal "$(cat "$BBB_LOG")" "engine/x.rs"
@@ -130,7 +130,7 @@ __stub_suite_schema() {
 @test "dispatch_selected: runner defaults to the suite name when unconfigured" {
   local selected='{"aaa":["test/a.bats"]}'
 
-  run testing_dispatch_selected "$selected" '{}'
+  run testing__dispatch_selected "$selected" '{}'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/a.bats"
 }
@@ -140,13 +140,13 @@ __stub_suite_schema() {
   local selected='{"unit":["test/a.bats"],"crate":["engine/x.rs"]}'
   local suites='{"unit":{"runner":"aaa"},"crate":{"runner":"bbb"}}'
 
-  run testing_dispatch_selected "$selected" "$suites"
+  run testing__dispatch_selected "$selected" "$suites"
   assert_failure
   assert_equal "$(cat "$BBB_LOG")" "engine/x.rs"
 }
 
 @test "dispatch_selected: an empty selection is a no-op" {
-  run testing_dispatch_selected '{}' '{}'
+  run testing__dispatch_selected '{}' '{}'
   assert_success
   [ ! -f "$AAA_LOG" ]
 }
@@ -154,7 +154,7 @@ __stub_suite_schema() {
 @test "dispatch_selected: a suite with no files is skipped" {
   local selected='{"unit":[]}'
 
-  run testing_dispatch_selected "$selected" '{"unit":{"runner":"aaa"}}'
+  run testing__dispatch_selected "$selected" '{"unit":{"runner":"aaa"}}'
   assert_success
   [ ! -f "$AAA_LOG" ]
 }
@@ -162,7 +162,7 @@ __stub_suite_schema() {
 @test "dispatch_selected: an unregistered adapter fails with a clear error" {
   local selected='{"weird":["test/a.bats"]}'
 
-  run testing_dispatch_selected "$selected" '{"weird":{"runner":"ghost"}}'
+  run testing__dispatch_selected "$selected" '{"weird":{"runner":"ghost"}}'
   assert_failure
   assert_output --partial "not registered"
 }
@@ -170,7 +170,7 @@ __stub_suite_schema() {
 @test "area_names_from_review: no review in context yields an empty array" {
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 
-  run testing_area_names_from_review
+  run testing__area_names_from_review
   assert_success
   assert_line --partial "no code review in context"
   assert_line '[]'
@@ -180,7 +180,7 @@ __stub_suite_schema() {
   set_review_context "42"
   __testing__dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
 
-  run testing_area_names_from_review
+  run testing__area_names_from_review
   assert_success
   assert_line '["cli","lib"]'
 }
@@ -188,7 +188,7 @@ __stub_suite_schema() {
 @test "area_names_from_review: errors when a token is missing but a review is in context" {
   set_review_context_without_token "42"
 
-  run testing_area_names_from_review
+  run testing__area_names_from_review
   assert_failure
   assert_output --partial "cannot read review labels"
 }
@@ -203,7 +203,7 @@ __stub_suite_schema() {
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
@@ -218,7 +218,7 @@ JSON
   "suites": { "unit": { "runner": "ddd" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
@@ -233,7 +233,7 @@ JSON
   "suites": { "unit": { "runner": "ddd", "root": "spec" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "spec/one.bats"
 }
@@ -247,7 +247,7 @@ JSON
   "suites": { "unit": { "runner": "ghost" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_failure
   assert_output --partial "invalid testing.suites config"
 }
@@ -256,7 +256,7 @@ JSON
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_output --partial "no testing config"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -272,7 +272,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_output --partial "untested area(s) alpha"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -291,7 +291,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["docs"]'
+  run testing__run_impacted '["docs"]'
   assert_success
   assert_output --partial "no impacted tests"
   [ ! -f "$AAA_LOG" ]
@@ -308,7 +308,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted "$(testing_areas_from_labels '["area/alpha.beta"]')"
+  run testing__run_impacted "$(testing__areas_from_labels '["area/alpha.beta"]')"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
 }
@@ -323,7 +323,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '["lib"]'
+  run testing__run_impacted '["lib"]'
   assert_success
   assert_output --partial "tagged full_suite"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -341,7 +341,7 @@ JSON
   "suites": { "one": { "runner": "aaa" } } } }
 JSON
 
-  run testing_run_impacted '["lib", "lib.alpha"]' '["lib/log/api.sh", "lib/alpha/one.sh"]'
+  run testing__run_impacted '["lib", "lib.alpha"]' '["lib/log/api.sh", "lib/alpha/one.sh"]'
   assert_success
   assert_output --partial "area lib is tagged full_suite, reached through lib/log/api.sh -- running the full suite"
 
@@ -360,7 +360,7 @@ JSON
   "suites": { "one": { "runner": "aaa" } } } }
 JSON
 
-  run testing_run_impacted '["lib", "lib.alpha"]' '["lib/alpha/one.sh"]'
+  run testing__run_impacted '["lib", "lib.alpha"]' '["lib/alpha/one.sh"]'
   assert_success
   assert_output --partial "area lib is tagged full_suite, reached by its label alone"
 
@@ -379,7 +379,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
@@ -394,7 +394,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '["new"]'
+  run testing__run_impacted '["new"]'
   assert_success
   assert_output --partial "area/new with no net-new files"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -411,7 +411,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["new"]' \
+  run testing__run_impacted '["new"]' \
     '["lib/newmod/foo.sh","test/foo.bats"]' '["lib/newmod/foo.sh","test/foo.bats"]'
   assert_success
   assert_output --partial "purely net-new"
@@ -429,7 +429,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '["new"]' '["docs/guide.md"]' '["docs/guide.md"]'
+  run testing__run_impacted '["new"]' '["docs/guide.md"]' '["docs/guide.md"]'
   assert_success
   assert_output --partial "no runner claims"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -447,7 +447,7 @@ JSON
 JSON
   # An area label is present (so the zero-labels guard does not fire first); the
   # edited README is unmapped and not added, so it is drift.
-  run testing_run_impacted '["alpha"]' '["README.md"]' '[]'
+  run testing__run_impacted '["alpha"]' '["README.md"]' '[]'
   assert_success
   assert_output --partial "mapping drift"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -464,7 +464,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
   # foo.sh added but unmapped; one.sh edited -> not purely net-new.
-  run testing_run_impacted '["alpha","new"]' \
+  run testing__run_impacted '["alpha","new"]' \
     '["lib/newmod/foo.sh","lib/alpha/one.sh"]' '["lib/newmod/foo.sh"]'
   assert_success
   assert_output --partial "alongside edited code"
@@ -482,7 +482,7 @@ JSON
   "areas": { "alpha": { "source": "lib/alpha" } },
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
-  run testing_run_impacted '["alpha","new"]' \
+  run testing__run_impacted '["alpha","new"]' \
     '["lib/alpha/one.sh","lib/newmod/foo.sh","test/one.bats","test/foo.bats"]' \
     '["lib/alpha/one.sh","lib/newmod/foo.sh","test/one.bats","test/foo.bats"]'
   assert_success
@@ -491,11 +491,11 @@ JSON
 }
 
 @test "labels_force_full: true when the testing/full-suite label is present" {
-  assert_equal "$(testing_labels_force_full '["type/feature","testing/full-suite","area/lib"]')" true
+  assert_equal "$(testing__labels_force_full '["type/feature","testing/full-suite","area/lib"]')" true
 }
 
 @test "labels_force_full: false when the testing/full-suite label is absent" {
-  assert_equal "$(testing_labels_force_full '["type/feature","area/lib","area/new"]')" false
+  assert_equal "$(testing__labels_force_full '["type/feature","area/lib","area/new"]')" false
 }
 
 @test "run_impacted: TESTING_FULL_SUITE forces the full suite over per-area selection" {
@@ -511,7 +511,7 @@ JSON
 JSON
   export TESTING_FULL_SUITE=1
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_output --partial "full suite forced"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -530,7 +530,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]' '[]' '[]' '{"force_full":true}'
+  run testing__run_impacted '["alpha"]' '[]' '[]' '{"force_full":true}'
   assert_success
   assert_output --partial "full suite forced"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -547,7 +547,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '[]'
+  run testing__run_impacted '[]'
   assert_success
   assert_output --partial "no area/* labels"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -555,7 +555,7 @@ JSON
 }
 
 @test "run_all_frameworks: runs every registered framework's run_all" {
-  run testing_run_all_frameworks
+  run testing__run_all_frameworks
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
@@ -567,9 +567,9 @@ JSON
   eee_run_all() { return 1; }
   eee_suite_schema() { __stub_suite_schema eee; }
   eee_suite_defaults() { echo '{}'; }
-  testing_register_adapter eee
+  testing__register_adapter eee
 
-  run testing_run_all_frameworks
+  run testing__run_all_frameworks
   assert_failure
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
@@ -579,7 +579,7 @@ JSON
   setup_proj
   echo '{ "testing": { "areas": { "alpha": { "source": "lib/alpha" } } } }' > "$TEST_PROJ/manifest.json"
 
-  run testing_config_changed '["lib/alpha/one.sh","manifest.json"]'
+  run testing__config_changed '["lib/alpha/one.sh","manifest.json"]'
   assert_success
 }
 
@@ -587,7 +587,7 @@ JSON
   setup_proj
   echo '{ "testing": { "areas": { "alpha": { "source": "lib/alpha" } } } }' > "$TEST_PROJ/manifest.json"
 
-  run testing_config_changed '["lib/alpha/one.sh"]'
+  run testing__config_changed '["lib/alpha/one.sh"]'
   assert_failure
 }
 
@@ -596,11 +596,11 @@ JSON
   echo '{ "org": "test" }' > "$TEST_PROJ/manifest.json"
   echo '{ "areas": { "alpha": { "source": "lib/alpha" } } }' > "$TEST_PROJ/testmap.json"
 
-  run testing_config_changed '["testmap.json"]'
+  run testing__config_changed '["testmap.json"]'
   assert_success
 
   # A manifest.json edit that does not change the testmap must NOT trip the guard.
-  run testing_config_changed '["manifest.json"]'
+  run testing__config_changed '["manifest.json"]'
   assert_failure
 }
 
@@ -608,7 +608,7 @@ JSON
   setup_proj
   echo '{ "org": "test" }' > "$TEST_PROJ/manifest.json"
 
-  run testing_config_changed '["manifest.json"]'
+  run testing__config_changed '["manifest.json"]'
   assert_failure
 }
 
@@ -624,7 +624,7 @@ JSON
     "two": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]' '["lib/alpha/one.sh","manifest.json"]'
+  run testing__run_impacted '["alpha"]' '["lib/alpha/one.sh","manifest.json"]'
   assert_success
   assert_output --partial "testing config (manifest.json) remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -641,7 +641,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]' '["lib/alpha/one.sh"]'
+  run testing__run_impacted '["alpha"]' '["lib/alpha/one.sh"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
@@ -656,14 +656,14 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
 }
 
 # A review that edits the testing config: the config as it stands at the
 # review's base, handed to the dispatcher in the options, and the head config
-# written to the project so load_areas_config reads it.
+# written to the project so areas__load_areas_config reads it.
 BASE_CONFIG='{ "dispatch": false,
   "areas": {
     "alpha": { "source": "lib/alpha", "full_suite": false },
@@ -686,7 +686,7 @@ write_head_config() {
   make_file "test/two.bats"
   write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
 
-  run testing_run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
+  run testing__run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
   assert_success
   assert_output --partial "changed additively, adding area(s) beta"
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
@@ -704,7 +704,7 @@ write_head_config() {
 
   # Only the new module and the config are in the diff; alpha loads beta, so
   # beta's selection carries alpha's tests through the import graph.
-  run testing_run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
+  run testing__run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
 }
@@ -722,7 +722,7 @@ write_head_config() {
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["beta"]' '["lib/beta/two.sh"]'
+  run testing__run_impacted '["beta"]' '["lib/beta/two.sh"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
   assert_equal "$(record_field '.selection | {reason, areas}')" '{"reason":"impacted_areas","areas":["beta"]}'
@@ -740,7 +740,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["beta"]' '["lib/beta/two.sh"]'
+  run testing__run_impacted '["beta"]' '["lib/beta/two.sh"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
 }
@@ -758,7 +758,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["beta"]' '[]' '[]' '{"own":true}'
+  run testing__run_impacted '["beta"]' '[]' '[]' '{"own":true}'
   assert_success
   assert_output --partial "running the named areas' own tests, none of their importers'"
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
@@ -777,7 +777,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["beta"]'
+  run testing__run_impacted '["beta"]'
   assert_success
   assert_output --partial "running the tests the impacted areas select"
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
@@ -789,7 +789,7 @@ JSON
   make_file "test/one.bats"
   write_head_config '.areas.alpha.source = "lib/alpha2"'
 
-  run testing_run_impacted '["alpha"]' '["manifest.json"]' '[]' "$(base_config_options)"
+  run testing__run_impacted '["alpha"]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_output --partial "remapped: area alpha remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -802,7 +802,7 @@ JSON
   make_file "test/one.bats"
   write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
 
-  run testing_run_impacted '["alpha"]' '["manifest.json"]'
+  run testing__run_impacted '["alpha"]' '["manifest.json"]'
   assert_success
   assert_output --partial "the config at the review's base is unknown"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
@@ -817,7 +817,7 @@ JSON
 
   # A test added to an existing area is additive and joins no area in, so with
   # no area/* labels the run still widens: zero labels never means zero tests.
-  run testing_run_impacted '[]' '["manifest.json"]' '[]' "$(base_config_options)"
+  run testing__run_impacted '[]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"no_labels","config_edit":"additive"}'
@@ -829,7 +829,7 @@ record_field() {
 }
 
 records_field() {
-  testing_metrics_records | jq -c "$1"
+  testing__metrics__records | jq -c "$1"
 }
 
 no_record_written() {
@@ -846,7 +846,7 @@ no_record_written() {
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, areas: .selection.areas, selected: .selection.selected, total: .selection.total, tests: .suites[0].tests}'
@@ -863,7 +863,7 @@ JSON
   "suites": { "unit": { "runner": "aaa" } } } }
 JSON
 
-  run testing_run_impacted '[]'
+  run testing__run_impacted '[]'
   assert_success
 
   run record_field '{mode: .selection.mode, reason: .selection.reason}'
@@ -875,7 +875,7 @@ JSON
   setup_proj
   echo '{}' > "$TEST_PROJ/manifest.json"
 
-  run testing_run_impacted '[]'
+  run testing__run_impacted '[]'
   assert_success
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, dispatch: .run.dispatch}'
@@ -892,7 +892,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, suites: [.suites[] | {suite, selected, tests, escape_key}]}'
@@ -912,7 +912,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '.run.dispatch'
@@ -924,14 +924,14 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  testing_register_adapter fff
+  testing__register_adapter fff
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "testing": { "dispatch": false,
   "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
   "suites": { "unit": { "runner": "fff", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_failure
 
   run record_field '{run: .run.status, suite: .suites[0].status}'
@@ -949,8 +949,8 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  CI_JOB_ID=1 testing_run_impacted '["alpha"]'
-  CI_JOB_ID=2 testing_run_impacted '[]'
+  CI_JOB_ID=1 testing__run_impacted '["alpha"]'
+  CI_JOB_ID=2 testing__run_impacted '[]'
 
   run records_field 'map({mode: .selection.mode, suites: (.suites | length)})'
   assert_success
@@ -966,7 +966,7 @@ JSON
   "suites": { "unit": { "runner": "ghost" } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_failure
 
   run no_record_written
@@ -974,7 +974,7 @@ JSON
 }
 
 @test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
-  testing_attach_tests() { printf '\n'; }
+  testing__attach_tests() { printf '\n'; }
 
   run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
@@ -982,7 +982,7 @@ JSON
 }
 
 @test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
-  testing_attach_tests() { printf 'jq: error: not json\n'; }
+  testing__attach_tests() { printf 'jq: error: not json\n'; }
 
   run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
   assert_failure
@@ -1016,7 +1016,7 @@ ccc_junit_path() { echo "$TEST_TMP/junit/junit.xml"; }
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '.suites[0] | {escape_key, packages}'
@@ -1028,14 +1028,14 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "crates/one.rs"
-  testing_register_adapter ccc
+  testing__register_adapter ccc
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "testing": { "dispatch": false,
   "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
   "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '.suites[0] | {suite, escape_key, packages, tests}'
@@ -1055,7 +1055,7 @@ JSON
     "spec": { "runner": "aaa", "root": "spec", "glob": "*.spec", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run cat "$AAA_LOG"
@@ -1070,7 +1070,7 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "crates/one.rs"
-  testing_register_adapter ccc
+  testing__register_adapter ccc
   mkdir -p "$TEST_TMP/junit"
   cat > "$TEST_TMP/junit/junit.xml" <<'XML'
 <testsuites>
@@ -1087,7 +1087,7 @@ XML
   "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '.suites[0] | {flaky, status}'
@@ -1099,14 +1099,14 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "crates/one.rs"
-  testing_register_adapter ccc
+  testing__register_adapter ccc
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 { "testing": { "dispatch": false,
   "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
   "suites": { "engine": { "runner": "ccc", "root": "crates", "glob": "*.rs", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha"]'
+  run testing__run_impacted '["alpha"]'
   assert_success
 
   run record_field '.suites[0] | has("flaky")'
@@ -1142,7 +1142,7 @@ load_advisory_selector() {
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
   assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"active","claimed":[],"tests":{}}]'
 }
@@ -1159,7 +1159,7 @@ JSON
 JSON
   load_claiming_selector
 
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
   assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","trace","ggg"]'
 }
@@ -1177,12 +1177,12 @@ JSON
   load_claiming_selector
 
   # ggg claims stray.sh, but in shadow, so the edit is still drift.
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
   assert_equal "$(jq -c '.selectors | map(select(.id == "ggg")) | .[0] | {mode, claimed}' <<< "$plan")" '{"mode":"shadow","claimed":["stray.sh"]}'
 
   # Its tests stay out of the union too.
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/one.bats"]}'
 }
 
@@ -1196,7 +1196,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run --separate-stderr testing_plan '["alpha"]' '["lib/alpha/one.sh"]'
+  run --separate-stderr testing__plan '["alpha"]' '["lib/alpha/one.sh"]'
   assert_failure
   [[ "$stderr" == *"selector 'areas' is set to mode 'loud'"* ]]
 }
@@ -1219,7 +1219,7 @@ JSON
   }
   testing__selectors__load hhh
 
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/z.bats"]}}'
 }
 
@@ -1236,11 +1236,11 @@ JSON
   load_advisory_selector
 
   # stray.sh edited: only the advisory selector claims it, so it is drift.
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
 
   # Nothing unclaimed: the advisory tests join the union.
-  plan="$(testing_plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
+  plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/adv.bats","test/one.bats"]}'
 }
 
@@ -1252,7 +1252,7 @@ JSON
   "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_suite other
+  run testing__run_suite other
   assert_success
   assert_output --partial "running full suite 'other' via runner 'bbb'"
 
@@ -1270,7 +1270,7 @@ JSON
   "suites": { "unit": { "runner": "aaa" }, "other": { "runner": "bbb" } } } }
 JSON
 
-  run testing_run_suite unit test/a.bats test/b.bats
+  run testing__run_suite unit test/a.bats test/b.bats
   assert_success
   assert_output --partial "running suite 'unit' via runner 'aaa' (2 file(s))"
 
@@ -1289,7 +1289,7 @@ JSON
 JSON
   aaa_run_all() { return 3; }
 
-  run testing_run_suite unit
+  run testing__run_suite unit
   assert_failure
 }
 
@@ -1301,7 +1301,7 @@ JSON
   "suites": { "unit": { "runner": "aaa" } } } }
 JSON
 
-  run testing_run_suite ghost
+  run testing__run_suite ghost
   assert_failure
   assert_output --partial "no suite 'ghost' in the testing config (suites: unit)"
 }
@@ -1317,7 +1317,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha","builtins"]'
+  run testing__run_impacted '["alpha","builtins"]'
   assert_success
   assert_output --partial "untested area(s) builtins"
 
@@ -1337,7 +1337,7 @@ JSON
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
 JSON
 
-  run testing_run_impacted '["alpha","docs"]'
+  run testing__run_impacted '["alpha","docs"]'
   assert_success
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected}'

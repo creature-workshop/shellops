@@ -25,7 +25,7 @@ always, and every version file the ecosystems the manifest declares name
 (lib/ecosystems/api.sh). A repository declaring no ecosystem releases
 manifest.json alone.
 
-release_prepare is the one place a version is recorded: the release commit on
+releases__release_prepare is the one place a version is recorded: the release commit on
 the default branch carries manifest.json and the synced version files, names
 the merge requests the release covers, and is the commit the tag lands on. The
 commit pushes first and the tag only once the commit has landed, so a rejected
@@ -36,13 +36,13 @@ MODULE
 RELEASE_PUSH_ATTEMPTS="${RELEASE_PUSH_ATTEMPTS:-5}"
 
 : <<'CONST'
-What the default branch's tip can already hold for a version; tip_state
-answers one of these and cut_release dispatches on it.
+What the default branch's tip can already hold for a version; releases__tip_state
+answers one of these and releases__cut_release dispatches on it.
 CONST
 @enum __releases__TIP TAGGED RECORDED UNRELEASED
 
 : <<'CONST'
-True once release_prepare has pushed a release, so a caller running both
+True once releases__release_prepare has pushed a release, so a caller running both
 phases knows whether there is anything to publish.
 CONST
 __releases__PREPARED="$(@false)"
@@ -72,12 +72,12 @@ version, and cuts the release for it. Outcomes, and what brings each about:
   off the rc          the plan is a stable a promotion earned and the tip
                       holds something other than the rc's tag. Exits 1.
 PUB_FUN
-release_prepare() {
-  assert_default_branch_ci
+releases__release_prepare() {
+  releases__assert_default_branch_ci
 
-  sync_forge_labels
+  releases__sync_forge_labels
 
-  if ! __releases__release_prepare__version="$(plan_version)"; then
+  if ! __releases__release_prepare__version="$(releases__plan_version)"; then
     error "Version planning failed (see log above)."
     exit 1
   fi
@@ -86,9 +86,9 @@ release_prepare() {
     return 0
   fi
   log "Planned version: $__releases__release_prepare__version"
-  check_stable_earned_from_rc "$__releases__release_prepare__version"
+  releases__check_stable_earned_from_rc "$__releases__release_prepare__version"
 
-  cut_release "$__releases__release_prepare__version"
+  releases__cut_release "$__releases__release_prepare__version"
 }
 
 : <<'PUB_FUN'
@@ -101,27 +101,27 @@ landed between the two mints a stable no forge ran.
 A clean version on a repository releasing per merge is nobody's promotion
 (ADR 000029) and is not gated, and neither is a prerelease.
 
-  <default-channel: dev>  check_stable_earned_from_rc 0.66.0-dev.4  ->  passes, ungated
-  <default-channel: dev>  check_stable_earned_from_rc 0.66.0        ->  exits 1 off the rc tag
+  <default-channel: dev>  releases__check_stable_earned_from_rc 0.66.0-dev.4  ->  passes, ungated
+  <default-channel: dev>  releases__check_stable_earned_from_rc 0.66.0        ->  exits 1 off the rc tag
 PUB_FUN
-check_stable_earned_from_rc() {
-  __releases__check_stable_earned_from_rc__promoted="$(stable_is_promoted "$1")" || exit 1
+releases__check_stable_earned_from_rc() {
+  __releases__check_stable_earned_from_rc__promoted="$(releases__stable_is_promoted "$1")" || exit 1
   if @is_false "$__releases__check_stable_earned_from_rc__promoted"; then
     return 0
   fi
 
-  __releases__check_stable_earned_from_rc__rc="$(manifest_get latest)"
-  __releases__check_stable_earned_from_rc__tag="$(tag_for_version "$__releases__check_stable_earned_from_rc__rc")"
+  __releases__check_stable_earned_from_rc__rc="$(manifest__get latest)"
+  __releases__check_stable_earned_from_rc__tag="$(versions__tag_for_version "$__releases__check_stable_earned_from_rc__rc")"
   if ! @defined "$__releases__check_stable_earned_from_rc__tag"; then
     fatal "release prepare: refusing to cut $1: no tag records $__releases__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
     exit 1
   fi
 
-  if @is_true "$(tip_stands_at "$__releases__check_stable_earned_from_rc__tag")"; then
+  if @is_true "$(releases__tip_stands_at "$__releases__check_stable_earned_from_rc__tag")"; then
     return 0
   fi
 
-  __releases__check_stable_earned_from_rc__head="$(git_commit_of HEAD)"
+  __releases__check_stable_earned_from_rc__head="$(git__commit_of HEAD)"
   fatal "release prepare: refusing to cut $1: HEAD ($__releases__check_stable_earned_from_rc__head) does not stand at the $__releases__check_stable_earned_from_rc__tag tag, so the stable would ship what the rc was never proven with. Promote to rc again, then release that rc."
   exit 1
 }
@@ -131,17 +131,17 @@ Prints true when version $1 is one a promotion earned: a clean version on a
 repository whose ordinary merge plans a dev prerelease instead (ADR 000029),
 so meta/release is the only label that plans it.
 
-  <default-channel: dev>     stable_is_promoted 0.66.0       ->  true
-  <default-channel: dev>     stable_is_promoted 0.66.0-rc.1  ->  false
-  <default-channel: stable>  stable_is_promoted 0.66.0       ->  false
+  <default-channel: dev>     releases__stable_is_promoted 0.66.0       ->  true
+  <default-channel: dev>     releases__stable_is_promoted 0.66.0-rc.1  ->  false
+  <default-channel: stable>  releases__stable_is_promoted 0.66.0       ->  false
 PUB_FUN
-stable_is_promoted() {
-  if ! is_release_version "$1"; then
+releases__stable_is_promoted() {
+  if ! versions__is_release_version "$1"; then
     @false
     return
   fi
 
-  __releases__stable_is_promoted__channel="$(default_channel)" || return 1
+  __releases__stable_is_promoted__channel="$(bump__default_channel)" || return 1
 
   @succeeds [ "$__releases__stable_is_promoted__channel" != stable ]
 }
@@ -150,17 +150,17 @@ stable_is_promoted() {
 Prints true when the tip holds exactly what tag $1 holds, compared by tree,
 so a promotion's own empty commit on top of the tag still stands at it.
 PUB_FUN
-tip_stands_at() {
-  git_trees_match HEAD "$1"
+releases__tip_stands_at() {
+  git__trees_match HEAD "$1"
 }
 
 : <<'PUB_FUN'
 Creates the forge release for the tag recorded in the manifest, attaching
 the files the artifacts file $1 names when one is given.
 
-Usage: release_publish [artifacts_file]
+Usage: releases__release_publish [artifacts_file]
 PUB_FUN
-release_publish() {
+releases__release_publish() {
   if @defined "${1:-}"; then
     "$SHELLOPS_DIR/cli/publish-release" --artifacts "$1"
     return
@@ -174,13 +174,13 @@ Prints the tag that records the manifest's latest version, in whichever form
 the repository wrote it, and fails naming the version when no tag does: a
 publish has nothing to release until the version is tagged.
 
-  release_recorded_tag  ->  v0.18.2
+  releases__release_recorded_tag  ->  v0.18.2
 
-Usage: release_recorded_tag
+Usage: releases__release_recorded_tag
 PUB_FUN
-release_recorded_tag() {
-  __releases__release_recorded_tag__latest="$(manifest_get latest)"
-  __releases__release_recorded_tag__tag="$(tag_for_version "$__releases__release_recorded_tag__latest")"
+releases__release_recorded_tag() {
+  __releases__release_recorded_tag__latest="$(manifest__get latest)"
+  __releases__release_recorded_tag__tag="$(versions__tag_for_version "$__releases__release_recorded_tag__latest")"
   if ! @defined "$__releases__release_recorded_tag__tag"; then
     error "no tag records manifest.json's latest version ($__releases__release_recorded_tag__latest); tried $__releases__release_recorded_tag__latest and v$__releases__release_recorded_tag__latest"
     return 1
@@ -190,21 +190,21 @@ release_recorded_tag() {
 }
 
 : <<'PUB_FUN'
-Prints true once release_prepare has pushed a release in this process, false
+Prints true once releases__release_prepare has pushed a release in this process, false
 until then.
 PUB_FUN
-release_prepared() {
+releases__release_prepared() {
   printf '%s\n' "$__releases__PREPARED"
 }
 
 : <<'PUB_FUN'
-CI containment: release_prepare pushes to the default branch, so in CI it may
+CI containment: releases__release_prepare pushes to the default branch, so in CI it may
 only run from a pipeline on that branch. Any other ref reaching here is a
 misrouted pipeline (an api/web-source trigger on a feature branch, or a
 rules regression) and the only safe response is a hard refusal. Outside CI
 (no CI variable), local/manual use is untouched.
 PUB_FUN
-assert_default_branch_ci() {
+releases__assert_default_branch_ci() {
   if ! @defined "${CI:-}"; then
     return 0
   fi
@@ -219,9 +219,9 @@ assert_default_branch_ci() {
 Lands the release for version $1 on the default branch, re-resolving and
 retrying up to RELEASE_PUSH_ATTEMPTS times when concurrent merges move the
 branch under the push. Records that a release was pushed for
-release_prepared.
+releases__release_prepared.
 
-Each attempt reads what the tip already holds (tip_state) and does the rest:
+Each attempt reads what the tip already holds (releases__tip_state) and does the rest:
 nothing for a tagged version, the tag alone for a recorded one, the whole
 release otherwise.
 
@@ -229,21 +229,21 @@ Returns 0 on a push or a clean no-op (the version is already tagged, or a
 concurrent run already cut it); exits non-zero once the attempts are exhausted
 or re-planning fails.
 PUB_FUN
-cut_release() {
+releases__cut_release() {
   __releases__cut_release__version="$1"
   __releases__cut_release__attempt=1
 
   while : ; do
-    case "$(tip_state "$__releases__cut_release__version")" in
+    case "$(releases__tip_state "$__releases__cut_release__version")" in
       "$__releases__TIP_TAGGED")
-        skip_tagged "$__releases__cut_release__version"
+        releases__skip_tagged "$__releases__cut_release__version"
         return 0
         ;;
-      "$__releases__TIP_RECORDED") tag_recorded_tip "$__releases__cut_release__version" ;;
-      "$__releases__TIP_UNRELEASED") cut_fresh_release "$__releases__cut_release__version" ;;
+      "$__releases__TIP_RECORDED") releases__tag_recorded_tip "$__releases__cut_release__version" ;;
+      "$__releases__TIP_UNRELEASED") releases__cut_fresh_release "$__releases__cut_release__version" ;;
     esac
 
-    if push_release "$__releases__cut_release__version"; then
+    if releases__push_release "$__releases__cut_release__version"; then
       __releases__PREPARED="$(@true)"
       return 0
     fi
@@ -256,7 +256,7 @@ cut_release() {
     __releases__cut_release__attempt=$((__releases__cut_release__attempt + 1))
     log "Push rejected; the default branch moved. Re-planning onto its new tip (attempt ${__releases__cut_release__attempt}/${RELEASE_PUSH_ATTEMPTS})."
 
-    if ! __releases__cut_release__version="$(resync_onto_default_branch "$__releases__cut_release__version")"; then
+    if ! __releases__cut_release__version="$(releases__resync_onto_default_branch "$__releases__cut_release__version")"; then
       error "Re-planning failed during push retry (see log above)."
       exit 1
     fi
@@ -272,7 +272,7 @@ cut_release() {
 The tagged arm: version $1 is already released, so there is nothing to do but
 say so.
 PUB_FUN
-skip_tagged() {
+releases__skip_tagged() {
   log "Tag already exists for ${1}; skipping release."
 }
 
@@ -281,23 +281,23 @@ The recorded arm: the tip's manifest already holds version $1, so only the
 ecosystems' files (if they lag) and the tag are missing. The tip is committed
 only when their sync changed it.
 PUB_FUN
-tag_recorded_tip() {
+releases__tag_recorded_tip() {
   log "The tip already records ${1}; tagging it."
-  ecosystems_sync_version "$1"
-  commit_if_changed "$1"
-  tag_tip "$1"
+  ecosystems__sync_version "$1"
+  releases__commit_if_changed "$1"
+  releases__tag_tip "$1"
 }
 
 : <<'PUB_FUN'
 The unreleased arm: the usual release. Manifest and the ecosystems' files
 synced, one commit naming the merge requests, and the tag on it.
 PUB_FUN
-cut_fresh_release() {
+releases__cut_fresh_release() {
   log "Releasing ${1}."
-  sync_manifest "$1"
-  ecosystems_sync_version "$1"
-  commit_release "$1"
-  tag_tip "$1"
+  releases__sync_manifest "$1"
+  ecosystems__sync_version "$1"
+  releases__commit_release "$1"
+  releases__tag_tip "$1"
 }
 
 : <<'PUB_FUN'
@@ -308,10 +308,10 @@ earns above dev, so the line gains no commit per rung.
 PUB_FUN
 releases__prepare__rewrite() {
   log "Rewriting the record at the tip to ${1}."
-  sync_manifest "$1"
-  ecosystems_sync_version "$1"
+  releases__sync_manifest "$1"
+  ecosystems__sync_version "$1"
   releases__prepare__amend "$1"
-  tag_tip "$1"
+  releases__tag_tip "$1"
 }
 
 : <<'PUB_FUN'
@@ -321,17 +321,17 @@ Prints what the default branch's tip already holds for version $1:
   recorded    manifest.json holds it but no tag does
   unreleased  neither, which is the usual case after a merge
 
-  tip_state 1.2.3  ->  unreleased
+  releases__tip_state 1.2.3  ->  unreleased
 
-Usage: tip_state <version>
+Usage: releases__tip_state <version>
 PUB_FUN
-tip_state() {
-  __releases__tip_state__tag="$(tag_for_version "$1")"
+releases__tip_state() {
+  __releases__tip_state__tag="$(versions__tag_for_version "$1")"
   if @defined "$__releases__tip_state__tag"; then
     printf '%s\n' "$__releases__TIP_TAGGED"
     return 0
   fi
-  if [ "$(manifest_get latest)" = "$1" ]; then
+  if [ "$(manifest__get latest)" = "$1" ]; then
     printf '%s\n' "$__releases__TIP_RECORDED"
     return 0
   fi
@@ -342,7 +342,7 @@ tip_state() {
 : <<'PUB_FUN'
 Map RELEASE_BUMP onto a cli/git-bump flag; "auto"/empty stays label-driven.
 PUB_FUN
-bump_flag() {
+releases__bump_flag() {
   case "${RELEASE_BUMP:-auto}" in
     ""|auto) ;;
     *) printf -- '--%s' "$RELEASE_BUMP" ;;
@@ -352,7 +352,7 @@ bump_flag() {
 : <<'PUB_FUN'
 Echoes the version to release on stdout, or nothing when no bump is due.
 
-  plan_version [fresh]
+  releases__plan_version [fresh]
 
 A forced RELEASE_BUMP (major/minor/...) drives cli/git-bump directly with that
 bump type. Otherwise the version is planned from the labels of the code reviews
@@ -364,11 +364,11 @@ result rather than cutting a duplicate. The picked version is validated
 against existing tags via cli/git-bump --from-plan.
 
 Returns non-zero only on a hard planning failure (a contradictory-labels exit or
-an invalid picked version), which release_prepare surfaces as a red pipeline.
+an invalid picked version), which releases__release_prepare surfaces as a red pipeline.
 PUB_FUN
-plan_version() {
+releases__plan_version() {
   __releases__plan_version__mode="${1:-}"
-  __releases__plan_version__flag="$(bump_flag)"
+  __releases__plan_version__flag="$(releases__bump_flag)"
 
   if @defined "$__releases__plan_version__flag"; then
     # Intentional word-split: a single --<bump> flag.
@@ -396,18 +396,18 @@ branch, for use after a rejected push. Echoes that version, or nothing when a
 concurrent release has already cut it. Non-zero on a fetch/reset or planning
 failure.
 PUB_FUN
-resync_onto_default_branch() {
+releases__resync_onto_default_branch() {
   git tag -d "$1" >/dev/null 2>&1 || true
-  git fetch --quiet --tags origin "$(release_line)" || return 1
+  git fetch --quiet --tags origin "$(releases__release_line)" || return 1
   git reset --hard --quiet FETCH_HEAD || return 1
-  plan_version fresh
+  releases__plan_version fresh
 }
 
-sync_forge_labels() {
+releases__sync_forge_labels() {
   "$SHELLOPS_DIR/action" forge sync-labels
 }
 
-sync_manifest() {
+releases__sync_manifest() {
   "$SHELLOPS_DIR/cli/sync-manifest" "$1"
 }
 
@@ -416,14 +416,14 @@ Prints the references of the merge requests this release covers, in the
 forge's own spelling, comma-separated: every code review merged into the
 default branch since the last tag.
 
-  release_refs  ->  !12, !15
+  releases__release_refs  ->  !12, !15
 
-Usage: release_refs
+Usage: releases__release_refs
 PUB_FUN
-release_refs() {
-  __releases__release_refs__since="$(latest_tag_date)"
-  __releases__release_refs__branch="$(forge_default_branch)"
-  __releases__release_refs__reviews="$(forge_merged_reviews_since "$__releases__release_refs__since" "$__releases__release_refs__branch")"
+releases__release_refs() {
+  __releases__release_refs__since="$(versions__latest_tag_date)"
+  __releases__release_refs__branch="$(forge__default_branch)"
+  __releases__release_refs__reviews="$(forge__merged_reviews_since "$__releases__release_refs__since" "$__releases__release_refs__branch")"
   __releases__release_refs__numbers="$(@pluck "$__releases__release_refs__reviews" '.iid')"
   __releases__release_refs__refs="$(@map __releases__review_ref "$__releases__release_refs__numbers")"
 
@@ -431,7 +431,7 @@ release_refs() {
 }
 
 __releases__review_ref() {
-  forge_review_ref "$(@unwrap "$1")"
+  forge__review_ref "$(@unwrap "$1")"
 }
 
 : <<'PUB_FUN'
@@ -440,15 +440,15 @@ covers when there are any, and the trailer that marks the commit as the
 record of that version, which a reader of the line tells the record by
 (lib/releases/record.sh). The message asks the forge for nothing: the tag
 points at this commit, so a skip marker here would hold back the tag's run
-along with the branch's. Keeping the branch push quiet is push_release_commit's.
+along with the branch's. Keeping the branch push quiet is releases__push_release_commit's.
 
-  release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
+  releases__release_commit_message 1.2.3  ->  chore: release 1.2.3 (!12, !15)
                                     <blank line>
                                     Release-Record: 1.2.3
 
-Usage: release_commit_message <version>
+Usage: releases__release_commit_message <version>
 PUB_FUN
-release_commit_message() {
+releases__release_commit_message() {
   __releases__release_commit_message__subject="$(releases__prepare__commit_subject "$1")"
   __releases__release_commit_message__trailer="$(releases__record__trailer "$1")"
 
@@ -464,7 +464,7 @@ covers when there are any.
 Usage: releases__prepare__commit_subject <version>
 PUB_FUN
 releases__prepare__commit_subject() {
-  __releases__prepare__commit_subject__refs="$(release_refs)"
+  __releases__prepare__commit_subject__refs="$(releases__release_refs)"
   if ! @defined "$__releases__prepare__commit_subject__refs"; then
     printf 'chore: release %s\n' "$1"
     return 0
@@ -477,8 +477,8 @@ releases__prepare__commit_subject() {
 Prints true when the release files differ from the tip, which is to say the
 sync wrote something the tip does not already record.
 PUB_FUN
-release_files_changed() {
-  __releases__release_files_changed__files="$(release_files)"
+releases__release_files_changed() {
+  __releases__release_files_changed__files="$(releases__release_files)"
 
   @fails @apply git diff --quiet HEAD -- "$__releases__release_files_changed__files"
 }
@@ -487,9 +487,9 @@ release_files_changed() {
 Commits the synced files as the release of version $1: exactly the release
 files, so whatever the job left untracked in the tree stays out.
 PUB_FUN
-commit_release() {
-  __releases__commit_release__files="$(release_files)"
-  __releases__commit_release__message="$(release_commit_message "$1")"
+releases__commit_release() {
+  __releases__commit_release__files="$(releases__release_files)"
+  __releases__commit_release__message="$(releases__release_commit_message "$1")"
 
   @apply \
     "$SHELLOPS_DIR/cli/git-commit" \
@@ -502,31 +502,31 @@ commit_release() {
 Commits the release files for version $1 when the tip does not already record
 them; a tip that does is left as it is.
 PUB_FUN
-commit_if_changed() {
-  if @is_true "$(release_files_changed)"; then
-    commit_release "$1"
+releases__commit_if_changed() {
+  if @is_true "$(releases__release_files_changed)"; then
+    releases__commit_release "$1"
   fi
 }
 
 : <<'PUB_FUN'
 Rewrites the record at the tip as the release of version $1: the same
 parent, the release files as the sync left them, and a message naming $1 and
-the merge requests it covers. Exactly the release files, as commit_release
+the merge requests it covers. Exactly the release files, as releases__commit_release
 commits them, so whatever the job left untracked in the tree stays out.
 PUB_FUN
 releases__prepare__amend() {
-  __releases__prepare__amend__files="$(release_files)"
-  __releases__prepare__amend__message="$(release_commit_message "$1")"
+  __releases__prepare__amend__files="$(releases__release_files)"
+  __releases__prepare__amend__message="$(releases__release_commit_message "$1")"
 
   git__commits__amend "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
 }
 
 : <<'PUB_FUN'
 Tags the tip with version $1 itself: bare, the same string manifest.json
-holds. Readers accept either form (tag_for_version), so a repository with
+holds. Readers accept either form (versions__tag_for_version), so a repository with
 v-prefixed history keeps resolving.
 PUB_FUN
-tag_tip() {
+releases__tag_tip() {
   git tag -a "$1" -m "$1"
 }
 
@@ -535,53 +535,53 @@ Prints the branch a release lands on: the one the pipeline names, and the
 branch origin points its HEAD at when no pipeline does, so a release cut by
 hand lands where one cut in CI does.
 
-  release_line  ->  main
+  releases__release_line  ->  main
 
-Usage: release_line
+Usage: releases__release_line
 PUB_FUN
-release_line() {
-  printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
+releases__release_line() {
+  printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
 }
 
 : <<'PUB_FUN'
 Pushes the release: the commit to the default branch first, then the tag $1
 on its own. Non-zero when either push is rejected. A rejected branch push
 pushes no tag, so no orphan tag is left behind; a commit that landed without
-its tag is the recorded tip the next attempt tags (tip_state).
+its tag is the recorded tip the next attempt tags (releases__tip_state).
 PUB_FUN
-push_release() {
-  push_release_commit || return 1
-  push_release_tag "$1"
+releases__push_release() {
+  releases__push_release_commit || return 1
+  releases__push_release_tag "$1"
 }
 
 : <<'PUB_FUN'
 Pushes the release commit to the default branch, asking the forge to run
 nothing for it: the commit only records a version, and the run that matters
 is the tag's. The request travels with this push alone, as the options
-forge_no_run_push_options names, so it reaches the branch and never the tag.
+forge__no_run_push_options names, so it reaches the branch and never the tag.
 Non-zero when the push is rejected.
 PUB_FUN
-push_release_commit() {
-  __releases__push_release_commit__options="$(forge_no_run_push_options)"
+releases__push_release_commit() {
+  __releases__push_release_commit__options="$(forge__no_run_push_options)"
   __releases__push_release_commit__flags="$(@map __releases__push_option_flag "$__releases__push_release_commit__options")"
 
-  @apply git push origin "HEAD:$(release_line)" "$__releases__push_release_commit__flags"
+  @apply git push origin "HEAD:$(releases__release_line)" "$__releases__push_release_commit__flags"
 }
 
 : <<'PUB_FUN'
 Pushes the rewritten record over the release line under a lease on
 <previous>, the commit the line stood at when the record was read, asking
-the forge to run nothing for it as push_release_commit does. The lease fails
+the forge to run nothing for it as releases__push_release_commit does. The lease fails
 when a merge landed on the line since: non-zero then, the line left as that
 merge made it, and nothing of the rewrite reaches the forge.
 
 Usage: releases__prepare__push_rewrite <previous>
 PUB_FUN
 releases__prepare__push_rewrite() {
-  __releases__prepare__push_rewrite__line="$(release_line)"
-  __releases__prepare__push_rewrite__options="$(forge_no_run_push_options)"
+  __releases__prepare__push_rewrite__line="$(releases__release_line)"
+  __releases__prepare__push_rewrite__options="$(forge__no_run_push_options)"
 
-  git_force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
+  git__force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
 }
 
 : <<'FUN'
@@ -597,6 +597,6 @@ __releases__push_option_flag() {
 Pushes the tag $1 on its own, so the forge runs the tag's pipeline. Non-zero
 when the push is rejected.
 PUB_FUN
-push_release_tag() {
+releases__push_release_tag() {
   git push origin "$1"
 }

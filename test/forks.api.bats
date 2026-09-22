@@ -6,18 +6,18 @@ setup() {
   TRACE="$SHELLOPS_DIR/lib/forks/trace.fixture.txt"
 }
 
-@test "forks_totals: counts clone and clone3 as forks, and program starts" {
-  run forks_totals "$TRACE"
+@test "forks__totals: counts clone and clone3 as forks, and program starts" {
+  run forks__totals "$TRACE"
   assert_output '{"forks":3,"starts":4}'
 }
 
-@test "forks_totals: a failed execve is not a program start" {
-  run forks_totals "$TRACE"
+@test "forks__totals: a failed execve is not a program start" {
+  run forks__totals "$TRACE"
   assert_equal "$(@get "$output" starts)" 4
 }
 
-@test "forks_by_program: names each program by basename with its share, most started first" {
-  run forks_by_program "$TRACE"
+@test "forks__by_program: names each program by basename with its share, most started first" {
+  run forks__by_program "$TRACE"
   assert_equal "$(@get "$output" '.[0].program')" jq
   assert_equal "$(@get "$output" '.[0].starts')" 2
   assert_equal "$(printf '%.1f' "$(@get "$output" '.[0].share')")" 50.0
@@ -26,13 +26,13 @@ setup() {
   assert_equal "$(@len "$output")" 3
 }
 
-@test "forks_by_program: an execve left unfinished still names its program" {
-  run forks_by_program "$TRACE"
+@test "forks__by_program: an execve left unfinished still names its program" {
+  run forks__by_program "$TRACE"
   assert_equal "$(@get "$output" '.[0].program')" jq
 }
 
-@test "forks_table: a rule, the header, the programs, a rule, the totals, a rule" {
-  run forks_table "$TRACE"
+@test "forks__table: a rule, the header, the programs, a rule, the totals, a rule" {
+  run forks__table "$TRACE"
   # The rule character is grouped so the repeat spans all of its bytes under
   # the C locale, where a bare + would repeat only the last one.
   assert_line --index 0 --regexp '^(━)+$'
@@ -44,11 +44,11 @@ setup() {
   assert_line --index 9 --regexp '^(━)+$'
 }
 
-@test "forks_trace: records a command and returns its status" {
+@test "forks__trace: records a command and returns its status" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   trace="$BATS_TEST_TMPDIR/trace.txt"
-  run forks_trace "$trace" sh -c 'true; exit 3'
+  run forks__trace "$trace" sh -c 'true; exit 3'
   assert_failure 3
-  run forks_totals "$trace"
+  run forks__totals "$trace"
   assert_equal "$(@get "$output" starts)" 1
 }

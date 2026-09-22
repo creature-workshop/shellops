@@ -10,38 +10,38 @@ business_drive, else GOOGLE_BUSINESS_DRIVE, and the id that name resolves
 to is kept in a cache file beside the token's, so no caller carries the
 raw id and no run looks it up twice. A drive keeps its id for life, so
 the cache only misleads once a different drive takes the name, which
-drive_forget_drives answers.
+google__drive__forget_drives answers.
 
 ## Public functions
 
-### `google_drive_cache`
+### `google__drive__cache`
 
 Prints the file the drives found by name are kept in: GOOGLE_DRIVE_CACHE
 when set, else google-drives.json in the shellops cache directory.
 
-### `drive_forget_drives`
+### `google__drive__forget_drives`
 
 Forgets every drive found by name, so the next lookup asks Google again.
 
-### `drive_list_drives`
+### `google__drive__list_drives`
 
 Prints the shared drives the account can see as the account in options
 $1, every page joined into one array.
 
-    drive_list_drives "$opts"  ->  [{"id":"0ADTr…","name":"kernelle-soft"}]
+    google__drive__list_drives "$opts"  ->  [{"id":"0ADTr…","name":"kernelle-soft"}]
 
-### `drive_get_drive`
+### `google__drive__get_drive`
 
 Prints shared drive $1 as the account in options $2.
 
-    drive_get_drive 0ADTr "$opts"  ->  {"id":"0ADTr…","name":"kernelle-soft"}
+    google__drive__get_drive 0ADTr "$opts"  ->  {"id":"0ADTr…","name":"kernelle-soft"}
 
-### `drive_business_drive`
+### `google__drive__business_drive`
 
 Prints the id of the business drive as the account in options $1, found
 by name the first time and read from the cache after.
 
-    drive_business_drive "$opts"  ->  0ADTr0e9bzGxtUk9PVA
+    google__drive__business_drive "$opts"  ->  0ADTr0e9bzGxtUk9PVA
 
 ## Private functions
 

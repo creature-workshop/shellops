@@ -38,7 +38,7 @@ $1 carry and the API version this speaks, as the headers Anthropic reads them
 from. Fails, naming ANTHROPIC_API_KEY, when the options carry no key.
 FUN
 __agents__claude_cli__models__request_opts() {
-  __agents__claude_cli__models__request_opts__key="$(headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
+  __agents__claude_cli__models__request_opts__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
   @obj '.headers' "$(@obj \
     '."x-api-key"'         "$__agents__claude_cli__models__request_opts__key" \
     '."anthropic-version"' "$__agents__claude_cli__models__API_VERSION")"
@@ -53,6 +53,6 @@ no key or Anthropic does not answer.
 FUN
 __agents__claude_cli__models__list() {
   __agents__claude_cli__models__list__opts="$(__agents__claude_cli__models__request_opts "$1")" || return 1
-  __agents__claude_cli__models__list__body="$(http_get "$(__agents__claude_cli__models__url)" "$__agents__claude_cli__models__list__opts")" || return 1
+  __agents__claude_cli__models__list__body="$(http__get "$(__agents__claude_cli__models__url)" "$__agents__claude_cli__models__list__opts")" || return 1
   @jq "$__agents__claude_cli__models__FILTER" "$__agents__claude_cli__models__list__body"
 }

@@ -11,9 +11,9 @@ Returns the current UTC date/time as a struct of display-ready fields:
 year, month (name), day, day_suffix, hours_24, hours_12, ampm, minutes,
 seconds, and timezone.
 
-Usage: date_struct="$(time_get_date)"
+Usage: date_struct="$(time__get_date)"
 PUB_FUN
-time_get_date() {
+time__get_date() {
   __time__get_date__year="$(date -u +%Y)"
   __time__get_date__month_name="$(date -u +%B)"
   __time__get_date__day="$(date -u +%-d)"
@@ -36,12 +36,12 @@ time_get_date() {
 
 :<<'PUB_FUN'
 Returns the current UTC time as an ISO-8601 second-precision timestamp
-(2026-08-16T22:03:01Z) -- the machine-readable sibling of time_get_date, for a
+(2026-08-16T22:03:01Z) -- the machine-readable sibling of time__get_date, for a
 value another program reads rather than a human.
 
-Usage: stamp="$(time_utc_timestamp)"
+Usage: stamp="$(time__utc_timestamp)"
 PUB_FUN
-time_utc_timestamp() {
+time__utc_timestamp() {
   date -u +%Y-%m-%dT%H:%M:%SZ
 }
 
@@ -49,22 +49,22 @@ time_utc_timestamp() {
 Returns the current time as whole seconds since the epoch, for measuring an
 elapsed duration by subtraction.
 
-Usage: started="$(time_epoch_seconds)"
+Usage: started="$(time__epoch_seconds)"
 PUB_FUN
-time_epoch_seconds() {
+time__epoch_seconds() {
   date -u +%s
 }
 
 :<<'PUB_FUN'
 Returns the UTC time a number of days before now, as the timestamp
-time_utc_timestamp spells, for a window that ends at the present.
+time__utc_timestamp spells, for a window that ends at the present.
 
-  time_utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
+  time__utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
 
-Usage: since="$(time_utc_timestamp_days_ago 30)"
+Usage: since="$(time__utc_timestamp_days_ago 30)"
 PUB_FUN
-time_utc_timestamp_days_ago() {
-  __time__utc_timestamp_days_ago__now="$(time_epoch_seconds)"
+time__utc_timestamp_days_ago() {
+  __time__utc_timestamp_days_ago__now="$(time__epoch_seconds)"
   __time__utc_timestamp_days_ago__epoch="$((__time__utc_timestamp_days_ago__now - $1 * 86400))"
   date -u -d "@$__time__utc_timestamp_days_ago__epoch" +%Y-%m-%dT%H:%M:%SZ
 }

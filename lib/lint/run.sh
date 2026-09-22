@@ -26,21 +26,21 @@ added lines count; otherwise the checks <opts>.config lists under
 Returns 0 when every check that ran found nothing, 1 otherwise. Findings go to
 stderr as each check prints them.
 
-Usage: lint_run <opts> <selected> <listing>
+Usage: lint__run <opts> <selected> <listing>
 PUB_FUN
-lint_run() {
+lint__run() {
   __lint__run__opts="$1"
   __lint__run__selected="$(@join "$2" ' ')"
   __lint__run__listing="$3"
   __lint__run__added_only="$(@option "$1" added_only false)"
   __lint__run__config="$(@get "$1" '.config' "$(@obj)")"
-  __lint__run__deferred_checks="$(lint_config_added_only_checks "$__lint__run__config")"
+  __lint__run__deferred_checks="$(lint__config_added_only_checks "$__lint__run__config")"
   __lint__run__deferred="$(@join "$__lint__run__deferred_checks" ' ')"
 
   __lint__RUN_STATUS=0
   __lint__RUN_SKIPPED=""
 
-  @foreach __lint__run__one "$(lint_registry_names)"
+  @foreach __lint__run__one "$(lint__registry_names)"
 
   if @defined "$__lint__RUN_SKIPPED"; then
     log "ops lint: held to new lines only, per lint.json added_only:$__lint__RUN_SKIPPED"
@@ -64,10 +64,10 @@ __lint__run__one() {
     return 0
   fi
 
-  __lint__run__one__files="$(lint_files_for \
+  __lint__run__one__files="$(lint__files_for \
     "$__lint__run__listing" \
-    "$(lint_check_languages "$__lint__run__one__name")" \
-    "$(lint_check_scopes "$__lint__run__one__name")"
+    "$(lint__check_languages "$__lint__run__one__name")" \
+    "$(lint__check_scopes "$__lint__run__one__name")"
   )"
   @defined "$__lint__run__one__files" || return 0
 
@@ -87,9 +87,9 @@ it has any. Returns what the check returns.
 Usage: __lint__run__whole <name> <files>
 FUN
 __lint__run__whole() {
-  args_call_with_lines lint_check_run "$2" "$1" "$__lint__run__opts" && return 0
+  args__call_with_lines lint__check_run "$2" "$1" "$__lint__run__opts" && return 0
 
-  lint_check_verdict "$1"
+  lint__check_verdict "$1"
   return 1
 }
 
@@ -104,19 +104,19 @@ Usage: __lint__run__on_added_lines <name> <files>
 FUN
 __lint__run__on_added_lines() {
   __lint__run__on_added_lines__findings="$(
-    args_call_with_lines lint_check_run "$2" "$1" "$__lint__run__opts" 2>&1 \
+    args__call_with_lines lint__check_run "$2" "$1" "$__lint__run__opts" 2>&1 \
       || true
   )"
   __lint__run__on_added_lines__kept="$(
     printf '%s\n' "$__lint__run__on_added_lines__findings" \
       | awk \
-        -v added="$(args_call_with_lines __lint__run__added_lines "$2")" \
+        -v added="$(args__call_with_lines __lint__run__added_lines "$2")" \
         -f "$SHELLOPS_DIR/lib/lint/added_only_filter.awk"
   )"
   @defined "$__lint__run__on_added_lines__kept" || return 0
 
   log "$__lint__run__on_added_lines__kept"
-  lint_check_verdict "$1"
+  lint__check_verdict "$1"
   return 1
 }
 
@@ -127,10 +127,10 @@ prints whichever it read.
 FUN
 __lint__run__added_lines() {
   for __lint__run__added_lines__file in "$@"; do
-    git_staged_added_lines "$__lint__run__added_lines__file" \
+    git__staged_added_lines "$__lint__run__added_lines__file" \
       | __lint__run__added_line_keys \
         "$__lint__run__added_lines__file" \
-        "$(git_index_path "$__lint__run__added_lines__file")"
+        "$(git__index_path "$__lint__run__added_lines__file")"
   done
 }
 

@@ -12,7 +12,7 @@ setup() {
 
   PROOFS="$BATS_TEST_TMPDIR/proofs"
   : > "$PROOFS"
-  release_candidate() { printf '%s|%s\n' "$1" "$2" >> "$PROOFS"; }
+  releases__release_candidate() { printf '%s|%s\n' "$1" "$2" >> "$PROOFS"; }
 }
 
 @test "candidate: hands the commit and the version to the candidate proof" {

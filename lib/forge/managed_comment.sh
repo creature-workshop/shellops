@@ -24,9 +24,9 @@ about a panel quotes its marker, and matching loosely would adopt that comment
 as ours and overwrite what they wrote. Where the marker sits is this module's to
 decide, so the test can afford to be exact.
 
-Usage: forge_is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
+Usage: forge__is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
 PUB_FUN
-forge_is_managed_comment() {
+forge__is_managed_comment() {
   __forge__is_managed_comment__body="$(@get "$1" '.body' '')"
   __forge__is_managed_comment__first_line="$(
     printf '%s\n' "$__forge__is_managed_comment__body" | head -n 1
@@ -45,10 +45,10 @@ under, and leaves the other inert, rather than consecutive runs taking turns
 rewriting a different one. COMMENTS arrives oldest first from every backend, so
 the first match is the earliest.
 
-Usage: forge_find_managed_comment "$comments" "$marker"
+Usage: forge__find_managed_comment "$comments" "$marker"
 PUB_FUN
-forge_find_managed_comment() {
-  @find forge_is_managed_comment "$1" "$2"
+forge__find_managed_comment() {
+  @find forge__is_managed_comment "$1" "$2"
 }
 
 :<<'PUB_FUN'
@@ -63,15 +63,15 @@ MARKER is prepended here, and BODY is passed without it: the comment is
 findable next run because this wrote the marker, not because a caller
 remembered to.
 
-Usage: forge_sync_managed_comment "$options" "$comments" "$marker" "$body"
+Usage: forge__sync_managed_comment "$options" "$comments" "$marker" "$body"
 PUB_FUN
-forge_sync_managed_comment() {
+forge__sync_managed_comment() {
   __forge__sync_managed_comment__body="$(printf '%s\n%s' "$3" "$4")"
-  __forge__sync_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
+  __forge__sync_managed_comment__existing="$(forge__find_managed_comment "$2" "$3")"
 
   if ! @defined "$__forge__sync_managed_comment__existing"; then
     __forge__sync_managed_comment__posted="$(
-      forge_create_review_comment "$1" "$__forge__sync_managed_comment__body"
+      forge__create_review_comment "$1" "$__forge__sync_managed_comment__body"
     )" || return 1
 
     @get "$__forge__sync_managed_comment__posted" '.id'
@@ -94,7 +94,7 @@ forge_sync_managed_comment() {
 
   # The rewritten comment is the one we just found, so the response says nothing
   # the caller does not have; a failed write is reported by the adaptor.
-  forge_update_review_comment \
+  forge__update_review_comment \
     "$__forge__sync_managed_comment__options" \
     "$__forge__sync_managed_comment__body" \
     > /dev/null || return 1
@@ -108,10 +108,10 @@ prints the id it removed. Prints nothing when there is none of ours there, so
 retracting a comment twice is not an error -- the state asked for is the state
 reached either way.
 
-Usage: forge_delete_managed_comment "$options" "$comments" "$marker"
+Usage: forge__delete_managed_comment "$options" "$comments" "$marker"
 PUB_FUN
-forge_delete_managed_comment() {
-  __forge__delete_managed_comment__existing="$(forge_find_managed_comment "$2" "$3")"
+forge__delete_managed_comment() {
+  __forge__delete_managed_comment__existing="$(forge__find_managed_comment "$2" "$3")"
   @defined "$__forge__delete_managed_comment__existing" || return 0
 
   __forge__delete_managed_comment__id="$(
@@ -123,7 +123,7 @@ forge_delete_managed_comment() {
 
   # Both forges answer a delete with an empty body; a refusal is reported by the
   # adaptor rather than carried in what is printed here.
-  forge_delete_review_comment "$__forge__delete_managed_comment__options" > /dev/null \
+  forge__delete_review_comment "$__forge__delete_managed_comment__options" > /dev/null \
     || return 1
 
   printf '%s\n' "$__forge__delete_managed_comment__id"

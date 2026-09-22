@@ -11,7 +11,7 @@ setup() {
 
   HOPS="$BATS_TEST_TMPDIR/hops"
   : > "$HOPS"
-  release_hop() { printf '%s\n' "$*" >> "$HOPS"; }
+  releases__release_hop() { printf '%s\n' "$*" >> "$HOPS"; }
 }
 
 @test "hop: hands the version to the release hop" {

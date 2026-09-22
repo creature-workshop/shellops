@@ -44,12 +44,12 @@ declares, and every function here takes either.
 ### `toolchain__channel__load`
 
 Loads and registers the channel plugin <name>, whose file has been
-imported, and records the aliases it declares. See kinds_load.
+imported, and records the aliases it declares. See kinds__load.
 
 ### `toolchain__channel__load_all`
 
 Finds and loads every channel plugin under <root>, recording their aliases;
-a root that is not a directory holds none. See kinds_scan.
+a root that is not a directory holds none. See kinds__scan.
 
 ### `toolchain__channel__plugin_of`
 

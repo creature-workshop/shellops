@@ -13,15 +13,15 @@ MODULE
 Returns the files a release writes, as an array of paths: the project
 manifest, then every version file the declared ecosystems name.
 
-  release_files  ->  ["manifest.json"]                       none declared
-  release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
+  releases__release_files  ->  ["manifest.json"]                       none declared
+  releases__release_files  ->  ["manifest.json", "engine/Cargo.lock", "/p/engine/Cargo.toml"]
 
 The release commit names exactly this set. Committing --all would run git add -A
 and sweep whatever the job left untracked in the tree, such as the toolchain
 it provisioned to run the sync, into the release.
 PUB_FUN
-release_files() {
-  __releases__release_files__ecosystems="$(ecosystems_version_files)" || return 1
+releases__release_files() {
+  __releases__release_files__ecosystems="$(ecosystems__version_files)" || return 1
 
   @concat "$(@arr manifest.json)" "$__releases__release_files__ecosystems"
 }

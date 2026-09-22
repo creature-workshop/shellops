@@ -11,7 +11,7 @@ explicitly.
 
 ## Public functions
 
-### `vercel_install_cli`
+### `vercel__install_cli`
 
 Installs the pinned CLI under the CLI home and shims `vercel` onto
 PATH, persistently via lib/self. Node's bundled npm materializes the
@@ -20,47 +20,47 @@ deps, so a bare tarball cannot run), prefix-scoped under the CLI home —
 nothing global, nothing on PATH beyond the shim. The ecosystem's own
 resolver for the ecosystem's tree, the way cargo is for a crate.
 
-usage: vercel_install_cli "59.10.0"
+usage: vercel__install_cli "59.10.0"
 
-### `vercel_uninstall_cli`
+### `vercel__uninstall_cli`
 
 Removes the CLI home, taking every installed CLI version with it.
 
-usage: vercel_uninstall_cli
+usage: vercel__uninstall_cli
 
-### `vercel_assert_cli`
+### `vercel__assert_cli`
 
 Asserts that the vercel CLI is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
-usage: vercel_assert_cli
+usage: vercel__assert_cli
 
-### `vercel_require_env`
+### `vercel__require_env`
 
 Asserts the full Vercel deploy environment, naming every missing
 variable before failing.
 
-usage: vercel_require_env
+usage: vercel__require_env
 
-### `vercel_preview`
+### `vercel__preview`
 
 Deploys the project as a preview and prints the deployment URL.
 
-usage: vercel_preview <project-dir>
+usage: vercel__preview <project-dir>
 
-### `vercel_production`
+### `vercel__production`
 
 Deploys the project to production and prints the deployment URL.
 
-usage: vercel_production <project-dir>
+usage: vercel__production <project-dir>
 
-### `vercel_preview_url`
+### `vercel__preview_url`
 
 Prints the deployment URL out of a deploy's captured output: the last
 https line, which is how the CLI reports the deployment it created.
 Prints nothing when no such line exists.
 
-usage: vercel_preview_url "$output"
+usage: vercel__preview_url "$output"
 
 ## Private functions
 

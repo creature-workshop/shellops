@@ -67,7 +67,7 @@ FUN
     fi
 
     __github_run_status__runs_endpoint="$(__github__render_endpoint "$__github__ACTION_RUNS_ENDPOINT" "$1")"
-    __github_run_status__runs="$(http_get "$__github_run_status__runs_endpoint" "$__github_run_status__http_opts")" || return 1
+    __github_run_status__runs="$(http__get "$__github_run_status__runs_endpoint" "$__github_run_status__http_opts")" || return 1
 
     @jq "$__github__JQ_DIR/run_status.jq" "$__github_run_status__runs"
   }
@@ -104,7 +104,7 @@ FUN
       '.context'
     )" || return 1
 
-    http_post \
+    http__post \
       "$__github_create_commit_status__endpoint" \
       "$__github_create_commit_status__body" \
       "$__github_create_commit_status__http_opts"
@@ -120,7 +120,7 @@ FUN
     __github_get_review__token="$(__github__validate_token "$__github_get_review__options")" || return 1
     __github_get_review__endpoint="$(__github__endpoint "$__github_get_review__options" "$__github__PULL_ENDPOINT" review_number)" || return 1
 
-    http_get "$__github_get_review__endpoint" "$(__github__http_opts "$__github_get_review__token")"
+    http__get "$__github_get_review__endpoint" "$(__github__http_opts "$__github_get_review__token")"
   }
 
   :<<'FUN'
@@ -136,7 +136,7 @@ FUN
     __github_create_review__http_opts="$(__github__http_opts "$__github_create_review__token")"
     __github_create_review__endpoint="$(__github__render_endpoint "$__github__PULLS_ENDPOINT" "$__github_create_review__options")"
 
-    __github_create_review__pull="$(http_post \
+    __github_create_review__pull="$(http__post \
       "$__github_create_review__endpoint" \
       "$(__github__pull_request_body "$__github_create_review__options")" \
       "$__github_create_review__http_opts"
@@ -145,7 +145,7 @@ FUN
     __github_create_review__issue_body="$(__github__issue_update_body "$__github_create_review__options")"
     if [ "$(@len "$(@keys "$__github_create_review__issue_body")")" -gt 0 ]; then
       __github_create_review__issue="$(@set "$__github_create_review__options" '.issue_number' "$(@get "$__github_create_review__pull" '.number')")"
-      http_patch \
+      http__patch \
         "$(__github__render_endpoint "$__github__ISSUE_ENDPOINT" "$__github_create_review__issue")" \
         "$__github_create_review__issue_body" \
         "$__github_create_review__http_opts" > /dev/null || return 1
@@ -170,7 +170,7 @@ FUN
       return 1
     fi
 
-    http_patch \
+    http__patch \
       "$__github_update_review__endpoint" \
       "$__github_update_review__body" \
       "$(__github__http_opts "$__github_update_review__token")"
@@ -201,7 +201,7 @@ FUN
     __github_create_comment__token="$(__github__validate_token "$__github_create_comment__options")" || return 1
     __github_create_comment__endpoint="$(__github__endpoint "$__github_create_comment__options" "$__github__ISSUE_COMMENTS_ENDPOINT" issue_number)" || return 1
 
-    http_post \
+    http__post \
       "$__github_create_comment__endpoint" \
       "$(@obj '.body' "$2")" \
       "$(__github__http_opts "$__github_create_comment__token")"
@@ -226,7 +226,7 @@ FUN
     __github_update_review_comment__token="$(__github__validate_token "$__github_update_review_comment__options")" || return 1
     __github_update_review_comment__endpoint="$(__github__endpoint "$__github_update_review_comment__options" "$__github__ISSUE_COMMENT_ENDPOINT" comment_id)" || return 1
 
-    http_patch \
+    http__patch \
       "$__github_update_review_comment__endpoint" \
       "$(@obj '.body' "$2")" \
       "$(__github__http_opts "$__github_update_review_comment__token")"
@@ -243,7 +243,7 @@ FUN
     __github_delete_review_comment__token="$(__github__validate_token "$__github_delete_review_comment__options")" || return 1
     __github_delete_review_comment__endpoint="$(__github__endpoint "$__github_delete_review_comment__options" "$__github__ISSUE_COMMENT_ENDPOINT" comment_id)" || return 1
 
-    http_delete "$__github_delete_review_comment__endpoint" "$(__github__http_opts "$__github_delete_review_comment__token")"
+    http__delete "$__github_delete_review_comment__endpoint" "$(__github__http_opts "$__github_delete_review_comment__token")"
   }
 
   :<<'FUN'
@@ -268,7 +268,7 @@ FUN
     __github_create_label__token="$(__github__validate_token "$1")" || return 1
     __github_create_label__endpoint="$(__github__endpoint "$1" "$__github__LABELS_ENDPOINT" "owner repo")" || return 1
 
-    http_post \
+    http__post \
       "$__github_create_label__endpoint" \
       "$(__github__label_body "$2")" \
       "$(__github__http_opts "$__github_create_label__token")"
@@ -292,11 +292,11 @@ FUN
     __github_edit_label__http_opts="$(__github__http_opts "$__github_edit_label__token")"
 
     if @is_true "$(@get "$2" '.is_archived' "$(@false)")"; then
-      http_delete "$__github_edit_label__endpoint" "$__github_edit_label__http_opts"
+      http__delete "$__github_edit_label__endpoint" "$__github_edit_label__http_opts"
       return
     fi
 
-    http_patch \
+    http__patch \
       "$__github_edit_label__endpoint" \
       "$(__github__label_body "$2" new_name)" \
       "$__github_edit_label__http_opts"
@@ -324,7 +324,7 @@ FUN
     __github_current_user__token="$(__github__validate_token "$1")" || return 1
     __github_current_user__endpoint="$(__github__endpoint "$1" "$__github__USER_ENDPOINT" "")" || return 1
 
-    __github_current_user__user="$(http_get "$__github_current_user__endpoint" "$(__github__http_opts "$__github_current_user__token")")" || return 1
+    __github_current_user__user="$(http__get "$__github_current_user__endpoint" "$(__github__http_opts "$__github_current_user__token")")" || return 1
     @get "$__github_current_user__user" '.login'
   }
 
@@ -340,10 +340,10 @@ FUN
     __github_get_raw_file__endpoint="$(__github__endpoint "$__github_get_raw_file__options" "$__github__CONTENTS_ENDPOINT" "owner repo filepath")" || return 1
     __github_get_raw_file__ref="$(@get "$1" '.ref' '')"
     if @defined "$__github_get_raw_file__ref"; then
-      __github_get_raw_file__endpoint="${__github_get_raw_file__endpoint}?ref=$(http_encode "$__github_get_raw_file__ref")"
+      __github_get_raw_file__endpoint="${__github_get_raw_file__endpoint}?ref=$(http__encode "$__github_get_raw_file__ref")"
     fi
 
-    http_get "$__github_get_raw_file__endpoint" "$(__github__raw_http_opts "$__github_get_raw_file__token")"
+    http__get "$__github_get_raw_file__endpoint" "$(__github__raw_http_opts "$__github_get_raw_file__token")"
   }
 
   :<<'FUN'
@@ -356,16 +356,16 @@ request.
 Usage: github_merged_reviews_since "2026-09-01T00:00:00Z" main
 FUN
   @merged_reviews_since() {
-    __github_merged_reviews_since__token="$(forge_resolve_token)"
-    __github_merged_reviews_since__options="$(@obj '.owner' "$(manifest_get org)" '.repo' "$(manifest_get repo)")"
+    __github_merged_reviews_since__token="$(forge__resolve_token)"
+    __github_merged_reviews_since__options="$(@obj '.owner' "$(manifest__get org)" '.repo' "$(manifest__get repo)")"
     __github_merged_reviews_since__endpoint="$(__github__render_endpoint "$__github__PULLS_ENDPOINT" "$__github_merged_reviews_since__options")"
     __github_merged_reviews_since__http_opts="$(__github__http_opts "$__github_merged_reviews_since__token")"
     __github_merged_reviews_since__page=1
     __github_merged_reviews_since__all="$(@arr)"
 
     while :; do
-      __github_merged_reviews_since__result="$(http_get \
-        "${__github_merged_reviews_since__endpoint}?state=closed&base=$(http_encode "$2")&sort=updated&direction=desc&per_page=${__github__PAGE_LIMIT}&page=${__github_merged_reviews_since__page}" \
+      __github_merged_reviews_since__result="$(http__get \
+        "${__github_merged_reviews_since__endpoint}?state=closed&base=$(http__encode "$2")&sort=updated&direction=desc&per_page=${__github__PAGE_LIMIT}&page=${__github_merged_reviews_since__page}" \
         "$__github_merged_reviews_since__http_opts"
       )" || return 1
       __github_merged_reviews_since__all="$(@concat "$__github_merged_reviews_since__all" "$__github_merged_reviews_since__result")"
@@ -391,7 +391,7 @@ Usage: github_default_branch '{"owner":"a","repo":"b","token":"t"}'
 FUN
   @default_branch() {
     __github_default_branch__endpoint="$(__github__endpoint "$1" "$__github__REPO_ENDPOINT" "owner repo")" || return 1
-    __github_default_branch__repository="$(http_get \
+    __github_default_branch__repository="$(http__get \
       "$__github_default_branch__endpoint" \
       "$(__github__open_http_opts "$(@get "$1" '.token' '')")"
     )" || return 1
@@ -456,7 +456,7 @@ FUN
     __github_reconcile_review_labels__http_opts="$(__github__http_opts "$__github_reconcile_review_labels__token")"
 
     if [ "$(@len "$2")" -gt 0 ]; then
-      http_post \
+      http__post \
         "$__github_reconcile_review_labels__endpoint" \
         "$(@obj '.labels' "$2")" \
         "$__github_reconcile_review_labels__http_opts" > /dev/null || return 1
@@ -474,7 +474,7 @@ much of a comment its author wrote.
 Usage: github_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
+    printf '%s\n' "$(@get "$1" '.body' '')" | markdown__has_leading_quote
   }
 
   :<<'FUN'
@@ -505,7 +505,7 @@ FUN
     __github_request_review__token="$(__github__validate_token "$__github_request_review__options")" || return 1
     __github_request_review__endpoint="$(__github__endpoint "$__github_request_review__options" "$__github__PULL_REVIEWERS_ENDPOINT" review_number)" || return 1
 
-    http_post \
+    http__post \
       "$__github_request_review__endpoint" \
       "$(@obj '.reviewers' "$(@arr "$__github_request_review__reviewer")")" \
       "$(__github__http_opts "$__github_request_review__token")"
@@ -526,7 +526,7 @@ FUN
     __github_reviews_awaiting_author__query="state=open"
     __github_reviews_awaiting_author__branch="$(@get "$1" '.branch' '')"
     if @defined "$__github_reviews_awaiting_author__branch"; then
-      __github_reviews_awaiting_author__query="state=open&head=$(http_encode "$(@get "$__github_reviews_awaiting_author__options" '.owner'):$__github_reviews_awaiting_author__branch")"
+      __github_reviews_awaiting_author__query="state=open&head=$(http__encode "$(@get "$__github_reviews_awaiting_author__options" '.owner'):$__github_reviews_awaiting_author__branch")"
     fi
 
     __github_reviews_awaiting_author__pulls="$(__github__paginate \
@@ -593,7 +593,7 @@ FUN
     __github_create_release__endpoint="$(__github__release_endpoint "$1")"
     __github_create_release__body="$(__github__release_body "$1")"
 
-    http_post "$__github_create_release__endpoint" "$__github_create_release__body" "$__github_create_release__http_opts"
+    http__post "$__github_create_release__endpoint" "$__github_create_release__body" "$__github_create_release__http_opts"
   }
 
   :<<'FUN'
@@ -615,7 +615,7 @@ FUN
     __github_upload_artifact__http_opts="$(__github__http_opts "$__github_upload_artifact__token")"
     __github_upload_artifact__http_opts="$(@set "$__github_upload_artifact__http_opts" '.upload_mode' 'binary')"
 
-    http_upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
+    http__upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
   }
 
   :<<'FUN'
@@ -659,7 +659,7 @@ FUN
   }
 
   @cancel_run() {
-    error "github_cancel_run: not implemented on the GitHub backend."
+    error "github__cancel_run: not implemented on the GitHub backend."
     return 1
   }
 }

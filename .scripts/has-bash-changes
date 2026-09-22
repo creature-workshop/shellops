@@ -77,7 +77,7 @@ FUN
 function check_bash_changes() {
   local base="$1" head="${2:-HEAD}"
 
-  git_ensure_refs_for_diff "$base" "$head"
+  git__ensure_refs_for_diff "$base" "$head"
 
   local file
   while IFS= read -r file; do
@@ -87,7 +87,7 @@ function check_bash_changes() {
       info "bash change detected: $file"
       return 0
     fi
-  done < <(git_diff_name_only "$base" "$head")
+  done < <(git__diff_name_only "$base" "$head")
 
   info "no bash changes in ${base}...${head}"
   return 1
@@ -174,7 +174,7 @@ function is_excluded() {
 
 function exclude_paths() {
   echo ".git"
-  git_submodule_paths
+  git__submodule_paths
   shellcheck_config_entries '.exclude'
 }
 
@@ -183,7 +183,7 @@ function first_line() {
   if [[ -f "$PROJ/$file" ]]; then
     head -n1 -- "$PROJ/$file"
   else
-    git_show_first_line "$base" "$file"
+    git__show_first_line "$base" "$file"
   fi
 }
 

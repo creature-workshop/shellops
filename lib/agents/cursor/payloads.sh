@@ -27,7 +27,7 @@ the prompt, the model when one is named, the display name when one is given,
 the repository and its starting ref when the run has one, and the execution
 environment when it is not Cursor's default.
 
-  __agents__cursor__payloads__create_body "$(agents_new_run_options)" "Add a README"
+  __agents__cursor__payloads__create_body "$(agents__new_run_options)" "Add a README"
   ->  {"prompt":{"text":"Add a README"},"autoCreatePR":false}
 FUN
 __agents__cursor__payloads__create_body() {

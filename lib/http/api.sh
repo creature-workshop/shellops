@@ -38,11 +38,11 @@ have run in the caller's shell: a request inside command substitution keeps
 its failure detail in that subshell, so redirect its output to a file instead.
 
 Usage:
-  if ! http_post "$url" "$body" "$opts" > "$tmp"; then
-    error "token request refused: $(@get "$(http_last_body)" '.error_description' '')"
+  if ! http__post "$url" "$body" "$opts" > "$tmp"; then
+    error "token request refused: $(@get "$(http__last_body)" '.error_description' '')"
   fi
 PUB_FUN
-http_last_body() {
+http__last_body() {
   printf '%s\n' "${__http__LAST_BODY:-}"
 }
 
@@ -50,9 +50,9 @@ http_last_body() {
 Prints the status code of the last request that failed on a non-2xx status,
 empty when curl got no status at all, for a caller deciding whether the
 failure is worth another try. It lives in the caller's shell the way
-http_last_body does, so the request must have run there.
+http__last_body does, so the request must have run there.
 PUB_FUN
-http_last_status() {
+http__last_status() {
   printf '%s\n' "${__http__LAST_HTTP_CODE:-}"
 }
 
@@ -80,10 +80,10 @@ __http__format_failure_detail() {
 Prints query $1, an object of parameters, as the query string a URL
 carries: every value percent-encoded, the pairs joined with &.
 
-  http_query_string "$(@obj '.q' "name = 'a'" '.fields' 'id,name')"
+  http__query_string "$(@obj '.q' "name = 'a'" '.fields' 'id,name')"
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 PUB_FUN
-http_query_string() {
+http__query_string() {
   @jq "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
 }
 
@@ -91,21 +91,21 @@ http_query_string() {
 Prints string $1 percent-encoded as one URL component, fit to stand as a
 path segment or a parameter value.
 
-  http_encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
+  http__encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
 PUB_FUN
-http_encode() {
+http__encode() {
   __http__encode__string="$(@wrap "$1")"
   @jq "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
 }
 
 :<<'PUB_FUN'
 Prints string $1 with its percent-escapes decoded, the inverse of the
-encoding http_query_string and http_encode apply. A reader of a recorded
+encoding http__query_string and http__encode apply. A reader of a recorded
 URL uses it to compare the parameters a request meant.
 
-  http_query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
+  http__query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
 PUB_FUN
-http_query_decode() {
+http__query_decode() {
   printf '%s\n' "$1" | awk -f "$__http__DIR/query_decode.awk"
 }
 
@@ -113,13 +113,13 @@ http_query_decode() {
 Convenience wrapper for GET requests.
 
 Usage:
-  http_get "$url"
-  http_get "$url" '{"auth":"Bearer x"}'
+  http__get "$url"
+  http__get "$url" '{"auth":"Bearer x"}'
 PUB_FUN
-http_get() {
+http__get() {
   __http__get__options="${2:-}"
   [ -n "$__http__get__options" ] || __http__get__options="$(@obj)"
-  http_request "GET" "$1" "" "$__http__get__options"
+  http__request "GET" "$1" "" "$__http__get__options"
 }
 
 :<<'PUB_FUN'
@@ -127,10 +127,10 @@ Convenience wrapper for POST requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_post "$url" "$json_body"
-  http_post "$url" "$json_body" '{"auth":"Bearer x"}'
+  http__post "$url" "$json_body"
+  http__post "$url" "$json_body" '{"auth":"Bearer x"}'
 PUB_FUN
-http_post() {
+http__post() {
   __http__post__body="${2:-}"
   __http__post__options="${3:-}"
   [ -n "$__http__post__options" ] || __http__post__options="$(@obj)"
@@ -138,7 +138,7 @@ http_post() {
   __http__post__content_type="$(@get "$__http__post__options" '.content_type' 'application/json')"
   __http__post__options="$(@set "$__http__post__options" '.content_type' "$__http__post__content_type")"
 
-  http_request "POST" "$1" "$__http__post__body" "$__http__post__options"
+  http__request "POST" "$1" "$__http__post__body" "$__http__post__options"
 }
 
 :<<'PUB_FUN'
@@ -146,9 +146,9 @@ Convenience wrapper for PUT requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_put "$url" "$json_body" '{"auth":"Bearer x"}'
+  http__put "$url" "$json_body" '{"auth":"Bearer x"}'
 PUB_FUN
-http_put() {
+http__put() {
   __http__put__body="${2:-}"
   __http__put__options="${3:-}"
   [ -n "$__http__put__options" ] || __http__put__options="$(@obj)"
@@ -156,7 +156,7 @@ http_put() {
   __http__put__content_type="$(@get "$__http__put__options" '.content_type' 'application/json')"
   __http__put__options="$(@set "$__http__put__options" '.content_type' "$__http__put__content_type")"
 
-  http_request "PUT" "$1" "$__http__put__body" "$__http__put__options"
+  http__request "PUT" "$1" "$__http__put__body" "$__http__put__options"
 }
 
 :<<'PUB_FUN'
@@ -164,9 +164,9 @@ Convenience wrapper for PATCH requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_patch "$url" "$json_body" '{"auth":"token x"}'
+  http__patch "$url" "$json_body" '{"auth":"token x"}'
 PUB_FUN
-http_patch() {
+http__patch() {
   __http__patch__body="${2:-}"
   __http__patch__options="${3:-}"
   [ -n "$__http__patch__options" ] || __http__patch__options="$(@obj)"
@@ -174,19 +174,19 @@ http_patch() {
   __http__patch__content_type="$(@get "$__http__patch__options" '.content_type' 'application/json')"
   __http__patch__options="$(@set "$__http__patch__options" '.content_type' "$__http__patch__content_type")"
 
-  http_request "PATCH" "$1" "$__http__patch__body" "$__http__patch__options"
+  http__request "PATCH" "$1" "$__http__patch__body" "$__http__patch__options"
 }
 
 :<<'PUB_FUN'
 Convenience wrapper for DELETE requests.
 
 Usage:
-  http_delete "$url" '{"auth":"Bearer x"}'
+  http__delete "$url" '{"auth":"Bearer x"}'
 PUB_FUN
-http_delete() {
+http__delete() {
   __http__delete__options="${2:-}"
   [ -n "$__http__delete__options" ] || __http__delete__options="$(@obj)"
-  http_request "DELETE" "$1" "" "$__http__delete__options"
+  http__request "DELETE" "$1" "" "$__http__delete__options"
 }
 
 :<<'PUB_FUN'
@@ -199,10 +199,10 @@ two modes via options.upload_mode:
            options.content_type (default "application/octet-stream").
 
 Usage:
-  http_upload "$url" "$filepath" '{"auth":"Bearer x","upload_mode":"binary"}'
-  http_upload "$url" "$filepath" '{"auth":"token x","form_field":"attachment"}'
+  http__upload "$url" "$filepath" '{"auth":"Bearer x","upload_mode":"binary"}'
+  http__upload "$url" "$filepath" '{"auth":"token x","form_field":"attachment"}'
 PUB_FUN
-http_upload() {
+http__upload() {
   __http__upload__url="$1"
   __http__upload__filepath="$2"
   __http__upload__options="${3:-}"
@@ -210,45 +210,45 @@ http_upload() {
 
   __http__reset_failure_detail
 
-  @let "$__http__upload__options" __http_upload__ auth accept upload_mode method content_type form_field
-  @defined "$__http_upload__accept" || __http_upload__accept='application/json'
-  @defined "$__http_upload__upload_mode" || __http_upload__upload_mode='form'
-  @defined "$__http_upload__method" || __http_upload__method='POST'
+  @let "$__http__upload__options" __http__upload__ auth accept upload_mode method content_type form_field
+  @defined "$__http__upload__accept" || __http__upload__accept='application/json'
+  @defined "$__http__upload__upload_mode" || __http__upload__upload_mode='form'
+  @defined "$__http__upload__method" || __http__upload__method='POST'
 
   # The curl argv is built in the positional parameters (POSIX sh has no
   # arrays): reset them with set -- and append per option.
-  set -- -sS -w '\n%{http_code}' -X "$__http_upload__method" -H "Accept: $__http_upload__accept"
+  set -- -sS -w '\n%{http_code}' -X "$__http__upload__method" -H "Accept: $__http__upload__accept"
 
-  if @defined "$__http_upload__auth"; then
-    set -- "$@" -H "Authorization: $__http_upload__auth"
+  if @defined "$__http__upload__auth"; then
+    set -- "$@" -H "Authorization: $__http__upload__auth"
   fi
 
-  case "$__http_upload__upload_mode" in
+  case "$__http__upload__upload_mode" in
     binary)
-      @defined "$__http_upload__content_type" || __http_upload__content_type='application/octet-stream'
-      set -- "$@" -H "Content-Type: $__http_upload__content_type" --data-binary "@$__http__upload__filepath"
+      @defined "$__http__upload__content_type" || __http__upload__content_type='application/octet-stream'
+      set -- "$@" -H "Content-Type: $__http__upload__content_type" --data-binary "@$__http__upload__filepath"
       ;;
     form)
-      @defined "$__http_upload__form_field" || __http_upload__form_field='file'
-      set -- "$@" -F "${__http_upload__form_field}=@${__http__upload__filepath}"
+      @defined "$__http__upload__form_field" || __http__upload__form_field='file'
+      set -- "$@" -F "${__http__upload__form_field}=@${__http__upload__filepath}"
       ;;
     *)
-      error "http_upload: unknown upload_mode '$__http_upload__upload_mode'"
+      error "http__upload: unknown upload_mode '$__http__upload__upload_mode'"
       return 1
       ;;
   esac
 
-  if ! __http__with_retry "$__http__upload__options" __http__request_attempt "$__http_upload__method" "$__http__upload__url" "$@"; then
-    error "HTTP $__http_upload__method $__http__upload__url failed after retries$(__http__format_failure_detail)"
+  if ! __http__with_retry "$__http__upload__options" __http__request_attempt "$__http__upload__method" "$__http__upload__url" "$@"; then
+    error "HTTP $__http__upload__method $__http__upload__url failed after retries$(__http__format_failure_detail)"
     return 1
   fi
-  @unlet __http_upload__ auth accept upload_mode method content_type form_field
+  @unlet __http__upload__ auth accept upload_mode method content_type form_field
 }
 
 :<<'PUB_FUN'
 Downloads a file from a URL to a local path with retry on failure.
 
-Unlike http_get, this writes directly to disk via curl -o, making it
+Unlike http__get, this writes directly to disk via curl -o, making it
 safe for binary content (tarballs, images, etc.).
 
 Parameters:
@@ -260,10 +260,10 @@ Parameters:
               max_time - Fixed curl --max-time in seconds.
 
 Usage:
-  http_download "$url" "/tmp/archive.tar.xz"
-  http_download "$url" "$dest" '{"retries":5}'
+  http__download "$url" "/tmp/archive.tar.xz"
+  http__download "$url" "$dest" '{"retries":5}'
 PUB_FUN
-http_download() {
+http__download() {
   __http__download__url="$1"
   __http__download__dest="$2"
   __http__download__options="${3:-}"
@@ -309,8 +309,8 @@ __http__download_attempt() {
 :<<'PUB_FUN'
 Low-level HTTP request with automatic retry on server errors.
 
-Prefer the method wrappers (http_get, http_post, http_patch, http_delete)
-for standard usage. Call http_request directly only for methods that lack
+Prefer the method wrappers (http__get, http__post, http__patch, http__delete)
+for standard usage. Call http__request directly only for methods that lack
 a wrapper (PUT, etc.).
 
 Parameters:
@@ -320,14 +320,14 @@ Parameters:
   options  Optional JSON object with any of:
              auth         - Authorization header value (e.g. "token abc", "Bearer abc")
              accept       - Accept header value. Defaults to "application/json".
-             content_type - Content-Type header value. Set by http_post/http_patch; omitted if absent.
+             content_type - Content-Type header value. Set by http__post/http__patch; omitted if absent.
              headers      - Object of further headers, name to value, for an API
                             that carries its key or its version outside
                             Authorization (e.g. {"x-api-key":"k"}).
              max_time     - Fixed curl --max-time in seconds. Overrides escalating default.
              retries      - Number of attempts. Defaults to 3.
 PUB_FUN
-http_request() {
+http__request() {
   __http__request__method="$1"
   __http__request__url="$2"
   __http__request__body="${3:-}"
@@ -336,17 +336,17 @@ http_request() {
 
   __http__reset_failure_detail
 
-  @let "$__http__request__options" __http_request__ auth accept content_type
-  @defined "$__http_request__accept" || __http_request__accept='application/json'
+  @let "$__http__request__options" __http__request__ auth accept content_type
+  @defined "$__http__request__accept" || __http__request__accept='application/json'
 
-  set -- -sS -w '\n%{http_code}' -X "$__http__request__method" -H "Accept: $__http_request__accept"
+  set -- -sS -w '\n%{http_code}' -X "$__http__request__method" -H "Accept: $__http__request__accept"
 
-  if @defined "$__http_request__auth"; then
-    set -- "$@" -H "Authorization: $__http_request__auth"
+  if @defined "$__http__request__auth"; then
+    set -- "$@" -H "Authorization: $__http__request__auth"
   fi
 
-  if @defined "$__http_request__content_type"; then
-    set -- "$@" -H "Content-Type: $__http_request__content_type"
+  if @defined "$__http__request__content_type"; then
+    set -- "$@" -H "Content-Type: $__http__request__content_type"
   fi
 
   if [ -n "$__http__request__body" ]; then
@@ -360,7 +360,7 @@ http_request() {
     "$@" \
     "$(__http__header_flags "$__http__request__options")" \
     || return 1
-  @unlet __http_request__ auth accept content_type
+  @unlet __http__request__ auth accept content_type
 }
 
 :<<'FUN'
@@ -374,10 +374,10 @@ __http__header_flags() {
 }
 
 :<<'FUN'
-Runs one request and reports the failure the way every caller of http_request
+Runs one request and reports the failure the way every caller of http__request
 reads it: the options $1 say how often to retry, $2 and $3 are the method and
 the URL, and $4... are curl's own arguments. Runs in the caller's shell, so
-what http_last_body and http_last_status print outlives the call.
+what http__last_body and http__last_status print outlives the call.
 FUN
 __http__send() {
   __http__send__options="$1"

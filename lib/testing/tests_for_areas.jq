@@ -1,7 +1,7 @@
 # Per-suite union of the named areas' test files.
 #
 # Input: the manifest `areas` object (see schema/testmap.schema.json),
-#        with each area's per-suite tests filled in by testing_attach_tests.
+#        with each area's per-suite tests filled in by testing__attach_tests.
 # Args:  --argjson names [<area>, ...]
 
 include "array";

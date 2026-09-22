@@ -15,7 +15,7 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 ## Public functions
 
-### `banner_lint_no_banner_comment`
+### `lint__banners__banner_lint_no_banner_comment`
 
   Rejects banner comments of either kind. A divider banner is a run of five
   or more identical divider characters after the character that opens the
@@ -27,7 +27,7 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
   Exempt from the floating check: the file preamble (the comment runs above
   the first code line), directive comments, and inline trailing comments.
 
-  Usage: banner_lint_no_banner_comment <opts> <files...>
+  Usage: lint__banners__banner_lint_no_banner_comment <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 

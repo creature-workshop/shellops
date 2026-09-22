@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # Mapping changed files to the areas that cover them
-# (lib/testing/resolver.sh, testing_areas_for_paths).
+# (lib/testing/resolver.sh, testing__areas_for_paths).
 
 setup() {
   load helpers/setup.bash
@@ -21,7 +21,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed='["lib/foo.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["lib"]'
 }
@@ -30,7 +30,7 @@ teardown() {
   local areas='{"makefile":{"paths":["Makefile"]}}'
   local changed='["Makefile"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["makefile"]'
 }
@@ -39,7 +39,7 @@ teardown() {
   local areas='{"all":{"paths":["lib"]},"structs":{"paths":["lib/structs"]}}'
   local changed='["lib/structs/api.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["structs"]'
 }
@@ -48,7 +48,7 @@ teardown() {
   local areas='{"engine":{"paths":["engine"]},"engine.parser":{"paths":["engine/parser"]}}'
   local changed='["engine/parser/lex.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["engine.parser"]'
 }
@@ -57,7 +57,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]},"cli":{"paths":["cli"]}}'
   local changed='["cli/run.sh","lib/foo.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["cli","lib"]'
 }
@@ -66,7 +66,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed='["docs/readme.md","lib/foo.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["lib"]'
 }
@@ -75,7 +75,7 @@ teardown() {
   local areas='{"dispatch":{"paths":["shell/ops","shell/action"]}}'
   local changed='["shell/action/run.sh"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["dispatch"]'
 }
@@ -84,7 +84,7 @@ teardown() {
   local areas='{"lib.testing":{"paths":["lib/testing"],"tests":{"unit":["test/dispatch.bats"]}}}'
   local changed='["test/dispatch.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["lib.testing"]'
 }
@@ -93,7 +93,7 @@ teardown() {
   local areas='{"a":{"paths":["lib/a"],"tests":{"unit":["test/shared.bats"]}},"b":{"paths":["lib/b"],"tests":{"unit":["test/shared.bats"]}}}'
   local changed='["test/shared.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["a","b"]'
 }
@@ -102,7 +102,7 @@ teardown() {
   local areas='{"lib.testing":{"paths":["lib/testing"],"tests":{"unit":["test/dispatch.bats"]}}}'
   local changed='["test/orphan.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '[]'
 }
@@ -111,7 +111,7 @@ teardown() {
   local areas='{"lib":{"paths":["lib"],"full_suite":true,"tests":{}},"lib.testing":{"paths":["lib/testing"],"tests":{"unit":["test/dispatch.bats"]}}}'
   local changed='["test/dispatch.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["lib.testing"]'
 }
@@ -120,7 +120,7 @@ teardown() {
   local areas='{"big":{"paths":["lib/big"],"full_suite":true,"tests":{"unit":["test/big.bats"]}}}'
   local changed='["test/big.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["big"]'
 }
@@ -129,7 +129,7 @@ teardown() {
   local areas='{"big":{"paths":["lib/big"],"full_suite":true,"tests":{"unit":["test/shared.bats"]}},"small":{"paths":["lib/small"],"tests":{"unit":["test/shared.bats"]}}}'
   local changed='["test/shared.bats"]'
 
-  run testing_areas_for_paths "$areas" "$changed"
+  run testing__areas_for_paths "$areas" "$changed"
   assert_success
   assert_output '["big","small"]'
 }

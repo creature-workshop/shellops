@@ -36,7 +36,7 @@ Notable differences from other forges:
     with an archive body deletes the label instead.
   - Change-request noun: what GitHub and Forgejo/Gitea call a "pull
     request", GitLab calls a "merge request". The
-    forge_new_create_review_options and gitlab_get_review names are
+    forge__new_create_review_options and gitlab_get_review names are
     kept for cross-forge parity, but they operate on MR iids.
 DOC
 
@@ -136,7 +136,7 @@ FUN
       "$__gitlab_create_commit_status__words" \
       '.name'
     )" || return 1
-    http_post \
+    http__post \
       "$__gitlab_create_commit_status__endpoint" \
       "$__gitlab_create_commit_status__body" \
       "$__gitlab_create_commit_status__http_opts"
@@ -217,7 +217,7 @@ FUN
     __gitlab_upload_artifact__http_opts="$(__gitlab__http_opts "$__gitlab_upload_artifact__token")"
 
     log "Uploading $__gitlab_upload_artifact__filename to GitLab project uploads..."
-    __gitlab_upload_artifact__upload_response="$(http_upload "$__gitlab_upload_artifact__upload_url" "$__gitlab_upload_artifact__filepath" "$__gitlab_upload_artifact__http_opts")" || return 1
+    __gitlab_upload_artifact__upload_response="$(http__upload "$__gitlab_upload_artifact__upload_url" "$__gitlab_upload_artifact__filepath" "$__gitlab_upload_artifact__http_opts")" || return 1
 
     # /uploads returns {markdown, url, alt, full_path}. We want the full URL
     # so the release asset link can be resolved from anywhere.
@@ -296,7 +296,7 @@ Usage: gitlab_create_review "$pull_request_options"
   pull_request_options must include .title, .head (sourceBranch),
   .base (targetBranch), and .token.
 
-The .assignees are usernames, as they are on every forge, and gitlab_assign_review
+The .assignees are usernames, as they are on every forge, and gitlab__assign_review
 puts them on the merge request once it exists.
 FUN
   @create_review() {
@@ -332,7 +332,7 @@ FUN
     __gitlab_create_review__assign_options="$(@set "$1" \
       '.review_number' "$(@get "$__gitlab_create_review__mr" '.iid')"
     )"
-    gitlab_assign_review "$__gitlab_create_review__assign_options" "$__gitlab_create_review__assignees" || return 1
+    gitlab__assign_review "$__gitlab_create_review__assign_options" "$__gitlab_create_review__assignees" || return 1
 
     printf '%s\n' "$__gitlab_create_review__mr"
     __gitlab_create_review__status=$?
@@ -349,7 +349,7 @@ Usage: gitlab_update_review "$options"
   .title and .body.
 
 An empty field means "leave this alone", not "clear it", because
-forge_new_create_review_options pre-fills both with "" -- so updating only the
+forge__new_create_review_options pre-fills both with "" -- so updating only the
 description would otherwise blank the title. Clearing a field is therefore not
 expressible here, which no caller has wanted.
 FUN
@@ -373,7 +373,7 @@ FUN
     __gitlab_update_review__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_update_review__project_id}/merge_requests/${__gitlab_update_review__iid}"
     __gitlab_update_review__http_opts="$(__gitlab__http_opts "$__gitlab_update_review__token")"
 
-    http_put \
+    http__put \
       "$__gitlab_update_review__endpoint" \
       "$__gitlab_update_review__body" \
       "$__gitlab_update_review__http_opts"
@@ -417,7 +417,7 @@ FUN
     )"
     __gitlab_list_comments__http_opts="$(__gitlab__http_opts "$__gitlab_list_comments__token")"
 
-    graphql_paginate \
+    graphql__paginate \
       "$__gitlab__GRAPHQL_ENDPOINT" \
       "$__gitlab_list_comments__http_opts" \
       "$__gitlab_list_comments__query" \
@@ -504,7 +504,7 @@ FUN
     __gitlab_list_review_comments__http_opts="$(__gitlab__http_opts "$__gitlab_list_review_comments__token")"
 
     __gitlab_list_review_comments__notes="$(
-      graphql_paginate \
+      graphql__paginate \
         "$__gitlab__GRAPHQL_ENDPOINT" \
         "$__gitlab_list_review_comments__http_opts" \
         "$__gitlab_list_review_comments__query" \
@@ -516,7 +516,7 @@ FUN
   }
 
   @create_review_comment() {
-    gitlab_create_mr_comment "$(__gitlab__normalize_review_options "$1")" "$2"
+    gitlab__create_mr_comment "$(__gitlab__normalize_review_options "$1")" "$2"
   }
 
   :<<'FUN'
@@ -598,7 +598,7 @@ FUN
 Lists all repository labels, handling pagination automatically.
 
 Returns labels normalized to the Forgejo response shape (color without
-leading '#') so labels/api.sh diff_labels works unchanged.
+leading '#') so labels/api.sh labels__diff_labels works unchanged.
 
 Usage: gitlab_list_labels "$label_options"
 FUN
@@ -609,7 +609,7 @@ FUN
 
     __gitlab_list_labels__all_labels="$(__gitlab__rest_paginate "$__gitlab_list_labels__endpoint" "$__gitlab_list_labels__http_opts")" || return 1
 
-    # Reshape to forgejo-compatible records so diff_labels matches without
+    # Reshape to forgejo-compatible records so labels__diff_labels matches without
     # any forge-specific normalization.
     @jq "$__gitlab__GRAPHQL_DIR/flatten_labels.jq" "$__gitlab_list_labels__all_labels"
   }
@@ -629,7 +629,7 @@ FUN
     __gitlab_create_label__http_opts="$(__gitlab__http_opts "$__gitlab_create_label__token")"
 
     __gitlab_create_label__body="$(__gitlab__normalize_label_body "$2")"
-    http_post "$__gitlab_create_label__endpoint" "$__gitlab_create_label__body" "$__gitlab_create_label__http_opts"
+    http__post "$__gitlab_create_label__endpoint" "$__gitlab_create_label__body" "$__gitlab_create_label__http_opts"
   }
 
   :<<'FUN'
@@ -651,12 +651,12 @@ FUN
 
     __gitlab_edit_label__is_archived="$(@get "$2" '.is_archived' 'false')"
     if [ "$__gitlab_edit_label__is_archived" = "true" ]; then
-      http_delete "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__http_opts"
+      http__delete "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__http_opts"
       return $?
     fi
 
     __gitlab_edit_label__body="$(__gitlab__normalize_label_body "$2")"
-    http_put "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$__gitlab_edit_label__http_opts"
+    http__put "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$__gitlab_edit_label__http_opts"
   }
 
   :<<'FUN'
@@ -680,7 +680,7 @@ FUN
     __gitlab_list_org_repos__http_opts="$(__gitlab__http_opts "$__gitlab_list_org_repos__token")"
 
     __gitlab_list_org_repos__all_nodes="$(
-      graphql_paginate \
+      graphql__paginate \
         "$__gitlab__GRAPHQL_ENDPOINT" \
         "$__gitlab_list_org_repos__http_opts" \
         "$__gitlab_list_org_repos__query" \
@@ -702,7 +702,7 @@ FUN
     __gitlab_current_user__endpoint="$(__gitlab__instance "$1")$__gitlab__USER_ENDPOINT"
     __gitlab_current_user__http_opts="$(__gitlab__http_opts "$__gitlab_current_user__token")"
 
-    __gitlab_current_user__user="$(http_get "$__gitlab_current_user__endpoint" "$__gitlab_current_user__http_opts")" || return 1
+    __gitlab_current_user__user="$(http__get "$__gitlab_current_user__endpoint" "$__gitlab_current_user__http_opts")" || return 1
     @get "$__gitlab_current_user__user" '.username'
   }
 
@@ -733,7 +733,7 @@ FUN
     __gitlab_get_raw_file__endpoint="${__gitlab_get_raw_file__endpoint}?ref=${__gitlab_get_raw_file__ref}"
     __gitlab_get_raw_file__http_opts="$(__gitlab__http_opts "$__gitlab_get_raw_file__token")"
 
-    http_get "$__gitlab_get_raw_file__endpoint" "$__gitlab_get_raw_file__http_opts"
+    http__get "$__gitlab_get_raw_file__endpoint" "$__gitlab_get_raw_file__http_opts"
   }
 
   :<<'FUN'
@@ -742,7 +742,7 @@ an ISO timestamp, flattened to records shaped:
 
   [{iid, merged_at, labels:[title...]}]
 
-GraphQL-first: paginate project.mergeRequests via graphql_paginate, then flatten
+GraphQL-first: paginate project.mergeRequests via graphql__paginate, then flatten
 with flatten_merged_mrs.jq. Token comes from the active forge admin token via the
 options blob.
 
@@ -753,7 +753,7 @@ Args:
   $2 branch   Target branch whose merged code reviews to list.
 
 Usage:
-  forge_merged_reviews_since "$since" "$branch"
+  forge__merged_reviews_since "$since" "$branch"
   gitlab_merged_reviews_since "$since" "$branch"
 FUN
   @merged_reviews_since() {
@@ -776,7 +776,7 @@ FUN
     __gitlab_merged_reviews_since__gitlab_merged_crs__http_opts="$(__gitlab__http_opts "$__gitlab_merged_reviews_since__gitlab_merged_crs__token")"
 
     __gitlab_merged_reviews_since__gitlab_merged_crs__nodes="$(
-      graphql_paginate \
+      graphql__paginate \
         "$__gitlab__GRAPHQL_ENDPOINT" \
         "$__gitlab_merged_reviews_since__gitlab_merged_crs__http_opts" \
         "$__gitlab_merged_reviews_since__gitlab_merged_crs__query" \
@@ -795,7 +795,7 @@ outside CI, fall back to the repository's default branch from git.
 Usage: gitlab_default_branch   # -> main
 FUN
   @default_branch() {
-    printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git_default_branch)}"
+    printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
   }
 
   :<<'FUN'
@@ -821,7 +821,7 @@ GitLab sets CI_MERGE_REQUEST_IID only on merge-request pipelines, so its presenc
 is what distinguishes the two, and the iid is the useful form of that answer.
 
 Usage:
-  review="$(forge_current_review)"    # -> 136, or ""
+  review="$(forge__current_review)"    # -> 136, or ""
   review="$(gitlab_current_review)"
 FUN
   @current_review() {
@@ -839,7 +839,7 @@ de-duplicated and sorted; labels are consumed as a set, so order carries no
 meaning.
 
 Usage:
-  forge_review_labels    # -> ["area/cli","type/fix"]
+  forge__review_labels    # -> ["area/cli","type/fix"]
   gitlab_review_labels
 FUN
   @review_labels() {
@@ -876,7 +876,7 @@ FUN
     __gitlab_reconcile_review_labels__endpoint="$(gitlab_api_base)/api/v4/projects/${__gitlab_reconcile_review_labels__project_id}/merge_requests/${__gitlab_reconcile_review_labels__iid}"
     __gitlab_reconcile_review_labels__http_opts="$(__gitlab__http_opts "$__gitlab_reconcile_review_labels__token")"
 
-    http_put \
+    http__put \
       "$__gitlab_reconcile_review_labels__endpoint" \
       "$__gitlab_reconcile_review_labels__body" \
       "$__gitlab_reconcile_review_labels__http_opts"
@@ -933,7 +933,7 @@ FUN
       return 1
     fi
 
-    gitlab_create_mr_comment \
+    gitlab__create_mr_comment \
       "$(__gitlab__normalize_review_options "$1")" \
       "/request_review @$__gitlab_request_review__reviewer"
   }
@@ -947,7 +947,7 @@ asked to look again, flattened to records shaped:
 Every open merge request in the project is considered, whoever wrote it.
 
 Usage:
-  forge_reviews_awaiting_author "$review_options"
+  forge__reviews_awaiting_author "$review_options"
   gitlab_reviews_awaiting_author "$review_options"
 
   review_options must include .token; .branch scopes the answer to one source
@@ -967,7 +967,7 @@ FUN
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts="$(forge__base__with_budget "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts" "$1")"
 
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes="$(
-      graphql_paginate \
+      graphql__paginate \
         "$__gitlab__GRAPHQL_ENDPOINT" \
         "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts" \
         "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__query" \
@@ -1106,7 +1106,7 @@ FUN
     fi
 
     __gitlab_download_job_artifacts__url="$(__gitlab__rest_url "$1" "$__gitlab__JOB_ARTIFACTS_ENDPOINT")" || return 1
-    http_download \
+    http__download \
       "$__gitlab_download_job_artifacts__url" \
       "$2" \
       "$(__gitlab__http_opts "$__gitlab_download_job_artifacts__token")"
@@ -1161,7 +1161,7 @@ FUN
     __gitlab_branch_head__endpoint="$(__gitlab__rest_url "$__gitlab_branch_head__options" "$__gitlab__BRANCH_ENDPOINT")" || return 1
     __gitlab_branch_head__http_opts="$(__gitlab__http_opts "$__gitlab_branch_head__token")"
 
-    __gitlab_branch_head__branch="$(http_get "$__gitlab_branch_head__endpoint" "$__gitlab_branch_head__http_opts")" || return 1
+    __gitlab_branch_head__branch="$(http__get "$__gitlab_branch_head__endpoint" "$__gitlab_branch_head__http_opts")" || return 1
     @get "$__gitlab_branch_head__branch" '.commit.id'
   }
 
@@ -1190,10 +1190,10 @@ FUN
       '.sort'     asc \
       '.per_page' 100
     )"
-    __gitlab_running_runs__query="$(http_query_string "$__gitlab_running_runs__filter")"
+    __gitlab_running_runs__query="$(http__query_string "$__gitlab_running_runs__filter")"
     __gitlab_running_runs__http_opts="$(__gitlab__http_opts "$__gitlab_running_runs__token")"
 
-    __gitlab_running_runs__pipelines="$(http_get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
+    __gitlab_running_runs__pipelines="$(http__get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
     @jq "$__gitlab__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
   }
 
@@ -1215,6 +1215,6 @@ FUN
 
     __gitlab_cancel_run__http_opts="$(__gitlab__http_opts "$__gitlab_cancel_run__token")"
 
-    http_post "$__gitlab_cancel_run__endpoint" "" "$__gitlab_cancel_run__http_opts" > /dev/null
+    http__post "$__gitlab_cancel_run__endpoint" "" "$__gitlab_cancel_run__http_opts" > /dev/null
   }
 }

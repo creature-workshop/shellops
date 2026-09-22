@@ -32,36 +32,36 @@ __toolchain__tool__REQUIRED="install uninstall"
 
 : <<'PUB_FUN'
 Loads and registers the tool plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 PUB_FUN
 toolchain__tool__load() {
-  kinds_load tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
+  kinds__load tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every tool plugin under <root>; a root that is not a
-directory holds none. See kinds_scan.
+directory holds none. See kinds__scan.
 PUB_FUN
 toolchain__tool__load_all() {
   if [ ! -d "$1" ]; then
     return 0
   fi
 
-  kinds_scan tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
+  kinds__scan tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Prints the names of every tool plugin, as a struct array, in load order.
 PUB_FUN
 toolchain__tool__names() {
-  kinds_names tool
+  kinds__names tool
 }
 
 : <<'PUB_FUN'
 Prints true when a tool plugin is registered under <name>, false otherwise.
 PUB_FUN
 toolchain__tool__registered() {
-  kinds_registered tool "$1"
+  kinds__registered tool "$1"
 }
 
 : <<'PUB_FUN'
@@ -73,8 +73,8 @@ Prints true when a tool plugin is registered under <name> and answers
 Usage: toolchain__tool__answers <name> <role>
 PUB_FUN
 toolchain__tool__answers() {
-  if @is_true "$(kinds_registered tool "$1")"; then
-    kinds_answers tool "$1" "$2"
+  if @is_true "$(kinds__registered tool "$1")"; then
+    kinds__answers tool "$1" "$2"
   else
     @false
   fi
@@ -84,7 +84,7 @@ toolchain__tool__answers() {
 Prints the tool plugin <name>'s @summary, one line.
 PUB_FUN
 toolchain__tool__summary() {
-  kinds_call tool "$1" summary
+  kinds__call tool "$1" summary
 }
 
 : <<'PUB_FUN'
@@ -94,7 +94,7 @@ it returns.
 Usage: toolchain__tool__install <name> <requirements>
 PUB_FUN
 toolchain__tool__install() {
-  kinds_call tool "$1" install "$2"
+  kinds__call tool "$1" install "$2"
 }
 
 : <<'PUB_FUN'
@@ -104,7 +104,7 @@ what it returns.
 Usage: toolchain__tool__uninstall <name> <requirements>
 PUB_FUN
 toolchain__tool__uninstall() {
-  kinds_call tool "$1" uninstall "$2"
+  kinds__call tool "$1" uninstall "$2"
 }
 
 : <<'PUB_FUN'
@@ -115,7 +115,7 @@ leaves the role out; ask toolchain__tool__answers first.
 Usage: toolchain__tool__installed <name> <requirements>
 PUB_FUN
 toolchain__tool__installed() {
-  kinds_call tool "$1" installed "$2"
+  kinds__call tool "$1" installed "$2"
 }
 
 toolchain__tool__load_all "$SHELLOPS_DIR/lib"

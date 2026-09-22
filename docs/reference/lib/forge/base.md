@@ -14,9 +14,9 @@ that are identical across adaptors so they are written once:
     operation. The shape is a *superset* across forges: a backend ignores
     the keys it has no use for, so a single constructor serves every backend.
     A code review has two of them, because opening one and asking about one
-    take different keys: forge_new_create_review_options carries the title,
+    take different keys: forge__new_create_review_options carries the title,
     branches, body, labels and assignees an open takes, and
-    forge_new_review_options the branch, number and reviewer a lookup or a
+    forge__new_review_options the branch, number and reviewer a lookup or a
     hand-back takes.
 
 Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
@@ -46,7 +46,7 @@ for failure, so a caller reads them through a bare assignment, which carries the
 substitution's status and still aborts under set -e if the lookup genuinely
 breaks.
 
-  review="$(forge_current_review)"
+  review="$(forge__current_review)"
   [ -n "$review" ] || ...    # no review, not an error
 
 Returns:
@@ -156,15 +156,15 @@ http defaults stand where no ceiling was asked for.
 
 Usage: forge__base__with_budget "$http_opts" "$options"
 
-### `forge_new_release_options`
+### `forge__new_release_options`
 
 Default release options populated with owner/repo from manifest.json.
 
 The .ref key is the commit or branch the release targets.
 
-Usage: forge_new_release_options
+Usage: forge__new_release_options
 
-### `forge_new_upload_options`
+### `forge__new_upload_options`
 
 Default release-asset upload options populated with owner/repo from
 manifest.json.
@@ -172,9 +172,9 @@ manifest.json.
 The .tag_name key identifies the release by tag; .link_type is the uploaded
 asset's link type.
 
-Usage: forge_new_upload_options
+Usage: forge__new_upload_options
 
-### `forge_new_create_review_options`
+### `forge__new_create_review_options`
 
 Default options for opening a code review (Forgejo: pull-request, GitLab:
 merge-request), populated with owner/repo from manifest.json.
@@ -183,21 +183,21 @@ The .head key is the branch the review comes from and .base the branch it
 targets. The .assignees and .labels keys are struct arrays of usernames and
 label names.
 
-Usage: forge_new_create_review_options
+Usage: forge__new_create_review_options
 
-### `forge_new_label_options`
+### `forge__new_label_options`
 
 Default label options populated with owner/repo from manifest.json.
 
-Usage: forge_new_label_options
+Usage: forge__new_label_options
 
-### `forge_new_org_options`
+### `forge__new_org_options`
 
 Default org options for project discovery.
 
-Usage: forge_new_org_options
+Usage: forge__new_org_options
 
-### `forge_new_review_options`
+### `forge__new_review_options`
 
 Default review-state options populated with owner/repo from manifest.json.
 
@@ -206,9 +206,9 @@ review when left empty. The .review_number and .reviewer keys name the code revi
 to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
 the request budget (see forge__base__with_budget).
 
-Usage: forge_new_review_options
+Usage: forge__new_review_options
 
-### `forge_load_contract`
+### `forge__load_contract`
 
 Desugars the @forge.<id> contract whose plugin file has been imported: its
 inner roles become the flat <id>_<role> functions, through the interpreter's
@@ -216,9 +216,9 @@ forge binder. Does nothing when the adaptor's functions are already in the
 process, so importing a plugin twice is harmless. Fails, saying which, when
 the contract lacks a required role.
 
-Usage: forge_load_contract gitlab
+Usage: forge__load_contract gitlab
 
-### `forge_new_run_options`
+### `forge__new_run_options`
 
 Default options for waiting on a forge's run of a commit, populated with
 owner/repo from manifest.json.
@@ -234,9 +234,9 @@ long a commit the forge holds may show no run before that is taken as the
 answer, since a forge creates a run a moment after it receives the push and
 a commit nothing triggers never gets one.
 
-Usage: forge_new_run_options
+Usage: forge__new_run_options
 
-### `forge_new_commit_status_options`
+### `forge__new_commit_status_options`
 
 Default options for recording another forge's run as a commit status,
 populated with owner/repo from manifest.json.
@@ -248,7 +248,7 @@ status is called beside it, .state is "success", "failure" or "none", .url
 is the run's page, and .description is the sentence a reader sees under the
 name.
 
-Usage: forge_new_commit_status_options
+Usage: forge__new_commit_status_options
 
 ### `forge__base__polls`
 

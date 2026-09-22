@@ -7,7 +7,7 @@ lines, append new lines (with or without interactive confirmation).
 
 ## Public functions
 
-### `shell_rc_offer_line`
+### `shell_rc__offer_line`
 
 Offer to append a line to the user's shell rc file.
 
@@ -15,7 +15,7 @@ In interactive shells, prompts for confirmation. In non-interactive shells
 or unsupported shells, prints a warning with the line to add manually.
 Idempotent: skips if the line already exists.
 
-### `shell_rc_add_line`
+### `shell_rc__add_line`
 
 Append a line to the user's shell rc file without prompting.
 

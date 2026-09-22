@@ -29,7 +29,7 @@ __google__sheets__sort__specs() {
   if [ "$(@typeof "$1")" = object ]; then
     __google__sheets__sort__specs__many="$(@arr "$1")"
   fi
-  __google__sheets__sort__specs__indexed="$(@map sheets_with_column_index "$__google__sheets__sort__specs__many")"
+  __google__sheets__sort__specs__indexed="$(@map google__sheets__with_column_index "$__google__sheets__sort__specs__many")"
   @jq "$__google__sheets__sort__DIR/sort_specs.jq" "$__google__sheets__sort__specs__indexed" -c
 }
 
@@ -37,14 +37,14 @@ __google__sheets__sort__specs() {
 Sorts the rows of A1 range $2 in spreadsheet $1 by specs $3, one spec or
 an array of them, as the account in options $4. Prints nothing.
 
-    sheets_sort_range 1OtM "'Roles'!A2:Y200" "$(@arr "$(@obj '.column' W)" "$(@obj '.column' I '.order' desc)")" "$opts"
+    google__sheets__sort_range 1OtM "'Roles'!A2:Y200" "$(@arr "$(@obj '.column' W)" "$(@obj '.column' I '.order' desc)")" "$opts"
 PUB_FUN
-sheets_sort_range() {
-  __google__sheets__sort_range__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+google__sheets__sort_range() {
+  __google__sheets__sort_range__grid="$(google__sheets__grid_range "$1" "$2" "$4")" || return 1
   __google__sheets__sort_range__specs="$(__google__sheets__sort__specs "$3")" || return 1
   __google__sheets__sort_range__request="$(@obj \
     '.sortRange.range' "$__google__sheets__sort_range__grid" \
     '.sortRange.sortSpecs' "$__google__sheets__sort_range__specs"
   )"
-  sheets_update "$1" "$__google__sheets__sort_range__request" "$4" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__sort_range__request" "$4" > /dev/null
 }

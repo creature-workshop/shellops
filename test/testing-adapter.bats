@@ -40,90 +40,90 @@ capped_suite_schema() { echo '{"properties":{"runner":{"const":"capped"}},"addit
 capped_suite_defaults() { echo '{"runner":"capped"}'; }
 
 @test "register_adapter: registers an adapter defining both contract functions" {
-  run testing_register_adapter "demo"
+  run testing__register_adapter "demo"
   assert_success
 }
 
 @test "register_adapter: rejects an adapter with no contract functions" {
-  run testing_register_adapter "ghost"
+  run testing__register_adapter "ghost"
   assert_failure
   assert_output --partial "ghost_run_selected"
   assert_output --partial "ghost_run_all"
 }
 
 @test "register_adapter: rejects an adapter missing one contract function" {
-  run testing_register_adapter "partial"
+  run testing__register_adapter "partial"
   assert_failure
   assert_output --partial "partial_run_selected"
 }
 
 @test "register_adapter: rejects a runner missing the suite_schema contract member" {
-  run testing_register_adapter "noschema"
+  run testing__register_adapter "noschema"
   assert_failure
   assert_output --partial "noschema_suite_schema"
 }
 
 @test "adapter_registered: true after a successful registration" {
-  testing_register_adapter "demo"
+  testing__register_adapter "demo"
 
-  assert_equal "$(testing_adapter_registered "demo")" true
+  assert_equal "$(testing__adapter_registered "demo")" true
 }
 
 @test "adapter_registered: false for an unknown adapter" {
-  assert_equal "$(testing_adapter_registered "nope")" false
+  assert_equal "$(testing__adapter_registered "nope")" false
 }
 
 @test "adapter_ids: empty array when nothing is registered" {
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '[]'
 }
 
 @test "adapter_ids: returns registered ids sorted" {
-  testing_register_adapter "demo"
-  testing_register_adapter "zeta"
-  testing_register_adapter "alpha"
+  testing__register_adapter "demo"
+  testing__register_adapter "zeta"
+  testing__register_adapter "alpha"
 
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '["alpha","demo","zeta"]'
 }
 
 @test "run: dispatches to run_all when no files are given" {
-  testing_register_adapter "demo"
+  testing__register_adapter "demo"
 
-  run testing_run "demo" "{}"
+  run testing__run "demo" "{}"
   assert_success
   assert_output "all"
 }
 
 @test "run: dispatches to run_selected when files are given" {
-  testing_register_adapter "demo"
+  testing__register_adapter "demo"
 
-  run testing_run "demo" "{}" "a.bats" "b.bats"
+  run testing__run "demo" "{}" "a.bats" "b.bats"
   assert_success
   assert_output "selected: a.bats b.bats"
 }
 
 @test "run: fails when the adapter id is not registered" {
-  run testing_run "missing" "{}"
+  run testing__run "missing" "{}"
   assert_failure
   assert_output --partial "no adapter registered"
 }
 
 @test "run: the runner runs under the per-process memory cap" {
-  testing_register_adapter "capped"
+  testing__register_adapter "capped"
 
-  SHELLOPS_MEMORY_CAP_KB=204800 run testing_run "capped" "{}" "a.bats"
+  SHELLOPS_MEMORY_CAP_KB=204800 run testing__run "capped" "{}" "a.bats"
   assert_success
   assert_output "204800"
 }
 
 @test "run: the cap is the runner's, and the caller keeps the cap it had" {
-  testing_register_adapter "capped"
+  testing__register_adapter "capped"
   before="$(sh -c 'ulimit -v')"
 
-  SHELLOPS_MEMORY_CAP_KB=204800 testing_run "capped" "{}" >/dev/null
+  SHELLOPS_MEMORY_CAP_KB=204800 testing__run "capped" "{}" >/dev/null
   run sh -c 'ulimit -v'
   assert_output "$before"
 }
@@ -137,30 +137,30 @@ measured_suite_defaults() { echo '{"runner":"measured"}'; }
 measured_coverage_summary() { echo "summary for $(@get "$1" '.suite')"; }
 
 @test "coverage_summary: dispatches to the runner's optional role with the suite config" {
-  testing_register_adapter measured
+  testing__register_adapter measured
 
-  run testing_coverage_summary measured "$(@obj '.runner' measured '.suite' unit)"
+  run testing__coverage_summary measured "$(@obj '.runner' measured '.suite' unit)"
   assert_success
   assert_output "summary for unit"
 }
 
 @test "coverage_summary: fails for a runner that measures no coverage" {
-  testing_register_adapter demo
+  testing__register_adapter demo
 
-  run testing_coverage_summary demo "$(@obj '.runner' demo)"
+  run testing__coverage_summary demo "$(@obj '.runner' demo)"
   assert_failure
   assert_output --partial "measures no coverage"
 }
 
 @test "coverage_summary: fails for an unregistered runner" {
-  run testing_coverage_summary ghost "$(@obj)"
+  run testing__coverage_summary ghost "$(@obj)"
   assert_failure
 }
 
 @test "effective_suites: records each suite's name and runner on its config" {
-  testing_register_adapter demo
+  testing__register_adapter demo
 
-  effective="$(testing_effective_suites "$(@obj '.unit' "$(@obj '.runner' demo)")")"
+  effective="$(testing__effective_suites "$(@obj '.unit' "$(@obj '.runner' demo)")")"
   assert_equal "$(@get "$effective" '.unit.suite')" "unit"
   assert_equal "$(@get "$effective" '.unit.runner')" "demo"
 }
@@ -174,33 +174,33 @@ failing_suite_defaults() { echo '{"runner":"failing"}'; }
 failing_coverage_summary() { echo "no report"; return 1; }
 
 @test "coverage_summary: a failing role fails the dispatch and keeps its output" {
-  testing_register_adapter failing
+  testing__register_adapter failing
 
-  run testing_coverage_summary failing "$(@obj '.runner' failing)"
+  run testing__coverage_summary failing "$(@obj '.runner' failing)"
   assert_failure
   assert_output "no report"
 }
 
 @test "effective_suites: a suite naming no runner takes its key as runner and suite" {
-  testing_register_adapter demo
+  testing__register_adapter demo
 
-  effective="$(testing_effective_suites "$(@obj '.demo' "$(@obj)")")"
+  effective="$(testing__effective_suites "$(@obj '.demo' "$(@obj)")")"
   assert_equal "$(@get "$effective" '.demo.runner')" "demo"
   assert_equal "$(@get "$effective" '.demo.suite')" "demo"
 }
 
 @test "effective_suites: manifest overrides survive and the suite name is stamped" {
-  testing_register_adapter demo
+  testing__register_adapter demo
 
-  effective="$(testing_effective_suites "$(@obj '.unit' "$(@obj '.runner' demo '.root' custom)")")"
+  effective="$(testing__effective_suites "$(@obj '.unit' "$(@obj '.runner' demo '.root' custom)")")"
   assert_equal "$(@get "$effective" '.unit.root')" "custom"
   assert_equal "$(@get "$effective" '.unit.suite')" "unit"
 }
 
 @test "effective_suites: two suites on one runner keep their own names" {
-  testing_register_adapter demo
+  testing__register_adapter demo
 
-  effective="$(testing_effective_suites "$(@obj '.fast' "$(@obj '.runner' demo)" '.slow' "$(@obj '.runner' demo)")")"
+  effective="$(testing__effective_suites "$(@obj '.fast' "$(@obj '.runner' demo)" '.slow' "$(@obj '.runner' demo)")")"
   assert_equal "$(@get "$effective" '.fast.suite')" "fast"
   assert_equal "$(@get "$effective" '.slow.suite')" "slow"
 }
@@ -216,37 +216,37 @@ pkg_selected_packages() { shift; echo "packages for: $*"; }
 pkg_junit_path() { echo "/reports/$(@get "$1" '.suite')/junit.xml"; }
 
 @test "runner_escape_key: a runner without the role joins by file path" {
-  run testing_runner_escape_key demo '{"suite":"unit"}'
+  run testing__runner_escape_key demo '{"suite":"unit"}'
   assert_success
   assert_output "file-path"
 }
 
 @test "runner_escape_key: a runner with the role names its own key, reading the suite config" {
-  run testing_runner_escape_key pkg '{"suite":"engine"}'
+  run testing__runner_escape_key pkg '{"suite":"engine"}'
   assert_success
   assert_output "package for engine"
 }
 
 @test "runner_selected_packages: a runner without the role has no packages" {
-  run testing_runner_selected_packages demo '{}' test/a.bats
+  run testing__runner_selected_packages demo '{}' test/a.bats
   assert_success
   assert_output '[]'
 }
 
 @test "runner_selected_packages: a runner with the role answers for the suite config and files" {
-  run testing_runner_selected_packages pkg '{"runner":"pkg"}' crates/a/src/lib.rs crates/b/src/lib.rs
+  run testing__runner_selected_packages pkg '{"runner":"pkg"}' crates/a/src/lib.rs crates/b/src/lib.rs
   assert_success
   assert_output "packages for: crates/a/src/lib.rs crates/b/src/lib.rs"
 }
 
 @test "runner_junit_path: a runner without the role leaves no report" {
-  run testing_runner_junit_path demo '{"suite":"unit"}'
+  run testing__runner_junit_path demo '{"suite":"unit"}'
   assert_success
   assert_output ""
 }
 
 @test "runner_junit_path: a runner with the role names the suite's report" {
-  run testing_runner_junit_path pkg '{"suite":"engine"}'
+  run testing__runner_junit_path pkg '{"suite":"engine"}'
   assert_success
   assert_output "/reports/engine/junit.xml"
 }

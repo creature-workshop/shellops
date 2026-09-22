@@ -22,7 +22,7 @@ main() {
   parse_args "$@"
   cd "$__main__project_dir"
 
-  rust_test_workspace
+  rust__test_workspace
 }
 
 parse_args() {

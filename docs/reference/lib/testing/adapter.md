@@ -32,7 +32,7 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                its test set, whether by executing a list
                                command (vitest) or by reading the framework's
                                metadata (cargo's package walk), keyed by area
-                               via testing_files_by_area. sibling/filename are
+                               via testing__files_by_area. sibling/filename are
                                resolver-owned
   <X>_coverage_summary         (optional) print the suite's last run as the
                                normalized report lib/coverage/api.sh gates on;
@@ -63,7 +63,7 @@ The two schema members make every runner a self-describing plugin: it owns its
 layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
 its VALIDATION (suite_schema). Runner layout lives entirely in those fragments,
 which the effective `suites` schema COMPOSES into a discriminated union keyed on
-`runner` (see testing_suites_schema), so adding a framework needs no edit to the
+`runner` (see testing__suites_schema), so adding a framework needs no edit to the
 core manifest schema.
 
 Unlike a single-select dispatcher, this is a registry: many adapters register at
@@ -73,16 +73,16 @@ misspelt or missing function fails loudly, naming the offenders.
 
 ## Public functions
 
-### `testing_register_adapter`
+### `testing__register_adapter`
 
 Registers an adapter by id after validating that it satisfies the contract.
 
 Fails loudly (returns 1) when any contract function is missing, naming every
 absent function so the gap is obvious at load time.
 
-Usage: testing_register_adapter "<id>"
+Usage: testing__register_adapter "<id>"
 
-### `testing_load_runner`
+### `testing__load_runner`
 
 Loads and registers the runner <id>, whose @runner.<id> plugin file has been
 imported: the interpreter desugars its inner roles into the flat <id>_<role>
@@ -90,21 +90,21 @@ functions, and the contract check registers it. Does nothing when the runner
 is already registered, so loading a runner twice is harmless. Fails, saying
 what is wrong, when the plugin is missing a required role.
 
-Usage: testing_load_runner <id>
+Usage: testing__load_runner <id>
 
-### `testing_adapter_registered`
+### `testing__adapter_registered`
 
 Prints the struct boolean for whether an adapter is registered under <id>.
 
-Usage: if @is_true "$(testing_adapter_registered "<id>")"; then ... fi
+Usage: if @is_true "$(testing__adapter_registered "<id>")"; then ... fi
 
-### `testing_adapter_ids`
+### `testing__adapter_ids`
 
 Returns the registered adapter ids as a sorted struct array ("[]" when none).
 
-Usage: testing_adapter_ids
+Usage: testing__adapter_ids
 
-### `testing_run`
+### `testing__run`
 
 Runs an adapter under the per-process memory cap (lib/process/memory_cap.sh),
 forwarding the suite config to its run role. With no files, invokes
@@ -112,28 +112,28 @@ forwarding the suite config to its run role. With no files, invokes
 "$@". Fails (returns 1) when the id is not registered.
 
 Usage:
-  testing_run "<id>" "<suite_cfg>"
-  testing_run "<id>" "<suite_cfg>" file...
+  testing__run "<id>" "<suite_cfg>"
+  testing__run "<id>" "<suite_cfg>" file...
 
-### `testing_coverage_summary`
+### `testing__coverage_summary`
 
 Prints a runner's coverage report for the suite's last run, normalized to the
 shape lib/coverage/api.sh gates on, by invoking its optional coverage_summary
 role. Fails (returns 1) when the id is not registered or the runner measures no
 coverage.
 
-Usage: testing_coverage_summary "<id>" "<suite_cfg>"
+Usage: testing__coverage_summary "<id>" "<suite_cfg>"
 
-### `testing_suite_defaults`
+### `testing__suite_defaults`
 
 Prints a runner's default suite config -- the effective resolver layout it runs
 with when a manifest sets no overrides. Falls back to "{}" for an unknown runner
 (or one that predates the contract), so dispatch can overlay manifest overrides
 uniformly and let the later registration check report a genuinely missing runner.
 
-Usage: testing_suite_defaults "<runner>"
+Usage: testing__suite_defaults "<runner>"
 
-### `testing_runner_strategies`
+### `testing__runner_strategies`
 
 The discovery strategies a runner opts into, beyond the universal "default":
 the common strategies it supports ("sibling"/"filename" implemented by the
@@ -141,33 +141,33 @@ resolver, "embedded"/"native" implemented by the runner) plus any of its
 own. A runner declares them via the optional <id>_strategies
 contract function; a runner that defines none yields [].
 
-Usage: testing_runner_strategies "<runner>"
+Usage: testing__runner_strategies "<runner>"
 
-### `testing_runner_escape_key`
+### `testing__runner_escape_key`
 
 How the escape join reads a JUnit classname a suite's run wrote, by its
 runner's optional <id>_escape_key role, which reads the suite config for a
 runner whose key depends on it: "file-path" when the runner defines none.
 
-Usage: testing_runner_escape_key "<runner>" "<suite_cfg>"
+Usage: testing__runner_escape_key "<runner>" "<suite_cfg>"
 
-### `testing_runner_selected_packages`
+### `testing__runner_selected_packages`
 
 The packages a runner narrows a run to for the given test files, by its
 optional <id>_selected_packages role: [] when the runner defines none, since a
 runner without the role selects by file and has no packages to record.
 
-Usage: testing_runner_selected_packages "<runner>" "<suite_cfg>" file...
+Usage: testing__runner_selected_packages "<runner>" "<suite_cfg>" file...
 
-### `testing_runner_junit_path`
+### `testing__runner_junit_path`
 
 The absolute path of the JUnit report a run of the suite leaves behind, by its
 runner's optional <id>_junit_path role: nothing when the runner defines none,
 or when its role says the suite's run writes no report.
 
-Usage: testing_runner_junit_path "<runner>" "<suite_cfg>"
+Usage: testing__runner_junit_path "<runner>" "<suite_cfg>"
 
-### `testing_suites_schema`
+### `testing__suites_schema`
 
 Composes the registered runners' suite-config fragments into ONE discriminated-
 union JSON Schema document for the manifest's `testing.suites` entries.
@@ -180,20 +180,20 @@ exclusive and each runner rejects another runner's fields. The fragments are
 inlined into the oneOf (not $ref'd out) so the in-repo validator -- which
 resolves only same-document refs -- enforces them wherever the block is embedded.
 
-Usage: testing_suites_schema
+Usage: testing__suites_schema
 
-### `testing_validate_suites`
+### `testing__validate_suites`
 
 Validates a manifest `testing.suites` object against the composed schema (the
 registered-runner universe is the source of truth). Returns 0 when valid, 1 with
 a diagnostic on stderr otherwise.
 
-Usage: testing_validate_suites "$suites"
+Usage: testing__validate_suites "$suites"
 
-### `testing_effective_suites`
+### `testing__effective_suites`
 
 Expands a manifest `suites` object into effective suite configs: each suite is
-its runner's defaults (testing_suite_defaults) overlaid with the manifest's
+its runner's defaults (testing__suite_defaults) overlaid with the manifest's
 overrides, the runner defaulting to the suite key.
 
 Both the dispatch path and the scorecard normalize through here so selection
@@ -202,9 +202,9 @@ lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
 
   suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
 
-Usage: testing_effective_suites "$suites"
+Usage: testing__effective_suites "$suites"
 
-### `testing_suite_patterns`
+### `testing__suite_patterns`
 
 Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
 string becomes a single-element array, an array passes through, anything absent
@@ -215,14 +215,14 @@ args:
   $1  The suite definition
   $2  The field path (e.g. '.glob')
 
-Usage: testing_suite_patterns "$suite_def" '.glob'
+Usage: testing__suite_patterns "$suite_def" '.glob'
 
 | Argument | Meaning |
 | --- | --- |
 | `$1` | The suite definition |
 | `$2` | The field path (e.g. '.glob') |
 
-### `testing_normalize_tests`
+### `testing__normalize_tests`
 
 Normalizes an area value's tests to a suite-keyed object: a missing or
 non-object value (e.g. the legacy "[]") becomes "{}".
@@ -230,7 +230,7 @@ non-object value (e.g. the legacy "[]") becomes "{}".
 args:
   $1  The area value
 
-Usage: testing_normalize_tests "$area_value"
+Usage: testing__normalize_tests "$area_value"
 
 | Argument | Meaning |
 | --- | --- |

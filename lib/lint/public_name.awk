@@ -13,10 +13,12 @@
 # Output: "<name>:<lineno>: <message>". Vars: -v root=<dir> keys a file
 # under the repository root; -v fname=<display name> (default FILENAME).
 
-# The name LINE defines, or nothing when LINE defines nothing. A `function`
-# keyword is dropped; the parameter list is not part of the name.
+# The name LINE defines, or nothing when LINE defines nothing: a definition
+# ends its line on the opening brace or on the parentheses, so a call inside
+# a quoted program, `look();`, is not one. A `function` keyword is dropped;
+# the parameter list is not part of the name.
 function defined_name(line, __name) {
-  if (!is_func_def(line)) {
+  if (!is_func_def(line) || line !~ /\(\)[ \t]*(\{.*)?$/) {
     return ""
   }
   __name = line

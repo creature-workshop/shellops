@@ -6,21 +6,21 @@ package name and version, reachable at a plain URL, which is what a Homebrew
 formula for a dev or alpha build points at.
 FRAGMENT
 
-# CONST: How many files the last forgejo_publish_package_files uploaded.
+# CONST: How many files the last forgejo__publish_package_files uploaded.
 __forgejo__UPLOADED=0
 
-# CONST: How many files the last forgejo_publish_package_files found in the registry already.
+# CONST: How many files the last forgejo__publish_package_files found in the registry already.
 __forgejo__PRESENT=0
 
 :<<'PUB_FUN'
 Default options for a generic package file, with the owner from
 manifest.json.
 
-Usage: forgejo_new_package_options
+Usage: forgejo__new_package_options
 PUB_FUN
-forgejo_new_package_options() {
+forgejo__new_package_options() {
   @obj \
-    '.owner'    "$(manifest_get org)" \
+    '.owner'    "$(manifest__get org)" \
     '.package'  "" \
     '.version'  "" \
     '.filename' "" \
@@ -34,9 +34,9 @@ $1 describe, each under its base name, and prints how many went up and how
 many the registry already held. Fails on the first upload the registry
 refuses.
 
-  forgejo_publish_package_files "$options" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
+  forgejo__publish_package_files "$options" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
 PUB_FUN
-forgejo_publish_package_files() {
+forgejo__publish_package_files() {
   __forgejo__UPLOADED=0
   __forgejo__PRESENT=0
   @foreach __forgejo__publish_package_file "$2" "$1" || return 1
@@ -53,9 +53,9 @@ already holds a file of that name at that version, which Forgejo refuses
 with a 409 and a rerun takes as done. Any other refusal fails with the
 request's own message.
 
-Usage: forgejo_upload_package_file "$package_options"
+Usage: forgejo__upload_package_file "$package_options"
 PUB_FUN
-forgejo_upload_package_file() {
+forgejo__upload_package_file() {
   __forgejo__package_file_complete "$1" || return 1
   __forgejo__upload_package_file__token="$(__forgejo__validate_token "$1")" || return 1
 
@@ -78,7 +78,7 @@ __forgejo__publish_package_file() {
   )"
 
   log "Uploading $__forgejo__publish_package_file__name..."
-  __forgejo__publish_package_file__uploaded="$(forgejo_upload_package_file "$__forgejo__publish_package_file__options")" || return 1
+  __forgejo__publish_package_file__uploaded="$(forgejo__upload_package_file "$__forgejo__publish_package_file__options")" || return 1
   if @is_true "$__forgejo__publish_package_file__uploaded"; then
     __forgejo__UPLOADED=$(( __forgejo__UPLOADED + 1 ))
     return 0
@@ -119,7 +119,7 @@ and the status would die there.
 FUN
 __forgejo__put_package_file() {
   __forgejo__put_package_file__err="$(mktemp)"
-  if http_upload "$1" "$2" "$3" \
+  if http__upload "$1" "$2" "$3" \
     > /dev/null \
     2> "$__forgejo__put_package_file__err"
   then
@@ -128,7 +128,7 @@ __forgejo__put_package_file() {
     return 0
   fi
 
-  __forgejo__put_package_file__status="$(http_last_status)"
+  __forgejo__put_package_file__status="$(http__last_status)"
   __forgejo__put_package_file__stderr="$(cat "$__forgejo__put_package_file__err")"
   rm -f "$__forgejo__put_package_file__err"
   if [ "$__forgejo__put_package_file__status" = 409 ]; then

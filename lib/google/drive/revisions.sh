@@ -9,7 +9,7 @@ import \
 Drive revisions: the history a file keeps once it is updated in place,
 listed, read, kept, and a past version exported.
 
-Every drive_update_file_content adds a revision, newest last in the
+Every google__drive__update_file_content adds a revision, newest last in the
 listing. Google purges a binary file's unkept revisions thirty days after
 newer content arrives, and keepForever holds one back; a Google type
 keeps its history on its own, and answers a keep without the field. A
@@ -28,30 +28,30 @@ Prints the fields a revision verb asks for as the account in options $1:
 the ones the options name, else the ones revision.fields names.
 FUN
 __google__drive__revisions__fields() {
-  @get "$1" '.fields' "$(google_fields "$__google__drive__revisions__DIR/revision.fields")"
+  @get "$1" '.fields' "$(google__fields "$__google__drive__revisions__DIR/revision.fields")"
 }
 
 : <<'PUB_FUN'
 Prints the revisions of file $1 as the account in options $2, every page
 joined, oldest first.
 
-    drive_list_revisions 1OtM "$opts"  ->  [{"id":"1","modifiedTime":"2026-09-02T…","lastModifyingUser":{…},"keepForever":false,…},…]
+    google__drive__list_revisions 1OtM "$opts"  ->  [{"id":"1","modifiedTime":"2026-09-02T…","lastModifyingUser":{…},"keepForever":false,…},…]
 PUB_FUN
-drive_list_revisions() {
+google__drive__list_revisions() {
   __google__drive__list_revisions__fields="$(__google__drive__revisions__fields "$2")"
   __google__drive__list_revisions__query="$(@obj '.fields' "$__google__drive__list_revisions__fields")"
-  google_paginate drive "files/$1/revisions" "$__google__drive__list_revisions__query" revisions "$2"
+  google__paginate drive "files/$1/revisions" "$__google__drive__list_revisions__query" revisions "$2"
 }
 
 : <<'PUB_FUN'
 Prints revision $2 of file $1 as the account in options $3.
 
-    drive_get_revision 1OtM 3 "$opts"  ->  {"id":"3","modifiedTime":"2026-09-09T…","keepForever":false,…}
+    google__drive__get_revision 1OtM 3 "$opts"  ->  {"id":"3","modifiedTime":"2026-09-09T…","keepForever":false,…}
 PUB_FUN
-drive_get_revision() {
+google__drive__get_revision() {
   __google__drive__get_revision__fields="$(__google__drive__revisions__fields "$3")"
   __google__drive__get_revision__query="$(@obj '.fields' "$__google__drive__get_revision__fields")"
-  google_get drive "files/$1/revisions/$2" "$__google__drive__get_revision__query" "$3"
+  google__get drive "files/$1/revisions/$2" "$__google__drive__get_revision__query" "$3"
 }
 
 : <<'PUB_FUN'
@@ -59,13 +59,13 @@ Keeps revision $2 of binary file $1 past the thirty days Google would
 purge it after, as the account in options $3, and prints the revision.
 Google holds at most two hundred revisions of one file this way.
 
-    drive_keep_revision 1Pdf 3 "$opts"  ->  {"id":"3","keepForever":true,…}
+    google__drive__keep_revision 1Pdf 3 "$opts"  ->  {"id":"3","keepForever":true,…}
 PUB_FUN
-drive_keep_revision() {
+google__drive__keep_revision() {
   __google__drive__keep_revision__fields="$(__google__drive__revisions__fields "$3")"
   __google__drive__keep_revision__query="$(@obj '.fields' "$__google__drive__keep_revision__fields")"
   __google__drive__keep_revision__body="$(@obj '.keepForever' true)"
-  google_patch drive "files/$1/revisions/$2" "$__google__drive__keep_revision__body" "$__google__drive__keep_revision__query" "$3"
+  google__patch drive "files/$1/revisions/$2" "$__google__drive__keep_revision__body" "$__google__drive__keep_revision__query" "$3"
 }
 
 : <<'FUN'
@@ -75,7 +75,7 @@ format.
 FUN
 __google__drive__revisions__export_link() {
   __google__drive__revisions__export_link__opts="$(@set "$4" '.fields' exportLinks)"
-  __google__drive__revisions__export_link__revision="$(drive_get_revision "$1" "$2" "$__google__drive__revisions__export_link__opts")" || return 1
+  __google__drive__revisions__export_link__revision="$(google__drive__get_revision "$1" "$2" "$__google__drive__revisions__export_link__opts")" || return 1
   @jq "$__google__drive__revisions__DIR/revision_link.jq" "$__google__drive__revisions__export_link__revision" -r --arg mime "$3"
 }
 
@@ -85,13 +85,13 @@ type) to path $4 as the account in options $5: how a tracker is compared
 against last week's. A format the revision does not take is refused
 before any download.
 
-    drive_export_revision 1OtM 3 text/csv week_ago.csv "$opts"
+    google__drive__export_revision 1OtM 3 text/csv week_ago.csv "$opts"
 PUB_FUN
-drive_export_revision() {
+google__drive__export_revision() {
   __google__drive__export_revision__link="$(__google__drive__revisions__export_link "$1" "$2" "$3" "$5")" || return 1
   if ! @defined "$__google__drive__export_revision__link"; then
     error "drive: revision $2 of $1 exports to nothing as $3"
     return 1
   fi
-  google_download_link "$__google__drive__export_revision__link" "$4" "$5"
+  google__download_link "$__google__drive__export_revision__link" "$4" "$5"
 }

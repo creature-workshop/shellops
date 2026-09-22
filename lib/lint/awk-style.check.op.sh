@@ -29,6 +29,6 @@ DOC
   }
 
   @run() {
-    lint_awk_style "$@"
+    lint__awk_style "$@"
   }
 }

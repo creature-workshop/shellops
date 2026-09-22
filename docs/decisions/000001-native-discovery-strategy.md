@@ -44,7 +44,7 @@ A common `native` discovery strategy: the framework's own definition of its
 test set answers "what is a test?", and TIA adds only "whose is it?". How a
 runner obtains that definition is its own business — executing a list
 command (vitest, keyed by area coverage through the resolver-owned
-`testing_files_by_area`) or reading the framework's metadata (cargo, whose
+`testing__files_by_area`) or reading the framework's metadata (cargo, whose
 test set is its package structure, walked from the tracked Cargo.tomls
 because executing cargo is not cheap).
 
@@ -73,7 +73,7 @@ through cargo's defaults), so nothing migrates.
                                                          |
     testmap areas {name: [paths]} ---------------+       |
                                                  v       v
-                                          testing_files_by_area
+                                          testing__files_by_area
                                              (resolver-owned)
                                                      |
                                                      v

@@ -36,7 +36,7 @@ args:
 FUN
   @select() {
     @let "$2" __areas_select__ names areas suites attached
-    __areas_select__unclaimed="$(testing_unmapped_for_paths \
+    __areas_select__unclaimed="$(testing__unmapped_for_paths \
       "$__areas_select__areas" \
       "$1"
     )" || return 1
@@ -49,7 +49,7 @@ FUN
         "$__areas_select__suites"
       )" || return 1
     fi
-    __areas_select__tests="$(testing_tests_for_areas \
+    __areas_select__tests="$(testing__tests_for_areas \
       "$__areas_select__attached" \
       "$__areas_select__names"
     )" || return 1
@@ -119,10 +119,10 @@ __testing__selectors__areas__with_whole_suite() {
     return 0
   fi
   log "testing/selectors: areas: the change reaches out-of-tree suite '$2'; selecting it whole."
-  __testing__selectors__areas__with_whole_suite__files="$(testing_glob_files \
+  __testing__selectors__areas__with_whole_suite__files="$(testing__glob_files \
     "$(@arr "$__testing__selectors__areas__with_whole_suite__root")" \
-    "$(testing_suite_patterns "$3" '.glob')" \
-    "$(testing_suite_patterns "$3" '.exclude')"
+    "$(testing__suite_patterns "$3" '.glob')" \
+    "$(testing__suite_patterns "$3" '.exclude')"
   )" || return 1
   @set "$1" ".\"$2\"" "$__testing__selectors__areas__with_whole_suite__files"
 }
@@ -137,7 +137,7 @@ args:
   $3  The effective suites
 FUN
 __testing__selectors__areas__attach() {
-  __testing__selectors__areas__attach__reached="$(testing_with_importers "$1" "$2")" || return 1
-  __testing__selectors__areas__attach__picked="$(testing_pick_areas "$1" "$__testing__selectors__areas__attach__reached")"
-  testing_attach_tests "$__testing__selectors__areas__attach__picked" "$3"
+  __testing__selectors__areas__attach__reached="$(testing__with_importers "$1" "$2")" || return 1
+  __testing__selectors__areas__attach__picked="$(testing__pick_areas "$1" "$__testing__selectors__areas__attach__reached")"
+  testing__attach_tests "$__testing__selectors__areas__attach__picked" "$3"
 }

@@ -16,7 +16,7 @@ Usage: lint__public_name <opts> <files...>
 PUB_FUN
 lint__public_name() {
   shift
-  __lint__public_name__hits="$(lint_call_with_existing __lint__public_name__scan "$@")"
+  __lint__public_name__hits="$(lint__call_with_existing __lint__public_name__scan "$@")"
   @defined "$__lint__public_name__hits" || return 0
 
   log "$__lint__public_name__hits"

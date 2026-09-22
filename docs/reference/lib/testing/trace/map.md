@@ -24,13 +24,13 @@ fails still records what it read, with its status.
          "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
 
 args:
-  $1  The effective suites (from testing_effective_suites)
+  $1  The effective suites (from testing__effective_suites)
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The effective suites (from testing_effective_suites) |
+| `$1` | The effective suites (from testing__effective_suites) |
 | `$@` | The command that runs one file of a suite, given the suite name and the file as its last two arguments |
 
 ## Private functions

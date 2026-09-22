@@ -2,4 +2,4 @@
 
 import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 
-zigbuild_uninstall_zig
+zigbuild__uninstall_zig

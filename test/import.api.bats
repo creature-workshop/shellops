@@ -99,16 +99,16 @@ setup() {
   assert_success
 }
 
-@test "import__compiled_root and import_compiled_path: an owner's tree is .ops/__unp@cked__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
+@test "import__compiled_root and import__compiled_path: an owner's tree is .ops/__unp@cked__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
   import__compiled_root "$SHELLOPS_DIR"
   assert_equal "$__import__compiled_root__path" "$SHELLOPS_DIR/.ops/__unp@cked__"
 
-  import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
+  import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
   assert_equal "$__import__compiled_path__path" "$SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh"
 
-  PROJ="$BATS_TEST_TMPDIR" import_compiled_path "$BATS_TEST_TMPDIR/lib/x.sh"
+  PROJ="$BATS_TEST_TMPDIR" import__compiled_path "$BATS_TEST_TMPDIR/lib/x.sh"
   assert_equal "$__import__compiled_path__path" "$BATS_TEST_TMPDIR/.ops/__unp@cked__/lib/x.sh"
 
-  import_compiled_path "$SHELLOPS_DIR/test/helpers/setup.bash"
+  import__compiled_path "$SHELLOPS_DIR/test/helpers/setup.bash"
   assert_equal "$__import__compiled_path__path" ""
 }

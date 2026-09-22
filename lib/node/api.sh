@@ -23,8 +23,8 @@ here so one import brings the whole module.
 MODULE
 
 : <<'CONST'
-The package manager a project's lockfile commits it to; node_package_manager
-answers one and node_install_deps dispatches on it.
+The package manager a project's lockfile commits it to; node__package_manager
+answers one and node__install_deps dispatches on it.
 CONST
 @enum __node__PACKAGE_MANAGER PNPM YARN NPM
 
@@ -34,10 +34,10 @@ NODE_FNM_BASE_URL="https://github.com/Schniz/fnm/releases/download"
 Downloads the fnm binary release for the host platform into the fnm home
 and adds it to PATH, persistently via lib/self.
 
-  node_install_fnm "1.39.0"
+  node__install_fnm "1.39.0"
 PUB_FUN
-node_install_fnm() {
-  __node__install_fnm__version="${1:?usage: node_install_fnm <version>}"
+node__install_fnm() {
+  __node__install_fnm__version="${1:?usage: node__install_fnm <version>}"
 
   if __node__fnm_already_installed; then
     log "fnm already installed"
@@ -57,9 +57,9 @@ node_install_fnm() {
 : <<'PUB_FUN'
 Removes the fnm home, taking every fnm-managed Node version with it.
 
-  node_uninstall_fnm
+  node__uninstall_fnm
 PUB_FUN
-node_uninstall_fnm() {
+node__uninstall_fnm() {
   __node__uninstall_fnm__home="$(__node__fnm_home)"
 
   if [ -d "$__node__uninstall_fnm__home" ]; then
@@ -76,36 +76,36 @@ alias's bin dir goes onto PATH, persistently via lib/self, so later job
 steps reach node without any fnm environment of their own. The alias is
 relinked relative to the fnm home, so the home can move with a CI cache.
 
-  node_install_node "24.20.0"
+  node__install_node "24.20.0"
 PUB_FUN
-node_install_node() {
-  __node__install_node__version="${1:?usage: node_install_node <version>}"
+node__install_node() {
+  __node__install_node__version="${1:?usage: node__install_node <version>}"
 
-  node_assert_fnm || return 1
+  node__assert_fnm || return 1
   FNM_DIR="$(__node__fnm_home)" fnm install "$__node__install_node__version"
   FNM_DIR="$(__node__fnm_home)" fnm default "$__node__install_node__version"
   __node__relink_default_alias
 
   __node__install_node__bin_dir="$(__node__fnm_home)/aliases/default/bin"
   export PATH="${__node__install_node__bin_dir}:${PATH}"
-  self_add_persistent_path "$__node__install_node__bin_dir"
+  self__add_persistent_path "$__node__install_node__bin_dir"
   log "node $(node --version) ready"
 }
 
 : <<'PUB_FUN'
 Removes a Node version from fnm's store.
 
-  node_uninstall_node "24.20.0"
+  node__uninstall_node "24.20.0"
 PUB_FUN
-node_uninstall_node() {
-  __node__uninstall_node__version="${1:?usage: node_uninstall_node <version>}"
+node__uninstall_node() {
+  __node__uninstall_node__version="${1:?usage: node__uninstall_node <version>}"
 
-  node_assert_fnm || return 1
+  node__assert_fnm || return 1
   FNM_DIR="$(__node__fnm_home)" fnm uninstall "$__node__uninstall_node__version"
 }
 
 __node__fnm_home() {
-  echo "${NODE_FNM_HOME:-$(self_tool_home .fnm)}"
+  echo "${NODE_FNM_HOME:-$(self__tool_home .fnm)}"
 }
 
 : <<'FUN'
@@ -139,14 +139,14 @@ Returns the zip asset fnm publishes for the host platform.
   __node__fnm_asset_name  ->  fnm-linux.zip  (on an x86_64 Linux host)
 FUN
 __node__fnm_asset_name() {
-  if [ "$(xplat_os)" = "darwin" ]; then
+  if [ "$(xplat__os)" = "darwin" ]; then
     echo "fnm-macos.zip"
     return
   fi
 
   @get \
     '{"aarch64": "fnm-arm64.zip", "armv7l": "fnm-arm32.zip"}' \
-    ".\"$(xplat_arch_uname)\"" \
+    ".\"$(xplat__arch_uname)\"" \
     "fnm-linux.zip"
 }
 
@@ -156,7 +156,7 @@ __node__download_and_unzip() {
   mkdir -p "$__node__download_and_unzip__home"
   __node__download_and_unzip__tmpfile="$(mktemp)"
 
-  if ! http_download "$1" "$__node__download_and_unzip__tmpfile"; then
+  if ! http__download "$1" "$__node__download_and_unzip__tmpfile"; then
     return 1
   fi
 
@@ -169,17 +169,17 @@ __node__export_fnm_env() {
   __node__export_fnm_env__home="$(__node__fnm_home)"
 
   export PATH="${__node__export_fnm_env__home}:${PATH}"
-  self_add_persistent_path "$__node__export_fnm_env__home"
+  self__add_persistent_path "$__node__export_fnm_env__home"
 }
 
 : <<'PUB_FUN'
 Asserts that the fnm binary is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
-  node_assert_fnm
+  node__assert_fnm
 PUB_FUN
-node_assert_fnm() {
-  self_assert_tool fnm "" "" \
+node__assert_fnm() {
+  self__assert_tool fnm "" "" \
     'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
 }
 
@@ -187,19 +187,19 @@ node_assert_fnm() {
 Asserts that the node binary is available. Returns 1 with a hint pointing
 at the ops.lock entry that provisions it if it is missing.
 
-  node_assert_node
+  node__assert_node
 PUB_FUN
-node_assert_node() {
-  self_assert_tool node script "$(@obj '.version' '<version>')"
+node__assert_node() {
+  self__assert_tool node script "$(@obj '.version' '<version>')"
 }
 
 : <<'PUB_FUN'
 Asserts that the npm binary is available. Returns 1 with a hint: npm is
 not a standalone tool, it ships with Node.
 
-usage: node_assert_npm
+usage: node__assert_npm
 PUB_FUN
-node_assert_npm() {
+node__assert_npm() {
   if command -v npm >/dev/null 2>&1; then
     return 0
   fi
@@ -212,14 +212,14 @@ node_assert_npm() {
 : <<'PUB_FUN'
 Prints the package manager the project's lockfile commits it to.
 
-  node_package_manager path/to/project  ->  pnpm
+  node__package_manager path/to/project  ->  pnpm
 
 Recognizes pnpm-lock.yaml (pnpm), yarn.lock (yarn), and package-lock.json
 (npm). A project with no recognized lockfile fails: CI installs must be
 reproducible, and only a lockfile makes them so.
 PUB_FUN
-node_package_manager() {
-  __node__package_manager__project_dir="${1:?usage: node_package_manager <project-dir>}"
+node__package_manager() {
+  __node__package_manager__project_dir="${1:?usage: node__package_manager <project-dir>}"
 
   if [ -f "$__node__package_manager__project_dir/pnpm-lock.yaml" ]; then
     printf '%s\n' "$__node__PACKAGE_MANAGER_PNPM"
@@ -243,10 +243,10 @@ than whatever the image happens to carry. A project without a
 `packageManager` field is left on the bundled npm, which needs no
 activation.
 
-  node_prepare_package_manager path/to/project
+  node__prepare_package_manager path/to/project
 PUB_FUN
-node_prepare_package_manager() {
-  __node__prepare_package_manager__project_dir="${1:?usage: node_prepare_package_manager <project-dir>}"
+node__prepare_package_manager() {
+  __node__prepare_package_manager__project_dir="${1:?usage: node__prepare_package_manager <project-dir>}"
 
   __node__prepare_package_manager__pin="$(__node__package_manager_pin "$__node__prepare_package_manager__project_dir")"
   if ! @defined "$__node__prepare_package_manager__pin"; then
@@ -276,16 +276,16 @@ __node__package_manager_pin() {
 : <<'PUB_FUN'
 Installs the project's dependencies exactly as the lockfile records them.
 
-Dispatches on node_package_manager; every branch refuses to update the
+Dispatches on node__package_manager; every branch refuses to update the
 lockfile, so a drifted package.json fails the job instead of silently
 rewriting the pin.
 
-  node_install_deps path/to/project
+  node__install_deps path/to/project
 PUB_FUN
-node_install_deps() {
-  __node__install_deps__project_dir="${1:?usage: node_install_deps <project-dir>}"
+node__install_deps() {
+  __node__install_deps__project_dir="${1:?usage: node__install_deps <project-dir>}"
 
-  __node__install_deps__pm="$(node_package_manager "$__node__install_deps__project_dir")" || return 1
+  __node__install_deps__pm="$(node__package_manager "$__node__install_deps__project_dir")" || return 1
   (
     cd "$__node__install_deps__project_dir" || exit
     case "$__node__install_deps__pm" in
@@ -311,23 +311,23 @@ __node__install_deps_npm() {
 : <<'PUB_FUN'
 Runs a package.json script through the project's own package manager.
 
-  node_run_script path/to/project lint
+  node__run_script path/to/project lint
 PUB_FUN
-node_run_script() {
-  __node__run_script__project_dir="${1:?usage: node_run_script <project-dir> <script>}"
-  __node__run_script__script="${2:?usage: node_run_script <project-dir> <script>}"
+node__run_script() {
+  __node__run_script__project_dir="${1:?usage: node__run_script <project-dir> <script>}"
+  __node__run_script__script="${2:?usage: node__run_script <project-dir> <script>}"
 
-  __node__run_script__pm="$(node_package_manager "$__node__run_script__project_dir")" || return 1
+  __node__run_script__pm="$(node__package_manager "$__node__run_script__project_dir")" || return 1
   (
     cd "$__node__run_script__project_dir" || exit
     "$__node__run_script__pm" run "$__node__run_script__script"
   )
 }
 
-node_lint() {
-  node_run_script "${1:?usage: node_lint <project-dir>}" lint
+node__lint() {
+  node__run_script "${1:?usage: node__lint <project-dir>}" lint
 }
 
-node_build() {
-  node_run_script "${1:?usage: node_build <project-dir>}" build
+node__build() {
+  node__run_script "${1:?usage: node__build <project-dir>}" build
 }

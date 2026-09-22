@@ -15,7 +15,7 @@ import \
 
 : <<'MODULE'
 Installs and removes system packages on whatever machine this runs on, across
-apt, brew, dnf and pacman. system_packages_install, _remove, _update, _exists,
+apt, brew, dnf and pacman. system_packages__install, _remove, _update, _exists,
 _installed, _add_repo and _distro are the whole surface a caller needs, and
 they stay in this file because putting the parts beside it in the right order
 is what this file is for: each one detects the machine before it acts, and an
@@ -48,7 +48,7 @@ __system_packages__normalize_build_tool() {
   esac
 }
 
-system_packages_exists() {
+system_packages__exists() {
   if [ "$1" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
   fi
@@ -73,14 +73,14 @@ system_packages_exists() {
 : <<'PUB_FUN'
 Returns success when the package is actually installed on the system.
 
-This differs from system_packages_exists, which only reports whether a
+This differs from system_packages__exists, which only reports whether a
 package is *available* in a configured repo (e.g. apt-cache show). Install
 skip-logic must query the installed-package database (dpkg/rpm/pacman/brew),
 otherwise every repo-known package looks "installed" and is never installed.
 
-Usage: system_packages_installed git
+Usage: system_packages__installed git
 PUB_FUN
-system_packages_installed() {
+system_packages__installed() {
   if [ "$1" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
   fi
@@ -100,7 +100,7 @@ system_packages_installed() {
   return 1
 }
 
-system_packages_install() {
+system_packages__install() {
   __system_packages__install__package="$1"
   __system_packages__install__version="${2:-}"
 
@@ -122,7 +122,7 @@ system_packages_install() {
   __system_packages__run_install "$__system_packages__install__manager" "$__system_packages__install__package" "$__system_packages__install__version"
 }
 
-system_packages_remove() {
+system_packages__remove() {
   __system_packages__detect_distro || return 1
 
   __system_packages__remove__package=$(__system_packages__normalize_build_tool "$1")
@@ -132,7 +132,7 @@ system_packages_remove() {
   $__system_packages__remove__remove_cmd "$__system_packages__remove__package"
 }
 
-system_packages_update() {
+system_packages__update() {
   __system_packages__detect_distro || return 1
 
   __system_packages__update__update_cmd=$(__system_packages__cfg "$(__system_packages__primary)" "update")
@@ -147,9 +147,9 @@ The repo_json argument is a JSON object keyed by manager name (apt, dnf,
 pacman). Only the entry matching the detected manager is used; others are
 ignored. If the detected manager has no entry, this is a no-op.
 
-Usage: system_packages_add_repo "$name" "$repo_json"
+Usage: system_packages__add_repo "$name" "$repo_json"
 PUB_FUN
-system_packages_add_repo() {
+system_packages__add_repo() {
   __system_packages__detect_distro || return 1
 
   __system_packages__add_repo__manager="$(__system_packages__primary)"
@@ -165,9 +165,9 @@ system_packages_add_repo() {
 : <<'PUB_FUN'
 Returns the detected distro ID (e.g. ubuntu, fedora, macos).
 
-Usage: system_packages_distro
+Usage: system_packages__distro
 PUB_FUN
-system_packages_distro() {
+system_packages__distro() {
   __system_packages__detect_distro || return 1
   echo "$__system_packages__DISTRO"
 }

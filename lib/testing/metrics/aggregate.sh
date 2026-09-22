@@ -13,10 +13,10 @@ The records in the metrics directory, as a struct array, oldest first. A file
 that does not parse or that the schema rejects is skipped with a warning rather
 than poisoning the aggregate. Yields an empty array when the directory is absent.
 
-Usage: testing_metrics_records
+Usage: testing__metrics__records
 PUB_FUN
-testing_metrics_records() {
-  __testing__metrics__records__dir="$(testing_metrics_dir)"
+testing__metrics__records() {
+  __testing__metrics__records__dir="$(testing__metrics__dir)"
   if [ ! -d "$__testing__metrics__records__dir" ]; then
     @arr
     return 0
@@ -33,10 +33,10 @@ testing_metrics_records() {
 The newest record's file in the metrics directory, or nothing when there is
 none. Names sort chronologically, so the newest is the last.
 
-Usage: testing_metrics_latest_record_file
+Usage: testing__metrics__latest_record_file
 PUB_FUN
-testing_metrics_latest_record_file() {
-  __testing__metrics__latest_record_file__dir="$(testing_metrics_dir)"
+testing__metrics__latest_record_file() {
+  __testing__metrics__latest_record_file__dir="$(testing__metrics__dir)"
   if [ ! -d "$__testing__metrics__latest_record_file__dir" ]; then
     return 0
   fi
@@ -92,8 +92,8 @@ selection_ratio is null until a narrowed run exists, and seconds_saved until a
 full-suite run exists to compare against -- an unmeasured quantity reads as
 unmeasured, never as zero.
 
-Usage: testing_metrics_rollup "$(testing_metrics_records)"
+Usage: testing__metrics__rollup "$(testing__metrics__records)"
 PUB_FUN
-testing_metrics_rollup() {
+testing__metrics__rollup() {
   @jq "$__testing__metrics__ROLLUP" "$1"
 }

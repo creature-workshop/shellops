@@ -2,7 +2,7 @@
 # Covers `action forge report-run`: the options it waits with, the commit
 # status it records for each outcome, and the red-run ticket -- one per forge
 # and workflow, so a second red run on the same pair files none.
-# forge_wait_for_run and forge_create_commit_status are stubbed; the Linear
+# forge__wait_for_run and forge__create_commit_status are stubbed; the Linear
 # half runs against the HTTP mock.
 # shellcheck disable=SC2030,SC2031
 
@@ -13,13 +13,13 @@ setup() {
   http_mock_reset
 
   # The repository identity the defaults come from.
-  function manifest_get() {
+  function manifest__get() {
     case "$1" in
       org) echo ksoft ;;
       repo) echo docs ;;
     esac
   }
-  export -f manifest_get
+  export -f manifest__get
 
   export SHELLOPS_FORGE=gitlab
   export FORGE_ADMIN_TOKEN=admin
@@ -30,16 +30,16 @@ setup() {
   STATUS_LOG="$BATS_TEST_TMPDIR/statuses"
   : > "$STATUS_LOG"
 
-  function forge_wait_for_run() {
+  function forge__wait_for_run() {
     printf '%s\n' "$1" >> "$BATS_TEST_TMPDIR/waits"
     printf '%s\n' "$OUTCOME"
   }
-  export -f forge_wait_for_run
+  export -f forge__wait_for_run
 
-  function forge_create_commit_status() {
+  function forge__create_commit_status() {
     jq -c . <<< "$1" >> "$STATUS_LOG"
   }
-  export -f forge_create_commit_status
+  export -f forge__create_commit_status
 }
 
 # The options the wait was made with.

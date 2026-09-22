@@ -21,14 +21,14 @@ cannot be written is left as it was, with a warning: the verdict already
 reached the review, and a record without it reads as unjudged rather than
 wrong.
 
-  testing_metrics_record_verdict .ops/testing-metrics/20260905T221600Z-31234.json '["test/b.bats"]' '{"areas": [], "trace": ["test/b.bats"]}'
+  testing__metrics__record_verdict .ops/testing-metrics/20260905T221600Z-31234.json '["test/b.bats"]' '{"areas": [], "trace": ["test/b.bats"]}'
 
 args:
   $1  The record file
   $2  The escapes (struct array of join keys), empty for a clean run
   $3  The escapes per selector ({<id>: [keys]}), optional
 PUB_FUN
-testing_metrics_record_verdict() {
+testing__metrics__record_verdict() {
   __testing__metrics__record_verdict__record="$(__testing__metrics__read "$1")" || {
     warn "testing/metrics: cannot read $1; no verdict written."
     return 0

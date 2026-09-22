@@ -5,9 +5,9 @@ Auto-promotion resolution: the last rung manifest.json lets the release
 pipeline mint by itself (ADR 000033), and whether the hop to a given rung is
 the pipeline's rather than a person's.
 
-  auto_promote_until          ->  rc
-  rung_is_automatic beta      ->  true
-  rung_is_automatic stable    ->  false
+  bump__auto_promote_until          ->  rc
+  bump__rung_is_automatic beta      ->  true
+  bump__rung_is_automatic stable    ->  false
 FRAGMENT
 
 # CONST: The word a repository writes to hand no hop to the pipeline.
@@ -26,16 +26,16 @@ is a merge request a person approves. stable when the manifest is silent or a
 repository carries none, so every rung is the pipeline's. Any other value
 fails.
 
-  <auto-promote-until: rc>  auto_promote_until  ->  rc
-  <no manifest>             auto_promote_until  ->  stable
+  <auto-promote-until: rc>  bump__auto_promote_until  ->  rc
+  <no manifest>             bump__auto_promote_until  ->  stable
 PUB_FUN
-auto_promote_until() {
-  if @is_false "$(manifest_present)"; then
+bump__auto_promote_until() {
+  if @is_false "$(manifest__present)"; then
     __bump__check_auto_promote_until ""
     return
   fi
 
-  __bump__auto_promote_until__until="$(manifest_get auto_promote_until)" || return 1
+  __bump__auto_promote_until__until="$(manifest__get bump__auto_promote_until)" || return 1
   __bump__check_auto_promote_until "$__bump__auto_promote_until__until"
 }
 
@@ -45,18 +45,18 @@ at or below the one auto-promote-until names. Prints false above that rung,
 where the hop is a merge request a person approves, false for every rung when
 the key is false, and false for a word the ladder does not rank.
 
-  <auto-promote-until: rc>     rung_is_automatic beta    ->  true
-  <auto-promote-until: rc>     rung_is_automatic stable  ->  false
-  <auto-promote-until: false>  rung_is_automatic alpha   ->  false
+  <auto-promote-until: rc>     bump__rung_is_automatic beta    ->  true
+  <auto-promote-until: rc>     bump__rung_is_automatic stable  ->  false
+  <auto-promote-until: false>  bump__rung_is_automatic alpha   ->  false
 PUB_FUN
-rung_is_automatic() {
+bump__rung_is_automatic() {
   __bump__rung_is_automatic__rank="$(__bump__rung_order "$1")"
   if ! @defined "$__bump__rung_is_automatic__rank"; then
     @false
     return
   fi
 
-  __bump__rung_is_automatic__until="$(auto_promote_until)" || return 1
+  __bump__rung_is_automatic__until="$(bump__auto_promote_until)" || return 1
   __bump__rung_is_automatic__ceiling="$(__bump__rung_order "$__bump__rung_is_automatic__until")"
   if ! @defined "$__bump__rung_is_automatic__ceiling"; then
     @false

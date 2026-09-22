@@ -17,7 +17,7 @@ therefore costs each pipeline only the reviews merged since.
 
 ## Public functions
 
-### `testing_metrics_collect`
+### `testing__metrics__collect`
 
 Copies into the metrics directory the records the reviews merged into <branch>
 at or after <since> left in their pipelines' archives, and prints the tally
@@ -31,7 +31,7 @@ is a gap in the evidence rather than a failure of the collection: it is named
 in a warning, counted as skipped, and left out. The list of merged reviews
 failing to load is a failure.
 
-  testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
+  testing__metrics__collect "$options" "2026-08-15T00:00:00Z" main
   ->  {"reviews": 41, "records": 5, "held": 34, "skipped": 2}
 
 args:

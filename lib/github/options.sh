@@ -12,8 +12,8 @@ Usage: __github__repository_options [owner] [repo]
 FUN
 __github__repository_options() {
   @patch "$(@obj \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
+    '.owner' "$(manifest__get org)" \
+    '.repo'  "$(manifest__get repo)" \
     '.token' ""
   )" \
     '.owner' "${1:-}" \
@@ -23,9 +23,9 @@ __github__repository_options() {
 :<<'PUB_FUN'
 Prints the options for creating a release on $1/$2.
 
-Usage: new_github_release_options [owner] [repo]
+Usage: github__new_github_release_options [owner] [repo]
 PUB_FUN
-new_github_release_options() {
+github__new_github_release_options() {
   @set "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.tag_name'   "" \
     '.name'       "" \
@@ -36,9 +36,9 @@ new_github_release_options() {
 :<<'PUB_FUN'
 Prints the options for uploading a release asset on $1/$2.
 
-Usage: new_github_upload_options [owner] [repo]
+Usage: github__new_github_upload_options [owner] [repo]
 PUB_FUN
-new_github_upload_options() {
+github__new_github_upload_options() {
   @set "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.release_id' "" \
     '.filename'   "" \
@@ -48,9 +48,9 @@ new_github_upload_options() {
 :<<'PUB_FUN'
 Prints the options for dispatching a workflow on $1/$2.
 
-Usage: new_github_dispatch_options [owner] [repo]
+Usage: github__new_github_dispatch_options [owner] [repo]
 PUB_FUN
-new_github_dispatch_options() {
+github__new_github_dispatch_options() {
   @set "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.workflow' "" \
     '.ref'      ""
@@ -59,9 +59,9 @@ new_github_dispatch_options() {
 :<<'PUB_FUN'
 Prints the options for reading a workflow run on $1/$2.
 
-Usage: new_github_run_options [owner] [repo]
+Usage: github__new_github_run_options [owner] [repo]
 PUB_FUN
-new_github_run_options() {
+github__new_github_run_options() {
   @set "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.run_id' ""
 }
@@ -69,9 +69,9 @@ new_github_run_options() {
 :<<'PUB_FUN'
 Prints the options for a tag on $1/$2.
 
-Usage: new_github_repo_options [owner] [repo]
+Usage: github__new_github_repo_options [owner] [repo]
 PUB_FUN
-new_github_repo_options() {
+github__new_github_repo_options() {
   @set "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.tag' ""
 }
@@ -86,9 +86,9 @@ FUN
 __github__normalize_review_options() {
   @let "$1" __github__normalize_review_options__ review_number issue_number owner repo
   @defined "$__github__normalize_review_options__owner" \
-    || __github__normalize_review_options__owner="$(manifest_get org)"
+    || __github__normalize_review_options__owner="$(manifest__get org)"
   @defined "$__github__normalize_review_options__repo" \
-    || __github__normalize_review_options__repo="$(manifest_get repo)"
+    || __github__normalize_review_options__repo="$(manifest__get repo)"
 
   __github__normalize_review_options__number="$__github__normalize_review_options__review_number"
   if ! @defined "$__github__normalize_review_options__number"; then

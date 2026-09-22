@@ -67,7 +67,7 @@ function scope_opened_at() {
 # leading __ of the name folded in. A sigil or a dot in a role name becomes
 # an underscore, as a variable name allows neither.
 #
-#     scope_local_prefix("plan_bump")           ->  __plan_bump__
+#     scope_local_prefix("bump__plan_bump")           ->  __plan_bump__
 #     scope_local_prefix("__bump__apply_bump")  ->  __bump__apply_bump__
 function scope_local_prefix(name) {
   gsub(/[^A-Za-z0-9_]/, "_", name)

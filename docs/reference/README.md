@@ -32,7 +32,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/bump/labels.sh`](lib/bump/labels.md) | fragment | What a merge's labels say, before any version arithmetic reads them: whether a |
 | [`lib/bump/level.sh`](lib/bump/level.md) | fragment | Which bump level a merge is owed: the level its labels ask for, capped at minor |
 | [`lib/bump/next_version.sh`](lib/bump/next_version.md) | fragment | The version a merge's labels plan, worked out from the current version alone: |
-| [`lib/bump/options.sh`](lib/bump/options.md) | fragment | The options struct ops git-bump hands plan_bump, read as the questions a plan |
+| [`lib/bump/options.sh`](lib/bump/options.md) | fragment | The options struct ops git-bump hands bump__plan_bump, read as the questions a plan |
 | [`lib/bump/plan.sh`](lib/bump/plan.md) | fragment | The version ops git-bump plans against the repository it runs in: |
 | [`lib/bump/prerelease.sh`](lib/bump/prerelease.md) | fragment | Prerelease planning: the prerelease a merge lands on, and the ladder it climbs. |
 | [`lib/bump/release.sh`](lib/bump/release.md) | fragment | Cutting a stable release: the clean version a promotion or the stable channel |
@@ -42,7 +42,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/cargo/ecosystem.sh`](lib/cargo/ecosystem.md) | fragment | What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside |
 | [`lib/cargo/fixtures.sh`](lib/cargo/fixtures.md) | fragment | The on-disk cargo shapes a test needs standing up before it can assert |
 | [`lib/chromedriver/api.sh`](lib/chromedriver/api.md) | module | ChromeDriver API: real Chrome on the GPU, driven over WebDriver with curl. |
-| [`lib/chromedriver/frame.sh`](lib/chromedriver/frame.md) | fragment | The frame driver: chromedriver_frame takes the frames an options struct |
+| [`lib/chromedriver/frame.sh`](lib/chromedriver/frame.md) | fragment | The frame driver: chromedriver__frame takes the frames an options struct |
 | [`lib/claude_code/api.sh`](lib/claude_code/api.md) | module | The Claude Code CLI, `claude`, as a pinned tool. |
 | [`lib/claude_code/fixtures.sh`](lib/claude_code/fixtures.md) | fragment | Fixtures for the claude-code domain: an npm that installs the package the way |
 | [`lib/compile/api.sh`](lib/compile/api.md) | module | The compile step: the type plugins git tracks under PROJ/lib, lowered to |

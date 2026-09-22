@@ -28,7 +28,7 @@ to surface directly; @jq is the runtime escape hatch.
 
 ## Public functions
 
-### `structs_lint_no_spelling_tests`
+### `structs__lint__no_spelling_tests`
 
   Rejects a value held to a spelling by hand: a case arm whose pattern runs a
   character class naming a range or a negation across the value (`*[!0-9]*`,
@@ -42,7 +42,7 @@ to surface directly; @jq is the runtime escape hatch.
   are flagged; a `# structs-lint: allow` marker on, or within three lines
   above, a line exempts it.
 
-  Usage: structs_lint_no_spelling_tests <opts> <files...>
+  Usage: structs__lint__no_spelling_tests <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
 
 ## Private functions

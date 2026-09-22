@@ -14,7 +14,7 @@ fragment holds wherever the checkout lands -- a CI cache restored under a
 renamed group path still resolves.
 
 It also decides where those tools live: every channel derives its default
-install location from self_tool_home, so one root variable moves them all.
+install location from self__tool_home, so one root variable moves them all.
 MODULE
 
 : <<'PUB_FUN'
@@ -24,7 +24,7 @@ dir already recorded is not appended twice.
 args:
   $1  The bin directory to prepend to PATH
 PUB_FUN
-self_add_persistent_path() {
+self__add_persistent_path() {
   [ -n "$1" ] || return 0
 
   __self__append_export "export PATH=\"$(__self__portable_path "$1"):\$PATH\""
@@ -35,14 +35,14 @@ Record an environment variable for every shell that sources .envrc, so the job
 step after an installer reads the value that installer picked. Idempotent — a
 name and value already recorded are not appended twice.
 
-    PROJ=/p self_add_persistent_env CARGO_HOME /p/.ops/cache/tools/cargo
+    PROJ=/p self__add_persistent_env CARGO_HOME /p/.ops/cache/tools/cargo
     # appends: export CARGO_HOME="${PROJ}/.ops/cache/tools/cargo"
 
 args:
   $1  The variable name
   $2  The value to export
 PUB_FUN
-self_add_persistent_env() {
+self__add_persistent_env() {
   [ -n "$1" ] || return 0
 
   __self__append_export "export ${1}=\"$(__self__portable_path "$2")\""
@@ -106,14 +106,14 @@ cached directory carries every tool in one place. Channels and libs derive
 their default install location from this rather than from $HOME, and an
 explicit per-tool override (NODE_FNM_HOME, ZIGBUILD_ZIG_HOME...) still wins.
 
-    self_tool_home .fnm                                        ->  /home/me/.fnm
-    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self_tool_home .fnm  ->  /p/.ops/cache/tools/fnm
-    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self_tool_home go    ->  /p/.ops/cache/tools/go
+    self__tool_home .fnm                                        ->  /home/me/.fnm
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self__tool_home .fnm  ->  /p/.ops/cache/tools/fnm
+    SHELLOPS_TOOLS_HOME=/p/.ops/cache/tools self__tool_home go    ->  /p/.ops/cache/tools/go
 
 args:
   $1  The tool's directory name as it sits in $HOME (.fnm, .zig, go)
 PUB_FUN
-self_tool_home() {
+self__tool_home() {
   if [ -n "${SHELLOPS_TOOLS_HOME:-}" ]; then
     printf '%s/%s\n' "$SHELLOPS_TOOLS_HOME" "${1#.}"
   else

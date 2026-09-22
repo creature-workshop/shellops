@@ -7,32 +7,32 @@ otherwise the bump the flags name -- or, with no flag at all, the dev-gravity
 increment -- advanced to a slot no tag holds.
 
 This is the planner a person runs by hand, so it reads the repository where
-compute_next_version is handed everything it needs.
+bump__compute_next_version is handed everything it needs.
 FRAGMENT
 
-plan_bump() {
+bump__plan_bump() {
   __bump__plan_bump__options="$1"
 
-  if __bump__plan_bump__current="$(use_project_manifest)"; then
+  if __bump__plan_bump__current="$(bump__use_project_manifest)"; then
     __bump__plan_bump__planned="$__bump__plan_bump__current"
   else
-    if ! is_valid_semver "$__bump__plan_bump__current"; then
+    if ! versions__is_valid_semver "$__bump__plan_bump__current"; then
       error "Invalid version: $__bump__plan_bump__current"
       return 1
     fi
 
-    __bump__plan_bump__version="$(parse_version "$__bump__plan_bump__current")"
+    __bump__plan_bump__version="$(versions__parse_version "$__bump__plan_bump__current")"
 
     if @is_true "$(__bump__is_prerelease_bump "$__bump__plan_bump__options")"; then
       __bump__plan_bump__version="$(__bump__plan_flag_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"
     elif @is_true "$(__bump__is_release_bump "$__bump__plan_bump__options")" \
       || @is_true "$(__bump__is_releasing_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"; then
-      check_release_safety "$__bump__plan_bump__current" "$__bump__plan_bump__options" || return 1
+      bump__check_release_safety "$__bump__plan_bump__current" "$__bump__plan_bump__options" || return 1
       __bump__plan_bump__release_type="$(__bump__release_type "$__bump__plan_bump__options")"
       __bump__plan_bump__version="$(__bump__apply_bump "$__bump__plan_bump__version" "$__bump__plan_bump__release_type")"
       __bump__plan_bump__version="$(__bump__clear_prerelease "$__bump__plan_bump__version")"
     else
-      __bump__plan_bump__channel="$(default_channel)" || return 1
+      __bump__plan_bump__channel="$(bump__default_channel)" || return 1
       __bump__plan_bump__version="$(__bump__plan_auto_bump "$__bump__plan_bump__version" "$__bump__plan_bump__channel")"
     fi
 
@@ -42,11 +42,11 @@ plan_bump() {
   __bump__ensure_tag_available "$__bump__plan_bump__planned" "$__bump__plan_bump__options"
 }
 
-use_project_manifest() {
-  __bump__use_project_manifest__git_version="$(latest_version)"
-  __bump__use_project_manifest__manifest_version="$(manifest_get latest)"
+bump__use_project_manifest() {
+  __bump__use_project_manifest__git_version="$(versions__latest_version)"
+  __bump__use_project_manifest__manifest_version="$(manifest__get latest)"
 
-  if @is_true "$(version_is_newer \
+  if @is_true "$(versions__version_is_newer \
     "$__bump__use_project_manifest__manifest_version" \
     "$__bump__use_project_manifest__git_version")"; then
     echo "$__bump__use_project_manifest__manifest_version"

@@ -24,9 +24,9 @@ __fingerprint__REPORTED="${__fingerprint__REPORTED:-}"
 Prints the fingerprint of every secret declared and not yet reported, one line
 per variable name, and appends the same lines to FINGERPRINT_OUT.
 
-Usage: fingerprint_report
+Usage: fingerprint__report
 PUB_FUN
-fingerprint_report() {
+fingerprint__report() {
   __fingerprint__report__chains="$(__fingerprint__pending)"
   __fingerprint__PENDING=""
 
@@ -38,11 +38,11 @@ fingerprint_report() {
     "$__fingerprint__report__marked"
   )"
 
-  @let "$__fingerprint__report__report" __fingerprint_report__ reported lines
-  __fingerprint__REPORTED="$__fingerprint_report__reported"
-  __fingerprint__emit "$__fingerprint_report__lines"
+  @let "$__fingerprint__report__report" __fingerprint__report__ reported lines
+  __fingerprint__REPORTED="$__fingerprint__report__reported"
+  __fingerprint__emit "$__fingerprint__report__lines"
   __fingerprint__report__status=$?
-  @unlet __fingerprint_report__ reported lines
+  @unlet __fingerprint__report__ reported lines
   return "$__fingerprint__report__status"
 }
 
@@ -51,7 +51,7 @@ Prints how a declaration is reported in this process: "deferred" when a caller
 reports declarations itself, "live" when each one reports as it is made, and
 "off" when nothing will read them.
 PUB_FUN
-fingerprint_mode() {
+fingerprint__mode() {
   if @is_true "${FINGERPRINT_DEFER:-false}"; then
     printf 'deferred\n'
     return 0

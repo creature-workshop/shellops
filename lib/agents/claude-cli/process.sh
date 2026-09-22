@@ -45,7 +45,7 @@ args:
 FUN
 __agents__claude_cli__open_session() {
   __agents__claude_cli__open_session__id="$(__agents__claude_cli__session_id)" || return 1
-  headless__new_agent "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__open_session__id" "$2"
+  agents__headless__new_agent "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__open_session__id" "$2"
 }
 
 :<<'FUN'
@@ -64,7 +64,7 @@ __agents__claude_cli__started() {
   @obj \
     '.agent_id' "$2" \
     '.run_id'   "$3" \
-    '.url'      "$(headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$2" "$3")/out"
+    '.url'      "$(agents__headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$2" "$3")/out"
 }
 
 :<<'FUN'
@@ -104,14 +104,14 @@ FUN
 __agents__claude_cli__start() {
   __agents__claude_cli__start__agent="$(@get "$2" '.agent')"
   __agents__claude_cli__start__id="$(@get "$2" '.run')"
-  __agents__claude_cli__start__dir="$(headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__start__agent" "$__agents__claude_cli__start__id")"
+  __agents__claude_cli__start__dir="$(agents__headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__start__agent" "$__agents__claude_cli__start__id")"
   __agents__claude_cli__start__run="$(@obj \
     '.dir'    "$__agents__claude_cli__start__dir" \
     '.prompt' "$(@get "$2" '.prompt')" \
-    '.cwd'    "$(headless__workspace "$__agents__claude_cli__CONTEXT" "$1")" \
+    '.cwd'    "$(agents__headless__workspace "$__agents__claude_cli__CONTEXT" "$1")" \
     '.key'    "$(@get "$2" '.key')")"
   __agents__claude_cli__start__argv="$(__agents__claude_cli__argv "$1" "$2")"
-  headless__start "$__agents__claude_cli__CONTEXT" "$__agents__claude_cli__start__run" "$__agents__claude_cli__start__argv"
+  agents__headless__start "$__agents__claude_cli__CONTEXT" "$__agents__claude_cli__start__run" "$__agents__claude_cli__start__argv"
 }
 
 :<<'FUN'

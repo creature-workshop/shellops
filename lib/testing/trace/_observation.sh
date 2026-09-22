@@ -59,7 +59,7 @@ FUN
 __testing__trace__observation() {
   __testing__trace__observation__root="$(cd "$PROJ" && pwd -P)" || return 1
   __testing__trace__observation__tracked="$(mktemp)" || return 1
-  git_tracked_files "$PROJ" > "$__testing__trace__observation__tracked" || {
+  git__tracked_files "$PROJ" > "$__testing__trace__observation__tracked" || {
     rm -f "$__testing__trace__observation__tracked"
     return 1
   }

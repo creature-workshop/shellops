@@ -37,8 +37,8 @@ main() {
 
   parse_args "$@"
 
-  __main__output="$(deployment_preview "$__main__project_dir" | tee /dev/stderr)"
-  __main__url="$(deployment_preview_url "$__main__output")"
+  __main__output="$(deployment__preview "$__main__project_dir" | tee /dev/stderr)"
+  __main__url="$(deployment__preview_url "$__main__output")"
 
   if ! @defined "$__main__url"; then
     log "No preview URL in the deploy output; leaving the review comment alone."
@@ -57,7 +57,7 @@ deploy.
 usage: post_preview_comment "$url"
 FUN
 post_preview_comment() {
-  __post_preview_comment__review="${FORGE_REVIEW_IID:-$(forge_current_review)}"
+  __post_preview_comment__review="${FORGE_REVIEW_IID:-$(forge__current_review)}"
   if ! @defined "$__post_preview_comment__review"; then
     log "No code review context; skipping the preview comment."
     return 0
@@ -75,7 +75,7 @@ post_preview_comment() {
   )"
   __post_preview_comment__text="$(comment_body "$1")"
   __post_preview_comment__body="$(printf '%s\n%s' "$__preview__MARKER" "$__post_preview_comment__text")"
-  forge_create_review_comment \
+  forge__create_review_comment \
     "$__post_preview_comment__options" \
     "$__post_preview_comment__body" \
     > /dev/null || return 1

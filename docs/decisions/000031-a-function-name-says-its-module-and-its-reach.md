@@ -12,7 +12,7 @@ from its source has the same problem: it has nothing but the names to sort a
 module's contract from its plumbing.
 
 The practice across `lib/` joins the module to the name with one underscore,
-`testing_metrics_collect`, which a reader cannot split: `testing_metrics`
+`testing__metrics__collect`, which a reader cannot split: `testing_metrics`
 owning `collect`, or `testing` owning `metrics_collect`, both read the same.
 Words inside a name are joined the same way, so the single underscore says
 nothing about where a segment ends.

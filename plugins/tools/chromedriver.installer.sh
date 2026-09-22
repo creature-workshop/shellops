@@ -5,4 +5,4 @@ import "$SHELLOPS_DIR/lib/chromedriver/api.sh"
 
 version="$(__shellops__tool_version chromedriver)"
 
-chromedriver_install "$version"
+chromedriver__install "$version"

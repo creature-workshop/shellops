@@ -24,14 +24,14 @@ __node__npm_channel__install() {
   __node__npm_channel__install__version="$(@get "$2" '.version')"
   __node__npm_channel__install__bin="$(@get "$2" '.bin' '')"
 
-  node_package_install \
+  node__package_install \
     "$__node__npm_channel__install__tool" \
     "$__node__npm_channel__install__package" \
     "$__node__npm_channel__install__version" \
     || return 1
 
   if @defined "$__node__npm_channel__install__bin"; then
-    node_package_shim \
+    node__package_shim \
       "$__node__npm_channel__install__tool" \
       "$__node__npm_channel__install__package" \
       "$__node__npm_channel__install__bin"
@@ -39,7 +39,7 @@ __node__npm_channel__install() {
 }
 
 __node__npm_channel__uninstall() {
-  node_package_uninstall "$1"
+  node__package_uninstall "$1"
 }
 
 : <<'FUN'
@@ -48,7 +48,7 @@ Prints true when the pinned version of the tool's package is installed.
   __node__npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
 FUN
 __node__npm_channel__installed() {
-  node_package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
+  node__package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
 }
 
 : <<'FUN'

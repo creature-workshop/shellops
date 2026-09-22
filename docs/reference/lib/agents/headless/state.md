@@ -6,7 +6,7 @@ the adaptor's own block of the options, the directory tree
 
 ## Public functions
 
-### `headless__check_options`
+### `agents__headless__check_options`
 
 Checks the adaptor's block of the run options $2 against the adaptor's
 options schema, failing on a key the adaptor does not understand rather than
@@ -21,7 +21,7 @@ args:
 | `$1` | The adaptor's context |
 | `$2` | The run options |
 
-### `headless__option`
+### `agents__headless__option`
 
 Prints the option $3 of the adaptor's own block of the run options $2, or
 the default $4 when the block leaves it out.
@@ -39,7 +39,7 @@ args:
 | `$3` | The option's key |
 | `$4` | The default |
 
-### `headless__state_dir`
+### `agents__headless__state_dir`
 
 Prints the directory runs keep their state under for the run options $2: the
 block's state_dir, else .ops/cache/agents/<id> under the project.
@@ -53,7 +53,7 @@ args:
 | `$1` | The adaptor's context |
 | `$2` | The run options |
 
-### `headless__workspace`
+### `agents__headless__workspace`
 
 Prints the directory the CLI works in for the run options $2: the block's
 workspace, else the options' repo when it is a directory on this machine,
@@ -69,7 +69,7 @@ args:
 | `$1` | The adaptor's context |
 | `$2` | The run options |
 
-### `headless__require_key`
+### `agents__headless__require_key`
 
 Prints the key the run options $2 carry. Fails, naming the adaptor's
 variable, when they carry none: the CLI would stop to ask for a login that
@@ -84,7 +84,7 @@ args:
 | `$1` | The adaptor's context |
 | `$2` | The run options |
 
-### `headless__agent_dir`
+### `agents__headless__agent_dir`
 
 Prints the directory of the agent $3 under the run options $2's state.
 
@@ -99,7 +99,7 @@ args:
 | `$2` | The run options |
 | `$3` | The agent id |
 
-### `headless__run_dir`
+### `agents__headless__run_dir`
 
 Prints the directory of the run $4 on the agent $3 under the run options
 $2's state.
@@ -117,7 +117,7 @@ args:
 | `$3` | The agent id |
 | `$4` | The run id |
 
-### `headless__next_run`
+### `agents__headless__next_run`
 
 Prints the id the next run on the agent $3 takes under the run options $2's
 state: run-<n>, one past the runs already there.
@@ -133,7 +133,7 @@ args:
 | `$2` | The run options |
 | `$3` | The agent id |
 
-### `headless__new_agent`
+### `agents__headless__new_agent`
 
 Makes the state for the agent $3, records the display name $4 in it, and
 prints the agent's id, so a listing can name it later.
@@ -151,12 +151,12 @@ args:
 | `$3` | The agent id |
 | `$4` | The agent's display name |
 
-### `headless__next_run_id`
+### `agents__headless__next_run_id`
 
 Prints the id the next run on the agent directory $1 takes: run-<n>, one
 past the runs already there.
 
-  headless__next_run_id /state/chat-1  ->  run-3
+  agents__headless__next_run_id /state/chat-1  ->  run-3
 
 ## Private functions
 

@@ -13,7 +13,7 @@ The Cursor CLI is told which directory to work in rather than being started
 in it, so a run's own working directory is the one the caller already had.
 FRAGMENT
 
-__agents__cursor_cli__CONTEXT="$(headless__context cursor-cli CURSOR_API_KEY)"
+__agents__cursor_cli__CONTEXT="$(agents__headless__context cursor-cli CURSOR_API_KEY)"
 __agents__cursor_cli__HERE="."
 __agents__cursor_cli__NO_MODELS="No models"
 __agents__cursor_cli__CREATE_CHAT_POLLS=300
@@ -28,7 +28,7 @@ args:
   $3  The default
 FUN
 __agents__cursor_cli__option() {
-  headless__option "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3"
+  agents__headless__option "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3"
 }
 
 :<<'FUN'
@@ -58,7 +58,7 @@ __agents__cursor_cli__create_chat() {
     error "cursor-cli: $__agents__cursor_cli__create_chat__command create-chat could not create a chat"
     return 1
   }
-  headless__new_agent "$__agents__cursor_cli__CONTEXT" "$1" "$__agents__cursor_cli__create_chat__id" "$3"
+  agents__headless__new_agent "$__agents__cursor_cli__CONTEXT" "$1" "$__agents__cursor_cli__create_chat__id" "$3"
 }
 
 :<<'FUN'
@@ -133,11 +133,11 @@ args:
 FUN
 __agents__cursor_cli__start() {
   __agents__cursor_cli__start__run="$(@obj \
-    '.dir'    "$(headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
+    '.dir'    "$(agents__headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
     '.prompt' "$4" \
     '.cwd'    "$__agents__cursor_cli__HERE" \
     '.key'    "$5")"
-  headless__start \
+  agents__headless__start \
     "$__agents__cursor_cli__CONTEXT" \
     "$__agents__cursor_cli__start__run" \
     "$(__agents__cursor_cli__argv "$1" "$2" "$4")"
@@ -158,14 +158,14 @@ args:
 FUN
 __agents__cursor_cli__argv() {
   __agents__cursor_cli__argv__command="$(__agents__cursor_cli__command "$1")"
-  __agents__cursor_cli__argv__workspace="$(headless__workspace "$__agents__cursor_cli__CONTEXT" "$1")"
+  __agents__cursor_cli__argv__workspace="$(agents__headless__workspace "$__agents__cursor_cli__CONTEXT" "$1")"
   __agents__cursor_cli__argv__args="$(@arr \
     "$(@wrap "$__agents__cursor_cli__argv__command")" \
     -p --trust --output-format text \
     --workspace "$(@wrap "$__agents__cursor_cli__argv__workspace")" \
     --resume "$(@wrap "$2")")"
   __agents__cursor_cli__argv__args="$(__agents__cursor_cli__with_force "$__agents__cursor_cli__argv__args" "$1")"
-  __agents__cursor_cli__argv__args="$(headless__with_model "$__agents__cursor_cli__argv__args" "$1")"
+  __agents__cursor_cli__argv__args="$(agents__headless__with_model "$__agents__cursor_cli__argv__args" "$1")"
   @push "$__agents__cursor_cli__argv__args" '.' "$(@wrap "$3")"
 }
 
@@ -179,7 +179,7 @@ args:
   $2  The run options
 FUN
 __agents__cursor_cli__with_force() {
-  headless__with_switch "$1" "$__agents__cursor_cli__CONTEXT" "$2" force --force
+  agents__headless__with_switch "$1" "$__agents__cursor_cli__CONTEXT" "$2" force --force
 }
 
 :<<'FUN'

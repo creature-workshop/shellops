@@ -26,7 +26,7 @@ select. Empty when the static selection answers for every read.
 
 args:
   $1  The trace map (from testing__trace__latest_map)
-  $2  The attached areas (from testing_attach_tests)
+  $2  The attached areas (from testing__attach_tests)
 PUB_FUN
 testing__trace__audit() {
   testing__resolver__fits_argv "the attached areas" "$2" || return 1
@@ -46,7 +46,7 @@ or a container. An out_of_tree suite is what it says and is not reported.
 
 args:
   $1  The trace map (from testing__trace__latest_map)
-  $2  The effective suites (from testing_effective_suites)
+  $2  The effective suites (from testing__effective_suites)
 PUB_FUN
 testing__trace__reach() {
   @jq "$__testing__trace__REACH" "$1" --argjson suites "$2"

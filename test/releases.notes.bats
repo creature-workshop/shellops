@@ -13,34 +13,34 @@ setup() {
   untraced import "$SHELLOPS_DIR/lib/releases/notes.sh"
 }
 
-@test "release_notes_between: no commit between the refs is No changes." {
-  list_commits() { @arr; }
+@test "releases__release_notes_between: no commit between the refs is No changes." {
+  versions__list_commits() { @arr; }
 
-  run release_notes_between 0.65.0 origin/main t
+  run releases__release_notes_between 0.65.0 origin/main t
   assert_success
   assert_output "No changes."
 }
 
-@test "release_notes_between: the reviews the commits name, grouped and rendered under today's date" {
-  list_commits() {
-    echo "list_commits $1 $2" >&2
+@test "releases__release_notes_between: the reviews the commits name, grouped and rendered under today's date" {
+  versions__list_commits() {
+    echo "versions__list_commits $1 $2" >&2
     printf '[{"hash":"a1","message":"fix: x (!7)","review_number":"7"}]\n'
   }
-  fetch_review_metadata() {
-    echo "fetch_review_metadata $2" >&2
+  releases__fetch_review_metadata() {
+    echo "releases__fetch_review_metadata $2" >&2
     printf '[{"review_number":"7","title":"Fix the thing","author":"blizz","labels":["type/fix"]}]\n'
   }
 
-  run --separate-stderr release_notes_between 0.65.0 origin/main t
+  run --separate-stderr releases__release_notes_between 0.65.0 origin/main t
   assert_success
   assert_output --partial "Released on"
   assert_output --partial "Fix the thing (#7) @blizz"
-  assert_stderr --partial "list_commits 0.65.0 origin/main"
-  assert_stderr --partial "fetch_review_metadata t"
+  assert_stderr --partial "versions__list_commits 0.65.0 origin/main"
+  assert_stderr --partial "releases__fetch_review_metadata t"
 }
 
-@test "release_notes_date: names the month, the day with its suffix and the year" {
-  run release_notes_date
+@test "releases__release_notes_date: names the month, the day with its suffix and the year" {
+  run releases__release_notes_date
   assert_success
   assert_output --regexp '^[A-Z][a-z]+ [0-9]+(st|nd|rd|th), [0-9]{4} '
 }

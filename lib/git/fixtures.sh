@@ -22,9 +22,9 @@ every name that follows, in the order given. Prints <dir>.
 The names are taken as written, so a case about tag prefixes gives the tags
 the form it means to test.
 
-Usage: git_fixture_tagged_repo "$BATS_TEST_TMPDIR/repo" v3.0.0-dev.33 v3.0.0-dev.34
+Usage: git__fixture_tagged_repo "$BATS_TEST_TMPDIR/repo" v3.0.0-dev.33 v3.0.0-dev.34
 PUB_FUN
-git_fixture_tagged_repo() {
+git__fixture_tagged_repo() {
   __git__fixture_tagged_repo__dir="$1"
   shift
 

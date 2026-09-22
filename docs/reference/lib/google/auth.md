@@ -12,30 +12,30 @@ take the token through __google__auth__http_opts and never see the key.
 
 ## Public functions
 
-### `new_google_options`
+### `google__new_google_options`
 
 Creates default Google options: the key path from GOOGLE_SERVICE_ACCOUNT_KEY
 and the Drive and Sheets scopes.
 
-    new_google_options  ->  {"key_path":"/keys/sa.json","scopes":"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"}
+    google__new_google_options  ->  {"key_path":"/keys/sa.json","scopes":"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"}
 
-### `google_token_cache`
+### `google__token_cache`
 
 Prints the file the minted token is cached in: GOOGLE_TOKEN_CACHE when set,
 otherwise google-token.json under the shellops cache directory.
 
-### `google_forget_token`
+### `google__forget_token`
 
-Forgets the cached token, so the next google_access_token mints a fresh
+Forgets the cached token, so the next google__access_token mints a fresh
 one: what a client does when Google answers 401 to a token the cache still
 held as good.
 
-### `google_access_token`
+### `google__access_token`
 
 Prints a bearer token for the service account the options $1 name, minting
 one when the cache holds none that is still good.
 
-    google_access_token "$(new_google_options)"  ->  ya29.c.…
+    google__access_token "$(google__new_google_options)"  ->  ya29.c.…
 
 ## Private functions
 

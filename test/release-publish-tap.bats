@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers `action release publish --tap`: the token it requires, and the
-# options it hands release_publish_tap, whose behaviour test/releases.tap.bats
+# options it hands releases__release_publish_tap, whose behaviour test/releases.tap.bats
 # covers. The action is sourced; its case "$0" guard keeps main from running.
 # shellcheck disable=SC2317
 
@@ -9,8 +9,8 @@ setup() {
 
   source "$SHELLOPS_DIR/actions/release"
 
-  release_tap_pipeline_options() { @obj '.tag' 1.0.0-rc.1 '.gate' rc '.tap' '' '.asset_url' '' '.artifact' tool; }
-  release_publish_tap() { printf '%s\n' "$1"; }
+  releases__release_tap_pipeline_options() { @obj '.tag' 1.0.0-rc.1 '.gate' rc '.tap' '' '.asset_url' '' '.artifact' tool; }
+  releases__release_publish_tap() { printf '%s\n' "$1"; }
   export FORGE_ADMIN_TOKEN=bot
 }
 

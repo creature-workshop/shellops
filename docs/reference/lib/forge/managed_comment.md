@@ -13,7 +13,7 @@ having something to say is not stuck leaving its last word up forever.
 
 ## Public functions
 
-### `forge_is_managed_comment`
+### `forge__is_managed_comment`
 
 Returns 0 when COMMENT is the one MARKER identifies, which is to say the comment
 whose first line is MARKER and nothing else.
@@ -23,9 +23,9 @@ about a panel quotes its marker, and matching loosely would adopt that comment
 as ours and overwrite what they wrote. Where the marker sits is this module's to
 decide, so the test can afford to be exact.
 
-Usage: forge_is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
+Usage: forge__is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
 
-### `forge_find_managed_comment`
+### `forge__find_managed_comment`
 
 Prints the comment MARKER identifies among COMMENTS, or nothing when it has
 not been posted yet.
@@ -36,9 +36,9 @@ under, and leaves the other inert, rather than consecutive runs taking turns
 rewriting a different one. COMMENTS arrives oldest first from every backend, so
 the first match is the earliest.
 
-Usage: forge_find_managed_comment "$comments" "$marker"
+Usage: forge__find_managed_comment "$comments" "$marker"
 
-### `forge_sync_managed_comment`
+### `forge__sync_managed_comment`
 
 Writes BODY as the comment MARKER identifies on the code review OPTIONS names,
 and prints the id of the comment it wrote: posted when it is not there yet,
@@ -51,16 +51,16 @@ MARKER is prepended here, and BODY is passed without it: the comment is
 findable next run because this wrote the marker, not because a caller
 remembered to.
 
-Usage: forge_sync_managed_comment "$options" "$comments" "$marker" "$body"
+Usage: forge__sync_managed_comment "$options" "$comments" "$marker" "$body"
 
-### `forge_delete_managed_comment`
+### `forge__delete_managed_comment`
 
 Takes the comment MARKER identifies off the code review OPTIONS names, and
 prints the id it removed. Prints nothing when there is none of ours there, so
 retracting a comment twice is not an error -- the state asked for is the state
 reached either way.
 
-Usage: forge_delete_managed_comment "$options" "$comments" "$marker"
+Usage: forge__delete_managed_comment "$options" "$comments" "$marker"
 
 ## Private functions
 

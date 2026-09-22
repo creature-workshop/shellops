@@ -52,7 +52,7 @@ __lint__banners__scan_files() {
   Returns 0 when every file is clean, 1 otherwise.
 FUN
 __lint__banners__audit() {
-  __lint__banners__audit__hits="$(lint_call_with_existing __lint__banners__scan_files "$@")"
+  __lint__banners__audit__hits="$(lint__call_with_existing __lint__banners__scan_files "$@")"
   @defined "$__lint__banners__audit__hits" || return 0
 
   log "$__lint__banners__audit__hits"
@@ -70,7 +70,7 @@ __lint__banners__audit() {
   Exempt from the floating check: the file preamble (the comment runs above
   the first code line), directive comments, and inline trailing comments.
 
-  Usage: banner_lint_no_banner_comment <opts> <files...>
+  Usage: lint__banners__banner_lint_no_banner_comment <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
@@ -81,7 +81,7 @@ __lint__banners__audit() {
   Returns 0 if no file carries one, 1 otherwise (offenders printed to
   stderr).
 PUB_FUN
-banner_lint_no_banner_comment() {
+lint__banners__banner_lint_no_banner_comment() {
   shift
   __lint__banners__audit "$@"
 }

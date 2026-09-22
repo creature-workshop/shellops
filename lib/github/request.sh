@@ -60,7 +60,7 @@ __github__paginate() {
   __github__paginate__all="$(@arr)"
 
   while :; do
-    __github__paginate__result="$(http_get "${1}?per_page=${__github__PAGE_LIMIT}&page=${__github__paginate__page}${__github__paginate__query}" "$2")" || return 1
+    __github__paginate__result="$(http__get "${1}?per_page=${__github__PAGE_LIMIT}&page=${__github__paginate__page}${__github__paginate__query}" "$2")" || return 1
     __github__paginate__all="$(@concat "$__github__paginate__all" "$__github__paginate__result")"
     if [ "$(@len "$__github__paginate__result")" -lt "$__github__PAGE_LIMIT" ]; then
       break

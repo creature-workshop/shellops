@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-interpreter_dispatch() {
+interpreter__dispatch() {
   local op="$1"
   local contract="$2"
   local fn

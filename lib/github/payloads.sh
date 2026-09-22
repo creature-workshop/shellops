@@ -80,7 +80,7 @@ Usage: __github__remove_review_label '"role/ktlo"' "$options" "$http_opts"
 FUN
 __github__remove_review_label() {
   __github__remove_review_label__options="$(@set "$2" '.label_name' "$(@unwrap "$1")")"
-  http_delete \
+  http__delete \
     "$(__github__render_endpoint "$__github__ISSUE_LABEL_ENDPOINT" "$__github__remove_review_label__options")" \
     "$3" > /dev/null
 }

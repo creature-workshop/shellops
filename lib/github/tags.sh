@@ -9,30 +9,30 @@ FRAGMENT
 Checks whether a tag ref exists on a GitHub repository.
 Returns 0 if the tag exists, 1 otherwise.
 
-Usage: github_tag_exists "$repo_options"
+Usage: github__tag_exists "$repo_options"
 PUB_FUN
-github_tag_exists() {
+github__tag_exists() {
   __github__tag_exists__token="$(__github__validate_token "$1")" || return 1
   __github__tag_exists__http_opts="$(__github__http_opts "$__github__tag_exists__token")"
   __github__tag_exists__endpoint="$(__github__tag_ref_endpoint "$1")"
 
-  http_get "$__github__tag_exists__endpoint" "$__github__tag_exists__http_opts" > /dev/null 2>&1
+  http__get "$__github__tag_exists__endpoint" "$__github__tag_exists__http_opts" > /dev/null 2>&1
 }
 
 :<<'PUB_FUN'
 Lists all v* tags on a GitHub repository.
 
-Usage: github_list_tags "$repo_options"
+Usage: github__list_tags "$repo_options"
 PUB_FUN
-github_list_tags() {
-  @let "$1" __github_list_tags__ owner repo
+github__list_tags() {
+  @let "$1" __github__list_tags__ owner repo
   __github__list_tags__token="$(__github__validate_token "$1")" || return 1
   __github__list_tags__http_opts="$(__github__http_opts "$__github__list_tags__token")"
 
-  __github__list_tags__response="$(http_get \
-    "${__github__BASE}/repos/${__github_list_tags__owner}/${__github_list_tags__repo}/tags?per_page=100" \
+  __github__list_tags__response="$(http__get \
+    "${__github__BASE}/repos/${__github__list_tags__owner}/${__github__list_tags__repo}/tags?per_page=100" \
     "$__github__list_tags__http_opts")"
-  @unlet __github_list_tags__ owner repo
+  @unlet __github__list_tags__ owner repo
 
   @join "$(@filter "$(@pluck "$__github__list_tags__response" '.name')" 'startswith("v")')" "$__github__NL"
 }
@@ -40,17 +40,17 @@ github_list_tags() {
 :<<'PUB_FUN'
 Lists all release tag names on a GitHub repository.
 
-Usage: github_list_release_tags "$repo_options"
+Usage: github__list_release_tags "$repo_options"
 PUB_FUN
-github_list_release_tags() {
-  @let "$1" __github_list_release_tags__ owner repo
+github__list_release_tags() {
+  @let "$1" __github__list_release_tags__ owner repo
   __github__list_release_tags__token="$(__github__validate_token "$1")" || return 1
   __github__list_release_tags__http_opts="$(__github__http_opts "$__github__list_release_tags__token")"
 
-  __github__list_release_tags__response="$(http_get \
-    "${__github__BASE}/repos/${__github_list_release_tags__owner}/${__github_list_release_tags__repo}/releases?per_page=100" \
+  __github__list_release_tags__response="$(http__get \
+    "${__github__BASE}/repos/${__github__list_release_tags__owner}/${__github__list_release_tags__repo}/releases?per_page=100" \
     "$__github__list_release_tags__http_opts")"
-  @unlet __github_list_release_tags__ owner repo
+  @unlet __github__list_release_tags__ owner repo
 
   @join "$(@pluck "$__github__list_release_tags__response" '.tag_name')" "$__github__NL"
 }
@@ -61,9 +61,9 @@ does not, which is an answer and not a failure: a mirrored tag arrives on the
 mirror's own clock. A refusal that is not absence, a bad token say, fails
 with the request's own message.
 
-Usage: github_tag_carried "$repo_options"
+Usage: github__tag_carried "$repo_options"
 PUB_FUN
-github_tag_carried() {
+github__tag_carried() {
   __github__tag_carried__token="$(__github__validate_token "$1")" || return 1
   __github__tag_carried__endpoint="$(__github__tag_ref_endpoint "$1")"
   __github__tag_carried__ref="$(forge__base__probe "$__github__tag_carried__endpoint" "$(__github__http_opts "$__github__tag_carried__token")")" || return 1
@@ -78,9 +78,9 @@ window sets. Fails once the wait runs out, or when the repository cannot be
 asked; it never creates the tag itself, since a tag GitHub does not carry is
 one the mirror has not sent.
 
-Usage: github_wait_for_tag "$repo_options"
+Usage: github__wait_for_tag "$repo_options"
 PUB_FUN
-github_wait_for_tag() {
+github__wait_for_tag() {
   __github__wait_for_tag__tag="$(@get "$1" '.tag' '')"
   __github__wait_for_tag__timeout="$(@get "$1" '.timeout' 420)"
   __github__wait_for_tag__interval="$(@get "$1" '.interval' 15)"
@@ -88,7 +88,7 @@ github_wait_for_tag() {
   __github__wait_for_tag__poll=0
 
   while :; do
-    __github__wait_for_tag__carried="$(github_tag_carried "$1")" || return 1
+    __github__wait_for_tag__carried="$(github__tag_carried "$1")" || return 1
     __github__wait_for_tag__poll=$(( __github__wait_for_tag__poll + 1 ))
 
     if @is_true "$__github__wait_for_tag__carried"; then

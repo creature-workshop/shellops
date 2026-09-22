@@ -17,10 +17,10 @@ business_drive, else GOOGLE_BUSINESS_DRIVE, and the id that name resolves
 to is kept in a cache file beside the token's, so no caller carries the
 raw id and no run looks it up twice. A drive keeps its id for life, so
 the cache only misleads once a different drive takes the name, which
-drive_forget_drives answers.
+google__drive__forget_drives answers.
 FRAGMENT
 
-fingerprint_input GOOGLE_BUSINESS_DRIVE
+fingerprint__input GOOGLE_BUSINESS_DRIVE
 
 __google__drive__drives__DIR="$SHELLOPS_DIR/lib/google/drive"
 
@@ -28,15 +28,15 @@ __google__drive__drives__DIR="$SHELLOPS_DIR/lib/google/drive"
 Prints the file the drives found by name are kept in: GOOGLE_DRIVE_CACHE
 when set, else google-drives.json in the shellops cache directory.
 PUB_FUN
-google_drive_cache() {
+google__drive__cache() {
   printf '%s\n' "${GOOGLE_DRIVE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/shellops/google-drives.json}"
 }
 
 : <<'PUB_FUN'
 Forgets every drive found by name, so the next lookup asks Google again.
 PUB_FUN
-drive_forget_drives() {
-  rm -f "$(google_drive_cache)"
+google__drive__forget_drives() {
+  rm -f "$(google__drive__cache)"
 }
 
 : <<'FUN'
@@ -44,7 +44,7 @@ Prints the drives kept in the cache, an array of {name, id}, empty when
 nothing has been kept.
 FUN
 __google__drive__drives__cached() {
-  __google__drive__drives__cached__file="$(google_drive_cache)"
+  __google__drive__drives__cached__file="$(google__drive__cache)"
   if [ -f "$__google__drive__drives__cached__file" ]; then
     cat "$__google__drive__drives__cached__file"
   else
@@ -68,7 +68,7 @@ Keeps drive id $2 under name $1 in the cache, the file readable by its
 owner alone as the token's is.
 FUN
 __google__drive__drives__remember() {
-  __google__drive__drives__remember__file="$(google_drive_cache)"
+  __google__drive__drives__remember__file="$(google__drive__cache)"
   mkdir -p "$(dirname "$__google__drive__drives__remember__file")"
   __google__drive__drives__remember__entry="$(@obj '.name' "$1" '.id' "$2")"
   __google__drive__drives__remember__kept="$(@push "$(__google__drive__drives__cached)" "$__google__drive__drives__remember__entry")"
@@ -80,28 +80,28 @@ The fields mask a drive verb answers with: options $1's .fields when
 set, else the ones drive.fields names.
 FUN
 __google__drive__drives__fields() {
-  @get "$1" '.fields' "$(google_fields "$__google__drive__drives__DIR/drive.fields")"
+  @get "$1" '.fields' "$(google__fields "$__google__drive__drives__DIR/drive.fields")"
 }
 
 : <<'PUB_FUN'
 Prints the shared drives the account can see as the account in options
 $1, every page joined into one array.
 
-    drive_list_drives "$opts"  ->  [{"id":"0ADTr…","name":"kernelle-soft"}]
+    google__drive__list_drives "$opts"  ->  [{"id":"0ADTr…","name":"kernelle-soft"}]
 PUB_FUN
-drive_list_drives() {
+google__drive__list_drives() {
   __google__drive__list_drives__fields="$(__google__drive__drives__fields "$1")"
-  google_paginate drive drives "$(@obj '.fields' "$__google__drive__list_drives__fields")" drives "$1"
+  google__paginate drive drives "$(@obj '.fields' "$__google__drive__list_drives__fields")" drives "$1"
 }
 
 : <<'PUB_FUN'
 Prints shared drive $1 as the account in options $2.
 
-    drive_get_drive 0ADTr "$opts"  ->  {"id":"0ADTr…","name":"kernelle-soft"}
+    google__drive__get_drive 0ADTr "$opts"  ->  {"id":"0ADTr…","name":"kernelle-soft"}
 PUB_FUN
-drive_get_drive() {
+google__drive__get_drive() {
   __google__drive__get_drive__fields="$(__google__drive__drives__fields "$2")"
-  google_get drive "drives/$1" "$(@obj '.fields' "$__google__drive__get_drive__fields")" "$2"
+  google__get drive "drives/$1" "$(@obj '.fields' "$__google__drive__get_drive__fields")" "$2"
 }
 
 : <<'FUN'
@@ -122,7 +122,7 @@ Prints the id of the one shared drive named $1 as the account in options
 $2, or fails naming it when none or several carry the name.
 FUN
 __google__drive__drives__id_named() {
-  __google__drive__drives__id_named__drives="$(drive_list_drives "$2")" || return 1
+  __google__drive__drives__id_named__drives="$(google__drive__list_drives "$2")" || return 1
   __google__drive__drives__id_named__matches="$(@filter "$__google__drive__drives__id_named__drives" ".name == $(@wrap "$1")")"
   __google__drive__drives__id_named__count="$(@len "$__google__drive__drives__id_named__matches")"
   if [ "$__google__drive__drives__id_named__count" -eq 0 ]; then
@@ -141,9 +141,9 @@ __google__drive__drives__id_named() {
 Prints the id of the business drive as the account in options $1, found
 by name the first time and read from the cache after.
 
-    drive_business_drive "$opts"  ->  0ADTr0e9bzGxtUk9PVA
+    google__drive__business_drive "$opts"  ->  0ADTr0e9bzGxtUk9PVA
 PUB_FUN
-drive_business_drive() {
+google__drive__business_drive() {
   __google__drive__business_drive__name="$(__google__drive__drives__business_name "$1")" || return 1
   __google__drive__business_drive__cached="$(__google__drive__drives__cached_id "$__google__drive__business_drive__name")"
   if @defined "$__google__drive__business_drive__cached"; then

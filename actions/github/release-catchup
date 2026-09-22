@@ -46,7 +46,7 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__repo_opts="$(@set "$(new_github_repo_options)" \
+  __main__repo_opts="$(@set "$(github__new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.token' "$GITHUB_TOKEN"
@@ -127,18 +127,18 @@ require_token() {
 
 find_missing_releases() {
   __find_missing_releases__all_tags="$(@split \
-    "$(github_list_tags "$1")"
+    "$(github__list_tags "$1")"
   )"
 
   __find_missing_releases__released_tags="$(@split \
-    "$(github_list_release_tags "$1")"
+    "$(github__list_release_tags "$1")"
   )"
 
   @join "$(@difference "$__find_missing_releases__all_tags" "$__find_missing_releases__released_tags")" "\n"
 }
 
 get_runs_for_tag() {
-  __get_runs_for_tag__runs_json="$(github_list_workflow_runs "$1")"
+  __get_runs_for_tag__runs_json="$(github__list_workflow_runs "$1")"
   @get "$__get_runs_for_tag__runs_json" '.workflow_runs'
 }
 
@@ -163,7 +163,7 @@ dispatch_eligible() {
 }
 
 process_tag() {
-  __process_tag__dispatch_opts="$(@set "$(new_github_dispatch_options)" \
+  __process_tag__dispatch_opts="$(@set "$(github__new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$FLAG_WORKFLOW" \
@@ -203,7 +203,7 @@ has_active_runs() {
 
 dispatch_tag() {
   log "Dispatching ${FLAG_WORKFLOW} for ${1}..."
-  github_dispatch_workflow "$2"
+  github__dispatch_workflow "$2"
 
   if @is_true "$FLAG_NO_WAIT"; then
     add_summary "$1" "dispatched" ""
@@ -214,7 +214,7 @@ dispatch_tag() {
 }
 
 rerun_tag() {
-  __rerun_tag__run_opts="$(@set "$(new_github_run_options)" \
+  __rerun_tag__run_opts="$(@set "$(github__new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$2" \
@@ -222,7 +222,7 @@ rerun_tag() {
   )"
 
   log "Rerunning existing failed run ${2} for ${1}..."
-  github_rerun_workflow "$__rerun_tag__run_opts" || {
+  github__rerun_workflow "$__rerun_tag__run_opts" || {
     error "Failed to rerun ${2} for ${1}."
     add_summary "$1" "rerun failed" ""
     return 0
@@ -233,7 +233,7 @@ rerun_tag() {
     return 0
   fi
 
-  __rerun_tag__run_url="$(@get "$(github_get_run "$__rerun_tag__run_opts")" '.html_url')"
+  __rerun_tag__run_url="$(@get "$(github__get_run "$__rerun_tag__run_opts")" '.html_url')"
   log "Run for ${1}: ${__rerun_tag__run_url}"
 
   __rerun_tag__conclusion="$(await_run "$__rerun_tag__run_opts" "$1")"
@@ -241,7 +241,7 @@ rerun_tag() {
 }
 
 wait_and_record() {
-  __wait_and_record__run_json="$(github_wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
+  __wait_and_record__run_json="$(github__wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
     log "Could not locate run for ${2}. Check GitHub Actions manually."
     add_summary "$2" "dispatched" "run not found"
     return 0
@@ -250,7 +250,7 @@ wait_and_record() {
   @let "$__wait_and_record__run_json" __wait_and_record__ html_url id
   log "Run for ${2}: ${__wait_and_record__html_url}"
 
-  __wait_and_record__run_opts="$(@set "$(new_github_run_options)" \
+  __wait_and_record__run_opts="$(@set "$(github__new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$__wait_and_record__id" \
@@ -263,9 +263,9 @@ wait_and_record() {
 }
 
 await_run() {
-  __await_run__final_json="$(github_wait_for_run_result "$1")" || {
+  __await_run__final_json="$(github__wait_for_run_result "$1")" || {
     log "Timed out waiting for ${2}. Cancelling..."
-    if github_cancel_run "$1"; then
+    if github__cancel_run "$1"; then
       log "Run cancelled."
     else
       error "Failed to cancel run."

@@ -10,11 +10,11 @@ setup() {
   setup_proj
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/llvm_cov.runner.op.sh"
-  testing_load_runner llvm_cov
+  testing__load_runner llvm_cov
 
   # The runner asserts its tooling before running; the stubbed cargo needs none.
-  rust_assert_cargo_tool() { :; }
-  rust_assert_rustup_component() { :; }
+  rust__assert_cargo_tool() { :; }
+  rust__assert_rustup_component() { :; }
 }
 
 teardown() {
@@ -47,7 +47,7 @@ STUB
 }
 
 make_crate() {
-  cargo_fixture_package "$TEST_PROJ/$1" "$2"
+  cargo__fixture_package "$TEST_PROJ/$1" "$2"
 }
 
 # Writes a cargo-llvm-cov JSON export at the suite's report path, as a run would
@@ -130,7 +130,7 @@ nextest_run_args() {
 }
 
 @test "harness nextest: refuses to run when cargo-nextest is not provisioned" {
-  rust_assert_cargo_tool() { [ "$1" != cargo-nextest ]; }
+  rust__assert_cargo_tool() { [ "$1" != cargo-nextest ]; }
 
   run llvm_cov_run_all "$(nextest_defaults)"
   assert_failure
@@ -184,7 +184,7 @@ nextest_run_args() {
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {
-  assert_equal "$(testing_adapter_registered llvm_cov)" true
+  assert_equal "$(testing__adapter_registered llvm_cov)" true
 }
 
 @test "llvm_cov: defines the coverage_summary role" {
@@ -263,14 +263,14 @@ nextest_run_args() {
 @test "run_selected: targets the suite manifest while selecting packages" {
   make_crate engine/opcache opcache
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo_workspace_member_names() { @arr opcache; }
+  cargo__workspace_member_names() { @arr opcache; }
 
   run llvm_cov_run_selected "$cfg" engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml -p opcache"
 }
 
 @test "run: refuses to run when cargo-llvm-cov is not provisioned" {
-  rust_assert_cargo_tool() { return 1; }
+  rust__assert_cargo_tool() { return 1; }
 
   run llvm_cov_run_all "$(defaults)"
   assert_failure
@@ -278,7 +278,7 @@ nextest_run_args() {
 }
 
 @test "run: refuses to run when the llvm-tools component is not provisioned" {
-  rust_assert_rustup_component() { return 1; }
+  rust__assert_rustup_component() { return 1; }
 
   run llvm_cov_run_all "$(defaults)"
   assert_failure
@@ -338,10 +338,10 @@ nextest_run_args() {
   assert_output --partial "no export at"
 }
 
-@test "coverage_summary: reaches the export through testing_coverage_summary" {
+@test "coverage_summary: reaches the export through testing__coverage_summary" {
   write_export
 
-  run testing_coverage_summary llvm_cov "$(defaults)"
+  run testing__coverage_summary llvm_cov "$(defaults)"
   assert_success
   assert_output --partial '"metric":"regions"'
 }
@@ -407,7 +407,7 @@ write_outside_report() {
   make_crate engine/opcache opcache
   make_crate engine/parser parser
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.ignore' 'src/bin/')"
-  cargo_workspace_member_names() { @arr opcache parser; }
+  cargo__workspace_member_names() { @arr opcache parser; }
 
   run llvm_cov_run_selected "$cfg" engine/parser/src/lib.rs engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --manifest-path $TEST_PROJ/engine/Cargo.toml -p opcache -p parser"
@@ -416,19 +416,19 @@ write_outside_report() {
 @test "run_selected: a non-member package falls back to the whole workspace, manifest kept" {
   make_crate tools/gen gen
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo_workspace_member_names() { @arr opcache; }
+  cargo__workspace_member_names() { @arr opcache; }
 
   run llvm_cov_run_selected "$cfg" tools/gen/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml --workspace"
 }
 
-@test "run: testing_run dispatches run_all and run_selected to this runner" {
+@test "run: testing__run dispatches run_all and run_selected to this runner" {
   make_crate foo foo
 
-  run testing_run llvm_cov "$(defaults)"
+  run testing__run llvm_cov "$(defaults)"
   assert_output "$(run_args_prefix) --workspace"
 
-  run testing_run llvm_cov "$(defaults)" foo/src/lib.rs
+  run testing__run llvm_cov "$(defaults)" foo/src/lib.rs
   assert_output "$(run_args_prefix) -p foo"
 }
 
@@ -468,7 +468,7 @@ write_outside_report() {
 
 @test "coverage_summary: attributes to the suite name an effective config carries" {
   write_report
-  effective="$(testing_effective_suites "$(@obj '.cov' "$(@obj '.runner' llvm_cov)")")"
+  effective="$(testing__effective_suites "$(@obj '.cov' "$(@obj '.runner' llvm_cov)")")"
 
   report="$(llvm_cov_coverage_summary "$(@get "$effective" '.cov')")"
   assert_equal "$(@get "$report" '.files."src/lib.rs".suite')" "cov"

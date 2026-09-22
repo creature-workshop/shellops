@@ -19,7 +19,7 @@ source "$SHELLOPS_DIR/.envrc"
 if ! command -v jq >/dev/null 2>&1; then
   log "jq not found, bootstrapping..."
   source "$SHELLOPS_DIR/lib/system_packages.api.sh"
-  system_packages_install jq
+  system_packages__install jq
 fi
 
 USAGE="$(cat <<'HELP'

@@ -27,9 +27,9 @@ Prints the rules of tab $2, its sheetId, in spreadsheet $1 as the
 account in options $3, each with its index.
 FUN
 __google__sheets__conditional__rules() {
-  __google__sheets__conditional__rules__fields="$(google_fields "$__google__sheets__conditional__DIR/conditional.fields")"
+  __google__sheets__conditional__rules__fields="$(google__fields "$__google__sheets__conditional__DIR/conditional.fields")"
   __google__sheets__conditional__rules__opts="$(@set "$3" '.fields' "$__google__sheets__conditional__rules__fields")"
-  __google__sheets__conditional__rules__spreadsheet="$(sheets_get "$1" "$__google__sheets__conditional__rules__opts")" || return 1
+  __google__sheets__conditional__rules__spreadsheet="$(google__sheets__get "$1" "$__google__sheets__conditional__rules__opts")" || return 1
   @jq "$__google__sheets__conditional__DIR/conditional.jq" "$__google__sheets__conditional__rules__spreadsheet" -c --argjson sheet_id "$2"
 }
 
@@ -38,10 +38,10 @@ Prints the conditional-format rules of the tab titled $2 in spreadsheet
 $1 as the account in options $3, in the order they apply, each with the
 index Google addresses it by.
 
-    sheets_list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
+    google__sheets__list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
 PUB_FUN
-sheets_list_conditional_formats() {
-  __google__sheets__list_conditional_formats__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
+google__sheets__list_conditional_formats() {
+  __google__sheets__list_conditional_formats__id="$(google__sheets__tab_id "$1" "$2" "$3")" || return 1
   __google__sheets__conditional__rules "$1" "$__google__sheets__list_conditional_formats__id" "$3"
 }
 
@@ -54,7 +54,7 @@ naming no look is refused, since it would show nothing.
 FUN
 __google__sheets__conditional__rule() {
   __google__sheets__conditional__rule__condition="$(@jq "$__google__sheets__conditional__DIR/rule_condition.jq" "$2" -c -L "$__google__sheets__conditional__DIR")" || return 1
-  __google__sheets__conditional__rule__format="$(sheets_cell_format "$2")"
+  __google__sheets__conditional__rule__format="$(google__sheets__cell_format "$2")"
   if [ "$(@compact "$__google__sheets__conditional__rule__format")" = "$(@compact "$(@obj)")" ]; then
     error "sheets: the rule names no look to apply"
     return 1
@@ -87,17 +87,17 @@ Adds rule $3 over A1 range $2 of spreadsheet $1 as the account in
 options $4, at the index the options name or after the tab's last rule,
 and prints the index it took.
 
-    sheets_add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
+    google__sheets__add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
 PUB_FUN
-sheets_add_conditional_format() {
-  __google__sheets__add_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+google__sheets__add_conditional_format() {
+  __google__sheets__add_conditional_format__grid="$(google__sheets__grid_range "$1" "$2" "$4")" || return 1
   __google__sheets__add_conditional_format__rule="$(__google__sheets__conditional__rule "$__google__sheets__add_conditional_format__grid" "$3")" || return 1
   __google__sheets__add_conditional_format__index="$(__google__sheets__conditional__next_index "$1" "$__google__sheets__add_conditional_format__grid" "$4")" || return 1
   __google__sheets__add_conditional_format__request="$(@obj \
     '.addConditionalFormatRule.rule' "$__google__sheets__add_conditional_format__rule" \
     '.addConditionalFormatRule.index' "$__google__sheets__add_conditional_format__index"
   )"
-  sheets_update "$1" "$__google__sheets__add_conditional_format__request" "$4" > /dev/null || return 1
+  google__sheets__update "$1" "$__google__sheets__add_conditional_format__request" "$4" > /dev/null || return 1
   printf '%s\n' "$__google__sheets__add_conditional_format__index"
 }
 
@@ -106,10 +106,10 @@ Replaces the rule at index $3 of the tab A1 range $2 names in
 spreadsheet $1 with rule $4 over that range, as the account in options
 $5. Prints nothing.
 
-    sheets_update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
+    google__sheets__update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
 PUB_FUN
-sheets_update_conditional_format() {
-  __google__sheets__update_conditional_format__grid="$(sheets_grid_range "$1" "$2" "$5")" || return 1
+google__sheets__update_conditional_format() {
+  __google__sheets__update_conditional_format__grid="$(google__sheets__grid_range "$1" "$2" "$5")" || return 1
   __google__sheets__update_conditional_format__rule="$(__google__sheets__conditional__rule "$__google__sheets__update_conditional_format__grid" "$4")" || return 1
   __google__sheets__update_conditional_format__sheet="$(@get "$__google__sheets__update_conditional_format__grid" '.sheetId')"
   __google__sheets__update_conditional_format__request="$(@obj \
@@ -117,7 +117,7 @@ sheets_update_conditional_format() {
     '.updateConditionalFormatRule.index' "$3" \
     '.updateConditionalFormatRule.rule' "$__google__sheets__update_conditional_format__rule"
   )"
-  sheets_update "$1" "$__google__sheets__update_conditional_format__request" "$5" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__update_conditional_format__request" "$5" > /dev/null
 }
 
 : <<'PUB_FUN'
@@ -125,14 +125,14 @@ Deletes the rule at index $3 of the tab titled $2 in spreadsheet $1 as
 the account in options $4, and prints the tab's rules as they now stand,
 since every index after the one gone has moved up by one.
 
-    sheets_delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
+    google__sheets__delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
 PUB_FUN
-sheets_delete_conditional_format() {
-  __google__sheets__delete_conditional_format__id="$(sheets_tab_id "$1" "$2" "$4")" || return 1
+google__sheets__delete_conditional_format() {
+  __google__sheets__delete_conditional_format__id="$(google__sheets__tab_id "$1" "$2" "$4")" || return 1
   __google__sheets__delete_conditional_format__request="$(@obj \
     '.deleteConditionalFormatRule.sheetId' "$__google__sheets__delete_conditional_format__id" \
     '.deleteConditionalFormatRule.index' "$3"
   )"
-  sheets_update "$1" "$__google__sheets__delete_conditional_format__request" "$4" > /dev/null || return 1
+  google__sheets__update "$1" "$__google__sheets__delete_conditional_format__request" "$4" > /dev/null || return 1
   __google__sheets__conditional__rules "$1" "$__google__sheets__delete_conditional_format__id" "$4"
 }

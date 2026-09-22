@@ -28,6 +28,6 @@ DOC
   }
 
   @run() {
-    comment_lint_function_label "$@"
+    lint__comments__comment_lint_function_label "$@"
   }
 }

@@ -16,28 +16,28 @@ apply to files under PROJ and never to a file named from outside it.
 
 ## Public functions
 
-### `lint_discover_tracked`
+### `lint__discover_tracked`
 
 Prints the listing of every tracked file a check may read under PROJ, as
 absolute paths, leaving out <config>'s exclude directories.
 
-Usage: lint_discover_tracked <config>
+Usage: lint__discover_tracked <config>
 
-### `lint_select_named`
+### `lint__select_named`
 
 Prints the listing of the named <paths>, given one per line: each that exists
 and is a file a check may read, as named. <config>'s exclude directories apply
 to a path under PROJ; a path from outside PROJ is the caller's to choose.
 
-Usage: lint_select_named <config> <paths>
+Usage: lint__select_named <config> <paths>
 
-### `lint_files_for`
+### `lint__files_for`
 
 Prints, one per line, the paths in <listing> whose language is in <languages>
 and whose scope is in <scopes>. Both are struct arrays: what a check's
 @languages and @scopes roles return.
 
-Usage: lint_files_for <listing> <languages> <scopes>
+Usage: lint__files_for <listing> <languages> <scopes>
 
 ## Private functions
 

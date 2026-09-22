@@ -45,7 +45,7 @@ is a gap in the evidence rather than a failure of the collection: it is named
 in a warning, counted as skipped, and left out. The list of merged reviews
 failing to load is a failure.
 
-  testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
+  testing__metrics__collect "$options" "2026-08-15T00:00:00Z" main
   ->  {"reviews": 41, "records": 5, "held": 34, "skipped": 2}
 
 args:
@@ -53,9 +53,9 @@ args:
   $2  ISO-8601 timestamp; only reviews merged at or after it are read
   $3  The branch the reviews were merged into
 PUB_FUN
-testing_metrics_collect() {
-  __testing__metrics__collect__reviews="$(forge_merged_reviews_since "$2" "$3")" || return 1
-  mkdir -p "$(testing_metrics_dir)"
+testing__metrics__collect() {
+  __testing__metrics__collect__reviews="$(forge__merged_reviews_since "$2" "$3")" || return 1
+  mkdir -p "$(testing__metrics__dir)"
   __testing__metrics__collect__held="$(__testing__metrics__collect__held_reviews)" || return 1
 
   @reduce __testing__metrics__collect__absorb_review \
@@ -73,7 +73,7 @@ holds nothing.
   __testing__metrics__collect__held_reviews  ->  ["388", "390", "392"]
 FUN
 __testing__metrics__collect__held_reviews() {
-  __testing__metrics__collect__held_reviews__records="$(testing_metrics_records)" || return 1
+  __testing__metrics__collect__held_reviews__records="$(testing__metrics__records)" || return 1
   @reduce __testing__metrics__collect__note_review \
     "$__testing__metrics__collect__held_reviews__records" \
     "$(@arr)"
@@ -157,7 +157,7 @@ records, when that archive cannot be read, or when it holds no record.
   $1 forge options (.review_number set)   $2 review number
 FUN
 __testing__metrics__collect__review_records() {
-  __testing__metrics__collect__review_records__pipeline="$(forge_review_pipeline "$1")" || {
+  __testing__metrics__collect__review_records__pipeline="$(forge__review_pipeline "$1")" || {
     warn "testing/metrics: skipping review $2: its pipeline cannot be read."
     return 1
   }
@@ -171,7 +171,7 @@ __testing__metrics__collect__review_records() {
   fi
 
   __testing__metrics__collect__review_records__dir="$(mktemp -d)"
-  forge_unpack_job_artifacts \
+  forge__unpack_job_artifacts \
     "$1" \
     "$__testing__metrics__collect__review_records__job" \
     "$__testing__metrics__collect__review_records__dir" \
@@ -243,7 +243,7 @@ gave it.
   $1 job ({id, name, status, archive})   $2 the job's name
 FUN
 __testing__metrics__collect__is_job() {
-  string_ends_with "$(@get "$1" '.name' '')" "$2"
+  string__ends_with "$(@get "$1" '.name' '')" "$2"
 }
 
 :<<'FUN'
@@ -278,6 +278,6 @@ counts it.
   $1 count   $2 file path (wrapped)
 FUN
 __testing__metrics__collect__copy_record() {
-  cp "$(@unwrap "$2")" "$(testing_metrics_dir)/"
+  cp "$(@unwrap "$2")" "$(testing__metrics__dir)/"
   printf '%s\n' "$(($1 + 1))"
 }

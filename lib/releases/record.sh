@@ -55,7 +55,7 @@ PUB_FUN
 releases__record__base_of() {
   __releases__record__base_of__record="$(releases__record__at "$1")" || return 1
   if ! @defined "$__releases__record__base_of__record"; then
-    git_commit_of "$1"
+    git__commit_of "$1"
     return
   fi
 
@@ -72,7 +72,7 @@ Non-zero when either ref resolves to none.
 Usage: releases__record__files_only_drift <ref_a> <ref_b>
 PUB_FUN
 releases__record__files_only_drift() {
-  __releases__record__files_only_drift__files="$(release_files)" || return 1
+  __releases__record__files_only_drift__files="$(releases__release_files)" || return 1
 
   git__trees_match_outside "$1" "$2" "$__releases__record__files_only_drift__files"
 }

@@ -60,7 +60,7 @@ CONST
 __testing__resolver__JQLIB="$__testing__resolver__DIR/jq"
 
 : <<'CONST'
-The key the ad-hoc derivation (testing_derive_for_files) files its synthetic
+The key the ad-hoc derivation (testing__derive_for_files) files its synthetic
 area under. "new" is the reserved area name, never a real area, so it cannot
 collide with a manifest area.
 CONST
@@ -97,7 +97,7 @@ struct array of $PROJ-relative paths. Outside a work tree the tree itself
 stands in, so a fixture project still resolves.
 FUN
 __testing__resolver__tracked_files() {
-  @split "$(git_tracked_files "$PROJ")"
+  @split "$(git__tracked_files "$PROJ")"
 }
 
 :<<'PUB_FUN'
@@ -110,9 +110,9 @@ A file belongs to an area when an area path equals the file or is a directory
 prefix of it. The most specific (longest) matching path wins, so a catch-all
 area never shadows a nested one. Files matching no area contribute nothing.
 
-Usage: testing_areas_for_paths "$areas" "$changed_files"
+Usage: testing__areas_for_paths "$areas" "$changed_files"
 PUB_FUN
-testing_areas_for_paths() {
+testing__areas_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
   @jq "$(__testing__resolver__filter areas_for_paths)" \
     "$1" \
@@ -126,16 +126,16 @@ most specific area it is: what a run widened by a full_suite area would have
 to change to narrow. Every area is passed so a file resolves as the resolver
 resolves it; a picked area no file reaches is still named, with no files.
 
-  testing_widened_by "$areas" "$picked" '["lib/log/api.sh"]'
+  testing__widened_by "$areas" "$picked" '["lib/log/api.sh"]'
   -> [{"area": "lib", "files": ["lib/log/api.sh"]}]
 
   areas    the manifest `areas` object, every area
-  picked   the impacted areas (from testing_pick_areas)
+  picked   the impacted areas (from testing__pick_areas)
   changed  [<file>, ...]
 
-Usage: testing_widened_by "$areas" "$picked" "$changed_files"
+Usage: testing__widened_by "$areas" "$picked" "$changed_files"
 PUB_FUN
-testing_widened_by() {
+testing__widened_by() {
   testing__resolver__fits_argv "the changed-file list" "$3" || return 1
   @jq "$(__testing__resolver__filter widened_by)" \
     "$1" \
@@ -146,15 +146,15 @@ testing_widened_by() {
 
 :<<'PUB_FUN'
 Returns the changed files that belong to no area -- the inverse of
-testing_areas_for_paths. A diff with unmapped files is touching code the testmap
+testing__areas_for_paths. A diff with unmapped files is touching code the testmap
 does not cover, which the area/* reconcile flags with area/new.
 
   areas         the manifest `areas` object
   changed_files [<file>, ...]
 
-Usage: testing_unmapped_for_paths "$areas" "$changed_files"
+Usage: testing__unmapped_for_paths "$areas" "$changed_files"
 PUB_FUN
-testing_unmapped_for_paths() {
+testing__unmapped_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
   @jq "$(__testing__resolver__filter unmapped_for_paths)" \
     "$1" \
@@ -168,12 +168,12 @@ area-keying half of the "native" discovery strategy. A runner asks its
 framework for the test files it would run and hands them here; a file under
 no area's paths is dropped.
 
-  testing_files_by_area '["src/gl/a.test.ts"]' '{"panorama": ["src/gl"]}'
+  testing__files_by_area '["src/gl/a.test.ts"]' '{"panorama": ["src/gl"]}'
   -> {"panorama": ["src/gl/a.test.ts"]}
 
-Usage: testing_files_by_area "$files" "$paths_by_area"
+Usage: testing__files_by_area "$files" "$paths_by_area"
 PUB_FUN
-testing_files_by_area() {
+testing__files_by_area() {
   @jq "$(__testing__resolver__filter files_by_area)"     "$1"     -L "$__testing__resolver__JQLIB"     --argjson areas "$2"
 }
 
@@ -186,9 +186,9 @@ Returns the test files for a set of areas, grouped by suite.
 Per suite, the result is the de-duplicated union of the named areas'
 .tests.<suite> lists. Suites with no files are absent.
 
-Usage: testing_tests_for_areas "$areas" "$area_names"
+Usage: testing__tests_for_areas "$areas" "$area_names"
 PUB_FUN
-testing_tests_for_areas() {
+testing__tests_for_areas() {
   @jq "$(__testing__resolver__filter tests_for_areas)" "$1" --argjson names "$2"
 }
 
@@ -201,16 +201,16 @@ sibling/filename, plus any the runner contributes). The result is the suite-keye
 union of what they derive, "{}" when no strategy matches any of the files.
 
   files   [<file>, ...]  source files, $PROJ-relative
-  suites  the effective `suites` config (as testing_attach_tests takes)
+  suites  the effective `suites` config (as testing__attach_tests takes)
 
-Usage: testing_derive_for_files "$files" "$suites"
+Usage: testing__derive_for_files "$files" "$suites"
 PUB_FUN
-testing_derive_for_files() {
+testing__derive_for_files() {
   __testing__derive_for_files__area="$(@obj \
     ".\"$__testing__resolver__ADHOC_AREA\".paths" "$1")"
-  __testing__derive_for_files__attached="$(testing_attach_tests \
+  __testing__derive_for_files__attached="$(testing__attach_tests \
     "$__testing__derive_for_files__area" "$2")"
-  testing_tests_for_areas \
+  testing__tests_for_areas \
     "$__testing__derive_for_files__attached" \
     "$(@arr "$__testing__resolver__ADHOC_AREA")"
 }
@@ -221,12 +221,12 @@ caller scope expensive per-area work (test discovery -- especially cargo's
 per-file crate resolution) to just the areas it cares about, instead of deriving
 it for all areas and selecting afterwards.
 
-  areas      the flat area map (from compute_areas)
+  areas      the flat area map (from areas__compute_areas)
   area_names [<area>, ...]
 
-Usage: testing_pick_areas "$areas" "$area_names"
+Usage: testing__pick_areas "$areas" "$area_names"
 PUB_FUN
-testing_pick_areas() {
+testing__pick_areas() {
   @jq "$(__testing__resolver__filter pick_areas)" "$1" --argjson names "$2"
 }
 
@@ -269,13 +269,13 @@ Options:
   native    The framework's own definition of its test set: by executing a
             list command (vitest: `vitest list`) or by reading the framework's
             metadata (cargo: the tracked Cargo.tomls), keyed to areas via
-            testing_files_by_area or the runner's own ownership rule. The
+            testing__files_by_area or the runner's own ownership rule. The
             framework stays the one answer to "what is a test?".
             Runner-implemented via <id>_discover; vitest and cargo ship it.
 
-Usage: testing_attach_own_tests "$areas" "$suites"
+Usage: testing__attach_own_tests "$areas" "$suites"
 PUB_FUN
-testing_attach_own_tests() {
+testing__attach_own_tests() {
   __testing__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
   testing__resolver__fits_argv "the derived test map" \
     "$__testing__attach_own_tests__derived" || return 1
@@ -285,15 +285,15 @@ testing_attach_own_tests() {
 
 :<<'PUB_FUN'
 Returns the areas object with every area's .tests filled in as
-testing_attach_own_tests fills them, then grown by the tests of the areas that
+testing__attach_own_tests fills them, then grown by the tests of the areas that
 load it (__testing__resolver__attach_importers), so a change to a module runs
 what depends on it. A review asks this; a site running an adaptor's floor asks
-testing_attach_own_tests.
+testing__attach_own_tests.
 
-Usage: testing_attach_tests "$areas" "$suites"
+Usage: testing__attach_tests "$areas" "$suites"
 PUB_FUN
-testing_attach_tests() {
-  __testing__attach_tests__own="$(testing_attach_own_tests "$1" "$2")" || return 1
+testing__attach_tests() {
+  __testing__attach_tests__own="$(testing__attach_own_tests "$1" "$2")" || return 1
 
   __testing__resolver__attach_importers "$__testing__attach_tests__own"
 }
@@ -322,7 +322,7 @@ a jq argument.
 Usage: __testing__resolver__import_edges
 FUN
 __testing__resolver__import_edges() {
-  __testing__resolver__import_edges__edges="$(testing_import_edges \
+  __testing__resolver__import_edges__edges="$(testing__imports__import_edges \
     "$(__testing__resolver__tracked_files)"
   )" || return 1
   testing__resolver__fits_argv "the import edges" \
@@ -337,14 +337,14 @@ Attaching tests over this set rather than the named areas alone is what lets
 a named area gain its importers' tests: an importer the map does not hold is
 an importer the attachment cannot see.
 
-  testing_with_importers "$areas" '["lib.beta"]'  ->  ["lib.alpha","lib.beta"]
+  testing__with_importers "$areas" '["lib.beta"]'  ->  ["lib.alpha","lib.beta"]
 
-  areas  the flat area map (from compute_areas), every area
+  areas  the flat area map (from areas__compute_areas), every area
   names  [<dotted-name>, ...]
 
-Usage: testing_with_importers "$areas" "$names"
+Usage: testing__with_importers "$areas" "$names"
 PUB_FUN
-testing_with_importers() {
+testing__with_importers() {
   __testing__with_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
   @jq "$(__testing__resolver__filter importers_of)" "$1" \
@@ -618,8 +618,8 @@ __testing__resolver__resolve_suite() {
   __testing__resolver__resolve_suite__discovery="$(__testing__resolver__expand_discovery "$__testing__resolver__resolve_suite__discovery" "$__testing__resolver__resolve_suite__runner")"
   __testing__resolver__resolve_suite__resolved="$(@obj \
     '.root' "$__testing__resolver__resolve_suite__root" \
-    '.globs' "$(testing_suite_patterns "$__testing__resolver__resolve_suite__def" '.glob')" \
-    '.excludes' "$(testing_suite_patterns "$__testing__resolver__resolve_suite__def" '.exclude')" \
+    '.globs' "$(testing__suite_patterns "$__testing__resolver__resolve_suite__def" '.glob')" \
+    '.excludes' "$(testing__suite_patterns "$__testing__resolver__resolve_suite__def" '.exclude')" \
     '.runner' "$__testing__resolver__resolve_suite__runner" \
     '.discovery' "$__testing__resolver__resolve_suite__discovery")"
   @set "$1" ".\"$__testing__resolver__resolve_suite__key\"" "$__testing__resolver__resolve_suite__resolved"
@@ -659,7 +659,7 @@ runner's default discovery list.
 FUN
 __testing__resolver__expand_strategy() {
   if [ "$(@unwrap "$2")" = "default" ]; then
-    @concat "$1" "$(@get "$(testing_suite_defaults "$3")" '.discovery' "$(@arr)")"
+    @concat "$1" "$(@get "$(testing__suite_defaults "$3")" '.discovery' "$(@arr)")"
   else
     @push "$1" "$2"
   fi
@@ -698,7 +698,7 @@ native package walk) so multi-glob/exclude semantics live in one place.
 
   $1 paths (struct array)   $2 globs (struct array)   $3 excludes (struct array)
 PUB_FUN
-testing_glob_files() {
+testing__glob_files() {
   testing__resolver__fits_argv "the path list" "$1" || return 1
   @jq "$(__testing__resolver__filter glob_files)" \
     "$(__testing__resolver__tracked_files)" \
@@ -709,7 +709,7 @@ testing_glob_files() {
 }
 
 :<<'PUB_FUN'
-The by-area form of testing_glob_files: the matching files under each area's
+The by-area form of testing__glob_files: the matching files under each area's
 paths, for every area in one pass over the tracked file list, as
 {"<area>": [<file>, ...]}. Each area's list is sorted and unique, and an area
 whose paths match nothing is absent. A runner's batch discovery gathers its
@@ -719,7 +719,7 @@ candidate files with this.
   $2 globs (struct array)
   $3 excludes (struct array)
 PUB_FUN
-testing_glob_files_by_area() {
+testing__glob_files_by_area() {
   testing__resolver__fits_argv "the by-area path map" "$1" || return 1
 
   @jq "$(__testing__resolver__filter glob_files_by_area)" \
@@ -736,11 +736,11 @@ attached to any test, sorted. Selection has nothing to run for such an area,
 and nothing to run proves nothing: it is a gap in the mapping, not a no-code
 declaration.
 
-  testing_untested_areas '{"docs":{"tests":{},"inert":true},"builtins":{"tests":{},"inert":false}}'
+  testing__untested_areas '{"docs":{"tests":{},"inert":true},"builtins":{"tests":{},"inert":false}}'
   -> ["builtins"]
 
-  $1 attached areas (from testing_attach_tests)
+  $1 attached areas (from testing__attach_tests)
 PUB_FUN
-testing_untested_areas() {
+testing__untested_areas() {
   @jq "$(__testing__resolver__filter untested_areas)" "$1"
 }

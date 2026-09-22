@@ -15,7 +15,6 @@
     "argv-accumulation",
     "spelling-tests",
     "private-name",
-    "private-file",
-    "public-name"
+    "private-file"
   ]
 }

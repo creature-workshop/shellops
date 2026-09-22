@@ -13,7 +13,7 @@ own, then any bats on PATH, per lib/testing/binary.sh. A top-level helper
 shared by the run_* roles, not a contract role.
 FUN
 __testing__frameworks__bats__binary() {
-  testing_resolve_binary bats \
+  testing__resolve_binary bats \
     "$PROJ/test/lib/bats-core/bin/bats" \
     "$SHELLOPS_DIR/test/lib/bats-core/bin/bats"
 }
@@ -114,8 +114,8 @@ FUN
 # Desugar @runner.bats into the flat bats_<role> functions, then register under
 # "bats". Guarded so a re-import sources the interpreter, desugars, and registers
 # at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v bats_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner bats @runner.bats
-@is_true "$(testing_adapter_registered bats)" || testing_register_adapter bats
+  || interpreter__load_runner bats @runner.bats
+@is_true "$(testing__adapter_registered bats)" || testing__register_adapter bats

@@ -20,7 +20,7 @@ FRAGMENT
 
 # The key reaches this client as an option, but GOOGLE_SERVICE_ACCOUNT_KEY is
 # where it comes from: a run that imports the clients needs the variable set.
-fingerprint_secret GOOGLE_SERVICE_ACCOUNT_KEY
+fingerprint__secret GOOGLE_SERVICE_ACCOUNT_KEY
 
 GOOGLE_AUTH_SCOPES="https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"
 GOOGLE_AUTH_TOKEN_TTL_SECS=3600
@@ -30,9 +30,9 @@ GOOGLE_AUTH_REFRESH_MARGIN_SECS=60
 Creates default Google options: the key path from GOOGLE_SERVICE_ACCOUNT_KEY
 and the Drive and Sheets scopes.
 
-    new_google_options  ->  {"key_path":"/keys/sa.json","scopes":"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"}
+    google__new_google_options  ->  {"key_path":"/keys/sa.json","scopes":"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets"}
 PUB_FUN
-new_google_options() {
+google__new_google_options() {
   @obj \
     '.key_path' "${GOOGLE_SERVICE_ACCOUNT_KEY:-}" \
     '.scopes' "$GOOGLE_AUTH_SCOPES"
@@ -42,17 +42,17 @@ new_google_options() {
 Prints the file the minted token is cached in: GOOGLE_TOKEN_CACHE when set,
 otherwise google-token.json under the shellops cache directory.
 PUB_FUN
-google_token_cache() {
+google__token_cache() {
   echo "${GOOGLE_TOKEN_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/shellops/google-token.json}"
 }
 
 : <<'PUB_FUN'
-Forgets the cached token, so the next google_access_token mints a fresh
+Forgets the cached token, so the next google__access_token mints a fresh
 one: what a client does when Google answers 401 to a token the cache still
 held as good.
 PUB_FUN
-google_forget_token() {
-  rm -f "$(google_token_cache)"
+google__forget_token() {
+  rm -f "$(google__token_cache)"
 }
 
 : <<'FUN'
@@ -131,7 +131,7 @@ same key and scopes and is still good for more than the refresh margin;
 prints nothing otherwise.
 FUN
 __google__auth__cached_token() {
-  __google__auth__cached_token__file="$(google_token_cache)"
+  __google__auth__cached_token__file="$(google__token_cache)"
   [ -f "$__google__auth__cached_token__file" ] || return 0
   __google__auth__cached_token__cache="$(cat "$__google__auth__cached_token__file")"
   @let "$__google__auth__cached_token__cache" __google__auth__cached_token__ key_path scopes expires_at access_token
@@ -154,7 +154,7 @@ Writes token $2, good for $3 seconds from now, to the cache for options $1,
 readable by the owner alone.
 FUN
 __google__auth__cache_token() {
-  __google__auth__cache_token__file="$(google_token_cache)"
+  __google__auth__cache_token__file="$(google__token_cache)"
   __google__auth__cache_token__dir="$(dirname "$__google__auth__cache_token__file")"
   mkdir -p "$__google__auth__cache_token__dir"
   __google__auth__cache_token__now="$(date +%s)"
@@ -178,8 +178,8 @@ __google__auth__mint() {
   @let "$1" __google__auth__mint__ token_uri client_email
   __google__auth__mint__body="grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=$(__google__auth__jwt "$1" "$2")"
   __google__auth__mint__response="$(mktemp)"
-  if ! http_post "$__google__auth__mint__token_uri" "$__google__auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google__auth__mint__response"; then
-    __google__auth__mint__body="$(http_last_body)"
+  if ! http__post "$__google__auth__mint__token_uri" "$__google__auth__mint__body" "$(@obj '.content_type' 'application/x-www-form-urlencoded')" > "$__google__auth__mint__response"; then
+    __google__auth__mint__body="$(http__last_body)"
     __google__auth__mint__reason="$(@get "$__google__auth__mint__body" '.error_description' '')"
     rm -f "$__google__auth__mint__response"
     error "google: token request refused for $__google__auth__mint__client_email: ${__google__auth__mint__reason:-no error_description in the response}"
@@ -196,9 +196,9 @@ __google__auth__mint() {
 Prints a bearer token for the service account the options $1 name, minting
 one when the cache holds none that is still good.
 
-    google_access_token "$(new_google_options)"  ->  ya29.c.…
+    google__access_token "$(google__new_google_options)"  ->  ya29.c.…
 PUB_FUN
-google_access_token() {
+google__access_token() {
   __google__access_token__cached="$(__google__auth__cached_token "$1")"
   if @defined "$__google__access_token__cached"; then
     printf '%s\n' "$__google__access_token__cached"
@@ -207,15 +207,15 @@ google_access_token() {
 
   __google__access_token__key="$(__google__auth__key "$1")" || return 1
   __google__access_token__response="$(__google__auth__mint "$__google__access_token__key" "$1")" || return 1
-  @let "$__google__access_token__response" __google_access_token__ access_token expires_in
-  @defined "$__google_access_token__expires_in" || __google_access_token__expires_in="$GOOGLE_AUTH_TOKEN_TTL_SECS"
-  if ! @defined "$__google_access_token__access_token"; then
+  @let "$__google__access_token__response" __google__access_token__ access_token expires_in
+  @defined "$__google__access_token__expires_in" || __google__access_token__expires_in="$GOOGLE_AUTH_TOKEN_TTL_SECS"
+  if ! @defined "$__google__access_token__access_token"; then
     error "google: token response carries no access_token"
     return 1
   fi
-  __google__auth__cache_token "$1" "$__google_access_token__access_token" "$__google_access_token__expires_in"
-  printf '%s\n' "$__google_access_token__access_token"
-  @unlet __google_access_token__ access_token expires_in
+  __google__auth__cache_token "$1" "$__google__access_token__access_token" "$__google__access_token__expires_in"
+  printf '%s\n' "$__google__access_token__access_token"
+  @unlet __google__access_token__ access_token expires_in
 }
 
 : <<'FUN'
@@ -225,6 +225,6 @@ bearer token for the options $1.
     __google__auth__http_opts "$opts"  ->  {"auth":"Bearer ya29.c.…"}
 FUN
 __google__auth__http_opts() {
-  __google__auth__http_opts__token="$(google_access_token "$1")" || return 1
+  __google__auth__http_opts__token="$(google__access_token "$1")" || return 1
   @obj '.auth' "Bearer $__google__auth__http_opts__token"
 }

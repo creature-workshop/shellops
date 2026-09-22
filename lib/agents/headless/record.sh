@@ -68,7 +68,7 @@ args:
   $3  The agent id
 FUN
 __agents__headless__agent_record() {
-  __agents__headless__agent_record__dir="$(headless__agent_dir "$1" "$2" "$3")"
+  __agents__headless__agent_record__dir="$(agents__headless__agent_dir "$1" "$2" "$3")"
   __agents__headless__agent_record__latest="$(__agents__headless__run_ids "$__agents__headless__agent_record__dir" | head -n 1)"
   __agents__headless__agent_record__status=CREATING
   if @defined "$__agents__headless__agent_record__latest"; then

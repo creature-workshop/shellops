@@ -112,10 +112,10 @@ scanning the diff text, because a diff shows too little context to tell whether
 a hunk sits inside a heredoc -- and prose mentioning "{}" is not a violation.
 FUN
 __structs__lint__scan_staged() {
-  __structs__lint__scan_staged__added="$(git_staged_added_lines "$2" | tr '\n' ',')"
+  __structs__lint__scan_staged__added="$(git__staged_added_lines "$2" | tr '\n' ',')"
   [ -n "$__structs__lint__scan_staged__added" ] || return 0
 
-  __structs__lint__scan_staged__indexed="$(git_index_path "$2")"
+  __structs__lint__scan_staged__indexed="$(git__index_path "$2")"
   git -C "$PROJ" show ":$__structs__lint__scan_staged__indexed" \
     | awk \
       -v fname="$2" \
@@ -169,7 +169,7 @@ __structs__lint__scan_files_not_exempt() {
     __structs__lint__scan_files_not_exempt__i=$((__structs__lint__scan_files_not_exempt__i + 1))
   done
 
-  lint_call_with_existing __structs__lint__scan_files "$@"
+  lint__call_with_existing __structs__lint__scan_files "$@"
 }
 
 : <<'FUN'
@@ -424,10 +424,10 @@ __structs__lint__no_enum_arms() {
   are flagged; a `# structs-lint: allow` marker on, or within three lines
   above, a line exempts it.
 
-  Usage: structs_lint_no_spelling_tests <opts> <files...>
+  Usage: structs__lint__no_spelling_tests <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
 PUB_FUN
-structs_lint_no_spelling_tests() {
+structs__lint__no_spelling_tests() {
   __structs__lint__no_spelling_tests__scanner="$(__structs__lint__scanner_for "$1")"
   shift
   __structs__lint__audit "$__structs__lint__no_spelling_tests__scanner" spelling_test.awk "$@"

@@ -19,20 +19,20 @@ teardown() {
 
 @test "metrics_dir: defaults under the project root" {
   unset TESTING_METRICS_DIR
-  run testing_metrics_dir
+  run testing__metrics__dir
   assert_success
   assert_output "$PROJ/.ops/testing-metrics"
 }
 
 @test "metrics_dir: TESTING_METRICS_DIR overrides it" {
-  run testing_metrics_dir
+  run testing__metrics__dir
   assert_success
   assert_output "$TEST_TMP/metrics"
 }
 
 @test "metrics_dir: an empty TESTING_METRICS_DIR falls back to the default" {
   export TESTING_METRICS_DIR=""
-  run testing_metrics_dir
+  run testing__metrics__dir
   assert_success
   assert_output "$PROJ/.ops/testing-metrics"
 }

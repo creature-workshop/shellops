@@ -1,7 +1,7 @@
 #!/bin/sh
 
 :<<'FRAGMENT'
-The options struct ops git-bump hands plan_bump, read as the questions a plan
+The options struct ops git-bump hands bump__plan_bump, read as the questions a plan
 asks of it: which release level the flags name, which prerelease channel they
 name, whether a release was asked for at all, and whether the run is releasing
 the prerelease it starts from.

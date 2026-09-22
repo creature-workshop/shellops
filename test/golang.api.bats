@@ -36,7 +36,7 @@ STUB
 
 @test "golang__archive_name: the archive go.dev publishes for this host" {
   run golang__archive_name 1.25.5
-  assert_output "go1.25.5.$(xplat_os)-$(xplat_arch).tar.gz"
+  assert_output "go1.25.5.$(xplat__os)-$(xplat__arch).tar.gz"
 }
 
 @test "golang__installed: false with no go on PATH or another version, true at the pinned one" {
@@ -55,7 +55,7 @@ STUB
 
 @test "golang__install: a version already on PATH is only recorded, nothing is downloaded" {
   stub_go 1.25.5
-  http_download() { printf 'downloaded\n' >> "$GO_STUB_LOG"; return 1; }
+  http__download() { printf 'downloaded\n' >> "$GO_STUB_LOG"; return 1; }
 
   run golang__install 1.25.5
   assert_success
@@ -69,7 +69,7 @@ STUB
   stub_go 1.24.0
   mkdir -p "$GOLANG_PREFIX/go"
   touch "$GOLANG_PREFIX/go/stale"
-  http_download() {
+  http__download() {
     mkdir -p "$BATS_TEST_TMPDIR/pack/go/bin"
     printf '#!/bin/sh\n' > "$BATS_TEST_TMPDIR/pack/go/bin/go"
     tar -C "$BATS_TEST_TMPDIR/pack" -czf "$2" go

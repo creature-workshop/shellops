@@ -25,7 +25,7 @@ __lint__classify__TAB="$(printf '\t')"
 : <<'PUB_FUN'
 Prints true when <path> has no newline and no tab in it, false otherwise.
 PUB_FUN
-lint_is_plain_path() {
+lint__is_plain_path() {
   case "$1" in
     *"$__lint__classify__NL"*|*"$__lint__classify__TAB"*) @false ;;
     *) @true ;;
@@ -35,10 +35,10 @@ lint_is_plain_path() {
 : <<'PUB_FUN'
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
 shebang, awk for .awk, jq for .jq, markdown for .md. Prints nothing for any
-other file. The answer is language_of_path's.
+other file. The answer is language__of_path's.
 PUB_FUN
-lint_language() {
-  language_of_path "$1"
+lint__language() {
+  language__of_path "$1"
 }
 
 : <<'PUB_FUN'
@@ -46,9 +46,9 @@ Prints true when one of <path>'s directories is named as one of the <tree>
 names, false otherwise. Only whole names count: with tree "test",
 testing/x.sh and lib/test.sh are both false.
 
-Usage: lint_is_test_path <path> [tree...]
+Usage: lint__is_test_path <path> [tree...]
 PUB_FUN
-lint_is_test_path() {
+lint__is_test_path() {
   __lint__is_test_path__path="/$1/"
   shift
 
@@ -69,9 +69,9 @@ Prints true when <rel> is one of the <prefix> directories or a path under one,
 false otherwise. Only whole names count: with prefix "test", testing/x.sh is
 false.
 
-Usage: lint_rel_is_excluded <rel> [prefix...]
+Usage: lint__rel_is_excluded <rel> [prefix...]
 PUB_FUN
-lint_rel_is_excluded() {
+lint__rel_is_excluded() {
   __lint__rel_is_excluded__rel="$1"
   shift
 
@@ -91,7 +91,7 @@ lint_rel_is_excluded() {
 Prints <path> relative to PROJ when it is under PROJ, and <path> unchanged
 otherwise.
 PUB_FUN
-lint_rel_path() {
+lint__rel_path() {
   case "$1" in
     "$PROJ"/*)
       printf '%s\n' "${1#"$PROJ"/}"
@@ -109,17 +109,17 @@ one of the test <trees> (given one per line), and code otherwise. Reading the
 relative path means a PROJ that itself sits under a directory named test does
 not make every file a test.
 
-    lint_classify /repo/test/x.bats test  ->  shell<TAB>tests<TAB>/repo/test/x.bats
+    lint__classify /repo/test/x.bats test  ->  shell<TAB>tests<TAB>/repo/test/x.bats
 
-Usage: lint_classify <path> <trees>
+Usage: lint__classify <path> <trees>
 PUB_FUN
-lint_classify() {
-  __lint__classify__language="$(lint_language "$1")"
+lint__classify() {
+  __lint__classify__language="$(lint__language "$1")"
   @defined "$__lint__classify__language" || return 0
-  @is_true "$(lint_registry_knows_language "$__lint__classify__language")" || return 0
+  @is_true "$(lint__registry_knows_language "$__lint__classify__language")" || return 0
 
-  __lint__classify__rel="$(lint_rel_path "$1")"
-  if @is_true "$(args_call_with_lines lint_is_test_path "$2" "$__lint__classify__rel")"; then
+  __lint__classify__rel="$(lint__rel_path "$1")"
+  if @is_true "$(args__call_with_lines lint__is_test_path "$2" "$__lint__classify__rel")"; then
     __lint__classify__scope=tests
   else
     __lint__classify__scope=code

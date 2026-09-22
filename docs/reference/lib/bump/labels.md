@@ -10,15 +10,15 @@ release planned from many merged reviews cannot false-trip the check.
 
 ## Public functions
 
-### `validate_meta_labels`
+### `bump__validate_meta_labels`
 
 Validates that no contradictory meta labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
-Usage: validate_meta_labels "$labels"
+Usage: bump__validate_meta_labels "$labels"
 
-### `aggregate_code_review_labels`
+### `bump__aggregate_code_review_labels`
 
 Folds the label arrays of every merged code review into a single
 de-duplicated JSON array.
@@ -31,10 +31,10 @@ removes duplicates, yielding one label array.
 The union + de-dup matches how the bump logic reads labels:
 __bump__infer_bump_level is presence-based (a single max bump), so N feature
 code reviews collapse to one minor, and a label repeated across code reviews
-(e.g. meta/promote on two) does not false-trip validate_meta_labels, which
+(e.g. meta/promote on two) does not false-trip bump__validate_meta_labels, which
 counts distinct meta labels.
 
-Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
+Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
 
 ## Private functions
 

@@ -28,16 +28,16 @@ provider whose loading words are <loaders> (a struct array) and whose roots
 are <roots> (a struct object of variable name -> directory). A target no
 static read can name is left out.
 
-  imports_shell_edges '[".", "import"]' '{"SHELLOPS_DIR": "/repo"}' 'lib/git/api.sh'
+  testing__imports__shell__edges '[".", "import"]' '{"SHELLOPS_DIR": "/repo"}' 'lib/git/api.sh'
   ->  [{"from": "lib/git/api.sh", "to": "lib/structs/api.sh"}, ...]
 
-Usage: imports_shell_edges <loaders> <roots> <files>
+Usage: testing__imports__shell__edges <loaders> <roots> <files>
 PUB_FUN
-imports_shell_edges() {
-  __testing__imports__shell__imports_shell_edges__targets="$(imports_scan_targets "$PROJ" "$1" "$3")" || return 1
-  __testing__imports__shell__imports_shell_edges__lines="$(@split "$__testing__imports__shell__imports_shell_edges__targets")" || return 1
+testing__imports__shell__edges() {
+  __testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS="$(testing__imports__shell__scan_targets "$PROJ" "$1" "$3")" || return 1
+  __testing__imports__shell__IMPORTS_SHELL_EDGES_LINES="$(@split "$__testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS")" || return 1
 
-  @jq "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__imports_shell_edges__lines" \
+  @jq "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__IMPORTS_SHELL_EDGES_LINES" \
     --argjson roots "$2" \
     --arg proj "$PROJ"
 }
@@ -49,17 +49,17 @@ quotes bound away but variables unexpanded. <loaders> is the struct array
 of loading words and <files> the files to read, one per line, relative to
 <root>.
 
-  imports_scan_targets "$PROJ" '[".", "import"]' 'lib/git/api.sh'
+  testing__imports__shell__scan_targets "$PROJ" '[".", "import"]' 'lib/git/api.sh'
   ->  lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/structs/api.sh
       lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/string/api.sh
 
-Usage: imports_scan_targets <root> <loaders> <files>
+Usage: testing__imports__shell__scan_targets <root> <loaders> <files>
 PUB_FUN
-imports_scan_targets() {
-  __testing__imports__shell__imports_scan_targets__loaders="$(@join "$2" ' ')"
+testing__imports__shell__scan_targets() {
+  __testing__imports__shell__IMPORTS_SCAN_TARGETS_LOADERS="$(@join "$2" ' ')"
   (
     cd "$1" || exit 1
-    args_call_with_lines __testing__imports__shell__scan__awk "$3" "$__testing__imports__shell__imports_scan_targets__loaders"
+    args__call_with_lines __testing__imports__shell__scan__awk "$3" "$__testing__imports__shell__IMPORTS_SCAN_TARGETS_LOADERS"
   )
 }
 

@@ -23,7 +23,7 @@ __system_packages__add_repo_apt() {
     __system_packages__add_repo_apt__codename="$__system_packages__OS_CODENAME"
   fi
 
-  __system_packages__add_repo_apt__arch="$(xplat_arch)"
+  __system_packages__add_repo_apt__arch="$(xplat__arch)"
 
   sudo mkdir -p /etc/apt/keyrings
   curl -fsSL "$__system_packages__add_repo_apt__gpg" | sudo gpg --dearmor -o "$__system_packages__add_repo_apt__keyring"

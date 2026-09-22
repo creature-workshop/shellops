@@ -30,42 +30,42 @@ __targets__REQUIRED="reach"
 
 : <<'PUB_FUN'
 Loads and registers the target plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 PUB_FUN
-targets_load() {
-  kinds_load target "$1" "$__targets__ROLES" "$__targets__REQUIRED"
+targets__load() {
+  kinds__load target "$1" "$__targets__ROLES" "$__targets__REQUIRED"
 }
 
 : <<'PUB_FUN'
-Finds and loads every target plugin under <root>. See kinds_scan.
+Finds and loads every target plugin under <root>. See kinds__scan.
 PUB_FUN
-targets_load_targets() {
-  kinds_scan target "$1" "$__targets__ROLES" "$__targets__REQUIRED"
+targets__load_targets() {
+  kinds__scan target "$1" "$__targets__ROLES" "$__targets__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Prints the names of every target plugin, as a struct array, in load order.
 PUB_FUN
-targets_names() {
-  kinds_names target
+targets__names() {
+  kinds__names target
 }
 
 : <<'PUB_FUN'
 Prints the target plugin <name>'s @summary, one line.
 PUB_FUN
-targets_summary() {
-  kinds_call target "$1" summary
+targets__summary() {
+  kinds__call target "$1" summary
 }
 
 : <<'PUB_FUN'
 Prints the kind of <target>: the plugin its `.kind` names. Fails when the
 target names none, or one no plugin is registered under.
 
-  targets_kind_of '{"kind": "forge-branch", "branch": "staging"}'  ->  forge-branch
+  targets__kind_of '{"kind": "forge-branch", "branch": "staging"}'  ->  forge-branch
 
-Usage: targets_kind_of <target>
+Usage: targets__kind_of <target>
 PUB_FUN
-targets_kind_of() {
+targets__kind_of() {
   __targets__kind_of__kind="$(@get "$1" '.kind' '')"
 
   if ! @defined "$__targets__kind_of__kind"; then
@@ -73,7 +73,7 @@ targets_kind_of() {
     return 1
   fi
 
-  kinds_require_known target "$__targets__kind_of__kind" || return 1
+  kinds__require_known target "$__targets__kind_of__kind" || return 1
   printf '%s\n' "$__targets__kind_of__kind"
 }
 
@@ -81,12 +81,12 @@ targets_kind_of() {
 Makes <commit> what <target> shows, through the plugin the target's kind
 names. Non-zero when the target names no known kind or cannot be reached.
 
-Usage: targets_reach <target> <commit>
+Usage: targets__reach <target> <commit>
 PUB_FUN
-targets_reach() {
-  __targets__reach__kind="$(targets_kind_of "$1")" || return 1
+targets__reach() {
+  __targets__reach__kind="$(targets__kind_of "$1")" || return 1
 
-  kinds_call target "$__targets__reach__kind" reach "$1" "$2"
+  kinds__call target "$__targets__reach__kind" reach "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -94,9 +94,9 @@ Reaches every target in <targets>, a struct array, with <commit>, in order;
 one that cannot be reached stops the ones after it. Non-zero when any is
 refused. An empty array is reached at once.
 
-Usage: targets_reach_all <targets> <commit>
+Usage: targets__reach_all <targets> <commit>
 PUB_FUN
-targets_reach_all() {
+targets__reach_all() {
   __targets__reach_all__refused="$(@any __targets__refused "$1" "$2")"
 
   @is_false "$__targets__reach_all__refused"
@@ -109,14 +109,14 @@ succeeds when it was refused, so the walk stops at the first refusal.
   $1 element   $2 commit
 FUN
 __targets__refused() {
-  ! targets_reach "$(@unwrap "$1")" "$2"
+  ! targets__reach "$(@unwrap "$1")" "$2"
 }
 
 : <<'PUB_FUN'
 Prints one line per target plugin: its name and its summary.
 PUB_FUN
-targets_describe() {
-  @foreach __targets__describe "$(targets_names)"
+targets__describe() {
+  @foreach __targets__describe "$(targets__names)"
 }
 
 : <<'FUN'
@@ -126,7 +126,7 @@ __targets__describe() {
   __targets__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \
     "$__targets__describe__name" \
-    "$(targets_summary "$__targets__describe__name")"
+    "$(targets__summary "$__targets__describe__name")"
 }
 
-targets_load_targets "$SHELLOPS_DIR/lib"
+targets__load_targets "$SHELLOPS_DIR/lib"

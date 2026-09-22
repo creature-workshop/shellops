@@ -2,7 +2,7 @@
 
 : <<'FRAGMENT'
 Which manager a package is installed from when the preferred one does not carry
-it. system_packages_install calls __system_packages__find_manager_for, which
+it. system_packages__install calls __system_packages__find_manager_for, which
 takes the first available manager carrying the package, in the priority order
 detection settled on. Where that is not the preferred manager, it warns and
 asks the person at the terminal to confirm the fallback; with nobody there to

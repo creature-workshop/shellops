@@ -24,7 +24,7 @@ lint() {
   cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/lint" "$@"
 }
 
-@test "lint_run: runs every check over the files it reads and reports each" {
+@test "lint__run: runs every check over the files it reads and reports each" {
   __f="$(project_file lib/messy.sh <<'FIX'
 : <<'DOC'
 Reports whether the version parses, formerly "is_semver".
@@ -36,16 +36,16 @@ is_valid() {
 }
 FIX
 )"
-  __listing="$(PROJ="$PROJ_DIR" lint_select_named '{}' "$__f")"
+  __listing="$(PROJ="$PROJ_DIR" lint__select_named '{}' "$__f")"
 
-  run lint_run "$(@obj '.added_only' false '.config' '{}')" "$(@arr)" "$__listing"
+  run lint__run "$(@obj '.added_only' false '.config' '{}')" "$(@arr)" "$__listing"
   assert_failure
   assert_output --partial "Comment prose describes what the code does now"
   assert_output --partial "A doc block carries no TODO"
   assert_output --partial "indentation is not a multiple of 2"
 }
 
-@test "lint_run: a selection narrows the run to the checks named" {
+@test "lint__run: a selection narrows the run to the checks named" {
   __f="$(project_file lib/messy.sh <<'FIX'
 : <<'DOC'
 Reports whether the version parses, formerly "is_semver".
@@ -57,30 +57,30 @@ is_valid() {
 }
 FIX
 )"
-  __listing="$(PROJ="$PROJ_DIR" lint_select_named '{}' "$__f")"
+  __listing="$(PROJ="$PROJ_DIR" lint__select_named '{}' "$__f")"
 
-  run lint_run "$(@obj '.added_only' false '.config' '{}')" "$(@arr backward-reference)" "$__listing"
+  run lint__run "$(@obj '.added_only' false '.config' '{}')" "$(@arr backward-reference)" "$__listing"
   assert_failure
   assert_output --partial "Comment prose describes what the code does now"
   refute_output --partial "A doc block carries no TODO"
 }
 
-@test "lint_run: a check held to new lines is skipped in a full run and named once" {
+@test "lint__run: a check held to new lines is skipped in a full run and named once" {
   __f="$(project_file lib/raw.sh <<'FIX'
 raw__read_name() {
   printf '%s' "$1" | jq -r '.name'
 }
 FIX
 )"
-  __listing="$(PROJ="$PROJ_DIR" lint_select_named '{}' "$__f")"
+  __listing="$(PROJ="$PROJ_DIR" lint__select_named '{}' "$__f")"
 
-  run lint_run "$(@obj '.added_only' false '.config' '{"added_only":["raw-jq"]}')" "$(@arr)" "$__listing"
+  run lint__run "$(@obj '.added_only' false '.config' '{"added_only":["raw-jq"]}')" "$(@arr)" "$__listing"
   assert_success
   assert_output --partial "held to new lines only, per lint.json added_only: raw-jq"
   refute_output --partial "Raw jq/opx"
 }
 
-@test "lint_run: returns 0 with nothing to say for a clean file" {
+@test "lint__run: returns 0 with nothing to say for a clean file" {
   __f="$(project_file lib/clean.sh <<'FIX'
 #!/bin/sh
 
@@ -92,9 +92,9 @@ clean__greet() {
 }
 FIX
 )"
-  __listing="$(PROJ="$PROJ_DIR" lint_select_named '{}' "$__f")"
+  __listing="$(PROJ="$PROJ_DIR" lint__select_named '{}' "$__f")"
 
-  run lint_run "$(@obj '.added_only' false '.config' '{}')" "$(@arr)" "$__listing"
+  run lint__run "$(@obj '.added_only' false '.config' '{}')" "$(@arr)" "$__listing"
   assert_success
   assert_output ""
 }

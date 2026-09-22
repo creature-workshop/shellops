@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # Picking areas out of the area map by name
-# (lib/testing/resolver.sh, testing_pick_areas).
+# (lib/testing/resolver.sh, testing__pick_areas).
 
 setup() {
   load helpers/setup.bash
@@ -21,7 +21,7 @@ teardown() {
   local areas='{"a":{"paths":["a"]},"b.c":{"paths":["b/c"]},"d":{"paths":["d"]}}'
   local names='["a","b.c"]'
 
-  run testing_pick_areas "$areas" "$names"
+  run testing__pick_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -cS 'keys' <<< "$output")" '["a","b.c"]'
 }
@@ -30,7 +30,7 @@ teardown() {
   local areas='{"a":{"paths":["a"]}}'
   local names='["a","ghost"]'
 
-  run testing_pick_areas "$areas" "$names"
+  run testing__pick_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -cS 'keys' <<< "$output")" '["a"]'
 }
@@ -39,7 +39,7 @@ teardown() {
   local areas='{"a":{"paths":["a"]},"b":{"paths":["b"]}}'
   local names='[]'
 
-  run testing_pick_areas "$areas" "$names"
+  run testing__pick_areas "$areas" "$names"
   assert_success
   assert_output '{}'
 }
@@ -47,13 +47,13 @@ teardown() {
 @test "untested_areas: an area with no test attached and no inert declaration is untested; inert and tested ones are not" {
   local attached='{"builtins":{"paths":["builtins"],"tests":{},"inert":false},"docs":{"paths":["docs"],"tests":{},"inert":true},"cli":{"paths":["cli"],"tests":{"unit":["test/cli.bats"]},"inert":false},"empty-suites":{"paths":["e"],"tests":{"unit":[]},"inert":false}}'
 
-  run testing_untested_areas "$attached"
+  run testing__untested_areas "$attached"
   assert_success
   assert_output '["builtins","empty-suites"]'
 }
 
 @test "untested_areas: a map with nothing untested yields the empty array" {
-  run testing_untested_areas '{"docs":{"tests":{},"inert":true}}'
+  run testing__untested_areas '{"docs":{"tests":{},"inert":true}}'
   assert_success
   assert_output '[]'
 }

@@ -7,26 +7,26 @@ Function-valued entries are called to compute the value on first access.
 
 ## Public functions
 
-### `manifest_present`
+### `manifest__present`
 
 Prints true when the project carries a manifest.json to read, false when it
 does not. A reader that has a default for a silent manifest asks this before
 reading, since a missing file and an unreadable one are otherwise the same
 failure.
 
-Usage: if @is_true "$(manifest_present)"; then ... fi
+Usage: if @is_true "$(manifest__present)"; then ... fi
 
-### `manifest_get`
+### `manifest__get`
 
   Gets a particular key from the kaitos manifest.
 
-  Usage: manifest_get <key>
+  Usage: manifest__get <key>
 
-### `manifest_set`
+### `manifest__set`
 
   Sets a particular key in the kaitos manifest.
 
-  Usage: manifest_set <key> <value>
+  Usage: manifest__set <key> <value>
 
 ## Private functions
 

@@ -9,7 +9,7 @@ wonders where it went.
 
 ## Public functions
 
-### `lint_run`
+### `lint__run`
 
 Runs the checks named in <selected> -- every check when it is empty -- over
 the files in <listing>. Each check gets <opts> and only the files it reads.
@@ -20,7 +20,7 @@ added lines count; otherwise the checks <opts>.config lists under
 Returns 0 when every check that ran found nothing, 1 otherwise. Findings go to
 stderr as each check prints them.
 
-Usage: lint_run <opts> <selected> <listing>
+Usage: lint__run <opts> <selected> <listing>
 
 ## Private functions
 

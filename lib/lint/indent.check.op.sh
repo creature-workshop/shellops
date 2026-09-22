@@ -27,6 +27,6 @@ DOC
   }
 
   @run() {
-    lint_indent "$@"
+    lint__indent "$@"
   }
 }

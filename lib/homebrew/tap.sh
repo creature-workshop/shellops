@@ -51,7 +51,7 @@ point at <commit>; fails when it points elsewhere.
   __homebrew__tap__tag_at 0da8dc9  ->  1.2.3-rc.1
 FUN
 __homebrew__tap__tag_at() {
-  __homebrew__tap__tag_at__tag="$(release_recorded_tag)" || return 1
+  __homebrew__tap__tag_at__tag="$(releases__release_recorded_tag)" || return 1
   __homebrew__tap__tag_at__at="$(git rev-parse --verify --quiet "${__homebrew__tap__tag_at__tag}^{commit}")"
   __homebrew__tap__tag_at__commit="$(git rev-parse --verify --quiet "${1}^{commit}")"
 
@@ -71,9 +71,9 @@ prerelease.
   __homebrew__tap__formula_name 1.2.0-rc.1  ->  tool-pre
 FUN
 __homebrew__tap__formula_name() {
-  __homebrew__tap__formula_name__name="$(manifest_get command_name)"
+  __homebrew__tap__formula_name__name="$(manifest__get command_name)"
 
-  if is_release_version "$1"; then
+  if versions__is_release_version "$1"; then
     printf '%s\n' "$__homebrew__tap__formula_name__name"
     return 0
   fi
@@ -92,7 +92,7 @@ __homebrew__tap__formula_rb() {
   __homebrew__tap__formula_rb__asset_url="$(__homebrew__tap__asset_url "$1" "$2")"
   __homebrew__tap__formula_rb__outdir="$(@get "$1" '.outdir' "$__homebrew__tap__DEFAULT_OUTDIR")"
 
-  homebrew_generate_formula "$__homebrew__tap__formula_rb__metadata" "$__homebrew__tap__formula_rb__asset_url" "$__homebrew__tap__formula_rb__outdir"
+  homebrew__generate_formula "$__homebrew__tap__formula_rb__metadata" "$__homebrew__tap__formula_rb__asset_url" "$__homebrew__tap__formula_rb__outdir"
 }
 
 : <<'FUN'
@@ -103,7 +103,7 @@ says when it says.
 Usage: __homebrew__tap__metadata <target> <formula> <version>
 FUN
 __homebrew__tap__metadata() {
-  @patch "$(homebrew_new_formula_metadata)" \
+  @patch "$(homebrew__new_formula_metadata)" \
     '.name'     "$2" \
     '.version'  "$3" \
     '.artifact' "$(@get "$1" '.artifact' '')"
@@ -123,7 +123,7 @@ __homebrew__tap__asset_url() {
     return 0
   fi
 
-  printf 'https://github.com/%s/%s/releases/download/%s\n' "$(manifest_get org)" "$(manifest_get repo)" "$2"
+  printf 'https://github.com/%s/%s/releases/download/%s\n' "$(manifest__get org)" "$(manifest__get repo)" "$2"
 }
 
 : <<'FUN'
@@ -136,9 +136,9 @@ FUN
 __homebrew__tap__push() {
   __homebrew__tap__push__url="$(__homebrew__tap__clone_url "$1" "${FORGE_ADMIN_TOKEN:-}")"
 
-  homebrew_update_tap "$__homebrew__tap__push__url" "$4" "$2" "$3" || return 1
+  homebrew__update_tap "$__homebrew__tap__push__url" "$4" "$2" "$3" || return 1
 
-  log "Wrote Formula/${2}.rb ${3} to $(homebrew_redact_url "$1")."
+  log "Wrote Formula/${2}.rb ${3} to $(homebrew__redact_url "$1")."
 }
 
 : <<'FUN'

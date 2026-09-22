@@ -27,7 +27,7 @@ issue="$(@obj \
 ids="$(@split "OPS-51")"
 issues="$(@push "$(@arr)" "$issue")"
 
-linear_reference_panel "$ids" "$issues"
+linear__reference_panel "$ids" "$issues"
 '
   assert_success
   assert_output --partial "**Linear issues referenced**"
@@ -44,7 +44,7 @@ ids="$(@split "OPS-51
 OPS-84")"
 issues="$(@push "$(@arr)" "$issue")"
 
-linear_reference_panel "$ids" "$issues"
+linear__reference_panel "$ids" "$issues"
 '
   assert_success
   assert_output --partial "- [OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
@@ -55,7 +55,7 @@ linear_reference_panel "$ids" "$issues"
   run with_links '
 ids="$(@split "OPS-51")"
 
-linear_reference_panel "$ids" "$(@arr)"
+linear__reference_panel "$ids" "$(@arr)"
 '
   assert_success
   assert_output --partial "- OPS-51"
@@ -69,20 +69,20 @@ issue="$(@obj \
   ".url" "https://linear.app/example/issue/OPS-51" \
   ".title" "Auto-close on merge")"
 
-linear_issue_link "OPS-51" "$issue" ""
+linear__issue_link "OPS-51" "$issue" ""
 '
   assert_success
   assert_output "[OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
 }
 
 @test "linear links: an unresolved identifier links under the prefix" {
-  run with_links 'linear_issue_link "OPS-51" "" "https://linear.app/example/issue"'
+  run with_links 'linear__issue_link "OPS-51" "" "https://linear.app/example/issue"'
   assert_success
   assert_output "[OPS-51](https://linear.app/example/issue/OPS-51)"
 }
 
 @test "linear links: an unresolved identifier with no prefix stays bare" {
-  run with_links 'linear_issue_link "OPS-51" "" ""'
+  run with_links 'linear__issue_link "OPS-51" "" ""'
   assert_success
   assert_output "OPS-51"
 }
@@ -95,14 +95,14 @@ issue="$(@obj \
   ".url" "https://linear.app/example/issue/OPS-51/auto-close-on-merge")"
 issues="$(@push "$(@push "$(@arr)" "$issue")" "$bare")"
 
-linear_issues_url_prefix "$issues"
+linear__issues_url_prefix "$issues"
 '
   assert_success
   assert_output "https://linear.app/example/issue"
 }
 
 @test "linear links: no issues means no prefix" {
-  run with_links 'linear_issues_url_prefix "$(@arr)"'
+  run with_links 'linear__issues_url_prefix "$(@arr)"'
   assert_success
   assert_output ""
 }

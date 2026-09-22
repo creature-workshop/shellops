@@ -28,7 +28,7 @@ Prints the size of the table rows $1 make, as a caller reads it.
 FUN
 __google__sheets__csv__size() {
   __google__sheets__csv__size__rows="$(@len "$1")"
-  __google__sheets__csv__size__columns="$(csv_width "$1")"
+  __google__sheets__csv__size__columns="$(csv__width "$1")"
   printf '%s rows, %s columns\n' "$__google__sheets__csv__size__rows" "$__google__sheets__csv__size__columns"
 }
 
@@ -38,31 +38,31 @@ as the account in options $4, adding the tab when it is missing and
 clearing what it held, and prints the size written. The tab keeps its id,
 so every range, formula and thread that points at it still does.
 
-    sheets_put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
+    google__sheets__put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 PUB_FUN
-sheets_put_csv() {
-  __google__sheets__put_csv__rows="$(csv_rows "$3")" || return 1
-  sheets_ensure_tab "$1" "$2" "$4" > /dev/null || return 1
-  __google__sheets__put_csv__whole="$(sheets_a1 "$2" "")"
-  sheets_clear_range "$1" "$__google__sheets__put_csv__whole" "$4" > /dev/null || return 1
-  sheets_put_range "$1" "$__google__sheets__put_csv__whole" "$__google__sheets__put_csv__rows" "$4" > /dev/null || return 1
+google__sheets__put_csv() {
+  __google__sheets__put_csv__rows="$(csv__rows "$3")" || return 1
+  google__sheets__ensure_tab "$1" "$2" "$4" > /dev/null || return 1
+  __google__sheets__put_csv__whole="$(google__sheets__a1 "$2" "")"
+  google__sheets__clear_range "$1" "$__google__sheets__put_csv__whole" "$4" > /dev/null || return 1
+  google__sheets__put_range "$1" "$__google__sheets__put_csv__whole" "$__google__sheets__put_csv__rows" "$4" > /dev/null || return 1
   __google__sheets__csv__size "$__google__sheets__put_csv__rows"
 }
 
 : <<'PUB_FUN'
 Writes the table on the tab titled $2 in spreadsheet $1 to CSV file $3
 as the account in options $4, cells as the sheet shows them, and prints
-the size written: the inverse of sheets_put_csv.
+the size written: the inverse of google__sheets__put_csv.
 
-    sheets_get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
+    google__sheets__get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 PUB_FUN
-sheets_get_csv() {
+google__sheets__get_csv() {
   __google__sheets__get_csv__shown="$(@set "$4" \
     '.valueRenderOption' 'FORMATTED_VALUE' \
     '.dateTimeRenderOption' 'FORMATTED_STRING'
   )"
-  __google__sheets__get_csv__whole="$(sheets_a1 "$2" "")"
-  __google__sheets__get_csv__rows="$(sheets_get_range "$1" "$__google__sheets__get_csv__whole" "$__google__sheets__get_csv__shown")" || return 1
-  csv_lines "$__google__sheets__get_csv__rows" > "$3" || return 1
+  __google__sheets__get_csv__whole="$(google__sheets__a1 "$2" "")"
+  __google__sheets__get_csv__rows="$(google__sheets__get_range "$1" "$__google__sheets__get_csv__whole" "$__google__sheets__get_csv__shown")" || return 1
+  csv__lines "$__google__sheets__get_csv__rows" > "$3" || return 1
   __google__sheets__csv__size "$__google__sheets__get_csv__rows"
 }

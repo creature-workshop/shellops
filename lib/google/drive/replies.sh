@@ -31,7 +31,7 @@ The fields mask a reply verb answers with: options $1's .fields when set,
 else the ones reply.fields names.
 FUN
 __google__drive__replies__fields() {
-  @get "$1" '.fields' "$(google_fields "$__google__drive__replies__DIR/reply.fields")"
+  @get "$1" '.fields' "$(google__fields "$__google__drive__replies__DIR/reply.fields")"
 }
 
 : <<'FUN'
@@ -51,23 +51,23 @@ __google__drive__replies__read_query() {
 Prints the replies under comment $2 on file $1 as the account in options
 $3, every page joined into one array, oldest first.
 
-    drive_list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
+    google__drive__list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
 PUB_FUN
-drive_list_replies() {
+google__drive__list_replies() {
   __google__drive__list_replies__fields="$(__google__drive__replies__fields "$3")"
   __google__drive__list_replies__query="$(__google__drive__replies__read_query "$3" "$__google__drive__list_replies__fields")"
-  google_paginate drive "files/$1/comments/$2/replies" "$__google__drive__list_replies__query" replies "$3"
+  google__paginate drive "files/$1/comments/$2/replies" "$__google__drive__list_replies__query" replies "$3"
 }
 
 : <<'PUB_FUN'
 Prints reply $3 under comment $2 on file $1 as the account in options $4.
 
-    drive_get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
+    google__drive__get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
 PUB_FUN
-drive_get_reply() {
+google__drive__get_reply() {
   __google__drive__get_reply__fields="$(__google__drive__replies__fields "$4")"
   __google__drive__get_reply__query="$(__google__drive__replies__read_query "$4" "$__google__drive__get_reply__fields")"
-  google_get drive "files/$1/comments/$2/replies/$3" "$__google__drive__get_reply__query" "$4"
+  google__get drive "files/$1/comments/$2/replies/$3" "$__google__drive__get_reply__query" "$4"
 }
 
 : <<'PUB_FUN'
@@ -75,15 +75,15 @@ Posts content $3 as a reply under comment $2 on file $1, behind the
 attribution the options name, as the account in options $4, and prints
 the reply. Empty content is refused.
 
-    drive_create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
+    google__drive__create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
 PUB_FUN
-drive_create_reply() {
-  drive_require_content drive_create_reply "$3" || return 1
+google__drive__create_reply() {
+  google__drive__require_content google__drive__create_reply "$3" || return 1
   __google__drive__create_reply__fields="$(__google__drive__replies__fields "$4")"
   __google__drive__create_reply__query="$(@obj '.fields' "$__google__drive__create_reply__fields")"
-  __google__drive__create_reply__content="$(drive_attributed_content "$3" "$4")"
+  __google__drive__create_reply__content="$(google__drive__attributed_content "$3" "$4")"
   __google__drive__create_reply__body="$(@obj '.content' "$__google__drive__create_reply__content")"
-  google_post drive "files/$1/comments/$2/replies" "$__google__drive__create_reply__body" "$__google__drive__create_reply__query" "$4"
+  google__post drive "files/$1/comments/$2/replies" "$__google__drive__create_reply__body" "$__google__drive__create_reply__query" "$4"
 }
 
 : <<'PUB_FUN'
@@ -91,12 +91,12 @@ Replaces the content of reply $3 under comment $2 on file $1 with $4,
 behind the attribution the options name, as the account in options $5,
 and prints the reply.
 
-    drive_update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
+    google__drive__update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
 PUB_FUN
-drive_update_reply() {
+google__drive__update_reply() {
   __google__drive__update_reply__fields="$(__google__drive__replies__fields "$5")"
   __google__drive__update_reply__query="$(@obj '.fields' "$__google__drive__update_reply__fields")"
-  __google__drive__update_reply__content="$(drive_attributed_content "$4" "$5")"
+  __google__drive__update_reply__content="$(google__drive__attributed_content "$4" "$5")"
   __google__drive__update_reply__body="$(@obj '.content' "$__google__drive__update_reply__content")"
-  google_patch drive "files/$1/comments/$2/replies/$3" "$__google__drive__update_reply__body" "$__google__drive__update_reply__query" "$5"
+  google__patch drive "files/$1/comments/$2/replies/$3" "$__google__drive__update_reply__body" "$__google__drive__update_reply__query" "$5"
 }

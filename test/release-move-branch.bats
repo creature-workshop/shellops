@@ -12,7 +12,7 @@ setup() {
 
   MOVES="$BATS_TEST_TMPDIR/moves"
   : > "$MOVES"
-  targets_reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote')" "$(@get "$1" '.branch')" "$2" >> "$MOVES"; }
+  targets__reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote')" "$(@get "$1" '.branch')" "$2" >> "$MOVES"; }
 }
 
 @test "move-branch: hands a forge-branch target on the remote, and the commit, to the target kind" {

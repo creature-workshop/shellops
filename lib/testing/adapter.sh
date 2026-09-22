@@ -35,7 +35,7 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                its test set, whether by executing a list
                                command (vitest) or by reading the framework's
                                metadata (cargo's package walk), keyed by area
-                               via testing_files_by_area. sibling/filename are
+                               via testing__files_by_area. sibling/filename are
                                resolver-owned
   <X>_coverage_summary         (optional) print the suite's last run as the
                                normalized report lib/coverage/api.sh gates on;
@@ -66,7 +66,7 @@ The two schema members make every runner a self-describing plugin: it owns its
 layout DEFAULTS (suite_defaults), and the manifest-facing OVERRIDE surface plus
 its VALIDATION (suite_schema). Runner layout lives entirely in those fragments,
 which the effective `suites` schema COMPOSES into a discriminated union keyed on
-`runner` (see testing_suites_schema), so adding a framework needs no edit to the
+`runner` (see testing__suites_schema), so adding a framework needs no edit to the
 core manifest schema.
 
 Unlike a single-select dispatcher, this is a registry: many adapters register at
@@ -97,12 +97,12 @@ Registers an adapter by id after validating that it satisfies the contract.
 Fails loudly (returns 1) when any contract function is missing, naming every
 absent function so the gap is obvious at load time.
 
-Usage: testing_register_adapter "<id>"
+Usage: testing__register_adapter "<id>"
 PUB_FUN
-testing_register_adapter() {
+testing__register_adapter() {
   __testing__register_adapter__missing="$(__testing__adapter__missing_contract "$1")"
   if @defined "$__testing__register_adapter__missing"; then
-    error "testing_register_adapter: adapter '$1' missing contract function(s): $__testing__register_adapter__missing"
+    error "testing__register_adapter: adapter '$1' missing contract function(s): $__testing__register_adapter__missing"
     return 1
   fi
 
@@ -116,37 +116,37 @@ functions, and the contract check registers it. Does nothing when the runner
 is already registered, so loading a runner twice is harmless. Fails, saying
 what is wrong, when the plugin is missing a required role.
 
-Usage: testing_load_runner <id>
+Usage: testing__load_runner <id>
 PUB_FUN
-testing_load_runner() {
-  if @is_true "$(testing_adapter_registered "$1")"; then
+testing__load_runner() {
+  if @is_true "$(testing__adapter_registered "$1")"; then
     return 0
   fi
 
-  command -v interpreter_load_runner >/dev/null 2>&1 \
+  command -v interpreter__load_runner >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
   command -v "${1}_run_selected" >/dev/null 2>&1 \
-    || interpreter_load_runner "$1" "@runner.$1" \
+    || interpreter__load_runner "$1" "@runner.$1" \
     || return 1
 
-  testing_register_adapter "$1"
+  testing__register_adapter "$1"
 }
 
 :<<'PUB_FUN'
 Prints the struct boolean for whether an adapter is registered under <id>.
 
-Usage: if @is_true "$(testing_adapter_registered "<id>")"; then ... fi
+Usage: if @is_true "$(testing__adapter_registered "<id>")"; then ... fi
 PUB_FUN
-testing_adapter_registered() {
+testing__adapter_registered() {
   @succeeds @defined "$(@find __testing__adapter__id_eq "$__testing__adapter__REGISTRY" "$1")"
 }
 
 :<<'PUB_FUN'
 Returns the registered adapter ids as a sorted struct array ("[]" when none).
 
-Usage: testing_adapter_ids
+Usage: testing__adapter_ids
 PUB_FUN
-testing_adapter_ids() {
+testing__adapter_ids() {
   @unique "$__testing__adapter__REGISTRY"
 }
 
@@ -157,16 +157,16 @@ forwarding the suite config to its run role. With no files, invokes
 "$@". Fails (returns 1) when the id is not registered.
 
 Usage:
-  testing_run "<id>" "<suite_cfg>"
-  testing_run "<id>" "<suite_cfg>" file...
+  testing__run "<id>" "<suite_cfg>"
+  testing__run "<id>" "<suite_cfg>" file...
 PUB_FUN
-testing_run() {
+testing__run() {
   __testing__run__id="$1"
   __testing__run__config="$2"
   shift 2
 
-  if @is_false "$(testing_adapter_registered "$__testing__run__id")"; then
-    error "testing_run: no adapter registered for '$__testing__run__id'"
+  if @is_false "$(testing__adapter_registered "$__testing__run__id")"; then
+    error "testing__run: no adapter registered for '$__testing__run__id'"
     return 1
   fi
 
@@ -183,15 +183,15 @@ shape lib/coverage/api.sh gates on, by invoking its optional coverage_summary
 role. Fails (returns 1) when the id is not registered or the runner measures no
 coverage.
 
-Usage: testing_coverage_summary "<id>" "<suite_cfg>"
+Usage: testing__coverage_summary "<id>" "<suite_cfg>"
 PUB_FUN
-testing_coverage_summary() {
-  if @is_false "$(testing_adapter_registered "$1")"; then
-    error "testing_coverage_summary: no adapter registered for '$1'"
+testing__coverage_summary() {
+  if @is_false "$(testing__adapter_registered "$1")"; then
+    error "testing__coverage_summary: no adapter registered for '$1'"
     return 1
   fi
   if ! command -v "${1}_coverage_summary" >/dev/null 2>&1; then
-    error "testing_coverage_summary: runner '$1' measures no coverage (no ${1}_coverage_summary role)"
+    error "testing__coverage_summary: runner '$1' measures no coverage (no ${1}_coverage_summary role)"
     return 1
   fi
 
@@ -240,9 +240,9 @@ with when a manifest sets no overrides. Falls back to "{}" for an unknown runner
 (or one that predates the contract), so dispatch can overlay manifest overrides
 uniformly and let the later registration check report a genuinely missing runner.
 
-Usage: testing_suite_defaults "<runner>"
+Usage: testing__suite_defaults "<runner>"
 PUB_FUN
-testing_suite_defaults() {
+testing__suite_defaults() {
   if command -v "${1}_suite_defaults" >/dev/null 2>&1; then
     "${1}_suite_defaults"
   else
@@ -257,9 +257,9 @@ resolver, "embedded"/"native" implemented by the runner) plus any of its
 own. A runner declares them via the optional <id>_strategies
 contract function; a runner that defines none yields [].
 
-Usage: testing_runner_strategies "<runner>"
+Usage: testing__runner_strategies "<runner>"
 PUB_FUN
-testing_runner_strategies() {
+testing__runner_strategies() {
   if command -v "${1}_strategies" >/dev/null 2>&1; then
     "${1}_strategies"
   else
@@ -272,9 +272,9 @@ How the escape join reads a JUnit classname a suite's run wrote, by its
 runner's optional <id>_escape_key role, which reads the suite config for a
 runner whose key depends on it: "file-path" when the runner defines none.
 
-Usage: testing_runner_escape_key "<runner>" "<suite_cfg>"
+Usage: testing__runner_escape_key "<runner>" "<suite_cfg>"
 PUB_FUN
-testing_runner_escape_key() {
+testing__runner_escape_key() {
   if command -v "${1}_escape_key" >/dev/null 2>&1; then
     "${1}_escape_key" "$2"
   else
@@ -287,9 +287,9 @@ The packages a runner narrows a run to for the given test files, by its
 optional <id>_selected_packages role: [] when the runner defines none, since a
 runner without the role selects by file and has no packages to record.
 
-Usage: testing_runner_selected_packages "<runner>" "<suite_cfg>" file...
+Usage: testing__runner_selected_packages "<runner>" "<suite_cfg>" file...
 PUB_FUN
-testing_runner_selected_packages() {
+testing__runner_selected_packages() {
   __testing__runner_selected_packages__runner="$1"
   shift
   if command -v "${__testing__runner_selected_packages__runner}_selected_packages" >/dev/null 2>&1; then
@@ -304,9 +304,9 @@ The absolute path of the JUnit report a run of the suite leaves behind, by its
 runner's optional <id>_junit_path role: nothing when the runner defines none,
 or when its role says the suite's run writes no report.
 
-Usage: testing_runner_junit_path "<runner>" "<suite_cfg>"
+Usage: testing__runner_junit_path "<runner>" "<suite_cfg>"
 PUB_FUN
-testing_runner_junit_path() {
+testing__runner_junit_path() {
   if command -v "${1}_junit_path" >/dev/null 2>&1; then
     "${1}_junit_path" "$2"
   fi
@@ -324,11 +324,11 @@ exclusive and each runner rejects another runner's fields. The fragments are
 inlined into the oneOf (not $ref'd out) so the in-repo validator -- which
 resolves only same-document refs -- enforces them wherever the block is embedded.
 
-Usage: testing_suites_schema
+Usage: testing__suites_schema
 PUB_FUN
-testing_suites_schema() {
+testing__suites_schema() {
   __testing__suites_schema__fragments="$(@reduce \
-    __testing__adapter__collect_fragment "$(testing_adapter_ids)" "$(@obj)")"
+    __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$(@obj)")"
   @jq "$__testing__adapter__SUITES_SCHEMA" "$__testing__suites_schema__fragments"
 }
 
@@ -345,7 +345,7 @@ __testing__adapter__collect_fragment() {
 
   __testing__adapter__collect_fragment__discovery="$(@concat \
     "$(@arr default)" \
-    "$(testing_runner_strategies "$__testing__adapter__collect_fragment__id")"
+    "$(testing__runner_strategies "$__testing__adapter__collect_fragment__id")"
   )"
 
   __testing__adapter__collect_fragment__entry="$(@obj \
@@ -362,11 +362,11 @@ Validates a manifest `testing.suites` object against the composed schema (the
 registered-runner universe is the source of truth). Returns 0 when valid, 1 with
 a diagnostic on stderr otherwise.
 
-Usage: testing_validate_suites "$suites"
+Usage: testing__validate_suites "$suites"
 PUB_FUN
-testing_validate_suites() {
+testing__validate_suites() {
   __testing__validate_suites__file="$(mktemp)"
-  testing_suites_schema > "$__testing__validate_suites__file"
+  testing__suites_schema > "$__testing__validate_suites__file"
   @validate "$1" "$__testing__validate_suites__file"
   __testing__validate_suites__rc=$?
   rm -f "$__testing__validate_suites__file"
@@ -375,7 +375,7 @@ testing_validate_suites() {
 
 :<<'PUB_FUN'
 Expands a manifest `suites` object into effective suite configs: each suite is
-its runner's defaults (testing_suite_defaults) overlaid with the manifest's
+its runner's defaults (testing__suite_defaults) overlaid with the manifest's
 overrides, the runner defaulting to the suite key.
 
 Both the dispatch path and the scorecard normalize through here so selection
@@ -384,9 +384,9 @@ lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
 
   suites  {"<suite>": {"runner": <id>, <overrides>}, ...}
 
-Usage: testing_effective_suites "$suites"
+Usage: testing__effective_suites "$suites"
 PUB_FUN
-testing_effective_suites() {
+testing__effective_suites() {
   @reduce __testing__adapter__merge_effective "$(@entries "$1")" "$(@obj)"
 }
 
@@ -411,7 +411,7 @@ __testing__adapter__merge_effective() {
     "$__testing__adapter__merge_effective__cfg" \
     '.runner' "$__testing__adapter__merge_effective__runner" \
     '.suite' "$__testing__adapter__merge_effective__suite")"
-  __testing__adapter__merge_effective__defaults="$(testing_suite_defaults \
+  __testing__adapter__merge_effective__defaults="$(testing__suite_defaults \
     "$__testing__adapter__merge_effective__runner")"
 
   @set "$1" ".\"$__testing__adapter__merge_effective__suite\"" \
@@ -428,9 +428,9 @@ args:
   $1  The suite definition
   $2  The field path (e.g. '.glob')
 
-Usage: testing_suite_patterns "$suite_def" '.glob'
+Usage: testing__suite_patterns "$suite_def" '.glob'
 PUB_FUN
-testing_suite_patterns() {
+testing__suite_patterns() {
   @get "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$(@arr)"
 }
 
@@ -441,9 +441,9 @@ non-object value (e.g. the legacy "[]") becomes "{}".
 args:
   $1  The area value
 
-Usage: testing_normalize_tests "$area_value"
+Usage: testing__normalize_tests "$area_value"
 PUB_FUN
-testing_normalize_tests() {
+testing__normalize_tests() {
   __testing__normalize_tests__tests="$(@get "$1" '.tests' "$(@obj)")"
   if [ "$(@typeof "$__testing__normalize_tests__tests")" = "object" ]; then
     @compact "$__testing__normalize_tests__tests"

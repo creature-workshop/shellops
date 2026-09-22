@@ -7,25 +7,25 @@ FRAGMENT
 :<<'PUB_FUN'
 Dispatches a GitHub Actions workflow on a given ref.
 
-Usage: github_dispatch_workflow "$dispatch_options"
+Usage: github__dispatch_workflow "$dispatch_options"
 PUB_FUN
-github_dispatch_workflow() {
+github__dispatch_workflow() {
   __github__dispatch_workflow__token="$(__github__validate_token "$1")" || return 1
   __github__dispatch_workflow__http_opts="$(__github__http_opts "$__github__dispatch_workflow__token")"
   __github__dispatch_workflow__ref="$(@get "$1" '.ref')"
   __github__dispatch_workflow__endpoint="$(__github__dispatch_endpoint "$1")"
   __github__dispatch_workflow__body="$(@obj '.ref' "$__github__dispatch_workflow__ref")"
 
-  http_post "$__github__dispatch_workflow__endpoint" "$__github__dispatch_workflow__body" "$__github__dispatch_workflow__http_opts"
+  http__post "$__github__dispatch_workflow__endpoint" "$__github__dispatch_workflow__body" "$__github__dispatch_workflow__http_opts"
 }
 
 :<<'PUB_FUN'
 Lists workflow runs, optionally filtered by branch/ref and event type.
 Returns the raw JSON response from the GitHub API.
 
-Usage: github_list_workflow_runs "$dispatch_options"
+Usage: github__list_workflow_runs "$dispatch_options"
 PUB_FUN
-github_list_workflow_runs() {
+github__list_workflow_runs() {
   __github__list_workflow_runs__token="$(__github__validate_token "$1")" || return 1
   __github__list_workflow_runs__http_opts="$(__github__http_opts "$__github__list_workflow_runs__token")"
 
@@ -41,7 +41,7 @@ github_list_workflow_runs() {
     __github__list_workflow_runs__endpoint="${__github__list_workflow_runs__endpoint}?per_page=10"
   fi
 
-  http_get "$__github__list_workflow_runs__endpoint" "$__github__list_workflow_runs__http_opts"
+  http__get "$__github__list_workflow_runs__endpoint" "$__github__list_workflow_runs__http_opts"
 }
 
 :<<'PUB_FUN'
@@ -52,16 +52,16 @@ Expects dispatch_options with owner, repo, workflow, ref, token.
 Optional second argument: max attempts (default 10).
 Optional third argument: interval in seconds (default 5).
 
-Usage: github_wait_for_run_start "$dispatch_options" [attempts] [interval]
+Usage: github__wait_for_run_start "$dispatch_options" [attempts] [interval]
 PUB_FUN
-github_wait_for_run_start() {
+github__wait_for_run_start() {
   __github__wait_for_run_start__options="$1"
   __github__wait_for_run_start__max_attempts="${2:-10}"
   __github__wait_for_run_start__interval="${3:-5}"
 
   __github__wait_for_run_start__attempt=1
   while [ "$__github__wait_for_run_start__attempt" -le "$__github__wait_for_run_start__max_attempts" ]; do
-    __github__wait_for_run_start__runs_json="$(github_list_workflow_runs "$__github__wait_for_run_start__options")"
+    __github__wait_for_run_start__runs_json="$(github__list_workflow_runs "$__github__wait_for_run_start__options")"
     __github__wait_for_run_start__run_id="$(@get "$__github__wait_for_run_start__runs_json" '.workflow_runs[0].id' "")"
 
     if @defined "$__github__wait_for_run_start__run_id"; then
@@ -79,40 +79,40 @@ github_wait_for_run_start() {
 :<<'PUB_FUN'
 Gets a single workflow run by ID.
 
-Usage: github_get_run "$run_options"
+Usage: github__get_run "$run_options"
 PUB_FUN
-github_get_run() {
+github__get_run() {
   __github__get_run__token="$(__github__validate_token "$1")" || return 1
   __github__get_run__http_opts="$(__github__http_opts "$__github__get_run__token")"
   __github__get_run__endpoint="$(__github__run_endpoint "$1")"
 
-  http_get "$__github__get_run__endpoint" "$__github__get_run__http_opts"
+  http__get "$__github__get_run__endpoint" "$__github__get_run__http_opts"
 }
 
 :<<'PUB_FUN'
 Re-runs a workflow run. Returns 0 on success, 1 on failure.
 
-Usage: github_rerun_workflow "$run_options"
+Usage: github__rerun_workflow "$run_options"
 PUB_FUN
-github_rerun_workflow() {
+github__rerun_workflow() {
   __github__rerun_workflow__token="$(__github__validate_token "$1")" || return 1
   __github__rerun_workflow__http_opts="$(__github__http_opts "$__github__rerun_workflow__token")"
   __github__rerun_workflow__endpoint="$(__github__run_endpoint "$1")"
 
-  http_post "${__github__rerun_workflow__endpoint}/rerun" "" "$__github__rerun_workflow__http_opts" > /dev/null
+  http__post "${__github__rerun_workflow__endpoint}/rerun" "" "$__github__rerun_workflow__http_opts" > /dev/null
 }
 
 :<<'PUB_FUN'
 Cancels a workflow run. Returns 0 on success, 1 on failure.
 
-Usage: github_cancel_run "$run_options"
+Usage: github__cancel_run "$run_options"
 PUB_FUN
-github_cancel_run() {
+github__cancel_run() {
   __github__cancel_run__token="$(__github__validate_token "$1")" || return 1
   __github__cancel_run__http_opts="$(__github__http_opts "$__github__cancel_run__token")"
   __github__cancel_run__endpoint="$(__github__run_endpoint "$1")"
 
-  http_post "${__github__cancel_run__endpoint}/cancel" "" "$__github__cancel_run__http_opts" > /dev/null
+  http__post "${__github__cancel_run__endpoint}/cancel" "" "$__github__cancel_run__http_opts" > /dev/null
 }
 
 :<<'PUB_FUN'
@@ -122,16 +122,16 @@ Returns the final run JSON.
 Optional second argument: max attempts (default 60).
 Optional third argument: interval in seconds (default 15).
 
-Usage: github_wait_for_run_result "$run_options" [attempts] [interval]
+Usage: github__wait_for_run_result "$run_options" [attempts] [interval]
 PUB_FUN
-github_wait_for_run_result() {
+github__wait_for_run_result() {
   __github__wait_for_run_result__options="$1"
   __github__wait_for_run_result__max_attempts="${2:-60}"
   __github__wait_for_run_result__interval="${3:-15}"
 
   __github__wait_for_run_result__attempt=1
   while [ "$__github__wait_for_run_result__attempt" -le "$__github__wait_for_run_result__max_attempts" ]; do
-    __github__wait_for_run_result__run_json="$(github_get_run "$__github__wait_for_run_result__options")"
+    __github__wait_for_run_result__run_json="$(github__get_run "$__github__wait_for_run_result__options")"
     __github__wait_for_run_result__status="$(@get "$__github__wait_for_run_result__run_json" '.status')"
 
     if [ "$__github__wait_for_run_result__status" = "completed" ]; then

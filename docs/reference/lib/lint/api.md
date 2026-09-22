@@ -7,16 +7,16 @@ polices, in lib/structs/lint/api.sh.
 
 ## Public functions
 
-### `lint_call_with_existing`
+### `lint__call_with_existing`
 
 Calls <fn> with the files among <paths...> that exist, in their order, so a
 scanner runs once over every file rather than once per file. A path that is
 not a file is dropped, as a single-file scan drops it. With no file left,
 <fn> is not called at all: an awk given no file reads stdin and waits.
 
-Usage: lint_call_with_existing <fn> <paths...>
+Usage: lint__call_with_existing <fn> <paths...>
 
-### `lint_indent`
+### `lint__indent`
 
   Line-level indentation check for shell sources, backed by
   lib/lint/indent_scan.awk (which exempts heredoc bodies, so doc-comments and
@@ -27,11 +27,11 @@ Usage: lint_call_with_existing <fn> <paths...>
   leading tabs are allowed (false by default). Trailing whitespace is always
   rejected.
 
-  Usage: lint_indent <opts> <files...>
+  Usage: lint__indent <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint_doc_comments`
+### `lint__doc_comments`
 
   Flags multi-line `#` comment doc-blocks that document a function -- a run of
   two or more `#` comment lines immediately above a function definition -- which
@@ -44,11 +44,11 @@ Usage: lint_call_with_existing <fn> <paths...>
   whose first line was added in the staged diff are flagged -- the pre-commit
   mode that polices new code without blocking on the pre-existing backlog.
 
-  Usage: lint_doc_comments <opts> <files...>
+  Usage: lint__doc_comments <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint_awk_style`
+### `lint__awk_style`
 
   Flags awk that breaks the house style: an `if`/`else`/`for`/`while` body
   without braces, a wide-gap local parameter, or an unprefixed parameter that
@@ -56,14 +56,14 @@ Usage: lint_call_with_existing <fn> <paths...>
   findings. The scanner skips strings, regexes, and `#` comments; it is
   conservative and will miss a rare site rather than flag a literal.
 
-  Usage: lint_awk_style <opts> <files...>
+  Usage: lint__awk_style <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint_awk_early_exit`
+### `lint__awk_early_exit`
 
   Flags an awk program that exits with an answer while it has input left to
   read: a bare `exit`, `exit 0` or `exit <expression>` outside BEGIN and END.
@@ -72,14 +72,14 @@ Usage: lint_call_with_existing <fn> <paths...>
   answer was. An error exit, `exit` with a non-zero number, is not a finding,
   and neither is an exit below `# early-exit-check: allow`.
 
-  Usage: lint_awk_early_exit <opts> <files...>
+  Usage: lint__awk_early_exit <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint_ci_templates`
+### `lint__ci_templates`
 
   Structural check for GitLab CI/CD component templates. Every template
   declares a spec.inputs block, and no job defines its own before_script --
@@ -91,25 +91,25 @@ Usage: lint_call_with_existing <fn> <paths...>
   files make up the catalog, belong to the catalog rather than here, so both
   arrive as arguments.
 
-  Usage: lint_ci_templates <base> <files...>
+  Usage: lint__ci_templates <base> <files...>
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint_go`
+### `lint__go`
 
   Checks Go files for formatting issues using gofmt.
 
-  Usage: lint_go [files...]
+  Usage: lint__go [files...]
 
   If no files are provided, checks all Go files under go/.
   Returns 0 if all files are formatted, 1 otherwise.
 
-### `lint_rust`
+### `lint__rust`
 
   Checks Rust files for formatting issues using rustfmt.
 
-  Usage: lint_rust
+  Usage: lint__rust
 
   Checks all Rust files in the crates workspace.
   Returns 0 if all files are formatted, 1 otherwise.

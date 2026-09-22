@@ -53,7 +53,7 @@ __targets__forge_branch__move() {
     return 1
   fi
 
-  __targets__forge_branch__move__current="$(git_remote_branch_tip "$__targets__forge_branch__move__remote" "$__targets__forge_branch__move__branch")"
+  __targets__forge_branch__move__current="$(git__remote_branch_tip "$__targets__forge_branch__move__remote" "$__targets__forge_branch__move__branch")"
 
   if [ "$__targets__forge_branch__move__current" = "$__targets__forge_branch__move__target" ]; then
     log "${__targets__forge_branch__move__branch} on ${__targets__forge_branch__move__remote} is already at ${__targets__forge_branch__move__target}; nothing to move."
@@ -64,7 +64,7 @@ __targets__forge_branch__move() {
     __targets__forge_branch__refuse_unless_vouched "$__targets__forge_branch__move__remote" "$__targets__forge_branch__move__branch" "$__targets__forge_branch__move__current" "$__targets__forge_branch__move__target" || return 1
   fi
 
-  git_force_move_branch "$__targets__forge_branch__move__remote" "$__targets__forge_branch__move__branch" "$__targets__forge_branch__move__current" "$__targets__forge_branch__move__target" || return 1
+  git__force_move_branch "$__targets__forge_branch__move__remote" "$__targets__forge_branch__move__branch" "$__targets__forge_branch__move__current" "$__targets__forge_branch__move__target" || return 1
 
   log "Moved ${__targets__forge_branch__move__branch} on ${__targets__forge_branch__move__remote}: ${__targets__forge_branch__move__current:-(none)} -> ${__targets__forge_branch__move__target}."
 }
@@ -76,7 +76,7 @@ vouched for against <target>; says how many were when every one is.
 Usage: __targets__forge_branch__refuse_unless_vouched <remote> <branch> <current> <target>
 FUN
 __targets__forge_branch__refuse_unless_vouched() {
-  __targets__forge_branch__refuse_unless_vouched__masked="$(release_files)" || return 1
+  __targets__forge_branch__refuse_unless_vouched__masked="$(releases__release_files)" || return 1
   __targets__forge_branch__refuse_unless_vouched__verdict="$(git__provenance "$3" "$4" "$__targets__forge_branch__refuse_unless_vouched__masked")" || return 1
 
   if @is_true "$(@get "$__targets__forge_branch__refuse_unless_vouched__verdict" '.clean')"; then

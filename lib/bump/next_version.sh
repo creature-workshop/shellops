@@ -16,7 +16,7 @@ channel a clean version plans on when the labels name none.
 
 Pure function: no side effects, no API calls.
 
-Usage: compute_next_version "$latest" "$labels" "$channel"
+Usage: bump__compute_next_version "$latest" "$labels" "$channel"
 
   latest:  current version string (e.g. "1.0.0" or "1.1.0-dev.3")
   labels:  JSON array of PR label names
@@ -26,24 +26,24 @@ Usage: compute_next_version "$latest" "$labels" "$channel"
 The labels pick the level, and on a clean version the channel picks the
 track:
 
-  compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
-  compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
-  compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
-  compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
+  bump__compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
+  bump__compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
+  bump__compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
+  bump__compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
 
 A prerelease plans the same on either channel: the next dev, a promotion up
 the ladder, or the clean version from meta/release.
 
 Outputs the next version string.
 PUB_FUN
-compute_next_version() {
+bump__compute_next_version() {
   __bump__compute_next_version__latest="$1"
   __bump__compute_next_version__labels="$2"
   __bump__compute_next_version__channel="$(__bump__check_channel "${3:-}")" || return 1
 
-  validate_meta_labels "$__bump__compute_next_version__labels" || return 1
+  bump__validate_meta_labels "$__bump__compute_next_version__labels" || return 1
 
-  __bump__compute_next_version__version="$(parse_version "$__bump__compute_next_version__latest")" || return 1
+  __bump__compute_next_version__version="$(versions__parse_version "$__bump__compute_next_version__latest")" || return 1
 
   __bump__compute_next_version__level="$(__bump__infer_bump_level "$__bump__compute_next_version__labels" "$__bump__compute_next_version__version")"
 

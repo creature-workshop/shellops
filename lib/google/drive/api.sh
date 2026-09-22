@@ -8,7 +8,7 @@ import \
 : <<'MODULE'
 Drive files: create, read, update in place, update metadata, trash.
 
-A file keeps its id and URL through drive_update_file_content, so a tracker
+A file keeps its id and URL through google__drive__update_file_content, so a tracker
 edited from a shell keeps every comment thread and every link that points
 at it. Metadata is Google's File resource as a struct (name, parents,
 mimeType, description, trashed): a caller passes the fields it sets and
@@ -52,9 +52,9 @@ __google__drive__content_types() {
 Prints the content type Drive is told for local file $1, from its
 extension.
 
-    drive_content_type job_targets.csv  ->  text/csv
+    google__drive__content_type job_targets.csv  ->  text/csv
 PUB_FUN
-drive_content_type() {
+google__drive__content_type() {
   __google__drive__content_type__name="$(basename "$1")"
   __google__drive__content_type__extension="${__google__drive__content_type__name##*.}"
   if [ "$__google__drive__content_type__extension" = "$__google__drive__content_type__name" ]; then
@@ -86,7 +86,7 @@ The fields mask a call answers with: options $1's .fields when set, else
 the ones file.fields names.
 FUN
 __google__drive__fields() {
-  @get "$1" '.fields' "$(google_fields "$__google__drive__DIR/file.fields")"
+  @get "$1" '.fields' "$(google__fields "$__google__drive__DIR/file.fields")"
 }
 
 : <<'PUB_FUN'
@@ -95,26 +95,26 @@ parents, and mimeType to convert into a Google type) as the account in
 options $3, and prints the file. A name absent from the metadata is the
 local file's.
 
-    drive_create_file job_targets.csv "$(@obj '.parents' "$(@arr "$folder")" '.mimeType' "$DRIVE_SPREADSHEET_MIME")" "$opts"  ->  {"id":"1OtM…","name":"job_targets.csv","mimeType":"application/vnd.google-apps.spreadsheet",…}
+    google__drive__create_file job_targets.csv "$(@obj '.parents' "$(@arr "$folder")" '.mimeType' "$DRIVE_SPREADSHEET_MIME")" "$opts"  ->  {"id":"1OtM…","name":"job_targets.csv","mimeType":"application/vnd.google-apps.spreadsheet",…}
 PUB_FUN
-drive_create_file() {
+google__drive__create_file() {
   __google__drive__create_file__metadata="$2"
   __google__drive__create_file__name="$(@get "$__google__drive__create_file__metadata" '.name' '')"
   if ! @defined "$__google__drive__create_file__name"; then
     __google__drive__create_file__name="$(basename "$1")"
     __google__drive__create_file__metadata="$(@set "$__google__drive__create_file__metadata" '.name' "$__google__drive__create_file__name")"
   fi
-  __google__drive__create_file__type="$(drive_content_type "$1")"
+  __google__drive__create_file__type="$(google__drive__content_type "$1")"
   __google__drive__create_file__body="$(__google__drive__multipart "$__google__drive__create_file__metadata" "$1" "$__google__drive__create_file__type")"
   __google__drive__create_file__fields="$(__google__drive__fields "$3")"
-  __google__drive__create_file__request="$(new_google_request POST upload files)"
+  __google__drive__create_file__request="$(google__new_google_request POST upload files)"
   __google__drive__create_file__request="$(@set "$__google__drive__create_file__request" \
     '.query.uploadType' 'multipart' \
     '.query.fields' "$__google__drive__create_file__fields" \
     '.content_type' "multipart/related; boundary=$__google__drive__BOUNDARY"
   )"
   __google__drive__create_file__status=0
-  google_upload "$__google__drive__create_file__request" "$__google__drive__create_file__body" "$3" || __google__drive__create_file__status=$?
+  google__upload "$__google__drive__create_file__request" "$__google__drive__create_file__body" "$3" || __google__drive__create_file__status=$?
   rm -f "$__google__drive__create_file__body"
   return "$__google__drive__create_file__status"
 }
@@ -123,38 +123,38 @@ drive_create_file() {
 Creates a Google-type file named $1 of type $2 (a Sheet, a Doc) under
 parent $3 as the account in options $4, and prints it. A Google type has
 no bytes to upload, so this is one metadata request; a file with bytes
-goes through drive_create_file.
+goes through google__drive__create_file.
 
-    drive_create_native "Pipeline Outreach (BIZ-18)" "$DRIVE_SPREADSHEET_MIME" "$folder" "$opts"  ->  {"id":"19wK…","name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet",…}
+    google__drive__create_native "Pipeline Outreach (BIZ-18)" "$DRIVE_SPREADSHEET_MIME" "$folder" "$opts"  ->  {"id":"19wK…","name":"Pipeline Outreach (BIZ-18)","mimeType":"application/vnd.google-apps.spreadsheet",…}
 PUB_FUN
-drive_create_native() {
+google__drive__create_native() {
   __google__drive__create_native__fields="$(__google__drive__fields "$4")"
   __google__drive__create_native__query="$(@obj '.fields' "$__google__drive__create_native__fields")"
   __google__drive__create_native__parents="$(@arr "$3")"
   __google__drive__create_native__body="$(@obj '.name' "$1" '.mimeType' "$2" '.parents' "$__google__drive__create_native__parents")"
-  google_post drive files "$__google__drive__create_native__body" "$__google__drive__create_native__query" "$4"
+  google__post drive files "$__google__drive__create_native__body" "$__google__drive__create_native__query" "$4"
 }
 
 : <<'PUB_FUN'
 Prints the metadata of file $1 as the account in options $2, the fields
 the options ask for.
 
-    drive_get_file 1OtM "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","mimeType":"application/vnd.google-apps.spreadsheet",…}
+    google__drive__get_file 1OtM "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","mimeType":"application/vnd.google-apps.spreadsheet",…}
 PUB_FUN
-drive_get_file() {
+google__drive__get_file() {
   __google__drive__get_file__fields="$(__google__drive__fields "$2")"
   __google__drive__get_file__query="$(@obj '.fields' "$__google__drive__get_file__fields")"
-  google_get drive "files/$1" "$__google__drive__get_file__query" "$2"
+  google__get drive "files/$1" "$__google__drive__get_file__query" "$2"
 }
 
 : <<'PUB_FUN'
 Downloads the bytes of file $1 to path $2 as the account in options $3.
 Only a file with content downloads; a Google type is exported instead.
 PUB_FUN
-drive_download_file() {
-  __google__drive__download_file__request="$(new_google_request GET drive "files/$1")"
+google__drive__download_file() {
+  __google__drive__download_file__request="$(google__new_google_request GET drive "files/$1")"
   __google__drive__download_file__request="$(@set "$__google__drive__download_file__request" '.query.alt' 'media')"
-  google_download "$__google__drive__download_file__request" "$2" "$3"
+  google__download "$__google__drive__download_file__request" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -162,18 +162,18 @@ Replaces the content of file $1 with local file $2 as the account in
 options $3, keeping the id and the URL, and prints the file. A CSV sent to
 a Sheet replaces its first tab.
 
-    drive_update_file_content 1OtM job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…","webViewLink":"https://docs.google.com/…",…}
+    google__drive__update_file_content 1OtM job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…","webViewLink":"https://docs.google.com/…",…}
 PUB_FUN
-drive_update_file_content() {
+google__drive__update_file_content() {
   __google__drive__update_file_content__fields="$(__google__drive__fields "$3")"
-  __google__drive__update_file_content__type="$(drive_content_type "$2")"
-  __google__drive__update_file_content__request="$(new_google_request PATCH upload "files/$1")"
+  __google__drive__update_file_content__type="$(google__drive__content_type "$2")"
+  __google__drive__update_file_content__request="$(google__new_google_request PATCH upload "files/$1")"
   __google__drive__update_file_content__request="$(@set "$__google__drive__update_file_content__request" \
     '.query.uploadType' 'media' \
     '.query.fields' "$__google__drive__update_file_content__fields" \
     '.content_type' "$__google__drive__update_file_content__type"
   )"
-  google_upload "$__google__drive__update_file_content__request" "$2" "$3"
+  google__upload "$__google__drive__update_file_content__request" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -182,15 +182,15 @@ and prints the file. A patch is the File resource's writable fields (name,
 description, mimeType, trashed) plus addParents and removeParents, which
 move the file and travel as parameters rather than in the body.
 
-    drive_update_file 1OtM "$(@obj '.name' 'Job Targets (BIZ-29)' '.addParents' "$folder" '.removeParents' "$old")" "$opts"
+    google__drive__update_file 1OtM "$(@obj '.name' 'Job Targets (BIZ-29)' '.addParents' "$folder" '.removeParents' "$old")" "$opts"
 PUB_FUN
-drive_update_file() {
+google__drive__update_file() {
   __google__drive__update_file__fields="$(__google__drive__fields "$3")"
   __google__drive__update_file__query="$(@obj '.fields' "$__google__drive__update_file__fields")"
   __google__drive__update_file__query="$(__google__drive__lift_parents "$__google__drive__update_file__query" "$2" addParents)"
   __google__drive__update_file__query="$(__google__drive__lift_parents "$__google__drive__update_file__query" "$2" removeParents)"
   __google__drive__update_file__body="$(@jq "$__google__drive__DIR/without_parents.jq" "$2")"
-  google_patch drive "files/$1" "$__google__drive__update_file__body" "$__google__drive__update_file__query" "$3"
+  google__patch drive "files/$1" "$__google__drive__update_file__body" "$__google__drive__update_file__query" "$3"
 }
 
 : <<'FUN'
@@ -212,14 +212,14 @@ Moves file $1 to the trash as the account in options $2, where anyone
 with access can restore it for thirty days; the one removal an agent
 makes.
 PUB_FUN
-drive_trash_file() {
-  drive_update_file "$1" "$(@obj '.trashed' true)" "$2"
+google__drive__trash_file() {
+  google__drive__update_file "$1" "$(@obj '.trashed' true)" "$2"
 }
 
 : <<'PUB_FUN'
 Brings file $1 back from the trash as the account in options $2, the
-inverse of drive_trash_file.
+inverse of google__drive__trash_file.
 PUB_FUN
-drive_restore_file() {
-  drive_update_file "$1" "$(@obj '.trashed' false)" "$2"
+google__drive__restore_file() {
+  google__drive__update_file "$1" "$(@obj '.trashed' false)" "$2"
 }

@@ -5,7 +5,7 @@ fixtures/.
 
 ## Public functions
 
-### `tectonic_fixture_source`
+### `tectonic__fixture_source`
 
 Copies the fixture LaTeX document into directory $1, creating it, and prints
 the document's path.

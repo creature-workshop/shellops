@@ -8,9 +8,9 @@ in a JSON file beside the caller and passed through, never spelled in a
 string. This reads one and refuses a file that is missing or holds
 anything but an object.
 
-    sheets_spec_file per-week.json  ->  {"title":"Applications per week","basicChart":{…}}
+    google__sheets__spec_file per-week.json  ->  {"title":"Applications per week","basicChart":{…}}
 PUB_FUN
-sheets_spec_file() {
+google__sheets__spec_file() {
   if [ ! -f "$1" ]; then
     error "sheets: no spec file at $1"
     return 1

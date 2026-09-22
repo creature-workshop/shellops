@@ -20,7 +20,7 @@ __testing__frameworks__cargo__packages_for_files() {
   __testing__frameworks__cargo__packages_for_files__acc="$(@arr)"
 
   for __testing__frameworks__cargo__packages_for_files__file in "$@"; do
-    __testing__frameworks__cargo__packages_for_files__name="$(cargo_package_for_file "$__testing__frameworks__cargo__packages_for_files__file")"
+    __testing__frameworks__cargo__packages_for_files__name="$(cargo__package_for_file "$__testing__frameworks__cargo__packages_for_files__file")"
     if @defined "$__testing__frameworks__cargo__packages_for_files__name"; then
       __testing__frameworks__cargo__packages_for_files__acc="$(@push "$__testing__frameworks__cargo__packages_for_files__acc" \
         "$(@wrap "$__testing__frameworks__cargo__packages_for_files__name")")"
@@ -43,7 +43,7 @@ engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
   testing__frameworks__cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
 PUB_FUN
 testing__frameworks__cargo__package_roots() {
-  __testing__frameworks__cargo__package_roots__files="$(@split "$(git_tracked_files "$PROJ")")"
+  __testing__frameworks__cargo__package_roots__files="$(@split "$(git__tracked_files "$PROJ")")"
   __testing__frameworks__cargo__package_roots__manifests="$(@filter \
     "$__testing__frameworks__cargo__package_roots__files" \
     'test("(^|/)Cargo\\.toml$")'
@@ -63,7 +63,7 @@ args:
 FUN
 __testing__frameworks__cargo__package_root() {
   __testing__frameworks__cargo__package_root__manifest="$(@unwrap "$1")"
-  if ! @defined "$(toml_get "$PROJ/$__testing__frameworks__cargo__package_root__manifest" package name)"; then
+  if ! @defined "$(toml__get "$PROJ/$__testing__frameworks__cargo__package_root__manifest" package name)"; then
     printf ''
     return 0
   fi
@@ -127,7 +127,7 @@ __testing__frameworks__cargo__workspace_members_only() {
     return 0
   fi
 
-  __testing__frameworks__cargo__workspace_members_only__cargo__members_only__members="$(cargo_workspace_member_names "$1")" || return 1
+  __testing__frameworks__cargo__workspace_members_only__cargo__members_only__members="$(cargo__workspace_member_names "$1")" || return 1
   @intersect "$2" "$__testing__frameworks__cargo__workspace_members_only__cargo__members_only__members"
 }
 
@@ -211,7 +211,7 @@ args:
   $1  The effective suite config
 PUB_FUN
 testing__frameworks__cargo__ignore_patterns() {
-  @filter "$(testing_suite_patterns "$1" '.ignore')" '. != ""'
+  @filter "$(testing__suite_patterns "$1" '.ignore')" '. != ""'
 }
 
 :<<'PUB_FUN'
@@ -316,7 +316,7 @@ FUN
       return 0
     fi
 
-    __cargo_discover_all__candidates="$(testing_glob_files_by_area "$2" "$3" "$4")"
+    __cargo_discover_all__candidates="$(testing__glob_files_by_area "$2" "$3" "$4")"
     __cargo_discover_all__roots="$(testing__frameworks__cargo__package_roots)"
 
     @jq "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
@@ -351,8 +351,8 @@ FUN
 # Desugar @runner.cargo into the flat cargo_<role> functions, then register under
 # "cargo". Guarded so a re-import sources the interpreter, desugars, and registers
 # at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v cargo_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner cargo @runner.cargo
-@is_true "$(testing_adapter_registered cargo)" || testing_register_adapter cargo
+  || interpreter__load_runner cargo @runner.cargo
+@is_true "$(testing__adapter_registered cargo)" || testing__register_adapter cargo

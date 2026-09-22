@@ -4,37 +4,37 @@ API for date/time values.
 
 ## Public functions
 
-### `time_get_date`
+### `time__get_date`
 
 Returns the current UTC date/time as a struct of display-ready fields:
 year, month (name), day, day_suffix, hours_24, hours_12, ampm, minutes,
 seconds, and timezone.
 
-Usage: date_struct="$(time_get_date)"
+Usage: date_struct="$(time__get_date)"
 
-### `time_utc_timestamp`
+### `time__utc_timestamp`
 
 Returns the current UTC time as an ISO-8601 second-precision timestamp
-(2026-08-16T22:03:01Z) -- the machine-readable sibling of time_get_date, for a
+(2026-08-16T22:03:01Z) -- the machine-readable sibling of time__get_date, for a
 value another program reads rather than a human.
 
-Usage: stamp="$(time_utc_timestamp)"
+Usage: stamp="$(time__utc_timestamp)"
 
-### `time_epoch_seconds`
+### `time__epoch_seconds`
 
 Returns the current time as whole seconds since the epoch, for measuring an
 elapsed duration by subtraction.
 
-Usage: started="$(time_epoch_seconds)"
+Usage: started="$(time__epoch_seconds)"
 
-### `time_utc_timestamp_days_ago`
+### `time__utc_timestamp_days_ago`
 
 Returns the UTC time a number of days before now, as the timestamp
-time_utc_timestamp spells, for a window that ends at the present.
+time__utc_timestamp spells, for a window that ends at the present.
 
-  time_utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
+  time__utc_timestamp_days_ago 30  ->  2026-08-16T04:19:21Z  (on 2026-09-15T04:19:21Z)
 
-Usage: since="$(time_utc_timestamp_days_ago 30)"
+Usage: since="$(time__utc_timestamp_days_ago 30)"
 
 ### `time__backoff`
 

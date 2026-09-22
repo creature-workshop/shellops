@@ -19,14 +19,14 @@ setup() {
 
   # Resolve against the real repo config, not the test/ tree.
   export PROJ="$SHELLOPS_DIR"
-  AREAS="$(compute_areas "$(load_areas_config)")"
+  AREAS="$(areas__compute_areas "$(areas__load_areas_config)")"
 }
 
 # Asserts a changed path resolves to the named area and that area is full_suite.
 assert_full_suite_path() {
   local path="$1" expected="$2"
 
-  assert_equal "$(testing_areas_for_paths "$AREAS" "$(@arr "$path")" | jq -r '.[0]')" "$expected"
+  assert_equal "$(testing__areas_for_paths "$AREAS" "$(@arr "$path")" | jq -r '.[0]')" "$expected"
   assert_equal "$(jq -r --arg a "$expected" '.[$a].full_suite' <<< "$AREAS")" "true"
 }
 
@@ -59,7 +59,7 @@ assert_full_suite_path() {
 assert_path_scoped() {
   local path="$1" expected="$2"
 
-  assert_equal "$(testing_areas_for_paths "$AREAS" "$(@arr "$path")" | jq -r '.[0]')" "$expected"
+  assert_equal "$(testing__areas_for_paths "$AREAS" "$(@arr "$path")" | jq -r '.[0]')" "$expected"
   assert_equal "$(jq -r --arg a "$expected" '.[$a].full_suite' <<< "$AREAS")" "false"
 }
 

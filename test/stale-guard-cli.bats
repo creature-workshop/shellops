@@ -26,7 +26,7 @@ guard() {
   shift
   # $0 is not the script's own name, so sourcing defines main without running
   # it, and the stubs are in place before main is called. PROJ is the repo
-  # itself, whose manifest names the project forge_new_run_options asks about.
+  # itself, whose manifest names the project forge__new_run_options asks about.
   env -u FORGE_PR_TOKEN SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" LOG="$LOG" \
     CI_PIPELINE_ID="${PIPELINE-4250}" FORGE_ADMIN_TOKEN="${TOKEN-x}" \
     SHELLOPS_STALE_GUARD_EVERY="${SHELLOPS_STALE_GUARD_EVERY-}" \

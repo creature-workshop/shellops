@@ -20,37 +20,37 @@ setup() {
   export STATUS=FINISHED START_FAILS=false POLL_FAILS=false
   export RECORD='{"id":"r1","status":"FINISHED","result":"Swept.","reviews":["https://gitlab.example/ksoft/x/-/merge_requests/41"]}'
   export AGENTS='[]' RUNS='{}'
-  manifest_get() { printf ''; }
+  manifest__get() { printf ''; }
   stub_facade
 }
 
 # The facade and the forge as the action sees them, every write recorded in
 # CALLS, one line each: what was called and with what.
 stub_facade() {
-  agents_with_key() { printf '%s\n' "$1"; }
-  agents_selected() { printf 'cursor\n'; }
-  agents_run() {
+  agents__with_key() { printf '%s\n' "$1"; }
+  agents__selected() { printf 'cursor\n'; }
+  agents__run() {
     echo "run|$(@get "$1" '.provider')|$2" >> "$CALLS"
     printf '%s\n' "$1" > "$OPTS_SEEN"
     if [ "$START_FAILS" = true ]; then return 1; fi
     @obj '.agent_id' a1 '.run_id' r1 '.url' 'https://cursor.example/agents/a1'
   }
-  agents_poll() {
+  agents__poll() {
     echo "poll|$2|$3" >> "$CALLS"
     if [ "$POLL_FAILS" = true ]; then return 1; fi
     printf '%s\n' "$STATUS"
   }
-  agents_get_run() {
+  agents__get_run() {
     echo "get_run|$2|$3" >> "$CALLS"
     @get "$RUNS" ".\"$3\"" "$RECORD"
   }
-  agents_cancel() { echo "cancel|$2|$3" >> "$CALLS"; @obj '.id' "$3"; }
-  agents_list_agents() { printf '%s\n' "$AGENTS"; }
-  forge_new_review_options() { @obj '.review_number' '' '.reviewer' '' '.token' ''; }
-  forge_create_review_comment() { echo "comment|$(@get "$1" '.review_number')|$(@get "$1" '.token')|$2" >> "$CALLS"; }
-  forge_request_review() { echo "review|$(@get "$1" '.review_number')|$(@get "$1" '.reviewer')" >> "$CALLS"; }
-  agents_incident_open() { echo "incident_open|$1|$2|$3" >> "$CALLS"; @obj '.identifier' OPS-1; }
-  agents_incident_close() { echo "incident_close|$1|$2" >> "$CALLS"; }
+  agents__cancel() { echo "cancel|$2|$3" >> "$CALLS"; @obj '.id' "$3"; }
+  agents__list_agents() { printf '%s\n' "$AGENTS"; }
+  forge__new_review_options() { @obj '.review_number' '' '.reviewer' '' '.token' ''; }
+  forge__create_review_comment() { echo "comment|$(@get "$1" '.review_number')|$(@get "$1" '.token')|$2" >> "$CALLS"; }
+  forge__request_review() { echo "review|$(@get "$1" '.review_number')|$(@get "$1" '.reviewer')" >> "$CALLS"; }
+  agents__incident_open() { echo "incident_open|$1|$2|$3" >> "$CALLS"; @obj '.identifier' OPS-1; }
+  agents__incident_close() { echo "incident_close|$1|$2" >> "$CALLS"; }
 }
 
 calls() { cat "$CALLS"; }

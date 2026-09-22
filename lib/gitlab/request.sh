@@ -37,7 +37,7 @@ __gitlab__iid_var() {
 }
 
 :<<'FUN'
-Read a sibling .graphql file. Mirrors graphql_load but resolves to the
+Read a sibling .graphql file. Mirrors graphql__load but resolves to the
 folder-style barrel layout (siblings of api.sh) instead of the central
 lib/graphql/<service>/ directory used by older clients.
 FUN
@@ -58,7 +58,7 @@ opts. Centralizes the request boilerplate shared by every gitlab_* GraphQL
 call so the call sites read as one line.
 FUN
 __gitlab__graphql() {
-  graphql_request \
+  graphql__request \
     "$__gitlab__GRAPHQL_ENDPOINT" \
     "$3" \
     "$1" \
@@ -82,7 +82,7 @@ __gitlab__rest_paginate() {
   __gitlab__rest_paginate__all="$(@arr)"
 
   while true; do
-    __gitlab__rest_paginate__result="$(http_get "${__gitlab__rest_paginate__endpoint}?page=${__gitlab__rest_paginate__page}&per_page=${__gitlab__rest_paginate__limit}${__gitlab__rest_paginate__query}" "$__gitlab__rest_paginate__http_opts")" || return 1
+    __gitlab__rest_paginate__result="$(http__get "${__gitlab__rest_paginate__endpoint}?page=${__gitlab__rest_paginate__page}&per_page=${__gitlab__rest_paginate__limit}${__gitlab__rest_paginate__query}" "$__gitlab__rest_paginate__http_opts")" || return 1
     __gitlab__rest_paginate__count="$(@len "$__gitlab__rest_paginate__result")"
     __gitlab__rest_paginate__all="$(@concat "$__gitlab__rest_paginate__all" "$__gitlab__rest_paginate__result")"
 
@@ -95,7 +95,7 @@ __gitlab__rest_paginate() {
 
 :<<'FUN'
 GitLab GraphQL returns user errors as a `.errors` array on the mutation
-payload (separate from the top-level GraphQL .errors that graphql_request
+payload (separate from the top-level GraphQL .errors that graphql__request
 already handles). Surface them with the operation name for debugging.
 FUN
 __gitlab__check_mutation_errors() {

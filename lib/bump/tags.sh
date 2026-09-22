@@ -30,7 +30,7 @@ __bump__ensure_tag_available() {
   __bump__ensure_tag_available__version="$1"
   __bump__ensure_tag_available__options="$2"
 
-  __bump__ensure_tag_available__parsed="$(parse_version "$__bump__ensure_tag_available__version")"
+  __bump__ensure_tag_available__parsed="$(versions__parse_version "$__bump__ensure_tag_available__version")"
   __bump__ensure_tag_available__pre_type="$(@get "$__bump__ensure_tag_available__parsed" '.pre_type' '')"
 
   if @defined "$__bump__ensure_tag_available__pre_type"; then

@@ -15,10 +15,10 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-@test "merged_labels: returns base unchanged when manifest has no labels" {
+@test "labels__merged_labels: returns base unchanged when manifest has no labels" {
   write_manifest '{"org":"test","repo":"test"}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local area_items
@@ -34,10 +34,10 @@ write_manifest() {
   assert_equal "$crit_color" "#aa2222"
 }
 
-@test "merged_labels: returns all base categories" {
+@test "labels__merged_labels: returns all base categories" {
   write_manifest '{"org":"test","repo":"test"}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local labels="$output"
@@ -52,10 +52,10 @@ write_manifest() {
   assert_success
 }
 
-@test "merged_labels: includes version transition meta labels by default" {
+@test "labels__merged_labels: includes version transition meta labels by default" {
   write_manifest '{"org":"test","repo":"test"}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local meta_labels
@@ -63,10 +63,10 @@ write_manifest() {
   assert_equal "$meta_labels" "experimental,promote,release,skip-changelog"
 }
 
-@test "merged_labels: flat form adds items to existing base category" {
+@test "labels__merged_labels: flat form adds items to existing base category" {
   write_manifest '{"labels":{"area":{"cli":"CLI subcommands","lib":"Shared libraries"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local cli_desc
@@ -78,10 +78,10 @@ write_manifest() {
   assert_equal "$lib_desc" "Shared libraries"
 }
 
-@test "merged_labels: flat form preserves base color" {
+@test "labels__merged_labels: flat form preserves base color" {
   write_manifest '{"labels":{"area":{"cli":"CLI subcommands"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local color
@@ -89,10 +89,10 @@ write_manifest() {
   assert_equal "$color" "#4477aa"
 }
 
-@test "merged_labels: flat form repo description wins on conflict" {
+@test "labels__merged_labels: flat form repo description wins on conflict" {
   write_manifest '{"labels":{"quality":{"test":"Repo-specific test description"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local desc
@@ -100,10 +100,10 @@ write_manifest() {
   assert_equal "$desc" "Repo-specific test description"
 }
 
-@test "merged_labels: flat form unions items with base" {
+@test "labels__merged_labels: flat form unions items with base" {
   write_manifest '{"labels":{"quality":{"coverage":"Test coverage metrics"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local perf_desc
@@ -115,10 +115,10 @@ write_manifest() {
   assert_equal "$coverage_desc" "Test coverage metrics"
 }
 
-@test "merged_labels: full form adds net-new category with color" {
+@test "labels__merged_labels: full form adds net-new category with color" {
   write_manifest '{"labels":{"platform":{"color":"#33aa88","items":{"linux":"Linux support","macos":"macOS support"}}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local color
@@ -130,10 +130,10 @@ write_manifest() {
   assert_equal "$linux_desc" "Linux support"
 }
 
-@test "merged_labels: full form on existing base category uses base color" {
+@test "labels__merged_labels: full form on existing base category uses base color" {
   write_manifest '{"labels":{"crit":{"color":"#000000","items":{"security":"Critical security issue"}}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local color
@@ -145,10 +145,10 @@ write_manifest() {
   assert_equal "$sec_desc" "Critical security issue"
 }
 
-@test "merged_labels: handles flat and full form in same manifest" {
+@test "labels__merged_labels: handles flat and full form in same manifest" {
   write_manifest '{"labels":{"area":{"cli":"CLI"},"platform":{"color":"#33aa88","items":{"linux":"Linux"}}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local area_cli
@@ -160,29 +160,29 @@ write_manifest() {
   assert_equal "$plat_color" "#33aa88"
 }
 
-@test "merged_labels: errors on net-new category without color" {
+@test "labels__merged_labels: errors on net-new category without color" {
   write_manifest '{"labels":{"bogus":{"oops":"no color defined"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_failure
   assert_output --partial "not in base and missing color"
   assert_output --partial "bogus"
 }
 
-@test "merged_labels: errors when base file is missing" {
+@test "labels__merged_labels: errors when base file is missing" {
   write_manifest '{"labels":{"area":{"cli":"CLI"}}}'
 
   __labels__BASE_FILE="/nonexistent/labels.base.json"
 
-  run merged_labels
+  run labels__merged_labels
   assert_failure
   assert_output --partial "Base label file not found"
 }
 
-@test "merged_labels: injects computed areas from explicit testing config" {
+@test "labels__merged_labels: injects computed areas from explicit testing config" {
   write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"},"lexer":{"source":"src/lexer"}}},"labels":{}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local parser_desc
@@ -190,10 +190,10 @@ write_manifest() {
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
-@test "merged_labels: computed areas union with manual area items" {
+@test "labels__merged_labels: computed areas union with manual area items" {
   write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}},"labels":{"area":{"docs":"Documentation"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local docs_desc
@@ -205,10 +205,10 @@ write_manifest() {
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
-@test "merged_labels: computed areas win on conflict with manual items" {
+@test "labels__merged_labels: computed areas win on conflict with manual items" {
   write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}},"labels":{"area":{"parser":"Old description"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local parser_desc
@@ -216,10 +216,10 @@ write_manifest() {
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
-@test "merged_labels: no areas config preserves existing behavior" {
+@test "labels__merged_labels: no areas config preserves existing behavior" {
   write_manifest '{"labels":{"area":{"cli":"CLI tools"}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local cli_desc
@@ -236,10 +236,10 @@ write_manifest() {
   assert_equal "$has_new" "true"
 }
 
-@test "merged_labels: areas config preserves area base color" {
+@test "labels__merged_labels: areas config preserves area base color" {
   write_manifest '{"testing":{"areas":{"parser":{"source":"src/parser"}}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local color
@@ -247,10 +247,10 @@ write_manifest() {
   assert_equal "$color" "#4477aa"
 }
 
-@test "merged_labels: virtual areas (source null) get a virtual description" {
+@test "labels__merged_labels: virtual areas (source null) get a virtual description" {
   write_manifest '{"testing":{"areas":{"dispatchers":{"source":"shell/ops"},"parser":{"source":null}}}}'
 
-  run merged_labels
+  run labels__merged_labels
   assert_success
 
   local disp_desc

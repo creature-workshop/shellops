@@ -1,7 +1,7 @@
 #!/bin/sh
 
 : <<'FRAGMENT'
-The frame driver: chromedriver_frame takes the frames an options struct
+The frame driver: chromedriver__frame takes the frames an options struct
 describes, one PNG per state, in Chrome on the GPU. What every page shares
 is here: Chrome on the card with vsync off, the software-renderer refusal,
 settle-then-shoot, and deadlines that say what the page was doing when they
@@ -53,16 +53,16 @@ frame: the state, the file, and the rate when one was asked for. Fails
 before launching anything when chromedriver or Chrome is missing, and
 stops the browser however the run ends.
 
-  chromedriver_frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
+  chromedriver__frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
 PUB_FUN
-chromedriver_frame() {
-  __chromedriver__frame__options="${1:?usage: chromedriver_frame <options>}"
-  @let "$__chromedriver__frame__options" __chromedriver_frame__ chrome out_dir
+chromedriver__frame() {
+  __chromedriver__frame__options="${1:?usage: chromedriver__frame <options>}"
+  @let "$__chromedriver__frame__options" __chromedriver__frame__ chrome out_dir
 
-  chromedriver_assert "$__chromedriver_frame__chrome" || return 1
-  mkdir -p "$__chromedriver_frame__out_dir"
+  chromedriver__assert "$__chromedriver__frame__chrome" || return 1
+  mkdir -p "$__chromedriver__frame__out_dir"
 
-  __chromedriver__frame__session="$(chromedriver_start \
+  __chromedriver__frame__session="$(chromedriver__start \
     "$(__chromedriver__frame__capabilities "$__chromedriver__frame__options")"
   )" || return 1
 
@@ -72,8 +72,8 @@ chromedriver_frame() {
   else
     __chromedriver__frame__status=$?
   fi
-  chromedriver_stop "$__chromedriver__frame__session"
-  @unlet __chromedriver_frame__ chrome out_dir
+  chromedriver__stop "$__chromedriver__frame__session"
+  @unlet __chromedriver__frame__ chrome out_dir
   return "$__chromedriver__frame__status"
 }
 
@@ -92,7 +92,7 @@ FUN
 __chromedriver__frame__capabilities() {
   @let "$1" __chromedriver__frame__capabilities__ chrome angle width height
 
-  chromedriver_capabilities \
+  chromedriver__capabilities \
     "$__chromedriver__frame__capabilities__chrome" \
     "$(@arr \
       '--headless=new' \
@@ -117,7 +117,7 @@ FUN
 __chromedriver__frame__prepare() {
   @let "$2" __chromedriver__frame__prepare__ width height count
 
-  chromedriver_cdp "$1" Emulation.setDeviceMetricsOverride "$(@obj \
+  chromedriver__cdp "$1" Emulation.setDeviceMetricsOverride "$(@obj \
     '.width' "$__chromedriver__frame__prepare__width" \
     '.height' "$__chromedriver__frame__prepare__height" \
     '.deviceScaleFactor' 1 \
@@ -128,7 +128,7 @@ __chromedriver__frame__prepare() {
     return 0
   fi
 
-  chromedriver_cdp "$1" Page.addScriptToEvaluateOnNewDocument "$(@obj \
+  chromedriver__cdp "$1" Page.addScriptToEvaluateOnNewDocument "$(@obj \
     '.source' "$(@wrap "$(__chromedriver__frame__count_preamble "$__chromedriver__frame__prepare__count")")"
   )" >/dev/null
   __chromedriver__frame__prepare__status=$?
@@ -165,7 +165,7 @@ renderer is hardware unless a software one is allowed, the readout says
 ready, and whatever is to be hidden is hidden.
 FUN
 __chromedriver__frame__open() {
-  chromedriver_navigate "$1" "$(@get "$2" '.url')" || return 1
+  chromedriver__navigate "$1" "$(@get "$2" '.url')" || return 1
   __chromedriver__frame__wait_for "$1" "$2" || return 1
   __chromedriver__frame__judge_renderer "$1" "$2" || return 1
   __chromedriver__frame__await_ready "$1" "$2" || return 1
@@ -179,7 +179,7 @@ __chromedriver__frame__wait_for() {
   @unlet __chromedriver__frame__wait_for__ wait_for ready_seconds
   @defined "$__chromedriver__frame__wait_for__selector" || return 0
 
-  chromedriver_execute_async "$1" \
+  chromedriver__execute_async "$1" \
     "$__chromedriver__frame__WAIT_FOR_SCRIPT" \
     "$(@arr "$(@wrap "$__chromedriver__frame__wait_for__selector")")" \
     "$__chromedriver__frame__wait_for__seconds" \
@@ -196,7 +196,7 @@ WebGL2 leaves a canvas blank, and a software renderer fills it with
 something that is not what a visitor sees, slowly.
 FUN
 __chromedriver__frame__judge_renderer() {
-  __chromedriver__frame__judge_renderer__renderer="$(chromedriver_execute "$1" "$__chromedriver__frame__RENDERER_SCRIPT")" || return 1
+  __chromedriver__frame__judge_renderer__renderer="$(chromedriver__execute "$1" "$__chromedriver__frame__RENDERER_SCRIPT")" || return 1
 
   if ! @defined "$__chromedriver__frame__judge_renderer__renderer"; then
     error "no WebGL2 in this Chrome; try another --angle backend"
@@ -245,7 +245,7 @@ __chromedriver__frame__await_ready() {
   @unlet __chromedriver__frame__await_ready__ ready ready_in ready_seconds
   @defined "$__chromedriver__frame__await_ready__pattern" || return 0
 
-  chromedriver_execute_async "$1" \
+  chromedriver__execute_async "$1" \
     "$__chromedriver__look__chromedriver_frame__READY_SCRIPT" \
     "$(@arr \
       "$(@wrap "$__chromedriver__frame__await_ready__selector")" \
@@ -263,7 +263,7 @@ __chromedriver__frame__await_ready() {
 Prints the text of the readout element on one line.
 FUN
 __chromedriver__frame__readout() {
-  __chromedriver__frame__readout__text="$(chromedriver_execute "$1" \
+  __chromedriver__frame__readout__text="$(chromedriver__execute "$1" \
     "$__chromedriver__look__chromedriver_frame__READOUT_SCRIPT" \
     "$(@arr "$(@wrap "$2")")" \
     2>/dev/null
@@ -275,7 +275,7 @@ __chromedriver__frame__hide() {
   __chromedriver__frame__hide__selector="$(@get "$2" '.hide' '')"
   @defined "$__chromedriver__frame__hide__selector" || return 0
 
-  chromedriver_execute "$1" \
+  chromedriver__execute "$1" \
     "$__chromedriver__look__chromedriver_frame__HIDE_SCRIPT" \
     "$(@arr "$(@wrap "$__chromedriver__frame__hide__selector")")" \
     >/dev/null
@@ -329,7 +329,7 @@ FUN
 __chromedriver__frame__enter() {
   @defined "$3" || return 0
 
-  chromedriver_execute "$1" \
+  chromedriver__execute "$1" \
     "($(@get "$2" '.state'))(arguments[0]);" \
     "$(__chromedriver__frame__js_args "$3")" \
     >/dev/null
@@ -359,7 +359,7 @@ __chromedriver__frame__rate() {
   fi
   __chromedriver__frame__rate__seconds="$(@get "$2" '.rate')"
 
-  __chromedriver__frame__rate__ticks="$(chromedriver_execute_async "$1" \
+  __chromedriver__frame__rate__ticks="$(chromedriver__execute_async "$1" \
     "$__chromedriver__look__chromedriver_frame__RATE_SCRIPT" \
     "$(@arr "$__chromedriver__frame__rate__seconds")" \
     "$(__chromedriver__frame__grace "$__chromedriver__frame__rate__seconds")"
@@ -386,7 +386,7 @@ FUN
 __chromedriver__frame__take() {
   __chromedriver__frame__take__seconds="$(@get "$2" '.frame_seconds')"
 
-  chromedriver_screenshot "$1" "$4" "$__chromedriver__frame__take__seconds" && return 0
+  chromedriver__screenshot "$1" "$4" "$__chromedriver__frame__take__seconds" && return 0
 
   error "no frame at ${3:-the page as loaded} within ${__chromedriver__frame__take__seconds}s: the scene is issuing draws the card has not finished. Raise --frame-seconds, or take this as the finding"
   return 1

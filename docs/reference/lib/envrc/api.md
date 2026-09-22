@@ -4,17 +4,17 @@ API for getting and setting managed information in the project's environment set
 
 ## Public functions
 
-### `envrc_get`
+### `envrc__get`
 
   Gets a particular variable from the project environment
 
-  Usage: envrc_get <key>
+  Usage: envrc__get <key>
 
-### `envrc_set`
+### `envrc__set`
 
   Sets a variable in the project environment.
 
-  Usage: envrc_set <key> <value>
+  Usage: envrc__set <key> <value>
 
 ## Private functions
 

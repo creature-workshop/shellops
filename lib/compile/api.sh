@@ -50,9 +50,9 @@ another kind and never a test fixture, which a suite lowers for itself.
 PUB_FUN
 compile__sources() {
   # structs-lint: allow -- a filter over the index's paths, not a value's spelling
-  git_tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
+  git__tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
   # structs-lint: allow -- the same filter, for the type plugins
-  git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
+  git__tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'PUB_FUN'
@@ -86,7 +86,7 @@ Prints the lowered form of the type plugin <file>, failing with the
 lowering's diagnostics when it does not lower.
 PUB_FUN
 compile__compiled_text() {
-  kinds_lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
+  kinds__lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
 }
 
 : <<'PUB_FUN'

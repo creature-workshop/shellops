@@ -2,17 +2,17 @@
 
 :<<'DOC'
 Test-only HTTP stub for BATS. Source after lib/http/api.sh so this file
-replaces http_request (no network).
+replaces http__request (no network).
 
   source "$SHELLOPS_DIR/lib/http/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
 
-Queue bodies with http_mock_enqueue / http_mock_enqueue_fail. Each http_request
+Queue bodies with http_mock_enqueue / http_mock_enqueue_fail. Each http__request
 consumes one response (FIFO). The queue is a temp file of one line per response:
 compact JSON when the body is valid JSON, or a single line of raw text (e.g.
 Forgejo raw file) otherwise. Multiline non-JSON bodies are not supported.
-Dequeues persist when http_request runs inside command substitution (e.g.
-graphql_request wraps it in $(...)); a pure in-memory queue would replay the
+Dequeues persist when http__request runs inside command substitution (e.g.
+graphql__request wraps it in $(...)); a pure in-memory queue would replay the
 first response in every subshell.
 
 Method + URL lines are appended to a log for assertions via http_mock_request_log.
@@ -20,8 +20,8 @@ Request bodies go to a second log, one compact line each, read with
 http_mock_body_log -- the two logs stay in step, so line N of one belongs to
 line N of the other.
 
-http_get and http_post delegate to http_request, so the mock intercepts
-them automatically. Parameters $3–$4 match the real http_request (body,
+http__get and http__post delegate to http__request, so the mock intercepts
+them automatically. Parameters $3–$4 match the real http__request (body,
 options) but are ignored unless you extend __http_mock__dispatch to match
 on them.
 DOC
@@ -63,7 +63,7 @@ function http_mock_enqueue_fail() {
 }
 
 # A non-2xx answer: the request fails the way the real one does, with the
-# status and body left where http_last_body reads them.
+# status and body left where http__last_body reads them.
 function http_mock_enqueue_error() {
   jq -n -c --arg status "$1" --arg body "$2" '{"__http_mock_error__":{"status":$status,"body":$body}}' >> "$__http_mock__QUEUE_FILE"
 }
@@ -115,14 +115,14 @@ function __http_mock__dispatch() {
   return 0
 }
 
-function http_request() {
+function http__request() {
   __http_mock__dispatch "$@"
 }
 
 # An upload is logged under its method (options.method, POST by default) with
 # the file's contents as its body, and the file itself is kept so a test can
 # compare it byte for byte through http_mock_last_upload.
-function http_upload() {
+function http__upload() {
   local method count
   method="$(@get "${3:-}" '.method' 'POST')"
   count="$(( $(cat "$__http_mock__ROOT/uploads" 2>/dev/null || echo 0) + 1 ))"

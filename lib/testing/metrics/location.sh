@@ -17,9 +17,9 @@ project-root home for what shellops generates rather than what a human edits.
 TESTING_METRICS_DIR points it somewhere else -- a CI artifact path, or a scratch
 dir a maintainer drops downloaded records into for a longer-range rollup.
 
-Usage: testing_metrics_dir
+Usage: testing__metrics__dir
 PUB_FUN
-testing_metrics_dir() {
+testing__metrics__dir() {
   printf '%s\n' "${TESTING_METRICS_DIR:-$PROJ/.ops/$__testing__metrics__DIR_NAME}"
 }
 

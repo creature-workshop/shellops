@@ -11,7 +11,7 @@ setup() {
 
   WALKS="$BATS_TEST_TMPDIR/walks"
   : > "$WALKS"
-  release_reach() { printf '%s\n' "$*" >> "$WALKS"; }
+  releases__release_reach() { printf '%s\n' "$*" >> "$WALKS"; }
 }
 
 @test "move-branches: hands the site and version to the release reach" {

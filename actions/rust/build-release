@@ -157,7 +157,7 @@ main() {
     "$@"
 
   @apply \
-    tarball_save_artifacts \
+    tarball__save_artifacts \
     "$__main__outdir" \
     "$__build_all__artifacts_json"
   log "wrote ${__main__outdir}/artifacts.json"
@@ -239,7 +239,7 @@ build_all() {
   __build_all__outdir="$4"
   shift 4
 
-  __build_all__triples="$(xplat_build_triples)"
+  __build_all__triples="$(xplat__build_triples)"
   __build_all__build_dir="$(mktemp -d)"
 
   @foreach __build_release__build_one \
@@ -248,7 +248,7 @@ build_all() {
     "$__build_all__build_dir" \
     "$@"
 
-  __build_all__artifacts_json="$(tarball_create_all \
+  __build_all__artifacts_json="$(tarball__create_all \
     "$__build_all__build_dir" \
     "$__build_all__primary_name" \
     "$__build_all__version" \
@@ -268,9 +268,9 @@ __build_release__build_one() {
   __build_release__build_one__build_dir="$3"
   shift 3
 
-  zigbuild_build_all "$__build_release__build_one__triples" --bin "$__build_release__build_one__bin_name" "$@"
-  zigbuild_strip_all "$__build_release__build_one__bin_name" "$__build_release__build_one__triples"
-  tarball_stage_all "$__build_release__build_one__build_dir" "$__build_release__build_one__triples" __cargo_release_path "$__build_release__build_one__bin_name"
+  zigbuild__build_all "$__build_release__build_one__triples" --bin "$__build_release__build_one__bin_name" "$@"
+  zigbuild__strip_all "$__build_release__build_one__bin_name" "$__build_release__build_one__triples"
+  tarball__stage_all "$__build_release__build_one__build_dir" "$__build_release__build_one__triples" __cargo_release_path "$__build_release__build_one__bin_name"
 }
 
 : <<'FUN'
@@ -311,7 +311,7 @@ form --bins expects.
 FUN
 __build_release__reject_bad_name() {
   @let "$1" __build_release__reject_bad_name__ name input
-  if @is_true "$(cargo_bin_name_is_valid "$__build_release__reject_bad_name__name")"; then
+  if @is_true "$(cargo__bin_name_is_valid "$__build_release__reject_bad_name__name")"; then
     return 0
   fi
 

@@ -10,14 +10,14 @@ the review is judged on.
 
 ## Public functions
 
-### `compute_next_version`
+### `bump__compute_next_version`
 
 Computes the next version from the current version, the PR labels, and the
 channel a clean version plans on when the labels name none.
 
 Pure function: no side effects, no API calls.
 
-Usage: compute_next_version "$latest" "$labels" "$channel"
+Usage: bump__compute_next_version "$latest" "$labels" "$channel"
 
   latest:  current version string (e.g. "1.0.0" or "1.1.0-dev.3")
   labels:  JSON array of PR label names
@@ -27,10 +27,10 @@ Usage: compute_next_version "$latest" "$labels" "$channel"
 The labels pick the level, and on a clean version the channel picks the
 track:
 
-  compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
-  compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
-  compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
-  compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
+  bump__compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
+  bump__compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
+  bump__compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
+  bump__compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
 
 A prerelease plans the same on either channel: the next dev, a promotion up
 the ladder, or the clean version from meta/release.

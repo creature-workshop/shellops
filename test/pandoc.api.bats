@@ -10,21 +10,21 @@ setup() {
   export PATH="$TEST_DIR/fixtures/pandoc/bin:$PATH"
   export TOOL_STUB_LOG="$BATS_TEST_TMPDIR/stubs.log"
 
-  MD="$(pandoc_fixture_markdown "$BATS_TEST_TMPDIR/src")"
-  TEMPLATE="$(pandoc_fixture_template "$BATS_TEST_TMPDIR/templates")"
+  MD="$(pandoc__fixture_markdown "$BATS_TEST_TMPDIR/src")"
+  TEMPLATE="$(pandoc__fixture_template "$BATS_TEST_TMPDIR/templates")"
   OUT="$BATS_TEST_TMPDIR/dist/.tex"
 }
 
-@test "pandoc_markdown_to_tex: renders through the template into the directory and prints the .tex path" {
-  run --separate-stderr pandoc_markdown_to_tex "$MD" "$TEMPLATE" "$OUT"
+@test "pandoc__markdown_to_tex: renders through the template into the directory and prints the .tex path" {
+  run --separate-stderr pandoc__markdown_to_tex "$MD" "$TEMPLATE" "$OUT"
   assert_success
   assert_output "$OUT/one-pager.tex"
   grep -q "through $TEMPLATE" "$OUT/one-pager.tex"
   grep -q -- "--template $TEMPLATE" "$TOOL_STUB_LOG"
 }
 
-@test "pandoc_markdown_to_tex: without a template, pandoc's own standalone template is used" {
-  run --separate-stderr pandoc_markdown_to_tex "$MD" "" "$OUT"
+@test "pandoc__markdown_to_tex: without a template, pandoc's own standalone template is used" {
+  run --separate-stderr pandoc__markdown_to_tex "$MD" "" "$OUT"
   assert_success
   assert_output "$OUT/one-pager.tex"
   grep -q "through default" "$OUT/one-pager.tex"

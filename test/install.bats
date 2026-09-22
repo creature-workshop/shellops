@@ -852,7 +852,7 @@ stub_npm() {
 
   function __shell_rc__is_interactive() { @true; }
 
-  shell_rc_offer_line \
+  shell_rc__offer_line \
     "Go to your PATH" \
     'export PATH="/usr/local/go/bin:$PATH"' <<< $'y\n'
 
@@ -869,7 +869,7 @@ stub_npm() {
 
   function __shell_rc__is_interactive() { @false; }
 
-  run shell_rc_offer_line \
+  run shell_rc__offer_line \
     "Go to your PATH" \
     'export PATH="/usr/local/go/bin:$PATH"'
 
@@ -889,7 +889,7 @@ stub_npm() {
 
   function __shell_rc__is_interactive() { @true; }
 
-  shell_rc_offer_line \
+  shell_rc__offer_line \
     "Go to your PATH" \
     'export PATH="/usr/local/go/bin:$PATH"' <<< $'y\n'
 
@@ -962,7 +962,7 @@ ENV
   reset_state
   write_lockfile "$FAKE_SHELLOPS" '{"system":{"jq":{"version":"1.6"}}}'
   write_lockfile "$FAKE_PROJ" '{"system":{"jq":{"version":"1.7.1"}}}'
-  system_packages_install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
+  system_packages__install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
   __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
 
   __structs__BACKEND="awk"
@@ -975,7 +975,7 @@ ENV
 
 @test "bootstrap: with the jq backend loaded, nothing is installed and the run goes on" {
   reset_state
-  system_packages_install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
+  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
 
   run __tools_api__bootstrap_jq --check
   assert_success
@@ -984,7 +984,7 @@ ENV
 
 @test "bootstrap: a restart that still has no jq fails instead of restarting again" {
   reset_state
-  system_packages_install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
+  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
 
   export SHELLOPS_INSTALL_BOOTSTRAPPED=1
   __structs__BACKEND="awk"

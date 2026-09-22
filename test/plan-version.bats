@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# Tests stub library functions (latest_version, latest_tag_date,
-# forge_merged_reviews_since, ...) so the planner runs in isolation.
+# Tests stub library functions (versions__latest_version, versions__latest_tag_date,
+# forge__merged_reviews_since, ...) so the planner runs in isolation.
 # Those overrides look unreachable to the linter, hence the next directive.
 # shellcheck disable=SC2317
 
@@ -12,8 +12,8 @@ setup() {
   # The main-side planner anchors on the last tag and aggregates the labels of
   # every code review merged since. Stub the git/forge edges so no real tag
   # lookup or network call happens.
-  latest_version() { echo "0.0.8"; }
-  latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
+  versions__latest_version() { echo "0.0.8"; }
+  versions__latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   __bump__tag_exists() { @false; }
 
   # Level with the last tag, so the manifest is not ahead and planning proceeds
@@ -23,7 +23,7 @@ setup() {
 
   # No code review in context by default, so planning falls through to the
   # merged-review source. Tests of the review-time path override this.
-  forge_current_review() { printf '%s\n' ""; }
+  forge__current_review() { printf '%s\n' ""; }
 
   export CI_DEFAULT_BRANCH="main"
 }
@@ -39,19 +39,19 @@ stub_manifest() {
   STUB_LATEST="$1"
   STUB_CHANNEL="${2:-dev}"
   STUB_UNTIL="${3:-stable}"
-  manifest_present() { @true; }
-  manifest_get() {
+  manifest__present() { @true; }
+  manifest__get() {
     case "$1" in
       latest) echo "$STUB_LATEST" ;;
-      default_channel) echo "$STUB_CHANNEL" ;;
-      auto_promote_until) echo "$STUB_UNTIL" ;;
+      bump__default_channel) echo "$STUB_CHANNEL" ;;
+      bump__auto_promote_until) echo "$STUB_UNTIL" ;;
     esac
   }
 }
 
 # Stub the merged-code-review source to return one feature code review.
 stub_one_feature_review() {
-  forge_merged_reviews_since() {
+  forge__merged_reviews_since() {
     echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["type/feature"]}]'
   }
 }
@@ -119,7 +119,7 @@ stub_one_feature_review() {
 }
 
 @test "main: no merged code-review labels is a no-op (exit 0, no version printed)" {
-  forge_merged_reviews_since() { echo '[]'; }
+  forge__merged_reviews_since() { echo '[]'; }
 
   run --separate-stderr main
   assert_success
@@ -127,7 +127,7 @@ stub_one_feature_review() {
 }
 
 @test "main: contradictory meta labels across code reviews is a hard error" {
-  forge_merged_reviews_since() {
+  forge__merged_reviews_since() {
     echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["meta/release"]}]'
   }
 
@@ -137,10 +137,10 @@ stub_one_feature_review() {
 }
 
 @test "main: repeated meta/promote across code reviews does not false-conflict" {
-  forge_merged_reviews_since() {
+  forge__merged_reviews_since() {
     echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["meta/promote","type/feature"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["meta/promote"]}]'
   }
-  latest_version() { echo "1.0.0-dev.3"; }
+  versions__latest_version() { echo "1.0.0-dev.3"; }
 
   run main
   assert_success
@@ -150,8 +150,8 @@ stub_one_feature_review() {
 # Fails loudly if the merged-code-review path is taken, so the --labels tests
 # prove they never reach the forge.
 refuse_merged_reviews() {
-  forge_merged_reviews_since() {
-    echo "forge_merged_reviews_since should not be called" >&2
+  forge__merged_reviews_since() {
+    echo "forge__merged_reviews_since should not be called" >&2
     return 1
   }
 }
@@ -201,8 +201,8 @@ refuse_merged_reviews() {
 # Put a code review in context carrying the given labels.
 stub_review_under_ci() {
   REVIEW_LABELS="$1"
-  forge_current_review() { printf '%s\n' "42"; }
-  forge_review_labels() { echo "$REVIEW_LABELS"; }
+  forge__current_review() { printf '%s\n' "42"; }
+  forge__review_labels() { echo "$REVIEW_LABELS"; }
 }
 
 @test "main: plans from the review under CI without querying the forge" {

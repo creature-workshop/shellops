@@ -33,23 +33,23 @@ parameters with Drive's supportsAllDrives added, the body goes as JSON,
 and the options carry the bearer token.
 
     GET https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&supportsAllDrives=true
-      google_get drive "files/1OtM" "$(@obj '.fields' 'id,name')" "$opts"
+      google__get drive "files/1OtM" "$(@obj '.fields' 'id,name')" "$opts"
 
     GET https://www.googleapis.com/drive/v3/files?q=%27F%27%20in%20parents&includeItemsFromAllDrives=true&supportsAllDrives=true
     GET ...&pageToken=<nextPageToken of the page before>
-      google_paginate drive files "$(@obj '.q' "'F' in parents")" files "$opts"
+      google__paginate drive files "$(@obj '.q' "'F' in parents")" files "$opts"
 
     POST https://www.googleapis.com/drive/v3/files/1OtM/comments/C1/replies?fields=id&supportsAllDrives=true  {"content":"Done."}
-      google_post drive "files/1OtM/comments/C1/replies" "$(@obj '.content' 'Done.')" "$(@obj '.fields' 'id')" "$opts"
+      google__post drive "files/1OtM/comments/C1/replies" "$(@obj '.content' 'Done.')" "$(@obj '.fields' 'id')" "$opts"
 
     PATCH https://www.googleapis.com/upload/drive/v3/files/1OtM?uploadType=media&supportsAllDrives=true  Content-Type: text/csv, the file
-      google_request "$(@set "$(new_google_request PATCH upload "files/1OtM")" '.query.uploadType' 'media' '.body' "$csv" '.content_type' 'text/csv')" "$opts"
+      google__request "$(@set "$(google__new_google_request PATCH upload "files/1OtM")" '.query.uploadType' 'media' '.body' "$csv" '.content_type' 'text/csv')" "$opts"
 
     PUT https://sheets.googleapis.com/v4/spreadsheets/1OtM/values/Sheet1!A1:C3?valueInputOption=RAW  {"values":[["a","b","c"]]}
-      google_put sheets "spreadsheets/1OtM/values/Sheet1!A1:C3" "$(@obj '.values' "$rows")" "$(@obj '.valueInputOption' 'RAW')" "$opts"
+      google__put sheets "spreadsheets/1OtM/values/Sheet1!A1:C3" "$(@obj '.values' "$rows")" "$(@obj '.valueInputOption' 'RAW')" "$opts"
 
     POST https://sheets.googleapis.com/v4/spreadsheets/1OtM:batchUpdate  {"requests":[{"addSheet":{"properties":{"title":"Q4"}}}]}
-      google_post sheets "spreadsheets/1OtM:batchUpdate" "$(@obj '.requests' "$requests")" "$(@obj)" "$opts"
+      google__post sheets "spreadsheets/1OtM:batchUpdate" "$(@obj '.requests' "$requests")" "$(@obj)" "$opts"
 MODULE
 
 __google__DIR="$SHELLOPS_DIR/lib/google"
@@ -102,9 +102,9 @@ across lines with # comments, as the one line a query carries: comments,
 blank lines and whitespace dropped. A mask the grammar does not admit is
 an error here rather than a 400 from Google.
 
-    google_fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields"  ->  sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))
+    google__fields "$SHELLOPS_DIR/lib/google/sheets/tabs.fields"  ->  sheets.properties(sheetId,title,index,hidden,gridProperties(rowCount,columnCount))
 PUB_FUN
-google_fields() {
+google__fields() {
   __google__fields__mask="$(grep -v '^[[:space:]]*#' "$1" | tr -d ' \t\n')"
   if ! @is_true "$(__google__valid_fields "$__google__fields__mask")"; then
     error "google: $1 is not a well-formed field mask: $__google__fields__mask"
@@ -117,9 +117,9 @@ google_fields() {
 Prints the base URL of service $1, or fails naming the service when it is
 not one this library knows.
 
-    google_base_url sheets  ->  https://sheets.googleapis.com/v4
+    google__base_url sheets  ->  https://sheets.googleapis.com/v4
 PUB_FUN
-google_base_url() {
+google__base_url() {
   __google__base_url__bases="$(__google__bases)"
   __google__base_url__base="$(@get "$__google__base_url__bases" ".$1" '')"
   if ! @defined "$__google__base_url__base"; then
@@ -151,17 +151,17 @@ __google__query_string() {
   if @is_true "$(__google__is_drive "$1")"; then
     __google__query_string__query="$(@set "$__google__query_string__query" '.supportsAllDrives' 'true')"
   fi
-  http_query_string "$__google__query_string__query"
+  http__query_string "$__google__query_string__query"
 }
 
 : <<'PUB_FUN'
 Prints the URL for path $2 on service $1 with query $3, the way every
 request here and any download beside it addresses Google.
 
-    google_url drive "files/1OtM" "$(@obj '.fields' 'id,name')"  ->  https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&supportsAllDrives=true
+    google__url drive "files/1OtM" "$(@obj '.fields' 'id,name')"  ->  https://www.googleapis.com/drive/v3/files/1OtM?fields=id%2Cname&supportsAllDrives=true
 PUB_FUN
-google_url() {
-  __google__url__base="$(google_base_url "$1")" || return 1
+google__url() {
+  __google__url__base="$(google__base_url "$1")" || return 1
   __google__url__query="$(__google__query_string "$1" "$3")"
   if @defined "$__google__url__query"; then
     printf '%s/%s?%s\n' "$__google__url__base" "$2" "$__google__url__query"
@@ -289,16 +289,16 @@ __google__content_type() {
 
 : <<'FUN'
 Makes one attempt at request $1 against URL $2 with http options $3: an
-upload through http_upload when the request names a body_file, otherwise
-http_request with the body in the struct. Prints the response body.
+upload through http__upload when the request names a body_file, otherwise
+http__request with the body in the struct. Prints the response body.
 FUN
 __google__send() {
   @let "$1" __google__send__ method body_file body
   if @defined "$__google__send__body_file"; then
     __google__send__opts="$(@set "$3" '.upload_mode' 'binary' '.method' "$__google__send__method")"
-    http_upload "$2" "$__google__send__body_file" "$__google__send__opts"
+    http__upload "$2" "$__google__send__body_file" "$__google__send__opts"
   else
-    http_request "$__google__send__method" "$2" "$__google__send__body" "$3"
+    http__request "$__google__send__method" "$2" "$__google__send__body" "$3"
   fi
   __google__send__status=$?
   @unlet __google__send__ method body_file body
@@ -314,7 +314,7 @@ FUN
 __google__request() {
   @let "$1" __google__request__ method service path query
   @defined "$__google__request__query" || __google__request__query="$(@obj)"
-  __google__request__url="$(google_url "$__google__request__service" "$__google__request__path" "$__google__request__query")" || return 1
+  __google__request__url="$(google__url "$__google__request__service" "$__google__request__path" "$__google__request__query")" || return 1
   __google__request__http_opts="$(__google__http_opts "$1" "$2")" || return 1
   __google__request__out="$(mktemp)"
   __google__request__err="$(mktemp)"
@@ -334,8 +334,8 @@ __google__request() {
       return 0
     fi
 
-    __google__request__status="$(http_last_status)"
-    __google__request__body="$(http_last_body)"
+    __google__request__status="$(http__last_status)"
+    __google__request__body="$(http__last_body)"
     __google__request__stderr="$(cat "$__google__request__err")"
     __google__request__failure="$(__google__failure "$__google__request__status" "$__google__request__body" "$__google__request__stderr")"
     if [ "$__google__request__status" = 401 ] && ! @is_true "$__google__request__reminted"; then
@@ -365,14 +365,14 @@ __google__request() {
 
 : <<'PUB_FUN'
 Creates a request to path $3 on service $2 by method $1 with an empty query
-and no body, the struct google_request sends. A caller sets the fields it
+and no body, the struct google__request sends. A caller sets the fields it
 needs before sending: query (the URL's parameters), body, body_file for a
 body read from disk instead (an upload), and content_type for a body that
 is not JSON.
 
-    new_google_request GET drive "files/1OtM"  ->  {"method":"GET","service":"drive","path":"files/1OtM","query":{},"body":"","body_file":"","content_type":""}
+    google__new_google_request GET drive "files/1OtM"  ->  {"method":"GET","service":"drive","path":"files/1OtM","query":{},"body":"","body_file":"","content_type":""}
 PUB_FUN
-new_google_request() {
+google__new_google_request() {
   @obj \
     '.method' "$1" \
     '.service' "$2" \
@@ -388,38 +388,38 @@ Prints the http options for request $1 as the account in options $2 with a
 token minted afresh, the cached one forgotten: the answer to a 401.
 FUN
 __google__fresh_http_opts() {
-  google_forget_token
+  google__forget_token
   __google__http_opts "$1" "$2"
 }
 
 : <<'PUB_FUN'
-Sends request $1, built by new_google_request, as the account in options
+Sends request $1, built by google__new_google_request, as the account in options
 $2 and prints the response. The verbs below are this call for the common
 shapes; a request that needs more, such as a multipart upload with its own
 content type, is built field by field and sent here.
 
-    google_request "$(@set "$(new_google_request PATCH upload "files/$id")" '.body' "$csv" '.content_type' 'text/csv' '.query.uploadType' 'media')" "$opts"
+    google__request "$(@set "$(google__new_google_request PATCH upload "files/$id")" '.body' "$csv" '.content_type' 'text/csv' '.query.uploadType' 'media')" "$opts"
 PUB_FUN
-google_request() {
+google__request() {
   __google__request "$1" "$2"
 }
 
 : <<'PUB_FUN'
 Downloads the bytes that request $1 addresses to path $2 as the account in
-options $3, through http_download: a file's content, or an export of a
-Google type. http_download retries on its own and reports a failure by
+options $3, through http__download: a file's content, or an export of a
+Google type. http__download retries on its own and reports a failure by
 status alone, since bytes carry no envelope.
 
-    google_download "$(@set "$(new_google_request GET drive "files/$id")" '.query.alt' 'media')" job_targets.csv "$opts"
+    google__download "$(@set "$(google__new_google_request GET drive "files/$id")" '.query.alt' 'media')" job_targets.csv "$opts"
 PUB_FUN
-google_download() {
-  @let "$1" __google_download__ service path query
-  @defined "$__google_download__query" || __google_download__query="$(@obj)"
-  __google__download__url="$(google_url "$__google_download__service" "$__google_download__path" "$__google_download__query")" || return 1
+google__download() {
+  @let "$1" __google__download__ service path query
+  @defined "$__google__download__query" || __google__download__query="$(@obj)"
+  __google__download__url="$(google__url "$__google__download__service" "$__google__download__path" "$__google__download__query")" || return 1
   __google__download__http_opts="$(__google__auth__http_opts "$3")" || return 1
-  http_download "$__google__download__url" "$2" "$__google__download__http_opts"
+  http__download "$__google__download__url" "$2" "$__google__download__http_opts"
   __google__download__status=$?
-  @unlet __google_download__ service path query
+  @unlet __google__download__ service path query
   return "$__google__download__status"
 }
 
@@ -428,24 +428,24 @@ Downloads the bytes at URL $1 to path $2 as the account in options $3: a
 link Google handed out, such as a revision's export link, which names its
 own host and query and so takes no service or path.
 
-    google_download_link "https://docs.google.com/spreadsheets/export?id=1OtM&revision=3&exportFormat=csv" week_ago.csv "$opts"
+    google__download_link "https://docs.google.com/spreadsheets/export?id=1OtM&revision=3&exportFormat=csv" week_ago.csv "$opts"
 PUB_FUN
-google_download_link() {
+google__download_link() {
   __google__download_link__http_opts="$(__google__auth__http_opts "$3")" || return 1
-  http_download "$1" "$2" "$__google__download_link__http_opts"
+  http__download "$1" "$2" "$__google__download_link__http_opts"
 }
 
 : <<'PUB_FUN'
 Uploads local file $2 as the body of request $1 as the account in options
-$3 and prints the response: the inverse of google_download, and how every
+$3 and prints the response: the inverse of google__download, and how every
 upload sends its bytes, which never pass through a shell variable. The
 request names the upload type and the content type; this sets the body.
 
-    google_upload "$request" job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…"}
+    google__upload "$request" job_targets.csv "$opts"  ->  {"id":"1OtM…","modifiedTime":"2026-09-09T…"}
 PUB_FUN
-google_upload() {
+google__upload() {
   __google__upload__request="$(@set "$1" '.body_file' "$2")"
-  google_request "$__google__upload__request" "$3"
+  google__request "$__google__upload__request" "$3"
 }
 
 : <<'FUN'
@@ -453,7 +453,7 @@ Builds the request for method $1 to path $3 on service $2 with query $4
 and body $5, the shape every verb below sends.
 FUN
 __google__verb_request() {
-  __google__verb_request__request="$(new_google_request "$1" "$2" "$3")"
+  __google__verb_request__request="$(google__new_google_request "$1" "$2" "$3")"
   @set "$__google__verb_request__request" \
     '.query' "$4" \
     '.body' "$5"
@@ -464,9 +464,9 @@ GETs path $2 on service $1 with query $3 as the account in options $4 and
 prints the response. Ask for the fields you read with a fields mask in the
 query.
 
-    google_get drive "files/$id" "$(@obj '.fields' 'id,name,webViewLink')" "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","webViewLink":"https://docs.google.com/…"}
+    google__get drive "files/$id" "$(@obj '.fields' 'id,name,webViewLink')" "$opts"  ->  {"id":"1OtM…","name":"Job Targets (BIZ-29)","webViewLink":"https://docs.google.com/…"}
 PUB_FUN
-google_get() {
+google__get() {
   __google__request "$(__google__verb_request GET "$1" "$2" "$3" '')" "$4"
 }
 
@@ -474,7 +474,7 @@ google_get() {
 POSTs JSON body $3 to path $2 on service $1 with query $4 as the account in
 options $5 and prints the response.
 PUB_FUN
-google_post() {
+google__post() {
   __google__request "$(__google__verb_request POST "$1" "$2" "$4" "$3")" "$5"
 }
 
@@ -482,7 +482,7 @@ google_post() {
 PATCHes path $2 on service $1 with JSON body $3 and query $4 as the account
 in options $5 and prints the response.
 PUB_FUN
-google_patch() {
+google__patch() {
   __google__request "$(__google__verb_request PATCH "$1" "$2" "$4" "$3")" "$5"
 }
 
@@ -490,7 +490,7 @@ google_patch() {
 PUTs JSON body $3 to path $2 on service $1 with query $4 as the account in
 options $5 and prints the response.
 PUB_FUN
-google_put() {
+google__put() {
   __google__request "$(__google__verb_request PUT "$1" "$2" "$4" "$3")" "$5"
 }
 
@@ -498,7 +498,7 @@ google_put() {
 DELETEs path $2 on service $1 with query $3 as the account in options $4.
 Google answers a deletion with an empty body, so nothing is printed.
 PUB_FUN
-google_delete() {
+google__delete() {
   __google__request "$(__google__verb_request DELETE "$1" "$2" "$3" '')" "$4"
 }
 
@@ -522,9 +522,9 @@ with nextPageToken beside, so a listing never ends at its first page for
 want of the token. A Drive listing also asks for items from every shared
 drive.
 
-    google_paginate drive files "$(@obj '.q' "'$folder' in parents" '.fields' 'id,name')" files "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)"},{"id":"1PqR…","name":"…"}]
+    google__paginate drive files "$(@obj '.q' "'$folder' in parents" '.fields' 'id,name')" files "$opts"  ->  [{"id":"1OtM…","name":"Job Targets (BIZ-29)"},{"id":"1PqR…","name":"…"}]
 PUB_FUN
-google_paginate() {
+google__paginate() {
   __google__paginate__query="$3"
   if @is_true "$(__google__is_drive "$1")"; then
     __google__paginate__query="$(@set "$__google__paginate__query" '.includeItemsFromAllDrives' 'true')"
@@ -537,7 +537,7 @@ google_paginate() {
   __google__paginate__items="$(@arr)"
 
   while true; do
-    __google__paginate__page="$(google_get "$1" "$2" "$__google__paginate__query" "$5")" || return 1
+    __google__paginate__page="$(google__get "$1" "$2" "$__google__paginate__query" "$5")" || return 1
     __google__paginate__found="$(@get "$__google__paginate__page" ".$4" "$(@arr)")"
     __google__paginate__items="$(@concat "$__google__paginate__items" "$__google__paginate__found")"
     __google__paginate__token="$(@get "$__google__paginate__page" '.nextPageToken' '')"

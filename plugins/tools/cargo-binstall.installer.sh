@@ -6,7 +6,7 @@ import "$SHELLOPS_DIR/lib/rust/api.sh"
 # shellcheck disable=SC2034  # the usage is the file's doc; the script channel sources it with no arguments
 USAGE="$(cat <<'HELP'
 Installs cargo-binstall from its prebuilt musl release, into the cargo home
-lib/rustup names (rustup_cargo_home), alongside the toolchain rustup installed.
+lib/rustup names (rustup__cargo_home), alongside the toolchain rustup installed.
 
 cargo-binstall fetches prebuilt crate binaries, so building IT from source
 (`cargo install cargo-binstall`) pulls in aws-lc-sys/rustls — a heavy C build
@@ -28,7 +28,7 @@ __cargo_binstall_installer__ARCH="$(uname -m)"
 __cargo_binstall_installer__URL="https://github.com/cargo-bins/cargo-binstall/releases/download/v${__cargo_binstall_installer__VERSION}/cargo-binstall-${__cargo_binstall_installer__ARCH}-unknown-linux-musl.tgz"
 
 # CONST: Where cargo's own binaries live, so binstall sits beside them.
-__cargo_binstall_installer__BIN_DIR="$(rustup_cargo_home)/bin"
+__cargo_binstall_installer__BIN_DIR="$(rustup__cargo_home)/bin"
 
 main() {
   mkdir -p "$__cargo_binstall_installer__BIN_DIR"

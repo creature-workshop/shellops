@@ -9,27 +9,27 @@ and lib/coverage/api.sh.
 
 ## Public functions
 
-### `rust_fmt_check`
+### `rust__fmt_check`
 
 *Undocumented.*
 
-### `rust_clippy_workspace`
+### `rust__clippy_workspace`
 
 *Undocumented.*
 
-### `rust_test_workspace`
+### `rust__test_workspace`
 
 *Undocumented.*
 
-### `rust_audit`
+### `rust__audit`
 
 *Undocumented.*
 
-### `rust_shared_lib_filename`
+### `rust__shared_lib_filename`
 
 Returns the platform-appropriate shared library filename for a given name.
 
-  rust_shared_lib_filename godot
+  rust__shared_lib_filename godot
   # => libgodot.so  (Linux)
   # => libgodot.dylib (macOS)
 

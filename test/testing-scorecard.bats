@@ -23,8 +23,8 @@ setup() {
   # shell must not point the report at a metrics directory that has.
   unset TESTING_METRICS_DIR
 
-  @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
-  @is_true "$(testing_adapter_registered gotest)" || testing_register_adapter gotest
+  @is_true "$(testing__adapter_registered shellspec)" || testing__register_adapter shellspec
+  @is_true "$(testing__adapter_registered gotest)" || testing__register_adapter gotest
 }
 
 teardown() {
@@ -141,7 +141,7 @@ make_untracked_specs_proj() {
     name="$(basename "$golden" .scorecard.json)"
     load_fixture
 
-    actual="$(testing_scorecard)"
+    actual="$(testing__scorecard__scorecard)"
     if ! diff <(jq -S . "$golden") <(jq -S . <<<"$actual") >/dev/null; then
       echo "## scorecard mismatch for fixture: $name"
       diff <(jq -S . "$golden") <(jq -S . <<<"$actual") || true
@@ -167,7 +167,7 @@ make_untracked_specs_proj() {
   touch "$TEST_PROJ/scratch.tmp"   # untracked -> must not be scored at all
   git -C "$TEST_PROJ" add src/parser/parse.sh manifest.json extra.txt
 
-  run testing_scorecard
+  run testing__scorecard__scorecard
   [ "$status" -eq 0 ]
   # The tracked, unmapped file IS reported -> git ls-files saw the tracked
   # set (so the exclusion below isn't passing on an empty list).
@@ -183,7 +183,7 @@ make_untracked_specs_proj() {
 @test "in a git work tree, entries and orphans are judged against the index" {
   make_untracked_specs_proj
 
-  run testing_scorecard
+  run testing__scorecard__scorecard
   [ "$status" -eq 0 ]
   [ "$(jq -r '.gaps.dead_tests[0].entry' <<<"$output")" = "spec/untracked_spec.sh" ]
   [ "$(jq -r '.gaps.orphans' <<<"$output")" = "{}" ]
@@ -193,16 +193,16 @@ make_untracked_specs_proj() {
   name=invalid-suites
   load_fixture
 
-  run testing_scorecard
+  run testing__scorecard__scorecard
   [ "$status" -ne 0 ]
 }
 
 @test "render reports gaps and the verdict" {
   name=gappy
   load_fixture
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
   [[ "$output" == *"unmapped files"* ]]
   [[ "$output" == *"orphan tests (unit"* ]]
@@ -212,9 +212,9 @@ make_untracked_specs_proj() {
 @test "render shows the tests an area's importers brought" {
   name=importers
   load_fixture
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
   [[ "$output" == *"lexer  tests: unit=2 (1 from importers)"* ]]
   [[ "$output" == *"core  tests: none [full_suite]"* ]]
@@ -224,9 +224,9 @@ make_untracked_specs_proj() {
 @test "render reports ready on a total mapping" {
   name=ready
   load_fixture
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
   [[ "$output" == *"ready: yes"* ]]
 }
@@ -293,14 +293,14 @@ make_untested_area_proj() {
 
 @test "an untested code area is reported as a gap and tagged, an inert one is tagged inert, and the verdict counts it" {
   make_untested_area_proj
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
 
   assert_equal "$(jq -c '.gaps.untested_areas' <<< "$scorecard")" '["builtins"]'
   assert_equal "$(jq -c '.summary.untested_areas' <<< "$scorecard")" '1'
   assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'false'
   assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
   [[ "$output" == *"  builtins  tests: none [untested]"* ]]
   [[ "$output" == *"  docs  tests: none [inert]"* ]]
@@ -311,13 +311,13 @@ make_untested_area_proj() {
 @test "an undeclared directory under a grouping area is reported as advisory, a leaf's internal directory is not, and the verdict ignores both" {
   name=grouper-gap
   load_fixture
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
 
   assert_equal "$(jq -c '.gaps.undeclared_dirs' <<< "$scorecard")" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
   assert_equal "$(jq -c '.summary.undeclared_dirs' <<< "$scorecard")" '2'
   assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
   [[ "$output" == *"undeclared directory (advisory): lib/beta falls to lib"* ]]
   [[ "$output" == *"undeclared directory (advisory): lib/gamma falls to lib"* ]]
@@ -338,28 +338,28 @@ make_untested_area_proj() {
 @test "verdict: a complete mapping is clean, an incomplete one blocked, a complete one with an undeclared directory advisory, and a malformed report blocked" {
   name=ready
   load_fixture
-  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "clean"
+  assert_equal "$(testing__scorecard__verdict "$(testing__scorecard__scorecard)" 2>/dev/null)" "clean"
   rm -rf "$TEST_PROJ"
 
   make_incomplete_proj
-  run testing_scorecard_verdict "$(testing_scorecard)"
+  run testing__scorecard__verdict "$(testing__scorecard__scorecard)"
   assert_output --partial "mapping incomplete"
-  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "blocked"
+  assert_equal "$(testing__scorecard__verdict "$(testing__scorecard__scorecard)" 2>/dev/null)" "blocked"
   rm -rf "$TEST_PROJ"
 
   name=grouper-gap
   load_fixture
-  run testing_scorecard_verdict "$(testing_scorecard)"
+  run testing__scorecard__verdict "$(testing__scorecard__scorecard)"
   assert_output --partial "mapping complete, with 2 undeclared directory(ies)"
-  assert_equal "$(testing_scorecard_verdict "$(testing_scorecard)" 2>/dev/null)" "advisory"
+  assert_equal "$(testing__scorecard__verdict "$(testing__scorecard__scorecard)" 2>/dev/null)" "advisory"
 
-  run testing_scorecard_verdict '{"configured": true}'
+  run testing__scorecard__verdict '{"configured": true}'
   assert_output --partial "malformed"
-  assert_equal "$(testing_scorecard_verdict '{"configured": true}' 2>/dev/null)" "blocked"
+  assert_equal "$(testing__scorecard__verdict '{"configured": true}' 2>/dev/null)" "blocked"
 }
 
 @test "exit_status: clean is 0, blocked is 1, advisory is 2" {
-  assert_equal "$(testing_scorecard_exit_status clean)" "0"
-  assert_equal "$(testing_scorecard_exit_status blocked)" "1"
-  assert_equal "$(testing_scorecard_exit_status advisory)" "2"
+  assert_equal "$(testing__scorecard__exit_status clean)" "0"
+  assert_equal "$(testing__scorecard__exit_status blocked)" "1"
+  assert_equal "$(testing__scorecard__exit_status advisory)" "2"
 }

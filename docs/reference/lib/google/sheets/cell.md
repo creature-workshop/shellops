@@ -16,29 +16,29 @@ writes its first.
 
 ## Public functions
 
-### `sheets_get_cell`
+### `google__sheets__get_cell`
 
 Prints the value of cell $2 in spreadsheet $1 as the account in options
 $3, typed, or nothing for an empty cell.
 
-    sheets_get_cell 1OtM "'Roles'!W3" "$opts"  ->  Applied
-    sheets_get_cell 1OtM "'Roles'!R3" "$opts"  ->  true
+    google__sheets__get_cell 1OtM "'Roles'!W3" "$opts"  ->  Applied
+    google__sheets__get_cell 1OtM "'Roles'!R3" "$opts"  ->  true
 
-### `sheets_put_cell`
+### `google__sheets__put_cell`
 
 Writes value $3 into cell $2 of spreadsheet $1 as the account in options
 $3, typed as a person typing it would be unless the options say RAW.
 Prints nothing.
 
-    sheets_put_cell 1OtM "'Roles'!W3" Applied "$opts"
-    sheets_put_cell 1OtM "'Roles'!S3" "=COUNTIF(R:R, TRUE)" "$opts"
+    google__sheets__put_cell 1OtM "'Roles'!W3" Applied "$opts"
+    google__sheets__put_cell 1OtM "'Roles'!S3" "=COUNTIF(R:R, TRUE)" "$opts"
 
-### `sheets_clear_cell`
+### `google__sheets__clear_cell`
 
 Clears cell $2 of spreadsheet $1 as the account in options $3, leaving
 its formatting. Prints nothing.
 
-    sheets_clear_cell 1OtM "'Roles'!W3" "$opts"
+    google__sheets__clear_cell 1OtM "'Roles'!W3" "$opts"
 
 ## Private functions
 

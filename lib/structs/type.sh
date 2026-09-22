@@ -80,9 +80,9 @@ Usage: @load_type <name>
 PUB_FUN
 @load_type() {
   if command -v "@type.$1" >/dev/null 2>&1; then
-    kinds_load_flat type "$1" "$__structs__type__REQUIRED" || return 1
+    kinds__load_flat type "$1" "$__structs__type__REQUIRED" || return 1
   else
-    kinds_register type "$1" "$__structs__type__REQUIRED" || return 1
+    kinds__register type "$1" "$__structs__type__REQUIRED" || return 1
   fi
   __structs__type_bind "$1"
 }
@@ -91,16 +91,16 @@ PUB_FUN
 Prints the names of every loaded type, as a struct array, in load order.
 PUB_FUN
 @types() {
-  kinds_names type
+  kinds__names type
 }
 
 :<<'FUN'
 Defines @is_<name> as the type's is role and @<name> as its constructor, in
-the calling shell. Each reaches the role through kinds_call, which holds the
+the calling shell. Each reaches the role through kinds__call, which holds the
 name to the registry and names a role the type leaves out.
 FUN
 __structs__type_bind() {
-  eval "@is_$1() { kinds_call type $1 is \"\$@\"; }"
+  eval "@is_$1() { kinds__call type $1 is \"\$@\"; }"
   eval "@$1() { __structs__type_construct $1 \"\$@\"; }"
 }
 
@@ -123,11 +123,11 @@ __structs__type_construct() {
   fi
 
   if [ "$#" -eq 0 ]; then
-    kinds_call type "$__structs__type_construct__name" default
+    kinds__call type "$__structs__type_construct__name" default
     return
   fi
 
-  if ! kinds_call type "$__structs__type_construct__name" from "$1"; then
+  if ! kinds__call type "$__structs__type_construct__name" from "$1"; then
     error "@$__structs__type_construct__name: not of type $__structs__type_construct__name: $1"
     return 1
   fi
@@ -145,11 +145,11 @@ __structs__type_new() {
   __structs__type_new__name="$1"
   shift
 
-  if ! __structs__type_new__value="$(kinds_call type "$__structs__type_new__name" new "$@")"; then
+  if ! __structs__type_new__value="$(kinds__call type "$__structs__type_new__name" new "$@")"; then
     error "@$__structs__type_new__name: no $__structs__type_new__name from: $*"
     return 1
   fi
-  if ! kinds_call type "$__structs__type_new__name" is "$__structs__type_new__value"; then
+  if ! kinds__call type "$__structs__type_new__name" is "$__structs__type_new__value"; then
     error "@$__structs__type_new__name: new answered no $__structs__type_new__name: $__structs__type_new__value"
     return 1
   fi
@@ -181,10 +181,10 @@ PUB_FUN
 :<<'FUN'
 Sets __structs__type_compiled_dir__dir to the compiled tree's copy of the
 library directory <dir>, the way the importer places a module
-(import_compiled_path). Fails naming the path when neither owner holds it.
+(import__compiled_path). Fails naming the path when neither owner holds it.
 FUN
 __structs__type_compiled_dir() {
-  import_compiled_path "$1"
+  import__compiled_path "$1"
   if [ -z "$__import__compiled_path__path" ]; then  # private-name-check: allow -- import__compiled_path answers in this variable so nothing forks
     error "@load_types: $1 is under neither SHELLOPS_DIR nor PROJ"
     return 1

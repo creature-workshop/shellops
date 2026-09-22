@@ -56,9 +56,9 @@ setup() {
 }
 
 @test "measure_tree: one struct per command, in the fixed order, named" {
-  function forks_trace() { :; }
-  function forks_totals() { printf '{"forks":10,"starts":3}\n'; }
-  export -f forks_trace forks_totals
+  function forks__trace() { :; }
+  function forks__totals() { printf '{"forks":10,"starts":3}\n'; }
+  export -f forks__trace forks__totals
 
   run measure_tree "$BATS_TEST_TMPDIR"
   assert_success
@@ -77,9 +77,9 @@ setup() {
 @test "sync_comment: the GitLab merge request iid names the review when the forge one is unset" {
   export CI_MERGE_REQUEST_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge_list_review_comments() { @arr; }
-  function forge_sync_managed_comment() { echo "77"; }
-  export -f forge_list_review_comments forge_sync_managed_comment
+  function forge__list_review_comments() { @arr; }
+  function forge__sync_managed_comment() { echo "77"; }
+  export -f forge__list_review_comments forge__sync_managed_comment
 
   run sync_comment "$BASE" "$HEAD" abc1234
   assert_success
@@ -97,9 +97,9 @@ setup() {
 @test "sync_comment: syncs the marked comment with the table" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge_list_review_comments() { @arr; }
-  function forge_sync_managed_comment() { echo "synced marker=$3" >&2; echo "$4" >&2; echo "77"; }
-  export -f forge_list_review_comments forge_sync_managed_comment
+  function forge__list_review_comments() { @arr; }
+  function forge__sync_managed_comment() { echo "synced marker=$3" >&2; echo "$4" >&2; echo "77"; }
+  export -f forge__list_review_comments forge__sync_managed_comment
 
   run sync_comment "$BASE" "$HEAD" abc1234
   assert_success
@@ -109,9 +109,9 @@ setup() {
 }
 
 @test "main: a missing need is a logged skip, not a failure" {
-  function kinds_assert_needs() { error "forks needs strace; install with ops install strace"; return 1; }
+  function kinds__assert_needs() { error "forks needs strace; install with ops install strace"; return 1; }
   function measure_tree() { echo "measured" >&2; }
-  export -f kinds_assert_needs measure_tree
+  export -f kinds__assert_needs measure_tree
 
   run main
   assert_success

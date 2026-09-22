@@ -16,14 +16,14 @@ setup() {
 @test "flags each arm whose bare word a function in the file prints, quoted or not, wherever the function sits" {
   __f="$(fixture arms.sh <<'FIX'
 land() {
-  case "$(tip_state "$1")" in
+  case "$(releases__tip_state "$1")" in
     tagged) skip ;;
     "recorded") tag ;;
     'unreleased') cut ;;
     other) nothing ;;
   esac
 }
-tip_state() {
+releases__tip_state() {
   if tagged_p; then
     printf '%s\n' "tagged"
   elif recorded_p; then

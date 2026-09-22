@@ -83,7 +83,7 @@ FUN
 __testing__selectors__trace__usable_map() {
   __testing__selectors__trace__usable_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__testing__selectors__trace__usable_map__files" || return 0
-  __testing__selectors__trace__usable_map__cutoff="$(time_utc_timestamp_days_ago "$__testing__selectors__trace__MAX_AGE_DAYS")"
+  __testing__selectors__trace__usable_map__cutoff="$(time__utc_timestamp_days_ago "$__testing__selectors__trace__MAX_AGE_DAYS")"
 
   printf '%s\n' "$__testing__selectors__trace__usable_map__files" | {
     while IFS= read -r __testing__selectors__trace__usable_map__file; do
@@ -107,7 +107,7 @@ ancestor of the checked-out head, and was recorded at or after the cutoff.
 
 args:
   $1  The map
-  $2  The cutoff timestamp (time_utc_timestamp form)
+  $2  The cutoff timestamp (time__utc_timestamp form)
 FUN
 __testing__selectors__trace__usable() {
   __testing__selectors__trace__usable__commit="$(@get "$1" '.commit' '')"
@@ -121,7 +121,7 @@ __testing__selectors__trace__usable() {
     @false
     return 0
   fi
-  if @is_false "$(git_is_ancestor "$__testing__selectors__trace__usable__commit" HEAD)"; then
+  if @is_false "$(git__is_ancestor "$__testing__selectors__trace__usable__commit" HEAD)"; then
     log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is not in the head's history; not selecting by it."
     @false
     return 0

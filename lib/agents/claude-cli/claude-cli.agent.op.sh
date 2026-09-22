@@ -19,7 +19,7 @@ options.sh beside it names what each of those does when the caller names
 nothing.
 
 Authored as the @agent.claude-cli structural contract below:
-agents_load_adaptor re-homes each inner role to claude_cli_<role>, which
+agents__load_adaptor re-homes each inner role to claude_cli_<role>, which
 lib/agents/api.sh dispatches to as agents_<role>. Everything a headless run
 shares with any other CLI is lib/agents/headless/api.sh; what is Claude's own
 sits beside this file -- options.sh for the block, process.sh for starting a
@@ -48,11 +48,11 @@ output file as the url.
   ->  {"agent_id":"4c47...","run_id":"run-1","url":"/state/4c47.../run-1/out"}
 FUN
   @run() {
-    headless__check_options "$__agents__claude_cli__CONTEXT" "$1" || return 1
-    __claude_cli_run__key="$(headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
+    agents__headless__check_options "$__agents__claude_cli__CONTEXT" "$1" || return 1
+    __claude_cli_run__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
     __claude_cli_run__name="$(@get "$1" '.name' '')"
     __claude_cli_run__agent="$(__agents__claude_cli__open_session "$1" "$__claude_cli_run__name")" || return 1
-    __claude_cli_run__run="$(headless__next_run "$__agents__claude_cli__CONTEXT" "$1" "$__claude_cli_run__agent")"
+    __claude_cli_run__run="$(agents__headless__next_run "$__agents__claude_cli__CONTEXT" "$1" "$__claude_cli_run__agent")"
     __claude_cli_run__start="$(__agents__claude_cli__new_start \
       "$__claude_cli_run__agent" \
       "$__claude_cli_run__run" \
@@ -71,9 +71,9 @@ its id.
   claude_cli_followup "$options" 4c47... "Also close the ticket"  ->  {"run_id":"run-2"}
 FUN
   @followup() {
-    headless__check_options "$__agents__claude_cli__CONTEXT" "$1" || return 1
-    __claude_cli_followup__key="$(headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
-    __claude_cli_followup__run="$(headless__next_run "$__agents__claude_cli__CONTEXT" "$1" "$2")"
+    agents__headless__check_options "$__agents__claude_cli__CONTEXT" "$1" || return 1
+    __claude_cli_followup__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
+    __claude_cli_followup__run="$(agents__headless__next_run "$__agents__claude_cli__CONTEXT" "$1" "$2")"
     __claude_cli_followup__start="$(__agents__claude_cli__new_start \
       "$2" \
       "$__claude_cli_followup__run" \
@@ -91,7 +91,7 @@ wrote as the result, the reviews that output names, the exit code once
 recorded and where the output is. Fails when no such run was started.
 FUN
   @get_run() {
-    headless__get_run "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__get_run "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -100,21 +100,21 @@ latest run id and name; at most the options' list_limit, one hundred by
 default.
 FUN
   @list_agents() {
-    headless__list_agents "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__list_agents "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
 Prints the runs of the agent $2, newest first, as an array of records.
 FUN
   @list_runs() {
-    headless__list_runs "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__list_runs "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
 Ends the run $3 on the agent $2 and marks it cancelled, and prints its id.
 FUN
   @cancel() {
-    headless__cancel "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__cancel "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -122,7 +122,7 @@ Forgets the agent $2, its runs' state with it, and prints its id. A run
 still going is ended first.
 FUN
   @archive() {
-    headless__archive "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__archive "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'
@@ -130,7 +130,7 @@ Prints the files the agent $2's runs produced, as an array of path and
 size: each run's output and errors.
 FUN
   @artifacts() {
-    headless__artifacts "$__agents__claude_cli__CONTEXT" "$@"
+    agents__headless__artifacts "$__agents__claude_cli__CONTEXT" "$@"
   }
 
   :<<'FUN'

@@ -242,7 +242,7 @@ __shellops_interpreter__register_typed_helpers() {
   done
 }
 
-command_not_found_handle() {
+interpreter__command_not_found_handle() {
   local full_name="$1"
   shift
 

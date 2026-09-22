@@ -16,9 +16,9 @@ nothing was counted.
 
   $1 selected count   $2 total count
 
-Usage: testing_metrics_ratio_display "$selected" "$total"
+Usage: testing__metrics__ratio_display "$selected" "$total"
 PUB_FUN
-testing_metrics_ratio_display() {
+testing__metrics__ratio_display() {
   if ! @defined "$1" || ! @defined "$2" || [ "$2" -eq 0 ]; then
     printf 'n/a\n'
     return 0
@@ -35,9 +35,9 @@ A second count as whole minutes, or "n/a" when there is no count.
 
   $1 seconds
 
-Usage: testing_metrics_minutes_display "$seconds"
+Usage: testing__metrics__minutes_display "$seconds"
 PUB_FUN
-testing_metrics_minutes_display() {
+testing__metrics__minutes_display() {
   if ! @defined "$1"; then
     printf 'n/a\n'
     return 0
@@ -51,17 +51,17 @@ the gate's threshold, and what the streak runs from: the last escape, or none
 recorded. Runs that widen to the full suite are filtered from the streak, so
 the count names the narrowed and inert runs.
 
-  testing_metrics_streak_display 16 2026-09-05T22:16:00Z 20
+  testing__metrics__streak_display 16 2026-09-05T22:16:00Z 20
   ->  16 of 20 narrowed & inert runs in a row without missed failures since the escape at 2026-09-05T22:16:00Z
 
-  testing_metrics_streak_display 3 "" 20
+  testing__metrics__streak_display 3 "" 20
   ->  3 of 20 narrowed & inert runs in a row without missed failures, no escape recorded
 
   $1 clean streak   $2 last escape's start time, or nothing   $3 the gate's count
 
-Usage: testing_metrics_streak_display "$streak" "$last_escape_at" "$goal"
+Usage: testing__metrics__streak_display "$streak" "$last_escape_at" "$goal"
 PUB_FUN
-testing_metrics_streak_display() {
+testing__metrics__streak_display() {
   __testing__metrics__streak_display__count="$1 of $3 narrowed & inert runs in a row without missed failures"
   if ! @defined "$2" || [ "$2" = null ]; then
     printf '%s, no escape recorded\n' "$__testing__metrics__streak_display__count"

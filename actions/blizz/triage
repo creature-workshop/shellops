@@ -88,10 +88,10 @@ main() {
   validate_env
 
 
-  __main__linear_options="$(@set "$(new_linear_options)" '.token' "$LINEAR_API_KEY")"
+  __main__linear_options="$(@set "$(linear__new_linear_options)" '.token' "$LINEAR_API_KEY")"
   __main__repos="$(discover_repos)"
   __main__base_labels="$(load_base_labels)"
-  __main__teams="$(linear_list_teams "$__main__linear_options")"
+  __main__teams="$(linear__list_teams "$__main__linear_options")"
   __main__label_map="$(ensure_linear_labels "$__main__linear_options" "$__main__repos" "$__main__base_labels")"
   __main__team_map="$(build_repo_team_map "$__main__repos" "$__main__teams")"
   __main__issues="$(collect_issues "$__main__linear_options" "$__main__team_map")"
@@ -141,10 +141,10 @@ render_batch_prompt() {
   fi
 
   __render_batch_prompt__rendered="$(cat "$__triage__BATCH_PROMPT_YML")"
-  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{system_prompt}}' "$__render_batch_prompt__system_prompt")"
-  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{count}}' "$__render_batch_prompt__count")"
-  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{issues}}' "$__render_batch_prompt__issues_text")"
-  __render_batch_prompt__rendered="$(string_replace "$__render_batch_prompt__rendered" '{{schema}}' "$__render_batch_prompt__schema")"
+  __render_batch_prompt__rendered="$(string__replace "$__render_batch_prompt__rendered" '{{system_prompt}}' "$__render_batch_prompt__system_prompt")"
+  __render_batch_prompt__rendered="$(string__replace "$__render_batch_prompt__rendered" '{{count}}' "$__render_batch_prompt__count")"
+  __render_batch_prompt__rendered="$(string__replace "$__render_batch_prompt__rendered" '{{issues}}' "$__render_batch_prompt__issues_text")"
+  __render_batch_prompt__rendered="$(string__replace "$__render_batch_prompt__rendered" '{{schema}}' "$__render_batch_prompt__schema")"
   printf '%s\n' "$__render_batch_prompt__rendered"
 }
 
@@ -163,10 +163,10 @@ validate_env() {
 }
 
 discover_repos() {
-  __discover_repos__org_options="$(@set "$(forge_new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
+  __discover_repos__org_options="$(@set "$(forge__new_org_options)" '.token' "$FORGE_ADMIN_TOKEN")"
 
   log "Discovering triage-eligible repos..."
-  __discover_repos__repos="$(forge_list_org_repos "$__discover_repos__org_options")"
+  __discover_repos__repos="$(forge__list_org_repos "$__discover_repos__org_options")"
   __discover_repos__repo_names="$(@pluck "$__discover_repos__repos" '.name')"
 
   __discover_repos__eligible="$(@reduce __triage__reduce_eligible "$__discover_repos__repo_names" "$(@arr)")"
@@ -192,18 +192,18 @@ try_eligible_repo() {
   __try_eligible_repo__repo_name="$1"
 
   __try_eligible_repo__file_options="$(@obj \
-    '.owner' "$(manifest_get org)" \
+    '.owner' "$(manifest__get org)" \
     '.repo'  "$__try_eligible_repo__repo_name" \
     '.token' "$FORGE_ADMIN_TOKEN")"
 
-  __try_eligible_repo__manifest="$(forge_get_raw_file "$__try_eligible_repo__file_options" "manifest.json" 2>/dev/null)" || return 1
+  __try_eligible_repo__manifest="$(forge__get_raw_file "$__try_eligible_repo__file_options" "manifest.json" 2>/dev/null)" || return 1
 
   if ! @is_valid "$__try_eligible_repo__manifest"; then
     warn "Skipping $__try_eligible_repo__repo_name: manifest.json is not valid JSON"
     return 1
   fi
 
-  if ! blizz_triage_enabled "$__try_eligible_repo__manifest"; then
+  if ! blizz__triage_enabled "$__try_eligible_repo__manifest"; then
     return 1
   fi
 
@@ -228,9 +228,9 @@ build_repo_entry() {
 
 :<<'FUN'
 Derives a repo's area-label set from its in-memory manifest, dual-source. A
-"testing" block wins when present: compute_areas flattens it filesystem-free
+"testing" block wins when present: areas__compute_areas flattens it filesystem-free
 (it takes the config object directly, so it works on a remote manifest), and
-areas_to_label_items renders the name-to-description map the triage view wants.
+areas__to_label_items renders the name-to-description map the triage view wants.
 Repos not yet migrated fall back to the legacy ".labels.area" map.
 
 args:
@@ -241,7 +241,7 @@ __triage__manifest_areas() {
 
   __triage__manifest_areas__testing="$(@get "$__triage__manifest_areas__manifest" '.testing' 'null')"
   if @defined "$__triage__manifest_areas__testing"; then
-    areas_to_label_items "$(compute_areas "$__triage__manifest_areas__testing")"
+    areas__to_label_items "$(areas__compute_areas "$__triage__manifest_areas__testing")"
     return
   fi
 
@@ -294,7 +294,7 @@ collect_issues() {
   fi
 
   log "Collecting untriaged issues for $(@len "$__collect_issues__team_ids") team(s)..."
-  __collect_issues__issues="$(linear_list_untriaged_issues "$__collect_issues__linear_options" "$__collect_issues__team_ids")"
+  __collect_issues__issues="$(linear__list_untriaged_issues "$__collect_issues__linear_options" "$__collect_issues__team_ids")"
   __collect_issues__count="$(@len "$__collect_issues__issues")"
   log "Found $__collect_issues__count untriaged issue(s)."
 
@@ -312,7 +312,7 @@ ensure_linear_labels() {
   __ensure_linear_labels__base_labels="$3"
 
   log "Ensuring operational labels exist in Linear..."
-  __ensure_linear_labels__existing="$(linear_list_labels "$__ensure_linear_labels__linear_options")"
+  __ensure_linear_labels__existing="$(linear__list_labels "$__ensure_linear_labels__linear_options")"
   __ensure_linear_labels__needed="$(build_needed_label_names "$__ensure_linear_labels__repos" "$__ensure_linear_labels__base_labels")"
 
   __ensure_linear_labels__label_map="$(@reduce __triage__reduce_ensure_label "$__ensure_linear_labels__needed" "$(@obj)" \
@@ -358,7 +358,7 @@ ensure_single_label() {
   fi
 
   __ensure_single_label__color="$(__triage__label_color_for "$__ensure_single_label__name" "$__ensure_single_label__base_labels")"
-  __ensure_single_label__created="$(linear_create_label "$__ensure_single_label__name" "$__ensure_single_label__color" "$__ensure_single_label__linear_options")" || {
+  __ensure_single_label__created="$(linear__create_label "$__ensure_single_label__name" "$__ensure_single_label__color" "$__ensure_single_label__linear_options")" || {
     warn "Failed to create label: $__ensure_single_label__name"
     echo "$__ensure_single_label__label_map"
     return
@@ -563,9 +563,9 @@ render_system_prompt() {
   __render_system_prompt__repos="$1"
   __render_system_prompt__base_labels="$2"
 
-  __render_system_prompt__org="$(manifest_get org)"
-  __render_system_prompt__forge_base="$(forge_api_base)"
-  __render_system_prompt__forge_name="$(forge_selected)"
+  __render_system_prompt__org="$(manifest__get org)"
+  __render_system_prompt__forge_base="$(forge__api_base)"
+  __render_system_prompt__forge_name="$(forge__selected)"
 
   if [ ! -f "$__triage__SYSTEM_MD" ]; then
     error "System prompt template not found: $__triage__SYSTEM_MD"
@@ -573,18 +573,18 @@ render_system_prompt() {
   fi
 
   __render_system_prompt__rendered="$(cat "$__triage__SYSTEM_MD")"
-  __render_system_prompt__rendered="$(string_replace_json "$__render_system_prompt__rendered" '{{repos}}' "$__render_system_prompt__repos")"
-  __render_system_prompt__rendered="$(string_replace_json "$__render_system_prompt__rendered" '{{base_labels}}' "$__render_system_prompt__base_labels")"
-  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{forge_base}}' "$__render_system_prompt__forge_base")"
-  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{forge_name}}' "$__render_system_prompt__forge_name")"
-  __render_system_prompt__rendered="$(string_replace "$__render_system_prompt__rendered" '{{org}}' "$__render_system_prompt__org")"
+  __render_system_prompt__rendered="$(string__replace_json "$__render_system_prompt__rendered" '{{repos}}' "$__render_system_prompt__repos")"
+  __render_system_prompt__rendered="$(string__replace_json "$__render_system_prompt__rendered" '{{base_labels}}' "$__render_system_prompt__base_labels")"
+  __render_system_prompt__rendered="$(string__replace "$__render_system_prompt__rendered" '{{forge_base}}' "$__render_system_prompt__forge_base")"
+  __render_system_prompt__rendered="$(string__replace "$__render_system_prompt__rendered" '{{forge_name}}' "$__render_system_prompt__forge_name")"
+  __render_system_prompt__rendered="$(string__replace "$__render_system_prompt__rendered" '{{org}}' "$__render_system_prompt__org")"
   printf '%s\n' "$__render_system_prompt__rendered"
 }
 
 __triage_dispose_active_agent() {
   [ -z "${__triage_active_agent_id:-}" ] && return 0
 
-  agents_archive \
+  agents__archive \
     "$__triage_active_options" \
     "$__triage_active_agent_id" \
     >/dev/null 2>&1 || true
@@ -598,15 +598,15 @@ Sends the follow-up $1 to the active agent, waits for that run, and prints
 its final reply. Fails when the run ends in any state but FINISHED.
 FUN
 followup_agent() {
-  __followup_agent__started="$(agents_followup "$__triage_active_options" "$__triage_active_agent_id" "$1")" || return 1
+  __followup_agent__started="$(agents__followup "$__triage_active_options" "$__triage_active_agent_id" "$1")" || return 1
   __followup_agent__run_id="$(@get "$__followup_agent__started" '.run_id')"
   log "Followup sent to agent $__triage_active_agent_id: run $__followup_agent__run_id"
-  __followup_agent__status="$(agents_poll "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id")" || return 1
+  __followup_agent__status="$(agents__poll "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id")" || return 1
   if [ "$__followup_agent__status" != "FINISHED" ]; then
     error "Agent $__triage_active_agent_id followup ended with status: $__followup_agent__status"
     return 1
   fi
-  agents_result "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id"
+  agents__result "$__triage_active_options" "$__triage_active_agent_id" "$__followup_agent__run_id"
 }
 
 __triage_on_agent_signal() {
@@ -629,12 +629,12 @@ __triage_on_agent_signal() {
 invoke_agent() {
   __invoke_agent__prompt="$1"
 
-  __invoke_agent__options="$(@set "$(agents_new_run_options cursor)" \
+  __invoke_agent__options="$(@set "$(agents__new_run_options cursor)" \
     '.api_key'  "$CURSOR_AGENT_API_KEY" \
     '.repo'     "$__triage__BOOTSTRAP_REPO" \
     '.model'    "${CURSOR_AGENT_MODEL:-composer-2}")"
 
-  __invoke_agent__started="$(agents_run "$__invoke_agent__options" "$__invoke_agent__prompt")" || return 1
+  __invoke_agent__started="$(agents__run "$__invoke_agent__options" "$__invoke_agent__prompt")" || return 1
   __invoke_agent__agent_id="$(@get "$__invoke_agent__started" '.agent_id')"
   __invoke_agent__run_id="$(@get "$__invoke_agent__started" '.run_id')"
   log "Agent launched: $__invoke_agent__agent_id (run $__invoke_agent__run_id)"
@@ -645,7 +645,7 @@ invoke_agent() {
   trap '__triage_on_agent_signal INT' INT
   trap '__triage_on_agent_signal TERM' TERM
 
-  __invoke_agent__status="$(agents_poll "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
+  __invoke_agent__status="$(agents__poll "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
@@ -658,7 +658,7 @@ invoke_agent() {
     return 1
   fi
 
-  __invoke_agent__raw_result="$(agents_result "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
+  __invoke_agent__raw_result="$(agents__result "$__invoke_agent__options" "$__invoke_agent__agent_id" "$__invoke_agent__run_id")" || {
     trap - INT TERM
     __triage_dispose_active_agent
     return 1
@@ -695,14 +695,14 @@ apply_result() {
   __apply_result__blizz_label="$(triage_linear_blizz_label "$__apply_result__agent_result")"
 
   __apply_result__label_ids="$(resolve_label_ids "$__apply_result__ctx" "$__apply_result__target_repo" "$__apply_result__blizz_label")"
-  linear_add_labels "$__apply_result__issue_id" "$__apply_result__label_ids" "$__apply_result__linear_options" || \
+  linear__add_labels "$__apply_result__issue_id" "$__apply_result__label_ids" "$__apply_result__linear_options" || \
     warn "Failed to add labels to $__apply_result__identifier"
 
   attach_triage_result "$__apply_result__linear_options" "$__apply_result__issue_id" "$__apply_result__agent_result" "$__apply_result__target_repo" "$__apply_result__blizz_label" || \
     warn "Failed to attach triage result to $__apply_result__identifier"
 
   __apply_result__comment="$(build_assessment_comment "$__apply_result__agent_result" "$__apply_result__blizz_label")"
-  linear_add_comment "$__apply_result__issue_id" "$__apply_result__comment" "$__apply_result__linear_options" || \
+  linear__add_comment "$__apply_result__issue_id" "$__apply_result__comment" "$__apply_result__linear_options" || \
     warn "Failed to add comment to $__apply_result__identifier"
 
   if __apply_result__migration_plan="$(triage_migration_plan "$__apply_result__issue" "$__apply_result__ctx" "$__apply_result__target_repo")"; then
@@ -750,17 +750,17 @@ attach_triage_result() {
   __attach_triage_result__target_repo="$4"
   __attach_triage_result__blizz_label="$5"
 
-  __attach_triage_result__org="$(manifest_get org)"
-  __attach_triage_result__forge_base="$(forge_api_base)"
+  __attach_triage_result__org="$(manifest__get org)"
+  __attach_triage_result__forge_base="$(forge__api_base)"
   __attach_triage_result__repo_url="${__attach_triage_result__forge_base}/${__attach_triage_result__org}/${__attach_triage_result__target_repo}"
 
-  __attach_triage_result__attachment="$(@set "$(new_attachment)" \
+  __attach_triage_result__attachment="$(@set "$(linear__new_attachment)" \
     '.title'    "$__attach_triage_result__target_repo" \
     '.url'      "$__attach_triage_result__repo_url" \
     '.subtitle' "$(build_attachment_subtitle "$__attach_triage_result__agent_result" "$__attach_triage_result__blizz_label")" \
     '.metadata' "$(build_triage_metadata "$__attach_triage_result__agent_result" "$__attach_triage_result__blizz_label")")"
 
-  linear_add_attachment "$__attach_triage_result__issue_id" "$__attach_triage_result__attachment" "$__attach_triage_result__linear_options"
+  linear__add_attachment "$__attach_triage_result__issue_id" "$__attach_triage_result__attachment" "$__attach_triage_result__linear_options"
 }
 
 build_attachment_subtitle() {
@@ -854,7 +854,7 @@ triage_migrate_issue_team() {
   __triage_migrate_issue_team__current_key="$(@get "$__triage_migrate_issue_team__issue" '.team.key')"
 
   log "Migrating $__triage_migrate_issue_team__identifier from team $__triage_migrate_issue_team__current_key to $__triage_migrate_issue_team__team_key"
-  linear_move_issue_to_team "$__triage_migrate_issue_team__id" "$__triage_migrate_issue_team__team_id" "$__triage_migrate_issue_team__backlog_state_id" "$__triage_migrate_issue_team__linear_options" || \
+  linear__move_issue_to_team "$__triage_migrate_issue_team__id" "$__triage_migrate_issue_team__team_id" "$__triage_migrate_issue_team__backlog_state_id" "$__triage_migrate_issue_team__linear_options" || \
     warn "Failed to migrate $__triage_migrate_issue_team__identifier to team $__triage_migrate_issue_team__team_key"
   @unlet __triage_migrate_issue_team__ id identifier
   @unlet __triage_migrate_issue_team__ team_key team_id backlog_state_id

@@ -253,10 +253,10 @@ Reads a value from a [section] by key name.
 Returns the raw value (unquoted for strings, as-is for booleans/numbers).
 Returns empty string if not found.
 
-  toml_get "Cargo.toml" "package" "version"
-  toml_get "Cargo.toml" "workspace.package" "edition"
+  toml__get "Cargo.toml" "package" "version"
+  toml__get "Cargo.toml" "workspace.package" "edition"
 PUB_FUN
-toml_get() {
+toml__get() {
   __toml__get__file="$1"
   __toml__get__section="$2"
   __toml__get__key="$3"
@@ -272,9 +272,9 @@ toml_get() {
 Sets a key in a section. Updates if exists, appends before the next section
 header if not. Creates the section if it doesn't exist.
 
-  toml_set "Cargo.toml" "package" "version" '"1.2.3"'
+  toml__set "Cargo.toml" "package" "version" '"1.2.3"'
 PUB_FUN
-toml_set() {
+toml__set() {
   __toml__set__file="$1"
   __toml__set__section="$2"
   __toml__set__key="$3"
@@ -284,7 +284,7 @@ toml_set() {
   __toml__set__section="${__toml__set__resolved%% *}"
   __toml__set__key="${__toml__set__resolved#* }"
 
-  if ! toml_has_key "$__toml__set__file" "$__toml__set__section" "$__toml__set__key"; then
+  if ! toml__has_key "$__toml__set__file" "$__toml__set__section" "$__toml__set__key"; then
     __toml__append_to_section "$__toml__set__file" "$__toml__set__section" "$__toml__set__key" "$__toml__set__value"
     return
   fi
@@ -295,9 +295,9 @@ toml_set() {
 : <<'PUB_FUN'
 Returns 0 if key exists in section, 1 otherwise.
 
-  toml_has_key "Cargo.toml" "package" "version"
+  toml__has_key "Cargo.toml" "package" "version"
 PUB_FUN
-toml_has_key() {
+toml__has_key() {
   __toml__has_key__file="$1"
   __toml__has_key__section="$2"
   __toml__has_key__key="$3"
@@ -313,9 +313,9 @@ toml_has_key() {
 Targeted replacement of a specific value for a key within a section.
 Only replaces if the current value matches $old.
 
-  toml_replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
+  toml__replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
 PUB_FUN
-toml_replace() {
+toml__replace() {
   __toml__replace__file="$1"
   __toml__replace__section="$2"
   __toml__replace__key="$3"
@@ -334,10 +334,10 @@ Sets a field within a TOML inline table on a single line.
 If the field exists, replaces its value. If not, inserts before the closing brace.
 Returns the modified line on stdout.
 
-  toml_inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
-  toml_inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
 PUB_FUN
-toml_inline_set() {
+toml__inline_set() {
   __toml__inline_set__line="$1"
   __toml__inline_set__field="$2"
   __toml__inline_set__value="$3"
@@ -354,10 +354,10 @@ Removes a field from a TOML inline table on a single line.
 Handles leading comma (`, field = "val"`) and trailing comma (`field = "val", `).
 No-op if the field is not present. Returns the modified line on stdout.
 
-  toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  toml__inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
   # → 'foo = { path = "bar" }'
 PUB_FUN
-toml_inline_remove() {
+toml__inline_remove() {
   __toml__inline_remove__line="$1"
   __toml__inline_remove__field="$2"
 

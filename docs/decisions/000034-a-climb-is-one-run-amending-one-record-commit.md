@@ -46,7 +46,7 @@ prose around them is description, not contract.
   version files alone, its message names the version and carries the
   `Release-Record` trailer, and the tag lands on it (ADR 000029).
 - The **version files** are `manifest.json` and the files the declared
-  ecosystems sync, the set `release_files` names.
+  ecosystems sync, the set `releases__release_files` names.
 - A **climb** is the run of the dev tag's pipeline that earns the rungs
   above dev, up to the rung `auto-promote-until` names (ADR 000033).
 - A **rung** is one of dev, alpha, beta, rc and stable, and a **rung's tag**

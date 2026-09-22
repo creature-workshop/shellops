@@ -13,19 +13,19 @@ FRAGMENT
 
 :<<'PUB_FUN'
 Prints the block a headless run starts from: the executable $1 the adaptor
-runs, an empty workspace and an empty state directory, which headless__workspace
-and headless__state_dir read as "work the directory out", and whatever further
+runs, an empty workspace and an empty state directory, which agents__headless__workspace
+and agents__headless__state_dir read as "work the directory out", and whatever further
 defaults $2... the adaptor adds for its own CLI. A caller overrides a field
 before handing the options to the facade.
 
-  headless__new_options claude '.bare' true
+  agents__headless__new_options claude '.bare' true
   ->  {"command":"claude","workspace":"","state_dir":"","bare":true}
 
 args:
   $1     The CLI executable the adaptor runs unless the caller names another
   $2...  The adaptor's own defaults, as @obj takes them: a path, then a value
 PUB_FUN
-headless__new_options() {
+agents__headless__new_options() {
   __agents__headless__new_options__command="$1"
   shift
   @obj \

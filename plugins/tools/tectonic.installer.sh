@@ -5,4 +5,4 @@ import "$SHELLOPS_DIR/lib/tectonic/api.sh"
 
 version="$(__shellops__tool_version tectonic)"
 
-tectonic_install "$version"
+tectonic__install "$version"

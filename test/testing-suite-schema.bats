@@ -30,7 +30,7 @@ setup() {
 
 @test "suites_schema: composes a discriminated union over the registered runners" {
   local schema
-  schema="$(testing_suites_schema)"
+  schema="$(testing__suites_schema)"
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   assert_equal "$(@get "$schema" '.type')" "object"
@@ -42,14 +42,14 @@ setup() {
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
   local schema refs
-  schema="$(testing_suites_schema)"
+  schema="$(testing__suites_schema)"
   refs="$(printf '%s' "$schema" | jq '[ .. | objects | select(has("$ref")) ] | length')"
   assert_equal "$refs" "0"
 }
 
 @test "suites_schema: every runner's discovery enum carries the universal default plus its opted-in strategies" {
   local schema alldefault bats_enum cargo_enum vitest_enum
-  schema="$(testing_suites_schema)"
+  schema="$(testing__suites_schema)"
 
   # "default" is the only UNIVERSAL strategy -- every branch's discovery enum
   # carries it, and runners never re-enumerate it in their fragments.
@@ -76,94 +76,94 @@ setup() {
 }
 
 @test "validate_suites: accepts a valid bats suite and a valid cargo suite" {
-  run testing_validate_suites '{"unit":{"runner":"bats","root":"test","glob":"*.bats"},"crate":{"runner":"cargo"}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","root":"test","glob":"*.bats"},"crate":{"runner":"cargo"}}'
   assert_success
 }
 
 @test "validate_suites: a bare runner-only suite validates for each runner" {
-  run testing_validate_suites '{"unit":{"runner":"bats"},"crate":{"runner":"cargo"}}'
+  run testing__validate_suites '{"unit":{"runner":"bats"},"crate":{"runner":"cargo"}}'
   assert_success
 }
 
 @test "validate_suites: an empty suites object is valid" {
-  run testing_validate_suites '{}'
+  run testing__validate_suites '{}'
   assert_success
 }
 
 @test "validate_suites: a bats-only field on a cargo suite is rejected" {
-  run testing_validate_suites '{"crate":{"runner":"cargo","glob":"*.rs"}}'
+  run testing__validate_suites '{"crate":{"runner":"cargo","glob":"*.rs"}}'
   assert_failure
 }
 
 @test "validate_suites: a cargo suite carrying bats's root is rejected" {
-  run testing_validate_suites '{"crate":{"runner":"cargo","root":"test"}}'
+  run testing__validate_suites '{"crate":{"runner":"cargo","root":"test"}}'
   assert_failure
 }
 
 @test "validate_suites: an unknown field on a bats suite is rejected" {
-  run testing_validate_suites '{"unit":{"runner":"bats","bogus":1}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","bogus":1}}'
   assert_failure
 }
 
 @test "validate_suites: an unknown runner is rejected" {
-  run testing_validate_suites '{"unit":{"runner":"pytest"}}'
+  run testing__validate_suites '{"unit":{"runner":"pytest"}}'
   assert_failure
 }
 
 @test "validate_suites: a suite missing the runner field is rejected" {
-  run testing_validate_suites '{"unit":{"root":"test"}}'
+  run testing__validate_suites '{"unit":{"root":"test"}}'
   assert_failure
 }
 
 @test "validate_suites: every runner's suite accepts reach and depends_on, and a reach outside the set is rejected" {
-  run testing_validate_suites '{"e2e":{"runner":"bats","reach":"out_of_tree","depends_on":["services.api","schema"]},"crate":{"runner":"cargo","reach":"in_tree"},"cov":{"runner":"llvm_cov","depends_on":[]}}'
+  run testing__validate_suites '{"e2e":{"runner":"bats","reach":"out_of_tree","depends_on":["services.api","schema"]},"crate":{"runner":"cargo","reach":"in_tree"},"cov":{"runner":"llvm_cov","depends_on":[]}}'
   assert_success
 
-  run testing_validate_suites '{"e2e":{"runner":"bats","reach":"sideways"}}'
+  run testing__validate_suites '{"e2e":{"runner":"bats","reach":"sideways"}}'
   assert_failure
 
-  run testing_validate_suites '{"e2e":{"runner":"bats","depends_on":"services.api"}}'
+  run testing__validate_suites '{"e2e":{"runner":"bats","depends_on":"services.api"}}'
   assert_failure
 }
 
 @test "validate_suites: bats accepts an array glob and an exclude" {
-  run testing_validate_suites '{"unit":{"runner":"bats","glob":["*.bats","*.bash"],"exclude":"*_gen.bats"}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","glob":["*.bats","*.bash"],"exclude":"*_gen.bats"}}'
   assert_success
 }
 
 @test "validate_suites: bats accepts default plus its opted-in sibling/filename strategies" {
-  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["sibling","filename","default"]}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","discovery":["sibling","filename","default"]}}'
   assert_success
 }
 
 @test "validate_suites: cargo accepts default plus its package-walk native strategy" {
-  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["native","default"]}}'
+  run testing__validate_suites '{"pkg":{"runner":"cargo","discovery":["native","default"]}}'
   assert_success
 }
 
 @test "validate_suites: a cargo suite naming bats's sibling/filename strategies is rejected" {
-  run testing_validate_suites '{"pkg":{"runner":"cargo","discovery":["sibling","filename"]}}'
+  run testing__validate_suites '{"pkg":{"runner":"cargo","discovery":["sibling","filename"]}}'
   assert_failure
 }
 
 @test "validate_suites: a bats suite naming the native strategy it lacks is rejected" {
-  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["native"]}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","discovery":["native"]}}'
   assert_failure
 }
 
 @test "validate_suites: an unknown discovery strategy is rejected" {
-  run testing_validate_suites '{"unit":{"runner":"bats","discovery":["sorcery"]}}'
+  run testing__validate_suites '{"unit":{"runner":"bats","discovery":["sorcery"]}}'
   assert_failure
 }
 
 @test "validate_suites: cargo still rejects bats's file-layout fields" {
-  run testing_validate_suites '{"pkg":{"runner":"cargo","glob":"*.rs"}}'
+  run testing__validate_suites '{"pkg":{"runner":"cargo","glob":"*.rs"}}'
   assert_failure
 }
 
 @test "drift: the static testmap suites block mirrors the runtime composition" {
   local runtime static
-  runtime="$(testing_suites_schema | jq -S .)"
+  runtime="$(testing__suites_schema | jq -S .)"
   static="$(jq -S '.properties.suites' \
     "$SHELLOPS_DIR/schema/testmap.schema.json")"
 
@@ -171,46 +171,46 @@ setup() {
 }
 
 @test "validate_suites: fully specified coverage suites validate" {
-  run testing_validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[],"harness":"nextest"}}'
+  run testing__validate_suites '{"cov":{"runner":"tarpaulin","manifest":"engine/Cargo.toml","ignore":["src/bin/*"],"report_dir":"reports/cov","cargo_args":["--locked"]},"regions":{"runner":"llvm_cov","manifest":"engine/Cargo.toml","ignore":"src/bin/","report_dir":"reports/regions","cargo_args":[],"harness":"nextest"}}'
   assert_success
 }
 
 @test "validate_suites: an llvm_cov harness is cargo or nextest, and tarpaulin has none" {
-  run testing_validate_suites '{"regions":{"runner":"llvm_cov","harness":"tarpaulin"}}'
+  run testing__validate_suites '{"regions":{"runner":"llvm_cov","harness":"tarpaulin"}}'
   assert_failure
 
-  run testing_validate_suites '{"cov":{"runner":"tarpaulin","harness":"nextest"}}'
+  run testing__validate_suites '{"cov":{"runner":"tarpaulin","harness":"nextest"}}'
   assert_failure
 }
 
 @test "validate_suites: ignore accepts a string or a list on both coverage runners" {
-  run testing_validate_suites '{"a":{"runner":"tarpaulin","ignore":"src/bin/*"},"b":{"runner":"tarpaulin","ignore":["a","b"]},"c":{"runner":"llvm_cov","ignore":"x"},"d":{"runner":"llvm_cov","ignore":["x","y"]}}'
+  run testing__validate_suites '{"a":{"runner":"tarpaulin","ignore":"src/bin/*"},"b":{"runner":"tarpaulin","ignore":["a","b"]},"c":{"runner":"llvm_cov","ignore":"x"},"d":{"runner":"llvm_cov","ignore":["x","y"]}}'
   assert_success
 }
 
 @test "validate_suites: cargo_args must be a list" {
-  run testing_validate_suites '{"cov":{"runner":"tarpaulin","cargo_args":"--locked"}}'
+  run testing__validate_suites '{"cov":{"runner":"tarpaulin","cargo_args":"--locked"}}'
   assert_failure
 }
 
 @test "validate_suites: a coverage suite rejects bats's layout fields" {
-  run testing_validate_suites '{"cov":{"runner":"llvm_cov","root":"test"}}'
+  run testing__validate_suites '{"cov":{"runner":"llvm_cov","root":"test"}}'
   assert_failure
 }
 
 @test "validate_suites: a coverage suite rejects a threshold, which belongs to the gate" {
-  run testing_validate_suites '{"cov":{"runner":"llvm_cov","threshold":90}}'
+  run testing__validate_suites '{"cov":{"runner":"llvm_cov","threshold":90}}'
   assert_failure
 }
 
 @test "validate_suites: both coverage runners accept default plus cargo's native strategy" {
-  run testing_validate_suites '{"a":{"runner":"tarpaulin","discovery":["native","default"]},"b":{"runner":"llvm_cov","discovery":["native"]}}'
+  run testing__validate_suites '{"a":{"runner":"tarpaulin","discovery":["native","default"]},"b":{"runner":"llvm_cov","discovery":["native"]}}'
   assert_success
 }
 
 @test "suites_schema: the coverage runners inherit cargo's discovery enum" {
   local schema tarpaulin_enum llvm_enum
-  schema="$(testing_suites_schema)"
+  schema="$(testing__suites_schema)"
   tarpaulin_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "tarpaulin") | .properties.discovery.items.enum')"
   llvm_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "llvm_cov") | .properties.discovery.items.enum')"
   assert_equal "$tarpaulin_enum" '["default","native"]'

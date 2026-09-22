@@ -12,7 +12,7 @@ stands for it, under the review that gates stable (ADR 000025).
 
 ## Public functions
 
-### `release_candidate`
+### `releases__release_candidate`
 
 Proves <sha> as the candidate for <version>. The commit is staged at every
 deployment site the version's rung reaches; then each site's verdicts are
@@ -21,7 +21,7 @@ version, or a rung that reaches no site that proves a candidate, it says so
 and succeeds. Non-zero when the ladder does not climb the rung, a site cannot
 be staged, or any verdict is not green, naming each that was not.
 
-Usage: release_candidate <sha> <version>
+Usage: releases__release_candidate <sha> <version>
 
 ## Private functions
 

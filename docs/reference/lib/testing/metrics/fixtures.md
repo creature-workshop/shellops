@@ -9,7 +9,7 @@ into as an argument and touches nothing else.
 
 ## Public functions
 
-### `testing_metrics_fixture_record`
+### `testing__metrics__fixture_record`
 
 Writes one record through the module's own emit path, from a controlled
 decision with one suite row whose duration is the one given: the row is built
@@ -20,7 +20,7 @@ so no case depends on wall-clock timing.
 
   $1 dir  $2 mode  $3 reason  $4 selected  $5 total  $6 duration  $7 status
 
-### `testing_metrics_fixture_staged_record`
+### `testing__metrics__fixture_staged_record`
 
 Places a hand-written record in <dir> directly, for callers exercising reading
 and aggregation rather than writing: the run duration is what the rollup
@@ -29,7 +29,7 @@ measures against, and only a hand-written record can state one.
   $1 dir  $2 name  $3 mode  $4 reason  $5 selected  $6 total  $7 run seconds
   $8 status (default passed)
 
-### `testing_metrics_fixture_verdict`
+### `testing__metrics__fixture_verdict`
 
 Puts the escape check's verdict on a staged record, through the module's own
 verdict path.

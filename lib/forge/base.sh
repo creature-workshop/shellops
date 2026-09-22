@@ -15,9 +15,9 @@ that are identical across adaptors so they are written once:
     operation. The shape is a *superset* across forges: a backend ignores
     the keys it has no use for, so a single constructor serves every backend.
     A code review has two of them, because opening one and asking about one
-    take different keys: forge_new_create_review_options carries the title,
+    take different keys: forge__new_create_review_options carries the title,
     branches, body, labels and assignees an open takes, and
-    forge_new_review_options the branch, number and reviewer a lookup or a
+    forge__new_review_options the branch, number and reviewer a lookup or a
     hand-back takes.
 
 Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
@@ -47,7 +47,7 @@ for failure, so a caller reads them through a bare assignment, which carries the
 substitution's status and still aborts under set -e if the lookup genuinely
 breaks.
 
-  review="$(forge_current_review)"
+  review="$(forge__current_review)"
   [ -n "$review" ] || ...    # no review, not an error
 
 Returns:
@@ -195,12 +195,12 @@ Default release options populated with owner/repo from manifest.json.
 
 The .ref key is the commit or branch the release targets.
 
-Usage: forge_new_release_options
+Usage: forge__new_release_options
 PUB_FUN
-forge_new_release_options() {
+forge__new_release_options() {
   @obj \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
+    '.owner'      "$(manifest__get org)" \
+    '.repo'       "$(manifest__get repo)" \
     '.tag_name'   "" \
     '.name'       "" \
     '.body'       "" \
@@ -216,12 +216,12 @@ manifest.json.
 The .tag_name key identifies the release by tag; .link_type is the uploaded
 asset's link type.
 
-Usage: forge_new_upload_options
+Usage: forge__new_upload_options
 PUB_FUN
-forge_new_upload_options() {
+forge__new_upload_options() {
   @obj \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
+    '.owner'      "$(manifest__get org)" \
+    '.repo'       "$(manifest__get repo)" \
     '.release_id' "" \
     '.tag_name'   "" \
     '.filename'   "" \
@@ -238,12 +238,12 @@ The .head key is the branch the review comes from and .base the branch it
 targets. The .assignees and .labels keys are struct arrays of usernames and
 label names.
 
-Usage: forge_new_create_review_options
+Usage: forge__new_create_review_options
 PUB_FUN
-forge_new_create_review_options() {
+forge__new_create_review_options() {
   @obj \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
+    '.owner'     "$(manifest__get org)" \
+    '.repo'      "$(manifest__get repo)" \
     '.title'     "" \
     '.head'      "" \
     '.base'      "main" \
@@ -256,23 +256,23 @@ forge_new_create_review_options() {
 :<<'PUB_FUN'
 Default label options populated with owner/repo from manifest.json.
 
-Usage: forge_new_label_options
+Usage: forge__new_label_options
 PUB_FUN
-forge_new_label_options() {
+forge__new_label_options() {
   @obj \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
+    '.owner' "$(manifest__get org)" \
+    '.repo'  "$(manifest__get repo)" \
     '.token' ""
 }
 
 :<<'PUB_FUN'
 Default org options for project discovery.
 
-Usage: forge_new_org_options
+Usage: forge__new_org_options
 PUB_FUN
-forge_new_org_options() {
+forge__new_org_options() {
   @obj \
-    '.org'   "$(manifest_get org)" \
+    '.org'   "$(manifest__get org)" \
     '.token' ""
 }
 
@@ -284,12 +284,12 @@ review when left empty. The .review_number and .reviewer keys name the code revi
 to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
 the request budget (see forge__base__with_budget).
 
-Usage: forge_new_review_options
+Usage: forge__new_review_options
 PUB_FUN
-forge_new_review_options() {
+forge__new_review_options() {
   @obj \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
+    '.owner'     "$(manifest__get org)" \
+    '.repo'      "$(manifest__get repo)" \
     '.branch'    "" \
     '.review_number' "" \
     '.reviewer'  "" \
@@ -305,16 +305,16 @@ forge binder. Does nothing when the adaptor's functions are already in the
 process, so importing a plugin twice is harmless. Fails, saying which, when
 the contract lacks a required role.
 
-Usage: forge_load_contract gitlab
+Usage: forge__load_contract gitlab
 PUB_FUN
-forge_load_contract() {
+forge__load_contract() {
   if command -v "${1}_api_base" >/dev/null 2>&1; then
     return 0
   fi
 
-  command -v interpreter_load_forge >/dev/null 2>&1 \
+  command -v interpreter__load_forge >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  interpreter_load_forge "$1" "@forge.$1"
+  interpreter__load_forge "$1" "@forge.$1"
 }
 
 :<<'PUB_FUN'
@@ -332,14 +332,14 @@ long a commit the forge holds may show no run before that is taken as the
 answer, since a forge creates a run a moment after it receives the push and
 a commit nothing triggers never gets one.
 
-Usage: forge_new_run_options
+Usage: forge__new_run_options
 PUB_FUN
-forge_new_run_options() {
+forge__new_run_options() {
   @obj \
     '.forge'    "" \
     '.host'     "" \
-    '.owner'    "$(manifest_get org)" \
-    '.repo'     "$(manifest_get repo)" \
+    '.owner'    "$(manifest__get org)" \
+    '.repo'     "$(manifest__get repo)" \
     '.sha'      "" \
     '.timeout_seconds'  1800 \
     '.interval_seconds' 15 \
@@ -358,13 +358,13 @@ status is called beside it, .state is "success", "failure" or "none", .url
 is the run's page, and .description is the sentence a reader sees under the
 name.
 
-Usage: forge_new_commit_status_options
+Usage: forge__new_commit_status_options
 PUB_FUN
-forge_new_commit_status_options() {
+forge__new_commit_status_options() {
   @obj \
     '.forge'       "" \
-    '.owner'       "$(manifest_get org)" \
-    '.repo'        "$(manifest_get repo)" \
+    '.owner'       "$(manifest__get org)" \
+    '.repo'        "$(manifest__get repo)" \
     '.sha'         "" \
     '.name'        "" \
     '.state'       "" \
@@ -474,7 +474,7 @@ PUB_FUN
 forge__base__probe() {
   __forge__base__probe__out="$(mktemp)"
   __forge__base__probe__err="$(mktemp)"
-  if http_get "$1" "$2" \
+  if http__get "$1" "$2" \
     > "$__forge__base__probe__out" \
     2> "$__forge__base__probe__err"
   then
@@ -483,7 +483,7 @@ forge__base__probe() {
     return 0
   fi
 
-  __forge__base__probe__status="$(http_last_status)"
+  __forge__base__probe__status="$(http__last_status)"
   __forge__base__probe__stderr="$(cat "$__forge__base__probe__err")"
   rm -f "$__forge__base__probe__out" "$__forge__base__probe__err"
   case "$__forge__base__probe__status" in

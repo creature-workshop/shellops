@@ -10,20 +10,20 @@ the registry reads the same on every machine.
 
 ## Public functions
 
-### `testing_load_runners`
+### `testing__load_runners`
 
 Finds every *.runner.op.sh under <root>, imports each and loads the runner it
 defines under the id its filename carries, in sorted path order. Fails when a
 plugin does not load.
 
-Usage: testing_load_runners <root>
+Usage: testing__load_runners <root>
 
-### `testing_runner_id_of`
+### `testing__runner_id_of`
 
 Prints the runner id a plugin <file> carries: its filename without the
 directory and without the .runner.op.sh suffix.
 
-    testing_runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
+    testing__runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
 
 ## Private functions
 

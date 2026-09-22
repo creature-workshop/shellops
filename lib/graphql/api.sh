@@ -3,7 +3,7 @@
 :<<'MODULE'
 GraphQL request primitives with error handling and cursor-based pagination.
 
-Built on http_request from http/api.sh. Handles the GraphQL-specific concern
+Built on http__request from http/api.sh. Handles the GraphQL-specific concern
 that errors are returned in the response body (HTTP 200) rather than via
 status codes.
 MODULE
@@ -16,9 +16,9 @@ __graphql__EMPTY_VARS="$(@obj)"
 :<<'PUB_FUN'
 Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
 
-Usage: graphql_load "linear" "get-issue"
+Usage: graphql__load "linear" "get-issue"
 PUB_FUN
-graphql_load() {
+graphql__load() {
   __graphql__load__filepath="$__graphql__QUERIES_DIR/$1/$2.graphql"
 
   if [ ! -f "$__graphql__load__filepath" ]; then
@@ -33,13 +33,13 @@ graphql_load() {
 Executes a GraphQL query and returns the .data portion of the response.
 
 Checks for .errors in the response body — GraphQL returns HTTP 200 even
-on query failures, so http_request alone cannot detect them.
+on query failures, so http__request alone cannot detect them.
 
 Usage:
-  graphql_request "$endpoint" "$http_opts" "$query"
-  graphql_request "$endpoint" "$http_opts" "$query" "$variables_json"
+  graphql__request "$endpoint" "$http_opts" "$query"
+  graphql__request "$endpoint" "$http_opts" "$query" "$variables_json"
 PUB_FUN
-graphql_request() {
+graphql__request() {
   __graphql__request__endpoint="$1"
   __graphql__request__http_opts="$2"
   __graphql__request__query="$3"
@@ -51,7 +51,7 @@ graphql_request() {
   )"
 
   __graphql__request__result="$(
-    http_post "$__graphql__request__endpoint" "$__graphql__request__body" "$__graphql__request__http_opts"
+    http__post "$__graphql__request__endpoint" "$__graphql__request__body" "$__graphql__request__http_opts"
   )" || return 1
 
   if @is_true "$(__graphql__has_errors "$__graphql__request__result")"; then
@@ -70,9 +70,9 @@ accept a $cursor: String variable. The data_path identifies where the
 paginated connection lives within .data (e.g. ".organization.repositories").
 
 Usage:
-  graphql_paginate "$endpoint" "$http_opts" "$query" "$variables" "$data_path"
+  graphql__paginate "$endpoint" "$http_opts" "$query" "$variables" "$data_path"
 PUB_FUN
-graphql_paginate() {
+graphql__paginate() {
   __graphql__paginate__endpoint="$1"
   __graphql__paginate__http_opts="$2"
   __graphql__paginate__query="$3"
@@ -85,7 +85,7 @@ graphql_paginate() {
     __graphql__paginate__vars_with_cursor="$(@set "$__graphql__paginate__variables" '.cursor' "$__graphql__paginate__cursor")"
 
     __graphql__paginate__data="$(
-      graphql_request "$__graphql__paginate__endpoint" \
+      graphql__request "$__graphql__paginate__endpoint" \
         "$__graphql__paginate__http_opts" \
         "$__graphql__paginate__query" \
         "$__graphql__paginate__vars_with_cursor"

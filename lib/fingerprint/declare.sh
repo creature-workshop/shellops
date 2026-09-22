@@ -20,17 +20,17 @@ A declaration states a fact about the module holding it, so it belongs beside
 that module's imports and carries no default: a literal default for a secret is
 either useless or a leak, and the value comes from the environment.
 
-Usage: fingerprint_secret FORGE_PR_TOKEN CI_JOB_TOKEN
+Usage: fingerprint__secret FORGE_PR_TOKEN CI_JOB_TOKEN
 PUB_FUN
-fingerprint_secret() {
-  if @is_true "$(args_empty "$@")"; then
-    error "fingerprint_secret: a secret is at least one variable name"
+fingerprint__secret() {
+  if @is_true "$(args__empty "$@")"; then
+    error "fingerprint__secret: a secret is at least one variable name"
     return 1
   fi
 
   case "$1" in
     *=*)
-      error "fingerprint_secret: a secret takes no default: $1"
+      error "fingerprint__secret: a secret takes no default: $1"
       return 1
       ;;
   esac
@@ -51,11 +51,11 @@ log says more as itself than as a hash of itself. Declaring one is therefore an
 assertion that it holds nothing a log must not carry -- what the DSL says by
 typing an env entry @string rather than @secret.
 
-Usage: fingerprint_input SHELLOPS_FORGE=gitlab
+Usage: fingerprint__input SHELLOPS_FORGE=gitlab
 PUB_FUN
-fingerprint_input() {
-  if @is_true "$(args_empty "$@")"; then
-    error "fingerprint_input: an input is at least one variable name"
+fingerprint__input() {
+  if @is_true "$(args__empty "$@")"; then
+    error "fingerprint__input: an input is at least one variable name"
     return 1
   fi
 
@@ -104,7 +104,7 @@ up. Each name's state and the name the chain resolved to are taken now, so a
 later bind of the default cannot rewrite the line.
 FUN
 __fingerprint__declare() {
-  __fingerprint__declare__mode="$(fingerprint_mode)"
+  __fingerprint__declare__mode="$(fingerprint__mode)"
   if [ "$__fingerprint__declare__mode" = off ]; then
     return 0
   fi
@@ -122,6 +122,6 @@ __fingerprint__declare() {
   )"
 
   if [ "$__fingerprint__declare__mode" = live ]; then
-    fingerprint_report >&2
+    fingerprint__report >&2
   fi
 }

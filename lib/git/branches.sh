@@ -12,9 +12,9 @@ MODULE
 Prints the commit <branch> points at on <remote>, fetched fresh; nothing when
 the remote has no such branch.
 
-Usage: git_remote_branch_tip <remote> <branch>
+Usage: git__remote_branch_tip <remote> <branch>
 PUB_FUN
-git_remote_branch_tip() {
+git__remote_branch_tip() {
   if ! git -C "$(__git__repo)" fetch --quiet "$1" "refs/heads/$2" 2>/dev/null; then
     return 0
   fi
@@ -30,11 +30,11 @@ so the push creates it. <options>, when given, are push options the forge
 reads, each sent as --push-option; left out, none is sent. Non-zero when the
 push is rejected.
 
-Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
+Usage: git__force_move_branch <remote> <branch> <current> <target> [<options>]
 
-  git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
+  git__force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 PUB_FUN
-git_force_move_branch() {
+git__force_move_branch() {
   __git__force_move_branch__options="${5:-}"
   if ! @defined "$__git__force_move_branch__options"; then
     __git__force_move_branch__options="$(@arr)"

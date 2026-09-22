@@ -14,9 +14,9 @@ MODULE
 Asserts that every named variable is set and non-empty, reporting each
 missing one before failing.
 
-usage: env_require VERCEL_TOKEN VERCEL_ORG_ID
+usage: env__require VERCEL_TOKEN VERCEL_ORG_ID
 PUB_FUN
-env_require() {
+env__require() {
   __env__require__missing="$(
     @reduce __env__collect_missing \
       "$(@arr "$@")" \

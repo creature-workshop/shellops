@@ -30,7 +30,7 @@ forks nothing.
 
 Usage: import__compiled_root <owner>
 
-### `import_compiled_path`
+### `import__compiled_path`
 
 Sets __import__compiled_path__path to the compiled copy of the library
 module <path>: <owner>/.ops/__unp@cked__/<path relative to the owner>, the owner
@@ -38,12 +38,12 @@ being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
 when the path is under neither owner's lib/. Sets a variable rather than
 printing, so a load forks nothing.
 
-  import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
+  import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
     ->  $SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh
 
-Usage: import_compiled_path <path>
+Usage: import__compiled_path <path>
 
-### `import_glob`
+### `import__glob`
 
 *Undocumented.*
 

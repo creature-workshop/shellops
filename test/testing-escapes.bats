@@ -87,7 +87,7 @@ XML
 @test "flaky_tests: a test that failed then passed on retry is flaky, named classname::name" {
   write_retried_report "$REPORTS/engine/junit.xml"
 
-  run testing_escapes_flaky_tests "$REPORTS/engine"
+  run testing__escapes_flaky_tests "$REPORTS/engine"
   assert_success
   assert_output '["errors::tests::wobbles"]'
 }
@@ -95,7 +95,7 @@ XML
 @test "flaky_tests: a test that failed every retry is a failure, not a flake" {
   write_retried_report "$REPORTS/engine/junit.xml"
 
-  run testing_escapes_failed_keys "$REPORTS/engine" package
+  run testing__escapes_failed_keys "$REPORTS/engine" package
   assert_success
   assert_output '["errors"]'
 }
@@ -103,9 +103,9 @@ XML
 @test "flaky_tests: a report without retries, and an absent directory, have none" {
   write_report "$REPORTS/unit/report.xml" test/alpha.bats
 
-  run testing_escapes_flaky_tests "$REPORTS/unit"
+  run testing__escapes_flaky_tests "$REPORTS/unit"
   assert_output '[]'
-  run testing_escapes_flaky_tests "$TEST_TMP/nowhere"
+  run testing__escapes_flaky_tests "$TEST_TMP/nowhere"
   assert_output '[]'
 }
 
@@ -113,8 +113,8 @@ XML
   write_retried_report "$REPORTS/engine/junit.xml"
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":1,"escape_key":"package","packages":["cli"]}]}'
 
-  failed="$(testing_escapes_failed_by_suite "$REPORTS" "$record")"
-  run testing_escapes "$record" "$failed"
+  failed="$(testing__escapes_failed_by_suite "$REPORTS" "$record")"
+  run testing__escapes "$record" "$failed"
   assert_success
   assert_output '["errors"]'
 }
@@ -122,7 +122,7 @@ XML
 @test "failed_tests: reads the failing classnames out of a report, passing ones aside" {
   write_report "$REPORTS/unit/report.xml" test/beta.bats test/alpha.bats
 
-  run testing_escapes_failed_tests "$REPORTS/unit"
+  run testing__escapes_failed_tests "$REPORTS/unit"
   assert_success
   assert_output '["test/beta.bats","test/alpha.bats"]'
 }
@@ -131,7 +131,7 @@ XML
   write_report "$REPORTS/unit/one.xml" test/alpha.bats
   write_report "$REPORTS/unit/two.xml" test/alpha.bats test/gamma.bats
 
-  run testing_escapes_failed_tests "$REPORTS/unit"
+  run testing__escapes_failed_tests "$REPORTS/unit"
   assert_success
   assert_output '["test/alpha.bats","test/gamma.bats"]'
 }
@@ -139,13 +139,13 @@ XML
 @test "failed_tests: a report with no failures yields the empty array" {
   write_report "$REPORTS/unit/report.xml"
 
-  run testing_escapes_failed_tests "$REPORTS/unit"
+  run testing__escapes_failed_tests "$REPORTS/unit"
   assert_success
   assert_output '[]'
 }
 
 @test "failed_tests: an absent directory yields the empty array" {
-  run testing_escapes_failed_tests "$TEST_TMP/nowhere"
+  run testing__escapes_failed_tests "$TEST_TMP/nowhere"
   assert_success
   assert_output '[]'
 }
@@ -153,7 +153,7 @@ XML
 @test "failed_keys: under file-path the classnames are the keys, sorted" {
   write_report "$REPORTS/unit/report.xml" test/beta.bats test/alpha.bats
 
-  run testing_escapes_failed_keys "$REPORTS/unit" file-path
+  run testing__escapes_failed_keys "$REPORTS/unit" file-path
   assert_success
   assert_output '["test/alpha.bats","test/beta.bats"]'
 }
@@ -161,7 +161,7 @@ XML
 @test "failed_keys: under package a classname's package half is the key" {
   write_nextest_report "$REPORTS/engine/junit.xml" cli::ops_cli parser cli
 
-  run testing_escapes_failed_keys "$REPORTS/engine" package
+  run testing__escapes_failed_keys "$REPORTS/engine" package
   assert_success
   assert_output '["cli","parser"]'
 }
@@ -171,7 +171,7 @@ XML
   write_nextest_report "$REPORTS/engine/junit.xml" cli::ops_cli
   local record='{"suites":[{"suite":"unit","escape_key":"file-path"},{"suite":"engine","escape_key":"package"}]}'
 
-  run testing_escapes_failed_by_suite "$REPORTS" "$record"
+  run testing__escapes_failed_by_suite "$REPORTS" "$record"
   assert_success
   assert_output '{"unit":["test/alpha.bats"],"engine":["cli"]}'
 }
@@ -180,7 +180,7 @@ XML
   write_report "$REPORTS/unit/report.xml" test/alpha.bats
   local record='{"suites":[{"suite":"unit"}]}'
 
-  run testing_escapes_failed_by_suite "$REPORTS" "$record"
+  run testing__escapes_failed_by_suite "$REPORTS" "$record"
   assert_success
   assert_output '{"unit":["test/alpha.bats"]}'
 }
@@ -188,7 +188,7 @@ XML
 @test "failed_by_suite: a suite without a report directory has no failures" {
   local record='{"suites":[{"suite":"docs","escape_key":"file-path"}]}'
 
-  run testing_escapes_failed_by_suite "$REPORTS" "$record"
+  run testing__escapes_failed_by_suite "$REPORTS" "$record"
   assert_success
   assert_output '{"docs":[]}'
 }
@@ -197,7 +197,7 @@ XML
   write_report "$REPORTS/unit/report.xml"
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit"},{"suite":"engine"},{"suite":"docs"}]}'
 
-  run testing_escapes_missing_reports "$REPORTS" "$record"
+  run testing__escapes_missing_reports "$REPORTS" "$record"
   assert_success
   assert_output '["engine","docs"]'
 }
@@ -207,7 +207,7 @@ XML
   write_nextest_report "$REPORTS/engine/junit.xml"
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit"},{"suite":"engine"}]}'
 
-  run testing_escapes_missing_reports "$REPORTS" "$record"
+  run testing__escapes_missing_reports "$REPORTS" "$record"
   assert_output '[]'
 }
 
@@ -215,7 +215,7 @@ XML
   write_report "$REPORTS/unit/report.xml"
   local record='{"selection":{"mode":"none"},"suites":[{"suite":"unit","selected":0},{"suite":"engine","selected":0}]}'
 
-  run testing_escapes_missing_reports "$REPORTS" "$record"
+  run testing__escapes_missing_reports "$REPORTS" "$record"
   assert_success
   assert_output '["engine"]'
 }
@@ -223,14 +223,14 @@ XML
 @test "missing_reports: a run that ran everything needs no report" {
   local record='{"selection":{"mode":"full_suite"},"suites":[{"suite":"unit"}]}'
 
-  run testing_escapes_missing_reports "$REPORTS" "$record"
+  run testing__escapes_missing_reports "$REPORTS" "$record"
   assert_output '[]'
 }
 
 @test "escapes: a file the selection skipped is an escape" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
 
-  run testing_escapes "$record" '{"unit":["test/c.bats","test/a.bats"]}'
+  run testing__escapes "$record" '{"unit":["test/c.bats","test/a.bats"]}'
   assert_success
   assert_output '["test/c.bats"]'
 }
@@ -238,7 +238,7 @@ XML
 @test "escapes: a file the selection ran is not an escape" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
 
-  run testing_escapes "$record" '{"unit":["test/a.bats"]}'
+  run testing__escapes "$record" '{"unit":["test/a.bats"]}'
   assert_success
   assert_output '[]'
 }
@@ -246,7 +246,7 @@ XML
 @test "escapes: a package the selection skipped is an escape" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":2,"escape_key":"package","tests":["engine/cli/src/main.rs"],"packages":["cli"]}]}'
 
-  run testing_escapes "$record" '{"engine":["cli","errors"]}'
+  run testing__escapes "$record" '{"engine":["cli","errors"]}'
   assert_success
   assert_output '["errors"]'
 }
@@ -254,7 +254,7 @@ XML
 @test "escapes: a package the selection ran is not an escape" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":2,"escape_key":"package","packages":["cli"]}]}'
 
-  run testing_escapes "$record" '{"engine":["cli"]}'
+  run testing__escapes "$record" '{"engine":["cli"]}'
   assert_success
   assert_output '[]'
 }
@@ -262,7 +262,7 @@ XML
 @test "escapes: a package-keyed row that ran the whole workspace has none" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":1,"escape_key":"package","tests":["README.md"]}]}'
 
-  run testing_escapes "$record" '{"engine":["errors"]}'
+  run testing__escapes "$record" '{"engine":["errors"]}'
   assert_success
   assert_output '[]'
 }
@@ -270,7 +270,7 @@ XML
 @test "escapes: a suite that ran nothing escapes every failure it had" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"engine","selected":0,"escape_key":"package","tests":[]}]}'
 
-  run testing_escapes "$record" '{"engine":["errors","cli"]}'
+  run testing__escapes "$record" '{"engine":["errors","cli"]}'
   assert_success
   assert_output '["cli","errors"]'
 }
@@ -278,7 +278,7 @@ XML
 @test "escapes: a row that ran its whole suite has none" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":null,"total":null}]}'
 
-  run testing_escapes "$record" '{"unit":["test/z.bats"]}'
+  run testing__escapes "$record" '{"unit":["test/z.bats"]}'
   assert_success
   assert_output '[]'
 }
@@ -286,7 +286,7 @@ XML
 @test "escapes: each suite is joined against its own selection" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]},{"suite":"engine","selected":1,"escape_key":"package","packages":["cli"]}]}'
 
-  run testing_escapes "$record" '{"unit":["test/b.bats"],"engine":["cli","parser"]}'
+  run testing__escapes "$record" '{"unit":["test/b.bats"],"engine":["cli","parser"]}'
   assert_success
   assert_output '["parser","test/b.bats"]'
 }
@@ -294,7 +294,7 @@ XML
 @test "escapes: a failed suite the record has no row for contributes nothing" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
 
-  run testing_escapes "$record" '{"unit":[],"engine":["cli"]}'
+  run testing__escapes "$record" '{"unit":[],"engine":["cli"]}'
   assert_success
   assert_output '[]'
 }
@@ -302,7 +302,7 @@ XML
 @test "escapes: a widened run has none, whatever failed" {
   local record='{"selection":{"mode":"full_suite"},"suites":[{"suite":"unit"}]}'
 
-  run testing_escapes "$record" '{"unit":["test/a.bats"]}'
+  run testing__escapes "$record" '{"unit":["test/a.bats"]}'
   assert_success
   assert_output '[]'
 }
@@ -310,7 +310,7 @@ XML
 @test "escapes: a run that ran nothing escapes every failure its suites had" {
   local record='{"selection":{"mode":"none"},"suites":[{"suite":"unit","selected":0,"escape_key":"file-path","tests":[]},{"suite":"engine","selected":0,"escape_key":"package","tests":[]}]}'
 
-  run testing_escapes "$record" '{"unit":["test/a.bats"],"engine":["cli"]}'
+  run testing__escapes "$record" '{"unit":["test/a.bats"],"engine":["cli"]}'
   assert_success
   assert_output '["cli","test/a.bats"]'
 }
@@ -318,21 +318,21 @@ XML
 @test "escapes: a run that ran nothing and recorded no suite rows has nothing to judge" {
   local record='{"selection":{"mode":"none"},"suites":[]}'
 
-  run testing_escapes "$record" '{"unit":["test/a.bats"]}'
+  run testing__escapes "$record" '{"unit":["test/a.bats"]}'
   assert_success
   assert_output '[]'
 }
 
 @test "escapes_by_selector: each selector on the record is judged by its own tests over the file-keyed suites" {
   record='{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":1,"status":"passed","dispatch":false},"selection":{"mode":"selected","reason":"impacted_areas","areas":["lib"],"selected":1,"total":3,"selectors":[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats","test/b.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"shadow","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]},"suites":[{"suite":"unit","runner":"bats","selected":2,"total":3,"duration_seconds":1,"status":"passed","escape_key":"file-path","tests":["test/a.bats","test/b.bats"]},{"suite":"engine","runner":"nextest","selected":null,"total":null,"duration_seconds":1,"status":"passed","escape_key":"package","packages":["one"]}]}'
-  run testing_escapes_by_selector "$record" '{"unit":["test/b.bats","test/c.bats"],"engine":["two"]}'
+  run testing__escapes_by_selector "$record" '{"unit":["test/b.bats","test/c.bats"],"engine":["two"]}'
   assert_success
   assert_output '{"areas":["test/c.bats"],"trace":["test/b.bats","test/c.bats"]}'
 }
 
 @test "escapes_by_selector: a record naming no selectors has none to judge" {
   record='{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":1,"status":"passed","dispatch":false},"selection":{"mode":"selected","reason":"impacted_areas","areas":["lib"],"selected":1,"total":3},"suites":[]}'
-  run testing_escapes_by_selector "$record" '{"unit":["test/b.bats"]}'
+  run testing__escapes_by_selector "$record" '{"unit":["test/b.bats"]}'
   assert_output '{}'
 }
 
@@ -341,14 +341,14 @@ XML
   write_nextest_report "$REPORTS/engine/junit.xml" cli::ops_cli errors
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]},{"suite":"engine","selected":1,"escape_key":"package","packages":["cli"]}]}'
 
-  failed="$(testing_escapes_failed_by_suite "$REPORTS" "$record")"
-  run testing_escapes "$record" "$failed"
+  failed="$(testing__escapes_failed_by_suite "$REPORTS" "$record")"
+  run testing__escapes "$record" "$failed"
   assert_success
   assert_output '["errors","test/b.bats"]'
 }
 
 @test "own_failures: a failure already failing on the target branch is left out, per suite" {
-  run testing_escapes_own_failures \
+  run testing__escapes_own_failures \
     '{"unit":["test/a.bats","test/b.bats"],"engine":["cli"]}' \
     '{"unit":["test/a.bats"],"docs":["docs/d.bats"]}'
   assert_success
@@ -356,7 +356,7 @@ XML
 }
 
 @test "own_failures: a target with no failures leaves every failure in place" {
-  run testing_escapes_own_failures '{"unit":["test/a.bats"]}' '{}'
+  run testing__escapes_own_failures '{"unit":["test/a.bats"]}' '{}'
   assert_success
   assert_output '{"unit":["test/a.bats"]}'
 }
@@ -364,9 +364,9 @@ XML
 @test "own_failures: the target's failures then join -- an inherited failure is not an escape, this review's own is" {
   local record='{"selection":{"mode":"selected"},"suites":[{"suite":"unit","selected":1,"escape_key":"file-path","tests":["test/a.bats"]}]}'
   local own
-  own="$(testing_escapes_own_failures '{"unit":["test/lower.bats","test/mine.bats"]}' '{"unit":["test/lower.bats"]}')"
+  own="$(testing__escapes_own_failures '{"unit":["test/lower.bats","test/mine.bats"]}' '{"unit":["test/lower.bats"]}')"
 
-  run testing_escapes "$record" "$own"
+  run testing__escapes "$record" "$own"
   assert_success
   assert_output '["test/mine.bats"]'
 }
@@ -389,7 +389,7 @@ run_bats_as_the_full_suite_job() {
 @test "failed_tests: bats led by the repo root spells its classnames repo-relative" {
   run_bats_as_the_full_suite_job
 
-  run testing_escapes_failed_tests "$REPORTS/unit"
+  run testing__escapes_failed_tests "$REPORTS/unit"
   assert_success
   assert_output '["test/failing.bats"]'
 }

@@ -37,7 +37,7 @@ FUN
 __testing__frameworks__tarpaulin__run() {
   __testing__frameworks__tarpaulin__run__cfg="$1"
   shift
-  rust_assert_cargo_tool cargo-tarpaulin || return 1
+  rust__assert_cargo_tool cargo-tarpaulin || return 1
 
   __testing__frameworks__tarpaulin__run__report_dir="$(__testing__frameworks__tarpaulin__report_dir "$__testing__frameworks__tarpaulin__run__cfg")"
   mkdir -p "$__testing__frameworks__tarpaulin__run__report_dir"
@@ -163,8 +163,8 @@ FUN
 # Desugar @runner.tarpaulin into the flat tarpaulin_<role> functions, then
 # register under "tarpaulin". Guarded so a re-import sources the interpreter,
 # desugars, and registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v tarpaulin_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner tarpaulin @runner.tarpaulin
-@is_true "$(testing_adapter_registered tarpaulin)" || testing_register_adapter tarpaulin
+  || interpreter__load_runner tarpaulin @runner.tarpaulin
+@is_true "$(testing__adapter_registered tarpaulin)" || testing__register_adapter tarpaulin

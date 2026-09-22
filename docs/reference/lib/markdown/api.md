@@ -4,79 +4,79 @@
 
 ## Public functions
 
-### `markdown_h1`
+### `markdown__h1`
 
 Appends a level-1 heading to the document.
 
-Usage: markdown_h1 "$doc" "$header"
+Usage: markdown__h1 "$doc" "$header"
 
-### `markdown_h2`
+### `markdown__h2`
 
 Appends a level-2 heading to the document.
 
-Usage: markdown_h2 "$doc" "$header"
+Usage: markdown__h2 "$doc" "$header"
 
-### `markdown_h3`
+### `markdown__h3`
 
 Appends a level-3 heading to the document.
 
-Usage: markdown_h3 "$doc" "$header"
+Usage: markdown__h3 "$doc" "$header"
 
-### `markdown_h4`
+### `markdown__h4`
 
 Appends a level-4 heading to the document.
 
-Usage: markdown_h4 "$doc" "$header"
+Usage: markdown__h4 "$doc" "$header"
 
-### `markdown_tab`
+### `markdown__tab`
 
 Indents the last line of the document by two spaces.
 
-Usage: markdown_tab "$doc"
+Usage: markdown__tab "$doc"
 
-### `markdown_bullet`
+### `markdown__bullet`
 
 Appends a bullet-list item to the document.
 
-Usage: markdown_bullet "$doc" "$point"
+Usage: markdown__bullet "$doc" "$point"
 
-### `markdown_line`
+### `markdown__line`
 
 Appends a raw line to the document.
 
-Usage: markdown_line "$doc" "$content"
+Usage: markdown__line "$doc" "$content"
 
-### `markdown_nl`
+### `markdown__nl`
 
 Appends a blank line to the document.
 
-Usage: markdown_nl "$doc"
+Usage: markdown__nl "$doc"
 
-### `markdown_code_start`
+### `markdown__code_start`
 
 Opens a fenced code block, optionally tagged with a language.
 
-Usage: markdown_code_start "$doc" "$lang"
+Usage: markdown__code_start "$doc" "$lang"
 
-### `markdown_code_end`
+### `markdown__code_end`
 
 Closes a fenced code block.
 
-Usage: markdown_code_end "$doc"
+Usage: markdown__code_end "$doc"
 
-### `markdown_render`
+### `markdown__render`
 
 Renders the document into a single newline-joined string.
 
-Usage: markdown_render "$doc"
+Usage: markdown__render "$doc"
 
-### `markdown_link`
+### `markdown__link`
 
 Formats a markdown link. Text defaults to the link target.
 
-Usage: markdown_link "$link" "$text"
+Usage: markdown__link "$link" "$text"
 
-### `markdown_strip_code`
+### `markdown__strip_code`
 
 Drops code from stdin -- fenced blocks and inline backtick spans alike --
 printing the prose around it.
@@ -92,9 +92,9 @@ comments explaining this matcher wrote `Closes OPS-1` as an example, and the
 merge closed OPS-1. A span is how anyone writes syntax they are talking about
 rather than using.
 
-Usage: ... | markdown_strip_code
+Usage: ... | markdown__strip_code
 
-### `markdown_has_leading_quote`
+### `markdown__has_leading_quote`
 
 Prints true when stdin opens with a blockquote, false otherwise.
 
@@ -104,40 +104,40 @@ with anything on it.
 The awk program signals by exit status, as a command must; this is the boundary
 where that becomes a value.
 
-Usage: if [ "$(printf '%s\n' "$body" | markdown_has_leading_quote)" = true ]; then
+Usage: if [ "$(printf '%s\n' "$body" | markdown__has_leading_quote)" = true ]; then
 
-### `markdown_strip_leading_quote`
+### `markdown__strip_leading_quote`
 
 Drops a leading blockquote from stdin, printing what follows it.
 
-The reader half of the same idea as markdown_strip_code: quoted text is
+The reader half of the same idea as markdown__strip_code: quoted text is
 someone else's words. Here it is specifically the quoted parent of a reply,
 which is how a reply is spelled on a forge that has no real reply threads.
 
 Only a leading run of quoted lines is dropped, so a quote the author uses
 mid-thought survives. Blank lines above and below that run go with it, and
 leading blank lines are dropped whether or not a quote follows them -- pair
-this with markdown_has_leading_quote when the distinction matters.
+this with markdown__has_leading_quote when the distinction matters.
 
-Usage: ... | markdown_strip_leading_quote
+Usage: ... | markdown__strip_leading_quote
 
-### `markdown_prose_text`
+### `markdown__prose_text`
 
 Reduces markdown to the prose a reader reads, as one whitespace-normalized line.
 Quoted text, code, and the markup that carries structure rather than meaning are
 dropped, so the result measures what was written rather than how it was
 formatted.
 
-Usage: markdown_prose_text "$markdown"
+Usage: markdown__prose_text "$markdown"
 
-### `markdown_prose_len`
+### `markdown__prose_len`
 
 Counts the characters of prose in markdown -- the budget a length limit is
 measured against.
 
-Usage: markdown_prose_len "$markdown"
+Usage: markdown__prose_len "$markdown"
 
-### `markdown_paragraph_under_heading`
+### `markdown__paragraph_under_heading`
 
 Prints the first paragraph under the named heading, from the markdown on stdin,
 as one line with its line breaks turned into single spaces. The heading matches
@@ -149,7 +149,7 @@ The reader for a document that keeps one paragraph in step with a source
 elsewhere -- a profile's About beside a resume's summary -- so the two can be
 compared as values.
 
-Usage: markdown_paragraph_under_heading "About" < profile.md
+Usage: markdown__paragraph_under_heading "About" < profile.md
 
 ## Private functions
 

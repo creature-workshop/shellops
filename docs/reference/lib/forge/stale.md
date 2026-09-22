@@ -32,7 +32,7 @@ The reasons, in the order they are judged:
 
 A run outside a merge request, on main or a tag, can only be a duplicate.
 
-  forge__stale__reason "$(@set "$(forge_new_run_options)" '.token' "$token")"
+  forge__stale__reason "$(@set "$(forge__new_run_options)" '.token' "$token")"
   -> superseded
 
 args:

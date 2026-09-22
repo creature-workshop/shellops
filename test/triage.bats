@@ -12,7 +12,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
@@ -33,7 +33,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-gitlab-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor gitlab
+forge__load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 # 1: GitLab GraphQL group.projects (paginated) → one project, hasNextPage=false
@@ -60,7 +60,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
@@ -81,7 +81,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
@@ -103,7 +103,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-empty.json"
@@ -122,7 +122,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/triage/forgejo-org-repos-one.json"
@@ -146,7 +146,7 @@ export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 export CURSOR_AGENT_API_KEY="test-cursor-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
@@ -186,7 +186,7 @@ export LINEAR_API_KEY="test-linear-mock"
 export FORGE_ADMIN_TOKEN="test-forgejo-mock"
 export CURSOR_AGENT_API_KEY="test-cursor-mock"
 source "$SHELLOPS_DIR/actions/blizz/triage"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
@@ -309,7 +309,7 @@ EOF
   run build_repo_entry "repo-testing" "$manifest"
   assert_success
   # The testing block wins over legacy ".labels.area": areas are the flattened,
-  # dotted-name set from compute_areas (a dotted key cannot come from legacy),
+  # dotted-name set from areas__compute_areas (a dotted key cannot come from legacy),
   # and the stale legacy area is absent.
   run jq -e '
     .areas.lib == "Source: lib"

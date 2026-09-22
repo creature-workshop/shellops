@@ -21,9 +21,9 @@ main() {
 
   parse_args "$@"
 
-  node_assert_node
-  node_prepare_package_manager "$__main__project_dir"
-  node_install_deps "$__main__project_dir"
+  node__assert_node
+  node__prepare_package_manager "$__main__project_dir"
+  node__install_deps "$__main__project_dir"
 }
 
 parse_args() {

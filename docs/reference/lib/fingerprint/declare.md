@@ -5,7 +5,7 @@ and default each one resolves through.
 
 ## Public functions
 
-### `fingerprint_secret`
+### `fingerprint__secret`
 
 Declares one secret this module reads, as the chain of variable names it falls
 back through in preference order. A lone name is a chain of one.
@@ -14,9 +14,9 @@ A declaration states a fact about the module holding it, so it belongs beside
 that module's imports and carries no default: a literal default for a secret is
 either useless or a leak, and the value comes from the environment.
 
-Usage: fingerprint_secret FORGE_PR_TOKEN CI_JOB_TOKEN
+Usage: fingerprint__secret FORGE_PR_TOKEN CI_JOB_TOKEN
 
-### `fingerprint_input`
+### `fingerprint__input`
 
 Declares one non-secret input this module reads, as the chain of variable names
 it falls back through in preference order, the first optionally carrying the
@@ -30,7 +30,7 @@ log says more as itself than as a hash of itself. Declaring one is therefore an
 assertion that it holds nothing a log must not carry -- what the DSL says by
 typing an env entry @string rather than @secret.
 
-Usage: fingerprint_input SHELLOPS_FORGE=gitlab
+Usage: fingerprint__input SHELLOPS_FORGE=gitlab
 
 ## Private functions
 

@@ -12,17 +12,17 @@ setup() {
 
   export GOOGLE_SERVICE_ACCOUNT_KEY="$SHELLOPS_DIR/lib/google/fixtures/service-account.json"
   export GOOGLE_TOKEN_CACHE="$BATS_TEST_TMPDIR/google-token.json"
-  OPTS="$(new_google_options)"
+  OPTS="$(google__new_google_options)"
   http_mock_enqueue '{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}'
   SHEETS_URL="https://sheets.googleapis.com/v4/spreadsheets"
-  PROTECTED_FIELDS="$(google_fields "$SHELLOPS_DIR/lib/google/sheets/protected.fields")"
+  PROTECTED_FIELDS="$(google__fields "$SHELLOPS_DIR/lib/google/sheets/protected.fields")"
   TABS='{"sheets":[{"properties":{"sheetId":7,"title":"Roles","index":0,"gridProperties":{"rowCount":1000,"columnCount":26}}}]}'
   HEADER='{"sheetId":7,"startRowIndex":0,"endRowIndex":1}'
 }
 
 # The requests after the token mint that opens every test, decoded.
 requests_after_token() {
-  http_query_decode "$(http_mock_request_log | tail -n +2)"
+  http__query_decode "$(http_mock_request_log | tail -n +2)"
 }
 
 # The body of request $1, counting the token mint as 1.
@@ -36,26 +36,26 @@ lookup_then_reply() {
   http_mock_enqueue "$1"
 }
 
-@test "sheets_list_protected_ranges: one row per protected range across the tabs, with the tab it sits on" {
+@test "google__sheets__list_protected_ranges: one row per protected range across the tabs, with the tab it sits on" {
   http_mock_enqueue "{\"sheets\":[{\"properties\":{\"sheetId\":7,\"title\":\"Roles\"},\"protectedRanges\":[{\"protectedRangeId\":1926,\"description\":\"Header\",\"warningOnly\":true,\"range\":$HEADER}]},{\"properties\":{\"sheetId\":9,\"title\":\"Notes\"}}]}"
-  listed="$(sheets_list_protected_ranges 1OtM "$OPTS")"
+  listed="$(google__sheets__list_protected_ranges 1OtM "$OPTS")"
   [ "$listed" = "[{\"protectedRangeId\":1926,\"tab\":\"Roles\",\"description\":\"Header\",\"warningOnly\":true,\"range\":$HEADER}]" ]
   [ "$(requests_after_token)" = "GET $SHEETS_URL/1OtM?fields=$PROTECTED_FIELDS" ]
 }
 
-@test "sheets_protect_range: one addProtectedRange over the grid range, restricted unless the options say warning only, printing the protection made" {
+@test "google__sheets__protect_range: one addProtectedRange over the grid range, restricted unless the options say warning only, printing the protection made" {
   lookup_then_reply "{\"replies\":[{\"addProtectedRange\":{\"protectedRange\":{\"protectedRangeId\":1926,\"range\":$HEADER,\"description\":\"Header\"}}}]}"
   lookup_then_reply "{\"replies\":[{\"addProtectedRange\":{\"protectedRange\":{\"protectedRangeId\":1927,\"range\":$HEADER,\"description\":\"Header\",\"warningOnly\":true}}}]}"
-  made="$(sheets_protect_range 1OtM "'Roles'!1:1" Header "$OPTS")"
+  made="$(google__sheets__protect_range 1OtM "'Roles'!1:1" Header "$OPTS")"
   [ "$(@get "$made" '.protectedRangeId')" = 1926 ]
-  warned="$(sheets_protect_range 1OtM "'Roles'!1:1" Header "$(@set "$OPTS" '.warning_only' true)")"
+  warned="$(google__sheets__protect_range 1OtM "'Roles'!1:1" Header "$(@set "$OPTS" '.warning_only' true)")"
   [ "$(@get "$warned" '.warningOnly')" = true ]
   [ "$(body 2)" = "{\"requests\":[{\"addProtectedRange\":{\"protectedRange\":{\"range\":$HEADER,\"description\":\"Header\",\"warningOnly\":false}}}]}" ]
   [ "$(body 4)" = "{\"requests\":[{\"addProtectedRange\":{\"protectedRange\":{\"range\":$HEADER,\"description\":\"Header\",\"warningOnly\":true}}}]}" ]
 }
 
-@test "sheets_unprotect_range: one deleteProtectedRange by id, printing nothing" {
+@test "google__sheets__unprotect_range: one deleteProtectedRange by id, printing nothing" {
   http_mock_enqueue '{"replies":[{}]}'
-  [ "$(sheets_unprotect_range 1OtM 1926 "$OPTS")" = "" ]
+  [ "$(google__sheets__unprotect_range 1OtM 1926 "$OPTS")" = "" ]
   [ "$(body 1)" = '{"requests":[{"deleteProtectedRange":{"protectedRangeId":1926}}]}' ]
 }

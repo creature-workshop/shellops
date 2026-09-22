@@ -15,7 +15,7 @@ Usage: lint__private_file <opts> <files...>
 PUB_FUN
 lint__private_file() {
   shift
-  __lint__private_file__hits="$(lint_call_with_existing __lint__private_file__scan "$@")"
+  __lint__private_file__hits="$(lint__call_with_existing __lint__private_file__scan "$@")"
   @defined "$__lint__private_file__hits" || return 0
 
   log "$__lint__private_file__hits"

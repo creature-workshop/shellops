@@ -28,6 +28,6 @@ DOC
   }
 
   @run() {
-    comment_lint_doc_spacing "$@"
+    lint__comments__comment_lint_doc_spacing "$@"
   }
 }

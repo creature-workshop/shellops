@@ -22,7 +22,7 @@ Usage: lint__private_name <opts> <files...>
 PUB_FUN
 lint__private_name() {
   shift
-  __lint__private_name__hits="$(lint_call_with_existing __lint__private_name__scan "$@")"
+  __lint__private_name__hits="$(lint__call_with_existing __lint__private_name__scan "$@")"
   @defined "$__lint__private_name__hits" || return 0
 
   log "$__lint__private_name__hits"

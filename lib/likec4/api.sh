@@ -70,7 +70,7 @@ provision it, and the ops.lock entry that does, then returns 1.
         HINT: Provision it with: shell/ops install likec4
 PUB_FUN
 likec4__assert_cli() {
-  self_assert_tool likec4 npm "$(@obj \
+  self__assert_tool likec4 npm "$(@obj \
     '.version' '<version>' \
     '.bin' 'bin/likec4.mjs'
   )"

@@ -8,7 +8,7 @@ Produces a combined label set from two sources:
   2. Repo extensions (manifest.json .labels)   -- per-repo items and net-new categories
 
 Linear-only taxonomy (e.g. blizz/* triage) lives in schema/labels.linear-blizz.json and is
-merged only by the Blizz triage action, not by merged_labels() / Forgejo sync.
+merged only by the Blizz triage action, not by labels__merged_labels() / Forgejo sync.
 
 Repo categories use one of two forms:
   Flat form:  {"cli": "CLI tools", "lib": "Libraries"}
@@ -22,11 +22,11 @@ Merge rules:
   - Items are unioned; repo descriptions win on conflict
   - Net-new categories without a color are rejected
 
-Accessed via manifest_get("labels"), which delegates to merged_labels().
+Accessed via manifest__get("labels"), which delegates to labels__merged_labels().
 
 Sync support:
-  flatten_labels()  -- converts the merged tree into a flat [{name, color, description}] array
-  diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
+  labels__flatten_labels()  -- converts the merged tree into a flat [{name, color, description}] array
+  labels__diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
 MODULE
 
 import "$SHELLOPS_DIR/lib/areas/api.sh"
@@ -40,9 +40,9 @@ When the manifest defines a "testing" config, computed area labels are injected
 into the repo labels before merging. Computed areas are unioned with any
 manually declared area items (computed wins on conflict).
 
-Usage: merged_labels
+Usage: labels__merged_labels
 PUB_FUN
-merged_labels() {
+labels__merged_labels() {
   __labels__merged_labels__base="$(__labels__load_base)" || return 1
   __labels__merged_labels__repo_labels="$(__labels__load_repo_labels)"
   __labels__merged_labels__repo_labels="$(__labels__inject_computed_areas "$__labels__merged_labels__repo_labels")"
@@ -54,17 +54,17 @@ merged_labels() {
 __labels__inject_computed_areas() {
   __labels__inject_computed_areas__repo_labels="$1"
 
-  if @is_false "$(has_areas_config)"; then
+  if @is_false "$(areas__has_areas_config)"; then
     echo "$__labels__inject_computed_areas__repo_labels"
     return
   fi
 
-  __labels__inject_computed_areas__config="$(load_areas_config)"
-  __labels__inject_computed_areas__canonical_areas="$(compute_areas "$__labels__inject_computed_areas__config")" || {
+  __labels__inject_computed_areas__config="$(areas__load_areas_config)"
+  __labels__inject_computed_areas__canonical_areas="$(areas__compute_areas "$__labels__inject_computed_areas__config")" || {
     echo "$__labels__inject_computed_areas__repo_labels"
     return
   }
-  __labels__inject_computed_areas__label_items="$(areas_to_label_items "$__labels__inject_computed_areas__canonical_areas")"
+  __labels__inject_computed_areas__label_items="$(areas__to_label_items "$__labels__inject_computed_areas__canonical_areas")"
 
   __labels__inject_computed_areas__existing_area="$(@get "$__labels__inject_computed_areas__repo_labels" '.area' "$(@obj)")"
   __labels__inject_computed_areas__merged_area="$(@merge "$__labels__inject_computed_areas__existing_area" "$__labels__inject_computed_areas__label_items")"
@@ -187,9 +187,9 @@ Converts a merged label tree into a flat array of label objects.
 
 Each object has {name, color, description} where name is "category/item".
 
-Usage: flatten_labels "$merged_labels_json"
+Usage: labels__flatten_labels "$merged_labels_json"
 PUB_FUN
-flatten_labels() {
+labels__flatten_labels() {
   __labels__flatten_labels__merged="$1"
   @jq "$SHELLOPS_DIR/lib/labels/flatten_labels.jq" "$__labels__flatten_labels__merged"
 }
@@ -205,9 +205,9 @@ Returns a JSON object with three arrays: {create, update, archive}.
 Forgejo returns colors without '#'; desired colors include '#'.
 Normalization is handled internally.
 
-Usage: diff_labels "$desired_flat" "$actual_forgejo"
+Usage: labels__diff_labels "$desired_flat" "$actual_forgejo"
 PUB_FUN
-diff_labels() {
+labels__diff_labels() {
   __labels__diff_labels__desired="$1"
   __labels__diff_labels__actual="$2"
 

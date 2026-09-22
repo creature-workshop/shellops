@@ -20,7 +20,7 @@ belongs to is the dev tag's.
 
 ## Public functions
 
-### `release_hop`
+### `releases__release_hop`
 
 Climbs from the tag recording <version> to the rung auto-promote-until names:
 each rung above worked out in turn, the record proven as that rung's
@@ -33,9 +33,9 @@ minted, a release line that has moved off the record, and a lease a merge
 broke. Non-zero when no tag records <version>, a candidate is not proven, or
 a tag push fails.
 
-  release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
+  releases__release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
 
-Usage: release_hop <version>
+Usage: releases__release_hop <version>
 
 ## Private functions
 

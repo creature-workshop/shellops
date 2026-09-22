@@ -37,10 +37,10 @@ main() {
     exit 1
   fi
 
-  __main__options="$(@set "$(forge_new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  __main__options="$(@set "$(forge__new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
   __main__desired="$(load_desired)"
-  __main__actual="$(forge_list_labels "$__main__options")"
-  __main__diff="$(diff_labels "$__main__desired" "$__main__actual")"
+  __main__actual="$(forge__list_labels "$__main__options")"
+  __main__diff="$(labels__diff_labels "$__main__desired" "$__main__actual")"
 
   if is_in_sync "$__main__diff"; then
     log "Labels are in sync."
@@ -59,7 +59,7 @@ main() {
 }
 
 load_desired() {
-  flatten_labels "$(manifest_get labels)"
+  labels__flatten_labels "$(manifest__get labels)"
 }
 
 is_in_sync() {
@@ -105,7 +105,7 @@ apply_changes() {
 
 __sync_labels__apply_create() {
   log "  Creating $(@get "$1" '.name')"
-  forge_create_label "$2" "$1" > /dev/null
+  forge__create_label "$2" "$1" > /dev/null
 }
 
 __sync_labels__apply_update() {
@@ -114,7 +114,7 @@ __sync_labels__apply_update() {
 
   log "  Updating $__sync_labels__apply_update__name"
   @unlet __sync_labels__apply_update__ id name
-  forge_edit_label "$__sync_labels__apply_update__edit_options" "$1" > /dev/null
+  forge__edit_label "$__sync_labels__apply_update__edit_options" "$1" > /dev/null
 }
 
 __sync_labels__apply_archive() {
@@ -123,7 +123,7 @@ __sync_labels__apply_archive() {
 
   log "  Removing $__sync_labels__apply_archive__name"
   @unlet __sync_labels__apply_archive__ id name
-  forge_edit_label "$__sync_labels__apply_archive__edit_options" '{"is_archived":true}' > /dev/null
+  forge__edit_label "$__sync_labels__apply_archive__edit_options" '{"is_archived":true}' > /dev/null
 }
 
 parse_args() {

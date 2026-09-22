@@ -16,7 +16,7 @@ shows the rule as a control. A checkbox is the boolean condition on a
 column of TRUE and FALSE; a dropdown is a list the cell offers; the
 general verb takes any rule the caller builds, and clearing removes
 whatever rule the range carries. Each is one request through
-sheets_update over the grid range the A1 range names.
+google__sheets__update over the grid range the A1 range names.
 FRAGMENT
 
 : <<'FUN'
@@ -25,12 +25,12 @@ carrying rule $3, or no rule when $3 is empty, as the account in options
 $4.
 FUN
 __google__sheets__validation__set() {
-  __google__sheets__validation__set__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+  __google__sheets__validation__set__grid="$(google__sheets__grid_range "$1" "$2" "$4")" || return 1
   __google__sheets__validation__set__request="$(@obj '.setDataValidation.range' "$__google__sheets__validation__set__grid")"
   if @defined "$3"; then
     __google__sheets__validation__set__request="$(@set "$__google__sheets__validation__set__request" '.setDataValidation.rule' "$3")"
   fi
-  sheets_update "$1" "$__google__sheets__validation__set__request" "$4" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__validation__set__request" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'
@@ -39,9 +39,9 @@ $1 as the account in options $4: the general case, for a number range, a
 date, or a custom formula. A condition's values are strings to Google,
 so a number among them is wrapped, as the example does.
 
-    sheets_set_validation 1OtM "'Roles'!I2:I200" "$(@obj '.condition.type' NUMBER_GREATER '.condition.values' "$(@arr "$(@obj '.userEnteredValue' "$(@wrap 0)")")" '.strict' true)" "$opts"
+    google__sheets__set_validation 1OtM "'Roles'!I2:I200" "$(@obj '.condition.type' NUMBER_GREATER '.condition.values' "$(@arr "$(@obj '.userEnteredValue' "$(@wrap 0)")")" '.strict' true)" "$opts"
 PUB_FUN
-sheets_set_validation() {
+google__sheets__set_validation() {
   __google__sheets__validation__set "$1" "$2" "$3" "$4"
 }
 
@@ -50,9 +50,9 @@ Turns A1 range $2 in spreadsheet $1 into checkboxes as the account in
 options $3: a boolean rule, strict, shown as the control, so a column of
 TRUE and FALSE reads as ticks.
 
-    sheets_set_checkbox 1OtM "'Roles'!Q2:R200" "$opts"
+    google__sheets__set_checkbox 1OtM "'Roles'!Q2:R200" "$opts"
 PUB_FUN
-sheets_set_checkbox() {
+google__sheets__set_checkbox() {
   __google__sheets__set_checkbox__rule="$(@obj \
     '.condition.type' BOOLEAN \
     '.strict' true \
@@ -85,9 +85,9 @@ spreadsheet $1 as the account in options $4: strict, so any other value
 is refused, unless the options set strict false, in which case it is
 flagged.
 
-    sheets_set_dropdown 1OtM "'Roles'!W2:W200" "$(@arr 'Not started' Applied Screen Interviewing Offer Closed)" "$opts"
+    google__sheets__set_dropdown 1OtM "'Roles'!W2:W200" "$(@arr 'Not started' Applied Screen Interviewing Offer Closed)" "$opts"
 PUB_FUN
-sheets_set_dropdown() {
+google__sheets__set_dropdown() {
   __google__sheets__set_dropdown__strict="$(@get "$4" '.strict' true)"
   __google__sheets__set_dropdown__rule="$(@obj \
     '.condition.type' ONE_OF_LIST \
@@ -102,8 +102,8 @@ sheets_set_dropdown() {
 Removes whatever rule A1 range $2 in spreadsheet $1 carries as the
 account in options $3, the inverse of every set here.
 
-    sheets_clear_validation 1OtM "'Roles'!Q2:R200" "$opts"
+    google__sheets__clear_validation 1OtM "'Roles'!Q2:R200" "$opts"
 PUB_FUN
-sheets_clear_validation() {
+google__sheets__clear_validation() {
   __google__sheets__validation__set "$1" "$2" "" "$3"
 }

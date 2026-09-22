@@ -10,7 +10,7 @@ import \
 Drive export: a Google-type file (a Doc, a Sheet, Slides) rendered as a
 real file format. A Google type has no bytes of its own, so files.export
 renders it; a file with bytes (a PDF the documents pipeline pushed)
-downloads through drive_download_file instead, and the export listing
+downloads through google__drive__download_file instead, and the export listing
 says which a file takes, so a caller never guesses.
 
 Google caps an export at 10 MB. A refusal names Google's reason; past
@@ -29,11 +29,11 @@ Prints the MIME types file $1 exports to as the account in options $2,
 from the file's export links; a file with bytes of its own exports to
 nothing.
 
-    drive_export_formats 1OtM "$opts"  ->  ["application/pdf","text/csv",…]
+    google__drive__export_formats 1OtM "$opts"  ->  ["application/pdf","text/csv",…]
 PUB_FUN
-drive_export_formats() {
+google__drive__export_formats() {
   __google__drive__export_formats__opts="$(@set "$2" '.fields' exportLinks)"
-  __google__drive__export_formats__file="$(drive_get_file "$1" "$__google__drive__export_formats__opts")" || return 1
+  __google__drive__export_formats__file="$(google__drive__get_file "$1" "$__google__drive__export_formats__opts")" || return 1
   @jq "$__google__drive__export__DIR/export_formats.jq" "$__google__drive__export_formats__file" -c
 }
 
@@ -47,10 +47,10 @@ reason out of it; prints nothing when that request goes through.
 FUN
 __google__drive__export__reason() {
   __google__drive__export__reason__query="$(@obj '.mimeType' "$2")"
-  if google_get drive "files/$1/export" "$__google__drive__export__reason__query" "$3" > /dev/null 2>&1; then
+  if google__get drive "files/$1/export" "$__google__drive__export__reason__query" "$3" > /dev/null 2>&1; then
     return 0
   fi
-  __google__drive__export__reason__envelope="$(http_last_body)"
+  __google__drive__export__reason__envelope="$(http__last_body)"
   @jq "$__google__drive__export__DIR/export_reason.jq" "$__google__drive__export__reason__envelope" -r
 }
 
@@ -72,12 +72,12 @@ type) to path $3 as the account in options $4. A refusal names its
 reason; past Google's 10 MB cap it says to read a Sheet through the range
 verbs instead.
 
-    drive_export_file 1OtM text/csv job_targets.csv "$opts"
+    google__drive__export_file 1OtM text/csv job_targets.csv "$opts"
 PUB_FUN
-drive_export_file() {
-  __google__drive__export_file__request="$(new_google_request GET drive "files/$1/export")"
+google__drive__export_file() {
+  __google__drive__export_file__request="$(google__new_google_request GET drive "files/$1/export")"
   __google__drive__export_file__request="$(@set "$__google__drive__export_file__request" '.query.mimeType' "$2")"
-  if google_download "$__google__drive__export_file__request" "$3" "$4"; then
+  if google__download "$__google__drive__export_file__request" "$3" "$4"; then
     return 0
   fi
   __google__drive__export_file__reason="$(__google__drive__export__reason "$1" "$2" "$4")"
@@ -89,8 +89,8 @@ drive_export_file() {
 Exports Google-type file $1 to path $2 as the account in options $3 as
 the PDF that gets sent: the proposal or one-pager a Doc holds.
 
-    drive_export_pdf 1Doc proposal.pdf "$opts"
+    google__drive__export_pdf 1Doc proposal.pdf "$opts"
 PUB_FUN
-drive_export_pdf() {
-  drive_export_file "$1" "$DRIVE_PDF_MIME" "$2" "$3"
+google__drive__export_pdf() {
+  google__drive__export_file "$1" "$DRIVE_PDF_MIME" "$2" "$3"
 }

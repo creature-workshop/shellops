@@ -74,7 +74,7 @@ STUB
   make_ready_proj
   break_jq_filter orphans.jq
 
-  run testing_scorecard
+  run testing__scorecard__scorecard
   [ "$status" -ne 0 ]
 }
 
@@ -97,35 +97,35 @@ STUB
 }
 
 @test "is_well_formed: a full report carries every block the gate reads" {
-  run testing_scorecard_is_well_formed \
+  run testing__scorecard__is_well_formed \
     '{"configured":true,"areas":[],"gaps":{},"summary":{"ready":true}}'
   assert_output true
 }
 
 @test "is_well_formed: an unconfigured report has nothing to carry" {
-  run testing_scorecard_is_well_formed '{"configured":false}'
+  run testing__scorecard__is_well_formed '{"configured":false}'
   assert_output true
 }
 
 @test "is_well_formed: an areas block that is not an array is rejected" {
-  run testing_scorecard_is_well_formed \
+  run testing__scorecard__is_well_formed \
     '{"configured":true,"areas":"","gaps":{},"summary":{"ready":true}}'
   assert_output false
 }
 
 @test "is_well_formed: a report missing its gaps block is rejected" {
-  run testing_scorecard_is_well_formed \
+  run testing__scorecard__is_well_formed \
     '{"configured":true,"areas":[],"summary":{"ready":true}}'
   assert_output false
 }
 
 @test "is_well_formed: a summary with no ready verdict is rejected" {
-  run testing_scorecard_is_well_formed \
+  run testing__scorecard__is_well_formed \
     '{"configured":true,"areas":[],"gaps":{},"summary":{}}'
   assert_output false
 }
 
 @test "is_well_formed: text that is not a struct is rejected" {
-  run testing_scorecard_is_well_formed 'not a report'
+  run testing__scorecard__is_well_formed 'not a report'
   assert_output false
 }

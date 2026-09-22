@@ -3,7 +3,7 @@
 # does not cover, so the reconcile flags it for the full suite rather than
 # silently selecting nothing for it.
 #
-#   input            the flat {<dotted-name>: <area>} map (from compute_areas)
+#   input            the flat {<dotted-name>: <area>} map (from areas__compute_areas)
 #   --argjson changed [<file>, ...]  the changed files, repo-relative
 
 include "testing";

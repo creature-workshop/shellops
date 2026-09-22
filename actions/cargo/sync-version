@@ -80,7 +80,7 @@ main() {
     fi
   fi
 
-  rustup_prepare_cargo
+  rustup__prepare_cargo
   write_package_version
   refresh_lockfile
 
@@ -98,7 +98,7 @@ treats that as nothing to sync. A non-empty value must be semver.
 Usage: resolve_version_from_manifest
 FUN
 resolve_version_from_manifest() {
-  if ! ARG_VERSION="$(manifest_get latest)"; then
+  if ! ARG_VERSION="$(manifest__get latest)"; then
     error "could not read .latest from manifest.json (see log above)"
     exit 1
   fi
@@ -127,7 +127,7 @@ Writes ARG_VERSION into [workspace.package].
 Usage: write_workspace_version
 FUN
 write_workspace_version() {
-  cargo_set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
+  cargo__set_workspace_version "$ARG_VERSION" "$ARG_CARGO_PATH"
 }
 
 : <<'FUN'
@@ -138,9 +138,9 @@ FUN
 write_crate_version() {
   __write_crate_version__package="${ARG_CRATE}"
   if ! @defined "$__write_crate_version__package"; then
-    __write_crate_version__package="$(manifest_get command_name)"
+    __write_crate_version__package="$(manifest__get command_name)"
   fi
-  cargo_set_crate_version \
+  cargo__set_crate_version \
     "$__write_crate_version__package" \
     "$ARG_VERSION" \
     "$ARG_CARGO_PATH"
@@ -219,7 +219,7 @@ Usage: synced_manifests
 FUN
 synced_manifests() {
   if @is_true "$ARG_WORKSPACE"; then
-    cargo_workspace_sync_manifests "$ARG_CARGO_PATH"
+    cargo__workspace_sync_manifests "$ARG_CARGO_PATH"
   else
     @arr "$(synced_manifest_path)"
   fi
@@ -258,7 +258,7 @@ Fails unless $1 is a semver this action accepts.
 Usage: assert_semver <version>
 FUN
 assert_semver() {
-  if ! is_valid_semver "$1"; then
+  if ! versions__is_valid_semver "$1"; then
     fail_usage "Invalid semver: $1"
   fi
 }
@@ -325,7 +325,7 @@ against the usage rather than tripping over an unset $2.
 Usage: assert_flag_value <flag> [<rest>...]
 FUN
 assert_flag_value() {
-  if ! @is_true "$(args_has_value "$@")"; then
+  if ! @is_true "$(args__has_value "$@")"; then
     fail_usage "$1 requires a value"
   fi
 }
@@ -375,7 +375,7 @@ has to arrive through CI_MERGE_REQUEST_SOURCE_BRANCH_NAME.
 Usage: token_is_push_target <token>
 FUN
 token_is_push_target() {
-  if @is_true "$(args_is_positional "$1")" && ! is_valid_semver "$1"; then
+  if @is_true "$(args__is_positional "$1")" && ! versions__is_valid_semver "$1"; then
     @true
   else
     @false

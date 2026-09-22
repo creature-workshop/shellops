@@ -99,7 +99,7 @@ the whole process: the backend is chosen once at load, even when a jq gets
 installed along the way.
 DOC
 if [ "$__structs__BACKEND" = "awk" ]; then
-  jq() {
+  jq() {  # public-name-check: allow -- a stand-in shadowing the jq command
     fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
     return 127
   }

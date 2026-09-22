@@ -13,4 +13,4 @@ set -euo pipefail
 source "$(cd "$(dirname "$0")/../../helpers" && pwd)/interpreter.bash"
 
 interpreter_load_basic
-interpreter_dump_registry_json
+interpreter__dump_registry_json

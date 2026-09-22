@@ -23,9 +23,9 @@ scanner runs once over every file rather than once per file. A path that is
 not a file is dropped, as a single-file scan drops it. With no file left,
 <fn> is not called at all: an awk given no file reads stdin and waits.
 
-Usage: lint_call_with_existing <fn> <paths...>
+Usage: lint__call_with_existing <fn> <paths...>
 PUB_FUN
-lint_call_with_existing() {
+lint__call_with_existing() {
   __lint__call_with_existing__fn="$1"
   shift
   __lint__call_with_existing__count=$#
@@ -52,18 +52,18 @@ lint_call_with_existing() {
   leading tabs are allowed (false by default). Trailing whitespace is always
   rejected.
 
-  Usage: lint_indent <opts> <files...>
+  Usage: lint__indent <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-lint_indent() {
+lint__indent() {
   __lint__indent__config="$(@get "$1" '.config' "$(@obj)")"
-  __lint__indent__width="$(lint_config_indent_width "$__lint__indent__config")"
-  __lint__indent__tabs="$(lint_config_allow_tabs "$__lint__indent__config")"
+  __lint__indent__width="$(lint__config_indent_width "$__lint__indent__config")"
+  __lint__indent__tabs="$(lint__config_allow_tabs "$__lint__indent__config")"
   __lint__indent__allow_tabs="$(__lint__awk_flag "$__lint__indent__tabs")"
   shift
 
-  __lint__indent__hits="$(lint_call_with_existing __lint__indent_scan "$@")"
+  __lint__indent__hits="$(lint__call_with_existing __lint__indent_scan "$@")"
   @defined "$__lint__indent__hits" || return 0
 
   log "$__lint__indent__hits"
@@ -72,7 +72,7 @@ lint_indent() {
 
 : <<'FUN'
 Scans <files...> in one awk for indentation findings, at the width and tab
-policy lint_indent read from the config. scan.awk is the shared scanner
+policy lint__indent read from the config. scan.awk is the shared scanner
 runtime (heredoc tracking and the note emitter).
 FUN
 __lint__indent_scan() {
@@ -122,14 +122,14 @@ Scans the staged version of <file>, reporting only blocks whose first line was
 added in the staged diff -- the --added-only mode.
 FUN
 __lint__doc_scan_staged() {
-  __lint__doc_scan_staged__added="$(git_staged_added_lines "$1")"
+  __lint__doc_scan_staged__added="$(git__staged_added_lines "$1")"
   @defined "$__lint__doc_scan_staged__added" || return 0
   __lint__doc_scan_staged__added="$(
     printf '%s' "$__lint__doc_scan_staged__added" \
       | tr '\n' ','
   )"
 
-  __lint__doc_scan_staged__indexed="$(git_index_path "$1")"
+  __lint__doc_scan_staged__indexed="$(git__index_path "$1")"
   __lint__doc_scan_staged__blob="$(
     __lint__doc_index_blob "$__lint__doc_scan_staged__indexed"
   )"
@@ -153,11 +153,11 @@ __lint__doc_scan_staged() {
   whose first line was added in the staged diff are flagged -- the pre-commit
   mode that polices new code without blocking on the pre-existing backlog.
 
-  Usage: lint_doc_comments <opts> <files...>
+  Usage: lint__doc_comments <opts> <files...>
 
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-lint_doc_comments() {
+lint__doc_comments() {
   __lint__doc_comments__opts="$1"
   shift
   __lint__doc_comments__added_only="$(@option "$__lint__doc_comments__opts" 'added_only' false)"
@@ -165,7 +165,7 @@ lint_doc_comments() {
   if [ "$__lint__doc_comments__added_only" = true ]; then
     __lint__doc_comments__hits="$(__lint__doc_scan_each_staged "$@")"
   else
-    __lint__doc_comments__hits="$(lint_call_with_existing __lint__doc_scan_files "$@")"
+    __lint__doc_comments__hits="$(lint__call_with_existing __lint__doc_scan_files "$@")"
   fi
   @defined "$__lint__doc_comments__hits" || return 0
 
@@ -190,16 +190,16 @@ __lint__doc_scan_each_staged() {
   findings. The scanner skips strings, regexes, and `#` comments; it is
   conservative and will miss a rare site rather than flag a literal.
 
-  Usage: lint_awk_style <opts> <files...>
+  Usage: lint__awk_style <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-lint_awk_style() {
+lint__awk_style() {
   shift
-  __lint__awk_style__hits="$(lint_call_with_existing __lint__awk_style_scan "$@")"
+  __lint__awk_style__hits="$(lint__call_with_existing __lint__awk_style_scan "$@")"
   @defined "$__lint__awk_style__hits" || return 0
 
   log "$__lint__awk_style__hits"
@@ -225,16 +225,16 @@ __lint__awk_style_scan() {
   answer was. An error exit, `exit` with a non-zero number, is not a finding,
   and neither is an exit below `# early-exit-check: allow`.
 
-  Usage: lint_awk_early_exit <opts> <files...>
+  Usage: lint__awk_early_exit <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-lint_awk_early_exit() {
+lint__awk_early_exit() {
   shift
-  __lint__awk_early_exit__hits="$(lint_call_with_existing __lint__awk_early_exit_scan "$@")"
+  __lint__awk_early_exit__hits="$(lint__call_with_existing __lint__awk_early_exit_scan "$@")"
   @defined "$__lint__awk_early_exit__hits" || return 0
 
   log "$__lint__awk_early_exit__hits"
@@ -316,12 +316,12 @@ __lint__template_scan() {
   files make up the catalog, belong to the catalog rather than here, so both
   arrive as arguments.
 
-  Usage: lint_ci_templates <base> <files...>
+  Usage: lint__ci_templates <base> <files...>
 
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-lint_ci_templates() {
+lint__ci_templates() {
   __lint__ci_templates__base="$1"
   shift
 
@@ -355,12 +355,12 @@ lint_ci_templates() {
 : <<'PUB_FUN'
   Checks Go files for formatting issues using gofmt.
 
-  Usage: lint_go [files...]
+  Usage: lint__go [files...]
 
   If no files are provided, checks all Go files under go/.
   Returns 0 if all files are formatted, 1 otherwise.
 PUB_FUN
-lint_go() {
+lint__go() {
   __lint__go__repo_root="$(git rev-parse --show-toplevel)"
 
   if [ "$#" -eq 0 ]; then
@@ -383,12 +383,12 @@ lint_go() {
 : <<'PUB_FUN'
   Checks Rust files for formatting issues using rustfmt.
 
-  Usage: lint_rust
+  Usage: lint__rust
 
   Checks all Rust files in the crates workspace.
   Returns 0 if all files are formatted, 1 otherwise.
 PUB_FUN
-lint_rust() {
+lint__rust() {
   __lint__rust__repo_root="$(git rev-parse --show-toplevel)"
 
   if ! cargo fmt --manifest-path "$__lint__rust__repo_root/crates/Cargo.toml" --all -- --check; then

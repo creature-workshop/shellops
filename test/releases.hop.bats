@@ -19,7 +19,7 @@ setup() {
   export CI_DEFAULT_BRANCH="main"
 
   # What the repository declares, and what its tags record: "<version>:<commit>"
-  # pairs, which tag_for_version and git_commit_of read back. The line's tip
+  # pairs, which versions__tag_for_version and git__commit_of read back. The line's tip
   # follows each rewrite the origin accepts, and a rewrite's commit is named
   # for its version.
   KEY="rc"
@@ -30,17 +30,17 @@ setup() {
   REWRITE_PUSH="accepted"
   HEAD_COMMIT="aaa111"
 
-  manifest_present() { @true; }
-  manifest_get() {
+  manifest__present() { @true; }
+  manifest__get() {
     case "$1" in
-      default_channel) printf '%s\n' "$CHANNEL" ;;
+      bump__default_channel) printf '%s\n' "$CHANNEL" ;;
     esac
   }
 
   # The key's readers, as lib/bump/auto_promote.sh answers them: the key as
   # declared, and a rung the pipeline owns when it ranks at or below the key.
-  auto_promote_until() { printf '%s\n' "$KEY"; }
-  rung_is_automatic() {
+  bump__auto_promote_until() { printf '%s\n' "$KEY"; }
+  bump__rung_is_automatic() {
     local rung key
     rung="$(rung_rank "$1")"
     key="$(rung_rank "$KEY")"
@@ -51,8 +51,8 @@ setup() {
     fi
   }
 
-  tag_for_version() { tag_recording "$1"; }
-  git_commit_of() {
+  versions__tag_for_version() { tag_recording "$1"; }
+  git__commit_of() {
     case "$1" in
       FETCH_HEAD) line_tip ;;
       HEAD) head_commit ;;
@@ -72,7 +72,7 @@ setup() {
   mkdir -p "$STATE"
   STEPS="$BATS_TEST_TMPDIR/steps"
   : > "$STEPS"
-  release_candidate() {
+  releases__release_candidate() {
     printf 'candidate %s %s\n' "$1" "$2" >> "$STEPS"
     [ "$CANDIDATE" = green ]
   }
@@ -89,7 +89,7 @@ setup() {
     fi
     return 1
   }
-  push_release_tag() { printf 'push-tag %s\n' "$1" >> "$STEPS"; }
+  releases__push_release_tag() { printf 'push-tag %s\n' "$1" >> "$STEPS"; }
 }
 
 # The commit the release line stands at: what the last accepted rewrite
@@ -143,8 +143,8 @@ commit_of_tag() {
   return 1
 }
 
-@test "release_hop: climbs every rung to the key on the one record, each proven from the rewrite before it" {
-  run release_hop 1.2.0-dev.7
+@test "releases__release_hop: climbs every rung to the key on the one record, each proven from the rewrite before it" {
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "Minted 1.2.0-alpha.1"
   assert_output --partial "Minted 1.2.0-beta.1"
@@ -164,10 +164,10 @@ push-rewrite over rewritten-1.2.0-beta.1
 push-tag 1.2.0-rc.1"
 }
 
-@test "release_hop: the rung above the key is a person's, and the log says how to open it" {
+@test "releases__release_hop: the rung above the key is a person's, and the log says how to open it" {
   KEY="dev"
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "The alpha rung is a person's"
   assert_output --partial "auto-promote-until names dev"
@@ -176,67 +176,67 @@ push-tag 1.2.0-rc.1"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: the hop past rc points at the --release merge request" {
-  run release_hop 1.2.0-dev.7
+@test "releases__release_hop: the hop past rc points at the --release merge request" {
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "rewritten-1.2.0-rc.1 is the commit it would carry"
   assert_output --partial "ops promote --release"
 }
 
-@test "release_hop: a tag above dev climbs nothing" {
+@test "releases__release_hop: a tag above dev climbs nothing" {
   TAGS="1.2.0-beta.1:aaa111"
 
-  run release_hop 1.2.0-beta.1
+  run releases__release_hop 1.2.0-beta.1
   assert_success
   assert_output --partial "1.2.0-beta.1 stands on the beta rung; a climb is the dev tag's own"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: a clean version stands on the ladder's top rung, and climbs nothing" {
+@test "releases__release_hop: a clean version stands on the ladder's top rung, and climbs nothing" {
   TAGS="1.2.0:aaa111"
 
-  run release_hop 1.2.0
+  run releases__release_hop 1.2.0
   assert_success
   assert_output --partial "1.2.0 stands on the stable rung"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: a red candidate mints nothing, and the climb fails there" {
+@test "releases__release_hop: a red candidate mints nothing, and the climb fails there" {
   CANDIDATE="red"
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_failure
   assert_equal "$(cat "$STEPS")" "candidate aaa111 1.2.0-alpha.1"
 }
 
-@test "release_hop: a release line that moved off the record is left alone" {
+@test "releases__release_hop: a release line that moved off the record is left alone" {
   LINE_TIP="bbb222"
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "main stands at bbb222, no longer at the aaa111 this climb was on"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: a rung another run minted is nothing to add to" {
+@test "releases__release_hop: a rung another run minted is nothing to add to" {
   TAGS="1.2.0-dev.7:aaa111 1.2.0-alpha.1:ccc333"
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "1.2.0-alpha.1 is already tagged"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: a version no tag records has no commit to climb from" {
+@test "releases__release_hop: a version no tag records has no commit to climb from" {
   TAGS=""
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_failure
   assert_output --partial "no tag records 1.2.0-dev.7"
   assert_equal "$(cat "$STEPS")" ""
 }
 
-@test "release_hop: a lease a merge broke ends the climb at the rung it had, with no tag behind" {
+@test "releases__release_hop: a lease a merge broke ends the climb at the rung it had, with no tag behind" {
   releases__prepare__push_rewrite() {
     printf 'push-rewrite over %s\n' "$1" >> "$STEPS"
     case "$(head_commit)" in
@@ -245,7 +245,7 @@ push-tag 1.2.0-rc.1"
     head_commit > "$STATE/line_tip"
   }
 
-  run release_hop 1.2.0-dev.7
+  run releases__release_hop 1.2.0-dev.7
   assert_success
   assert_output --partial "Minted 1.2.0-alpha.1"
   assert_output --partial "The record push was refused: a merge landed on main while the climb ran. 1.2.0-beta.1 is not minted here"

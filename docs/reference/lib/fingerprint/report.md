@@ -5,14 +5,14 @@ once per process, carrying the marker of whichever chain resolved to it.
 
 ## Public functions
 
-### `fingerprint_report`
+### `fingerprint__report`
 
 Prints the fingerprint of every secret declared and not yet reported, one line
 per variable name, and appends the same lines to FINGERPRINT_OUT.
 
-Usage: fingerprint_report
+Usage: fingerprint__report
 
-### `fingerprint_mode`
+### `fingerprint__mode`
 
 Prints how a declaration is reported in this process: "deferred" when a caller
 reports declarations itself, "live" when each one reports as it is made, and

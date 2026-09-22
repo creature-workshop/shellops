@@ -86,14 +86,14 @@ Prints the issue IDs a text declares closed, as a struct array.
 
 A declaration is a closing keyword followed by the ID: "Closes OPS-1",
 "fixes OPS-1, OPS-2 and OPS-3", or a bulleted list beneath a bare "Closes:".
-An ID merely mentioned is not returned -- see linear_extract_mentioned_ids.
+An ID merely mentioned is not returned -- see linear__extract_mentioned_ids.
 
-Expects code to be gone already, via markdown_strip_code: a keyword shown as
+Expects code to be gone already, via markdown__strip_code: a keyword shown as
 an example declares nothing.
 
-Usage: linear_extract_closing_ids "$text" "OPS"
+Usage: linear__extract_closing_ids "$text" "OPS"
 PUB_FUN
-linear_extract_closing_ids() {
+linear__extract_closing_ids() {
   __linear__extract_closing_ids__clause="$(__linear__refs__closing_clause_pattern "$2")"
 
   # Every `|| true` below is because grep exits 1 on no match, which under
@@ -130,9 +130,9 @@ Prints every issue ID a text names, declared closed or not, as a struct array.
 Reads un-normalized text on purpose: normalization discards a bullet's tail,
 and an ID mentioned there is still worth knowing about.
 
-Usage: linear_extract_mentioned_ids "$text" "OPS"
+Usage: linear__extract_mentioned_ids "$text" "OPS"
 PUB_FUN
-linear_extract_mentioned_ids() {
+linear__extract_mentioned_ids() {
   __linear__extract_mentioned_ids__found="$(
     printf '%s\n' "$1" \
       | grep -oiE "$2-[0-9]+" \
@@ -150,15 +150,15 @@ comment, a branch name. Each is read as prose -- fenced blocks and backtick
 spans are dropped first, so an identifier shown as an example is an example --
 and an ID named in several of them is one ID.
 
-Usage: linear_mentions_in_texts "$texts" "OPS"
+Usage: linear__mentions_in_texts "$texts" "OPS"
 PUB_FUN
-linear_mentions_in_texts() {
+linear__mentions_in_texts() {
   __linear__mentions_in_texts__found="$(
     @reduce __linear__refs__add_text_ids \
       "$1" \
       "$(@arr)" \
       "$2" \
-      linear_extract_mentioned_ids
+      linear__extract_mentioned_ids
   )"
 
   @unique "$__linear__mentions_in_texts__found"
@@ -173,15 +173,15 @@ one string: a clause and the references it chains are a single sentence or a
 single bulleted list, so a "Closes:" ending one author's text must not collect
 the bullets that open the next one's.
 
-Usage: linear_closings_in_texts "$texts" "OPS"
+Usage: linear__closings_in_texts "$texts" "OPS"
 PUB_FUN
-linear_closings_in_texts() {
+linear__closings_in_texts() {
   __linear__closings_in_texts__found="$(
     @reduce __linear__refs__add_text_ids \
       "$1" \
       "$(@arr)" \
       "$2" \
-      linear_extract_closing_ids
+      linear__extract_closing_ids
   )"
 
   @unique "$__linear__closings_in_texts__found"
@@ -192,12 +192,12 @@ Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
 stripped of code first: both extractors want prose, and an identifier shown as
 an example is an example either way.
 
-Usage: __linear__refs__add_text_ids "$ids" "$text" "OPS" linear_extract_closing_ids
+Usage: __linear__refs__add_text_ids "$ids" "$text" "OPS" linear__extract_closing_ids
 FUN
 __linear__refs__add_text_ids() {
   __linear__refs__add_text_ids__text="$(@unwrap "$2")"
   __linear__refs__add_text_ids__prose="$(
-    printf '%s\n' "$__linear__refs__add_text_ids__text" | markdown_strip_code
+    printf '%s\n' "$__linear__refs__add_text_ids__text" | markdown__strip_code
   )"
   __linear__refs__add_text_ids__ids="$(
     "$4" "$__linear__refs__add_text_ids__prose" "$3"
@@ -238,10 +238,10 @@ The one place a bare ID declares a closure, and narrow enough to be safe: a
 comment reading only "OPS-1" answers which issues a change closes, while "we
 should revisit OPS-1 later" is prose that happens to name one.
 
-Usage: linear_extract_refs_only_ids "$text" "OPS"
+Usage: linear__extract_refs_only_ids "$text" "OPS"
 PUB_FUN
-linear_extract_refs_only_ids() {
-  __linear__extract_refs_only_ids__ids="$(linear_extract_mentioned_ids "$1" "$2")"
+linear__extract_refs_only_ids() {
+  __linear__extract_refs_only_ids__ids="$(linear__extract_mentioned_ids "$1" "$2")"
   if [ "$(@len "$__linear__extract_refs_only_ids__ids")" -eq 0 ]; then
     @split ""
     return 0
@@ -264,9 +264,9 @@ backtick span, is left alone -- so a second pass is a no-op, and an
 identifier shown as an example stays an example. Another team's
 identifier is not ours.
 
-Usage: linear_linkify_refs "$text" "OPS" "https://linear.app/example/issue"
+Usage: linear__linkify_refs "$text" "OPS" "https://linear.app/example/issue"
 PUB_FUN
-linear_linkify_refs() {
+linear__linkify_refs() {
   __linear__linkify_refs__prefix="${3%/}"
 
   # Feed the text as-is so a trailing newline in the source is not doubled;
@@ -283,8 +283,8 @@ linear_linkify_refs() {
 Prints the directory an issue URL sits in. PREFIX/OPS-51 is then that
 issue; a title slug after the identifier is discarded.
 
-Usage: linear_issue_url_prefix "$url"
+Usage: linear__issue_url_prefix "$url"
 PUB_FUN
-linear_issue_url_prefix() {
+linear__issue_url_prefix() {
   printf '%s' "$1" | sed -E 's|/[^/]+-[0-9]+(/.*)?$||'
 }

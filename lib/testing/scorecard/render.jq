@@ -9,8 +9,8 @@
 #        --arg streak  the rendered clean streak ("" when no rollout)
 #
 # The rollout displays arrive pre-rendered because their arithmetic and
-# wording are testing_metrics_ratio_display / testing_metrics_minutes_display /
-# testing_metrics_streak_display's -- the report must show the same figures
+# wording are testing__metrics__ratio_display / testing__metrics__minutes_display /
+# testing__metrics__streak_display's -- the report must show the same figures
 # every other consumer of those helpers shows, so it does not re-derive them
 # here.
 

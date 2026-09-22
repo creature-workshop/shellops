@@ -6,15 +6,15 @@ otherwise the bump the flags name -- or, with no flag at all, the dev-gravity
 increment -- advanced to a slot no tag holds.
 
 This is the planner a person runs by hand, so it reads the repository where
-compute_next_version is handed everything it needs.
+bump__compute_next_version is handed everything it needs.
 
 ## Public functions
 
-### `plan_bump`
+### `bump__plan_bump`
 
 *Undocumented.*
 
-### `use_project_manifest`
+### `bump__use_project_manifest`
 
 *Undocumented.*
 

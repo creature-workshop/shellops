@@ -25,10 +25,10 @@ judged at once, so a name with an embedded newline is rejected rather than
 matched line by line. A leading hyphen is rejected too: cargo would read such
 a name as a flag, not a target.
 
-  cargo_bin_name_is_valid api-v2  ->  true
-  cargo_bin_name_is_valid -api    ->  false
+  cargo__bin_name_is_valid api-v2  ->  true
+  cargo__bin_name_is_valid -api    ->  false
 PUB_FUN
-cargo_bin_name_is_valid() {
+cargo__bin_name_is_valid() {
   case "$1" in
     '' | -* | *[!A-Za-z0-9_-]*) @false ;;
     *) @true ;;
@@ -40,8 +40,8 @@ Returns the full cargo metadata JSON (no deps). Accepts an explicit
 manifest path, or auto-detects from $PROJ by searching at, above, and
 below the project root.
 
-  json="$(cargo_metadata)"
-  json="$(cargo_metadata "./backend/Cargo.toml")"
+  json="$(cargo__metadata)"
+  json="$(cargo__metadata "./backend/Cargo.toml")"
 FUN
 __cargo__resolve_manifest_path() {
   if [ $# -eq 0 ] || [ -z "${1-}" ]; then
@@ -67,11 +67,11 @@ __cargo__resolve_manifest_path() {
   echo "$__cargo__resolve_manifest_path__path"
 }
 
-cargo_metadata() {
+cargo__metadata() {
   __cargo__metadata__manifest_path="$(__cargo__resolve_manifest_path "$@")" || return 1
 
   if ! command -v cargo >/dev/null 2>&1; then
-    error "cargo not found on PATH; run 'ops install' to provision the rust toolchain (or rustup_prepare_cargo in-process) first"
+    error "cargo not found on PATH; run 'ops install' to provision the rust toolchain (or rustup__prepare_cargo in-process) first"
     return 1
   fi
 
@@ -117,11 +117,11 @@ __cargo__find_nearest_manifest() {
 : <<'PUB_FUN'
 Returns the workspace root directory.
 
-  cargo_workspace_root
-  cargo_workspace_root "./backend/Cargo.toml"
+  cargo__workspace_root
+  cargo__workspace_root "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_root() {
-  __cargo__WS_ROOT_METADATA="$(cargo_metadata "$@")" || return 1
+cargo__workspace_root() {
+  __cargo__WS_ROOT_METADATA="$(cargo__metadata "$@")" || return 1
   __cargo__WS_ROOT_ROOT="$(@get "$__cargo__WS_ROOT_METADATA" '.workspace_root')"
 
   if ! @defined "$__cargo__WS_ROOT_ROOT"; then
@@ -135,11 +135,11 @@ cargo_workspace_root() {
 : <<'PUB_FUN'
 Returns the absolute path to the workspace root Cargo.toml.
 
-  cargo_workspace_toml
-  cargo_workspace_toml "./backend/Cargo.toml"
+  cargo__workspace_toml
+  cargo__workspace_toml "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_toml() {
-  __cargo__WS_TOML_ROOT="$(cargo_workspace_root "$1")" || return 1
+cargo__workspace_toml() {
+  __cargo__WS_TOML_ROOT="$(cargo__workspace_root "$1")" || return 1
   echo "$__cargo__WS_TOML_ROOT/$CARGO_MANIFEST_FILE"
 }
 
@@ -148,13 +148,13 @@ Returns a struct array of the package names of every member of the workspace
 rooted at the given manifest. `cargo -p NAME` resolves only against members, so
 callers filter package names through this before handing them to cargo.
 
-  cargo_workspace_member_names
-  cargo_workspace_member_names "./engine/Cargo.toml"
+  cargo__workspace_member_names
+  cargo__workspace_member_names "./engine/Cargo.toml"
 PUB_FUN
-cargo_workspace_member_names() {
+cargo__workspace_member_names() {
   __cargo__MEMBER_NAMES_MANIFEST_PATH="${1:-}"
 
-  __cargo__MEMBER_NAMES_METADATA="$(cargo_metadata "$__cargo__MEMBER_NAMES_MANIFEST_PATH")" || return 1
+  __cargo__MEMBER_NAMES_METADATA="$(cargo__metadata "$__cargo__MEMBER_NAMES_MANIFEST_PATH")" || return 1
   __cargo__MEMBER_NAMES_PACKAGES="$(@get "$__cargo__MEMBER_NAMES_METADATA" '.packages')"
   @pluck "$__cargo__MEMBER_NAMES_PACKAGES" '.name'
 }
@@ -162,14 +162,14 @@ cargo_workspace_member_names() {
 : <<'PUB_FUN'
 Finds the absolute path to a crate's directory by package name.
 
-  cargo_find_crate "blizz"
-  cargo_find_crate "blizz" "./backend/Cargo.toml"
+  cargo__find_crate "blizz"
+  cargo__find_crate "blizz" "./backend/Cargo.toml"
 PUB_FUN
-cargo_find_crate() {
+cargo__find_crate() {
   __cargo__find_crate__name="$1"
   __cargo__find_crate__manifest_path="${2:-}"
 
-  __cargo__find_crate__metadata="$(cargo_metadata "$__cargo__find_crate__manifest_path")"
+  __cargo__find_crate__metadata="$(cargo__metadata "$__cargo__find_crate__manifest_path")"
   __cargo__find_crate__packages="$(@get "$__cargo__find_crate__metadata" '.packages')"
   __cargo__find_crate__pkg="$(@find __cargo__match_crate_name "$__cargo__find_crate__packages" "$__cargo__find_crate__name")"
 
@@ -195,15 +195,15 @@ owning manifest is found.
 
   $1  file path, relative to $PROJ
 
-  cargo_package_for_file "engine/cache/src/lib.rs"  # -> "opcache"
+  cargo__package_for_file "engine/cache/src/lib.rs"  # -> "opcache"
 PUB_FUN
-cargo_package_for_file() {
+cargo__package_for_file() {
   __cargo__package_for_file__dir="$(dirname "$PROJ/$1")"
 
   while :; do
     __cargo__package_for_file__manifest="$__cargo__package_for_file__dir/$CARGO_MANIFEST_FILE"
     if [ -f "$__cargo__package_for_file__manifest" ]; then
-      __cargo__package_for_file__name="$(toml_get "$__cargo__package_for_file__manifest" package name)"
+      __cargo__package_for_file__name="$(toml__get "$__cargo__package_for_file__manifest" package name)"
       if @defined "$__cargo__package_for_file__name"; then
         printf '%s' "$__cargo__package_for_file__name"
         return 0
@@ -223,14 +223,14 @@ cargo_package_for_file() {
 Gets the version of a crate by package name. If no name is given,
 returns the version of the first package in the workspace.
 
-  cargo_get_crate_version "blizz"
-  cargo_get_crate_version "blizz" "./backend/Cargo.toml"
+  cargo__get_crate_version "blizz"
+  cargo__get_crate_version "blizz" "./backend/Cargo.toml"
 PUB_FUN
-cargo_get_crate_version() {
+cargo__get_crate_version() {
   __cargo__GET_VER_NAME="${1:-}"
   __cargo__GET_VER_MANIFEST_PATH="${2:-}"
 
-  __cargo__GET_VER_METADATA="$(cargo_metadata "$__cargo__GET_VER_MANIFEST_PATH")"
+  __cargo__GET_VER_METADATA="$(cargo__metadata "$__cargo__GET_VER_MANIFEST_PATH")"
   __cargo__GET_VER_PACKAGES="$(@get "$__cargo__GET_VER_METADATA" '.packages')"
 
   if [ -z "$__cargo__GET_VER_NAME" ]; then
@@ -253,30 +253,30 @@ Sets the version for a specific crate and updates the lockfile. Detects
 whether the crate uses workspace-inherited versioning and updates the
 correct Cargo.toml accordingly.
 
-  cargo_set_crate_version "mypackage" "1.2.3"
-  cargo_set_crate_version "mypackage" "1.2.3" "./backend/Cargo.toml"
+  cargo__set_crate_version "mypackage" "1.2.3"
+  cargo__set_crate_version "mypackage" "1.2.3" "./backend/Cargo.toml"
 PUB_FUN
-cargo_set_crate_version() {
+cargo__set_crate_version() {
   __cargo__SET_VER_PACKAGE_NAME="$1"
   __cargo__SET_VER_VERSION="$2"
   __cargo__SET_VER_MANIFEST_PATH="${3:-}"
 
-  __cargo__SET_VER_CRATE_DIR="$(cargo_find_crate "$__cargo__SET_VER_PACKAGE_NAME" "$__cargo__SET_VER_MANIFEST_PATH")"
+  __cargo__SET_VER_CRATE_DIR="$(cargo__find_crate "$__cargo__SET_VER_PACKAGE_NAME" "$__cargo__SET_VER_MANIFEST_PATH")"
   __cargo__SET_VER_CARGO_TOML="${__cargo__SET_VER_CRATE_DIR}/$CARGO_MANIFEST_FILE"
 
   if __cargo__uses_workspace_version "$__cargo__SET_VER_CARGO_TOML"; then
-    cargo_set_workspace_version "$__cargo__SET_VER_VERSION" "$__cargo__SET_VER_MANIFEST_PATH"
+    cargo__set_workspace_version "$__cargo__SET_VER_VERSION" "$__cargo__SET_VER_MANIFEST_PATH"
     return
   fi
 
-  __cargo__SET_VER_OLD_VERSION="$(cargo_get_crate_version "$__cargo__SET_VER_PACKAGE_NAME" "$__cargo__SET_VER_MANIFEST_PATH")"
+  __cargo__SET_VER_OLD_VERSION="$(cargo__get_crate_version "$__cargo__SET_VER_PACKAGE_NAME" "$__cargo__SET_VER_MANIFEST_PATH")"
 
   if [ "$__cargo__SET_VER_OLD_VERSION" = "$__cargo__SET_VER_VERSION" ]; then
     log "already at version '$__cargo__SET_VER_VERSION'"
     return 0
   fi
 
-  toml_replace "$__cargo__SET_VER_CARGO_TOML" "package" "version" "$__cargo__SET_VER_OLD_VERSION" "$__cargo__SET_VER_VERSION"
+  toml__replace "$__cargo__SET_VER_CARGO_TOML" "package" "version" "$__cargo__SET_VER_OLD_VERSION" "$__cargo__SET_VER_VERSION"
   __cargo__update_lockfile "$__cargo__SET_VER_CARGO_TOML" "$__cargo__SET_VER_PACKAGE_NAME" "$__cargo__SET_VER_VERSION"
   log "Updated ${__cargo__SET_VER_CARGO_TOML} to '$__cargo__SET_VER_VERSION'"
 }
@@ -291,14 +291,14 @@ __cargo__update_lockfile() {
 : <<'PUB_FUN'
 Sets the workspace-level version directly (in [workspace.package]).
 
-  cargo_set_workspace_version "1.2.3"
-  cargo_set_workspace_version "1.2.3" "./backend/Cargo.toml"
+  cargo__set_workspace_version "1.2.3"
+  cargo__set_workspace_version "1.2.3" "./backend/Cargo.toml"
 PUB_FUN
-cargo_set_workspace_version() {
+cargo__set_workspace_version() {
   __cargo__SET_WS_VER_VERSION="$1"
   __cargo__SET_WS_VER_MANIFEST_PATH="${2:-}"
 
-  __cargo__SET_WS_VER_WORKSPACE_TOML="$(cargo_workspace_toml "$__cargo__SET_WS_VER_MANIFEST_PATH")" || return 1
+  __cargo__SET_WS_VER_WORKSPACE_TOML="$(cargo__workspace_toml "$__cargo__SET_WS_VER_MANIFEST_PATH")" || return 1
   __cargo__SET_WS_VER_OLD_VERSION="$(__cargo__read_workspace_package_version "$__cargo__SET_WS_VER_WORKSPACE_TOML")"
 
   if [ "$__cargo__SET_WS_VER_OLD_VERSION" = "$__cargo__SET_WS_VER_VERSION" ]; then
@@ -306,10 +306,10 @@ cargo_set_workspace_version() {
     return 0
   fi
 
-  toml_replace "$__cargo__SET_WS_VER_WORKSPACE_TOML" "workspace.package" "version" "$__cargo__SET_WS_VER_OLD_VERSION" "$__cargo__SET_WS_VER_VERSION"
+  toml__replace "$__cargo__SET_WS_VER_WORKSPACE_TOML" "workspace.package" "version" "$__cargo__SET_WS_VER_OLD_VERSION" "$__cargo__SET_WS_VER_VERSION"
   log "Updated workspace version in ${__cargo__SET_WS_VER_WORKSPACE_TOML} to '$__cargo__SET_WS_VER_VERSION'"
 
-  cargo_workspace_sync_versions "$__cargo__SET_WS_VER_VERSION" "$__cargo__SET_WS_VER_MANIFEST_PATH"
+  cargo__workspace_sync_versions "$__cargo__SET_WS_VER_VERSION" "$__cargo__SET_WS_VER_MANIFEST_PATH"
 }
 
 __cargo__uses_workspace_version() {
@@ -318,7 +318,7 @@ __cargo__uses_workspace_version() {
 }
 
 __cargo__read_workspace_package_version() {
-  __cargo__READ_WS_VER_VERSION="$(toml_get "$1" "workspace.package" "version")"
+  __cargo__READ_WS_VER_VERSION="$(toml__get "$1" "workspace.package" "version")"
   echo "${__cargo__READ_WS_VER_VERSION:-0.0.0}"
 }
 
@@ -326,9 +326,9 @@ __cargo__read_workspace_package_version() {
 Prints the struct boolean for whether <dep_name> appears as a key under any
 [*dependencies*] section of <cargo_toml>.
 
-  if @is_true "$(cargo_has_dep "Cargo.toml" "serde")"; then ... fi
+  if @is_true "$(cargo__has_dep "Cargo.toml" "serde")"; then ... fi
 PUB_FUN
-cargo_has_dep() {
+cargo__has_dep() {
   @succeeds awk -f "$SHELLOPS_DIR/lib/cargo/has_dep.awk" -v dep="$2" "$1"
 }
 
@@ -336,9 +336,9 @@ cargo_has_dep() {
 For an inline table dep with path = ..., ensures version = "=<ver>" is
 present and correct. Scopes to any [*dependencies*] section.
 
-  cargo_set_dep_version "Cargo.toml" "blizz-derive" "2.0.1"
+  cargo__set_dep_version "Cargo.toml" "blizz-derive" "2.0.1"
 PUB_FUN
-cargo_set_dep_version() {
+cargo__set_dep_version() {
   __cargo__SET_DEP_VER_FILE="$1"
   __cargo__SET_DEP_VER_DEP_NAME="$2"
   __cargo__SET_DEP_VER_VERSION="$3"
@@ -346,11 +346,11 @@ cargo_set_dep_version() {
 }
 
 : <<'PUB_FUN'
-Same as cargo_set_dep_version but scoped to [workspace.dependencies] only.
+Same as cargo__set_dep_version but scoped to [workspace.dependencies] only.
 
-  cargo_set_workspace_dep_version "Cargo.toml" "blizz-derive" "2.0.1"
+  cargo__set_workspace_dep_version "Cargo.toml" "blizz-derive" "2.0.1"
 PUB_FUN
-cargo_set_workspace_dep_version() {
+cargo__set_workspace_dep_version() {
   __cargo__SET_WS_DEP_VER_FILE="$1"
   __cargo__SET_WS_DEP_VER_DEP_NAME="$2"
   __cargo__SET_WS_DEP_VER_VERSION="$3"
@@ -390,7 +390,7 @@ __cargo__set_dep_field_in_section() {
     if $__cargo__SET_FIELD_IN_SECTION \
       && printf '%s\n' "$__cargo__SET_FIELD_LINE" | grep -qE "^[[:space:]]*\"?${__cargo__SET_FIELD_DEP_NAME}\"?[[:space:]]*=" \
       && printf '%s\n' "$__cargo__SET_FIELD_LINE" | grep -q "path"; then
-      __cargo__SET_FIELD_LINE="$(toml_inline_set "$__cargo__SET_FIELD_LINE" "$__cargo__SET_FIELD_FIELD" "$__cargo__SET_FIELD_VALUE")"
+      __cargo__SET_FIELD_LINE="$(toml__inline_set "$__cargo__SET_FIELD_LINE" "$__cargo__SET_FIELD_FIELD" "$__cargo__SET_FIELD_VALUE")"
     fi
 
     echo "$__cargo__SET_FIELD_LINE"
@@ -402,12 +402,12 @@ __cargo__set_dep_field_in_section() {
 Injects registry = "<name>" into all internal path dep specs across a workspace.
 Operates on the files in-place — intended for use on a disposable temp copy.
 
-  cargo_workspace_inject_dep_registry "internal" "./Cargo.toml"
+  cargo__workspace_inject_dep_registry "internal" "./Cargo.toml"
 PUB_FUN
-cargo_workspace_inject_dep_registry() {
+cargo__workspace_inject_dep_registry() {
   __cargo__INJECT_REG_REGISTRY="$1"
   __cargo__INJECT_REG_MANIFEST_PATH="${2:-}"
-  __cargo__INJECT_REG_INTERNAL_DEPS="$(cargo_workspace_get_internal_deps "$__cargo__INJECT_REG_MANIFEST_PATH")"
+  __cargo__INJECT_REG_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "$__cargo__INJECT_REG_MANIFEST_PATH")"
 
   @foreach __cargo__inject_one_dep_registry "$__cargo__INJECT_REG_INTERNAL_DEPS" "$__cargo__INJECT_REG_REGISTRY"
 
@@ -430,13 +430,13 @@ Each entry is: { "consumer": "<manifest_path>", "dep": "<package_name>" }
 
 Only includes deps where both consumer and dep are workspace members.
 
-  cargo_workspace_get_internal_deps
-  cargo_workspace_get_internal_deps "./backend/Cargo.toml"
+  cargo__workspace_get_internal_deps
+  cargo__workspace_get_internal_deps "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_get_internal_deps() {
+cargo__workspace_get_internal_deps() {
   __cargo__GET_INT_DEPS_MANIFEST_PATH="${1:-}"
 
-  __cargo__GET_INT_DEPS_METADATA="$(cargo_metadata "$__cargo__GET_INT_DEPS_MANIFEST_PATH")"
+  __cargo__GET_INT_DEPS_METADATA="$(cargo__metadata "$__cargo__GET_INT_DEPS_MANIFEST_PATH")"
   @jq "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$__cargo__GET_INT_DEPS_METADATA"
 }
 
@@ -444,15 +444,15 @@ cargo_workspace_get_internal_deps() {
 Ensures every internal path dep has version = "=<version>".
 Handles both [workspace.dependencies] entries and inline path deps.
 
-  cargo_workspace_sync_versions "1.2.3"
-  cargo_workspace_sync_versions "1.2.3" "./backend/Cargo.toml"
+  cargo__workspace_sync_versions "1.2.3"
+  cargo__workspace_sync_versions "1.2.3" "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_sync_versions() {
+cargo__workspace_sync_versions() {
   __cargo__SYNC_VER_VERSION="$1"
   __cargo__SYNC_VER_MANIFEST_PATH="${2:-}"
 
-  __cargo__SYNC_VER_INTERNAL_DEPS="$(cargo_workspace_get_internal_deps "$__cargo__SYNC_VER_MANIFEST_PATH")"
-  __cargo__SYNC_VER_WORKSPACE_TOML="$(cargo_workspace_toml "$__cargo__SYNC_VER_MANIFEST_PATH")" || return 1
+  __cargo__SYNC_VER_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "$__cargo__SYNC_VER_MANIFEST_PATH")"
+  __cargo__SYNC_VER_WORKSPACE_TOML="$(cargo__workspace_toml "$__cargo__SYNC_VER_MANIFEST_PATH")" || return 1
 
   __cargo__sync_workspace_deps_section "$__cargo__SYNC_VER_WORKSPACE_TOML" "$__cargo__SYNC_VER_VERSION" "$__cargo__SYNC_VER_MANIFEST_PATH"
   @foreach __cargo__sync_one_dep "$__cargo__SYNC_VER_INTERNAL_DEPS" "$__cargo__SYNC_VER_VERSION"
@@ -475,12 +475,12 @@ Returns the manifests a workspace version sync writes, as an array of paths:
 the workspace Cargo.toml plus every member manifest that pins an internal
 path dep. A commit carrying a workspace sync names exactly this set.
 
-  cargo_workspace_sync_manifests
-  cargo_workspace_sync_manifests "./backend/Cargo.toml"
+  cargo__workspace_sync_manifests
+  cargo__workspace_sync_manifests "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_sync_manifests() {
-  __cargo__SYNC_MANIFESTS_WORKSPACE_TOML="$(cargo_workspace_toml "${1:-}")" || return 1
-  __cargo__SYNC_MANIFESTS_INTERNAL_DEPS="$(cargo_workspace_get_internal_deps "${1:-}")" || return 1
+cargo__workspace_sync_manifests() {
+  __cargo__SYNC_MANIFESTS_WORKSPACE_TOML="$(cargo__workspace_toml "${1:-}")" || return 1
+  __cargo__SYNC_MANIFESTS_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "${1:-}")" || return 1
   __cargo__SYNC_MANIFESTS_CONSUMERS="$(@pluck "$__cargo__SYNC_MANIFESTS_INTERNAL_DEPS" '.consumer')"
 
   @unique "$(@concat \
@@ -496,7 +496,7 @@ __cargo__sync_workspace_deps_section() {
 
   [ ! -f "$__cargo__SYNC_WS_DEPS_CARGO_TOML" ] && return
 
-  __cargo__SYNC_WS_DEPS_INTERNAL_DEPS="$(cargo_workspace_get_internal_deps "$__cargo__SYNC_WS_DEPS_MANIFEST_PATH")"
+  __cargo__SYNC_WS_DEPS_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "$__cargo__SYNC_WS_DEPS_MANIFEST_PATH")"
   @foreach __cargo__sync_ws_dep_entry "$__cargo__SYNC_WS_DEPS_INTERNAL_DEPS" "$__cargo__SYNC_WS_DEPS_CARGO_TOML" "$__cargo__SYNC_WS_DEPS_VERSION"
 }
 
@@ -505,7 +505,7 @@ __cargo__sync_ws_dep_entry() {
   __cargo__sync_ws_dep_entry__cargo_toml="$2"
   __cargo__sync_ws_dep_entry__version="$3"
   __cargo__sync_ws_dep_entry__dep_name="$(@get "$__cargo__sync_ws_dep_entry__element" '.dep')"
-  cargo_set_workspace_dep_version "$__cargo__sync_ws_dep_entry__cargo_toml" "$__cargo__sync_ws_dep_entry__dep_name" "$__cargo__sync_ws_dep_entry__version"
+  cargo__set_workspace_dep_version "$__cargo__sync_ws_dep_entry__cargo_toml" "$__cargo__sync_ws_dep_entry__dep_name" "$__cargo__sync_ws_dep_entry__version"
 }
 
 __cargo__sync_dep_version_in_file() {
@@ -514,21 +514,21 @@ __cargo__sync_dep_version_in_file() {
   __cargo__SYNC_DEP_FILE_VERSION="$3"
 
   [ ! -f "$__cargo__SYNC_DEP_FILE_CARGO_TOML" ] && return
-  @is_true "$(cargo_has_dep "$__cargo__SYNC_DEP_FILE_CARGO_TOML" "$__cargo__SYNC_DEP_FILE_DEP_NAME")" || return 0
-  cargo_set_dep_version "$__cargo__SYNC_DEP_FILE_CARGO_TOML" "$__cargo__SYNC_DEP_FILE_DEP_NAME" "$__cargo__SYNC_DEP_FILE_VERSION"
+  @is_true "$(cargo__has_dep "$__cargo__SYNC_DEP_FILE_CARGO_TOML" "$__cargo__SYNC_DEP_FILE_DEP_NAME")" || return 0
+  cargo__set_dep_version "$__cargo__SYNC_DEP_FILE_CARGO_TOML" "$__cargo__SYNC_DEP_FILE_DEP_NAME" "$__cargo__SYNC_DEP_FILE_VERSION"
 }
 
 : <<'PUB_FUN'
 Returns the number of publishable workspace members (those without
 publish = false or publish = []).
 
-  cargo_workspace_get_publishable_count
-  cargo_workspace_get_publishable_count "./backend/Cargo.toml"
+  cargo__workspace_get_publishable_count
+  cargo__workspace_get_publishable_count "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_get_publishable_count() {
+cargo__workspace_get_publishable_count() {
   __cargo__PUB_COUNT_MANIFEST_PATH="${1:-}"
 
-  __cargo__PUB_COUNT_METADATA="$(cargo_metadata "$__cargo__PUB_COUNT_MANIFEST_PATH")"
+  __cargo__PUB_COUNT_METADATA="$(cargo__metadata "$__cargo__PUB_COUNT_MANIFEST_PATH")"
   @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$__cargo__PUB_COUNT_METADATA"
 }
 
@@ -539,12 +539,12 @@ Excludes members that opt out via `publish = false` or `publish = []`.
 Order is whatever cargo metadata returns — `cargo publish --workspace`
 resolves topological order itself, so callers should not depend on it.
 
-  cargo_workspace_get_publishable_members
-  cargo_workspace_get_publishable_members "./backend/Cargo.toml"
+  cargo__workspace_get_publishable_members
+  cargo__workspace_get_publishable_members "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_get_publishable_members() {
+cargo__workspace_get_publishable_members() {
   __cargo__PUB_MEMBERS_MANIFEST_PATH="${1:-}"
-  __cargo__PUB_MEMBERS_METADATA="$(cargo_metadata "$__cargo__PUB_MEMBERS_MANIFEST_PATH")"
+  __cargo__PUB_MEMBERS_METADATA="$(cargo__metadata "$__cargo__PUB_MEMBERS_MANIFEST_PATH")"
   @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$__cargo__PUB_MEMBERS_METADATA"
 }
 
@@ -552,14 +552,14 @@ cargo_workspace_get_publishable_members() {
 Validates that all internal path deps have the correct version pin.
 Returns 0 if valid, 1 if violations found (prints errors to stderr).
 
-  cargo_workspace_validate_versions "1.2.3"
-  cargo_workspace_validate_versions "1.2.3" "./backend/Cargo.toml"
+  cargo__workspace_validate_versions "1.2.3"
+  cargo__workspace_validate_versions "1.2.3" "./backend/Cargo.toml"
 PUB_FUN
-cargo_workspace_validate_versions() {
+cargo__workspace_validate_versions() {
   __cargo__VALIDATE_VER_EXPECTED_VERSION="$1"
   __cargo__VALIDATE_VER_MANIFEST_PATH="${2:-}"
 
-  __cargo__VALIDATE_VER_INTERNAL_DEPS="$(cargo_workspace_get_internal_deps "$__cargo__VALIDATE_VER_MANIFEST_PATH")"
+  __cargo__VALIDATE_VER_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "$__cargo__VALIDATE_VER_MANIFEST_PATH")"
 
   __cargo__CARGO_VALIDATE_VIOLATIONS=0
   @foreach __cargo__validate_one_dep "$__cargo__VALIDATE_VER_INTERNAL_DEPS" "$__cargo__VALIDATE_VER_EXPECTED_VERSION"
@@ -625,10 +625,10 @@ and the ops cache -- never fail cargo's clean-tree check or ride along in
 the crate.
 
 Usage:
-  cargo_workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
+  cargo__workspace_publish "1.2.3" [--registry <name>] [--dry-run] \
     [--confidence-gate <ch>] [--internal-registry <name>]
 PUB_FUN
-cargo_workspace_publish() {
+cargo__workspace_publish() {
   __cargo__PUBLISH_VERSION="$1"; shift
   __cargo__CARGO_PUBLISH_REGISTRY=""
   __cargo__workspace_publish__CARGO_PUBLISH_DRY_RUN=""
@@ -648,12 +648,12 @@ cargo_workspace_publish() {
     shift
   done
 
-  if ! cargo_workspace_validate_versions "$__cargo__PUBLISH_VERSION" "$__cargo__CARGO_PUBLISH_MANIFEST"; then
+  if ! cargo__workspace_validate_versions "$__cargo__PUBLISH_VERSION" "$__cargo__CARGO_PUBLISH_MANIFEST"; then
     error "Internal dep version validation failed. Aborting publish."
     return 1
   fi
 
-  __cargo__exclude_job_homes "$(cargo_workspace_root "$__cargo__CARGO_PUBLISH_MANIFEST")"
+  __cargo__exclude_job_homes "$(cargo__workspace_root "$__cargo__CARGO_PUBLISH_MANIFEST")"
 
   if [ -n "$__cargo__workspace_publish__CARGO_PUBLISH_CONFIDENCE_GATE" ] && [ -z "$__cargo__CARGO_PUBLISH_REGISTRY" ]; then
     __cargo__dual_publish "$__cargo__PUBLISH_VERSION"
@@ -698,8 +698,8 @@ args:
 FUN
 __cargo__job_homes_under() {
   __cargo__job_homes_under__root="$1"
-  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup_cargo_home)"
-  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup_home)"
+  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup__cargo_home)"
+  __cargo__relative_under "$__cargo__job_homes_under__root" "$(rustup__home)"
   __cargo__relative_under "$__cargo__job_homes_under__root" "${PROJ:-$__cargo__job_homes_under__root}/.ops/cache"
 }
 
@@ -715,7 +715,7 @@ args:
   $1  The workspace root
 FUN
 __cargo__exclude_job_homes() {
-  __cargo__exclude_job_homes__file="$(git_info_exclude "$1")"
+  __cargo__exclude_job_homes__file="$(git__info_exclude "$1")"
   @defined "$__cargo__exclude_job_homes__file" || return 0
 
   mkdir -p "$(dirname "$__cargo__exclude_job_homes__file")"
@@ -806,7 +806,7 @@ args:
 FUN
 __cargo__publish_to_internal() {
   __cargo__PUBLISH_INTERNAL_VERSION="$1"
-  __cargo__PUBLISH_INTERNAL_WORKSPACE_ROOT="$(cargo_workspace_root "$__cargo__CARGO_PUBLISH_MANIFEST")"
+  __cargo__PUBLISH_INTERNAL_WORKSPACE_ROOT="$(cargo__workspace_root "$__cargo__CARGO_PUBLISH_MANIFEST")"
 
   __cargo__PUBLISH_INTERNAL_TMPDIR="$(mktemp -d)"
   trap 'rm -rf "$__cargo__PUBLISH_INTERNAL_TMPDIR"' EXIT
@@ -815,7 +815,7 @@ __cargo__publish_to_internal() {
   __cargo__copy_tree_without_job_homes "$__cargo__PUBLISH_INTERNAL_WORKSPACE_ROOT" "$__cargo__PUBLISH_INTERNAL_TMPDIR"
 
   __cargo__PUBLISH_INTERNAL_TMP_MANIFEST="$__cargo__PUBLISH_INTERNAL_TMPDIR/$CARGO_MANIFEST_FILE"
-  cargo_workspace_inject_dep_registry "$__cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__PUBLISH_INTERNAL_TMP_MANIFEST"
+  cargo__workspace_inject_dep_registry "$__cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY" "$__cargo__PUBLISH_INTERNAL_TMP_MANIFEST"
 
   log "Publishing to ${__cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY} registry..."
   __cargo__CARGO_PUBLISH_REGISTRY="$__cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY"
@@ -868,7 +868,7 @@ __cargo__dual_publish() {
     warn "${__cargo__DUAL_PUB_INTERNAL_TOKEN_VAR} is not set — skipping the ${__cargo__workspace_publish__CARGO_PUBLISH_INTERNAL_REGISTRY} registry"
   fi
 
-  if ! version_meets_confidence "$__cargo__DUAL_PUB_VERSION" "$__cargo__workspace_publish__CARGO_PUBLISH_CONFIDENCE_GATE"; then
+  if ! versions__version_meets_confidence "$__cargo__DUAL_PUB_VERSION" "$__cargo__workspace_publish__CARGO_PUBLISH_CONFIDENCE_GATE"; then
     log "Version $__cargo__DUAL_PUB_VERSION is below ${__cargo__workspace_publish__CARGO_PUBLISH_CONFIDENCE_GATE} confidence — not publishing to crates.io"
     return 0
   fi
@@ -884,7 +884,7 @@ __cargo__dual_publish() {
 
 __cargo__collect_publish_excludes() {
   __cargo__COLLECT_EXCL_VERSION="$1"
-  __cargo__COLLECT_EXCL_MEMBERS="$(cargo_workspace_get_publishable_members "$__cargo__CARGO_PUBLISH_MANIFEST")"
+  __cargo__COLLECT_EXCL_MEMBERS="$(cargo__workspace_get_publishable_members "$__cargo__CARGO_PUBLISH_MANIFEST")"
 
   __cargo__CARGO_PUBLISH_EXCLUDE_ARGS=""
   __cargo__CARGO_PUBLISH_PENDING=0

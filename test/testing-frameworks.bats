@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # Loading runners by scanning for their plugin files
-# (lib/testing/frameworks.sh, testing_load_runner in adapter.sh). A plugin
+# (lib/testing/frameworks.sh, testing__load_runner in adapter.sh). A plugin
 # file defines its @runner.<id> contract and nothing else; the loader finds it
 # by name and loads it.
 
@@ -36,24 +36,24 @@ PLUGIN
 }
 
 @test "frameworks: importing the module loads every runner under lib/testing/frameworks" {
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '["bats","cargo","llvm_cov","nextest","rust_doctest","tarpaulin","vitest"]'
 }
 
 @test "runner_id_of: the filename without its .runner.op.sh suffix" {
-  run testing_runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh
+  run testing__runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh
   assert_output "nextest"
 }
 
 @test "load_runners: finds a plugin by its filename and loads it under that id" {
   make_plugin zzz
 
-  run testing_load_runners "$TEST_TMP/frameworks"
+  run testing__load_runners "$TEST_TMP/frameworks"
   assert_success
 
-  testing_load_runners "$TEST_TMP/frameworks"
-  assert_equal "$(testing_adapter_registered zzz)" true
+  testing__load_runners "$TEST_TMP/frameworks"
+  assert_equal "$(testing__adapter_registered zzz)" true
   run zzz_run_selected '{}' a b
   assert_output "selected: {} a b"
 }
@@ -61,17 +61,17 @@ PLUGIN
 @test "load_runners: a plugin missing a required role fails the load, naming it" {
   make_plugin ppp partial
 
-  run testing_load_runners "$TEST_TMP/frameworks"
+  run testing__load_runners "$TEST_TMP/frameworks"
   assert_failure
   assert_output --partial "run_all"
 }
 
 @test "load_runner: loading a registered runner again is a no-op" {
   make_plugin yyy
-  testing_load_runners "$TEST_TMP/frameworks"
-  before="$(testing_adapter_ids)"
+  testing__load_runners "$TEST_TMP/frameworks"
+  before="$(testing__adapter_ids)"
 
-  run testing_load_runner yyy
+  run testing__load_runner yyy
   assert_success
-  assert_equal "$(testing_adapter_ids)" "$before"
+  assert_equal "$(testing__adapter_ids)" "$before"
 }

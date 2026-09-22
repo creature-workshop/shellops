@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-interpreter_dump_registry() {
+interpreter__dump_registry() {
   local op
   local type_name
 
@@ -129,14 +129,14 @@ __shellops_interpreter__op_entry_with_operator_meta() {
 
 :<<'PUB_FUN'
 Emit the full registry as JSON: {ops, primitives, types}. Derived entirely
-from the in-memory registry that load_ops/interpreter_load_type populate;
-the same registry interpreter_dump_registry prints, but as the
+from the in-memory registry that load_ops/interpreter__load_type populate;
+the same registry interpreter__dump_registry prints, but as the
 machine-readable JSON the engine reads via --registry. It is the source of
 the committed basic fixture (test/fixtures/engine/); see
 planning/docs/registry.md for the contract. No hand-editing: regenerate
 fixtures from this output.
 PUB_FUN
-interpreter_dump_registry_json() {
+interpreter__dump_registry_json() {
   local op type_name
   local ops='{}'
   local entry

@@ -2,7 +2,7 @@
 # Markdown documents for shellops.
 #
 # A document is a struct string array of lines; the builder verbs append to it
-# and markdown_render joins it into a single string. The reader verbs go the
+# and markdown__render joins it into a single string. The reader verbs go the
 # other direction over already-rendered markdown: dropping the parts that are
 # someone else's words, and measuring what is left.
 
@@ -11,9 +11,9 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 :<<'PUB_FUN'
 Appends a level-1 heading to the document.
 
-Usage: markdown_h1 "$doc" "$header"
+Usage: markdown__h1 "$doc" "$header"
 PUB_FUN
-markdown_h1() {
+markdown__h1() {
   __markdown__h1__doc="$1"
   __markdown__h1__header="$2"
   @push "$__markdown__h1__doc" "# $__markdown__h1__header"
@@ -22,9 +22,9 @@ markdown_h1() {
 :<<'PUB_FUN'
 Appends a level-2 heading to the document.
 
-Usage: markdown_h2 "$doc" "$header"
+Usage: markdown__h2 "$doc" "$header"
 PUB_FUN
-markdown_h2() {
+markdown__h2() {
   __markdown__h2__doc="$1"
   __markdown__h2__header="$2"
   @push "$__markdown__h2__doc" "## $__markdown__h2__header"
@@ -33,9 +33,9 @@ markdown_h2() {
 :<<'PUB_FUN'
 Appends a level-3 heading to the document.
 
-Usage: markdown_h3 "$doc" "$header"
+Usage: markdown__h3 "$doc" "$header"
 PUB_FUN
-markdown_h3() {
+markdown__h3() {
   __markdown__h3__doc="$1"
   __markdown__h3__header="$2"
   @push "$__markdown__h3__doc" "### $__markdown__h3__header"
@@ -44,9 +44,9 @@ markdown_h3() {
 :<<'PUB_FUN'
 Appends a level-4 heading to the document.
 
-Usage: markdown_h4 "$doc" "$header"
+Usage: markdown__h4 "$doc" "$header"
 PUB_FUN
-markdown_h4() {
+markdown__h4() {
   __markdown__h4__doc="$1"
   __markdown__h4__header="$2"
   @push "$__markdown__h4__doc" "#### $__markdown__h4__header"
@@ -55,9 +55,9 @@ markdown_h4() {
 :<<'PUB_FUN'
 Indents the last line of the document by two spaces.
 
-Usage: markdown_tab "$doc"
+Usage: markdown__tab "$doc"
 PUB_FUN
-markdown_tab() {
+markdown__tab() {
   __markdown__tab__doc="$1"
   __markdown__tab__peek=".[length-1]"
   @set "$__markdown__tab__doc" "$__markdown__tab__peek" "\"  $(@get "$__markdown__tab__doc" "$__markdown__tab__peek")\""
@@ -66,9 +66,9 @@ markdown_tab() {
 :<<'PUB_FUN'
 Appends a bullet-list item to the document.
 
-Usage: markdown_bullet "$doc" "$point"
+Usage: markdown__bullet "$doc" "$point"
 PUB_FUN
-markdown_bullet() {
+markdown__bullet() {
   __markdown__bullet__doc="$1"
   __markdown__bullet__point="$2"
   @push "$__markdown__bullet__doc" "- $__markdown__bullet__point"
@@ -77,9 +77,9 @@ markdown_bullet() {
 :<<'PUB_FUN'
 Appends a raw line to the document.
 
-Usage: markdown_line "$doc" "$content"
+Usage: markdown__line "$doc" "$content"
 PUB_FUN
-markdown_line() {
+markdown__line() {
   __markdown__line__doc="$1"
   __markdown__line__content="$2"
   @push "$__markdown__line__doc" "$__markdown__line__content"
@@ -88,18 +88,18 @@ markdown_line() {
 :<<'PUB_FUN'
 Appends a blank line to the document.
 
-Usage: markdown_nl "$doc"
+Usage: markdown__nl "$doc"
 PUB_FUN
-markdown_nl() {
+markdown__nl() {
   @push "$1" ""
 }
 
 :<<'PUB_FUN'
 Opens a fenced code block, optionally tagged with a language.
 
-Usage: markdown_code_start "$doc" "$lang"
+Usage: markdown__code_start "$doc" "$lang"
 PUB_FUN
-markdown_code_start() {
+markdown__code_start() {
   __markdown__code_start__doc="$1"
   __markdown__code_start__lang="$2"
   @push "$__markdown__code_start__doc" "\`\`\`$__markdown__code_start__lang"
@@ -108,18 +108,18 @@ markdown_code_start() {
 :<<'PUB_FUN'
 Closes a fenced code block.
 
-Usage: markdown_code_end "$doc"
+Usage: markdown__code_end "$doc"
 PUB_FUN
-markdown_code_end() {
+markdown__code_end() {
   @push "$1" "\`\`\`"
 }
 
 :<<'PUB_FUN'
 Renders the document into a single newline-joined string.
 
-Usage: markdown_render "$doc"
+Usage: markdown__render "$doc"
 PUB_FUN
-markdown_render() {
+markdown__render() {
   # Command substitution strips trailing newlines, so capture a newline with a
   # sentinel and strip it back off to get a literal "\n" separator in POSIX sh.
   __markdown__render__nl="$(printf '\n_')"
@@ -129,9 +129,9 @@ markdown_render() {
 :<<'PUB_FUN'
 Formats a markdown link. Text defaults to the link target.
 
-Usage: markdown_link "$link" "$text"
+Usage: markdown__link "$link" "$text"
 PUB_FUN
-markdown_link() {
+markdown__link() {
   __markdown__link__link="$1"
   __markdown__link__text="${2:-$1}"
   echo "[$__markdown__link__text]($__markdown__link__link)"
@@ -174,9 +174,9 @@ comments explaining this matcher wrote `Closes OPS-1` as an example, and the
 merge closed OPS-1. A span is how anyone writes syntax they are talking about
 rather than using.
 
-Usage: ... | markdown_strip_code
+Usage: ... | markdown__strip_code
 PUB_FUN
-markdown_strip_code() {
+markdown__strip_code() {
   __markdown__awk strip_code
 }
 
@@ -189,27 +189,27 @@ with anything on it.
 The awk program signals by exit status, as a command must; this is the boundary
 where that becomes a value.
 
-Usage: if [ "$(printf '%s\n' "$body" | markdown_has_leading_quote)" = true ]; then
+Usage: if [ "$(printf '%s\n' "$body" | markdown__has_leading_quote)" = true ]; then
 PUB_FUN
-markdown_has_leading_quote() {
+markdown__has_leading_quote() {
   @succeeds __markdown__awk has_leading_quote
 }
 
 :<<'PUB_FUN'
 Drops a leading blockquote from stdin, printing what follows it.
 
-The reader half of the same idea as markdown_strip_code: quoted text is
+The reader half of the same idea as markdown__strip_code: quoted text is
 someone else's words. Here it is specifically the quoted parent of a reply,
 which is how a reply is spelled on a forge that has no real reply threads.
 
 Only a leading run of quoted lines is dropped, so a quote the author uses
 mid-thought survives. Blank lines above and below that run go with it, and
 leading blank lines are dropped whether or not a quote follows them -- pair
-this with markdown_has_leading_quote when the distinction matters.
+this with markdown__has_leading_quote when the distinction matters.
 
-Usage: ... | markdown_strip_leading_quote
+Usage: ... | markdown__strip_leading_quote
 PUB_FUN
-markdown_strip_leading_quote() {
+markdown__strip_leading_quote() {
   __markdown__awk strip_leading_quote
 }
 
@@ -219,9 +219,9 @@ Quoted text, code, and the markup that carries structure rather than meaning are
 dropped, so the result measures what was written rather than how it was
 formatted.
 
-Usage: markdown_prose_text "$markdown"
+Usage: markdown__prose_text "$markdown"
 PUB_FUN
-markdown_prose_text() {
+markdown__prose_text() {
   printf '%s\n' "$1" | __markdown__awk strip_prose
 }
 
@@ -229,10 +229,10 @@ markdown_prose_text() {
 Counts the characters of prose in markdown -- the budget a length limit is
 measured against.
 
-Usage: markdown_prose_len "$markdown"
+Usage: markdown__prose_len "$markdown"
 PUB_FUN
-markdown_prose_len() {
-  __markdown__prose_len__text="$(markdown_prose_text "$1")"
+markdown__prose_len() {
+  __markdown__prose_len__text="$(markdown__prose_text "$1")"
   printf '%s' "$__markdown__prose_len__text" | wc -m | tr -d ' '
 }
 
@@ -247,8 +247,8 @@ The reader for a document that keeps one paragraph in step with a source
 elsewhere -- a profile's About beside a resume's summary -- so the two can be
 compared as values.
 
-Usage: markdown_paragraph_under_heading "About" < profile.md
+Usage: markdown__paragraph_under_heading "About" < profile.md
 PUB_FUN
-markdown_paragraph_under_heading() {
+markdown__paragraph_under_heading() {
   __markdown__awk paragraph_under_heading -v heading="$1"
 }

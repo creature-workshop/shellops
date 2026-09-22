@@ -14,9 +14,9 @@ __envrc__CACHE="$(@obj)"
 : <<'PUB_FUN'
   Gets a particular variable from the project environment
 
-  Usage: envrc_get <key>
+  Usage: envrc__get <key>
 PUB_FUN
-envrc_get() {
+envrc__get() {
   __envrc__get__key="$1"
   __envrc__get__var="$(@get "$__envrc__schema" ".$__envrc__get__key")"
 
@@ -38,9 +38,9 @@ envrc_get() {
 : <<'PUB_FUN'
   Sets a variable in the project environment.
 
-  Usage: envrc_set <key> <value>
+  Usage: envrc__set <key> <value>
 PUB_FUN
-envrc_set() {
+envrc__set() {
   __envrc__set__key="$1"
   __envrc__set__value="$2"
   __envrc__set__var="$(@get "$__envrc__schema" ".$__envrc__set__key")"

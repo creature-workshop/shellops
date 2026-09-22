@@ -5,14 +5,14 @@ the filename that puts a directory of them in run order.
 
 ## Public functions
 
-### `testing_metrics_dir`
+### `testing__metrics__dir`
 
 The directory records are written to and read from. Defaults under .ops, the
 project-root home for what shellops generates rather than what a human edits.
 TESTING_METRICS_DIR points it somewhere else -- a CI artifact path, or a scratch
 dir a maintainer drops downloaded records into for a longer-range rollup.
 
-Usage: testing_metrics_dir
+Usage: testing__metrics__dir
 
 ## Private functions
 

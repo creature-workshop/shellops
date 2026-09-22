@@ -29,17 +29,17 @@ HELP
 main() {
   parse_args "$@"
 
-  __main__planned="$(bare_version "$ARG_TAG")"
-  version_assert "$__main__planned" "refusing to cut it." || exit 1
+  __main__planned="$(versions__bare_version "$ARG_TAG")"
+  versions__version_assert "$__main__planned" "refusing to cut it." || exit 1
 
-  __main__latest="$(latest_version)"
+  __main__latest="$(versions__latest_version)"
 
-  if @is_true "$(tag_exists "$ARG_TAG")"; then
+  if @is_true "$(versions__tag_exists "$ARG_TAG")"; then
     error "Tag $ARG_TAG already exists; nothing to cut."
     exit 1
   fi
 
-  if @is_true "$(version_is_newer "$__main__planned" "$__main__latest")"; then
+  if @is_true "$(versions__version_is_newer "$__main__planned" "$__main__latest")"; then
     log "$__main__planned advances past the latest release $__main__latest."
   else
     error "$__main__planned does not advance past the latest release $__main__latest; refusing to cut $ARG_TAG."

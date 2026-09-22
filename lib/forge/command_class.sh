@@ -11,7 +11,7 @@ Classifying the forge operations a shell command performs.
 Usage:
   import "$SHELLOPS_DIR/lib/forge/command_class.sh"
 
-  forge_command_merges_review_branch "$command"
+  forge__command_merges_review_branch "$command"
 FRAGMENT
 
 :<<'FUN'
@@ -21,9 +21,9 @@ FUN
 __forge__command_class__signatures() {
   __forge__command_class__signatures__list="$(@arr)"
   for __forge__command_class__signatures__member in \
-    gitlab_review_merge_command \
-    github_review_merge_command \
-    forgejo_review_merge_command
+    gitlab__review_merge_command \
+    github__review_merge_command \
+    forgejo__review_merge_command
   do
     __forge__command_class__signatures__one="$("$__forge__command_class__signatures__member")"
     if @defined "$__forge__command_class__signatures__one"; then
@@ -38,9 +38,9 @@ __forge__command_class__signatures() {
 Prints true when the command merges a review branch through a forge CLI,
 false otherwise.
 
-Usage: forge_command_merges_review_branch "$command"
+Usage: forge__command_merges_review_branch "$command"
 PUB_FUN
-forge_command_merges_review_branch() {
+forge__command_merges_review_branch() {
   # The shell-aware lexer is shared with lib/git's classifiers so every
   # classifier reads commands the same way.
   __forge__command_merges_review_branch__list="$(__forge__command_class__signatures)"

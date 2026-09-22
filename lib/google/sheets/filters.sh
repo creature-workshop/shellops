@@ -33,7 +33,7 @@ __google__sheets__filters__criteria() {
   if [ "$(@typeof "$1")" = object ]; then
     __google__sheets__filters__criteria__many="$(@arr "$1")"
   fi
-  __google__sheets__filters__criteria__indexed="$(@map sheets_with_column_index "$__google__sheets__filters__criteria__many")"
+  __google__sheets__filters__criteria__indexed="$(@map google__sheets__with_column_index "$__google__sheets__filters__criteria__many")"
   @jq "$__google__sheets__filters__DIR/criteria.jq" "$__google__sheets__filters__criteria__indexed" -c -L "$__google__sheets__filters__DIR"
 }
 
@@ -56,37 +56,37 @@ Sets the basic filter of the tab A1 range $2 names in spreadsheet $1
 over that range, the tab alone for every cell on it, under criteria $3,
 nothing for none, as the account in options $4. Prints nothing.
 
-    sheets_set_basic_filter 1OtM "'Roles'!A1:Y200" "$(@obj '.column' R '.equals' TRUE)" "$opts"
+    google__sheets__set_basic_filter 1OtM "'Roles'!A1:Y200" "$(@obj '.column' R '.equals' TRUE)" "$opts"
 PUB_FUN
-sheets_set_basic_filter() {
-  __google__sheets__set_basic_filter__grid="$(sheets_grid_range "$1" "$2" "$4")" || return 1
+google__sheets__set_basic_filter() {
+  __google__sheets__set_basic_filter__grid="$(google__sheets__grid_range "$1" "$2" "$4")" || return 1
   __google__sheets__set_basic_filter__filter="$(__google__sheets__filters__filter "$__google__sheets__set_basic_filter__grid" "$3")" || return 1
   __google__sheets__set_basic_filter__request="$(@obj '.setBasicFilter.filter' "$__google__sheets__set_basic_filter__filter")"
-  sheets_update "$1" "$__google__sheets__set_basic_filter__request" "$4" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__set_basic_filter__request" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'
 Clears the basic filter of the tab titled $2 in spreadsheet $1 as the
 account in options $3. Prints nothing.
 
-    sheets_clear_basic_filter 1OtM Roles "$opts"
+    google__sheets__clear_basic_filter 1OtM Roles "$opts"
 PUB_FUN
-sheets_clear_basic_filter() {
-  __google__sheets__clear_basic_filter__id="$(sheets_tab_id "$1" "$2" "$3")" || return 1
+google__sheets__clear_basic_filter() {
+  __google__sheets__clear_basic_filter__id="$(google__sheets__tab_id "$1" "$2" "$3")" || return 1
   __google__sheets__clear_basic_filter__request="$(@obj '.clearBasicFilter.sheetId' "$__google__sheets__clear_basic_filter__id")"
-  sheets_update "$1" "$__google__sheets__clear_basic_filter__request" "$3" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__clear_basic_filter__request" "$3" > /dev/null
 }
 
 : <<'PUB_FUN'
 Prints the filter views of spreadsheet $1 as the account in options $2,
 one row each across every tab: {filterViewId, tab, title, range}.
 
-    sheets_list_filter_views 1OtM "$opts"  ->  [{"filterViewId":1543,"tab":"Roles","title":"Possible clients","range":{"sheetId":7,…}}]
+    google__sheets__list_filter_views 1OtM "$opts"  ->  [{"filterViewId":1543,"tab":"Roles","title":"Possible clients","range":{"sheetId":7,…}}]
 PUB_FUN
-sheets_list_filter_views() {
-  __google__sheets__list_filter_views__fields="$(google_fields "$__google__sheets__filters__DIR/filter_views.fields")"
+google__sheets__list_filter_views() {
+  __google__sheets__list_filter_views__fields="$(google__fields "$__google__sheets__filters__DIR/filter_views.fields")"
   __google__sheets__list_filter_views__opts="$(@set "$2" '.fields' "$__google__sheets__list_filter_views__fields")"
-  __google__sheets__list_filter_views__spreadsheet="$(sheets_get "$1" "$__google__sheets__list_filter_views__opts")" || return 1
+  __google__sheets__list_filter_views__spreadsheet="$(google__sheets__get "$1" "$__google__sheets__list_filter_views__opts")" || return 1
   @jq "$__google__sheets__filters__DIR/filter_views.jq" "$__google__sheets__list_filter_views__spreadsheet" -c
 }
 
@@ -96,14 +96,14 @@ tab alone for every cell on it, under criteria $4, as the account in
 options $5, and prints the view Google made: {filterViewId, title,
 range, criteria}.
 
-    sheets_add_filter_view 1OtM Roles "Possible clients" "$(@obj '.column' R '.equals' TRUE)" "$opts"  ->  {"filterViewId":1543,"title":"Possible clients",…}
+    google__sheets__add_filter_view 1OtM Roles "Possible clients" "$(@obj '.column' R '.equals' TRUE)" "$opts"  ->  {"filterViewId":1543,"title":"Possible clients",…}
 PUB_FUN
-sheets_add_filter_view() {
-  __google__sheets__add_filter_view__grid="$(sheets_grid_range "$1" "$2" "$5")" || return 1
+google__sheets__add_filter_view() {
+  __google__sheets__add_filter_view__grid="$(google__sheets__grid_range "$1" "$2" "$5")" || return 1
   __google__sheets__add_filter_view__filter="$(__google__sheets__filters__filter "$__google__sheets__add_filter_view__grid" "$4")" || return 1
   __google__sheets__add_filter_view__filter="$(@set "$__google__sheets__add_filter_view__filter" '.title' "$3")"
   __google__sheets__add_filter_view__request="$(@obj '.addFilterView.filter' "$__google__sheets__add_filter_view__filter")"
-  __google__sheets__add_filter_view__reply="$(sheets_update "$1" "$__google__sheets__add_filter_view__request" "$5")" || return 1
+  __google__sheets__add_filter_view__reply="$(google__sheets__update "$1" "$__google__sheets__add_filter_view__request" "$5")" || return 1
   @get "$__google__sheets__add_filter_view__reply" '.addFilterView.filter'
 }
 
@@ -112,9 +112,9 @@ Gives filter view $2 of spreadsheet $1 the title $3 and, when there are
 any, the criteria $4, keeping its range, as the account in options $5.
 Prints nothing.
 
-    sheets_update_filter_view 1OtM 1543 "Possible clients" "$(@obj '.column' R '.equals' TRUE)" "$opts"
+    google__sheets__update_filter_view 1OtM 1543 "Possible clients" "$(@obj '.column' R '.equals' TRUE)" "$opts"
 PUB_FUN
-sheets_update_filter_view() {
+google__sheets__update_filter_view() {
   __google__sheets__update_filter_view__filter="$(@obj '.filterViewId' "$2" '.title' "$3")"
   __google__sheets__update_filter_view__fields="title"
   if @defined "$4"; then
@@ -126,16 +126,16 @@ sheets_update_filter_view() {
     '.updateFilterView.filter' "$__google__sheets__update_filter_view__filter" \
     '.updateFilterView.fields' "$__google__sheets__update_filter_view__fields"
   )"
-  sheets_update "$1" "$__google__sheets__update_filter_view__request" "$5" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__update_filter_view__request" "$5" > /dev/null
 }
 
 : <<'PUB_FUN'
 Deletes filter view $2 of spreadsheet $1 as the account in options $3,
 the saved view only and never the cells. Prints nothing.
 
-    sheets_delete_filter_view 1OtM 1543 "$opts"
+    google__sheets__delete_filter_view 1OtM 1543 "$opts"
 PUB_FUN
-sheets_delete_filter_view() {
+google__sheets__delete_filter_view() {
   __google__sheets__delete_filter_view__request="$(@obj '.deleteFilterView.filterId' "$2")"
-  sheets_update "$1" "$__google__sheets__delete_filter_view__request" "$3" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__delete_filter_view__request" "$3" > /dev/null
 }

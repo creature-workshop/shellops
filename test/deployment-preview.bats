@@ -13,8 +13,8 @@ setup() {
 }
 
 @test "post_preview_comment: no review context is a skip" {
-  function forge_current_review() { printf ''; }
-  export -f forge_current_review
+  function forge__current_review() { printf ''; }
+  export -f forge__current_review
 
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_success
@@ -22,11 +22,11 @@ setup() {
 }
 
 @test "post_preview_comment: names the review the forge is building when FORGE_REVIEW_IID is unset" {
-  function forge_current_review() { echo 42; }
-  export -f forge_current_review
+  function forge__current_review() { echo 42; }
+  export -f forge__current_review
   export FORGE_PR_TOKEN=tok
-  function forge_create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
-  export -f forge_create_review_comment
+  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_success
@@ -35,11 +35,11 @@ setup() {
 
 @test "post_preview_comment: FORGE_REVIEW_IID overrides the forge's answer" {
   export FORGE_REVIEW_IID=7
-  function forge_current_review() { echo 42; }
-  export -f forge_current_review
+  function forge__current_review() { echo 42; }
+  export -f forge__current_review
   export FORGE_PR_TOKEN=tok
-  function forge_create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
-  export -f forge_create_review_comment
+  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_success
@@ -57,8 +57,8 @@ setup() {
 @test "post_preview_comment: posts a new comment, the marker on its first line" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge_create_review_comment() { echo "posted review=$(@get "$1" .review_number) body=$2" >&2; @obj .id 77; }
-  export -f forge_create_review_comment
+  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number) body=$2" >&2; @obj .id 77; }
+  export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_success
@@ -70,8 +70,8 @@ setup() {
 @test "post_preview_comment: a refused post fails the call" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge_create_review_comment() { return 1; }
-  export -f forge_create_review_comment
+  function forge__create_review_comment() { return 1; }
+  export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
   assert_failure

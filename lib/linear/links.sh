@@ -25,11 +25,11 @@ which may be fewer. An identifier no fetch answered for still links, built from
 ISSUES' own URLs, so the list reads the same whether or not one lookup happened
 to fail -- and only a run that resolved nothing at all leaves identifiers bare.
 
-Usage: linear_reference_panel "$mentions" "$issues"
+Usage: linear__reference_panel "$mentions" "$issues"
 PUB_FUN
-linear_reference_panel() {
+linear__reference_panel() {
   __linear__reference_panel__lines="$(@arr "**Linear issues referenced**" "")"
-  __linear__reference_panel__prefix="$(linear_issues_url_prefix "$2")"
+  __linear__reference_panel__prefix="$(linear__issues_url_prefix "$2")"
   __linear__reference_panel__listed="$(
     @reduce __linear__links__append_issue_line \
       "$1" \
@@ -38,7 +38,7 @@ linear_reference_panel() {
       "$__linear__reference_panel__prefix"
   )"
 
-  markdown_render "$__linear__reference_panel__listed"
+  markdown__render "$__linear__reference_panel__listed"
 }
 
 __linear__links__append_issue_line() {
@@ -47,7 +47,7 @@ __linear__links__append_issue_line() {
     __linear__links__issue_by_identifier "$3" "$__linear__links__append_issue_line__ref"
   )"
   __linear__links__append_issue_line__item="$(
-    linear_issue_link \
+    linear__issue_link \
       "$__linear__links__append_issue_line__ref" \
       "$__linear__links__append_issue_line__issue" \
       "$4"
@@ -60,30 +60,30 @@ __linear__links__append_issue_line() {
 Prints the URL prefix identifiers link under, taken from the first of ISSUES
 carrying a URL. Nothing when none of them do.
 
-Usage: linear_issues_url_prefix "$issues"
+Usage: linear__issues_url_prefix "$issues"
 PUB_FUN
-linear_issues_url_prefix() {
+linear__issues_url_prefix() {
   __linear__issues_url_prefix__issue="$(@first "$1")"
   __linear__issues_url_prefix__url="$(@get "$__linear__issues_url_prefix__issue" '.url')"
   @defined "$__linear__issues_url_prefix__url" || return 0
 
-  linear_issue_url_prefix "$__linear__issues_url_prefix__url"
+  linear__issue_url_prefix "$__linear__issues_url_prefix__url"
 }
 
 :<<'PUB_FUN'
 Prints IDENTIFIER as a markdown link followed by ISSUE's title, or as a bare
 identifier when neither ISSUE nor PREFIX gives it a URL.
 
-Usage: linear_issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
+Usage: linear__issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
 PUB_FUN
-linear_issue_link() {
+linear__issue_link() {
   __linear__issue_link__url="$(__linear__links__issue_url "$1" "$2" "$3")"
   if ! @defined "$__linear__issue_link__url"; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __linear__issue_link__link="$(markdown_link "$__linear__issue_link__url" "$1")"
+  __linear__issue_link__link="$(markdown__link "$__linear__issue_link__url" "$1")"
   __linear__issue_link__title="$(@get "$2" '.title')"
   if ! @defined "$__linear__issue_link__title"; then
     printf '%s\n' "$__linear__issue_link__link"

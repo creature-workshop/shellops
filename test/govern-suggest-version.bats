@@ -15,7 +15,7 @@ setup() {
   source "$SHELLOPS_DIR/actions/govern/suggest-version"
   # The adaptor loads on the first forge call, an import that would otherwise
   # run after SHELLOPS_DIR has moved to the stub tree.
-  forge_load_adaptor gitlab
+  forge__load_adaptor gitlab
 
   exec_stub_reset
   export COMMENT_LOG="$BATS_TEST_TMPDIR/comments.log"
@@ -26,18 +26,18 @@ setup() {
 # labels from the environment, and a comment store that records every write.
 # EXISTING is the comments already on the review, oldest first.
 stub_forge() {
-  forge_review_in_context() { echo "7"; }
-  forge_comment_token() { echo "bot-token"; }
-  forge_code_review_comments() { printf '%s\n' "${EXISTING:-[]}"; }
-  forge_create_review_comment() {
+  forge__review_in_context() { echo "7"; }
+  forge__comment_token() { echo "bot-token"; }
+  forge__code_review_comments() { printf '%s\n' "${EXISTING:-[]}"; }
+  forge__create_review_comment() {
     printf 'create\n%s\n' "$2" >> "$COMMENT_LOG"
     @obj '.id' 'gid://gitlab/Note/9001'
   }
-  forge_update_review_comment() {
+  forge__update_review_comment() {
     printf 'update %s\n%s\n' "$(@get "$1" '.comment_id')" "$2" >> "$COMMENT_LOG"
     @obj '.id' "$(@get "$1" '.comment_id')"
   }
-  manifest_get() { echo "1.2.3"; }
+  manifest__get() { echo "1.2.3"; }
 }
 
 @test "main: a plan is posted as a comment naming the version, its base and its labels" {
@@ -120,7 +120,7 @@ stub_forge() {
 
 @test "main: no code review in context is an error" {
   stub_forge
-  forge_review_in_context() { :; }
+  forge__review_in_context() { :; }
 
   run main
 

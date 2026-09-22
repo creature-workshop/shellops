@@ -8,4 +8,4 @@ directory KINDS_NESTED_ROOT names, in the middle of the widget scan that is
 importing it.
 DOC
 
-kinds_scan gadget "$KINDS_NESTED_ROOT" "summary" "summary"
+kinds__scan gadget "$KINDS_NESTED_ROOT" "summary" "summary"

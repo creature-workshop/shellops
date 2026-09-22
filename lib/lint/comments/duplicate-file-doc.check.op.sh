@@ -25,6 +25,6 @@ DOC
   }
 
   @run() {
-    comment_lint_no_duplicate_file_doc "$@"
+    lint__comments__comment_lint_no_duplicate_file_doc "$@"
   }
 }

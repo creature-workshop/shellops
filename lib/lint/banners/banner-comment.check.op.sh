@@ -29,6 +29,6 @@ DOC
   }
 
   @run() {
-    banner_lint_no_banner_comment "$@"
+    lint__banners__banner_lint_no_banner_comment "$@"
   }
 }

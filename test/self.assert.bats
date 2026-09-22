@@ -7,7 +7,7 @@ setup() {
 }
 
 @test "assert_tool: succeeds quietly when the tool is on PATH" {
-  run self_assert_tool sh script "$(@obj '.version' '<version>')"
+  run self__assert_tool sh script "$(@obj '.version' '<version>')"
   assert_success
   assert_output ""
 }
@@ -16,7 +16,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run self_assert_tool cargo-fuzz cargo-binstall \
+  run self__assert_tool cargo-fuzz cargo-binstall \
     "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
   assert_failure
   assert_output --partial "ERROR: cargo-fuzz is not installed"
@@ -32,7 +32,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run self_assert_tool node script "$(@obj '.version' '<version>')"
+  run self__assert_tool node script "$(@obj '.version' '<version>')"
   assert_failure
   refute_line "HINT: {"
   refute_line "HINT: }"
@@ -42,7 +42,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run self_assert_tool fnm "" "" \
+  run self__assert_tool fnm "" "" \
     'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
   assert_failure
   assert_output --partial "ERROR: fnm is not installed"
@@ -55,7 +55,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run self_assert_tool vercel script "$(@obj '.version' '<version>')" \
+  run self__assert_tool vercel script "$(@obj '.version' '<version>')" \
     "" \
     "The CLI runs on Node; provision that with the node tool."
   assert_failure
@@ -64,7 +64,7 @@ setup() {
 }
 
 @test "hint_lock_entry: renders an empty entry for empty fields" {
-  run self_hint_lock_entry mytool script ""
+  run self__hint_lock_entry mytool script ""
   assert_success
   assert_output --partial 'HINT:   "script": {'
   assert_output --partial 'HINT:     "mytool": {}'

@@ -18,11 +18,11 @@ FRAGMENT
 Prints the named ranges of spreadsheet $1 as the account in options $2:
 each {namedRangeId, name, range}, the range as Google's grid indexes.
 
-    sheets_list_named_ranges 1OtM "$opts"  ->  [{"namedRangeId":"n1a2","name":"Targets","range":{"sheetId":7,"startRowIndex":1,"endRowIndex":72,"startColumnIndex":0,"endColumnIndex":25}}]
+    google__sheets__list_named_ranges 1OtM "$opts"  ->  [{"namedRangeId":"n1a2","name":"Targets","range":{"sheetId":7,"startRowIndex":1,"endRowIndex":72,"startColumnIndex":0,"endColumnIndex":25}}]
 PUB_FUN
-sheets_list_named_ranges() {
+google__sheets__list_named_ranges() {
   __google__sheets__list_named_ranges__opts="$(@set "$2" '.fields' 'namedRanges')"
-  __google__sheets__list_named_ranges__spreadsheet="$(sheets_get "$1" "$__google__sheets__list_named_ranges__opts")" || return 1
+  __google__sheets__list_named_ranges__spreadsheet="$(google__sheets__get "$1" "$__google__sheets__list_named_ranges__opts")" || return 1
   @get "$__google__sheets__list_named_ranges__spreadsheet" '.namedRanges' "$(@arr)"
 }
 
@@ -31,10 +31,10 @@ Prints the id of the named range called $2 in spreadsheet $1 as the
 account in options $3. A name the spreadsheet lacks is an error, never
 an empty id.
 
-    sheets_named_range_id 1OtM Targets "$opts"  ->  n1a2
+    google__sheets__named_range_id 1OtM Targets "$opts"  ->  n1a2
 PUB_FUN
-sheets_named_range_id() {
-  __google__sheets__named_range_id__all="$(sheets_list_named_ranges "$1" "$3")" || return 1
+google__sheets__named_range_id() {
+  __google__sheets__named_range_id__all="$(google__sheets__list_named_ranges "$1" "$3")" || return 1
   __google__sheets__named_range_id__matches="$(@filter "$__google__sheets__named_range_id__all" ".name == \"$2\"")"
   __google__sheets__named_range_id__match="$(@first "$__google__sheets__named_range_id__matches")"
   if ! @defined "$__google__sheets__named_range_id__match"; then
@@ -48,15 +48,15 @@ sheets_named_range_id() {
 Names A1 range $3 of spreadsheet $1 as $2, as the account in options $4,
 and prints the named range Google made: {namedRangeId, name, range}.
 
-    sheets_add_named_range 1OtM Targets "'Roles'!A2:Y72" "$opts"  ->  {"namedRangeId":"n1a2","name":"Targets","range":{…}}
+    google__sheets__add_named_range 1OtM Targets "'Roles'!A2:Y72" "$opts"  ->  {"namedRangeId":"n1a2","name":"Targets","range":{…}}
 PUB_FUN
-sheets_add_named_range() {
-  __google__sheets__add_named_range__grid="$(sheets_grid_range "$1" "$3" "$4")" || return 1
+google__sheets__add_named_range() {
+  __google__sheets__add_named_range__grid="$(google__sheets__grid_range "$1" "$3" "$4")" || return 1
   __google__sheets__add_named_range__request="$(@obj \
     '.addNamedRange.namedRange.name' "$2" \
     '.addNamedRange.namedRange.range' "$__google__sheets__add_named_range__grid"
   )"
-  __google__sheets__add_named_range__reply="$(sheets_update "$1" "$__google__sheets__add_named_range__request" "$4")" || return 1
+  __google__sheets__add_named_range__reply="$(google__sheets__update "$1" "$__google__sheets__add_named_range__request" "$4")" || return 1
   @get "$__google__sheets__add_named_range__reply" '.addNamedRange.namedRange'
 }
 
@@ -65,10 +65,10 @@ Gives named range $2 of spreadsheet $1 the name $3 and the A1 range $4,
 as the account in options $5. Prints nothing; Google answers an update
 with an empty reply.
 
-    sheets_update_named_range 1OtM n1a2 Targets "'Roles'!A2:Y120" "$opts"
+    google__sheets__update_named_range 1OtM n1a2 Targets "'Roles'!A2:Y120" "$opts"
 PUB_FUN
-sheets_update_named_range() {
-  __google__sheets__update_named_range__grid="$(sheets_grid_range "$1" "$4" "$5")" || return 1
+google__sheets__update_named_range() {
+  __google__sheets__update_named_range__grid="$(google__sheets__grid_range "$1" "$4" "$5")" || return 1
   __google__sheets__update_named_range__id="$(@wrap "$2")"
   __google__sheets__update_named_range__request="$(@obj \
     '.updateNamedRange.namedRange.namedRangeId' "$__google__sheets__update_named_range__id" \
@@ -76,17 +76,17 @@ sheets_update_named_range() {
     '.updateNamedRange.namedRange.range' "$__google__sheets__update_named_range__grid" \
     '.updateNamedRange.fields' 'name,range'
   )"
-  sheets_update "$1" "$__google__sheets__update_named_range__request" "$5" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__update_named_range__request" "$5" > /dev/null
 }
 
 : <<'PUB_FUN'
 Deletes named range $2 of spreadsheet $1 as the account in options $3,
 the name only and never the cells. Prints nothing.
 
-    sheets_delete_named_range 1OtM n1a2 "$opts"
+    google__sheets__delete_named_range 1OtM n1a2 "$opts"
 PUB_FUN
-sheets_delete_named_range() {
+google__sheets__delete_named_range() {
   __google__sheets__delete_named_range__id="$(@wrap "$2")"
   __google__sheets__delete_named_range__request="$(@obj '.deleteNamedRange.namedRangeId' "$__google__sheets__delete_named_range__id")"
-  sheets_update "$1" "$__google__sheets__delete_named_range__request" "$3" > /dev/null
+  google__sheets__update "$1" "$__google__sheets__delete_named_range__request" "$3" > /dev/null
 }

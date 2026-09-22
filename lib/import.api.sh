@@ -16,7 +16,7 @@ engine has produced one (ADR 000013, ADR 000037, ADR 000038), and the module
 itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
 a path outside a library are sourced as given.
 PUB_FUN
-import() {
+import() {  # public-name-check: allow -- .envrc loads import into every process as the language keyword
   case "$-" in
     *T*) __import__untraced "$@" ;;
     *) __import__each "$@" ;;
@@ -47,12 +47,12 @@ being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
 when the path is under neither owner's lib/. Sets a variable rather than
 printing, so a load forks nothing.
 
-  import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
+  import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
     ->  $SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh
 
-Usage: import_compiled_path <path>
+Usage: import__compiled_path <path>
 PUB_FUN
-import_compiled_path() {
+import__compiled_path() {
   __import__compiled_path__path=""
   case "$1" in
     "$SHELLOPS_DIR"/lib/*)
@@ -100,7 +100,7 @@ Sets __import__RESOLVE_FILE to the compiled copy of the library module
 <path> when the owner's tree holds one, and to <path> otherwise.
 FUN
 __import__placed() {
-  import_compiled_path "$1"
+  import__compiled_path "$1"
   if [ -n "$__import__compiled_path__path" ] && [ -f "$__import__compiled_path__path" ]; then
     __import__RESOLVE_FILE="$__import__compiled_path__path"
   else
@@ -127,7 +127,7 @@ __import__untraced() {
   return "$__import__untraced__status"
 }
 
-import_glob() {
+import__glob() {
   __import__glob__dir="$1"
   __import__glob__pattern="$2"
 

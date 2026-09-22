@@ -11,16 +11,16 @@ wherever the rung reaches and nowhere else.
 
 ## Public functions
 
-### `release_promote`
+### `releases__release_promote`
 
 Reaches every deployment site a tag at <version>'s rung points at, in the
 ladder's order. A refused site stops the ones after it. Non-zero when the
-ladder does not climb the rung, or a site is refused (release_reach says
+ladder does not climb the rung, or a site is refused (releases__release_reach says
 how).
 
-Usage: release_promote <version>
+Usage: releases__release_promote <version>
 
-### `release_reach`
+### `releases__release_reach`
 
 Reaches the deployment site <site> for <version>. The tag that records the
 version names the rung, and the ladder says which targets that rung points
@@ -29,7 +29,7 @@ targets following; a site with none has its targets reached as the ladder
 wrote them. Non-zero when no tag records the version, the ladder does not
 climb its rung, or the site or a target is refused.
 
-Usage: release_reach <site> <version>
+Usage: releases__release_reach <site> <version>
 
 ## Private functions
 

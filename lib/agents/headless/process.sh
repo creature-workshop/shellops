@@ -24,7 +24,7 @@ args:
   $2  The run ({dir, prompt, cwd, key})
   $3  The command and its arguments, as an array
 PUB_FUN
-headless__start() {
+agents__headless__start() {
   __agents__headless__start__dir="$(@get "$2" '.dir')"
   mkdir -p "$__agents__headless__start__dir"
   printf '%s\n' "$(@get "$2" '.prompt')" > "$__agents__headless__start__dir/prompt"

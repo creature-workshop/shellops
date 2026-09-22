@@ -55,7 +55,7 @@ FUN
 __testing__frameworks__rust_doctest__root_pair() {
   __testing__frameworks__rust_doctest__root_pair__dir="$(@unwrap "$1")"
   printf '%s=%s' \
-    "$(toml_get "$PROJ/$__testing__frameworks__rust_doctest__root_pair__dir/Cargo.toml" package name)" \
+    "$(toml__get "$PROJ/$__testing__frameworks__rust_doctest__root_pair__dir/Cargo.toml" package name)" \
     "$__testing__frameworks__rust_doctest__root_pair__dir"
 }
 

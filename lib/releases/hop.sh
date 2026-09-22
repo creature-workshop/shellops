@@ -52,12 +52,12 @@ minted, a release line that has moved off the record, and a lease a merge
 broke. Non-zero when no tag records <version>, a candidate is not proven, or
 a tag push fails.
 
-  release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
+  releases__release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
 
-Usage: release_hop <version>
+Usage: releases__release_hop <version>
 PUB_FUN
-release_hop() {
-  __releases__release_hop__rung="$(promotion_rung_of_version "$1")" || return 1
+releases__release_hop() {
+  __releases__release_hop__rung="$(promotion__rung_of_version "$1")" || return 1
   if [ "$__releases__release_hop__rung" != "$__releases__hop__FLOOR" ]; then
     log "${1} stands on the ${__releases__release_hop__rung} rung; a climb is the ${__releases__hop__FLOOR} tag's own, and this run climbs nothing."
     return 0
@@ -74,7 +74,7 @@ release line, then the rung above from the rewritten record, until a stop:
 the rung above worked out; the hop left alone when it is a person's or
 already minted; the line checked to stand at the record; the record proven
 as the candidate; then the rewrite, whose commit the next rung climbs from.
-Returns as release_hop does.
+Returns as releases__release_hop does.
 
 Usage: __releases__hop__climb <version> <commit>
 FUN
@@ -96,7 +96,7 @@ __releases__hop__climb() {
     return 0
   fi
 
-  release_candidate "$2" "$__releases__hop__climb__next" || return 1
+  releases__release_candidate "$2" "$__releases__hop__climb__next" || return 1
 
   __releases__hop__climb__rewritten="$(__releases__hop__mint "$__releases__hop__climb__next" "$2")" || return 1
   if ! @defined "$__releases__hop__climb__rewritten"; then
@@ -116,13 +116,13 @@ there is nothing to climb from without one.
 Usage: __releases__hop__tag_commit <version>
 FUN
 __releases__hop__tag_commit() {
-  __releases__hop__tag_commit__tag="$(tag_for_version "$1")"
+  __releases__hop__tag_commit__tag="$(versions__tag_for_version "$1")"
   if ! @defined "$__releases__hop__tag_commit__tag"; then
     error "release hop: no tag records ${1}, so there is no commit to climb from."
     return 1
   fi
 
-  git_commit_of "$__releases__hop__tag_commit__tag"
+  git__commit_of "$__releases__hop__tag_commit__tag"
 }
 
 : <<'FUN'
@@ -137,15 +137,15 @@ clean version, saying in the log that it stands on the ladder's top rung.
 Usage: __releases__hop__next_version <version>
 FUN
 __releases__hop__next_version() {
-  __releases__hop__next_version__rung="$(promotion_rung_of_version "$1")" || return 1
+  __releases__hop__next_version__rung="$(promotion__rung_of_version "$1")" || return 1
   if [ "$__releases__hop__next_version__rung" = "$__releases__hop__STABLE" ]; then
     log "${1} stands on the ladder's top rung; there is nothing above it to hop to."
     return 0
   fi
 
-  __releases__hop__next_version__channel="$(default_channel)" || return 1
+  __releases__hop__next_version__channel="$(bump__default_channel)" || return 1
 
-  compute_next_version "$1" "$__releases__hop__PROMOTE_LABELS" "$__releases__hop__next_version__channel"
+  bump__compute_next_version "$1" "$__releases__hop__PROMOTE_LABELS" "$__releases__hop__next_version__channel"
 }
 
 : <<'FUN'
@@ -167,14 +167,14 @@ __releases__hop__is_ours() {
     return 0
   fi
 
-  __releases__hop__is_ours__automatic="$(promotion_hop_is_automatic "$1")" || return 1
+  __releases__hop__is_ours__automatic="$(promotion__hop_is_automatic "$1")" || return 1
   if @is_true "$__releases__hop__is_ours__automatic"; then
     @true
     return 0
   fi
 
-  __releases__hop__is_ours__rung="$(promotion_rung_of_version "$1")" || return 1
-  __releases__hop__is_ours__key="$(auto_promote_until)" || return 1
+  __releases__hop__is_ours__rung="$(promotion__rung_of_version "$1")" || return 1
+  __releases__hop__is_ours__key="$(bump__auto_promote_until)" || return 1
   log "The ${__releases__hop__is_ours__rung} rung is a person's: auto-promote-until names ${__releases__hop__is_ours__key} as the last rung this pipeline mints on its own. ${2} is the commit it would carry; run ops promote $(__releases__hop__hand_mode "$1") to open the merge request for ${1}."
   @false
 }
@@ -189,7 +189,7 @@ for the clean version an rc earns, --up for every rung below it.
 Usage: __releases__hop__hand_mode <version>
 FUN
 __releases__hop__hand_mode() {
-  if [ "$(promotion_rung_of_version "$1")" = "$__releases__hop__STABLE" ]; then
+  if [ "$(promotion__rung_of_version "$1")" = "$__releases__hop__STABLE" ]; then
     printf -- '--release\n'
     return 0
   fi
@@ -208,7 +208,7 @@ the tag pipeline or a second run racing it.
 Usage: __releases__hop__already_minted <version>
 FUN
 __releases__hop__already_minted() {
-  __releases__hop__already_minted__tag="$(tag_for_version "$1")"
+  __releases__hop__already_minted__tag="$(versions__tag_for_version "$1")"
   if ! @defined "$__releases__hop__already_minted__tag"; then
     @false
     return 0
@@ -228,9 +228,9 @@ rather than replanned onto it.
 Usage: __releases__hop__line_stands_at <commit>
 FUN
 __releases__hop__line_stands_at() {
-  __releases__hop__line_stands_at__line="$(release_line)"
+  __releases__hop__line_stands_at__line="$(releases__release_line)"
   git fetch --quiet origin "$__releases__hop__line_stands_at__line" || return 1
-  __releases__hop__line_stands_at__tip="$(git_commit_of FETCH_HEAD)" || return 1
+  __releases__hop__line_stands_at__tip="$(git__commit_of FETCH_HEAD)" || return 1
 
   if [ "$__releases__hop__line_stands_at__tip" = "$1" ]; then
     @true
@@ -257,12 +257,12 @@ __releases__hop__mint() {
   releases__prepare__rewrite "$1"
 
   if ! releases__prepare__push_rewrite "$2"; then
-    log "The record push was refused: a merge landed on $(release_line) while the climb ran. ${1} is not minted here, and that merge's own tag climbs instead."
+    log "The record push was refused: a merge landed on $(releases__release_line) while the climb ran. ${1} is not minted here, and that merge's own tag climbs instead."
     return 0
   fi
 
-  push_release_tag "$1" || return 1
+  releases__push_release_tag "$1" || return 1
 
   log "Minted ${1} on the rewritten record; its tag's pipeline promotes it."
-  git_commit_of HEAD
+  git__commit_of HEAD
 }

@@ -18,7 +18,7 @@ setup() {
   make_crates
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest/rust_doctest.runner.op.sh"
-  testing_load_runner rust_doctest
+  testing__load_runner rust_doctest
 }
 
 teardown() {
@@ -45,8 +45,8 @@ STUB
 # The two packages the recorded output names, tracked so the package walk
 # finds them.
 make_crates() {
-  cargo_fixture_package "$TEST_PROJ/crates/foo" foo
-  cargo_fixture_package "$TEST_PROJ/vendor/bar" bar
+  cargo__fixture_package "$TEST_PROJ/crates/foo" foo
+  cargo__fixture_package "$TEST_PROJ/vendor/bar" bar
   track_files .
 }
 
@@ -59,7 +59,7 @@ argv() {
 }
 
 @test "doctest: registers itself under the 'rust_doctest' id" {
-  assert_equal "$(testing_adapter_registered rust_doctest)" true
+  assert_equal "$(testing__adapter_registered rust_doctest)" true
 }
 
 @test "run_all: runs the whole workspace's doctests" {
@@ -121,7 +121,7 @@ argv() {
 @test "run: the escape join reads the failed doctest's file out of the report" {
   run rust_doctest_run_all "$(defaults)"
 
-  run testing_escapes_failed_keys "$TEST_PROJ/target/rust_doctest" file-path
+  run testing__escapes_failed_keys "$TEST_PROJ/target/rust_doctest" file-path
   assert_success
   assert_output '["crates/foo/src/lib.rs"]'
 }
@@ -135,7 +135,7 @@ argv() {
 }
 
 @test "escape_key: the join reads the report under its default, file-path" {
-  run testing_runner_escape_key rust_doctest "$(defaults)"
+  run testing__runner_escape_key rust_doctest "$(defaults)"
   assert_output "file-path"
 }
 

@@ -27,6 +27,6 @@ DOC
   }
 
   @run() {
-    lint_doc_comments "$@"
+    lint__doc_comments "$@"
   }
 }

@@ -54,10 +54,10 @@ run_main_with_stubbed_forge() {
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
-forge_list_review_comments() { @arr; }
-forge_sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
-forge_get_review() { @obj '.base' "$REVIEW_TARGET"; }
-forge_default_branch() { printf 'main\n'; }
+forge__list_review_comments() { @arr; }
+forge__sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
+forge__get_review() { @obj '.base' "$REVIEW_TARGET"; }
+forge__default_branch() { printf 'main\n'; }
 target_reports() {
   printf 'TARGET REPORTS read for %s\n' "$2" >&2
   [ -n "$TARGET_REPORTS" ] || return 1
@@ -222,12 +222,12 @@ run_main_with_stubbed_forge_and_linear() {
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
-forge_list_review_comments() { @arr; }
-forge_sync_managed_comment() { printf '7\n'; }
-forge_get_review() { @obj '.base' main; }
-forge_default_branch() { printf 'main\n'; }
-linear_list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
-linear_create_issue() {
+forge__list_review_comments() { @arr; }
+forge__sync_managed_comment() { printf '7\n'; }
+forge__get_review() { @obj '.base' main; }
+forge__default_branch() { printf 'main\n'; }
+linear__list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
+linear__create_issue() {
   printf 'FILED team=%s\nFILED title=%s\nFILED body=%s\n' "$1" "$2" "$3" >&2
   printf '%s\n' '{"id":"issue-1","identifier":"OPS-999"}'
 }

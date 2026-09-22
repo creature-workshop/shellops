@@ -12,8 +12,8 @@ FRAGMENT
 __system_packages__expand_placeholders() {
   __system_packages__expand_placeholders__str="$1"
 
-  __system_packages__expand_placeholders__str="$(string_replace "$__system_packages__expand_placeholders__str" "{distro}" "$__system_packages__DISTRO")"
-  __system_packages__expand_placeholders__str="$(string_replace "$__system_packages__expand_placeholders__str" "{arch}" "$(xplat_arch)")"
-  __system_packages__expand_placeholders__str="$(string_replace "$__system_packages__expand_placeholders__str" "{version}" "$__system_packages__OS_VERSION")"
-  string_replace "$__system_packages__expand_placeholders__str" "{codename}" "$__system_packages__OS_CODENAME"
+  __system_packages__expand_placeholders__str="$(string__replace "$__system_packages__expand_placeholders__str" "{distro}" "$__system_packages__DISTRO")"
+  __system_packages__expand_placeholders__str="$(string__replace "$__system_packages__expand_placeholders__str" "{arch}" "$(xplat__arch)")"
+  __system_packages__expand_placeholders__str="$(string__replace "$__system_packages__expand_placeholders__str" "{version}" "$__system_packages__OS_VERSION")"
+  string__replace "$__system_packages__expand_placeholders__str" "{codename}" "$__system_packages__OS_CODENAME"
 }

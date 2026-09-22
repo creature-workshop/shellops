@@ -20,9 +20,9 @@ cargo_sync_version_setup() {
   cd "$BATS_TEST_TMPDIR" || return 1
 
   WROTE="$BATS_TEST_TMPDIR/wrote"
-  rustup_prepare_cargo() { :; }
-  cargo_set_workspace_version() { record_write workspace "$1" "${2:-}"; }
-  cargo_set_crate_version() { record_write crate "$2" "${3:-}"; }
+  rustup__prepare_cargo() { :; }
+  cargo__set_workspace_version() { record_write workspace "$1" "${2:-}"; }
+  cargo__set_crate_version() { record_write crate "$2" "${3:-}"; }
   cargo() { :; }
 }
 
@@ -36,16 +36,16 @@ record_write() {
 # Refuse every step that touches the tree, for the cases asserting a guard fires
 # before anything is written.
 forbid_writes() {
-  rustup_prepare_cargo() { echo 'rustup_prepare_cargo should not have run' >&2; exit 1; }
-  cargo_set_workspace_version() { echo 'the workspace should not have been written' >&2; exit 1; }
-  cargo_set_crate_version() { echo 'the crate should not have been written' >&2; exit 1; }
+  rustup__prepare_cargo() { echo 'rustup__prepare_cargo should not have run' >&2; exit 1; }
+  cargo__set_workspace_version() { echo 'the workspace should not have been written' >&2; exit 1; }
+  cargo__set_crate_version() { echo 'the crate should not have been written' >&2; exit 1; }
 }
 
 # Stand in for the real writer.
 stub_cargo_writer() {
-  cargo_set_workspace_version() { cargo_fixture_write_version "$1" "$2"; }
-  cargo_set_crate_version() { cargo_fixture_write_version "$2" "$3"; }
-  cargo_workspace_sync_manifests() { @arr "${1:-$CARGO_MANIFEST_FILE}"; }
+  cargo__set_workspace_version() { cargo__fixture_write_version "$1" "$2"; }
+  cargo__set_crate_version() { cargo__fixture_write_version "$2" "$3"; }
+  cargo__workspace_sync_manifests() { @arr "${1:-$CARGO_MANIFEST_FILE}"; }
   cargo() { refresh_stub_lockfile "$@"; }
 }
 
@@ -64,13 +64,13 @@ refresh_stub_lockfile() {
     esac
     shift
   done
-  cargo_fixture_lock_beside "$manifest"
+  cargo__fixture_lock_beside "$manifest"
 }
 
 # Stand up the cargo module's crate-repo fixture in this test's own directory and
 # name its two halves the way the cases below read them.
 make_repo_with_crate() {
-  __make_repo_with_crate__repo="$(cargo_fixture_crate_repo "$BATS_TEST_TMPDIR" "$1")"
+  __make_repo_with_crate__repo="$(cargo__fixture_crate_repo "$BATS_TEST_TMPDIR" "$1")"
   ORIGIN="$(@get "$__make_repo_with_crate__repo" '.origin')"
   WORK="$(@get "$__make_repo_with_crate__repo" '.work')"
 }

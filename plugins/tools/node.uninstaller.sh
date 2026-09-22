@@ -5,4 +5,4 @@ import "$SHELLOPS_DIR/lib/node/api.sh"
 
 version="$(__shellops__tool_version node)"
 
-node_uninstall_node "$version"
+node__uninstall_node "$version"

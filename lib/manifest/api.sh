@@ -34,8 +34,8 @@ __manifest__api_schema_path() {
     repo)            echo '.repo' ;;
     latest)          echo '.latest' ;;
     stable)          echo '.stable' ;;
-    default_channel) echo '."default-channel" // "dev"' ;;
-    auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
+    bump__default_channel) echo '."default-channel" // "dev"' ;;
+    bump__auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
     promotion)       echo '.promotion // "default"' ;;
     releases)        echo '.releases' ;;
     major_name)      echo '.naming.major' ;;
@@ -50,14 +50,14 @@ __manifest__api_schema_path() {
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
     cargo_workspace) echo '.ecosystems.cargo.workspace | if . == null then true else . end' ;;
     agents_providers) echo '.agents.providers // {}' ;;
-    labels)          echo 'merged_labels' ;;
+    labels)          echo 'labels__merged_labels' ;;
     *)               return 1 ;;
   esac
 }
 
 : <<'FUN'
 Loads a jq-path manifest value into __manifest__GET_VALUE. Expects
-__manifest__get__key and __manifest__get__path to be set by manifest_get.
+__manifest__get__key and __manifest__get__path to be set by manifest__get.
 
 Usage: __manifest__get__read_jq_path
 FUN
@@ -78,7 +78,7 @@ __manifest__get__read_jq_path() {
 
 : <<'FUN'
 Computes a function-valued manifest key into __manifest__GET_VALUE. Expects
-__manifest__get__key and __manifest__get__path to be set by manifest_get.
+__manifest__get__key and __manifest__get__path to be set by manifest__get.
 
 Usage: __manifest__get__read_function
 FUN
@@ -95,18 +95,18 @@ does not. A reader that has a default for a silent manifest asks this before
 reading, since a missing file and an unreadable one are otherwise the same
 failure.
 
-Usage: if @is_true "$(manifest_present)"; then ... fi
+Usage: if @is_true "$(manifest__present)"; then ... fi
 PUB_FUN
-manifest_present() {
+manifest__present() {
   @succeeds [ -f "$__manifest__api_file" ]
 }
 
 : <<'PUB_FUN'
   Gets a particular key from the kaitos manifest.
 
-  Usage: manifest_get <key>
+  Usage: manifest__get <key>
 PUB_FUN
-manifest_get() {
+manifest__get() {
   __manifest__get__key="$1"
 
   if ! __manifest__get__path="$(__manifest__api_schema_path "$__manifest__get__key")"; then
@@ -137,9 +137,9 @@ manifest_get() {
 : <<'PUB_FUN'
   Sets a particular key in the kaitos manifest.
 
-  Usage: manifest_set <key> <value>
+  Usage: manifest__set <key> <value>
 PUB_FUN
-manifest_set() {
+manifest__set() {
   __manifest__set__key="$1"
   __manifest__set__value="$2"
 

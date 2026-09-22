@@ -68,7 +68,7 @@ FUN
     fi
 
     __forgejo_run_status__runs_endpoint="$(__forgejo__render_endpoint "$__forgejo__ACTION_RUNS_ENDPOINT" "$1")"
-    __forgejo_run_status__runs="$(http_get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
+    __forgejo_run_status__runs="$(http__get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
 
     @jq "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
   }
@@ -104,7 +104,7 @@ FUN
       '.context'
     )" || return 1
 
-    http_post \
+    http__post \
       "$__forgejo_create_commit_status__endpoint" \
       "$__forgejo_create_commit_status__body" \
       "$__forgejo_create_commit_status__http_opts"
@@ -131,7 +131,7 @@ FUN
       return 1
     fi
 
-    http_post "$__forgejo_create_release__endpoint" "$__forgejo_create_release__body" "$__forgejo_create_release__http_opts"
+    http__post "$__forgejo_create_release__endpoint" "$__forgejo_create_release__body" "$__forgejo_create_release__http_opts"
   }
 
   :<<'FUN'
@@ -158,7 +158,7 @@ FUN
     __forgejo_upload_artifact__http_opts="$(__forgejo__http_opts "$__forgejo_upload_artifact__token")"
     __forgejo_upload_artifact__http_opts="$(@set "$__forgejo_upload_artifact__http_opts" '.form_field' 'attachment')"
 
-    http_upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
+    http__upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
   }
 
   :<<'FUN'
@@ -178,7 +178,7 @@ FUN
       return 1
     fi
 
-    http_get "$__forgejo_get_review__endpoint" "$__forgejo_get_review__http_opts"
+    http__get "$__forgejo_get_review__endpoint" "$__forgejo_get_review__http_opts"
   }
 
   :<<'FUN'
@@ -194,7 +194,7 @@ FUN
     __forgejo_create_review__body="$(__forgejo__pull_request_body "$1")"
     __forgejo_create_review__http_opts="$(__forgejo__http_opts "$__forgejo_create_review__token")"
 
-    http_post "$__forgejo_create_review__endpoint" "$__forgejo_create_review__body" "$__forgejo_create_review__http_opts"
+    http__post "$__forgejo_create_review__endpoint" "$__forgejo_create_review__body" "$__forgejo_create_review__http_opts"
   }
 
   :<<'FUN'
@@ -207,7 +207,7 @@ Usage: forgejo_update_review "$options"
 
 An empty field means "leave this alone", not "clear it", matching
 forgejo_create_review's own body filter and keeping a description-only
-update from blanking the title that forge_new_create_review_options pre-filled
+update from blanking the title that forge__new_create_review_options pre-filled
 with "".
 FUN
   @update_review() {
@@ -227,7 +227,7 @@ FUN
 
     __forgejo_update_review__http_opts="$(__forgejo__http_opts "$__forgejo_update_review__token")"
 
-    http_patch \
+    http__patch \
       "$__forgejo_update_review__endpoint" \
       "$__forgejo_update_review__body" \
       "$__forgejo_update_review__http_opts"
@@ -253,7 +253,7 @@ FUN
     __forgejo_list_comments__http_opts="$(__forgejo__http_opts "$__forgejo_list_comments__token")"
 
     while true; do
-      __forgejo_list_comments__result="$(http_get "${__forgejo_list_comments__endpoint}?page=${__forgejo_list_comments__page}&limit=${__forgejo_list_comments__limit}" "$__forgejo_list_comments__http_opts")" || return 1
+      __forgejo_list_comments__result="$(http__get "${__forgejo_list_comments__endpoint}?page=${__forgejo_list_comments__page}&limit=${__forgejo_list_comments__limit}" "$__forgejo_list_comments__http_opts")" || return 1
       __forgejo_list_comments__count="$(@len "$__forgejo_list_comments__result")"
       __forgejo_list_comments__all_comments="$(@concat "$__forgejo_list_comments__all_comments" "$__forgejo_list_comments__result")"
 
@@ -279,7 +279,7 @@ FUN
     __forgejo_create_comment__http_opts="$(__forgejo__http_opts "$__forgejo_create_comment__token")"
     __forgejo_create_comment__payload="$(@obj '.body' "$2")"
 
-    http_post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
+    http__post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
   }
 
   @list_review_comments() {
@@ -311,7 +311,7 @@ FUN
       "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
     __forgejo_update_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_update_review_comment__token")"
 
-    http_patch \
+    http__patch \
       "$__forgejo_update_review_comment__endpoint" \
       "$(@set "$(@obj)" '.body' "$2")" \
       "$__forgejo_update_review_comment__http_opts"
@@ -338,7 +338,7 @@ FUN
       "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_delete_review_comment__options")"
     __forgejo_delete_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_delete_review_comment__token")"
 
-    http_delete \
+    http__delete \
       "$__forgejo_delete_review_comment__endpoint" \
       "$__forgejo_delete_review_comment__http_opts"
   }
@@ -359,7 +359,7 @@ FUN
 
     while true; do
       __forgejo_list_labels__query="page=${__forgejo_list_labels__page}&limit=${__forgejo_list_labels__limit}"
-      __forgejo_list_labels__result="$(http_get "${__forgejo_list_labels__endpoint}?${__forgejo_list_labels__query}" "$__forgejo_list_labels__http_opts")" || return 1
+      __forgejo_list_labels__result="$(http__get "${__forgejo_list_labels__endpoint}?${__forgejo_list_labels__query}" "$__forgejo_list_labels__http_opts")" || return 1
 
       __forgejo_list_labels__count="$(@len "$__forgejo_list_labels__result")"
       __forgejo_list_labels__all_labels="$(@concat "$__forgejo_list_labels__all_labels" "$__forgejo_list_labels__result")"
@@ -386,7 +386,7 @@ FUN
     __forgejo_create_label__http_opts="$(__forgejo__http_opts "$__forgejo_create_label__token")"
     __forgejo_create_label__body="$(@dump "$2" '{name, color, description}')"
 
-    http_post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
+    http__post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
   }
 
   :<<'FUN'
@@ -402,7 +402,7 @@ FUN
     __forgejo_edit_label__endpoint="$(__forgejo__label_endpoint "$1")" || return 1
     __forgejo_edit_label__http_opts="$(__forgejo__http_opts "$__forgejo_edit_label__token")"
 
-    http_patch "$__forgejo_edit_label__endpoint" "$2" "$__forgejo_edit_label__http_opts"
+    http__patch "$__forgejo_edit_label__endpoint" "$2" "$__forgejo_edit_label__http_opts"
   }
 
   :<<'FUN'
@@ -421,7 +421,7 @@ FUN
 
     while true; do
       __forgejo_list_org_repos__result="$(
-        http_get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
+        http__get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
       )" || return 1
 
       __forgejo_list_org_repos__filtered="$(@filter "$__forgejo_list_org_repos__result" '.archived == false')"
@@ -448,7 +448,7 @@ FUN
     __forgejo_current_user__endpoint="$(__forgejo__render_endpoint "$__forgejo__USER_ENDPOINT" "$1")"
     __forgejo_current_user__http_opts="$(__forgejo__http_opts "$__forgejo_current_user__token")"
 
-    __forgejo_current_user__user="$(http_get "$__forgejo_current_user__endpoint" "$__forgejo_current_user__http_opts")" || return 1
+    __forgejo_current_user__user="$(http__get "$__forgejo_current_user__endpoint" "$__forgejo_current_user__http_opts")" || return 1
     @get "$__forgejo_current_user__user" '.login'
   }
 
@@ -465,11 +465,11 @@ FUN
     __forgejo_get_raw_file__endpoint="$(__forgejo__raw_file_endpoint "$1" "$2")" || return 1
     __forgejo_get_raw_file__http_opts="$(__forgejo__http_opts "$__forgejo_get_raw_file__token")"
 
-    http_get "$__forgejo_get_raw_file__endpoint" "$__forgejo_get_raw_file__http_opts"
+    http__get "$__forgejo_get_raw_file__endpoint" "$__forgejo_get_raw_file__http_opts"
   }
 
   @merged_reviews_since() {
-    error "forge_merged_reviews_since is not implemented for Forgejo"
+    error "forge__merged_reviews_since is not implemented for Forgejo"
     return 1
   }
 
@@ -480,7 +480,7 @@ dedicated default-branch variable).
 Usage: forgejo_default_branch   # -> main
 FUN
   @default_branch() {
-    git_default_branch
+    git__default_branch
   }
 
   :<<'FUN'
@@ -517,7 +517,7 @@ FUN
   }
 
   @review_labels() {
-    error "forge_review_labels is not implemented for Forgejo"
+    error "forge__review_labels is not implemented for Forgejo"
     return 1
   }
 
@@ -526,7 +526,7 @@ Label changes on a pull request are not implemented for Forgejo, whose update
 takes label ids rather than names.
 FUN
   @reconcile_review_labels() {
-    error "forge_reconcile_review_labels is not implemented for Forgejo"
+    error "forge__reconcile_review_labels is not implemented for Forgejo"
     return 1
   }
 
@@ -546,7 +546,7 @@ quotation the author did not write either way.
 Usage: forgejo_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    printf '%s\n' "$(@get "$1" '.body' '')" | markdown_has_leading_quote
+    printf '%s\n' "$(@get "$1" '.body' '')" | markdown__has_leading_quote
   }
 
   : <<'FUN'

@@ -19,15 +19,15 @@ Finds every *.runner.op.sh under <root>, imports each and loads the runner it
 defines under the id its filename carries, in sorted path order. Fails when a
 plugin does not load.
 
-Usage: testing_load_runners <root>
+Usage: testing__load_runners <root>
 PUB_FUN
-testing_load_runners() {
+testing__load_runners() {
   __testing__load_runners__files="$(
     find "$1" -name '*.runner.op.sh' \
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __testing__frameworks__load_each "$__testing__load_runners__files"
+  args__call_with_lines __testing__frameworks__load_each "$__testing__load_runners__files"
 }
 
 : <<'FUN'
@@ -38,7 +38,7 @@ FUN
 __testing__frameworks__load_each() {
   for __testing__frameworks__load_each__file in "$@"; do
     import "$__testing__frameworks__load_each__file" || return 1
-    testing_load_runner "$(testing_runner_id_of "$__testing__frameworks__load_each__file")" || return 1
+    testing__load_runner "$(testing__runner_id_of "$__testing__frameworks__load_each__file")" || return 1
   done
 }
 
@@ -46,11 +46,11 @@ __testing__frameworks__load_each() {
 Prints the runner id a plugin <file> carries: its filename without the
 directory and without the .runner.op.sh suffix.
 
-    testing_runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
+    testing__runner_id_of lib/testing/frameworks/nextest/nextest.runner.op.sh  ->  nextest
 PUB_FUN
-testing_runner_id_of() {
+testing__runner_id_of() {
   __testing__runner_id_of__base="${1##*/}"
   printf '%s\n' "${__testing__runner_id_of__base%.runner.op.sh}"
 }
 
-testing_load_runners "$SHELLOPS_DIR/lib/testing/frameworks"
+testing__load_runners "$SHELLOPS_DIR/lib/testing/frameworks"

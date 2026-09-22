@@ -66,7 +66,7 @@ __lint__comments__audit() {
   __lint__comments__audit__detector="$1"
   shift
 
-  __lint__comments__audit__hits="$(lint_call_with_existing __lint__comments__scan_files "$@")"
+  __lint__comments__audit__hits="$(lint__call_with_existing __lint__comments__scan_files "$@")"
   @defined "$__lint__comments__audit__hits" || return 0
 
   log "$__lint__comments__audit__hits"
@@ -85,14 +85,14 @@ __lint__comments__audit() {
   Delete the top-of-file block. The usage already is the file doc; nothing in
   the second copy is needed once that is so.
 
-  Usage: comment_lint_no_duplicate_file_doc <opts> <files...>
+  Usage: lint__comments__comment_lint_no_duplicate_file_doc <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no entrypoint carries both, 1 otherwise (offenders printed to
   stderr).
 PUB_FUN
-comment_lint_no_duplicate_file_doc() {
+lint__comments__comment_lint_no_duplicate_file_doc() {
   shift
   __lint__comments__audit duplicate_file_doc.awk "$@"
 }
@@ -103,14 +103,14 @@ comment_lint_no_duplicate_file_doc() {
   long as the interface they describe, and a cap on those would be a cap on
   documenting an interface properly.
 
-  Usage: comment_lint_no_oversized_doc_block <opts> <files...>
+  Usage: lint__comments__comment_lint_no_oversized_doc_block <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every block is within its cap, 1 otherwise (offenders printed to
   stderr).
 PUB_FUN
-comment_lint_no_oversized_doc_block() {
+lint__comments__comment_lint_no_oversized_doc_block() {
   shift
   __lint__comments__audit oversized_doc_block.awk "$@"
 }
@@ -121,14 +121,14 @@ comment_lint_no_oversized_doc_block() {
   sentence about an earlier shape sends them hunting for something that is not
   there. Doc blocks and `#` comments are both prose; heredoc data is not.
 
-  Usage: comment_lint_no_backward_reference <opts> <files...>
+  Usage: lint__comments__comment_lint_no_backward_reference <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no comment looks backward, 1 otherwise (offenders printed to
   stderr).
 PUB_FUN
-comment_lint_no_backward_reference() {
+lint__comments__comment_lint_no_backward_reference() {
   shift
   __lint__comments__audit backward_reference.awk "$@"
 }
@@ -139,14 +139,14 @@ comment_lint_no_backward_reference() {
   audience for work that has not happened yet. Beside a line of code the same
   marker is fine: there it addresses whoever edits that line.
 
-  Usage: comment_lint_no_doc_block_tracker <opts> <files...>
+  Usage: lint__comments__comment_lint_no_doc_block_tracker <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no doc block carries one, 1 otherwise (offenders printed to
   stderr).
 PUB_FUN
-comment_lint_no_doc_block_tracker() {
+lint__comments__comment_lint_no_doc_block_tracker() {
   shift
   __lint__comments__audit doc_block_tracker.awk "$@"
 }
@@ -162,14 +162,14 @@ comment_lint_no_doc_block_tracker() {
   Only the files given are read, so an import from a file outside them is seen
   in the full sweep and not in a narrower run.
 
-  Usage: comment_lint_file_label <opts> <files...>
+  Usage: lint__comments__comment_lint_file_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every file doc carries its label and no fragment is reached from
   outside, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-comment_lint_file_label() {
+lint__comments__comment_lint_file_label() {
   shift
   __lint__comments__audit file_label.awk "$@"
 }
@@ -179,14 +179,14 @@ comment_lint_file_label() {
   is not the usage. Carrying a HELP heredoc is what marks a file as an
   entrypoint (ADR 000039), so the label goes on the usage and on nothing else.
 
-  Usage: comment_lint_usage_label <opts> <files...>
+  Usage: lint__comments__comment_lint_usage_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every usage opens on HELP and nothing else does, 1 otherwise
   (offenders printed to stderr).
 PUB_FUN
-comment_lint_usage_label() {
+lint__comments__comment_lint_usage_label() {
   shift
   __lint__comments__audit usage_label.awk "$@"
 }
@@ -199,14 +199,14 @@ comment_lint_usage_label() {
   has to agree with the name ADR 000031 gives the function, and a PUB_FUN or
   FUN on a block that documents no function is a finding too.
 
-  Usage: comment_lint_function_label <opts> <files...>
+  Usage: lint__comments__comment_lint_function_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every function doc carries the label its name earns, 1
   otherwise (offenders printed to stderr).
 PUB_FUN
-comment_lint_function_label() {
+lint__comments__comment_lint_function_label() {
   shift
   __lint__comments__audit function_label.awk "$@"
 }
@@ -219,14 +219,14 @@ comment_lint_function_label() {
   visibility (ADR 000039), so it has to agree with the name, and one of the
   four labels on a block that documents no root assignment is a finding too.
 
-  Usage: comment_lint_assignment_label <opts> <files...>
+  Usage: lint__comments__comment_lint_assignment_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every such doc carries the label its name earns, 1 otherwise
   (offenders printed to stderr).
 PUB_FUN
-comment_lint_assignment_label() {
+lint__comments__comment_lint_assignment_label() {
   shift
   __lint__comments__audit assignment_label.awk "$@"
 }
@@ -238,14 +238,14 @@ comment_lint_assignment_label() {
   it says belongs in the function's doc, or the function splits. A line a tool
   reads, a shellcheck directive or a check's allow marker, is never one.
 
-  Usage: comment_lint_inline_comment <opts> <files...>
+  Usage: lint__comments__comment_lint_inline_comment <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every reader-facing comment sits where it may and leads as it
   must, 1 otherwise (offenders printed to stderr).
 PUB_FUN
-comment_lint_inline_comment() {
+lint__comments__comment_lint_inline_comment() {
   shift
   __lint__comments__audit inline_comment.awk "$@"
 }
@@ -255,14 +255,14 @@ comment_lint_inline_comment() {
   so the eye finds where the entry above ends. The first line of a file and a
   doc below a `#` line, a directive say, need none.
 
-  Usage: comment_lint_doc_spacing <opts> <files...>
+  Usage: lint__comments__comment_lint_doc_spacing <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every doc sits below a blank line, 1 otherwise (offenders
   printed to stderr).
 PUB_FUN
-comment_lint_doc_spacing() {
+lint__comments__comment_lint_doc_spacing() {
   shift
   __lint__comments__audit doc_spacing.awk "$@"
 }

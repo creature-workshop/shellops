@@ -5,7 +5,7 @@ Dev channel resolution: the channel manifest.json declares a merge carrying no
 channel label defaults to, whether a merge from a clean version opens a dev
 series there, and the version that series starts at.
 
-  default_channel                                    ->  dev
+  bump__default_channel                                    ->  dev
   __bump__opens_dev_series '["type/fix"]' stable  ->  false
   __bump__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>
 FRAGMENT
@@ -16,13 +16,13 @@ version, as manifest.json's default-channel declares it: dev or stable, and
 dev when the manifest is silent, a repository with no manifest included. A
 manifest that is present has to read; any other value fails.
 PUB_FUN
-default_channel() {
-  if @is_false "$(manifest_present)"; then
+bump__default_channel() {
+  if @is_false "$(manifest__present)"; then
     __bump__check_channel ""
     return
   fi
 
-  __bump__default_channel__channel="$(manifest_get default_channel)" || return 1
+  __bump__default_channel__channel="$(manifest__get bump__default_channel)" || return 1
   __bump__check_channel "$__bump__default_channel__channel"
 }
 

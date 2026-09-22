@@ -1,11 +1,11 @@
 #!/usr/bin/env bats
 
 # Batch runner discovery (lib/testing/resolver.sh). When a runner defines
-# <id>_discover_all, testing_attach_tests calls that once per discovery
+# <id>_discover_all, testing__attach_tests calls that once per discovery
 # strategy, handing it every area's paths together, instead of calling
 # <id>_discover separately for each area. These tests pin which function the
 # resolver calls, what arguments it passes, how the results land on the
-# areas, and the one-pass file query (testing_glob_files_by_area) a batch
+# areas, and the one-pass file query (testing__glob_files_by_area) a batch
 # runner uses to gather candidates.
 #
 # The runners here are stub shell functions; a strategy name like "special"
@@ -41,7 +41,7 @@ teardown() {
   local areas='{"a":{"paths":["pkg"]},"b":{"paths":["pkg"]}}'
   local suites='{"rust":{"runner":"batchy","glob":"*.rs","discovery":["special"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["pkg/a.rs"]'
   assert_equal "$(jq -c '.b.tests.rust' <<< "$output")" '["pkg/b.rs"]'
@@ -60,7 +60,7 @@ teardown() {
   local areas='{"a":{"paths":["pkg"]},"b":{"paths":["lib2"]}}'
   local suites='{"rust":{"runner":"spy","glob":"*.rs","discovery":["special"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   # An empty answer attaches nothing...
   assert_equal "$(jq -c '.a.tests' <<< "$output")" '{}'
@@ -86,7 +86,7 @@ teardown() {
   local areas='{"a":{"paths":["x"]}}'
   local suites='{"rust":{"runner":"multi","glob":"*.rs","discovery":["one","two"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["x/one.rs","x/two.rs"]'
 }
@@ -99,7 +99,7 @@ teardown() {
   local areas='{"a":{"paths":["y"]}}'
   local suites='{"rust":{"runner":"areal","glob":"*.rs","discovery":["special"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["y/f.rs"]'
 }
@@ -112,7 +112,7 @@ teardown() {
   local areas='{"a":{"paths":["pkg"]}}'
   local suites='{"rust":{"runner":"ghosty","glob":"*.rs","discovery":["special"]}}'
 
-  run testing_attach_tests "$areas" "$suites"
+  run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["pkg/a.rs"]'
   assert_equal "$(jq -r '.ghost // "absent"' <<< "$output")" "absent"
@@ -123,7 +123,7 @@ teardown() {
   make_file "lib/a.rs"
   make_file "pkg/c.rs"
 
-  run testing_glob_files_by_area '{"la":["lib"],"pk":["pkg"]}' '["*.rs"]' '[]'
+  run testing__glob_files_by_area '{"la":["lib"],"pk":["pkg"]}' '["*.rs"]' '[]'
   assert_success
   assert_output '{"la":["lib/a.rs","lib/b.rs"],"pk":["pkg/c.rs"]}'
 }
@@ -131,7 +131,7 @@ teardown() {
 @test "glob_files_by_area: a file under two overlapping areas is returned for both" {
   make_file "src/sub/x.rs"
 
-  run testing_glob_files_by_area '{"outer":["src"],"inner":["src/sub"]}' '["*.rs"]' '[]'
+  run testing__glob_files_by_area '{"outer":["src"],"inner":["src/sub"]}' '["*.rs"]' '[]'
   assert_success
   assert_equal "$(jq -c '.outer' <<< "$output")" '["src/sub/x.rs"]'
   assert_equal "$(jq -c '.inner' <<< "$output")" '["src/sub/x.rs"]'
@@ -142,7 +142,7 @@ teardown() {
   make_file "lib/generated.rs"
   make_file "docs/guide.md"
 
-  run testing_glob_files_by_area '{"la":["lib"],"dx":["docs"]}' '["*.rs"]' '["generated.rs"]'
+  run testing__glob_files_by_area '{"la":["lib"],"dx":["docs"]}' '["*.rs"]' '["generated.rs"]'
   assert_success
   assert_output '{"la":["lib/keep.rs"]}'
 }

@@ -7,143 +7,143 @@ setup() {
   import "$SHELLOPS_DIR/lib/args/api.sh"
 }
 
-@test "args_is_flag: a long or short option is a flag" {
-  assert_equal "$(args_is_flag --workspace)" true
-  assert_equal "$(args_is_flag -h)" true
+@test "args__is_flag: a long or short option is a flag" {
+  assert_equal "$(args__is_flag --workspace)" true
+  assert_equal "$(args__is_flag -h)" true
 }
 
-@test "args_is_flag: a bare word is not a flag" {
-  assert_equal "$(args_is_flag 1.2.3)" false
-  assert_equal "$(args_is_flag review)" false
+@test "args__is_flag: a bare word is not a flag" {
+  assert_equal "$(args__is_flag 1.2.3)" false
+  assert_equal "$(args__is_flag review)" false
 }
 
-@test "args_is_flag: the end of argv is not a flag" {
-  assert_equal "$(args_is_flag "")" false
-  assert_equal "$(args_is_flag)" false
+@test "args__is_flag: the end of argv is not a flag" {
+  assert_equal "$(args__is_flag "")" false
+  assert_equal "$(args__is_flag)" false
 }
 
-@test "args_is_flag: a lone dash reads as a flag" {
-  assert_equal "$(args_is_flag -)" true
+@test "args__is_flag: a lone dash reads as a flag" {
+  assert_equal "$(args__is_flag -)" true
 }
 
-@test "args_is_positional: a bare word is positional" {
-  assert_equal "$(args_is_positional 1.2.3)" true
-  assert_equal "$(args_is_positional review)" true
+@test "args__is_positional: a bare word is positional" {
+  assert_equal "$(args__is_positional 1.2.3)" true
+  assert_equal "$(args__is_positional review)" true
 }
 
-@test "args_is_positional: a flag belongs to the parser's next turn" {
-  assert_equal "$(args_is_positional --push)" false
+@test "args__is_positional: a flag belongs to the parser's next turn" {
+  assert_equal "$(args__is_positional --push)" false
 }
 
-@test "args_is_positional: the end of argv is not a value" {
-  assert_equal "$(args_is_positional "")" false
-  assert_equal "$(args_is_positional)" false
+@test "args__is_positional: the end of argv is not a value" {
+  assert_equal "$(args__is_positional "")" false
+  assert_equal "$(args__is_positional)" false
 }
 
-@test "args_has_value: a flag with a token after it has a value" {
-  assert_equal "$(args_has_value --crate demo)" true
-  assert_equal "$(args_has_value --crate demo 1.2.3)" true
+@test "args__has_value: a flag with a token after it has a value" {
+  assert_equal "$(args__has_value --crate demo)" true
+  assert_equal "$(args__has_value --crate demo 1.2.3)" true
 }
 
-@test "args_has_value: a flag standing last has none" {
-  assert_equal "$(args_has_value --crate)" false
+@test "args__has_value: a flag standing last has none" {
+  assert_equal "$(args__has_value --crate)" false
 }
 
-@test "args_has_value: an empty token still counts as given" {
-  assert_equal "$(args_has_value --crate "")" true
+@test "args__has_value: an empty token still counts as given" {
+  assert_equal "$(args__has_value --crate "")" true
 }
 
-@test "args_empty: an exhausted argv is empty" {
-  assert_equal "$(args_empty)" true
+@test "args__empty: an exhausted argv is empty" {
+  assert_equal "$(args__empty)" true
 }
 
-@test "args_empty: any token means argv is not empty" {
-  assert_equal "$(args_empty review)" false
-  assert_equal "$(args_empty --push demo)" false
+@test "args__empty: any token means argv is not empty" {
+  assert_equal "$(args__empty review)" false
+  assert_equal "$(args__empty --push demo)" false
 }
 
-@test "args_empty: an empty token still counts as a token" {
-  assert_equal "$(args_empty "")" false
+@test "args__empty: an empty token still counts as a token" {
+  assert_equal "$(args__empty "")" false
 }
 
-@test "args_require_value: a flag with a value passes quietly" {
-  run args_require_value --url http://localhost:3000
+@test "args__require_value: a flag with a value passes quietly" {
+  run args__require_value --url http://localhost:3000
   assert_success
   assert_output ""
 }
 
-@test "args_require_value: a flag standing last is named" {
-  run args_require_value --url
+@test "args__require_value: a flag standing last is named" {
+  run args__require_value --url
   assert_failure
   assert_output --partial "Missing value for --url"
 }
 
-@test "args_field_of: a flag names its field" {
-  assert_equal "$(args_field_of --url)" ".url"
-  assert_equal "$(args_field_of --ready-in)" ".ready_in"
-  assert_equal "$(args_field_of --frame-seconds)" ".frame_seconds"
+@test "args__field_of: a flag names its field" {
+  assert_equal "$(args__field_of --url)" ".url"
+  assert_equal "$(args__field_of --ready-in)" ".ready_in"
+  assert_equal "$(args__field_of --frame-seconds)" ".frame_seconds"
 }
 
-@test "args_problem_unless: a true answer leaves the problems as they came" {
-  problems="$(args_problem_unless "$(@arr)" "$(@true)" "--url is required")"
+@test "args__problem_unless: a true answer leaves the problems as they came" {
+  problems="$(args__problem_unless "$(@arr)" "$(@true)" "--url is required")"
 
   assert_equal "$(@len "$problems")" 0
 }
 
-@test "args_problem_unless: any other answer notes the problem" {
-  problems="$(args_problem_unless "$(@arr)" "$(@false)" "--url is required")"
-  problems="$(args_problem_unless "$problems" "" "--width is pixels")"
+@test "args__problem_unless: any other answer notes the problem" {
+  problems="$(args__problem_unless "$(@arr)" "$(@false)" "--url is required")"
+  problems="$(args__problem_unless "$problems" "" "--width is pixels")"
 
   assert_equal "$(@len "$problems")" 2
   assert_equal "$(@get "$problems" '.[0]')" "--url is required"
   assert_equal "$(@get "$problems" '.[1]')" "--width is pixels"
 }
 
-@test "args_refuse: no problems is a quiet success" {
-  run args_refuse "$(@arr)"
+@test "args__refuse: no problems is a quiet success" {
+  run args__refuse "$(@arr)"
   assert_success
   assert_output ""
 }
 
-@test "args_refuse: names every problem and fails" {
-  problems="$(args_problem_unless "$(@arr)" "$(@false)" "--url is required")"
-  problems="$(args_problem_unless "$problems" "$(@false)" "--width is pixels")"
+@test "args__refuse: names every problem and fails" {
+  problems="$(args__problem_unless "$(@arr)" "$(@false)" "--url is required")"
+  problems="$(args__problem_unless "$problems" "$(@false)" "--width is pixels")"
 
-  run args_refuse "$problems"
+  run args__refuse "$problems"
   assert_failure
   assert_output --partial "--url is required"
   assert_output --partial "--width is pixels"
 }
 
-@test "args_call_with_lines: one argument per line, after the leading ones, spaces and globs intact" {
+@test "args__call_with_lines: one argument per line, after the leading ones, spaces and globs intact" {
   count() { printf '%s\n' "$#"; }
-  run args_call_with_lines count "$(printf 'a b\n*\nc')" lead
+  run args__call_with_lines count "$(printf 'a b\n*\nc')" lead
   assert_output "4"
 
   second() { printf '%s\n' "$2"; }
-  run args_call_with_lines second "$(printf 'a b\n*')" lead
+  run args__call_with_lines second "$(printf 'a b\n*')" lead
   assert_output "a b"
 
-  run args_call_with_lines count "" lead
+  run args__call_with_lines count "" lead
   assert_output "1"
 }
 
-@test "args_flag_with_value: appends the flag and its value when the value is set" {
-  assert_equal "$(args_flag_with_value "$(@arr)" --registry crates-io)" '["--registry","crates-io"]'
+@test "args__flag_with_value: appends the flag and its value when the value is set" {
+  assert_equal "$(args__flag_with_value "$(@arr)" --registry crates-io)" '["--registry","crates-io"]'
 }
 
-@test "args_flag_with_value: leaves the flags alone when the value is empty" {
-  assert_equal "$(args_flag_with_value "$(@arr --dry-run)" --registry '')" '["--dry-run"]'
+@test "args__flag_with_value: leaves the flags alone when the value is empty" {
+  assert_equal "$(args__flag_with_value "$(@arr --dry-run)" --registry '')" '["--dry-run"]'
 }
 
-@test "args_flag_with_value: keeps a value that only looks like a struct as the string it is" {
-  assert_equal "$(args_flag_with_value "$(@arr)" --threshold 20)" '["--threshold","20"]'
+@test "args__flag_with_value: keeps a value that only looks like a struct as the string it is" {
+  assert_equal "$(args__flag_with_value "$(@arr)" --threshold 20)" '["--threshold","20"]'
 }
 
-@test "args_flag_when_set: appends the flag alone when its setting is set" {
-  assert_equal "$(args_flag_when_set "$(@arr)" --dry-run true)" '["--dry-run"]'
+@test "args__flag_when_set: appends the flag alone when its setting is set" {
+  assert_equal "$(args__flag_when_set "$(@arr)" --dry-run true)" '["--dry-run"]'
 }
 
-@test "args_flag_when_set: leaves the flags alone when its setting is empty" {
-  assert_equal "$(args_flag_when_set "$(@arr --registry x)" --dry-run '')" '["--registry","x"]'
+@test "args__flag_when_set: leaves the flags alone when its setting is empty" {
+  assert_equal "$(args__flag_when_set "$(@arr --registry x)" --dry-run '')" '["--registry","x"]'
 }

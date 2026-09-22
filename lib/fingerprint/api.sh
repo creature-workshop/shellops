@@ -49,7 +49,7 @@ Environment:
 Usage:
   import "$SHELLOPS_DIR/lib/fingerprint/api.sh"
 
-  fingerprint_secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
-  fingerprint_input SHELLOPS_FORGE=gitlab
-  fingerprint_report
+  fingerprint__secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
+  fingerprint__input SHELLOPS_FORGE=gitlab
+  fingerprint__report
 DOC

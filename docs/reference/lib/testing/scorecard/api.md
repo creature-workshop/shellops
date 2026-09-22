@@ -33,7 +33,7 @@ answers "was it worth switching on?", summed from the per-run metrics records
 (lib/testing/metrics/api.sh). No records, no block: leaving it out entirely
 keeps "never measured" from reading as "measured zero".
 
-Consumers (testing_scorecard is the struct, testing_scorecard_render the
+Consumers (testing__scorecard__scorecard is the struct, testing__scorecard__render the
 human view):
 
   CI gate         a job runs `ops test scorecard --json`, then gates on
@@ -48,7 +48,7 @@ human view):
 
 ## Public functions
 
-### `testing_scorecard`
+### `testing__scorecard__scorecard`
 
 Builds the full scorecard for $PROJ as a JSON struct (see the constructors
 above for the shape). A repo with no `testing` block yields
@@ -63,14 +63,14 @@ args:
   $1  Options ({clean_streak_goal}), each optional; absent, the report is
       judged against the module's defaults
 
-Usage: testing_scorecard
-       testing_scorecard "$(@obj '.clean_streak_goal' 10)"
+Usage: testing__scorecard__scorecard
+       testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 10)"
 
 | Argument | Meaning |
 | --- | --- |
 | `$1` | Options ({clean_streak_goal}), each optional; absent, the report is judged against the module's defaults |
 
-### `testing_scorecard_is_well_formed`
+### `testing__scorecard__is_well_formed`
 
 Prints true when a report carries what a gate reads: an unconfigured report, or
 a configured one whose areas, gaps and summary each hold their own type.
@@ -78,13 +78,13 @@ a configured one whose areas, gaps and summary each hold their own type.
 args:
   $1  The scorecard report
 
-Usage: [ "$(testing_scorecard_is_well_formed "$report")" = true ] || exit 1
+Usage: [ "$(testing__scorecard__is_well_formed "$report")" = true ] || exit 1
 
 | Argument | Meaning |
 | --- | --- |
 | `$1` | The scorecard report |
 
-### `testing_scorecard_render`
+### `testing__scorecard__render`
 
 Renders a scorecard struct as a human report on stdout. The report text is
 one jq pass (render.jq); only the rollout's display figures are rendered
@@ -92,13 +92,13 @@ here first, through the same metrics display helpers every other consumer
 shows them through.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_render "$scorecard"
+Usage: testing__scorecard__render "$scorecard"
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The scorecard (from testing_scorecard) |
+| `$1` | The scorecard (from testing__scorecard__scorecard) |
 
 ## Private functions
 

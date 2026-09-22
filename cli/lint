@@ -47,23 +47,23 @@ main() {
   parse_args "$@"
 
   if @is_true "$LIST"; then
-    lint_describe_checks
+    lint__describe_checks
     exit 0
   fi
 
   reject_unknown_checks
 
   if @defined "$EXPLAIN"; then
-    lint_explain_check "$EXPLAIN"
+    lint__explain_check "$EXPLAIN"
     exit 0
   fi
 
-  CONFIG="$(lint_config_load)" || exit 1
+  CONFIG="$(lint__config_load)" || exit 1
 
   if @defined "$INPUT_FILES"; then
-    __main__listing="$(lint_select_named "$CONFIG" "$INPUT_FILES")"
+    __main__listing="$(lint__select_named "$CONFIG" "$INPUT_FILES")"
   else
-    __main__listing="$(lint_discover_tracked "$CONFIG")"
+    __main__listing="$(lint__discover_tracked "$CONFIG")"
   fi
 
   @defined "$__main__listing" || exit 0
@@ -72,7 +72,7 @@ main() {
     '.added_only' "$ADDED_ONLY" \
     '.config' "$CONFIG"
   )"
-  lint_run "$__main__opts" "$SELECTED" "$__main__listing" || exit 1
+  lint__run "$__main__opts" "$SELECTED" "$__main__listing" || exit 1
 }
 
 : <<'FUN'
@@ -98,12 +98,12 @@ parse_args() {
         LIST="$(@true)"
         ;;
       --check)
-        args_require_value "$@" || exit 1
+        args__require_value "$@" || exit 1
         SELECTED="$(@push "$SELECTED" "$2")"
         shift
         ;;
       --explain)
-        args_require_value "$@" || exit 1
+        args__require_value "$@" || exit 1
         EXPLAIN="$2"
         SELECTED="$(@push "$SELECTED" "$2")"
         shift
@@ -129,7 +129,7 @@ Exits when <path> carries a newline or a tab, which the line-oriented listing
 cannot hold.
 FUN
 require_plain_path() {
-  @is_true "$(lint_is_plain_path "$1")" && return 0
+  @is_true "$(lint__is_plain_path "$1")" && return 0
 
   error "Cannot lint a path containing a newline or tab; rename it first."
   exit 1
@@ -139,13 +139,13 @@ require_plain_path() {
 Exits with the known names when any --check name has no registered check.
 FUN
 reject_unknown_checks() {
-  __reject_unknown_checks__unknown="$(lint_unknown_checks "$SELECTED")"
+  __reject_unknown_checks__unknown="$(lint__unknown_checks "$SELECTED")"
   if [ "$(@len "$__reject_unknown_checks__unknown")" -eq 0 ]; then
     return 0
   fi
 
   __reject_unknown_checks__names="$(@join "$__reject_unknown_checks__unknown" ', ')"
-  __reject_unknown_checks__known="$(@join "$(lint_registry_names)" ' ')"
+  __reject_unknown_checks__known="$(@join "$(lint__registry_names)" ' ')"
   error "Unknown --check name: $__reject_unknown_checks__names"
   hint "Expected one of: $__reject_unknown_checks__known"
   exit 1

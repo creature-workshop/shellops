@@ -38,7 +38,7 @@ dispatch_log() {
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
-forge_load_adaptor "\$(forge_selected)"
+forge__load_adaptor "\$(forge__selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
@@ -97,9 +97,9 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
 dispatchers() {
-  grep -oE '^forge_[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge__dispatch [a-z_]+' \
+  grep -oE '^forge__[a-z_]+\(\)[[:space:]]*\{[[:space:]]*__forge__dispatch [a-z_]+' \
     "$SHELLOPS_DIR/lib/forge/api.sh" \
-    | sed 's/^forge_//; s/().*//'
+    | sed 's/^forge__//; s/().*//'
 }
 
 ops="$(dispatchers)"
@@ -107,7 +107,7 @@ ops="$(dispatchers)"
 
 missing=""
 for backend in gitlab forgejo github; do
-  forge_load_adaptor "$backend"
+  forge__load_adaptor "$backend"
   for op in $ops; do
     command -v "${backend}_${op}" >/dev/null 2>&1 \
       || missing="$missing ${backend}_${op}"
@@ -119,38 +119,38 @@ echo "complete"
 EOF
 }
 
-@test "forge_comment_is_reply (gitlab): a note in a thread is a reply" {
-  run on_forge gitlab "forge_comment_is_reply '{\"type\":\"DiscussionNote\",\"body\":\"ABC-1\"}'"
+@test "forge__comment_is_reply (gitlab): a note in a thread is a reply" {
+  run on_forge gitlab "forge__comment_is_reply '{\"type\":\"DiscussionNote\",\"body\":\"ABC-1\"}'"
 
   assert_success
   assert_output "true"
 }
 
-@test "forge_comment_is_reply (gitlab): a standalone note is not" {
-  run on_forge gitlab "forge_comment_is_reply '{\"type\":null,\"body\":\"ABC-1\"}'"
+@test "forge__comment_is_reply (gitlab): a standalone note is not" {
+  run on_forge gitlab "forge__comment_is_reply '{\"type\":null,\"body\":\"ABC-1\"}'"
 
   assert_success
   assert_output "false"
 }
 
-@test "forge_comment_is_reply (gitlab): a quotation is just a quotation" {
+@test "forge__comment_is_reply (gitlab): a quotation is just a quotation" {
   # The thread carries the relationship here, so quoting means nothing extra --
   # the mirror image of Forgejo, where it is the only evidence there is.
-  run on_forge gitlab "forge_comment_is_reply '$(comment '> which issues?' '' 'ABC-1')'"
+  run on_forge gitlab "forge__comment_is_reply '$(comment '> which issues?' '' 'ABC-1')'"
 
   assert_success
   assert_output "false"
 }
 
-@test "forge_comment_is_reply (forgejo): a quoted parent reads as a reply" {
-  run on_forge forgejo "forge_comment_is_reply '$(comment '> which issues?' '' 'ABC-1')'"
+@test "forge__comment_is_reply (forgejo): a quoted parent reads as a reply" {
+  run on_forge forgejo "forge__comment_is_reply '$(comment '> which issues?' '' 'ABC-1')'"
 
   assert_success
   assert_output "true"
 }
 
-@test "forge_comment_is_reply (forgejo): an unquoted comment is not a reply" {
-  run on_forge forgejo "forge_comment_is_reply '$(comment 'ABC-1')'"
+@test "forge__comment_is_reply (forgejo): an unquoted comment is not a reply" {
+  run on_forge forgejo "forge__comment_is_reply '$(comment 'ABC-1')'"
 
   assert_success
   assert_output "false"
@@ -159,92 +159,92 @@ EOF
 # Each backend reads its own runner's variables, so every pushed_range case
 # sets one pair and clears the other: a GitLab pipeline seeing GITHUB_SHA
 # would be reading another forge's environment.
-@test "forge_pushed_range (gitlab): both ends come from the CI variables" {
+@test "forge__pushed_range (gitlab): both ends come from the CI variables" {
   run on_forge gitlab '
     export CI_COMMIT_BEFORE_SHA=abc123 CI_COMMIT_SHA=def456
     unset GITHUB_EVENT_BEFORE GITHUB_SHA
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output "abc123..def456"
 }
 
-@test "forge_pushed_range (gitlab): outside CI the range ends at HEAD" {
+@test "forge__pushed_range (gitlab): outside CI the range ends at HEAD" {
   run on_forge gitlab '
     export CI_COMMIT_BEFORE_SHA=abc123
     unset CI_COMMIT_SHA
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output "abc123..HEAD"
 }
 
-@test "forge_pushed_range (gitlab): a first push has no baseline" {
+@test "forge__pushed_range (gitlab): a first push has no baseline" {
   run on_forge gitlab '
     export CI_COMMIT_BEFORE_SHA=0000000000000000000000000000000000000000
     export CI_COMMIT_SHA=def456
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output ""
 }
 
-@test "forge_pushed_range (gitlab): no variables at all is no baseline" {
+@test "forge__pushed_range (gitlab): no variables at all is no baseline" {
   run on_forge gitlab '
     unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output ""
 }
 
-@test "forge_pushed_range (forgejo): both ends come from the Actions variables" {
+@test "forge__pushed_range (forgejo): both ends come from the Actions variables" {
   run on_forge forgejo '
     export GITHUB_EVENT_BEFORE=abc123 GITHUB_SHA=def456
     unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output "abc123..def456"
 }
 
-@test "forge_pushed_range (forgejo): the other forge's variables are not read" {
+@test "forge__pushed_range (forgejo): the other forge's variables are not read" {
   run on_forge forgejo '
     export CI_COMMIT_BEFORE_SHA=abc123 CI_COMMIT_SHA=def456
     unset GITHUB_EVENT_BEFORE GITHUB_SHA
-    forge_pushed_range'
+    forge__pushed_range'
 
   assert_success
   assert_output ""
 }
 
-@test "forge_comment_authored_body (forgejo): the quoted parent is not the author's" {
-  run on_forge forgejo "forge_comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
+@test "forge__comment_authored_body (forgejo): the quoted parent is not the author's" {
+  run on_forge forgejo "forge__comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
 
   assert_success
   assert_output "ABC-1"
 }
 
-@test "forge_comment_authored_body (forgejo): an unquoted comment is entirely the author's" {
-  run on_forge forgejo "forge_comment_authored_body '$(comment 'ABC-1')'"
+@test "forge__comment_authored_body (forgejo): an unquoted comment is entirely the author's" {
+  run on_forge forgejo "forge__comment_authored_body '$(comment 'ABC-1')'"
 
   assert_success
   assert_output "ABC-1"
 }
 
-@test "forge_comment_authored_body (gitlab): an unquoted reply is entirely the author's" {
-  run on_forge gitlab "forge_comment_authored_body '{\"type\":\"DiscussionNote\",\"body\":\"ABC-1\"}'"
+@test "forge__comment_authored_body (gitlab): an unquoted reply is entirely the author's" {
+  run on_forge gitlab "forge__comment_authored_body '{\"type\":\"DiscussionNote\",\"body\":\"ABC-1\"}'"
 
   assert_success
   assert_output "ABC-1"
 }
 
-@test "forge_comment_authored_body (gitlab): a threaded reply that also quotes drops the quotation" {
+@test "forge__comment_authored_body (gitlab): a threaded reply that also quotes drops the quotation" {
   # Threading makes the quotation redundant here, but people write it anyway.
   # What a quotation means does not change with the backend; only the evidence
   # that this is a reply at all does.
   run on_forge gitlab \
-    "forge_comment_authored_body '$(jq -cn --arg b '> which issues?
+    "forge__comment_authored_body '$(jq -cn --arg b '> which issues?
 
 ABC-1' '{type: "DiscussionNote", body: $b}')'"
 
@@ -252,62 +252,62 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_output "ABC-1"
 }
 
-@test "forge_comment_authored_body (gitlab): a quotation outside a thread is left alone" {
-  run on_forge gitlab "forge_comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
+@test "forge__comment_authored_body (gitlab): a quotation outside a thread is left alone" {
+  run on_forge gitlab "forge__comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
 
   assert_success
   assert_output "$(printf '%s\n' '> which issues?' '' 'ABC-1')"
 }
 
-@test "forge_comment_authored_body: a body-less comment is empty rather than an error" {
-  run on_forge gitlab "forge_comment_authored_body '{}'"
+@test "forge__comment_authored_body: a body-less comment is empty rather than an error" {
+  run on_forge gitlab "forge__comment_authored_body '{}'"
 
   assert_success
   assert_output ""
 }
 
-@test "forge_code_review_comments: an unreachable review yields no comments" {
+@test "forge__code_review_comments: an unreachable review yields no comments" {
   # A commit can name a review that has since been deleted. That is a gap in
   # what we can read, not a reason to fail the run.
-  run on_forge gitlab "forge_code_review_comments \"\$(@obj '.token' 'x')\" 999"
+  run on_forge gitlab "forge__code_review_comments \"\$(@obj '.token' 'x')\" 999"
 
   assert_success
   assert_output "[]"
 }
 
-@test "forge_review_url: the review's page under whichever key the backend spells it" {
-  run on_forge gitlab "forge_review_url '{\"webUrl\":\"https://gl/-/merge_requests/7\"}'"
+@test "forge__review_url: the review's page under whichever key the backend spells it" {
+  run on_forge gitlab "forge__review_url '{\"webUrl\":\"https://gl/-/merge_requests/7\"}'"
   assert_success
   assert_output "https://gl/-/merge_requests/7"
 
-  run on_forge forgejo "forge_review_url '{\"html_url\":\"https://fj/pulls/7\"}'"
+  run on_forge forgejo "forge__review_url '{\"html_url\":\"https://fj/pulls/7\"}'"
   assert_success
   assert_output "https://fj/pulls/7"
 
-  run on_forge gitlab "forge_review_url '{\"iid\":7}'"
+  run on_forge gitlab "forge__review_url '{\"iid\":7}'"
   assert_success
   assert_output ""
 }
 
-@test "forge_code_review_description: an unreachable review yields no text" {
-  run on_forge gitlab "forge_code_review_description \"\$(@obj '.token' 'x')\" 999"
+@test "forge__code_review_description: an unreachable review yields no text" {
+  run on_forge gitlab "forge__code_review_description \"\$(@obj '.token' 'x')\" 999"
 
   assert_success
   assert_output ""
 }
 
-@test "forge_update_review_comment: dispatches to the gitlab backend" {
+@test "forge__update_review_comment: dispatches to the gitlab backend" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
-forge_load_adaptor "\$(forge_selected)"
+forge__load_adaptor "\$(forge__selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
 http_mock_enqueue '{"data":{"updateNote":{"note":{"id":"gid://gitlab/Note/4070","body":"new"},"errors":[]}}}'
-forge_update_review_comment '$(gitlab_comment_opts)' 'new' >/dev/null
+forge__update_review_comment '$(gitlab_comment_opts)' 'new' >/dev/null
 
 http_mock_request_log
 EOF
@@ -317,27 +317,27 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
-@test "forge_update_review_comment: dispatches to the forgejo backend" {
+@test "forge__update_review_comment: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_update_review_comment '$(forgejo_comment_opts)' 'new' >/dev/null"
+    "forge__update_review_comment '$(forgejo_comment_opts)' 'new' >/dev/null"
 
   assert_success
   assert_output --partial "PATCH"
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forge_delete_review_comment: dispatches to the gitlab backend" {
+@test "forge__delete_review_comment: dispatches to the gitlab backend" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
-forge_load_adaptor "\$(forge_selected)"
+forge__load_adaptor "\$(forge__selected)"
 source "\$SHELLOPS_DIR/lib/http/api.sh"
 source "\$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 
 http_mock_enqueue '{"data":{"destroyNote":{"note":{"id":"gid://gitlab/Note/4070"},"errors":[]}}}'
-forge_delete_review_comment '$(gitlab_comment_opts)' >/dev/null
+forge__delete_review_comment '$(gitlab_comment_opts)' >/dev/null
 
 http_mock_request_log
 EOF
@@ -347,27 +347,27 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
-@test "forge_delete_review_comment: dispatches to the forgejo backend" {
+@test "forge__delete_review_comment: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_delete_review_comment '$(forgejo_comment_opts)' >/dev/null"
+    "forge__delete_review_comment '$(forgejo_comment_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "DELETE"
   assert_output --partial "/repos/a/b/issues/comments/4070"
 }
 
-@test "forge_update_review: dispatches to the gitlab backend" {
+@test "forge__update_review: dispatches to the gitlab backend" {
   run dispatch_log gitlab \
-    "forge_update_review '$(gitlab_review_opts)' >/dev/null"
+    "forge__update_review '$(gitlab_review_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "PUT"
   assert_output --partial "/merge_requests/7"
 }
 
-@test "forge_update_review: dispatches to the forgejo backend" {
+@test "forge__update_review: dispatches to the forgejo backend" {
   run dispatch_log forgejo \
-    "forge_update_review '$(forgejo_review_opts)' >/dev/null"
+    "forge__update_review '$(forgejo_review_opts)' >/dev/null"
 
   assert_success
   assert_output --partial "PATCH"
@@ -381,17 +381,17 @@ EOF
   assert_output "complete"
 }
 
-@test "forge_mention: a username becomes a mention on either forge" {
-  run on_forge gitlab 'forge_mention jerrod'
+@test "forge__mention: a username becomes a mention on either forge" {
+  run on_forge gitlab 'forge__mention jerrod'
   assert_success
   assert_output "@jerrod"
 
-  run on_forge forgejo 'forge_mention jerrod'
+  run on_forge forgejo 'forge__mention jerrod'
   assert_success
   assert_output "@jerrod"
 }
 
-@test "forge_hand_back_reviews: every waiting reviewer gets the review back" {
+@test "forge__hand_back_reviews: every waiting reviewer gets the review back" {
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run on_forge gitlab '
 gitlab_reviews_awaiting_author() {
@@ -401,7 +401,7 @@ gitlab_request_review() {
   printf "requested %s from %s\n" "$(@get "$1" ".review_number")" "$(@get "$1" ".reviewer")" >&2
   printf "{}\n"
 }
-forge_hand_back_reviews "{\"token\":\"x\"}"
+forge__hand_back_reviews "{\"token\":\"x\"}"
 '
   assert_success
   assert_output --partial "requested 128 from jerrod"
@@ -409,11 +409,11 @@ forge_hand_back_reviews "{\"token\":\"x\"}"
   assert_output --partial '"iid":"128"'
 }
 
-@test "forge_hand_back_reviews: nothing waiting acts on nobody and prints an empty answer" {
+@test "forge__hand_back_reviews: nothing waiting acts on nobody and prints an empty answer" {
   run on_forge gitlab '
 gitlab_reviews_awaiting_author() { printf "[]\n"; }
 gitlab_request_review() { printf "should not run\n" >&2; return 1; }
-forge_hand_back_reviews "{\"token\":\"x\"}"
+forge__hand_back_reviews "{\"token\":\"x\"}"
 '
   assert_success
   refute_output --partial "should not run"
@@ -435,111 +435,111 @@ $with_tokens__run
 EOF
 }
 
-@test "forge_resolve_token: the bot token wins over the admin token" {
-  run with_tokens gitlab 'forge_resolve_token' FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin
+@test "forge__resolve_token: the bot token wins over the admin token" {
+  run with_tokens gitlab 'forge__resolve_token' FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin
   assert_success
   assert_output "bot"
 }
 
-@test "forge_resolve_token: the admin token is the last resort" {
-  run with_tokens gitlab 'forge_resolve_token' FORGE_ADMIN_TOKEN=admin
+@test "forge__resolve_token: the admin token is the last resort" {
+  run with_tokens gitlab 'forge__resolve_token' FORGE_ADMIN_TOKEN=admin
   assert_success
   assert_output "admin"
 }
 
-@test "forge_resolve_token: a missing forge token is not an error" {
-  run with_tokens gitlab 'forge_resolve_token'
+@test "forge__resolve_token: a missing forge token is not an error" {
+  run with_tokens gitlab 'forge__resolve_token'
   assert_success
   assert_output ""
 }
 
-@test "forge_require_token: a token is printed like forge_resolve_token" {
-  run with_tokens gitlab 'forge_require_token' FORGE_PR_TOKEN=bot
+@test "forge__require_token: a token is printed like forge__resolve_token" {
+  run with_tokens gitlab 'forge__require_token' FORGE_PR_TOKEN=bot
   assert_success
   assert_output "bot"
 }
 
-@test "forge_require_token: a missing forge token names what would supply one" {
-  run with_tokens gitlab 'forge_require_token'
+@test "forge__require_token: a missing forge token names what would supply one" {
+  run with_tokens gitlab 'forge__require_token'
   assert_failure
   assert_output --partial "FORGE_PR_TOKEN"
   assert_output --partial "FORGE_ADMIN_TOKEN"
 }
 
-@test "forge_token_env_for: the forge the run is on answers to the stable name" {
-  run with_tokens gitlab 'forge_token_env_for gitlab'
+@test "forge__token_env_for: the forge the run is on answers to the stable name" {
+  run with_tokens gitlab 'forge__token_env_for gitlab'
   assert_success
   assert_output "FORGE_ADMIN_TOKEN"
 }
 
-@test "forge_token_env_for: github answers to GITHUB_TOKEN even where the run is" {
-  run with_tokens gitlab 'forge_token_env_for github'
+@test "forge__token_env_for: github answers to GITHUB_TOKEN even where the run is" {
+  run with_tokens gitlab 'forge__token_env_for github'
   assert_success
   assert_output "GITHUB_TOKEN"
 }
 
-@test "forge_token_env_for: another forge asked by name answers to its own name" {
-  run with_tokens gitlab 'forge_token_env_for forgejo'
+@test "forge__token_env_for: another forge asked by name answers to its own name" {
+  run with_tokens gitlab 'forge__token_env_for forgejo'
   assert_success
   assert_output "FORGEJO_TOKEN"
 }
 
-@test "forge_token_env_for: the name comes from the adaptor, not from the facade" {
+@test "forge__token_env_for: the name comes from the adaptor, not from the facade" {
   # shellcheck disable=SC2016  # the body is a program for the child shell
   run with_tokens gitlab '
 github_token_env() { printf "ASKED_THE_ADAPTOR\n"; }
-forge_token_env_for github
+forge__token_env_for github
 '
   assert_success
   assert_output "ASKED_THE_ADAPTOR"
 }
 
-@test "forge_token_for: the variable the forge answers to supplies the token" {
-  run with_tokens gitlab 'forge_token_for github ""' GITHUB_TOKEN=gh
+@test "forge__token_for: the variable the forge answers to supplies the token" {
+  run with_tokens gitlab 'forge__token_for github ""' GITHUB_TOKEN=gh
   assert_success
   assert_output "gh"
 }
 
-@test "forge_token_for: the variable named in the call wins" {
-  run with_tokens gitlab 'forge_token_for github OTHER_TOKEN' GITHUB_TOKEN=gh OTHER_TOKEN=other
+@test "forge__token_for: the variable named in the call wins" {
+  run with_tokens gitlab 'forge__token_for github OTHER_TOKEN' GITHUB_TOKEN=gh OTHER_TOKEN=other
   assert_success
   assert_output "other"
 }
 
-@test "forge_token_for: an unset variable is a note and no token" {
-  run with_tokens gitlab 'forge_token_for github ""'
+@test "forge__token_for: an unset variable is a note and no token" {
+  run with_tokens gitlab 'forge__token_for github ""'
   assert_success
   assert_output --partial "GITHUB_TOKEN is unset; asking github unauthenticated"
 }
 
-@test "forge_review_in_context: the number the environment carries wins" {
-  run on_forge gitlab 'CI_COMMIT_PULL_REQUEST=42 forge_review_in_context'
+@test "forge__review_in_context: the number the environment carries wins" {
+  run on_forge gitlab 'CI_COMMIT_PULL_REQUEST=42 forge__review_in_context'
   assert_success
   assert_output "42"
 }
 
-@test "forge_comment_token: the review bot's token, else the admin token, else nothing" {
-  run on_forge gitlab 'FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin forge_comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN=admin forge_comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN= forge_comment_token'
+@test "forge__comment_token: the review bot's token, else the admin token, else nothing" {
+  run on_forge gitlab 'FORGE_PR_TOKEN=bot FORGE_ADMIN_TOKEN=admin forge__comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN=admin forge__comment_token; FORGE_PR_TOKEN= FORGE_ADMIN_TOKEN= forge__comment_token'
   assert_success
   assert_line --index 0 "bot"
   assert_line --index 1 "admin"
   assert_equal "${#lines[@]}" 2
 }
 
-@test "forge_review_ref: spells a review the way each forge writes it" {
-  run on_forge gitlab 'forge_review_ref 12'
+@test "forge__review_ref: spells a review the way each forge writes it" {
+  run on_forge gitlab 'forge__review_ref 12'
   assert_output "!12"
 
-  run on_forge forgejo 'forge_review_ref 12'
+  run on_forge forgejo 'forge__review_ref 12'
   assert_output "#12"
 }
 
-@test "forge_no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
-  run on_forge gitlab 'forge_no_run_push_options'
+@test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
+  run on_forge gitlab 'forge__no_run_push_options'
   assert_success
   assert_output "$(@arr ci.skip)"
 
-  run on_forge forgejo 'forge_no_run_push_options'
+  run on_forge forgejo 'forge__no_run_push_options'
   assert_success
   assert_output "$(@arr)"
 }

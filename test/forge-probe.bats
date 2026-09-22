@@ -8,13 +8,13 @@ setup() {
   source "$SHELLOPS_DIR/actions/forge/probe"
 
   # The repository identity the defaults come from.
-  function manifest_get() {
+  function manifest__get() {
     case "$1" in
       org) echo ksoft ;;
       repo) echo docs ;;
     esac
   }
-  export -f manifest_get
+  export -f manifest__get
 
   export SHELLOPS_FORGE=gitlab
   export FORGE_ADMIN_TOKEN=admin
@@ -23,9 +23,9 @@ setup() {
 
   ASKED="$BATS_TEST_TMPDIR/asked"
   : > "$ASKED"
-  function forge_default_branch() { printf 'main\n'; }
-  function forge_run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj '.carried' true '.state' success '.url' "https://forge/run/1"; }
-  export -f forge_default_branch forge_run_status
+  function forge__default_branch() { printf 'main\n'; }
+  function forge__run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj '.carried' true '.state' success '.url' "https://forge/run/1"; }
+  export -f forge__default_branch forge__run_status
 }
 
 @test "probe: asks about the manifest's repository with the active forge's token, and prints the answers" {
@@ -57,8 +57,8 @@ setup() {
 }
 
 @test "probe: a question the forge cannot answer fails the probe" {
-  function forge_run_status() { return 1; }
-  export -f forge_run_status
+  function forge__run_status() { return 1; }
+  export -f forge__run_status
 
   run main --sha abc
   assert_failure

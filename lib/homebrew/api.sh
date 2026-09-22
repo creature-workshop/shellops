@@ -42,16 +42,16 @@ patches in the version and whatever else differs.
   bin          the binary the formula installs
   artifact     the name the tarballs carry, <artifact>-<version>-<triple>.tar.gz
 
-Usage: homebrew_new_formula_metadata
+Usage: homebrew__new_formula_metadata
 PUB_FUN
-homebrew_new_formula_metadata() {
-  __homebrew__new_formula_metadata__command="$(manifest_get command_name)"
+homebrew__new_formula_metadata() {
+  __homebrew__new_formula_metadata__command="$(manifest__get command_name)"
 
   @obj \
     '.name'        "$__homebrew__new_formula_metadata__command" \
     '.version'     "" \
-    '.description' "$(manifest_get description)" \
-    '.homepage'    "https://github.com/$(manifest_get org)/$(manifest_get repo)" \
+    '.description' "$(manifest__get description)" \
+    '.homepage'    "https://github.com/$(manifest__get org)/$(manifest__get repo)" \
     '.license'     "MIT" \
     '.bin'         "$__homebrew__new_formula_metadata__command" \
     '.artifact'    "$__homebrew__new_formula_metadata__command"
@@ -70,9 +70,9 @@ Optional (pass empty string to omit):
   license     - SPDX identifier (defaults to MIT)
   bin         - binary filename if different from name
 
-  homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
+  homebrew__build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
 PUB_FUN
-homebrew_build_metadata() {
+homebrew__build_metadata() {
   __homebrew__build_metadata__description="${3:-}"
   __homebrew__build_metadata__homepage="${4:-}"
   __homebrew__build_metadata__bin_name="${6:-}"
@@ -111,22 +111,22 @@ Parameters:
 
 Writes the formula to stdout.
 
-  homebrew_generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
+  homebrew__generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
 PUB_FUN
-homebrew_generate_formula() {
+homebrew__generate_formula() {
   __homebrew__generate_formula__metadata="$(__homebrew__metadata_with_defaults "$1")"
   __homebrew__generate_formula__asset_url="$2"
   __homebrew__generate_formula__asset_dir="$3"
 
-  @let "$__homebrew__generate_formula__metadata" __homebrew_generate_formula__ artifact version
+  @let "$__homebrew__generate_formula__metadata" __homebrew__generate_formula__ artifact version
 
-  __homebrew__generate_formula__sums="$(__homebrew__sums "$__homebrew_generate_formula__artifact" "$__homebrew_generate_formula__version" "$__homebrew__generate_formula__asset_dir")"
+  __homebrew__generate_formula__sums="$(__homebrew__sums "$__homebrew__generate_formula__artifact" "$__homebrew__generate_formula__version" "$__homebrew__generate_formula__asset_dir")"
   __homebrew__generate_formula__status=$?
   if [ "$__homebrew__generate_formula__status" -eq 0 ]; then
     __homebrew__render_formula "$__homebrew__generate_formula__metadata" "$__homebrew__generate_formula__asset_url" "$__homebrew__generate_formula__sums"
     __homebrew__generate_formula__status=$?
   fi
-  @unlet __homebrew_generate_formula__ artifact version
+  @unlet __homebrew__generate_formula__ artifact version
   return "$__homebrew__generate_formula__status"
 }
 
@@ -190,7 +190,7 @@ FUN
 __homebrew__tarball_url() {
   @let "$1" __homebrew__tarball_url__ artifact version
 
-  printf '%s/%s\n' "$2" "$(tarball_artifact_name "$__homebrew__tarball_url__artifact" "$__homebrew__tarball_url__version" "$3")"
+  printf '%s/%s\n' "$2" "$(tarball__artifact_name "$__homebrew__tarball_url__artifact" "$__homebrew__tarball_url__version" "$3")"
   @unlet __homebrew__tarball_url__ artifact version
 }
 
@@ -216,7 +216,7 @@ __homebrew__sums() {
 }
 
 __homebrew__sha256_for() {
-  __homebrew__sha256_for__filename="$(tarball_artifact_name "$1" "$2" "$3")"
+  __homebrew__sha256_for__filename="$(tarball__artifact_name "$1" "$2" "$3")"
   __homebrew__sha256_for__filepath="${4}/${__homebrew__sha256_for__filename}"
 
   if [ ! -f "$__homebrew__sha256_for__filepath" ]; then
@@ -250,7 +250,7 @@ Clones or updates a tap repository, writes a formula, commits, and pushes.
 Parameters:
   tap_url    - git clone URL of the tap repo, credentials included when the
                push needs them; logs carry it with the credentials removed
-  formula_rb - the formula content (string, typically from homebrew_generate_formula)
+  formula_rb - the formula content (string, typically from homebrew__generate_formula)
   name       - formula name (used for the filename and commit message)
   version    - version string (used in the commit message)
   options    - optional JSON object:
@@ -259,9 +259,9 @@ Parameters:
                  git_name   - committer name (default: "Blizz")
                  git_email  - committer email (default: "blizz@kernelle-soft.com")
 
-  homebrew_update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
+  homebrew__update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
 PUB_FUN
-homebrew_update_tap() {
+homebrew__update_tap() {
   __homebrew__update_tap__tap_url="$1"
   __homebrew__update_tap__formula_rb="$2"
   __homebrew__update_tap__name="$3"
@@ -269,23 +269,23 @@ homebrew_update_tap() {
   __homebrew__update_tap__options="${5:-}"
   [ -n "$__homebrew__update_tap__options" ] || __homebrew__update_tap__options="$(@obj)"
 
-  @let "$__homebrew__update_tap__options" __homebrew_update_tap__ branch dir git_name git_email
-  @defined "$__homebrew_update_tap__branch" || __homebrew_update_tap__branch='main'
-  @defined "$__homebrew_update_tap__git_name" || __homebrew_update_tap__git_name='Blizz'
-  @defined "$__homebrew_update_tap__git_email" || __homebrew_update_tap__git_email='blizz@kernelle-soft.com'
-  __homebrew__update_tap__workdir="$__homebrew_update_tap__dir"
+  @let "$__homebrew__update_tap__options" __homebrew__update_tap__ branch dir git_name git_email
+  @defined "$__homebrew__update_tap__branch" || __homebrew__update_tap__branch='main'
+  @defined "$__homebrew__update_tap__git_name" || __homebrew__update_tap__git_name='Blizz'
+  @defined "$__homebrew__update_tap__git_email" || __homebrew__update_tap__git_email='blizz@kernelle-soft.com'
+  __homebrew__update_tap__workdir="$__homebrew__update_tap__dir"
 
   if ! @defined "$__homebrew__update_tap__workdir"; then
     __homebrew__update_tap__workdir="$(mktemp -d)"
   fi
 
   __homebrew__clone "$__homebrew__update_tap__tap_url" "$__homebrew__update_tap__workdir"
-  __homebrew__checkout "$__homebrew__update_tap__workdir" "$__homebrew_update_tap__branch"
-  __homebrew__configure_identity "$__homebrew__update_tap__workdir" "$__homebrew_update_tap__git_name" "$__homebrew_update_tap__git_email"
+  __homebrew__checkout "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__branch"
+  __homebrew__configure_identity "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__git_name" "$__homebrew__update_tap__git_email"
   __homebrew__write_formula "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__name" "$__homebrew__update_tap__formula_rb"
-  __homebrew__commit_and_push "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__name" "$__homebrew__update_tap__version" "$__homebrew_update_tap__branch"
+  __homebrew__commit_and_push "$__homebrew__update_tap__workdir" "$__homebrew__update_tap__name" "$__homebrew__update_tap__version" "$__homebrew__update_tap__branch"
   __homebrew__update_tap__status=$?
-  @unlet __homebrew_update_tap__ branch dir git_name git_email
+  @unlet __homebrew__update_tap__ branch dir git_name git_email
   return "$__homebrew__update_tap__status"
 }
 
@@ -294,7 +294,7 @@ __homebrew__clone() {
     log "updating tap at ${2}"
     git -C "$2" fetch origin
   else
-    log "cloning tap from $(homebrew_redact_url "$1")"
+    log "cloning tap from $(homebrew__redact_url "$1")"
     git clone "$1" "$2"
   fi
 }
@@ -303,10 +303,10 @@ __homebrew__clone() {
 Prints the URL $1 with any credentials before its host removed, the form a
 log may carry.
 
-  homebrew_redact_url https://oauth2:s3cret@git.example/org/tap.git  ->  https://git.example/org/tap.git
-  homebrew_redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
+  homebrew__redact_url https://oauth2:s3cret@git.example/org/tap.git  ->  https://git.example/org/tap.git
+  homebrew__redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
 PUB_FUN
-homebrew_redact_url() {
+homebrew__redact_url() {
   printf '%s\n' "$1" | sed 's|^\([a-z][a-z0-9+.-]*://\)[^/@]*@|\1|'
 }
 

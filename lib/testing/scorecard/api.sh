@@ -43,7 +43,7 @@ answers "was it worth switching on?", summed from the per-run metrics records
 (lib/testing/metrics/api.sh). No records, no block: leaving it out entirely
 keeps "never measured" from reading as "measured zero".
 
-Consumers (testing_scorecard is the struct, testing_scorecard_render the
+Consumers (testing__scorecard__scorecard is the struct, testing__scorecard__render the
 human view):
 
   CI gate         a job runs `ops test scorecard --json`, then gates on
@@ -171,54 +171,54 @@ args:
   $1  Options ({clean_streak_goal}), each optional; absent, the report is
       judged against the module's defaults
 
-Usage: testing_scorecard
-       testing_scorecard "$(@obj '.clean_streak_goal' 10)"
+Usage: testing__scorecard__scorecard
+       testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 10)"
 PUB_FUN
-testing_scorecard() {
-  __testing__scorecard__testing_scorecard__scorecard__options="${1:-}"
-  @defined "$__testing__scorecard__testing_scorecard__scorecard__options" || __testing__scorecard__testing_scorecard__scorecard__options="$(@obj)"
-  __testing__scorecard__testing_scorecard__scorecard__goal="$(@get "$__testing__scorecard__testing_scorecard__scorecard__options" '.clean_streak_goal' "$__testing__scorecard__CLEAN_STREAK_GOAL")"
+testing__scorecard__scorecard() {
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS="${1:-}"
+  @defined "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS" || __testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS="$(@obj)"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_GOAL="$(@get "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS" '.clean_streak_goal' "$__testing__scorecard__CLEAN_STREAK_GOAL")"
 
-  __testing__scorecard__testing_scorecard__scorecard__config="$(load_areas_config)"
-  if ! @defined "$__testing__scorecard__testing_scorecard__scorecard__config"; then
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG="$(areas__load_areas_config)"
+  if ! @defined "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG"; then
     __testing__scorecard__unconfigured_report
     return 0
   fi
 
-  __testing__scorecard__testing_scorecard__scorecard__suites_cfg="$(@get "$__testing__scorecard__testing_scorecard__scorecard__config" '.suites' "$(@obj)")" || return 1
-  if ! testing_validate_suites "$__testing__scorecard__testing_scorecard__scorecard__suites_cfg"; then
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG="$(@get "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG" '.suites' "$(@obj)")" || return 1
+  if ! testing__validate_suites "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG"; then
     error "testing/scorecard: invalid testing.suites config (see schema errors above)."
     return 1
   fi
-  __testing__scorecard__testing_scorecard__scorecard__suites="$(testing_effective_suites "$__testing__scorecard__testing_scorecard__scorecard__suites_cfg")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES="$(testing__effective_suites "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG")" || return 1
 
-  __testing__scorecard__testing_scorecard__scorecard__areas="$(compute_areas "$__testing__scorecard__testing_scorecard__scorecard__config")" || return 1
-  __testing__scorecard__testing_scorecard__scorecard__attached="$(testing_attach_tests \
-    "$__testing__scorecard__testing_scorecard__scorecard__areas" \
-    "$__testing__scorecard__testing_scorecard__scorecard__suites"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS="$(areas__compute_areas "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED="$(testing__attach_tests \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES"
   )" || return 1
 
   # One snapshot of the tracked tree, so every gap check reads the same set.
-  __testing__scorecard__testing_scorecard__scorecard__files="$(__testing__scorecard__tracked_files)" || return 1
-  __testing__scorecard__testing_scorecard__scorecard__gaps_block="$(__testing__scorecard__gap_checks \
-    "$__testing__scorecard__testing_scorecard__scorecard__areas" \
-    "$__testing__scorecard__testing_scorecard__scorecard__attached" \
-    "$__testing__scorecard__testing_scorecard__scorecard__suites" \
-    "$__testing__scorecard__testing_scorecard__scorecard__files"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_FILES="$(__testing__scorecard__tracked_files)" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK="$(__testing__scorecard__gap_checks \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_FILES"
   )" || return 1
-  __testing__scorecard__testing_scorecard__scorecard__rows="$(__testing__scorecard__area_rows "$__testing__scorecard__testing_scorecard__scorecard__attached")" || return 1
-  __testing__scorecard__testing_scorecard__scorecard__summary_value="$(__testing__scorecard__summary \
-    "$__testing__scorecard__testing_scorecard__scorecard__rows" \
-    "$__testing__scorecard__testing_scorecard__scorecard__gaps_block"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS="$(__testing__scorecard__area_rows "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUMMARY_VALUE="$(__testing__scorecard__summary \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK"
   )" || return 1
   __testing__scorecard__BUILT="$(__testing__scorecard__report \
-    "$__testing__scorecard__testing_scorecard__scorecard__rows" \
-    "$__testing__scorecard__testing_scorecard__scorecard__gaps_block" \
-    "$__testing__scorecard__testing_scorecard__scorecard__summary_value"
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUMMARY_VALUE"
   )" || return 1
 
-  __testing__scorecard__with_trace_gaps "$__testing__scorecard__BUILT" "$__testing__scorecard__testing_scorecard__scorecard__attached" "$__testing__scorecard__testing_scorecard__scorecard__suites" || return 1
-  __testing__scorecard__with_rollout "$__testing__scorecard__BUILT" "$__testing__scorecard__testing_scorecard__scorecard__goal"
+  __testing__scorecard__with_trace_gaps "$__testing__scorecard__BUILT" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES" || return 1
+  __testing__scorecard__with_rollout "$__testing__scorecard__BUILT" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GOAL"
 }
 
 :<<'FUN'
@@ -324,9 +324,9 @@ a configured one whose areas, gaps and summary each hold their own type.
 args:
   $1  The scorecard report
 
-Usage: [ "$(testing_scorecard_is_well_formed "$report")" = true ] || exit 1
+Usage: [ "$(testing__scorecard__is_well_formed "$report")" = true ] || exit 1
 PUB_FUN
-testing_scorecard_is_well_formed() {
+testing__scorecard__is_well_formed() {
   if ! @is_valid "$1"; then
     @false
     return 0
@@ -368,13 +368,13 @@ args:
   $2  The clean streak goal
 FUN
 __testing__scorecard__with_rollout() {
-  __testing__scorecard__with_rollout__records="$(testing_metrics_records)" || return 1
+  __testing__scorecard__with_rollout__records="$(testing__metrics__records)" || return 1
   if [ "$(@len "$__testing__scorecard__with_rollout__records")" -eq 0 ]; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __testing__scorecard__with_rollout__rollup="$(testing_metrics_rollup \
+  __testing__scorecard__with_rollout__rollup="$(testing__metrics__rollup \
     "$__testing__scorecard__with_rollout__records"
   )" || return 1
   __testing__scorecard__with_rollout__judged="$(@set \
@@ -393,18 +393,18 @@ here first, through the same metrics display helpers every other consumer
 shows them through.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_render "$scorecard"
+Usage: testing__scorecard__render "$scorecard"
 PUB_FUN
-testing_scorecard_render() {
-  @let "$1" __testing_scorecard_render__ configured rollout
-  @defined "$__testing_scorecard_render__configured" \
-    || __testing_scorecard_render__configured="$(@false)"
-  @defined "$__testing_scorecard_render__rollout" \
-    || __testing_scorecard_render__rollout="$(@obj)"
+testing__scorecard__render() {
+  @let "$1" __testing__scorecard__render__ configured rollout
+  @defined "$__testing__scorecard__render__configured" \
+    || __testing__scorecard__render__configured="$(@false)"
+  @defined "$__testing__scorecard__render__rollout" \
+    || __testing__scorecard__render__rollout="$(@obj)"
 
-  if ! @is_true "$__testing_scorecard_render__configured"; then
+  if ! @is_true "$__testing__scorecard__render__configured"; then
     log "testing scorecard: no testing config in manifest.json -- nothing to score."
     return 0
   fi
@@ -412,19 +412,19 @@ testing_scorecard_render() {
   __testing__scorecard__render__ratio=""
   __testing__scorecard__render__saved=""
   __testing__scorecard__render__streak=""
-  if [ "$(@len "$__testing_scorecard_render__rollout")" -gt 0 ]; then
-    @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
-    __testing__scorecard__render__ratio="$(testing_metrics_ratio_display \
-      "$__testing_scorecard_render__selected_tests" \
-      "$__testing_scorecard_render__selectable_tests"
+  if [ "$(@len "$__testing__scorecard__render__rollout")" -gt 0 ]; then
+    @let "$__testing__scorecard__render__rollout" __testing__scorecard__render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
+    __testing__scorecard__render__ratio="$(testing__metrics__ratio_display \
+      "$__testing__scorecard__render__selected_tests" \
+      "$__testing__scorecard__render__selectable_tests"
     )" || return 1
-    __testing__scorecard__render__saved="$(testing_metrics_minutes_display \
-      "$__testing_scorecard_render__seconds_saved"
+    __testing__scorecard__render__saved="$(testing__metrics__minutes_display \
+      "$__testing__scorecard__render__seconds_saved"
     )" || return 1
-    __testing__scorecard__render__streak="$(testing_metrics_streak_display \
-      "$__testing_scorecard_render__clean_streak" \
-      "$__testing_scorecard_render__last_escape_at" \
-      "$__testing_scorecard_render__clean_streak_goal"
+    __testing__scorecard__render__streak="$(testing__metrics__streak_display \
+      "$__testing__scorecard__render__clean_streak" \
+      "$__testing__scorecard__render__last_escape_at" \
+      "$__testing__scorecard__render__clean_streak_goal"
     )" || return 1
   fi
 
@@ -436,16 +436,16 @@ testing_scorecard_render() {
   )" || return 1
 
   log "$__testing__scorecard__render__text"
-  @unlet __testing_scorecard_render__ configured rollout
-  @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
+  @unlet __testing__scorecard__render__ configured rollout
+  @unlet __testing__scorecard__render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
 }
 
 :<<'FUN'
 The repo's tracked files as a struct array of $PROJ-relative paths. Delegates
-to git_tracked_files (git index in a work tree, hidden-pruned find otherwise).
+to git__tracked_files (git index in a work tree, hidden-pruned find otherwise).
 FUN
 __testing__scorecard__tracked_files() {
-  __testing__scorecard__tracked_files__names="$(git_tracked_files "$PROJ")" || return 1
+  __testing__scorecard__tracked_files__names="$(git__tracked_files "$PROJ")" || return 1
   @split "$__testing__scorecard__tracked_files__names"
 }
 

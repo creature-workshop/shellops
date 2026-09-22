@@ -625,13 +625,13 @@ FIX
 
 @test "let pairing: one function binds two structs under suffixed prefixes" {
   __f="$(fixture compare.sh <<'FIX'
-compare_versions() {
-  @let "$1" __compare_versions__left_ major minor
-  @let "$2" __compare_versions__right_ major minor
+versions__compare_versions() {
+  @let "$1" __versions__compare_versions__left_ major minor
+  @let "$2" __versions__compare_versions__right_ major minor
   printf '%s %s
 ' "$__versions__compare_versions__left_major" "$__versions__compare_versions__right_major"
-  @unlet __compare_versions__left_ major minor
-  @unlet __compare_versions__right_ major minor
+  @unlet __versions__compare_versions__left_ major minor
+  @unlet __versions__compare_versions__right_ major minor
 }
 FIX
 )"
@@ -697,7 +697,7 @@ fresh() {
 publish() {
   set --
   [ -n "$ARG_REGISTRY" ] && set -- "$@" --registry "$ARG_REGISTRY"
-  cargo_workspace_publish "$1" "$@"
+  cargo__workspace_publish "$1" "$@"
 }
 FIX
 )"

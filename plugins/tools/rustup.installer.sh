@@ -19,7 +19,7 @@ HELP
 )"
 
 main() {
-  rustup_source_cargo_env
+  rustup__source_cargo_env
   __main__toolchain="$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.override' "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.toolchain' 'stable')")"
   __main__components="$(@join "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.components' "$(@arr)")" " ")"
 
@@ -28,7 +28,7 @@ main() {
   rustup default "$__main__toolchain"
   __rustup__ensure_path
 
-  shell_rc_offer_line \
+  shell_rc__offer_line \
     "Rust's cargo environment" \
     'source "$HOME/.cargo/env"'
 }

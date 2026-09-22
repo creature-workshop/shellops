@@ -75,8 +75,8 @@ HELP
 
 main() {
   parse_args "$@"
-  args_refuse "$(option_problems "$__frame__OPTIONS")" || exit 1
-  chromedriver_frame "$(resolve_scripts "$__frame__OPTIONS")"
+  args__refuse "$(option_problems "$__frame__OPTIONS")" || exit 1
+  chromedriver__frame "$(resolve_scripts "$__frame__OPTIONS")"
 }
 
 : <<'FUN'
@@ -101,7 +101,7 @@ default_options() {
     '.settle' 1.5 \
     '.ready_seconds' 60 \
     '.frame_seconds' 180 \
-    '.chrome' "$(chromedriver_chrome_default)" \
+    '.chrome' "$(chromedriver__chrome_default)" \
     '.angle' 'vulkan' \
     '.allow_software' "$(@false)"
 }
@@ -117,7 +117,7 @@ parse_args() {
       -h|--help) log "$USAGE"; exit 0 ;;
       --allow-software) __frame__OPTIONS="$(@set "$__frame__OPTIONS" '.allow_software' "$(@true)")" ;;
       --url|--wait-for|--ready|--ready-in|--hide|--state|--at|--count|--rate|--out-dir|--prefix|--width|--height|--settle|--ready-seconds|--frame-seconds|--chrome|--angle)
-        args_require_value "$@" || refuse_usage
+        args__require_value "$@" || refuse_usage
         set_flag "$1" "$2"
         shift
         ;;
@@ -153,7 +153,7 @@ FUN
 set_flag() {
   case "$1" in
     --at) __frame__OPTIONS="$(@set "$__frame__OPTIONS" '.at' "$(@split "$2" ",")")" ;;
-    *) __frame__OPTIONS="$(@set "$__frame__OPTIONS" "$(args_field_of "$1")" "$2")" ;;
+    *) __frame__OPTIONS="$(@set "$__frame__OPTIONS" "$(args__field_of "$1")" "$2")" ;;
   esac
 }
 
@@ -166,13 +166,13 @@ viewport that is not whole pixels, and a wait that is not a number of seconds.
 FUN
 option_problems() {
   __option_problems__found="$(@arr)"
-  __option_problems__found="$(args_problem_unless "$__option_problems__found" "$(has_url "$1")" \
+  __option_problems__found="$(args__problem_unless "$__option_problems__found" "$(has_url "$1")" \
     "--url is required, and must start with http:// or https://")"
-  __option_problems__found="$(args_problem_unless "$__option_problems__found" "$(states_paired "$1")" \
+  __option_problems__found="$(args__problem_unless "$__option_problems__found" "$(states_paired "$1")" \
     "--state and --at go together: a state needs values to take, and values need a state to hand them to")"
-  __option_problems__found="$(args_problem_unless "$__option_problems__found" "$(sizes_whole "$1")" \
+  __option_problems__found="$(args__problem_unless "$__option_problems__found" "$(sizes_whole "$1")" \
     "--width and --height are whole pixel counts above zero")"
-  __option_problems__found="$(args_problem_unless "$__option_problems__found" "$(waits_numeric "$1")" \
+  __option_problems__found="$(args__problem_unless "$__option_problems__found" "$(waits_numeric "$1")" \
     "--settle, --rate, --ready-seconds and --frame-seconds are seconds: a number, zero or more")"
   printf '%s\n' "$__option_problems__found"
 }

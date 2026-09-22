@@ -21,15 +21,15 @@ MODULE
 : <<'PUB_FUN'
 Reaches every deployment site a tag at <version>'s rung points at, in the
 ladder's order. A refused site stops the ones after it. Non-zero when the
-ladder does not climb the rung, or a site is refused (release_reach says
+ladder does not climb the rung, or a site is refused (releases__release_reach says
 how).
 
-Usage: release_promote <version>
+Usage: releases__release_promote <version>
 PUB_FUN
-release_promote() {
-  __releases__release_promote__ladder="$(manifest_get promotion)" || return 1
-  __releases__release_promote__rung="$(promotion_rung_of_version "$1")" || return 1
-  __releases__release_promote__sites="$(promotion_rung_sites "$__releases__release_promote__ladder" "$__releases__release_promote__rung")" || return 1
+releases__release_promote() {
+  __releases__release_promote__ladder="$(manifest__get promotion)" || return 1
+  __releases__release_promote__rung="$(promotion__rung_of_version "$1")" || return 1
+  __releases__release_promote__sites="$(promotion__rung_sites "$__releases__release_promote__ladder" "$__releases__release_promote__rung")" || return 1
 
   if @empty "$__releases__release_promote__sites"; then
     log "A ${__releases__release_promote__rung} tag reaches no site."
@@ -44,13 +44,13 @@ release_promote() {
 
 : <<'FUN'
 True when reaching the wrapped <site> for <version> was refused, false when
-it went through: release_reach the other way up, so a walk over the sites
+it went through: releases__release_reach the other way up, so a walk over the sites
 stops at the first refusal.
 
   $1 site   $2 version
 FUN
 __releases__reach__site_refused() {
-  ! release_reach "$(@unwrap "$1")" "$2"
+  ! releases__release_reach "$(@unwrap "$1")" "$2"
 }
 
 : <<'PUB_FUN'
@@ -61,21 +61,21 @@ targets following; a site with none has its targets reached as the ladder
 wrote them. Non-zero when no tag records the version, the ladder does not
 climb its rung, or the site or a target is refused.
 
-Usage: release_reach <site> <version>
+Usage: releases__release_reach <site> <version>
 PUB_FUN
-release_reach() {
+releases__release_reach() {
   __releases__release_reach__site="$1"
 
-  __releases__release_reach__tag="$(tag_for_version "$2")"
+  __releases__release_reach__tag="$(versions__tag_for_version "$2")"
   if ! @defined "$__releases__release_reach__tag"; then
     error "release: no tag records ${2}."
     return 1
   fi
   __releases__release_reach__commit="$(git rev-parse --verify --quiet "${__releases__release_reach__tag}^{commit}")" || return 1
 
-  __releases__release_reach__ladder="$(manifest_get promotion)" || return 1
-  __releases__release_reach__rung="$(promotion_rung_of_version "$2")" || return 1
-  __releases__release_reach__targets="$(promotion_targets_at "$__releases__release_reach__ladder" "$__releases__release_reach__rung" "$__releases__release_reach__site")" || return 1
+  __releases__release_reach__ladder="$(manifest__get promotion)" || return 1
+  __releases__release_reach__rung="$(promotion__rung_of_version "$2")" || return 1
+  __releases__release_reach__targets="$(promotion__targets_at "$__releases__release_reach__ladder" "$__releases__release_reach__rung" "$__releases__release_reach__site")" || return 1
 
   if @empty "$__releases__release_reach__targets"; then
     log "A ${__releases__release_reach__rung} tag reaches nothing at ${__releases__release_reach__site}."
@@ -83,12 +83,12 @@ release_reach() {
   fi
 
   log "A ${__releases__release_reach__rung} tag reaches $(@len "$__releases__release_reach__targets") target(s) at ${__releases__release_reach__site} with ${__releases__release_reach__commit}."
-  __releases__release_reach__value="$(promotion_site "$__releases__release_reach__ladder" "$__releases__release_reach__site")" || return 1
+  __releases__release_reach__value="$(promotion__site "$__releases__release_reach__ladder" "$__releases__release_reach__site")" || return 1
 
-  if @is_false "$(sites_is_kinded "$__releases__release_reach__value")"; then
-    targets_reach_all "$__releases__release_reach__targets" "$__releases__release_reach__commit"
+  if @is_false "$(sites__is_kinded "$__releases__release_reach__value")"; then
+    targets__reach_all "$__releases__release_reach__targets" "$__releases__release_reach__commit"
     return
   fi
 
-  sites_reach "$__releases__release_reach__site" "$__releases__release_reach__value" "$__releases__release_reach__tag" "$__releases__release_reach__commit" "$__releases__release_reach__targets"
+  sites__reach "$__releases__release_reach__site" "$__releases__release_reach__value" "$__releases__release_reach__tag" "$__releases__release_reach__commit" "$__releases__release_reach__targets"
 }

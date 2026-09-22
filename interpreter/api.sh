@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # shellops bash op interpreter: loads and runs .op.sh ops directly, and
-# introspects them via load_ops/interpreter_load_type to emit the registry the engine
+# introspects them via load_ops/interpreter__load_type to emit the registry the engine
 # consumes. Distinct from the engine, which compiles .ops to POSIX sh. Ops and
 # types are discovered from builtins/ (global) and lib/ (opt-in). Authoring
 # surface:

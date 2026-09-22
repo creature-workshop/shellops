@@ -48,8 +48,8 @@ __gitlab__project_path() {
     return 0
   fi
 
-  __gitlab__project_path__owner="$(manifest_get org)"
-  __gitlab__project_path__repo="$(manifest_get repo)"
+  __gitlab__project_path__owner="$(manifest__get org)"
+  __gitlab__project_path__repo="$(manifest__get repo)"
   if @defined "$__gitlab__project_path__owner" && @defined "$__gitlab__project_path__repo"; then
     printf '%s/%s\n' "$__gitlab__project_path__owner" "$__gitlab__project_path__repo"
     return 0
@@ -71,8 +71,8 @@ still wins off-CI / in unit tests without a manifest.
 Usage: if @is_true "$(__gitlab__is_manifest_identity "$owner" "$repo")"; then ... fi
 FUN
 __gitlab__is_manifest_identity() {
-  __gitlab__is_manifest_identity__m_org="$(manifest_get org 2>/dev/null)" || { @false; return; }
-  __gitlab__is_manifest_identity__m_repo="$(manifest_get repo 2>/dev/null)" || { @false; return; }
+  __gitlab__is_manifest_identity__m_org="$(manifest__get org 2>/dev/null)" || { @false; return; }
+  __gitlab__is_manifest_identity__m_repo="$(manifest__get repo 2>/dev/null)" || { @false; return; }
 
   if [ "$1" = "$__gitlab__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab__is_manifest_identity__m_repo" ]; then
     @true
@@ -139,5 +139,5 @@ Usage:
 FUN
 __gitlab__project_id() {
   __gitlab__project_id__path="$(__gitlab__project_path "$1")" || return 1
-  string_replace "$__gitlab__project_id__path" "/" "%2F"
+  string__replace "$__gitlab__project_id__path" "/" "%2F"
 }

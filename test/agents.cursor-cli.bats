@@ -16,7 +16,7 @@ setup() {
   import \
     "$SHELLOPS_DIR/lib/agents/api.sh" \
     "$SHELLOPS_DIR/lib/process/api.sh"
-  manifest_get() { printf ''; }
+  manifest__get() { printf ''; }
   STUBS="$BATS_TEST_TMPDIR/stubs"
   mkdir -p "$STUBS"
   cp "$TEST_DIR/fixtures/agents/agent.stub.sh" "$STUBS/agent"
@@ -31,7 +31,7 @@ setup() {
   STATE="$BATS_TEST_TMPDIR/state"
   WORKSPACE="$BATS_TEST_TMPDIR/workspace"
   mkdir -p "$WORKSPACE"
-  OPTS="$(@set "$(agents_new_run_options)" \
+  OPTS="$(@set "$(agents__new_run_options)" \
     '.provider' cursor-cli \
     '.api_key' 'cli-key' \
     '."cursor-cli".state_dir' "$STATE" \
@@ -253,11 +253,11 @@ last_command() {
 }
 
 @test "agents facade: cursor-cli is registered on import and dispatches through the dashed id" {
-  run agents_adaptor_registered cursor-cli
+  run agents__adaptor_registered cursor-cli
   assert_output "true"
-  run agents_token_env_name "$OPTS"
+  run agents__token_env_name "$OPTS"
   assert_output "CURSOR_API_KEY"
-  run agents_with_key "$(@set "$OPTS" '.api_key' '')"
+  run agents__with_key "$(@set "$OPTS" '.api_key' '')"
   assert_failure
   assert_output --partial "CURSOR_API_KEY"
 }

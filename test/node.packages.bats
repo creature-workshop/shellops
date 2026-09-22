@@ -37,24 +37,24 @@ stub_npm() {
   unset NODE_PACKAGES_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run node_package_home puppeteer-core
+  run node__package_home puppeteer-core
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/node-packages/puppeteer-core"
 }
 
 @test "package_home: NODE_PACKAGES_HOME wins" {
-  run node_package_home puppeteer-core
+  run node__package_home puppeteer-core
   assert_success
   assert_output "$BATS_TEST_TMPDIR/packages/puppeteer-core"
 }
 
 @test "package_home: requires a tool" {
-  run node_package_home
+  run node__package_home
   assert_failure
 }
 
 @test "package_modules: is the home's node_modules" {
-  run node_package_modules puppeteer-core
+  run node__package_modules puppeteer-core
   assert_success
   assert_output "$BATS_TEST_TMPDIR/packages/puppeteer-core/node_modules"
 }
@@ -62,29 +62,29 @@ stub_npm() {
 @test "package_version: reads the installed package's version" {
   install_fixture puppeteer-core puppeteer-core 25.9.0
 
-  run node_package_version puppeteer-core puppeteer-core
+  run node__package_version puppeteer-core puppeteer-core
   assert_success
   assert_output "25.9.0"
 }
 
 @test "package_version: prints nothing when nothing is installed" {
-  run node_package_version puppeteer-core puppeteer-core
+  run node__package_version puppeteer-core puppeteer-core
   assert_success
   assert_output ""
 }
 
 @test "package_installed: true for the pinned version, false for another or none" {
-  assert_equal "$(node_package_installed puppeteer-core puppeteer-core 25.9.0)" false
+  assert_equal "$(node__package_installed puppeteer-core puppeteer-core 25.9.0)" false
   install_fixture puppeteer-core puppeteer-core 24.0.0
-  assert_equal "$(node_package_installed puppeteer-core puppeteer-core 25.9.0)" false
+  assert_equal "$(node__package_installed puppeteer-core puppeteer-core 25.9.0)" false
   install_fixture puppeteer-core puppeteer-core 25.9.0
-  assert_equal "$(node_package_installed puppeteer-core puppeteer-core 25.9.0)" true
+  assert_equal "$(node__package_installed puppeteer-core puppeteer-core 25.9.0)" true
 }
 
 @test "package_install: prefix-installs the pinned package under the tool's home" {
   stub_npm
 
-  run node_package_install puppeteer-core puppeteer-core 25.9.0
+  run node__package_install puppeteer-core puppeteer-core 25.9.0
   assert_success
   assert_output --partial "ran npm install --prefix $NODE_PACKAGES_HOME/puppeteer-core"
   assert_output --partial "puppeteer-core@25.9.0"
@@ -93,7 +93,7 @@ stub_npm() {
 @test "package_install: installs the package under the tool's name when they differ" {
   stub_npm
 
-  run node_package_install tsc typescript 5.9.2
+  run node__package_install tsc typescript 5.9.2
   assert_success
   assert_output --partial "--prefix $NODE_PACKAGES_HOME/tsc"
   assert_output --partial "typescript@5.9.2"
@@ -103,7 +103,7 @@ stub_npm() {
   install_fixture puppeteer-core puppeteer-core 25.9.0
   stub_npm
 
-  run node_package_install puppeteer-core puppeteer-core 25.9.0
+  run node__package_install puppeteer-core puppeteer-core 25.9.0
   assert_success
   assert_output --partial "already installed"
   refute_output --partial "ran npm"
@@ -113,7 +113,7 @@ stub_npm() {
   install_fixture puppeteer-core puppeteer-core 24.0.0
   stub_npm
 
-  run node_package_install puppeteer-core puppeteer-core 25.9.0
+  run node__package_install puppeteer-core puppeteer-core 25.9.0
   assert_success
   assert_output --partial "puppeteer-core@25.9.0"
 }
@@ -123,33 +123,33 @@ stub_npm() {
   function npm() { echo "ran npm $*"; }
   export -f command npm
 
-  run node_package_install puppeteer-core puppeteer-core 25.9.0
+  run node__package_install puppeteer-core puppeteer-core 25.9.0
   assert_failure
   assert_output --partial "npm is not installed"
   refute_output --partial "ran npm"
 }
 
 @test "package_install: requires a tool, a package and a version" {
-  run node_package_install puppeteer-core puppeteer-core
+  run node__package_install puppeteer-core puppeteer-core
   assert_failure
 }
 
 @test "package_uninstall: removes the home" {
   install_fixture puppeteer-core puppeteer-core 25.9.0
 
-  run node_package_uninstall puppeteer-core
+  run node__package_uninstall puppeteer-core
   assert_success
   [ ! -d "$NODE_PACKAGES_HOME/puppeteer-core" ]
 }
 
 @test "package_uninstall: nothing installed is nothing to remove" {
-  run node_package_uninstall puppeteer-core
+  run node__package_uninstall puppeteer-core
   assert_success
   assert_output --partial "nothing to remove"
 }
 
 @test "package_shim: writes a shim of the tool's name that runs the script through node" {
-  run node_package_shim vercel vercel dist/vc.js
+  run node__package_shim vercel vercel dist/vc.js
   assert_success
 
   shim="$NODE_PACKAGES_HOME/vercel/bin/vercel"
@@ -168,7 +168,7 @@ stub_node_on_path() {
 }
 
 @test "package_shim: still finds its script after the home moves" {
-  node_package_shim vercel vercel dist/vc.js
+  node__package_shim vercel vercel dist/vc.js
   mkdir -p "$NODE_PACKAGES_HOME/vercel/node_modules/vercel/dist"
   stub_node_on_path
 
@@ -180,7 +180,7 @@ stub_node_on_path() {
 }
 
 @test "package_shim: records the shim's directory for warm runs" {
-  node_package_shim vercel vercel dist/vc.js
+  node__package_shim vercel vercel dist/vc.js
 
   grep -qF "$NODE_PACKAGES_HOME/vercel/bin" "$PROJ/.ops/cache/env.sh"
 }

@@ -9,7 +9,7 @@ setup() {
 }
 
 @test "an empty latest writes nothing" {
-  manifest_get() { echo ""; }
+  manifest__get() { echo ""; }
   forbid_writes
 
   run main --from-manifest
@@ -19,7 +19,7 @@ setup() {
 }
 
 @test "--from-manifest writes the recorded version" {
-  manifest_get() { echo "1.3.0"; }
+  manifest__get() { echo "1.3.0"; }
 
   run main --from-manifest --workspace true
 
@@ -28,7 +28,7 @@ setup() {
 }
 
 @test "a missing latest read is an error" {
-  manifest_get() { return 1; }
+  manifest__get() { return 1; }
 
   run main --from-manifest
 

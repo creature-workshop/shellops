@@ -142,7 +142,7 @@ setup() {
   function __system_packages__package_exists() { [[ "$1" == "apt" ]] && echo true || echo false; }
   function __system_packages__run_install() { install_called="$1:$2"; }
 
-  system_packages_install "jq"
+  system_packages__install "jq"
   [[ "$install_called" == "apt:jq" ]]
 }
 
@@ -155,7 +155,7 @@ setup() {
   function __system_packages__package_exists() { echo true; }
   function __system_packages__run_install() { install_called="$1:$2:$3"; }
 
-  system_packages_install "jq" "1.7.1"
+  system_packages__install "jq" "1.7.1"
   [[ "$install_called" == "apt:jq:1.7.1" ]]
 }
 
@@ -169,7 +169,7 @@ setup() {
   function __system_packages__confirm_fallback() { return 0; }
   function __system_packages__run_install() { install_called="$1:$2"; }
 
-  system_packages_install "jq"
+  system_packages__install "jq"
   [[ "$install_called" == "brew:jq" ]]
 }
 
@@ -181,7 +181,7 @@ setup() {
   function __system_packages__package_exists() { [[ "$1" == "brew" ]] && echo true || echo false; }
   function __system_packages__confirm_fallback() { return 1; }
 
-  run system_packages_install "jq"
+  run system_packages__install "jq"
   assert_failure
 }
 
@@ -192,7 +192,7 @@ setup() {
 
   function __system_packages__package_exists() { echo false; }
 
-  run system_packages_install "nonexistent"
+  run system_packages__install "nonexistent"
   assert_failure
   assert_output --partial "not found in any available package manager"
 }
@@ -271,7 +271,7 @@ setup() {
 
   function __system_packages__package_exists() { [[ "$1" == "brew" ]] && echo true || echo false; }
 
-  system_packages_exists "jq"
+  system_packages__exists "jq"
 }
 
 @test "exists: returns failure when no manager has the package" {
@@ -280,7 +280,7 @@ setup() {
 
   function __system_packages__package_exists() { echo false; }
 
-  run system_packages_exists "nonexistent"
+  run system_packages__exists "nonexistent"
   assert_failure
 }
 
@@ -290,7 +290,7 @@ setup() {
 
   function __system_packages__cfg() { echo "true"; }
 
-  system_packages_installed "git"
+  system_packages__installed "git"
 }
 
 @test "installed: returns failure when no manager reports it installed" {
@@ -299,7 +299,7 @@ setup() {
 
   function __system_packages__cfg() { echo "false"; }
 
-  run system_packages_installed "ghost"
+  run system_packages__installed "ghost"
   assert_failure
 }
 
@@ -312,7 +312,7 @@ setup() {
   function __system_packages__package_exists() { echo true; }
   function __system_packages__cfg() { echo "false"; }
 
-  run system_packages_installed "git"
+  run system_packages__installed "git"
   assert_failure
 }
 
@@ -327,14 +327,14 @@ setup() {
     esac
   }
 
-  system_packages_installed "jq"
+  system_packages__installed "jq"
 }
 
 @test "installed: build-essential satisfied when cc present" {
   function command() { [[ "$2" == "cc" ]]; }
   export -f command
 
-  system_packages_installed "build-essential"
+  system_packages__installed "build-essential"
 }
 
 @test "remove: delegates to primary manager" {
@@ -344,7 +344,7 @@ setup() {
   local remove_called=""
   function sudo() { remove_called="$*"; }
 
-  system_packages_remove "jq"
+  system_packages__remove "jq"
   [[ "$remove_called" == "apt remove -y jq" ]]
 }
 
@@ -355,7 +355,7 @@ setup() {
   local update_called=""
   function sudo() { update_called="$*"; }
 
-  system_packages_update
+  system_packages__update
   [[ "$update_called" == "apt update" ]]
 }
 
@@ -404,7 +404,7 @@ setup() {
   function __system_packages__add_repo_apt() { handler_called="$1:$2"; }
 
   local repo_json='{"apt":{"url":"https://example.com","gpg":"https://example.com/key"}}'
-  system_packages_add_repo "myrepo" "$repo_json"
+  system_packages__add_repo "myrepo" "$repo_json"
   [[ "$handler_called" == *"myrepo:"* ]]
 }
 
@@ -415,7 +415,7 @@ setup() {
   local handler_called=false
   function __system_packages__add_repo_apt() { handler_called=true; }
 
-  system_packages_add_repo "myrepo" '{"dnf":{"repo_file":"https://example.com/repo"}}'
+  system_packages__add_repo "myrepo" '{"dnf":{"repo_file":"https://example.com/repo"}}'
   [[ "$handler_called" == false ]]
 }
 
@@ -427,7 +427,7 @@ setup() {
   __system_packages__CONFIG="$(jq 'del(.apt.add_repo)' <<<"$__system_packages__CONFIG")"
 
   local repo_json='{"apt":{"url":"https://example.com"}}'
-  system_packages_add_repo "myrepo" "$repo_json"
+  system_packages__add_repo "myrepo" "$repo_json"
 }
 
 @test "add_repo brew: taps the specified repository" {
@@ -506,7 +506,7 @@ setup() {
   __system_packages__DISTRO="ubuntu"
 
   local result
-  result=$(system_packages_distro)
+  result=$(system_packages__distro)
   [[ "$result" == "ubuntu" ]]
 }
 
@@ -517,7 +517,7 @@ setup() {
   function __system_packages__collect_remaining() { true; }
 
   local result
-  result=$(system_packages_distro)
+  result=$(system_packages__distro)
   [[ "$result" == "fedora" ]]
 }
 

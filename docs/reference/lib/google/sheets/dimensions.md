@@ -14,91 +14,91 @@ counted before the move.
 
 ## Public functions
 
-### `sheets_column_index`
+### `google__sheets__column_index`
 
 Prints the index Google counts column $1 by, A being 0, Z 25, AA 26, in
 either case.
 
-    sheets_column_index AZ  ->  51
+    google__sheets__column_index AZ  ->  51
 
-### `sheets_with_column_index`
+### `google__sheets__with_column_index`
 
 Prints struct $1 with the index of the column its column letter names
 beside it, under index, for a spec or criterion Google keys by index.
 
-    sheets_with_column_index "$(@obj '.column' R '.equals' TRUE)"  ->  {"column":"R","equals":"TRUE","index":17}
+    google__sheets__with_column_index "$(@obj '.column' R '.equals' TRUE)"  ->  {"column":"R","equals":"TRUE","index":17}
 
-### `sheets_insert_rows`
+### `google__sheets__insert_rows`
 
 Inserts $4 rows before row $3 of tab $2 in spreadsheet $1 as the account
 in options $5.
 
-    sheets_insert_rows 1OtM Roles 2 3 "$opts"
+    google__sheets__insert_rows 1OtM Roles 2 3 "$opts"
 
-### `sheets_delete_rows`
+### `google__sheets__delete_rows`
 
 Deletes $4 rows from row $3 of tab $2 in spreadsheet $1 as the account in
 options $5.
 
-    sheets_delete_rows 1OtM Roles 72 1 "$opts"
+    google__sheets__delete_rows 1OtM Roles 72 1 "$opts"
 
-### `sheets_move_rows`
+### `google__sheets__move_rows`
 
 Moves $4 rows from row $3 of tab $2 in spreadsheet $1 to rest before row
 $5, counted before the move, as the account in options $6.
 
-    sheets_move_rows 1OtM Roles 40 1 2 "$opts"
+    google__sheets__move_rows 1OtM Roles 40 1 2 "$opts"
 
-### `sheets_insert_columns`
+### `google__sheets__insert_columns`
 
 Inserts $4 columns before column $3, a letter, of tab $2 in spreadsheet $1
 as the account in options $5.
 
-    sheets_insert_columns 1OtM Roles D 1 "$opts"
+    google__sheets__insert_columns 1OtM Roles D 1 "$opts"
 
-### `sheets_delete_columns`
+### `google__sheets__delete_columns`
 
 Deletes $4 columns from column $3, a letter, of tab $2 in spreadsheet $1
 as the account in options $5.
 
-    sheets_delete_columns 1OtM Roles Z 2 "$opts"
+    google__sheets__delete_columns 1OtM Roles Z 2 "$opts"
 
-### `sheets_move_columns`
+### `google__sheets__move_columns`
 
 Moves $4 columns from column $3 of tab $2 in spreadsheet $1 to rest before
 column $5, both letters counted before the move, as the account in
 options $6.
 
-    sheets_move_columns 1OtM Roles Q 2 B "$opts"
+    google__sheets__move_columns 1OtM Roles Q 2 B "$opts"
 
-### `sheets_set_row_height`
+### `google__sheets__set_row_height`
 
 Sets row $3 of tab $2 in spreadsheet $1 to $4 pixels high as the account
 in options $5.
 
-    sheets_set_row_height 1OtM Roles 1 42 "$opts"
+    google__sheets__set_row_height 1OtM Roles 1 42 "$opts"
 
-### `sheets_set_column_width`
+### `google__sheets__set_column_width`
 
 Sets column $3, a letter, of tab $2 in spreadsheet $1 to $4 pixels wide
 as the account in options $5.
 
-    sheets_set_column_width 1OtM Roles B 240 "$opts"
+    google__sheets__set_column_width 1OtM Roles B 240 "$opts"
 
-### `sheets_auto_resize`
+### `google__sheets__auto_resize`
 
 Fits the columns of span $3, A:Y or a lone C, on tab $2 in spreadsheet $1
 to their contents as the account in options $4.
 
-    sheets_auto_resize 1OtM Roles A:Y "$opts"
+    google__sheets__auto_resize 1OtM Roles A:Y "$opts"
 
-### `sheets_freeze`
+### `google__sheets__freeze`
 
 Freezes the first $3 rows and $4 columns of tab $2 in spreadsheet $1 as
 the account in options $5, so a header and a leading column stay put
 while the rest scrolls; 0 of either unfreezes it.
 
-    sheets_freeze 1OtM Roles 1 3 "$opts"
+    google__sheets__freeze 1OtM Roles 1 3 "$opts"
 
 ## Private functions
 

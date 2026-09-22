@@ -10,14 +10,14 @@ read by someone who did not ask, so the summary says only what would change a
 decision: whether the mapping is complete, how narrow selection is running, and
 what it is buying. Everything else stays in the report the summary points at.
 
-  testing_scorecard_summary           the scorecard as markdown
-  testing_scorecard_findings          the findings behind its counts, as list lines
-  testing_scorecard_findings_section  those lines under a heading, or nothing
+  testing__scorecard__summary           the scorecard as markdown
+  testing__scorecard__findings          the findings behind its counts, as list lines
+  testing__scorecard__findings_section  those lines under a heading, or nothing
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
-  testing_scorecard_summary "$(testing_scorecard)"
+  testing__scorecard__summary "$(testing__scorecard__scorecard)"
 MODULE
 
 __testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
@@ -26,9 +26,9 @@ __testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/fin
 Renders a scorecard struct as markdown on stdout.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_summary "$scorecard"
+Usage: testing__scorecard__summary "$scorecard"
 
 Example, this repo over a month of recorded runs:
 
@@ -65,14 +65,14 @@ runs whose fix is labeling, not the resolver. The confidence line is the
 phase gate read off the block: the narrowed and inert runs judged clean since
 the last would-be escape, against the count the gate asks for.
 PUB_FUN
-testing_scorecard_summary() {
-  @let "$1" __testing_scorecard_summary__ configured summary rollout
-  @defined "$__testing_scorecard_summary__configured" \
-    || __testing_scorecard_summary__configured=false
-  @defined "$__testing_scorecard_summary__rollout" \
-    || __testing_scorecard_summary__rollout="$(@obj)"
+testing__scorecard__summary() {
+  @let "$1" __testing__scorecard__summary__ configured summary rollout
+  @defined "$__testing__scorecard__summary__configured" \
+    || __testing__scorecard__summary__configured=false
+  @defined "$__testing__scorecard__summary__rollout" \
+    || __testing__scorecard__summary__rollout="$(@obj)"
 
-  if ! @is_true "$__testing_scorecard_summary__configured"; then
+  if ! @is_true "$__testing__scorecard__summary__configured"; then
     printf '%s\n' "## Test selection"
     printf '\n%s\n' "No testing config in this repo, so there is nothing to score."
     return 0
@@ -80,10 +80,10 @@ testing_scorecard_summary() {
 
   printf '%s\n' "## Test selection"
   printf '\n'
-  __testing__scorecard__summary__mapping "$__testing_scorecard_summary__summary"
+  __testing__scorecard__summary__mapping "$__testing__scorecard__summary__summary"
   printf '\n'
-  __testing__scorecard__summary__rollout "$__testing_scorecard_summary__rollout"
-  @unlet __testing_scorecard_summary__ configured summary rollout
+  __testing__scorecard__summary__rollout "$__testing__scorecard__summary__rollout"
+  @unlet __testing__scorecard__summary__ configured summary rollout
 }
 
 :<<'FUN'
@@ -160,18 +160,18 @@ __testing__scorecard__summary__rollout() {
     "$__testing__scorecard__summary__rollout__runs" \
     "$__testing__scorecard__summary__rollout__selected_runs" \
     "$__testing__scorecard__summary__rollout__full_suite_runs"
-  printf -- '- selection ratio: %s\n' "$(testing_metrics_ratio_display \
+  printf -- '- selection ratio: %s\n' "$(testing__metrics__ratio_display \
     "$__testing__scorecard__summary__rollout__selected_tests" \
     "$__testing__scorecard__summary__rollout__selectable_tests"
   )"
-  printf -- '- time saved: %s\n' "$(testing_metrics_minutes_display \
+  printf -- '- time saved: %s\n' "$(testing__metrics__minutes_display \
     "$__testing__scorecard__summary__rollout__seconds_saved"
   )"
   printf -- '- flaky tests (passed on retry): %s\n' "$__testing__scorecard__summary__rollout__flaky_tests"
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
-  printf -- '- confidence: %s\n' "$(testing_metrics_streak_display \
+  printf -- '- confidence: %s\n' "$(testing__metrics__streak_display \
     "$__testing__scorecard__summary__rollout__clean_streak" \
     "$__testing__scorecard__summary__rollout__last_escape_at" \
     "$__testing__scorecard__summary__rollout__clean_streak_goal"
@@ -187,14 +187,14 @@ says only counts, which is right for a comment nobody asked for; a red or
 yellow verdict is the one case where the lines change a decision, so the
 comment it leaves carries these under the summary.
 
-  testing_scorecard_findings "$scorecard"
+  testing__scorecard__findings "$scorecard"
   -> - unmapped files: `stray.sh` (1)
      - orphan tests (`unit`): `spec/lexer_spec.sh`
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_findings() {
+testing__scorecard__findings() {
   @jq "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
 }
 
@@ -204,10 +204,10 @@ nothing at all when there are none, so a caller appends it to the summary
 without checking first.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_findings_section() {
-  __testing__scorecard__findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
+testing__scorecard__findings_section() {
+  __testing__scorecard__findings_section__lines="$(testing__scorecard__findings "$1")" || return 1
   @defined "$__testing__scorecard__findings_section__lines" || return 0
   printf '\n%s\n\n%s\n' "**Findings**" "$__testing__scorecard__findings_section__lines"
 }

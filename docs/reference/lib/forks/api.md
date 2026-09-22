@@ -4,16 +4,16 @@ Counting the forks and program starts one command costs.
 
 Every shellops command is fork-bound: forks and execs account for nearly all
 of its wall time, so the number a change is judged by is how many it makes.
-forks_trace records a command under strace, the report functions read the
+forks__trace records a command under strace, the report functions read the
 trace back, and forks.profile.op.sh offers both as the forks profiler.
 
 ## Public functions
 
-### `forks_trace`
+### `forks__trace`
 
 Runs a command under strace, following every child, and writes the trace to
 $1. Only clone, clone3 and execve are recorded. The command's stdout is
-dropped and its stderr passes through; forks_trace returns the command's
+dropped and its stderr passes through; forks__trace returns the command's
 own status so a failing command is not mistaken for a cheap one.
 
 args:
@@ -25,20 +25,20 @@ args:
 | `$1` | The file to write the trace to |
 | `$@` | The command and its arguments |
 
-### `forks_totals`
+### `forks__totals`
 
 The fork and program-start totals of the trace at $1, as a struct object.
 
-  forks_totals trace.txt  ->  {"forks":2506,"starts":684}
+  forks__totals trace.txt  ->  {"forks":2506,"starts":684}
 
-### `forks_by_program`
+### `forks__by_program`
 
 How many times each program started in the trace at $1 and its share of
 every start in percent, as a struct array, most started first.
 
-  forks_by_program trace.txt  ->  [{"program":"jq","starts":478,"share":69.9}, ...]
+  forks__by_program trace.txt  ->  [{"program":"jq","starts":478,"share":69.9}, ...]
 
-### `forks_table`
+### `forks__table`
 
 The trace at $1 as a table: each program with its starts and share, then
 the totals under a rule. Named apart from the profile roles on purpose: the

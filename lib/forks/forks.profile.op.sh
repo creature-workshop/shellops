@@ -16,10 +16,10 @@ DOC
   }
 
   @run() {
-    forks_trace "$@"
+    forks__trace "$@"
   }
 
   @report() {
-    forks_table "$1"
+    forks__table "$1"
   }
 }

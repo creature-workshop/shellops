@@ -25,7 +25,7 @@ setup() {
   export PUSHES="$BATS_TEST_TMPDIR/pushes"
   export FORMULA="$BATS_TEST_TMPDIR/formula.rb"
   : > "$PUSHES"
-  homebrew_update_tap() {
+  homebrew__update_tap() {
     printf '%s %s %s\n' "$1" "$3" "$4" >> "$PUSHES"
     printf '%s\n' "$2" > "$FORMULA"
   }
@@ -76,7 +76,7 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool 1.0.0"
   assert_output --partial "Wrote Formula/tool.rb 1.0.0 to https://git.test/ksoft/homebrew-tap.git."
@@ -95,7 +95,7 @@ tap_target() {
   release 1.1.0-rc.1
   write_tarballs tool 1.1.0-rc.1
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool-pre 1.1.0-rc.1"
 
@@ -112,7 +112,7 @@ tap_target() {
   git_w tag -a -m v2.0.0 v2.0.0
   write_tarballs tool 2.0.0
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool 2.0.0"
 
@@ -125,7 +125,7 @@ tap_target() {
   release 1.1.0-rc.1
   write_tarballs cli 1.1.0-rc.1
 
-  run targets_reach "$(@set "$(tap_target)" '.artifact' cli)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(@set "$(tap_target)" '.artifact' cli)" "$(git_w rev-parse HEAD)"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool-pre 1.1.0-rc.1"
 
@@ -140,7 +140,7 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  run targets_reach "$(@set "$(tap_target)" '.asset_url' https://pkgs.test/tool/1.0.0)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(@set "$(tap_target)" '.asset_url' https://pkgs.test/tool/1.0.0)" "$(git_w rev-parse HEAD)"
   assert_success
 
   run cat "$FORMULA"
@@ -152,7 +152,7 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://git.test/ksoft/homebrew-tap.git tool 1.0.0"
 }
@@ -161,7 +161,7 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  run targets_reach "$(@obj '.kind' homebrew-tap '.outdir' "$DIST")" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(@obj '.kind' homebrew-tap '.outdir' "$DIST")" "$(git_w rev-parse HEAD)"
   assert_failure
   assert_output --partial "a target names its tap, and this one does not"
   assert_equal "$(cat "$PUSHES")" ""
@@ -174,7 +174,7 @@ tap_target() {
   tagged="$(git_w rev-parse HEAD)"
   git_w commit -q --allow-empty -m "after the tag"
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_failure
   assert_output --partial "the recorded tag 1.0.0 is at ${tagged}, not at"
   assert_equal "$(cat "$PUSHES")" ""
@@ -184,14 +184,14 @@ tap_target() {
   release 1.0.0
   printf 'x\n' > "$DIST/tool-1.0.0-x86_64-apple-darwin.tar.gz"
 
-  run targets_reach "$(tap_target)" "$(git_w rev-parse HEAD)"
+  run targets__reach "$(tap_target)" "$(git_w rev-parse HEAD)"
   assert_failure
   assert_output --partial "tarball not found"
   assert_equal "$(cat "$PUSHES")" ""
 }
 
 @test "homebrew-tap: the kind is listed with its summary" {
-  run targets_describe
+  run targets__describe
   assert_success
   assert_line --partial "homebrew-tap A Homebrew tap"
 }

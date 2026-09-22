@@ -53,7 +53,7 @@ build is static and runs anywhere. Derived from the host arch rather than
 hardcoded, so aarch64 machines resolve their own artifact.
 FUN
 function __cargo__binstall__musl_target() {
-  xplat_target_triple "$(xplat_arch_uname)" "unknown" "linux" "musl"
+  xplat__target_triple "$(xplat__arch_uname)" "unknown" "linux" "musl"
 }
 
 function __cargo__binstall__uninstall() {

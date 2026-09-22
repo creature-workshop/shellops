@@ -123,19 +123,19 @@ FUN
 cmd_context() {
   # Without a testing config there are no area/* labels to resolve, so skip the
   # forge read and hand the dispatcher an empty area set.
-  if @is_false "$(has_areas_config)"; then
-    testing_run_impacted "$(@arr)"
+  if @is_false "$(areas__has_areas_config)"; then
+    testing__run_impacted "$(@arr)"
     return
   fi
 
   log "ops test: reading the review's labels from the forge..."
-  __cmd_context__labels="$(testing_review_labels)" || return 1
+  __cmd_context__labels="$(testing__review_labels)" || return 1
   __cmd_context__options="$(options_for_review "$__cmd_context__labels")"
 
-  __cmd_context__areas="$(testing_areas_from_labels "$__cmd_context__labels")"
+  __cmd_context__areas="$(testing__areas_from_labels "$__cmd_context__labels")"
   log "ops test: impacted areas from review: $__cmd_context__areas"
 
-  testing_run_impacted "$__cmd_context__areas" \
+  testing__run_impacted "$__cmd_context__areas" \
     "$(changed_paths_from_diff)" \
     "$(added_paths_from_diff)" \
     "$__cmd_context__options"
@@ -152,7 +152,7 @@ cmd_all() {
     exit 1
   fi
 
-  testing_run_impacted \
+  testing__run_impacted \
     "$(@arr)" \
     "$(@arr)" \
     "$(@arr)" \
@@ -180,7 +180,7 @@ cmd_area() {
   fi
 
   __cmd_area__names="$(@arr "$@")"
-  testing_run_impacted \
+  testing__run_impacted \
     "$(@unique "$__cmd_area__names")" \
     "$(@arr)" \
     "$(@arr)" \
@@ -198,7 +198,7 @@ cmd_suite() {
     exit 1
   fi
 
-  testing_run_suite "$@"
+  testing__run_suite "$@"
 }
 
 :<<'FUN'
@@ -218,7 +218,7 @@ cmd_files() {
   __cmd_files__names="$(names_for_paths "$__cmd_files__paths")" || return 1
   log "ops test: impacted areas for the given paths: $__cmd_files__names"
 
-  testing_run_impacted "$__cmd_files__names" "$__cmd_files__paths"
+  testing__run_impacted "$__cmd_files__names" "$__cmd_files__paths"
 }
 
 :<<'FUN'
@@ -242,7 +242,7 @@ plan_for_paths() {
   __plan_for_paths__paths="$(@arr "$@")"
   __plan_for_paths__names="$(names_for_paths "$__plan_for_paths__paths")" || return 1
 
-  __plan_for_paths__plan="$(testing_plan \
+  __plan_for_paths__plan="$(testing__plan \
     "$__plan_for_paths__names" \
     "$__plan_for_paths__paths"
   )" || return 1
@@ -255,17 +255,17 @@ The plan for the current context, rendered: the review's area/* labels when one
 is in scope, the full-suite fallback otherwise.
 FUN
 plan_for_context() {
-  if @is_false "$(has_areas_config)"; then
-    __plan_for_context__plan="$(testing_plan "$(@arr)")" || return 1
+  if @is_false "$(areas__has_areas_config)"; then
+    __plan_for_context__plan="$(testing__plan "$(@arr)")" || return 1
     render_plan "$__plan_for_context__plan" "$(@arr)"
     return
   fi
 
-  __plan_for_context__labels="$(testing_review_labels)" || return 1
+  __plan_for_context__labels="$(testing__review_labels)" || return 1
   __plan_for_context__options="$(options_for_review "$__plan_for_context__labels")"
-  __plan_for_context__names="$(testing_areas_from_labels "$__plan_for_context__labels")"
+  __plan_for_context__names="$(testing__areas_from_labels "$__plan_for_context__labels")"
 
-  __plan_for_context__plan="$(testing_plan \
+  __plan_for_context__plan="$(testing__plan \
     "$__plan_for_context__names" \
     "$(changed_paths_from_diff)" \
     "$(added_paths_from_diff)" \
@@ -291,7 +291,7 @@ options_for_review() {
     return 0
   fi
 
-  __options_for_review__config="$(areas_config_at_ref "$__options_for_review__base")"
+  __options_for_review__config="$(areas__config_at_ref "$__options_for_review__base")"
   if ! @defined "$__options_for_review__config"; then
     printf '%s\n' "$__options_for_review__options"
     return 0
@@ -306,7 +306,7 @@ review carries the testing/full-suite label, empty otherwise.
   $1 labels (struct array)
 FUN
 options_from_labels() {
-  if @is_true "$(testing_labels_force_full "$1")"; then
+  if @is_true "$(testing__labels_force_full "$1")"; then
     log "ops test: testing/full-suite label present -- forcing the full suite."
     @obj '.force_full' "$(@true)"
     return 0
@@ -322,15 +322,15 @@ mapped, and when the repo has no testing config.
   $1 paths (struct array)
 FUN
 names_for_paths() {
-  if @is_false "$(has_areas_config)"; then
+  if @is_false "$(areas__has_areas_config)"; then
     @arr
     return 0
   fi
 
-  __names_for_paths__config="$(load_areas_config)"
-  __names_for_paths__areas="$(compute_areas "$__names_for_paths__config")" || return 1
+  __names_for_paths__config="$(areas__load_areas_config)"
+  __names_for_paths__areas="$(areas__compute_areas "$__names_for_paths__config")" || return 1
 
-  testing_areas_for_paths "$__names_for_paths__areas" "$1"
+  testing__areas_for_paths "$__names_for_paths__areas" "$1"
 }
 
 :<<'FUN'
@@ -417,7 +417,7 @@ render_plan_none() {
 The widest plan: every registered framework in full.
 FUN
 render_plan_frameworks() {
-  __render_plan_frameworks__ids="$(testing_adapter_ids)"
+  __render_plan_frameworks__ids="$(testing__adapter_ids)"
 
   printf 'frameworks (in full): %s\n' "$(@join "$__render_plan_frameworks__ids" " ")"
 }
@@ -485,18 +485,18 @@ cmd_trace() {
     exit 1
   fi
 
-  __cmd_trace__config="$(load_areas_config)"
+  __cmd_trace__config="$(areas__load_areas_config)"
   if ! @defined "$__cmd_trace__config"; then
     log "ops test trace: no testing config in manifest.json -- nothing to trace."
     exit 1
   fi
 
   __cmd_trace__suites="$(@get "$__cmd_trace__config" '.suites' "$(@obj)")"
-  if ! testing_validate_suites "$__cmd_trace__suites"; then
+  if ! testing__validate_suites "$__cmd_trace__suites"; then
     error "ops test trace: invalid testing.suites config (see schema errors above)."
     exit 1
   fi
-  __cmd_trace__suites="$(testing_effective_suites "$__cmd_trace__suites")"
+  __cmd_trace__suites="$(testing__effective_suites "$__cmd_trace__suites")"
 
   cd "$PROJ" || exit 1
   export SHELLOPS_DIR PROJ
@@ -532,7 +532,7 @@ cmd_scorecard() {
   __cmd_scorecard__check="$(@equals "$__cmd_scorecard__mode" --check)"
   __cmd_scorecard__markdown="$(@equals "$__cmd_scorecard__mode" --markdown)"
 
-  __cmd_scorecard__report="$(testing_scorecard "$__cmd_scorecard__options")" || exit 1
+  __cmd_scorecard__report="$(testing__scorecard__scorecard "$__cmd_scorecard__options")" || exit 1
 
   if @is_true "$__cmd_scorecard__json"; then
     printf '%s\n' "$__cmd_scorecard__report"
@@ -540,14 +540,14 @@ cmd_scorecard() {
   fi
 
   if @is_true "$__cmd_scorecard__markdown"; then
-    testing_scorecard_summary "$__cmd_scorecard__report"
+    testing__scorecard__summary "$__cmd_scorecard__report"
     if @is_true "$__cmd_scorecard__findings"; then
-      testing_scorecard_findings_section "$__cmd_scorecard__report"
+      testing__scorecard__findings_section "$__cmd_scorecard__report"
     fi
     return 0
   fi
 
-  testing_scorecard_render "$__cmd_scorecard__report"
+  testing__scorecard__render "$__cmd_scorecard__report"
 
   if @is_true "$__cmd_scorecard__check"; then
     cmd_scorecard_gate "$__cmd_scorecard__report"
@@ -614,11 +614,11 @@ The --check gate: exits with the status the scorecard's verdict carries when
 it is not clean (blocked fails, advisory warns); the report has already been
 rendered, so the gaps are in the log above.
 
-  $1  The scorecard report (from testing_scorecard)
+  $1  The scorecard report (from testing__scorecard__scorecard)
 FUN
 cmd_scorecard_gate() {
-  __cmd_scorecard_gate__verdict="$(testing_scorecard_verdict "$1")"
-  __cmd_scorecard_gate__status="$(testing_scorecard_exit_status "$__cmd_scorecard_gate__verdict")"
+  __cmd_scorecard_gate__verdict="$(testing__scorecard__verdict "$1")"
+  __cmd_scorecard_gate__status="$(testing__scorecard__exit_status "$__cmd_scorecard_gate__verdict")"
   [ "$__cmd_scorecard_gate__status" -eq 0 ] || exit "$__cmd_scorecard_gate__status"
 }
 
@@ -647,7 +647,7 @@ changed_paths_from_diff() {
   fi
 
   __changed_paths_from_diff__head="$(review_diff_head)"
-  __changed_paths_from_diff__names="$(git_diff_name_only \
+  __changed_paths_from_diff__names="$(git__diff_name_only \
     "$__changed_paths_from_diff__base" \
     "$__changed_paths_from_diff__head" \
     2>/dev/null \
@@ -671,7 +671,7 @@ added_paths_from_diff() {
   fi
 
   __added_paths_from_diff__head="$(review_diff_head)"
-  __added_paths_from_diff__names="$(git_diff_added_name_only \
+  __added_paths_from_diff__names="$(git__diff_added_name_only \
     "$__added_paths_from_diff__base" \
     "$__added_paths_from_diff__head" \
     2>/dev/null \

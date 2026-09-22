@@ -4,35 +4,35 @@
 API for logging output to stderr.
 MODULE
 
-log() {
+log() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "${1:-}" >&2
 }
 
-info() {
+info() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "INFO: ${1:-}" >&2
 }
 
-warn() {
+warn() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "WARN: ${1:-}" >&2
 }
 
-error() {
+error() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "ERROR: ${1:-}" >&2
 }
 
-fatal() {
+fatal() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "FATAL: ${1:-}" >&2
 }
 
-hint() {
+hint() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   echo "HINT: ${1:-}" >&2
 }
 
-prompt() {
+prompt() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   printf '%s' "${1:-}" >&2
 }
 
-log_banner() {
+log__banner() {
   __log__banner__msg="${1:-}"
   __log__banner__min_width=40
   __log__banner__msg_len="${#__log__banner__msg}"

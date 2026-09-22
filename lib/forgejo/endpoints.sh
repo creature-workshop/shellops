@@ -101,12 +101,12 @@ __forgejo__render_endpoint() {
     esac
 
     case "$__forgejo__render_endpoint__key" in
-      owner) __forgejo__render_endpoint__value="$(@get "$2" '.owner' "$(manifest_get org)")" ;;
-      repo)  __forgejo__render_endpoint__value="$(@get "$2" '.repo' "$(manifest_get repo)")" ;;
+      owner) __forgejo__render_endpoint__value="$(@get "$2" '.owner' "$(manifest__get org)")" ;;
+      repo)  __forgejo__render_endpoint__value="$(@get "$2" '.repo' "$(manifest__get repo)")" ;;
       *)     __forgejo__render_endpoint__value="$(@get "$2" ".$__forgejo__render_endpoint__key" '')" ;;
     esac
 
-    __forgejo__render_endpoint__url="$(string_replace "$__forgejo__render_endpoint__url" ":$__forgejo__render_endpoint__key:" "$__forgejo__render_endpoint__value")"
+    __forgejo__render_endpoint__url="$(string__replace "$__forgejo__render_endpoint__url" ":$__forgejo__render_endpoint__key:" "$__forgejo__render_endpoint__value")"
   done
 }
 
@@ -137,9 +137,9 @@ __forgejo__upload_endpoint() {
 __forgejo__pull_requests_endpoint() {
   @let "$1" __forgejo__pull_requests_endpoint__ owner repo
   @defined "$__forgejo__pull_requests_endpoint__owner" \
-    || __forgejo__pull_requests_endpoint__owner="$(manifest_get org)"
+    || __forgejo__pull_requests_endpoint__owner="$(manifest__get org)"
   @defined "$__forgejo__pull_requests_endpoint__repo" \
-    || __forgejo__pull_requests_endpoint__repo="$(manifest_get repo)"
+    || __forgejo__pull_requests_endpoint__repo="$(manifest__get repo)"
 
   if ! @defined "$__forgejo__pull_requests_endpoint__owner" || ! @defined "$__forgejo__pull_requests_endpoint__repo"; then
     error "Cannot create pull requests endpoint. Missing owner or repo: $(@dump "$1" 'del(.token)')"

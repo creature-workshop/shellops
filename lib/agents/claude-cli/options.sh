@@ -10,7 +10,7 @@ path, so what a key is called and what it does when nobody names it are written
 down once.
 FRAGMENT
 
-__agents__claude_cli__CONTEXT="$(headless__context claude-cli ANTHROPIC_API_KEY)"
+__agents__claude_cli__CONTEXT="$(agents__headless__context claude-cli ANTHROPIC_API_KEY)"
 
 :<<'FUN'
 Prints the claude-cli block a run starts from: the three every headless adaptor
@@ -28,7 +28,7 @@ empty rather than at a number this adaptor made up.
        "effort":"","max_budget_usd":""}
 FUN
 __agents__claude_cli__new_options() {
-  headless__new_options claude \
+  agents__headless__new_options claude \
     '.mcp_config'      '' \
     '.permission_mode' bypassPermissions \
     '.bare'            true \

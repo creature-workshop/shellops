@@ -9,7 +9,7 @@ and the rollup counts its run as neither clean nor an escape.
 
 ## Public functions
 
-### `testing_metrics_record_verdict`
+### `testing__metrics__record_verdict`
 
 Puts <escapes> on the record at <file> as its verdict, and each selector's
 own escapes beside it when given, and writes the record back. A record that
@@ -18,7 +18,7 @@ cannot be written is left as it was, with a warning: the verdict already
 reached the review, and a record without it reads as unjudged rather than
 wrong.
 
-  testing_metrics_record_verdict .ops/testing-metrics/20260905T221600Z-31234.json '["test/b.bats"]' '{"areas": [], "trace": ["test/b.bats"]}'
+  testing__metrics__record_verdict .ops/testing-metrics/20260905T221600Z-31234.json '["test/b.bats"]' '{"areas": [], "trace": ["test/b.bats"]}'
 
 args:
   $1  The record file

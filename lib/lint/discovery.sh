@@ -30,24 +30,24 @@ __lint__discovery__TAB="$(printf '\t')"
 Prints lint.json's exclude directories, one per line.
 FUN
 __lint__discovery__exclude_lines() {
-  @join "$(lint_config_excludes "$1")" "$__lint__discovery__NL"
+  @join "$(lint__config_excludes "$1")" "$__lint__discovery__NL"
 }
 
 : <<'FUN'
 Prints lint.json's test tree names, one per line.
 FUN
 __lint__discovery__test_tree_lines() {
-  @join "$(lint_config_test_trees "$1")" "$__lint__discovery__NL"
+  @join "$(lint__config_test_trees "$1")" "$__lint__discovery__NL"
 }
 
 : <<'PUB_FUN'
 Prints the listing of every tracked file a check may read under PROJ, as
 absolute paths, leaving out <config>'s exclude directories.
 
-Usage: lint_discover_tracked <config>
+Usage: lint__discover_tracked <config>
 PUB_FUN
-lint_discover_tracked() {
-  git_tracked_files "$PROJ" \
+lint__discover_tracked() {
+  git__tracked_files "$PROJ" \
     | __lint__discovery__classify_tracked \
       "$(__lint__discovery__exclude_lines "$1")" \
       "$(__lint__discovery__test_tree_lines "$1")"
@@ -62,11 +62,11 @@ FUN
 __lint__discovery__classify_tracked() {
   while IFS= read -r __lint__discovery__classify_tracked__rel; do
     @defined "$__lint__discovery__classify_tracked__rel" || continue
-    if @is_true "$(args_call_with_lines lint_rel_is_excluded "$1" "$__lint__discovery__classify_tracked__rel")"; then
+    if @is_true "$(args__call_with_lines lint__rel_is_excluded "$1" "$__lint__discovery__classify_tracked__rel")"; then
       continue
     fi
     [ -f "$PROJ/$__lint__discovery__classify_tracked__rel" ] || continue
-    lint_classify "$PROJ/$__lint__discovery__classify_tracked__rel" "$2"
+    lint__classify "$PROJ/$__lint__discovery__classify_tracked__rel" "$2"
   done
 }
 
@@ -75,9 +75,9 @@ Prints the listing of the named <paths>, given one per line: each that exists
 and is a file a check may read, as named. <config>'s exclude directories apply
 to a path under PROJ; a path from outside PROJ is the caller's to choose.
 
-Usage: lint_select_named <config> <paths>
+Usage: lint__select_named <config> <paths>
 PUB_FUN
-lint_select_named() {
+lint__select_named() {
   printf '%s\n' "$2" \
     | __lint__discovery__classify_named \
       "$(__lint__discovery__exclude_lines "$1")" \
@@ -97,7 +97,7 @@ __lint__discovery__classify_named() {
     if @is_true "$(__lint__discovery__named_is_excluded "$__lint__discovery__classify_named__path" "$1")"; then
       continue
     fi
-    lint_classify "$__lint__discovery__classify_named__path" "$2"
+    lint__classify "$__lint__discovery__classify_named__path" "$2"
   done
 }
 
@@ -106,13 +106,13 @@ Prints true when <path> is under PROJ and under one of the <excludes> (one per
 line), false otherwise.
 FUN
 __lint__discovery__named_is_excluded() {
-  __lint__discovery__named_is_excluded__rel="$(lint_rel_path "$1")"
+  __lint__discovery__named_is_excluded__rel="$(lint__rel_path "$1")"
   if [ "$__lint__discovery__named_is_excluded__rel" = "$1" ]; then
     @false
     return 0
   fi
 
-  args_call_with_lines lint_rel_is_excluded "$2" "$__lint__discovery__named_is_excluded__rel"
+  args__call_with_lines lint__rel_is_excluded "$2" "$__lint__discovery__named_is_excluded__rel"
 }
 
 : <<'PUB_FUN'
@@ -120,9 +120,9 @@ Prints, one per line, the paths in <listing> whose language is in <languages>
 and whose scope is in <scopes>. Both are struct arrays: what a check's
 @languages and @scopes roles return.
 
-Usage: lint_files_for <listing> <languages> <scopes>
+Usage: lint__files_for <listing> <languages> <scopes>
 PUB_FUN
-lint_files_for() {
+lint__files_for() {
   printf '%s\n' "$1" \
     | __lint__discovery__select_lines "$(@join "$2" ' ')" "$(@join "$3" ' ')"
 }

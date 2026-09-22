@@ -18,7 +18,7 @@ teardown() {
 mock_metadata() {
   local json_file="$TEST_TMPDIR/.metadata.json"
   cat > "$json_file"
-  eval "function cargo_metadata() { cat '$json_file'; }"
+  eval "function cargo__metadata() { cat '$json_file'; }"
 }
 
 write_blizz_workspace_metadata() {
@@ -214,62 +214,62 @@ tempfile = "3"
 TOML
 }
 
-@test "cargo_bin_name_is_valid: accepts mixed case, digits, hyphen and underscore" {
-  [ "$(cargo_bin_name_is_valid "Api2-worker_v3")" = true ]
+@test "cargo__bin_name_is_valid: accepts mixed case, digits, hyphen and underscore" {
+  [ "$(cargo__bin_name_is_valid "Api2-worker_v3")" = true ]
 }
 
-@test "cargo_bin_name_is_valid: accepts a lone lowercase name" {
-  [ "$(cargo_bin_name_is_valid "api")" = true ]
+@test "cargo__bin_name_is_valid: accepts a lone lowercase name" {
+  [ "$(cargo__bin_name_is_valid "api")" = true ]
 }
 
-@test "cargo_bin_name_is_valid: rejects an embedded newline in the whole value" {
-  [ "$(cargo_bin_name_is_valid "$(printf 'api\nworker')")" = false ]
+@test "cargo__bin_name_is_valid: rejects an embedded newline in the whole value" {
+  [ "$(cargo__bin_name_is_valid "$(printf 'api\nworker')")" = false ]
 }
 
-@test "cargo_bin_name_is_valid: rejects a leading hyphen, which cargo reads as a flag" {
-  [ "$(cargo_bin_name_is_valid "-api")" = false ]
+@test "cargo__bin_name_is_valid: rejects a leading hyphen, which cargo reads as a flag" {
+  [ "$(cargo__bin_name_is_valid "-api")" = false ]
 }
 
-@test "cargo_bin_name_is_valid: rejects an empty name" {
-  [ "$(cargo_bin_name_is_valid "")" = false ]
+@test "cargo__bin_name_is_valid: rejects an empty name" {
+  [ "$(cargo__bin_name_is_valid "")" = false ]
 }
 
-@test "cargo_bin_name_is_valid: rejects list punctuation" {
-  [ "$(cargo_bin_name_is_valid "api,worker")" = false ]
+@test "cargo__bin_name_is_valid: rejects list punctuation" {
+  [ "$(cargo__bin_name_is_valid "api,worker")" = false ]
 }
 
-@test "cargo_bin_name_is_valid: rejects a dot" {
-  [ "$(cargo_bin_name_is_valid "api.worker")" = false ]
+@test "cargo__bin_name_is_valid: rejects a dot" {
+  [ "$(cargo__bin_name_is_valid "api.worker")" = false ]
 }
 
-@test "cargo_has_dep: finds dep in dependencies section" {
+@test "cargo__has_dep: finds dep in dependencies section" {
   write_cargo_toml
 
-  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm")" true
+  assert_equal "$(cargo__has_dep "$TEST_TMPDIR/Cargo.toml" "crossterm")" true
 }
 
-@test "cargo_has_dep: finds dep in workspace.dependencies" {
+@test "cargo__has_dep: finds dep in workspace.dependencies" {
   write_cargo_toml
 
-  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive")" true
+  assert_equal "$(cargo__has_dep "$TEST_TMPDIR/Cargo.toml" "blizz-derive")" true
 }
 
-@test "cargo_has_dep: finds dep in dev-dependencies" {
+@test "cargo__has_dep: finds dep in dev-dependencies" {
   write_cargo_toml
 
-  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile")" true
+  assert_equal "$(cargo__has_dep "$TEST_TMPDIR/Cargo.toml" "tempfile")" true
 }
 
-@test "cargo_has_dep: false for a missing dep" {
+@test "cargo__has_dep: false for a missing dep" {
   write_cargo_toml
 
-  assert_equal "$(cargo_has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent")" false
+  assert_equal "$(cargo__has_dep "$TEST_TMPDIR/Cargo.toml" "nonexistent")" false
 }
 
 @test "internal_deps: detects blizz -> blizz-derive" {
   write_blizz_workspace_metadata
 
-  run cargo_workspace_get_internal_deps
+  run cargo__workspace_get_internal_deps
   assert_success
   assert_output --partial '"dep":"blizz-derive"'
   assert_output --partial '"consumer"'
@@ -278,7 +278,7 @@ TOML
 @test "internal_deps: detects multi-level deps in engine workspace" {
   write_engine_workspace_metadata
 
-  result="$(cargo_workspace_get_internal_deps)"
+  result="$(cargo__workspace_get_internal_deps)"
   count="$(echo "$result" | jq 'length')"
 
   # parser depends on ast + errors, cli depends on parser + errors = 4 internal deps
@@ -288,7 +288,7 @@ TOML
 @test "internal_deps: returns empty for single crate" {
   write_single_crate_metadata
 
-  run cargo_workspace_get_internal_deps
+  run cargo__workspace_get_internal_deps
   assert_success
   assert_output "[]"
 }
@@ -296,7 +296,7 @@ TOML
 @test "internal_deps: ignores external deps" {
   write_single_crate_metadata
 
-  result="$(cargo_workspace_get_internal_deps)"
+  result="$(cargo__workspace_get_internal_deps)"
   count="$(echo "$result" | jq 'length')"
   assert_equal "$count" "0"
 }
@@ -305,7 +305,7 @@ TOML
   write_engine_workspace_metadata
 
   # shellcheck disable=SC2119  # the bare call exercises the default manifest path
-  result="$(cargo_workspace_sync_manifests)"
+  result="$(cargo__workspace_sync_manifests)"
 
   # parser and cli each pin two internal deps; each manifest appears once.
   assert_equal "$(echo "$result" | jq 'length')" "3"
@@ -318,7 +318,7 @@ TOML
   write_single_crate_metadata
 
   # shellcheck disable=SC2119  # the bare call exercises the default manifest path
-  result="$(cargo_workspace_sync_manifests)"
+  result="$(cargo__workspace_sync_manifests)"
 
   assert_equal "$(echo "$result" | jq -r 'join(",")')" "$TEST_TMPDIR/Cargo.toml"
 }
@@ -326,7 +326,7 @@ TOML
 @test "publishable_members: returns both members of blizz workspace" {
   write_blizz_workspace_metadata
 
-  run cargo_workspace_get_publishable_members
+  run cargo__workspace_get_publishable_members
   assert_success
 
   local members
@@ -337,7 +337,7 @@ TOML
 @test "publishable_members: returns all publishable engine members" {
   write_engine_workspace_metadata
 
-  run cargo_workspace_get_publishable_members
+  run cargo__workspace_get_publishable_members
   assert_success
 
   local members
@@ -349,7 +349,7 @@ TOML
 @test "publishable_members: single crate returns just that crate" {
   write_single_crate_metadata
 
-  run cargo_workspace_get_publishable_members
+  run cargo__workspace_get_publishable_members
   assert_success
   assert_output '["myapp"]'
 }
@@ -357,7 +357,7 @@ TOML
 @test "publishable_members: skips publish=false members" {
   write_with_unpublishable_metadata
 
-  run cargo_workspace_get_publishable_members
+  run cargo__workspace_get_publishable_members
   assert_success
   assert_output '["app"]'
   refute_output --partial "app-fuzz"
@@ -366,7 +366,7 @@ TOML
 @test "member_names: returns every member of the workspace" {
   write_blizz_workspace_metadata
 
-  run cargo_workspace_member_names
+  run cargo__workspace_member_names
   assert_success
   assert_output '["blizz","blizz-derive"]'
 }
@@ -375,7 +375,7 @@ TOML
   # Membership is what `-p NAME` accepts; publishability is a separate axis.
   write_with_unpublishable_metadata
 
-  run cargo_workspace_member_names
+  run cargo__workspace_member_names
   assert_success
   assert_output '["app","app-fuzz"]'
 }
@@ -390,7 +390,7 @@ blizz-derive = { path = "blizz-derive", version = "=1.0.0" }
 blizz-derive.workspace = true
 TOML
 
-  cargo_workspace_sync_versions "2.0.1"
+  cargo__workspace_sync_versions "2.0.1"
   run grep 'version' "$TEST_TMPDIR/Cargo.toml"
   assert_output --partial '= "=2.0.1"'
 }
@@ -402,7 +402,7 @@ TOML
 blizz-derive = { path = "blizz-derive" }
 TOML
 
-  cargo_workspace_sync_versions "2.0.1"
+  cargo__workspace_sync_versions "2.0.1"
   run grep 'version' "$TEST_TMPDIR/Cargo.toml"
   assert_output --partial '= "=2.0.1"'
 }
@@ -419,7 +419,7 @@ ast = { path = "../ast", version = "=0.0.0" }
 errors = { path = "../errors", version = "=0.0.0" }
 TOML
 
-  cargo_workspace_sync_versions "0.1.0"
+  cargo__workspace_sync_versions "0.1.0"
   run grep 'version' "$TEST_TMPDIR/parser/Cargo.toml"
   assert_output --partial '= "=0.1.0"'
   refute_output --partial '= "=0.0.0"'
@@ -432,7 +432,7 @@ TOML
 blizz-derive = { path = "blizz-derive", version = "=2.0.1" }
 TOML
 
-  run cargo_workspace_validate_versions "2.0.1"
+  run cargo__workspace_validate_versions "2.0.1"
   assert_success
 }
 
@@ -443,7 +443,7 @@ TOML
 blizz-derive = { path = "blizz-derive", version = "=1.0.0" }
 TOML
 
-  run cargo_workspace_validate_versions "2.0.1"
+  run cargo__workspace_validate_versions "2.0.1"
   assert_failure
 }
 
@@ -454,7 +454,7 @@ TOML
 blizz-derive = { path = "blizz-derive" }
 TOML
 
-  run cargo_workspace_validate_versions "2.0.1"
+  run cargo__workspace_validate_versions "2.0.1"
   assert_failure
 }
 
@@ -476,7 +476,7 @@ version.workspace = true
 blizz-derive.workspace = true
 TOML
 
-  run cargo_workspace_validate_versions "2.0.1"
+  run cargo__workspace_validate_versions "2.0.1"
   assert_success
 }
 
@@ -498,7 +498,7 @@ version.workspace = true
 blizz-derive.workspace = true
 TOML
 
-  run cargo_workspace_validate_versions "2.0.1"
+  run cargo__workspace_validate_versions "2.0.1"
   assert_failure
   assert_output --partial "stale version spec"
 }
@@ -506,7 +506,7 @@ TOML
 @test "publishable_count: counts both members in workspace" {
   write_blizz_workspace_metadata
 
-  run cargo_workspace_get_publishable_count
+  run cargo__workspace_get_publishable_count
   assert_success
   assert_output "2"
 }
@@ -514,7 +514,7 @@ TOML
 @test "publishable_count: excludes publish=false members" {
   write_with_unpublishable_metadata
 
-  run cargo_workspace_get_publishable_count
+  run cargo__workspace_get_publishable_count
   assert_success
   assert_output "1"
 }
@@ -522,7 +522,7 @@ TOML
 @test "publishable_count: single crate returns 1" {
   write_single_crate_metadata
 
-  run cargo_workspace_get_publishable_count
+  run cargo__workspace_get_publishable_count
   assert_success
   assert_output "1"
 }
@@ -544,7 +544,7 @@ TOML
 }
 EOF
 
-  run cargo_workspace_get_publishable_count
+  run cargo__workspace_get_publishable_count
   assert_success
   assert_output "1"
 }
@@ -552,7 +552,7 @@ EOF
 @test "workspace_root: returns workspace_root from metadata" {
   write_insights_metadata
 
-  run cargo_workspace_root
+  run cargo__workspace_root
   assert_success
   assert_output "$TEST_TMPDIR"
 }
@@ -560,7 +560,7 @@ EOF
 @test "workspace_root: workspace with multiple crates" {
   write_multi_crate_workspace_metadata
 
-  run cargo_workspace_root
+  run cargo__workspace_root
   assert_success
   assert_output "$TEST_TMPDIR"
 }
@@ -568,7 +568,7 @@ EOF
 @test "workspace_toml: appends Cargo.toml to workspace root" {
   write_insights_metadata
 
-  run cargo_workspace_toml
+  run cargo__workspace_toml
   assert_success
   assert_output "$TEST_TMPDIR/Cargo.toml"
 }
@@ -615,28 +615,28 @@ EOF
   PATH="$(path_without cargo)"
 }
 
-@test "cargo_workspace_root: fails clearly when cargo is unavailable" {
+@test "cargo__workspace_root: fails clearly when cargo is unavailable" {
   given_manifest_without_cargo
 
-  run cargo_workspace_root "$TEST_TMPDIR/Cargo.toml"
+  run cargo__workspace_root "$TEST_TMPDIR/Cargo.toml"
   assert_failure
   refute_output "/Cargo.toml"
   assert_output --partial "cargo"
 }
 
-@test "cargo_workspace_toml: fails instead of inventing /Cargo.toml when cargo is unavailable" {
+@test "cargo__workspace_toml: fails instead of inventing /Cargo.toml when cargo is unavailable" {
   given_manifest_without_cargo
 
-  run cargo_workspace_toml "$TEST_TMPDIR/Cargo.toml"
+  run cargo__workspace_toml "$TEST_TMPDIR/Cargo.toml"
   assert_failure
   refute_output "/Cargo.toml"
   assert_output --partial "cargo"
 }
 
-@test "cargo_workspace_sync_manifests: fails instead of inventing /Cargo.toml when cargo is unavailable" {
+@test "cargo__workspace_sync_manifests: fails instead of inventing /Cargo.toml when cargo is unavailable" {
   given_manifest_without_cargo
 
-  run cargo_workspace_sync_manifests "$TEST_TMPDIR/Cargo.toml"
+  run cargo__workspace_sync_manifests "$TEST_TMPDIR/Cargo.toml"
   assert_failure
   refute_output "/Cargo.toml"
   assert_output --partial "cargo"
@@ -645,7 +645,7 @@ EOF
 @test "find_crate: finds crate by name in single-crate project" {
   write_insights_metadata
 
-  run cargo_find_crate "insights"
+  run cargo__find_crate "insights"
   assert_success
   assert_output "$TEST_TMPDIR"
 }
@@ -654,7 +654,7 @@ EOF
   write_multi_crate_workspace_metadata
   mkdir -p "$TEST_TMPDIR/crates/cli"
 
-  run cargo_find_crate "cli"
+  run cargo__find_crate "cli"
   assert_success
   assert_output "$TEST_TMPDIR/crates/cli"
 }
@@ -662,7 +662,7 @@ EOF
 @test "find_crate: returns error for unknown crate" {
   write_multi_crate_workspace_metadata
 
-  run cargo_find_crate "nonexistent"
+  run cargo__find_crate "nonexistent"
   assert_failure
   assert_output --partial "not found"
 }
@@ -670,7 +670,7 @@ EOF
 @test "get_crate_version: returns version for named crate" {
   write_multi_crate_workspace_metadata
 
-  run cargo_get_crate_version "utils"
+  run cargo__get_crate_version "utils"
   assert_success
   assert_output "1.5.0"
 }
@@ -678,7 +678,7 @@ EOF
 @test "get_crate_version: returns first package version when no name given" {
   write_multi_crate_workspace_metadata
 
-  run cargo_get_crate_version
+  run cargo__get_crate_version
   assert_success
   assert_output "2.0.0"
 }
@@ -686,7 +686,7 @@ EOF
 @test "get_crate_version: returns error for unknown crate" {
   write_multi_crate_workspace_metadata
 
-  run cargo_get_crate_version "nonexistent"
+  run cargo__get_crate_version "nonexistent"
   assert_failure
   assert_output --partial "not found"
 }
@@ -718,7 +718,7 @@ EOF
   function cargo() { true; }
   export -f cargo
 
-  run cargo_set_crate_version "myapp" "2.0.0"
+  run cargo__set_crate_version "myapp" "2.0.0"
   assert_success
   assert_output --partial "Updated"
 
@@ -746,7 +746,7 @@ TOML
 }
 EOF
 
-  run cargo_set_crate_version "myapp" "1.0.0"
+  run cargo__set_crate_version "myapp" "1.0.0"
   assert_success
   assert_output --partial "already at"
 }
@@ -785,7 +785,7 @@ EOF
   function cargo() { true; }
   export -f cargo
 
-  run cargo_set_crate_version "myapp" "4.0.0"
+  run cargo__set_crate_version "myapp" "4.0.0"
   assert_success
   assert_output --partial "Updated"
 
@@ -824,7 +824,7 @@ TOML
   function cargo() { true; }
   export -f cargo
 
-  run cargo_set_crate_version "blizz" "3.0.0"
+  run cargo__set_crate_version "blizz" "3.0.0"
   assert_success
 
   run grep 'version = "3.0.0"' "$TEST_TMPDIR/Cargo.toml"
@@ -850,7 +850,7 @@ TOML
 }
 EOF
 
-  run cargo_set_workspace_version "2.0.0"
+  run cargo__set_workspace_version "2.0.0"
   assert_success
   assert_output --partial "Updated workspace"
 
@@ -874,7 +874,7 @@ TOML
 }
 EOF
 
-  run cargo_set_workspace_version "1.0.0"
+  run cargo__set_workspace_version "1.0.0"
   assert_success
   assert_output --partial "already at"
 }
@@ -936,9 +936,9 @@ setup_dual_publish() {
   __cargo__CARGO_PUBLISH_MANIFEST=""
   unset CARGO_REGISTRIES_INTERNAL_TOKEN CARGO_REGISTRY_TOKEN 2>/dev/null || true
 
-  function cargo_workspace_root() { echo "$TEST_TMPDIR/workspace"; }
+  function cargo__workspace_root() { echo "$TEST_TMPDIR/workspace"; }
   function tar() { echo "TAR_CALLED"; }
-  function cargo_workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
+  function cargo__workspace_inject_dep_registry() { echo "INJECT:registry=$1,manifest=$2"; }
   function __cargo__run_workspace_publish() {
     echo "PUBLISH:REGISTRY=${__cargo__CARGO_PUBLISH_REGISTRY},NO_VERIFY=${__cargo__CARGO_PUBLISH_NO_VERIFY},MANIFEST=${__cargo__CARGO_PUBLISH_MANIFEST}"
   }

@@ -2,7 +2,7 @@
 # (raw output). The missing-path check reads these once and existence-tests
 # them with the shell's builtin [ -e ], so the whole audit costs one jq run.
 #
-# Input: the areas object (from compute_areas).
+# Input: the areas object (from areas__compute_areas).
 
 to_entries[]
 | .key as $area

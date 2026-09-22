@@ -19,15 +19,15 @@ Finds every *.imports.op.sh under <root>, imports each and registers it under
 the id its filename carries, in sorted path order. Fails when a plugin does
 not load.
 
-Usage: imports_load_providers <root>
+Usage: testing__imports__load_providers <root>
 PUB_FUN
-imports_load_providers() {
+testing__imports__load_providers() {
   __testing__imports__load_providers__files="$(
     find "$1" -name '*.imports.op.sh' \
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __testing__imports__providers__load_each "$__testing__imports__load_providers__files"
+  args__call_with_lines __testing__imports__providers__load_each "$__testing__imports__load_providers__files"
 }
 
 : <<'FUN'
@@ -38,7 +38,7 @@ FUN
 __testing__imports__providers__load_each() {
   for __testing__imports__providers__load_each__file in "$@"; do
     import "$__testing__imports__providers__load_each__file" || return 1
-    imports_load_provider "$(imports_provider_id_of "$__testing__imports__providers__load_each__file")" || return 1
+    testing__imports__load_provider "$(testing__imports__provider_id_of "$__testing__imports__providers__load_each__file")" || return 1
   done
 }
 
@@ -46,11 +46,11 @@ __testing__imports__providers__load_each() {
 Prints the provider id a plugin <file> carries: its filename without the
 directory and without the .imports.op.sh suffix.
 
-    imports_provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
+    testing__imports__provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
 PUB_FUN
-imports_provider_id_of() {
+testing__imports__provider_id_of() {
   __testing__imports__provider_id_of__base="${1##*/}"
   printf '%s\n' "${__testing__imports__provider_id_of__base%.imports.op.sh}"
 }
 
-imports_load_providers "$SHELLOPS_DIR/lib"
+testing__imports__load_providers "$SHELLOPS_DIR/lib"

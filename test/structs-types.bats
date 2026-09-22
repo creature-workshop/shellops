@@ -53,15 +53,15 @@ setup() {
   assert_equal "$(@string)" '""'
 }
 
-@test "kinds_call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
-  run kinds_call type bool values
+@test "kinds__call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
+  run kinds__call type bool values
   assert_output '[true,false]'
-  run kinds_call type int is 12
+  run kinds__call type int is 12
   assert_success
-  run kinds_call type int is 1.2
+  run kinds__call type int is 1.2
   assert_failure
 
-  run kinds_call type int values
+  run kinds__call type int values
   assert_failure
   assert_output --partial "int does not answer values"
 }
@@ -139,16 +139,16 @@ setup() {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   envrc="$SHELLOPS_DIR/.envrc"
-  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
-  forks_trace "$BATS_TEST_TMPDIR/types.txt" bash -c ". '$envrc'; @int 4; @is_int 4; @int; @number 1.5; @is_number -2e-3; @bool true; @is_bool false"
-  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/types.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+  forks__trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
+  forks__trace "$BATS_TEST_TMPDIR/types.txt" bash -c ". '$envrc'; @int 4; @is_int 4; @int; @number 1.5; @is_number -2e-3; @bool true; @is_bool false"
+  assert_equal "$(forks__totals "$BATS_TEST_TMPDIR/types.txt")" "$(forks__totals "$BATS_TEST_TMPDIR/import.txt")"
 }
 
 @test "@load_types: discovering a directory of types starts no subprocess" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   envrc="$SHELLOPS_DIR/.envrc"
-  forks_trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
-  forks_trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; PROJ='$PROJ'; @load_types '$PROJ/lib/types'"
-  assert_equal "$(forks_totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks_totals "$BATS_TEST_TMPDIR/import.txt")"
+  forks__trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$envrc'"
+  forks__trace "$BATS_TEST_TMPDIR/dir.txt" bash -c ". '$envrc'; PROJ='$PROJ'; @load_types '$PROJ/lib/types'"
+  assert_equal "$(forks__totals "$BATS_TEST_TMPDIR/dir.txt")" "$(forks__totals "$BATS_TEST_TMPDIR/import.txt")"
 }

@@ -9,19 +9,19 @@ names, so no cargo has to be installed to read the graph.
 
 ## Public functions
 
-### `imports_cargo_edges`
+### `testing__imports__cargo__edges`
 
 Prints the dependencies among the manifests in <files> (one per line,
 $PROJ-relative) as a struct array of {from, to} edges between manifests,
 project-relative and unique. A dependency fetched from a registry, or a
 `workspace = true` one the root declares without a path, carries no edge.
 
-  imports_cargo_edges 'engine/Cargo.toml
+  testing__imports__cargo__edges 'engine/Cargo.toml
   engine/cli/Cargo.toml
   engine/parser/Cargo.toml'
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"}]
 
-Usage: imports_cargo_edges <files>
+Usage: testing__imports__cargo__edges <files>
 
 ## Private functions
 

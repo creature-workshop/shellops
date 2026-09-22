@@ -56,7 +56,7 @@ relative to the repository root.
   lint__decisions__folder "$(@obj)"  ->  docs/decisions
 PUB_FUN
 lint__decisions__folder() {
-  lint_config_decisions_folder "$(@get "$1" '.config' "$(@obj)")"
+  lint__config_decisions_folder "$(@get "$1" '.config' "$(@obj)")"
 }
 
 : <<'PUB_FUN'
@@ -86,7 +86,7 @@ __lint__decisions__taken_lines() {
   {
     find "$PROJ/$1" -name '*.md' 2>/dev/null
     GIT_REPO="$PROJ" git__added_upstream \
-      "origin/$(GIT_REPO="$PROJ" git_default_branch)" \
+      "origin/$(GIT_REPO="$PROJ" git__default_branch)" \
       "$1"
   } | LC_ALL=C sort | __lint__decisions__tagged taken
 }

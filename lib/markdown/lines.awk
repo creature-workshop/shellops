@@ -1,13 +1,13 @@
 # The classifications the lib/markdown programs share.
 #
-# They have to agree. markdown_has_leading_quote decides whether a comment is a
-# reply and markdown_strip_leading_quote then removes the quotation it found, so
+# They have to agree. markdown__has_leading_quote decides whether a comment is a
+# reply and markdown__strip_leading_quote then removes the quotation it found, so
 # two spellings of "quoted line" would let the first say yes while the second
 # removed nothing -- which downstream is indistinguishable from a comment that
 # never had a quotation.
 #
 # The same holds for code, and there it has already gone wrong: what
-# markdown_strip_code removes decides which text can declare an issue closed,
+# markdown__strip_code removes decides which text can declare an issue closed,
 # and what strip_prose removes decides how long that text is judged to be. Two
 # ideas of "code" meant a backtick span was a quotation to one reader and a
 # sentence to the other, and an issue nobody mentioned went to Done for it.

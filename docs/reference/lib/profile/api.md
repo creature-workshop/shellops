@@ -20,37 +20,37 @@ Importing this module loads every profiler under lib/.
 
 ## Public functions
 
-### `profile_load`
+### `profile__load`
 
 Loads and registers the profiler <name>, whose plugin file has been
-imported. See kinds_load.
+imported. See kinds__load.
 
-### `profile_load_profilers`
+### `profile__load_profilers`
 
-Finds and loads every profiler under <root>. See kinds_scan.
+Finds and loads every profiler under <root>. See kinds__scan.
 
-### `profile_names`
+### `profile__names`
 
 Prints the names of every profiler, as a struct array, in load order.
 
-### `profile_summary`
+### `profile__summary`
 
 Prints the profiler <name>'s @summary: what it measures, in one line.
 
-### `profile_run`
+### `profile__run`
 
 Runs the profiler <name>'s @run: records <command> to <trace>, returning the
 command's own status.
 
-Usage: profile_run <name> <trace> <command...>
+Usage: profile__run <name> <trace> <command...>
 
-### `profile_report`
+### `profile__report`
 
 Runs the profiler <name>'s @report: renders the recording at <trace>.
 
-Usage: profile_report <name> <trace>
+Usage: profile__report <name> <trace>
 
-### `profile_describe`
+### `profile__describe`
 
 Prints one line per profiler: its name and what it measures. This is what
 --list prints.

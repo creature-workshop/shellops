@@ -12,8 +12,8 @@ demand from inside an action puts an unrelated dependency tree on the critical
 path of the job that needs it, and hides the pin from the lockfile that is
 supposed to own it. So the functions here only assert, and every failure names
 the ops.lock entry that provisions the missing tool. Domain libs wrap
-self_assert_tool in a named assertion (rust_assert_cargo_tool,
-node_assert_node, vercel_assert_cli) that supplies their channel and suggested
+self__assert_tool in a named assertion (rust__assert_cargo_tool,
+node__assert_node, vercel__assert_cli) that supplies their channel and suggested
 entry fields.
 MODULE
 
@@ -28,10 +28,10 @@ args:
   $3  Entry fields as a struct; "" renders an empty entry
   $@  Extra hint lines, rendered last
 
-  self_assert_tool cargo-fuzz cargo-binstall "$(@obj '.version' '<version>')"
+  self__assert_tool cargo-fuzz cargo-binstall "$(@obj '.version' '<version>')"
 PUB_FUN
-self_assert_tool() {
-  __self__assert_tool__tool="${1:?usage: self_assert_tool <tool> [<channel> <entry> [hints...]]}"
+self__assert_tool() {
+  __self__assert_tool__tool="${1:?usage: self__assert_tool <tool> [<channel> <entry> [hints...]]}"
   __self__assert_tool__channel="${2:-}"
   __self__assert_tool__entry="${3:-}"
   if [ $# -ge 3 ]; then
@@ -49,7 +49,7 @@ self_assert_tool() {
 
   if [ -n "$__self__assert_tool__channel" ]; then
     hint ""
-    self_hint_lock_entry \
+    self__hint_lock_entry \
       "$__self__assert_tool__tool" \
       "$__self__assert_tool__channel" \
       "$__self__assert_tool__entry"
@@ -72,11 +72,11 @@ args:
   $2  ops.lock channel (the entry's top-level key)
   $3  Entry fields as a struct; "" renders an empty entry
 
-  self_hint_lock_entry vercel script "$(@obj '.version' '<version>')"
+  self__hint_lock_entry vercel script "$(@obj '.version' '<version>')"
 PUB_FUN
-self_hint_lock_entry() {
-  __self__hint_lock_entry__tool="${1:?usage: self_hint_lock_entry <tool> <channel> <entry>}"
-  __self__hint_lock_entry__channel="${2:?usage: self_hint_lock_entry <tool> <channel> <entry>}"
+self__hint_lock_entry() {
+  __self__hint_lock_entry__tool="${1:?usage: self__hint_lock_entry <tool> <channel> <entry>}"
+  __self__hint_lock_entry__channel="${2:?usage: self__hint_lock_entry <tool> <channel> <entry>}"
   __self__hint_lock_entry__entry="${3:-}"
   if [ -z "$__self__hint_lock_entry__entry" ]; then
     __self__hint_lock_entry__entry="$(@obj)"

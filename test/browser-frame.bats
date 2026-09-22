@@ -225,17 +225,17 @@ problems() {
 }
 
 @test "main: refused options never reach the driver, and every problem is named" {
-  chromedriver_frame() { echo "ran chromedriver_frame"; }
+  chromedriver__frame() { echo "ran chromedriver__frame"; }
 
   run main --url localhost --width 0
   assert_failure
   assert_output --partial "--url is required"
   assert_output --partial "--width and --height"
-  refute_output --partial "ran chromedriver_frame"
+  refute_output --partial "ran chromedriver__frame"
 }
 
 @test "main: sound options reach the driver with their scripts resolved" {
-  chromedriver_frame() { echo "$1"; }
+  chromedriver__frame() { echo "$1"; }
   printf 'at => window.scrollTo(0, at)\n' > "$BATS_TEST_TMPDIR/state.js"
 
   run main --url http://localhost:3000 --state "$BATS_TEST_TMPDIR/state.js" --at 0.5 --allow-software

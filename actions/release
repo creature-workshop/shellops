@@ -279,7 +279,7 @@ The prepare arm: the arguments checked, then the release prepared.
 FUN
 run_prepare() {
   parse_prepare_args "$@"
-  release_prepare
+  releases__release_prepare
 }
 
 : <<'FUN'
@@ -291,24 +291,24 @@ run_publish() {
   parse_publish_args "$@"
   if @is_true "$PUBLISH_GITHUB"; then
     require_github_token
-    release_publish_github "$(publish_github_options)"
+    releases__release_publish_github "$(publish_github_options)"
     return
   fi
   if @defined "$PUBLISH_TAP"; then
     require_tap_token
-    release_publish_tap "$(publish_tap_options)"
+    releases__release_publish_tap "$(publish_tap_options)"
     return
   fi
 
-  release_publish "$PUBLISH_ARTIFACTS"
+  releases__release_publish "$PUBLISH_ARTIFACTS"
 }
 
 : <<'FUN'
-Prints the release_publish_github options: what the tag pipeline describes,
+Prints the releases__release_publish_github options: what the tag pipeline describes,
 patched with the repository, gate and wait the flags name.
 FUN
 publish_github_options() {
-  __publish_github_options__pipeline="$(release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
+  __publish_github_options__pipeline="$(releases__release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
   @patch "$__publish_github_options__pipeline" \
     '.owner'   "$PUBLISH_OWNER" \
@@ -318,11 +318,11 @@ publish_github_options() {
 }
 
 : <<'FUN'
-Prints the release_publish_tap options: what the tag pipeline describes,
+Prints the releases__release_publish_tap options: what the tag pipeline describes,
 patched with the tap, gate, download base and artifact name the flags name.
 FUN
 publish_tap_options() {
-  __publish_tap_options__pipeline="$(release_tap_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
+  __publish_tap_options__pipeline="$(releases__release_tap_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
   @patch "$__publish_tap_options__pipeline" \
     '.tap'       "$PUBLISH_TAP" \
@@ -337,7 +337,7 @@ version's candidate.
 FUN
 run_candidate() {
   parse_candidate_args "$@"
-  release_candidate "$@"
+  releases__release_candidate "$@"
 }
 
 : <<'FUN'
@@ -346,7 +346,7 @@ reaches.
 FUN
 run_promote() {
   parse_promote_args "$@"
-  release_promote "$@"
+  releases__release_promote "$@"
 }
 
 : <<'FUN'
@@ -354,7 +354,7 @@ The hop arm: the arguments checked, then one rung climbed from the tag.
 FUN
 run_hop() {
   parse_hop_args "$@"
-  release_hop "$@"
+  releases__release_hop "$@"
 }
 
 : <<'FUN'
@@ -364,7 +364,7 @@ FUN
 run_move_branch() {
   parse_move_branch_args "$@"
   run_move_branch__target="$(@obj '.kind' forge-branch '.remote' "$1" '.branch' "$2")"
-  targets_reach "$run_move_branch__target" "$3"
+  targets__reach "$run_move_branch__target" "$3"
 }
 
 : <<'FUN'
@@ -373,16 +373,16 @@ version.
 FUN
 run_move_branches() {
   parse_move_branches_args "$@"
-  release_reach "$@"
+  releases__release_reach "$@"
 }
 
 : <<'FUN'
 The bare arm: prepare, then publish only when prepare cut a release.
 FUN
 run_prepare_then_publish() {
-  release_prepare
-  if @is_true "$(release_prepared)"; then
-    release_publish
+  releases__release_prepare
+  if @is_true "$(releases__release_prepared)"; then
+    releases__release_publish
   fi
 }
 

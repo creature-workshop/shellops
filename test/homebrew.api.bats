@@ -16,7 +16,7 @@ setup() {
   jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/manifest.json" > "$manifest"
   __manifest__api_file="$manifest"
 
-  run homebrew_new_formula_metadata
+  run homebrew__new_formula_metadata
   assert_success
   assert_equal "$(@get "$output" '.name')" tool
   assert_equal "$(@get "$output" '.bin')" tool
@@ -88,7 +88,7 @@ setup() {
     '.license' 'MIT')"
 
   local result
-  result="$(homebrew_generate_formula "$metadata" "https://example.com/releases/v1.0.0" "$tmpdir")"
+  result="$(homebrew__generate_formula "$metadata" "https://example.com/releases/v1.0.0" "$tmpdir")"
 
   [[ "$result" == *"class Mybin < Formula"* ]]
   [[ "$result" == *'desc "A test binary"'* ]]
@@ -126,7 +126,7 @@ setup() {
     '.bin' 'custom-binary')"
 
   local result
-  result="$(homebrew_generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
+  result="$(homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
 
   [[ "$result" == *'bin.install "custom-binary"'* ]]
 
@@ -153,7 +153,7 @@ setup() {
     '.artifact' 'cli')"
 
   local result
-  result="$(homebrew_generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
+  result="$(homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
 
   [[ "$result" == *"class MybinPre < Formula"* ]]
   [[ "$result" == *'bin.install "cli"'* ]]
@@ -172,7 +172,7 @@ setup() {
   local metadata
   metadata="$(@obj '.name' 'mybin' '.version' '1.0.0')"
 
-  run homebrew_generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir"
+  run homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir"
   assert_failure
   assert_output --partial "tarball not found: $tmpdir/mybin-1.0.0-aarch64-apple-darwin.tar.gz"
   refute_output --partial "class Mybin"
@@ -181,10 +181,10 @@ setup() {
 }
 
 @test "redact_url: credentials before the host are dropped, a bare URL is unchanged" {
-  run homebrew_redact_url "https://oauth2:s3cret@git.example/org/tap.git"
+  run homebrew__redact_url "https://oauth2:s3cret@git.example/org/tap.git"
   assert_output "https://git.example/org/tap.git"
 
-  run homebrew_redact_url "https://git.example/org/tap.git"
+  run homebrew__redact_url "https://git.example/org/tap.git"
   assert_output "https://git.example/org/tap.git"
 }
 
@@ -210,7 +210,7 @@ __test__init_bare_repo() {
   desc "test"
 end'
 
-  homebrew_update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
+  homebrew__update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
 
   local checkout
   checkout="$(mktemp -d)"
@@ -234,8 +234,8 @@ end'
   desc "test"
 end'
 
-  homebrew_update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
-  homebrew_update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
+  homebrew__update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
+  homebrew__update_tap "$bare_repo" "$formula_rb" "test-tool" "1.0.0"
 
   local checkout
   checkout="$(mktemp -d)"
@@ -250,7 +250,7 @@ end'
 
 @test "build_metadata: all fields present" {
   local result
-  result="$(homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
+  result="$(homebrew__build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
 
   assert_equal "$(@get "$result" '.name')" "insights"
   assert_equal "$(@get "$result" '.version')" "1.2.0"
@@ -262,7 +262,7 @@ end'
 
 @test "build_metadata: only required fields" {
   local result
-  result="$(homebrew_build_metadata "mybin" "0.1.0")"
+  result="$(homebrew__build_metadata "mybin" "0.1.0")"
 
   assert_equal "$(@get "$result" '.name')" "mybin"
   assert_equal "$(@get "$result" '.version')" "0.1.0"
@@ -275,7 +275,7 @@ end'
 
 @test "build_metadata: omits empty optional fields" {
   local result
-  result="$(homebrew_build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
+  result="$(homebrew__build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
 
   assert_equal "$(@get "$result" '.license')" "Apache-2.0"
 
@@ -285,11 +285,11 @@ end'
 }
 
 @test "build_metadata: fails when name is empty" {
-  run homebrew_build_metadata "" "1.0.0"
+  run homebrew__build_metadata "" "1.0.0"
   assert_failure
 }
 
 @test "build_metadata: fails when version is empty" {
-  run homebrew_build_metadata "tool" ""
+  run homebrew__build_metadata "tool" ""
   assert_failure
 }

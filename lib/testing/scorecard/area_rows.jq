@@ -3,7 +3,7 @@
 # Input: the attached areas (dotted name -> {paths, tests, inert, full_suite, ...}).
 # Output: a row per area -- {name, paths, tests: {suite: count}, total, inert,
 # importer_tests, full_suite}. `tests` normalizes to a suite-keyed object
-# (non-objects become {}), matching testing_normalize_tests; `importer_tests`
+# (non-objects become {}), matching testing__normalize_tests; `importer_tests`
 # is how many of the files the area's importers brought (attach_importers.jq).
 
 include "testing";

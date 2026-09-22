@@ -8,33 +8,33 @@ setup() {
 }
 
 @test "selected: defaults to vercel" {
-  run deployment_selected
+  run deployment__selected
   assert_success
   assert_output "vercel"
 }
 
 @test "selected: lowercases a loosely spelled target" {
-  SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment_selected
+  SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment__selected
   assert_success
   assert_output "vercel"
 }
 
 @test "preview: forwards to the active adaptor with its arguments" {
-  function vercel_preview() { echo "ran vercel_preview $*"; }
-  export -f vercel_preview
+  function vercel__preview() { echo "ran vercel__preview $*"; }
+  export -f vercel__preview
 
-  run deployment_preview path/to/project
+  run deployment__preview path/to/project
   assert_success
-  assert_output "ran vercel_preview path/to/project"
+  assert_output "ran vercel__preview path/to/project"
 }
 
 @test "production: forwards to the active adaptor with its arguments" {
-  function vercel_production() { echo "ran vercel_production $*"; }
-  export -f vercel_production
+  function vercel__production() { echo "ran vercel__production $*"; }
+  export -f vercel__production
 
-  run deployment_production path/to/project
+  run deployment__production path/to/project
   assert_success
-  assert_output "ran vercel_production path/to/project"
+  assert_output "ran vercel__production path/to/project"
 }
 
 @test "import: rejects an unknown SHELLOPS_DEPLOY_TARGET value" {

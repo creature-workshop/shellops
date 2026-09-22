@@ -27,7 +27,7 @@ Thresholds are keyed by metric, never by runner: a threshold is a statement
 about the code ("90 percent of regions"), and any run measuring that metric must
 meet it. A metric with no threshold is informational.
 
-  coverage_gate "$report" "$(@obj '.regions' 90)"
+  coverage__gate "$report" "$(@obj '.regions' 90)"
   # Total coverage: 88.89% (regions)
   # ERROR: Coverage 88.89% (regions) is below the 90% threshold
 MODULE
@@ -50,9 +50,9 @@ __coverage__awk() {
 Prints a report's covered percent to two decimals. A report with nothing to
 cover is fully covered, so it prints 100.00.
 
-  coverage_percent "$report"  ->  88.89
+  coverage__percent "$report"  ->  88.89
 PUB_FUN
-coverage_percent() {
+coverage__percent() {
   __coverage__percent__covered="$(@get "$1" '.totals.covered' 0)"
   __coverage__percent__total="$(@get "$1" '.totals.total' 0)"
 
@@ -64,9 +64,9 @@ coverage_percent() {
 : <<'PUB_FUN'
 Prints a report's metric name.
 
-  coverage_metric "$report"  ->  regions
+  coverage__metric "$report"  ->  regions
 PUB_FUN
-coverage_metric() {
+coverage__metric() {
   @get "$1" '.metric'
 }
 
@@ -74,10 +74,10 @@ coverage_metric() {
 Prints the summary line a CI coverage regex reads (`^Total coverage: N.NN%`),
 naming the metric so a reader knows lines from regions.
 
-  coverage_summary_line "$report"  ->  Total coverage: 88.89% (regions)
+  coverage__summary_line "$report"  ->  Total coverage: 88.89% (regions)
 PUB_FUN
-coverage_summary_line() {
-  printf 'Total coverage: %s%% (%s)\n' "$(coverage_percent "$1")" "$(coverage_metric "$1")"
+coverage__summary_line() {
+  printf 'Total coverage: %s%% (%s)\n' "$(coverage__percent "$1")" "$(coverage__metric "$1")"
 }
 
 : <<'PUB_FUN'
@@ -87,7 +87,7 @@ args:
   $1  The measured percent
   $2  The threshold percent
 PUB_FUN
-coverage_meets_threshold() {
+coverage__meets_threshold() {
   @succeeds __coverage__awk meets_threshold -v percent="$1" -v threshold="$2"
 }
 
@@ -111,8 +111,8 @@ args:
   $1  The report
   $2  The thresholds struct
 PUB_FUN
-coverage_threshold_for() {
-  @get "$2" ".\"$(coverage_metric "$1")\""
+coverage__threshold_for() {
+  @get "$2" ".\"$(coverage__metric "$1")\""
 }
 
 : <<'PUB_FUN'
@@ -125,23 +125,23 @@ args:
   $1  The report
   $2  The thresholds struct
 PUB_FUN
-coverage_gate() {
-  __coverage__gate__percent="$(coverage_percent "$1")"
-  __coverage__gate__threshold="$(coverage_threshold_for "$1" "$2")"
+coverage__gate() {
+  __coverage__gate__percent="$(coverage__percent "$1")"
+  __coverage__gate__threshold="$(coverage__threshold_for "$1" "$2")"
 
-  coverage_summary_line "$1"
+  coverage__summary_line "$1"
 
   if ! @defined "$__coverage__gate__threshold"; then
     return 0
   fi
   if [ "$(__coverage__is_number "$__coverage__gate__threshold")" != true ]; then
-    error "Threshold for $(coverage_metric "$1") is not a number: $__coverage__gate__threshold"
+    error "Threshold for $(coverage__metric "$1") is not a number: $__coverage__gate__threshold"
     return 1
   fi
-  if [ "$(coverage_meets_threshold "$__coverage__gate__percent" "$__coverage__gate__threshold")" = true ]; then
+  if [ "$(coverage__meets_threshold "$__coverage__gate__percent" "$__coverage__gate__threshold")" = true ]; then
     return 0
   fi
 
-  error "Coverage $__coverage__gate__percent% ($(coverage_metric "$1")) is below the $__coverage__gate__threshold% threshold"
+  error "Coverage $__coverage__gate__percent% ($(coverage__metric "$1")) is below the $__coverage__gate__threshold% threshold"
   return 1
 }

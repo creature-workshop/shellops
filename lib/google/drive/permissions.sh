@@ -31,18 +31,18 @@ The fields mask a permission verb answers with: options $1's .fields
 when set, else the ones permission.fields names.
 FUN
 __google__drive__permissions__fields() {
-  @get "$1" '.fields' "$(google_fields "$__google__drive__permissions__DIR/permission.fields")"
+  @get "$1" '.fields' "$(google__fields "$__google__drive__permissions__DIR/permission.fields")"
 }
 
 : <<'PUB_FUN'
 Prints the permissions on file $1 as the account in options $2, every
 page joined into one array.
 
-    drive_list_permissions 1OtM "$opts"  ->  [{"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com",…},…]
+    google__drive__list_permissions 1OtM "$opts"  ->  [{"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com",…},…]
 PUB_FUN
-drive_list_permissions() {
+google__drive__list_permissions() {
   __google__drive__list_permissions__fields="$(__google__drive__permissions__fields "$2")"
-  google_paginate drive "files/$1/permissions" "$(@obj '.fields' "$__google__drive__list_permissions__fields")" permissions "$2"
+  google__paginate drive "files/$1/permissions" "$(@obj '.fields' "$__google__drive__list_permissions__fields")" permissions "$2"
 }
 
 : <<'FUN'
@@ -50,7 +50,7 @@ Prints true when file $1 lives on a shared drive as the account in
 options $2, false when it is in someone's own Drive.
 FUN
 __google__drive__permissions__on_shared_drive() {
-  __google__drive__permissions__on_shared_drive__file="$(drive_get_file "$1" "$(@set "$2" '.fields' 'id,driveId')")" || return 1
+  __google__drive__permissions__on_shared_drive__file="$(google__drive__get_file "$1" "$(@set "$2" '.fields' 'id,driveId')")" || return 1
   __google__drive__permissions__on_shared_drive__drive="$(@get "$__google__drive__permissions__on_shared_drive__file" '.driveId' '')"
   @succeeds @defined "$__google__drive__permissions__on_shared_drive__drive"
 }
@@ -120,31 +120,31 @@ role (reader, commenter, writer or fileOrganizer), with email for a user
 or group and domain for a domain; notify says whether Drive mails the
 person and message what it says.
 
-    drive_share 1OtM "$(@obj '.type' user '.email' someone@example.com '.role' commenter '.notify' false)" "$opts"  ->  {"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com"}
+    google__drive__share 1OtM "$(@obj '.type' user '.email' someone@example.com '.role' commenter '.notify' false)" "$opts"  ->  {"id":"0123…","type":"user","role":"commenter","emailAddress":"someone@example.com"}
 PUB_FUN
-drive_share() {
+google__drive__share() {
   __google__drive__permissions__refuse_open_link "$1" "$2" "$3" || return 1
   __google__drive__share__fields="$(__google__drive__permissions__fields "$3")"
   __google__drive__share__query="$(__google__drive__permissions__share_query "$2" "$__google__drive__share__fields")"
   __google__drive__share__body="$(__google__drive__permissions__body "$2")"
-  google_post drive "files/$1/permissions" "$__google__drive__share__body" "$__google__drive__share__query" "$3"
+  google__post drive "files/$1/permissions" "$__google__drive__share__body" "$__google__drive__share__query" "$3"
 }
 
 : <<'PUB_FUN'
 Changes permission $2 on file $1 to role $3 as the account in options $4
 and prints it.
 
-    drive_update_permission 1OtM 0123 writer "$opts"  ->  {"id":"0123…","type":"user","role":"writer",…}
+    google__drive__update_permission 1OtM 0123 writer "$opts"  ->  {"id":"0123…","type":"user","role":"writer",…}
 PUB_FUN
-drive_update_permission() {
+google__drive__update_permission() {
   __google__drive__update_permission__fields="$(__google__drive__permissions__fields "$4")"
-  google_patch drive "files/$1/permissions/$2" "$(@obj '.role' "$3")" "$(@obj '.fields' "$__google__drive__update_permission__fields")" "$4"
+  google__patch drive "files/$1/permissions/$2" "$(@obj '.role' "$3")" "$(@obj '.fields' "$__google__drive__update_permission__fields")" "$4"
 }
 
 : <<'PUB_FUN'
 Withdraws permission $2 from file $1 as the account in options $3; the
-inverse of drive_share, and undone by sharing again.
+inverse of google__drive__share, and undone by sharing again.
 PUB_FUN
-drive_unshare() {
-  google_delete drive "files/$1/permissions/$2" "$(@obj)" "$3"
+google__drive__unshare() {
+  google__delete drive "files/$1/permissions/$2" "$(@obj)" "$3"
 }

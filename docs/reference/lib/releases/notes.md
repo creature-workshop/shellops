@@ -8,24 +8,24 @@ reads what ships before it does.
 
 ## Public functions
 
-### `release_notes_between`
+### `releases__release_notes_between`
 
 Prints the release notes for the commits after <from> up to <to>, dated
 today, or "No changes." when no commit lies between them. <token> reads the
 code reviews off the forge.
 
-  release_notes_between 0.65.0 origin/main "$token"
+  releases__release_notes_between 0.65.0 origin/main "$token"
     ->  Released on September 16th, 2026 ...
         ## Impact
         - ...
 
-Usage: release_notes_between <from> <to> <token>
+Usage: releases__release_notes_between <from> <to> <token>
 
-### `release_notes_date`
+### `releases__release_notes_date`
 
 Prints the day and time the notes are dated, in the reader's words.
 
-  release_notes_date  ->  September 16th, 2026 11:02 PM MDT
+  releases__release_notes_date  ->  September 16th, 2026 11:02 PM MDT
 
 ## Private functions
 

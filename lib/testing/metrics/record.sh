@@ -19,9 +19,9 @@ Writes the run's record and echoes the file it wrote.
 Returns 0 even when the record could not be written: the run's own result is
 the only thing its exit status is allowed to mean.
 
-Usage: testing_metrics_emit "$run" "$decision" "$rows"
+Usage: testing__metrics__emit "$run" "$decision" "$rows"
 PUB_FUN
-testing_metrics_emit() {
+testing__metrics__emit() {
   __testing__metrics__emit__run="$1"
   __testing__metrics__emit__decision="$2"
   __testing__metrics__emit__rows="$3"
@@ -35,7 +35,7 @@ testing_metrics_emit() {
     return 0
   fi
 
-  __testing__metrics__emit__dir="$(testing_metrics_dir)"
+  __testing__metrics__emit__dir="$(testing__metrics__dir)"
   if ! mkdir -p "$__testing__metrics__emit__dir" 2>/dev/null; then
     warn "testing/metrics: cannot create $__testing__metrics__emit__dir; no record written."
     return 0

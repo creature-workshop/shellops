@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers forge_wait_for_run: the looks it takes at a forge's answer until the
+# Covers forge__wait_for_run: the looks it takes at a forge's answer until the
 # run on a commit is settled, the grace it gives a commit with no run yet, the
 # timeout and what it says, and that the forge the options name is the one
 # asked, loaded on demand when it is not the active one.
@@ -25,7 +25,7 @@ carried() { printf '{"carried":true,"state":"%s","url":"%s"}' "$1" "${2:-}"; }
 absent()  { printf '{"carried":false,"state":"","url":""}'; }
 
 # Imports the facade with gitlab active, stubs $1_run_status to pop the queue,
-# stubs sleep to log its argument, and runs forge_wait_for_run with options $2.
+# stubs sleep to log its argument, and runs forge__wait_for_run with options $2.
 wait_on() {
   env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab QUEUE="$QUEUE" \
     bash -euo pipefail <<EOF
@@ -38,7 +38,7 @@ $1_run_status() {
   [ -n "\$answer" ] || { echo "no answer queued" >&2; return 1; }
   printf '%s\n' "\$answer"
 }
-forge_wait_for_run '$2'
+forge__wait_for_run '$2'
 EOF
 }
 
@@ -46,7 +46,7 @@ opts() {
   jq -cn --arg forge "$1" '{forge: $forge, owner: "a", repo: "b", sha: "abc", timeout_seconds: 60, interval_seconds: 10, grace_seconds: 20, token: ""}'
 }
 
-@test "forge_wait_for_run: waits through the mirror's delay and the run, then prints the outcome" {
+@test "forge__wait_for_run: waits through the mirror's delay and the run, then prints the outcome" {
   answers "$(absent)" "$(carried pending)" "$(carried success https://x/run/1)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -56,7 +56,7 @@ opts() {
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 2 ]
 }
 
-@test "forge_wait_for_run: a failed run settles the answer at once" {
+@test "forge__wait_for_run: a failed run settles the answer at once" {
   answers "$(carried failure https://x/run/2)" "$(carried success)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -65,7 +65,7 @@ opts() {
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 0 ]
 }
 
-@test "forge_wait_for_run: no run is the answer only once the grace has passed" {
+@test "forge__wait_for_run: no run is the answer only once the grace has passed" {
   # grace 20s at 10s looks: the second look showing no run settles it.
   answers "$(carried none)" "$(carried none)"
 
@@ -75,7 +75,7 @@ opts() {
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 1 ]
 }
 
-@test "forge_wait_for_run: a run that appears inside the grace is waited on" {
+@test "forge__wait_for_run: a run that appears inside the grace is waited on" {
   answers "$(carried none)" "$(carried pending)" "$(carried success https://x/run/3)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -83,7 +83,7 @@ opts() {
   assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://x/run/3"}'
 }
 
-@test "forge_wait_for_run: looks before the forge holds the commit do not count toward the grace" {
+@test "forge__wait_for_run: looks before the forge holds the commit do not count toward the grace" {
   answers "$(absent)" "$(absent)" "$(absent)" "$(carried none)" "$(carried pending)" "$(carried success)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -91,7 +91,7 @@ opts() {
   assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
 }
 
-@test "forge_wait_for_run: a timeout while the forge does not hold the commit says so" {
+@test "forge__wait_for_run: a timeout while the forge does not hold the commit says so" {
   answers "$(absent)" "$(absent)" "$(absent)" "$(absent)" "$(absent)" "$(absent)" "$(absent)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -101,7 +101,7 @@ opts() {
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 5 ]
 }
 
-@test "forge_wait_for_run: a timeout while the run is going says so" {
+@test "forge__wait_for_run: a timeout while the run is going says so" {
   answers "$(absent)" "$(carried pending)" "$(carried pending)" "$(carried pending)" "$(carried pending)" "$(carried pending)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -109,7 +109,7 @@ opts() {
   grep -q "waiting for gitlab to finish its run on abc: its run has not finished" <<< "$stderr"
 }
 
-@test "forge_wait_for_run: a timeout with no run in sight says so" {
+@test "forge__wait_for_run: a timeout with no run in sight says so" {
   answers "$(absent)" "$(absent)" "$(absent)" "$(absent)" "$(absent)" "$(carried none)"
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
@@ -117,13 +117,13 @@ opts() {
   grep -q "waiting for gitlab to finish its run on abc: it shows no run" <<< "$stderr"
 }
 
-@test "forge_wait_for_run: a forge that cannot be asked fails the wait" {
+@test "forge__wait_for_run: a forge that cannot be asked fails the wait" {
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_failure
   grep -q "no answer queued" <<< "$stderr"
 }
 
-@test "forge_wait_for_run: asks the forge the options name, not the active one" {
+@test "forge__wait_for_run: asks the forge the options name, not the active one" {
   answers "$(carried success https://github/run)"
 
   run --separate-stderr wait_on github "$(opts github)"
@@ -131,7 +131,7 @@ opts() {
   assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://github/run"}'
 }
 
-@test "forge_wait_for_run: with no forge named it asks the active one" {
+@test "forge__wait_for_run: with no forge named it asks the active one" {
   answers "$(carried success)"
 
   run --separate-stderr wait_on gitlab "$(jq -c 'del(.forge)' <<< "$(opts gitlab)")"
@@ -139,25 +139,25 @@ opts() {
   assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
 }
 
-@test "forge_wait_for_run: refuses a forge it does not know" {
+@test "forge__wait_for_run: refuses a forge it does not know" {
   run --separate-stderr wait_on gitlab "$(opts bitbucket)"
   assert_failure
   grep -q "Unknown forge 'bitbucket'" <<< "$stderr"
 }
 
-@test "forge_wait_for_run: loads an adaptor that is not the active one on demand" {
+@test "forge__wait_for_run: loads an adaptor that is not the active one on demand" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 command -v github_run_status >/dev/null && echo "github loaded early" || echo "github not loaded"
-forge_load_adaptor github
+forge__load_adaptor github
 command -v github_run_status >/dev/null && echo "github loaded" || echo "github still missing"
 EOF
   assert_success
   assert_output $'github not loaded\ngithub loaded'
 }
 
-@test "forge_wait_for_run: reaches a forge that is not the active one through its own adaptor" {
+@test "forge__wait_for_run: reaches a forge that is not the active one through its own adaptor" {
   # gitlab is active; github answers through the real adaptor over a stubbed
   # transport. The adaptor is loaded ahead of the stub, since loading it
   # brings the real transport back with it.
@@ -172,7 +172,7 @@ sleep() { :; }
 http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
 http_mock_enqueue '{"sha":"abc"}'
 http_mock_enqueue '{"total_count":1,"workflow_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/actions/runs/1"}]}'
-forge_wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}' | jq -c .
+forge__wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}' | jq -c .
 http_mock_request_log
 EOF
   assert_success
@@ -182,11 +182,11 @@ EOF
   [ "$(grep -c '^GET' <<< "$output")" -eq 3 ]
 }
 
-@test "forge_new_run_options: carries the forge, the commit, the three durations and the token" {
+@test "forge__new_run_options: carries the forge, the commit, the three durations and the token" {
   run --separate-stderr env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
-forge_new_run_options | jq -c 'del(.owner, .repo)'
+forge__new_run_options | jq -c 'del(.owner, .repo)'
 EOF
   assert_success
   assert_output '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'
@@ -209,7 +209,7 @@ EOF
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 for backend in gitlab forgejo github; do
-  forge_load_adaptor "$backend"
+  forge__load_adaptor "$backend"
   command -v "${backend}_run_status" >/dev/null && echo "$backend: yes"
 done
 EOF

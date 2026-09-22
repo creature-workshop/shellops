@@ -44,7 +44,7 @@ main() {
     __main__added="$(added_paths_from_diff)"
   fi
 
-  labels_apply "$__main__changed" "$__main__added"
+  labels__apply "$__main__changed" "$__main__added"
 }
 
 review_diff_base() {
@@ -62,7 +62,7 @@ changed_paths_from_diff() {
     return 0
   fi
   __changed_paths_from_diff__head="$(review_diff_head)"
-  __changed_paths_from_diff__names="$(git_diff_name_only \
+  __changed_paths_from_diff__names="$(git__diff_name_only \
     "$__changed_paths_from_diff__base" \
     "$__changed_paths_from_diff__head" \
     2>/dev/null \
@@ -78,7 +78,7 @@ added_paths_from_diff() {
     return 0
   fi
   __added_paths_from_diff__head="$(review_diff_head)"
-  __added_paths_from_diff__names="$(git_diff_added_name_only \
+  __added_paths_from_diff__names="$(git__diff_added_name_only \
     "$__added_paths_from_diff__base" \
     "$__added_paths_from_diff__head" \
     2>/dev/null \

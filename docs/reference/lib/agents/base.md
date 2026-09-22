@@ -14,7 +14,7 @@ the adaptor checks its block against its own schema and refuses a key it does
 not know, so a setting is never silently dropped.
 
 Adaptor contract -- every @agent.<id> contract implements these as its roles,
-which agents_load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
+which agents__load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
 an underscore, and the facade dispatches to as agents_<op>; the loader and
 the registry each refuse an adaptor missing any of them:
 
@@ -38,17 +38,17 @@ opened, empty when it opened none. The composites above read nothing else.
 
 ## Public functions
 
-### `agents_declared_providers`
+### `agents__declared_providers`
 
 Prints the adaptor ids the manifest declares under agents.providers, as an
 array; empty when it declares none.
 
-### `agents_sole_provider`
+### `agents__sole_provider`
 
 Prints the manifest's sole declared provider; nothing when it declares none
 or several, since with several the caller names one.
 
-### `agents_new_run_options`
+### `agents__new_run_options`
 
 Prints the run options every adaptor reads, for the provider $1 when given,
 else the manifest's sole declared provider: the neutral core, and under the
@@ -65,13 +65,13 @@ provider's own.
   model           an explicit model id; empty takes the provider's default
   name            the agent's display name; empty derives it from the prompt
   open_review     whether the provider opens a review when a run ends
-  budget_secs     how long agents_poll waits before giving up
-  poll_secs       how long agents_poll sleeps between reads
+  budget_secs     how long agents__poll waits before giving up
+  poll_secs       how long agents__poll sleeps between reads
   <id>            the provider's own options, per lib/agents/<id>/options.schema.json
 
-  agents_new_run_options cursor  ->  {"provider":"cursor", ..., "cursor":{"env":{"type":"pool"}}}
+  agents__new_run_options cursor  ->  {"provider":"cursor", ..., "cursor":{"env":{"type":"pool"}}}
 
-Usage: agents_new_run_options [provider]
+Usage: agents__new_run_options [provider]
 
 ## Private functions
 

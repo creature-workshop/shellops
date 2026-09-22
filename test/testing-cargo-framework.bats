@@ -42,7 +42,7 @@ STUB
 }
 
 make_crate() {
-  cargo_fixture_package "$TEST_PROJ/$1" "$2"
+  cargo__fixture_package "$TEST_PROJ/$1" "$2"
 }
 
 make_file() {
@@ -56,18 +56,18 @@ make_file() {
 # a Rust toolchain (and without the manifest existing on disk).
 mock_workspace_members() {
   MOCK_WORKSPACE_MEMBERS="$*"
-  cargo_workspace_member_names() {
+  cargo__workspace_member_names() {
     # shellcheck disable=SC2086
     @arr $MOCK_WORKSPACE_MEMBERS
   }
 }
 
 @test "cargo: registers itself under the 'cargo' id" {
-  assert_equal "$(testing_adapter_registered "cargo")" true
+  assert_equal "$(testing__adapter_registered "cargo")" true
 }
 
 @test "cargo: appears in the adapter id registry" {
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output --partial '"cargo"'
 }
@@ -75,7 +75,7 @@ mock_workspace_members() {
 @test "cargo: re-importing the module does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"
 
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '["cargo"]'
 }
@@ -203,7 +203,7 @@ mock_workspace_members() {
 
 @test "run_selected: skips the membership lookup when the suite names no manifest" {
   make_crate "crates/foo" "foo"
-  cargo_workspace_member_names() {
+  cargo__workspace_member_names() {
     echo "membership lookup should not run without a manifest" >&2
     return 1
   }
@@ -216,7 +216,7 @@ mock_workspace_members() {
 @test "package_for_file: returns the owning package name" {
   make_crate "engine/opgen" "op_gen"
 
-  run cargo_package_for_file "engine/opgen/src/main.rs"
+  run cargo__package_for_file "engine/opgen/src/main.rs"
   assert_success
   assert_output "op_gen"
 }
@@ -224,7 +224,7 @@ mock_workspace_members() {
 @test "package_for_file: returns empty when no manifest owns the file" {
   make_file "docs/readme.md"
 
-  run cargo_package_for_file "docs/readme.md"
+  run cargo__package_for_file "docs/readme.md"
   assert_success
   assert_output ""
 }

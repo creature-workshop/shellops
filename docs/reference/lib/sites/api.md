@@ -39,69 +39,69 @@ Importing this module loads every site plugin under lib/.
 
 ## Public functions
 
-### `sites_load`
+### `sites__load`
 
 Loads and registers the site plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 
-### `sites_load_sites`
+### `sites__load_sites`
 
-Finds and loads every site plugin under <root>. See kinds_scan.
+Finds and loads every site plugin under <root>. See kinds__scan.
 
-### `sites_names`
+### `sites__names`
 
 Prints the names of every site plugin, as a struct array, in load order.
 
-### `sites_summary`
+### `sites__summary`
 
 Prints the site plugin <name>'s @summary, one line.
 
-### `sites_is_kinded`
+### `sites__is_kinded`
 
 Prints true when <site> names a kind, false for an inert site that names
 none.
 
-  sites_is_kinded '{"kind": "forges", "forges": []}'  ->  true
-  sites_is_kinded '{"approvers": ["sre"]}'            ->  false
+  sites__is_kinded '{"kind": "forges", "forges": []}'  ->  true
+  sites__is_kinded '{"approvers": ["sre"]}'            ->  false
 
-Usage: sites_is_kinded <site>
+Usage: sites__is_kinded <site>
 
-### `sites_kind_of`
+### `sites__kind_of`
 
 Prints the kind of <site>: the plugin its `.kind` names. Fails when the
 site names none, or one no plugin is registered under.
 
-  sites_kind_of '{"kind": "forges", "forges": []}'  ->  forges
+  sites__kind_of '{"kind": "forges", "forges": []}'  ->  forges
 
-Usage: sites_kind_of <site>
+Usage: sites__kind_of <site>
 
-### `sites_stage`
+### `sites__stage`
 
 Puts <sha> where the site <site>, named <name> on the ladder, runs a
 candidate, through the plugin the site's kind names. Non-zero when the
 site names no known kind or the candidate cannot be staged.
 
-Usage: sites_stage <name> <site> <sha>
+Usage: sites__stage <name> <site> <sha>
 
-### `sites_prove`
+### `sites__prove`
 
 Prints the verdicts of the site <site>, named <name> on the ladder, on the
 candidate <sha>, through the plugin the site's kind names: a struct array
 of {name, state, url}. Non-zero when the site names no known kind or could
 not be asked.
 
-Usage: sites_prove <name> <site> <sha>
+Usage: sites__prove <name> <site> <sha>
 
-### `sites_reach`
+### `sites__reach`
 
 Makes <commit>, which <tag> records, what the site <site>, named <name> on
 the ladder, shows, with <targets> reached there, through the plugin the
 site's kind names. Non-zero when the site names no known kind or any part
 is refused.
 
-Usage: sites_reach <name> <site> <tag> <commit> <targets>
+Usage: sites__reach <name> <site> <tag> <commit> <targets>
 
-### `sites_describe`
+### `sites__describe`
 
 Prints one line per site plugin: its name and its summary.
 

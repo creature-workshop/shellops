@@ -14,9 +14,9 @@ username in the struct array $2, and does nothing at all when that array is
 empty. The options carry .token, and .owner/.repo where the manifest is not
 the project being written to.
 
-Usage: gitlab_assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
+Usage: gitlab__assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
 PUB_FUN
-gitlab_assign_review() {
+gitlab__assign_review() {
   if [ "$(@len "$2")" -eq 0 ]; then
     return 0
   fi
@@ -24,7 +24,7 @@ gitlab_assign_review() {
   __gitlab__assign_review__mentions="$(@map __gitlab__mention_of "$2")"
   __gitlab__assign_review__action="/assign $(@join "$__gitlab__assign_review__mentions" " ")"
 
-  gitlab_create_mr_comment \
+  gitlab__create_mr_comment \
     "$(__gitlab__normalize_review_options "$1")" \
     "$__gitlab__assign_review__action" \
     > /dev/null

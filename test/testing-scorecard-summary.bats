@@ -10,7 +10,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
   import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
 
-  @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
+  @is_true "$(testing__adapter_registered shellspec)" || testing__register_adapter shellspec
 
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
@@ -101,7 +101,7 @@ stage_record() {
 }
 
 summary() {
-  testing_scorecard_summary "$(testing_scorecard)"
+  testing__scorecard__summary "$(testing__scorecard__scorecard)"
 }
 
 @test "summary: reports the mapping verdict and its gap counts" {
@@ -142,9 +142,9 @@ summary() {
   make_mapped_proj
   stage_record a-open selected impacted_areas 4 40 30
   stage_record b-escaped selected impacted_areas 4 40 30
-  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$(@arr test/x.bats)"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$(@arr test/x.bats)"
   stage_record c-clean selected impacted_areas 4 40 30
-  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" c-clean "$(@arr)"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" c-clean "$(@arr)"
 
   run summary
   assert_success
@@ -202,18 +202,18 @@ make_stray_proj() {
 
 @test "findings: list the findings behind the counts, and a clean mapping lists nothing" {
   make_stray_proj
-  run testing_scorecard_findings "$(testing_scorecard)"
+  run testing__scorecard__findings "$(testing__scorecard__scorecard)"
   assert_success
   assert_output "- unmapped files: \`stray.sh\` (1)"
 
-  run testing_scorecard_findings_section "$(testing_scorecard)"
+  run testing__scorecard__findings_section "$(testing__scorecard__scorecard)"
   assert_success
   assert_line --index 0 "**Findings**"
   assert_line --index 1 "- unmapped files: \`stray.sh\` (1)"
   rm -rf "$TEST_PROJ"
 
   make_mapped_proj
-  run testing_scorecard_findings_section "$(testing_scorecard)"
+  run testing__scorecard__findings_section "$(testing__scorecard__scorecard)"
   assert_success
   assert_output ""
 }

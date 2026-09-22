@@ -21,21 +21,21 @@ $PROJ-relative) as a struct array of {from, to} edges between manifests,
 project-relative and unique. A dependency fetched from a registry, or a
 `workspace = true` one the root declares without a path, carries no edge.
 
-  imports_cargo_edges 'engine/Cargo.toml
+  testing__imports__cargo__edges 'engine/Cargo.toml
   engine/cli/Cargo.toml
   engine/parser/Cargo.toml'
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"}]
 
-Usage: imports_cargo_edges <files>
+Usage: testing__imports__cargo__edges <files>
 PUB_FUN
-imports_cargo_edges() {
-  __testing__imports__cargo__imports_cargo_edges__records="$(
+testing__imports__cargo__edges() {
+  __testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS="$(
     cd "$PROJ" || exit 1
-    args_call_with_lines __testing__imports__cargo__awk "$1"
+    args__call_with_lines __testing__imports__cargo__awk "$1"
   )" || return 1
-  __testing__imports__cargo__imports_cargo_edges__lines="$(@split "$__testing__imports__cargo__imports_cargo_edges__records")" || return 1
+  __testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES="$(@split "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS")" || return 1
 
-  @jq "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__imports_cargo_edges__lines"
+  @jq "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES"
 }
 
 : <<'FUN'

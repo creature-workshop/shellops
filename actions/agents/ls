@@ -30,9 +30,9 @@ ARG_JSON="$(@false)"
 
 main() {
   parse_args "$@"
-  __main__options="$(@set "$(agents_new_run_options "$ARG_PROVIDER")" '.list_limit' "$ARG_LIMIT")"
-  __main__options="$(agents_with_key "$__main__options")" || exit 1
-  __main__agents="$(agents_list_agents "$__main__options")" || exit 1
+  __main__options="$(@set "$(agents__new_run_options "$ARG_PROVIDER")" '.list_limit' "$ARG_LIMIT")"
+  __main__options="$(agents__with_key "$__main__options")" || exit 1
+  __main__agents="$(agents__list_agents "$__main__options")" || exit 1
   if @is_true "$ARG_JSON"; then
     printf '%s\n' "$__main__agents"
   else

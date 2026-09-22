@@ -53,11 +53,11 @@ stub_bats() {
 }
 
 @test "register: the bats adapter self-registers on import" {
-  assert_equal "$(testing_adapter_registered "bats")" true
+  assert_equal "$(testing__adapter_registered "bats")" true
 }
 
 @test "register: bats appears among the registered adapter ids" {
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output --partial '"bats"'
 }
@@ -65,7 +65,7 @@ stub_bats() {
 @test "register: re-importing the adapter does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/bats/bats.runner.op.sh"
 
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '["bats"]'
 }

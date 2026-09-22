@@ -60,7 +60,7 @@ session() {
 }
 
 @test "resolve_version: a pinned version is itself" {
-  run chromedriver_resolve_version 154.0.8037.0 "$STUBS/chrome"
+  run chromedriver__resolve_version 154.0.8037.0 "$STUBS/chrome"
   assert_success
   assert_output "154.0.8037.0"
 }
@@ -68,13 +68,13 @@ session() {
 @test "resolve_version: latest follows the installed Chrome" {
   stub_chrome 154.0.8037.0
 
-  run chromedriver_resolve_version latest "$STUBS/chrome"
+  run chromedriver__resolve_version latest "$STUBS/chrome"
   assert_success
   assert_output "154.0.8037.0"
 }
 
 @test "resolve_version: latest with no Chrome to follow is refused" {
-  run chromedriver_resolve_version latest "$STUBS/chrome"
+  run chromedriver__resolve_version latest "$STUBS/chrome"
   assert_failure
   assert_output --partial "no Chrome at $STUBS/chrome"
   assert_output --partial "BROWSER_CHROME"
@@ -83,7 +83,7 @@ session() {
 @test "chrome_version: reads the four-part version out of Chrome's banner" {
   stub_chrome "154.0.8037.0 beta"
 
-  run chromedriver_chrome_version "$STUBS/chrome"
+  run chromedriver__chrome_version "$STUBS/chrome"
   assert_success
   assert_output "154.0.8037.0"
 }
@@ -91,61 +91,61 @@ session() {
 @test "version_of: reads chromedriver's banner, and nothing for no binary" {
   stub_chromedriver 154.0.8037.0
 
-  assert_equal "$(chromedriver_version_of "$STUBS/chromedriver")" "154.0.8037.0"
-  assert_equal "$(chromedriver_version_of "$STUBS/nowhere")" ""
+  assert_equal "$(chromedriver__version_of "$STUBS/chromedriver")" "154.0.8037.0"
+  assert_equal "$(chromedriver__version_of "$STUBS/nowhere")" ""
 }
 
 @test "installed_version: the chromedriver on PATH, or nothing" {
-  assert_equal "$(chromedriver_installed_version)" ""
+  assert_equal "$(chromedriver__installed_version)" ""
   stub_chromedriver 154.0.8037.0
-  assert_equal "$(chromedriver_installed_version)" "154.0.8037.0"
+  assert_equal "$(chromedriver__installed_version)" "154.0.8037.0"
 }
 
 @test "download_url: Chrome for Testing's path for the version and platform" {
-  function xplat_os() { echo linux; }
-  function xplat_arch_uname() { echo x86_64; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo linux; }
+  function xplat__arch_uname() { echo x86_64; }
+  export -f xplat__os xplat__arch_uname
 
-  run chromedriver_download_url 154.0.8037.0
+  run chromedriver__download_url 154.0.8037.0
   assert_success
   assert_output "https://storage.googleapis.com/chrome-for-testing-public/154.0.8037.0/linux64/chromedriver-linux64.zip"
 }
 
 @test "platform: linux64, mac-x64 and mac-arm64" {
-  function xplat_os() { echo "$OS"; }
-  function xplat_arch_uname() { echo "$ARCH"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "$OS"; }
+  function xplat__arch_uname() { echo "$ARCH"; }
+  export -f xplat__os xplat__arch_uname
 
   OS=linux ARCH=x86_64
-  assert_equal "$(chromedriver_platform)" linux64
+  assert_equal "$(chromedriver__platform)" linux64
   OS=darwin ARCH=x86_64
-  assert_equal "$(chromedriver_platform)" mac-x64
+  assert_equal "$(chromedriver__platform)" mac-x64
   OS=darwin ARCH=arm64
-  assert_equal "$(chromedriver_platform)" mac-arm64
+  assert_equal "$(chromedriver__platform)" mac-arm64
 }
 
 @test "chrome_default: BROWSER_CHROME wins" {
   export BROWSER_CHROME=/opt/chrome/chrome
 
-  run chromedriver_chrome_default
+  run chromedriver__chrome_default
   assert_success
   assert_output "/opt/chrome/chrome"
 }
 
 @test "chrome_default: Linux installs google-chrome on PATH" {
-  function xplat_os() { echo linux; }
-  export -f xplat_os
+  function xplat__os() { echo linux; }
+  export -f xplat__os
 
-  run chromedriver_chrome_default
+  run chromedriver__chrome_default
   assert_success
   assert_output "/usr/bin/google-chrome"
 }
 
 @test "chrome_default: macOS keeps Chrome in its app bundle" {
-  function xplat_os() { echo darwin; }
-  export -f xplat_os
+  function xplat__os() { echo darwin; }
+  export -f xplat__os
 
-  run chromedriver_chrome_default
+  run chromedriver__chrome_default
   assert_success
   assert_output "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 }
@@ -154,17 +154,17 @@ session() {
   stub_chromedriver 154.0.8037.0
 
   stub_chrome 154.0.8100.12
-  assert_equal "$(chromedriver_matches_chrome "$STUBS/chrome")" true
+  assert_equal "$(chromedriver__matches_chrome "$STUBS/chrome")" true
 
   stub_chrome 155.0.8200.0
-  assert_equal "$(chromedriver_matches_chrome "$STUBS/chrome")" false
+  assert_equal "$(chromedriver__matches_chrome "$STUBS/chrome")" false
 }
 
 @test "assert: succeeds quietly when chromedriver matches the Chrome" {
   stub_chromedriver 154.0.8037.0
   stub_chrome 154.0.8037.0
 
-  run chromedriver_assert "$STUBS/chrome"
+  run chromedriver__assert "$STUBS/chrome"
   assert_success
   assert_output ""
 }
@@ -172,7 +172,7 @@ session() {
 @test "assert: fails with an ops.lock hint when chromedriver is missing" {
   stub_chrome 154.0.8037.0
 
-  run chromedriver_assert "$STUBS/chrome"
+  run chromedriver__assert "$STUBS/chrome"
   assert_failure
   assert_output --partial "chromedriver is not installed"
   assert_output --partial "shell/ops install chromedriver"
@@ -182,7 +182,7 @@ session() {
 @test "assert: fails naming the missing Chrome" {
   stub_chromedriver 154.0.8037.0
 
-  run chromedriver_assert "$STUBS/chrome"
+  run chromedriver__assert "$STUBS/chrome"
   assert_failure
   assert_output --partial "no Chrome at $STUBS/chrome"
 }
@@ -191,7 +191,7 @@ session() {
   stub_chromedriver 153.0.7000.0
   stub_chrome 154.0.8037.0
 
-  run chromedriver_assert "$STUBS/chrome"
+  run chromedriver__assert "$STUBS/chrome"
   assert_failure
   assert_output --partial "chromedriver 153.0.7000.0 drives Chrome 153, not the Chrome 154.0.8037.0"
   assert_output --partial "shell/ops install --force chromedriver"
@@ -201,16 +201,16 @@ session() {
   stub_chrome 154.0.8037.0
   stub_unzip 154.0.8037.0
   export BROWSER_CHROME="$STUBS/chrome"
-  function http_download() {
+  function http__download() {
     echo "downloading $1"
     : > "$2"
   }
-  function self_add_persistent_path() { echo "persisted $1"; }
-  function xplat_os() { echo linux; }
-  function xplat_arch_uname() { echo x86_64; }
-  export -f http_download self_add_persistent_path xplat_os xplat_arch_uname
+  function self__add_persistent_path() { echo "persisted $1"; }
+  function xplat__os() { echo linux; }
+  function xplat__arch_uname() { echo x86_64; }
+  export -f http__download self__add_persistent_path xplat__os xplat__arch_uname
 
-  run chromedriver_install latest
+  run chromedriver__install latest
   assert_success
   assert_output --partial "downloading https://storage.googleapis.com/chrome-for-testing-public/154.0.8037.0/linux64/chromedriver-linux64.zip"
   assert_output --partial "persisted $CHROMEDRIVER_HOME/bin"
@@ -221,22 +221,22 @@ session() {
 @test "install: the version already there is not downloaded again" {
   mkdir -p "$CHROMEDRIVER_HOME/bin"
   stub "$CHROMEDRIVER_HOME/bin/chromedriver" "ChromeDriver 154.0.8037.0 (abc)"
-  function http_download() { echo "downloaded"; return 1; }
-  function self_add_persistent_path() { :; }
-  export -f http_download self_add_persistent_path
+  function http__download() { echo "downloaded"; return 1; }
+  function self__add_persistent_path() { :; }
+  export -f http__download self__add_persistent_path
 
-  run chromedriver_install 154.0.8037.0
+  run chromedriver__install 154.0.8037.0
   assert_success
   assert_output --partial "already installed"
   refute_output --partial "downloaded"
 }
 
 @test "install: a version Chrome for Testing does not have fails on the download" {
-  function http_download() { return 1; }
-  function self_add_persistent_path() { :; }
-  export -f http_download self_add_persistent_path
+  function http__download() { return 1; }
+  function self__add_persistent_path() { :; }
+  export -f http__download self__add_persistent_path
 
-  run chromedriver_install 1.2.3.4
+  run chromedriver__install 1.2.3.4
   assert_failure
   [ ! -e "$CHROMEDRIVER_HOME/bin/chromedriver" ]
 }
@@ -244,7 +244,7 @@ session() {
 @test "uninstall: removes the home" {
   mkdir -p "$CHROMEDRIVER_HOME/bin"
 
-  run chromedriver_uninstall
+  run chromedriver__uninstall
   assert_success
   [ ! -d "$CHROMEDRIVER_HOME" ]
 }
@@ -258,7 +258,7 @@ session() {
 }
 
 @test "capabilities: name the Chrome and its flags under goog:chromeOptions" {
-  caps="$(chromedriver_capabilities /opt/chrome "$(@arr '--headless=new' '--use-angle=vulkan')")"
+  caps="$(chromedriver__capabilities /opt/chrome "$(@arr '--headless=new' '--use-angle=vulkan')")"
 
   assert_equal "$(@get "$caps" '.alwaysMatch.browserName')" chrome
   assert_equal "$(@get "$caps" '.alwaysMatch."goog:chromeOptions".binary')" /opt/chrome
@@ -268,7 +268,7 @@ session() {
 @test "call: prints the value chromedriver answers with" {
   stub_curl '{"value":{"sessionId":"abc"}}'
 
-  run chromedriver_call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
+  run chromedriver__call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
   assert_success
   assert_equal "$(@get "$output" '.sessionId')" abc
 }
@@ -276,7 +276,7 @@ session() {
 @test "call: a null value is a quiet success" {
   stub_curl '{"value":null}'
 
-  run chromedriver_call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
+  run chromedriver__call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
   assert_success
   assert_output "null"
 }
@@ -284,7 +284,7 @@ session() {
 @test "call: a WebDriver error fails with its message" {
   stub_curl '{"value":{"error":"script timeout","message":"script timeout\n  (Session info: chrome=154.0.8037.0)"}}'
 
-  run chromedriver_call "$(session)" POST /execute/async "$(@obj '.script' 'x')"
+  run chromedriver__call "$(session)" POST /execute/async "$(@obj '.script' 'x')"
   assert_failure
   assert_output --partial "POST /session/abc/execute/async: script timeout"
   refute_output --partial "Session info"
@@ -293,7 +293,7 @@ session() {
 @test "call: an answer that is not WebDriver's fails quoting it" {
   stub_curl 'unknown command'
 
-  run chromedriver_call "$(session)" GET /nope
+  run chromedriver__call "$(session)" GET /nope
   assert_failure
   assert_output --partial "GET /session/abc/nope with: unknown command"
 }
@@ -302,7 +302,7 @@ session() {
   printf '#!/bin/sh\nexit 7\n' > "$STUBS/curl"
   chmod +x "$STUBS/curl"
 
-  run chromedriver_call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
+  run chromedriver__call "$(session)" POST /url "$(@obj '.url' 'http://localhost')"
   assert_failure
   assert_output --partial "could not be reached for POST /session/abc/url (curl exit 7)"
 }
@@ -311,7 +311,7 @@ session() {
   printf '#!/bin/sh\nexit 28\n' > "$STUBS/curl"
   chmod +x "$STUBS/curl"
 
-  run chromedriver_call "$(session)" GET /screenshot '' 7
+  run chromedriver__call "$(session)" GET /screenshot '' 7
   assert_failure
   assert_output --partial "did not answer GET /session/abc/screenshot in 7s"
 }
@@ -320,7 +320,7 @@ session() {
   printf '#!/bin/sh\ncat > "%s/body"\nprintf %%s '"'"'{"value":42}'"'"'\n' "$BATS_TEST_TMPDIR" > "$STUBS/curl"
   chmod +x "$STUBS/curl"
 
-  run chromedriver_execute "$(session)" 'return arguments[0] * 2;' "$(@arr 21)"
+  run chromedriver__execute "$(session)" 'return arguments[0] * 2;' "$(@arr 21)"
   assert_success
   assert_output 42
   assert_equal "$(@get "$(cat "$BATS_TEST_TMPDIR/body")" '.script')" 'return arguments[0] * 2;'
@@ -331,7 +331,7 @@ session() {
   printf '#!/bin/sh\njq -c . >> "%s/bodies"\nprintf %%s '"'"'{"value":true}'"'"'\n' "$BATS_TEST_TMPDIR" > "$STUBS/curl"
   chmod +x "$STUBS/curl"
 
-  run chromedriver_execute_async "$(session)" 'arguments[0](true);' '' 1.5
+  run chromedriver__execute_async "$(session)" 'arguments[0](true);' '' 1.5
   assert_success
   assert_equal "$(@get "$(sed -n 1p "$BATS_TEST_TMPDIR/bodies")" '.script')" 1500
   assert_equal "$(@get "$(sed -n 2p "$BATS_TEST_TMPDIR/bodies")" '.script')" 'arguments[0](true);'
@@ -340,7 +340,7 @@ session() {
 @test "screenshot: decodes the PNG into the file" {
   stub_curl "{\"value\":\"$(printf 'PNG bytes' | base64)\"}"
 
-  run chromedriver_screenshot "$(session)" "$BATS_TEST_TMPDIR/shot.png" 5
+  run chromedriver__screenshot "$(session)" "$BATS_TEST_TMPDIR/shot.png" 5
   assert_success
   assert_equal "$(cat "$BATS_TEST_TMPDIR/shot.png")" "PNG bytes"
 }
@@ -349,7 +349,7 @@ session() {
   printf '#!/bin/sh\necho "chromedriver: cannot bind"\nexit 1\n' > "$STUBS/chromedriver"
   chmod +x "$STUBS/chromedriver"
 
-  run chromedriver_start "$(chromedriver_capabilities /opt/chrome "$(@arr)")"
+  run chromedriver__start "$(chromedriver__capabilities /opt/chrome "$(@arr)")"
   assert_failure
   assert_output --partial "chromedriver did not start: chromedriver: cannot bind"
 }
@@ -360,8 +360,8 @@ session() {
   printf '#!/bin/sh\ncat >/dev/null\necho "$@" > "%s/curl-args"\nprintf %%s '"'"'{"value":{"sessionId":"abc"}}'"'"'\n' "$BATS_TEST_TMPDIR" > "$STUBS/curl"
   chmod +x "$STUBS/curl"
 
-  session="$(chromedriver_start "$(chromedriver_capabilities /opt/chrome "$(@arr)")")"
-  chromedriver_stop "$session"
+  session="$(chromedriver__start "$(chromedriver__capabilities /opt/chrome "$(@arr)")")"
+  chromedriver__stop "$session"
 
   assert_equal "$(@get "$session" '.base')" "http://127.0.0.1:34009"
   assert_equal "$(@get "$session" '.id')" abc

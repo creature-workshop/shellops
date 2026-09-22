@@ -10,7 +10,7 @@ it.
 
 ## Public functions
 
-### `linear_reference_panel`
+### `linear__reference_panel`
 
 Prints a markdown list of every mentioned identifier as a link, titled by the
 issue behind it where one resolved.
@@ -20,21 +20,21 @@ which may be fewer. An identifier no fetch answered for still links, built from
 ISSUES' own URLs, so the list reads the same whether or not one lookup happened
 to fail -- and only a run that resolved nothing at all leaves identifiers bare.
 
-Usage: linear_reference_panel "$mentions" "$issues"
+Usage: linear__reference_panel "$mentions" "$issues"
 
-### `linear_issues_url_prefix`
+### `linear__issues_url_prefix`
 
 Prints the URL prefix identifiers link under, taken from the first of ISSUES
 carrying a URL. Nothing when none of them do.
 
-Usage: linear_issues_url_prefix "$issues"
+Usage: linear__issues_url_prefix "$issues"
 
-### `linear_issue_link`
+### `linear__issue_link`
 
 Prints IDENTIFIER as a markdown link followed by ISSUE's title, or as a bare
 identifier when neither ISSUE nor PREFIX gives it a URL.
 
-Usage: linear_issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
+Usage: linear__issue_link "OPS-51" "$issue" "https://linear.app/team/issue"
 
 ## Private functions
 

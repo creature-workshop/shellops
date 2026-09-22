@@ -7,7 +7,7 @@ still going, finished, failed or was stopped.
 
 ## Public functions
 
-### `headless__start`
+### `agents__headless__start`
 
 Starts the CLI over the run, keeping the prompt beside it: the run directory
 is made, the prompt written into it, and the arguments $3 run in the

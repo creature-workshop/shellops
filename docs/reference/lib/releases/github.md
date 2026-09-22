@@ -14,9 +14,9 @@ way through finishes on the next.
 
 ## Public functions
 
-### `release_github_options`
+### `releases__release_github_options`
 
-Default options for release_publish_github, with owner and repo from
+Default options for releases__release_publish_github, with owner and repo from
 manifest.json.
 
   tag        the tag to publish
@@ -30,11 +30,11 @@ manifest.json.
   interval   seconds between two looks for it
   token      the GitHub token
 
-Usage: release_github_options
+Usage: releases__release_github_options
 
-### `release_github_pipeline_options`
+### `releases__release_github_pipeline_options`
 
-Prints the release_publish_github options a tag pipeline describes: the tag
+Prints the releases__release_publish_github options a tag pipeline describes: the tag
 the manifest records, the files the artifacts file $1 names with SHA256SUMS
 to be written beside it, a body linking the release on the canonical forge
 when GitLab CI names the project, and GITHUB_TOKEN as the token. The
@@ -43,25 +43,25 @@ artifacts file that does not exist gives the release no assets, since a build
 with nothing to ship writes none; one naming a missing path fails, as does a
 version no tag records.
 
-Usage: release_github_pipeline_options ./dist/artifacts.json
+Usage: releases__release_github_pipeline_options ./dist/artifacts.json
 
-### `release_github_body`
+### `releases__release_github_body`
 
 Prints the GitHub release's body for tag $1: a link to the release on the
 canonical forge when GitLab CI names the project, else nothing, which the
 publish fills with the tag's name.
 
-  CI_PROJECT_URL=https://gitlab.example/g/r release_github_body v1.0.0
+  CI_PROJECT_URL=https://gitlab.example/g/r releases__release_github_body v1.0.0
     ->  See the full release notes at https://gitlab.example/g/r/-/releases/v1.0.0
 
-### `release_publish_github`
+### `releases__release_publish_github`
 
 Publishes the release for .tag on .owner/.repo as the module doc says:
 nothing below .gate, otherwise a wait for the tag, the release found or
 created, and every artifact and the SHA256SUMS not yet on it uploaded.
 Fails when the tag is missing, the wait runs out, or GitHub refuses a call.
 
-Usage: release_publish_github "$(release_github_options)"
+Usage: releases__release_publish_github "$(releases__release_github_options)"
 
 ## Private functions
 

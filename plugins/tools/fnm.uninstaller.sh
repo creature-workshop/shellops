@@ -2,4 +2,4 @@
 
 import "$SHELLOPS_DIR/lib/node/api.sh"
 
-node_uninstall_fnm
+node__uninstall_fnm

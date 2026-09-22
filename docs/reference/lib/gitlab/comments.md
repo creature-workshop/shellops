@@ -4,12 +4,12 @@ Comments on a GitLab merge request outside the forge contract.
 
 ## Public functions
 
-### `gitlab_create_mr_comment`
+### `gitlab__create_mr_comment`
 
 Creates a note on a GitLab merge request. Same workflow as the issue
 variant but resolves the MR GID instead.
 
-Usage: gitlab_create_mr_comment "$options" "$body"
+Usage: gitlab__create_mr_comment "$options" "$body"
 
   options must include .review_number (MR iid) and .token.
 

@@ -11,7 +11,7 @@ in. `import` is a loop over `.`, so the dialect adds one word to plain
 shell's and one root, SHELLOPS_DIR, the directory nearly every import is
 written under. See lib/testing/imports/registry.sh for what the roles mean.
 
-`import_glob` loads whatever a find matches when it runs, which no static
+`import__glob` loads whatever a find matches when it runs, which no static
 read can name, so those loads stay invisible here.
 DOC
 @imports.shellops() {
@@ -46,6 +46,6 @@ The loads among the given shell files, read by the shell scanner with the
 dialect's words and root.
 FUN
   @edges() {
-    imports_shell_edges "$(shellops_loaders)" "$(shellops_roots)" "$1"
+    testing__imports__shell__edges "$(shellops_loaders)" "$(shellops_roots)" "$1"
   }
 }

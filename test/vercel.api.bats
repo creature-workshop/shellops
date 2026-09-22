@@ -16,7 +16,7 @@ setup() {
   function command() { return 0; }
   export -f command
 
-  run vercel_assert_cli
+  run vercel__assert_cli
   assert_success
   assert_output ""
 }
@@ -25,7 +25,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run vercel_assert_cli
+  run vercel__assert_cli
   assert_failure
   assert_output --partial "vercel is not installed"
   assert_output --partial "shell/ops install vercel"
@@ -33,7 +33,7 @@ setup() {
 }
 
 @test "require_env: succeeds quietly with the full environment" {
-  run vercel_require_env
+  run vercel__require_env
   assert_success
   assert_output ""
 }
@@ -41,7 +41,7 @@ setup() {
 @test "require_env: names every missing variable" {
   unset VERCEL_TOKEN VERCEL_PROJECT_ID
 
-  run vercel_require_env
+  run vercel__require_env
   assert_failure
   assert_output --partial "VERCEL_TOKEN is not set"
   assert_output --partial "VERCEL_PROJECT_ID is not set"
@@ -52,7 +52,7 @@ setup() {
   function vercel() { echo "ran vercel $*"; }
   export -f vercel
 
-  run vercel_preview "$BATS_TEST_TMPDIR"
+  run vercel__preview "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran vercel pull --yes --environment=preview --token tok"
   assert_output --partial "ran vercel build --token tok"
@@ -63,7 +63,7 @@ setup() {
   function vercel() { echo "ran vercel $*"; }
   export -f vercel
 
-  run vercel_preview "$BATS_TEST_TMPDIR"
+  run vercel__preview "$BATS_TEST_TMPDIR"
   assert_success
   refute_output --partial "--prod "
 }
@@ -73,13 +73,13 @@ setup() {
   function vercel() { echo "ran vercel $*"; }
   export -f vercel
 
-  run vercel_preview "$BATS_TEST_TMPDIR"
+  run vercel__preview "$BATS_TEST_TMPDIR"
   assert_failure
   refute_output --partial "ran vercel"
 }
 
 @test "preview: requires a project dir" {
-  run vercel_preview
+  run vercel__preview
   assert_failure
 }
 
@@ -87,7 +87,7 @@ setup() {
   function vercel() { echo "ran vercel $*"; }
   export -f vercel
 
-  run vercel_production "$BATS_TEST_TMPDIR"
+  run vercel__production "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran vercel pull --yes --environment=production --token tok"
   assert_output --partial "ran vercel build --prod --token tok"
@@ -99,7 +99,7 @@ setup() {
   function vercel() { echo "ran vercel $*"; }
   export -f vercel
 
-  run vercel_production "$BATS_TEST_TMPDIR"
+  run vercel__production "$BATS_TEST_TMPDIR"
   assert_failure
   refute_output --partial "ran vercel"
 }
@@ -117,10 +117,10 @@ setup() {
   export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
   function command() { return 0; }
   function npm() { echo "ran npm $*"; }
-  function self_add_persistent_path() { echo "persisted $1"; }
-  export -f command npm self_add_persistent_path
+  function self__add_persistent_path() { echo "persisted $1"; }
+  export -f command npm self__add_persistent_path
 
-  run vercel_install_cli "59.10.0"
+  run vercel__install_cli "59.10.0"
   assert_success
   assert_output --partial "ran npm install --prefix $VERCEL_CLI_HOME/vercel-59.10.0"
   assert_output --partial "vercel@59.10.0"
@@ -137,7 +137,7 @@ setup() {
   function npm() { echo "ran npm $*"; }
   export -f command npm
 
-  run vercel_install_cli "59.10.0"
+  run vercel__install_cli "59.10.0"
   assert_failure
   assert_output --partial "npm is not installed"
   refute_output --partial "ran npm"
@@ -149,28 +149,28 @@ setup() {
   touch "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
   chmod +x "$VERCEL_CLI_HOME/vercel-59.10.0/bin/vercel"
   function npm() { echo "ran npm $*"; }
-  function self_add_persistent_path() { echo "persisted $1"; }
-  export -f npm self_add_persistent_path
+  function self__add_persistent_path() { echo "persisted $1"; }
+  export -f npm self__add_persistent_path
 
-  run vercel_install_cli "59.10.0"
+  run vercel__install_cli "59.10.0"
   assert_success
   assert_output --partial "already installed"
   refute_output --partial "ran npm"
 }
 
 @test "install_cli: requires a version" {
-  run vercel_install_cli
+  run vercel__install_cli
   assert_failure
 }
 
 @test "preview_url: picks the last https line out of mixed output" {
-  run vercel_preview_url "$(printf 'Building...\nhttps://old.vercel.app\ndone\nhttps://site-abc123.vercel.app')"
+  run vercel__preview_url "$(printf 'Building...\nhttps://old.vercel.app\ndone\nhttps://site-abc123.vercel.app')"
   assert_success
   assert_output "https://site-abc123.vercel.app"
 }
 
 @test "preview_url: prints nothing when the output carries no URL" {
-  run vercel_preview_url "$(printf 'Building...\nerror: nope')"
+  run vercel__preview_url "$(printf 'Building...\nerror: nope')"
   assert_success
   assert_output ""
 }

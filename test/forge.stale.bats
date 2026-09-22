@@ -9,7 +9,7 @@ setup() {
 
   export SHELLOPS_FORGE=gitlab
   import "$SHELLOPS_DIR/lib/forge/stale.sh"
-  forge_load_adaptor gitlab
+  forge__load_adaptor gitlab
 
   OPTIONS='{"token":"x"}'
 

@@ -28,7 +28,7 @@ Prints the directory Claude Code versions install under: CLAUDE_CODE_HOME
 when set, otherwise the claude-code entry of the tools home.
 PUB_FUN
 claude_code__home() {
-  printf '%s\n' "${CLAUDE_CODE_HOME:-$(self_tool_home .claude-code)}"
+  printf '%s\n' "${CLAUDE_CODE_HOME:-$(self__tool_home .claude-code)}"
 }
 
 : <<'PUB_FUN'
@@ -98,7 +98,7 @@ FUN
 __claude_code__npm_install() {
   __claude_code__npm_install__dir="$(claude_code__install_dir "$1")"
 
-  node_assert_npm || return 1
+  node__assert_npm || return 1
   log "installing claude-code $1 from $__claude_code__PACKAGE"
   mkdir -p "$__claude_code__npm_install__dir"
   npm install \
@@ -129,5 +129,5 @@ FUN
 __claude_code__export_env() {
   __claude_code__export_env__bin="$(claude_code__bin_dir "$1")"
   export PATH="${__claude_code__export_env__bin}:${PATH}"
-  self_add_persistent_path "$__claude_code__export_env__bin"
+  self__add_persistent_path "$__claude_code__export_env__bin"
 }

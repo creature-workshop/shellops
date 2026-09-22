@@ -94,7 +94,7 @@ __sites__forges__push() {
   )"
 
   log "Pushing ${2} to ${__sites__forges__push__branch} on $(__sites__forges__name "$1") (${__sites__forges__push__remote}), at the ${3} deployment site."
-  targets_reach "$__sites__forges__push__target" "$2"
+  targets__reach "$__sites__forges__push__target" "$2"
 }
 
 : <<'FUN'
@@ -210,13 +210,13 @@ __sites__forges__forge() {
 
   __sites__forges__forge__remote="$(__sites__forges__remote "$1")" || return 1
 
-  if ! git_push_tag "$__sites__forges__forge__remote" "$2"; then
+  if ! git__push_tag "$__sites__forges__forge__remote" "$2"; then
     error "site: ${__sites__forges__forge__name} (${__sites__forges__forge__remote}) refused the tag ${2}."
     return 1
   fi
   log "Pushed ${2} to ${__sites__forges__forge__name} (${__sites__forges__forge__remote})."
 
-  targets_reach_all "$(__sites__forges__targets_on "$4" "$__sites__forges__forge__remote")" "$3"
+  targets__reach_all "$(__sites__forges__targets_on "$4" "$__sites__forges__forge__remote")" "$3"
 }
 
 : <<'FUN'
@@ -311,7 +311,7 @@ __sites__forges__is_this_run() {
   __sites__forges__is_this_run__adaptor="$(@get "$1" '.forge' '')"
 
   ! @defined "$(@get "$1" '.host' '')" \
-    && { ! @defined "$__sites__forges__is_this_run__adaptor" || [ "$__sites__forges__is_this_run__adaptor" = "$(forge_selected)" ]; }
+    && { ! @defined "$__sites__forges__is_this_run__adaptor" || [ "$__sites__forges__is_this_run__adaptor" = "$(forge__selected)" ]; }
 }
 
 : <<'FUN'
@@ -379,8 +379,8 @@ __sites__forges__remote() {
 
   if @defined "$__sites__forges__remote__host"; then
     __sites__forges__remote__token="$(__sites__forges__token "$1")" || return 1
-    git_remote_set "$__sites__forges__remote__remote" "$(__sites__forges__url "$1")"
-    git_authorize_host "$__sites__forges__remote__host" "$(@get "$1" '.user' '')" "$__sites__forges__remote__token"
+    git__remote_set "$__sites__forges__remote__remote" "$(__sites__forges__url "$1")"
+    git__authorize_host "$__sites__forges__remote__host" "$(@get "$1" '.user' '')" "$__sites__forges__remote__token"
   fi
 
   printf '%s\n' "$__sites__forges__remote__remote"

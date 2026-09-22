@@ -8,23 +8,23 @@ setup() {
   load helpers/json_setup.bash
 }
 
-@test "linear_find_done_state: returns Done state ID for OPS team" {
+@test "linear__find_done_state: returns Done state ID for OPS team" {
   source "$SHELLOPS_DIR/lib/linear/api.sh"
 
   local teams_json
   teams_json='[{"id":"team-ops-id","name":"Operations","key":"OPS","states":{"nodes":[{"id":"state-backlog","name":"Backlog","type":"backlog"},{"id":"state-done","name":"Done","type":"completed"}]}}]'
 
-  run linear_find_done_state "$teams_json" "OPS"
+  run linear__find_done_state "$teams_json" "OPS"
   assert_success
   assert_output "state-done"
 }
 
-@test "linear_find_done_state: returns empty for unknown team" {
+@test "linear__find_done_state: returns empty for unknown team" {
   source "$SHELLOPS_DIR/lib/linear/api.sh"
 
   local teams_json='[{"id":"t1","name":"Ops","key":"OPS","states":{"nodes":[{"id":"s1","name":"Done","type":"completed"}]}}]'
 
-  run linear_find_done_state "$teams_json" "NOPE"
+  run linear__find_done_state "$teams_json" "NOPE"
   assert_success
   assert_output ""
 }
@@ -53,21 +53,21 @@ EOF
   assert_output --partial "FORGE_ADMIN_TOKEN not set"
 }
 
-@test "forge_code_review_refs (gitlab): reads the merge-request footer" {
+@test "forge__code_review_refs (gitlab): reads the merge-request footer" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_code_review_refs "See merge request creature-workshop/shellops!123"
+forge__code_review_refs "See merge request creature-workshop/shellops!123"
 EOF
   assert_success
   assert_output "123"
 }
 
-@test "forge_code_review_refs (forgejo): reads the (#N) suffix" {
+@test "forge__code_review_refs (forgejo): reads the (#N) suffix" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_code_review_refs "feat: system package installer API (#39)"
+forge__code_review_refs "feat: system package installer API (#39)"
 EOF
   assert_success
   assert_output "39"
@@ -202,7 +202,7 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 export FORGE_ADMIN_TOKEN="test-forgejo"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 # Comments are fetched before the description now, so refs_only_comment_ids can
@@ -247,12 +247,12 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 export FORGE_ADMIN_TOKEN="test-gitlab"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-forge_load_adaptor gitlab
+forge__load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-# forge_list_review_comments -> GraphQL POST (list-mr-notes query, one page).
+# forge__list_review_comments -> GraphQL POST (list-mr-notes query, one page).
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
-# forge_get_review -> single GraphQL POST returning the MR.
+# forge__get_review -> single GraphQL POST returning the MR.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
 
 # As above: the commits are this test's own, so the description is the only
@@ -384,7 +384,7 @@ source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 comments="$(printf '%s' '["Filed OPS-342 for the wider fix."]' | jq -c 'map({body: .})')"
 texts="$(comment_texts "$comments")"
-linear_mentions_in_texts "$texts" "OPS" | jq -c .
+linear__mentions_in_texts "$texts" "OPS" | jq -c .
 EOF
   assert_success
   assert_output '["OPS-342"]'
@@ -508,7 +508,7 @@ one_comment() {
 
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
-    mentioned=\"\$(linear_extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
+    mentioned=\"\$(linear__extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
     closing=\"\$(declared_closed \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\" '[]' OPS)\"
     report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
   "
@@ -533,7 +533,7 @@ export FORGE_ADMIN_TOKEN="test-token"
 export LINEAR_API_KEY="bad-token"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 # Stand in for Linear rejecting the key (e.g. HTTP 401).
-linear_list_teams() { return 1; }
+linear__list_teams() { return 1; }
 main
 EOF
   assert_failure

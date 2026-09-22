@@ -5,8 +5,8 @@ import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 :<<'MODULE'
 The scorecard's verdict, and the exit status a CI job carries it as.
 
-  testing_scorecard_verdict      clean, blocked or advisory, for a report
-  testing_scorecard_exit_status  the status a job exits with for a verdict
+  testing__scorecard__verdict      clean, blocked or advisory, for a report
+  testing__scorecard__exit_status  the status a job exits with for a verdict
 MODULE
 
 __testing__scorecard__gate__CLEAN="clean"
@@ -22,12 +22,12 @@ mapping has not yet answered for (trace gaps, reach gaps). A report missing the 
 counted from is blocked: a check that never answered leaves zero gaps behind,
 and passing on that is a gate reporting perfect health it did not measure.
 
-  testing_scorecard_verdict "$report"  ->  advisory
+  testing__scorecard__verdict "$report"  ->  advisory
 
-  $1  The scorecard report (from testing_scorecard)
+  $1  The scorecard report (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_verdict() {
-  if ! @is_true "$(testing_scorecard_is_well_formed "$1")"; then
+testing__scorecard__verdict() {
+  if ! @is_true "$(testing__scorecard__is_well_formed "$1")"; then
     log "testing scorecard: the report is malformed -- a check produced no answer."
     printf '%s\n' "$__testing__scorecard__gate__BLOCKED"
     return 0
@@ -74,11 +74,11 @@ the job fails, 2 for advisory so a job mapping that code to allow_failure
 shows passed with warnings. The one place a verdict becomes a number, at the
 boundary where a job can carry nothing else.
 
-  testing_scorecard_exit_status advisory  ->  2
+  testing__scorecard__exit_status advisory  ->  2
 
   $1  The verdict
 PUB_FUN
-testing_scorecard_exit_status() {
+testing__scorecard__exit_status() {
   if [ "$1" = "$__testing__scorecard__gate__CLEAN" ]; then
     printf '0\n'
   elif [ "$1" = "$__testing__scorecard__gate__BLOCKED" ]; then

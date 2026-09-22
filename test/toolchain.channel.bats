@@ -31,7 +31,7 @@ entry() {
   __missing=""
   for __name in $(@join "$(toolchain__channel__names)" ' '); do
     for __role in install_tool uninstall_tool; do
-      command -v "$(kinds_fn "$__name" "$__role")" > /dev/null 2>&1 \
+      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
   done

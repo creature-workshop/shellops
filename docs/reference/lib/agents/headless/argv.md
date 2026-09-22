@@ -7,11 +7,11 @@ nothing and the order the flags appear in is the order the calls are written
 in.
 
   args="$(@arr "$command" -p)"
-  args="$(headless__with_model "$args" "$options")"
+  args="$(agents__headless__with_model "$args" "$options")"
 
 ## Public functions
 
-### `headless__with_model`
+### `agents__headless__with_model`
 
 Prints the argument list $1 with --model and the run options $2's model
 appended, unchanged when the options name none. The model is the neutral
@@ -27,7 +27,7 @@ args:
 | `$1` | The arguments so far |
 | `$2` | The run options |
 
-### `headless__with_option`
+### `agents__headless__with_option`
 
 Prints the argument list $1 with the flag $5 and the value of the adaptor's
 option $4 appended, unchanged when the options $3 leave that option out.
@@ -47,7 +47,7 @@ args:
 | `$4` | The option's key |
 | `$5` | The flag that carries it |
 
-### `headless__with_switch`
+### `agents__headless__with_switch`
 
 Prints the argument list $1 with the flag $5 appended when the adaptor's
 option $4 is on, unchanged when the options $3 turn it off. An option a

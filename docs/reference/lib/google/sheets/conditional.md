@@ -13,37 +13,37 @@ index it read before a change.
 
 ## Public functions
 
-### `sheets_list_conditional_formats`
+### `google__sheets__list_conditional_formats`
 
 Prints the conditional-format rules of the tab titled $2 in spreadsheet
 $1 as the account in options $3, in the order they apply, each with the
 index Google addresses it by.
 
-    sheets_list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
+    google__sheets__list_conditional_formats 1OtM Roles "$opts"  ->  [{"index":0,"ranges":[{…}],"booleanRule":{"condition":{…},"format":{…}}}]
 
-### `sheets_add_conditional_format`
+### `google__sheets__add_conditional_format`
 
 Adds rule $3 over A1 range $2 of spreadsheet $1 as the account in
 options $4, at the index the options name or after the tab's last rule,
 and prints the index it took.
 
-    sheets_add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
+    google__sheets__add_conditional_format 1OtM "'Roles'!A2:Y200" "$(@obj '.formula' '=$W2="Applied"' '.background' '#e8f5e9')" "$opts"  ->  0
 
-### `sheets_update_conditional_format`
+### `google__sheets__update_conditional_format`
 
 Replaces the rule at index $3 of the tab A1 range $2 names in
 spreadsheet $1 with rule $4 over that range, as the account in options
 $5. Prints nothing.
 
-    sheets_update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
+    google__sheets__update_conditional_format 1OtM "'Roles'!A2:Y200" 0 "$(@obj '.formula' '=$W2="Applied"' '.bold' true)" "$opts"
 
-### `sheets_delete_conditional_format`
+### `google__sheets__delete_conditional_format`
 
 Deletes the rule at index $3 of the tab titled $2 in spreadsheet $1 as
 the account in options $4, and prints the tab's rules as they now stand,
 since every index after the one gone has moved up by one.
 
-    sheets_delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
+    google__sheets__delete_conditional_format 1OtM Roles 0 "$opts"  ->  [{"index":0,…}]
 
 ## Private functions
 

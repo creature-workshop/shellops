@@ -11,27 +11,27 @@ table comes out rectangular.
 
 ## Public functions
 
-### `csv_rows`
+### `csv__rows`
 
 Prints the rows of CSV file $1, each cell a string, or fails when a quoted
 cell is left open at the end of the file.
 
-    csv_rows job_targets.csv  ->  [["Company","Role"],["Acme","Staff engineer, platform"]]
+    csv__rows job_targets.csv  ->  [["Company","Role"],["Acme","Staff engineer, platform"]]
 
-### `csv_lines`
+### `csv__lines`
 
 Prints rows $1 as CSV lines, a cell quoted only when it must be and every
 row padded to the table's width.
 
-    csv_lines '[["a","b, c"],["x"]]'  ->  a,"b, c"
+    csv__lines '[["a","b, c"],["x"]]'  ->  a,"b, c"
                                           x,
 
-### `csv_width`
+### `csv__width`
 
 Prints the width of the table rows $1 make: the cells in its widest row,
 0 for no rows.
 
-    csv_width '[["a","b"],["c"]]'  ->  2
+    csv__width '[["a","b"],["c"]]'  ->  2
 
 ## Private functions
 

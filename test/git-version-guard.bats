@@ -20,7 +20,7 @@ run_guard() {
 }
 
 @test "version-guard: refuses a bare version behind a v-prefixed tip" {
-  git_fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
 
   run_guard 3.0.0-dev.33
   assert_failure
@@ -29,7 +29,7 @@ run_guard() {
 }
 
 @test "version-guard: refuses the tip's own version under the other prefix" {
-  git_fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
 
   run_guard 3.0.0-dev.34
   assert_failure
@@ -37,28 +37,28 @@ run_guard() {
 }
 
 @test "version-guard: allows a version that advances past a v-prefixed tip" {
-  git_fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
 
   run_guard 3.0.0-dev.35
   assert_success
 }
 
 @test "version-guard: allows a v-prefixed tag that advances past a bare tip" {
-  git_fixture_tagged_repo "$REPO_DIR" 3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" 3.0.0-dev.34 >/dev/null
 
   run_guard v3.0.0-dev.35
   assert_success
 }
 
 @test "version-guard: allows any version in a repository with no tags" {
-  git_fixture_tagged_repo "$REPO_DIR" >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" >/dev/null
 
   run_guard 0.1.0
   assert_success
 }
 
 @test "version-guard: refuses a tag whose name is already taken" {
-  git_fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
 
   run_guard v3.0.0-dev.34
   assert_failure
@@ -66,7 +66,7 @@ run_guard() {
 }
 
 @test "version-guard: refuses a tag that carries no version" {
-  git_fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" v3.0.0-dev.34 >/dev/null
 
   run_guard nightly
   assert_failure
@@ -74,7 +74,7 @@ run_guard() {
 }
 
 @test "version-guard: refuses to judge with no tag given" {
-  git_fixture_tagged_repo "$REPO_DIR" >/dev/null
+  git__fixture_tagged_repo "$REPO_DIR" >/dev/null
 
   run_guard
   assert_failure

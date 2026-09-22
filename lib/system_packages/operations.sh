@@ -109,8 +109,8 @@ __system_packages__run_install() {
     return
   fi
 
-  __system_packages__run_install__spec="$(string_replace "$__system_packages__run_install__version_fmt" "{package}" "$__system_packages__run_install__package")"
-  __system_packages__run_install__spec="$(string_replace "$__system_packages__run_install__spec" "{version}" "$__system_packages__run_install__version")"
+  __system_packages__run_install__spec="$(string__replace "$__system_packages__run_install__version_fmt" "{package}" "$__system_packages__run_install__package")"
+  __system_packages__run_install__spec="$(string__replace "$__system_packages__run_install__spec" "{version}" "$__system_packages__run_install__version")"
   $__system_packages__run_install__install_cmd "$__system_packages__run_install__spec"
 }
 

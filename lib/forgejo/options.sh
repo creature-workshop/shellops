@@ -10,8 +10,8 @@ __forgejo__normalize_review_options() {
   __forgejo__normalize_review_options__chosen="$__forgejo__normalize_review_options__review_number"
   ! @defined "$__forgejo__normalize_review_options__chosen" && __forgejo__normalize_review_options__chosen="$__forgejo__normalize_review_options__issue_number"
 
-  ! @defined "$__forgejo__normalize_review_options__owner" && __forgejo__normalize_review_options__owner="$(manifest_get org 2>/dev/null || echo '')"
-  ! @defined "$__forgejo__normalize_review_options__repo" && __forgejo__normalize_review_options__repo="$(manifest_get repo 2>/dev/null || echo '')"
+  ! @defined "$__forgejo__normalize_review_options__owner" && __forgejo__normalize_review_options__owner="$(manifest__get org 2>/dev/null || echo '')"
+  ! @defined "$__forgejo__normalize_review_options__repo" && __forgejo__normalize_review_options__repo="$(manifest__get repo 2>/dev/null || echo '')"
 
   @set "$1" \
     '.review_number'    "$__forgejo__normalize_review_options__chosen" \

@@ -28,10 +28,10 @@ main() {
   parse_args "$@"
 
   case "$__main__mode" in
-    check) rust_fuzz_check "$__main__project_dir" "$__main__target" ;;
-    replay) rust_fuzz_replay "$__main__project_dir" "$__main__target" ;;
-    explore) rust_fuzz_explore "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
-    explore-minutes) rust_fuzz_explore_minutes_nonblocking "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
+    check) rust__fuzz_check "$__main__project_dir" "$__main__target" ;;
+    replay) rust__fuzz_replay "$__main__project_dir" "$__main__target" ;;
+    explore) rust__fuzz_explore "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
+    explore-minutes) rust__fuzz_explore_minutes_nonblocking "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
     *)
       error "Unknown fuzz mode: $__main__mode"
       log "$USAGE"

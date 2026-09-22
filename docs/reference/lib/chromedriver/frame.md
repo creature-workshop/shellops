@@ -1,6 +1,6 @@
 # lib/chromedriver/frame.sh (fragment)
 
-The frame driver: chromedriver_frame takes the frames an options struct
+The frame driver: chromedriver__frame takes the frames an options struct
 describes, one PNG per state, in Chrome on the GPU. What every page shares
 is here: Chrome on the card with vsync off, the software-renderer refusal,
 settle-then-shoot, and deadlines that say what the page was doing when they
@@ -23,14 +23,14 @@ its usage names every field.
 
 *Undocumented.*
 
-### `chromedriver_frame`
+### `chromedriver__frame`
 
 Takes the frames the options describe and prints one report line per
 frame: the state, the file, and the rate when one was asked for. Fails
 before launching anything when chromedriver or Chrome is missing, and
 stops the browser however the run ends.
 
-  chromedriver_frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
+  chromedriver__frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
 
 ## Private functions
 

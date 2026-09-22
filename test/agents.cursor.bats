@@ -12,8 +12,8 @@ setup() {
   import "$SHELLOPS_DIR/lib/agents/api.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset
-  manifest_get() { printf ''; }
-  OPTS="$(@set "$(agents_new_run_options)" '.provider' cursor '.api_key' 'cur-key')"
+  manifest__get() { printf ''; }
+  OPTS="$(@set "$(agents__new_run_options)" '.provider' cursor '.api_key' 'cur-key')"
 }
 
 created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agents/bc-1"},"run":{"id":"run-1","status":"CREATING"}}'
@@ -144,9 +144,9 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   done
 }
 
-@test "interpreter_load_agent: a contract missing roles is refused naming them" {
+@test "interpreter__load_agent: a contract missing roles is refused naming them" {
   @agent.half() { @run() { :; }; @cancel() { :; }; }
-  run interpreter_load_agent half @agent.half
+  run interpreter__load_agent half @agent.half
   assert_failure
   assert_output --partial "agent half missing required role(s)"
   assert_output --partial "token_env_name"

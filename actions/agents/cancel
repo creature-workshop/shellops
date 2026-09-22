@@ -31,9 +31,9 @@ main() {
     log "$USAGE"
     exit 1
   fi
-  __main__options="$(agents_new_run_options "$ARG_PROVIDER")"
-  __main__options="$(agents_with_key "$__main__options")" || exit 1
-  agents_cancel "$__main__options" "$ARG_AGENT" "$ARG_RUN"
+  __main__options="$(agents__new_run_options "$ARG_PROVIDER")"
+  __main__options="$(agents__with_key "$__main__options")" || exit 1
+  agents__cancel "$__main__options" "$ARG_AGENT" "$ARG_RUN"
 }
 
 parse_args() {

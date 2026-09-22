@@ -8,51 +8,51 @@ with atomic temp-file-then-mv writes.
 
 ## Public functions
 
-### `toml_get`
+### `toml__get`
 
 Reads a value from a [section] by key name.
 Returns the raw value (unquoted for strings, as-is for booleans/numbers).
 Returns empty string if not found.
 
-  toml_get "Cargo.toml" "package" "version"
-  toml_get "Cargo.toml" "workspace.package" "edition"
+  toml__get "Cargo.toml" "package" "version"
+  toml__get "Cargo.toml" "workspace.package" "edition"
 
-### `toml_set`
+### `toml__set`
 
 Sets a key in a section. Updates if exists, appends before the next section
 header if not. Creates the section if it doesn't exist.
 
-  toml_set "Cargo.toml" "package" "version" '"1.2.3"'
+  toml__set "Cargo.toml" "package" "version" '"1.2.3"'
 
-### `toml_has_key`
+### `toml__has_key`
 
 Returns 0 if key exists in section, 1 otherwise.
 
-  toml_has_key "Cargo.toml" "package" "version"
+  toml__has_key "Cargo.toml" "package" "version"
 
-### `toml_replace`
+### `toml__replace`
 
 Targeted replacement of a specific value for a key within a section.
 Only replaces if the current value matches $old.
 
-  toml_replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
+  toml__replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
 
-### `toml_inline_set`
+### `toml__inline_set`
 
 Sets a field within a TOML inline table on a single line.
 If the field exists, replaces its value. If not, inserts before the closing brace.
 Returns the modified line on stdout.
 
-  toml_inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
-  toml_inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
 
-### `toml_inline_remove`
+### `toml__inline_remove`
 
 Removes a field from a TOML inline table on a single line.
 Handles leading comma (`, field = "val"`) and trailing comma (`field = "val", `).
 No-op if the field is not present. Returns the modified line on stdout.
 
-  toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  toml__inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
   # → 'foo = { path = "bar" }'
 
 ## Private functions

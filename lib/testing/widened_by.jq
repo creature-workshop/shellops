@@ -1,7 +1,7 @@
 # widened_by.jq -- the full_suite areas a review reached, each with the changed
 # files that resolved to it.
 #
-# Input: the flat {<dotted-name>: <area>} map (from compute_areas), every area,
+# Input: the flat {<dotted-name>: <area>} map (from areas__compute_areas), every area,
 #        so a file resolves to its single most specific one.
 # Args:  --argjson picked  {<dotted-name>: <area>}  the impacted areas
 #        --argjson changed [<file>, ...]            the review's changed files

@@ -12,12 +12,12 @@ helpers hand a result back in a variable named for them, never on stdout.
 
 An enum is a type (type.sh): a declaration registers PREFIX as one, its
 from role @enum_check and its values @enum_values, so
-kinds_call type PREFIX is <word> asks the set the way it asks any type.
+kinds__call type PREFIX is <word> asks the set the way it asks any type.
 Sourced by api.sh after type.sh, which owns the kind, and the constructor
 @enum_values leans on.
 
   @enum __releases__TIP TAGGED RECORDED UNRELEASED
-  case "$(tip_state "$version")" in
+  case "$(releases__tip_state "$version")" in
     "$__releases__TIP_TAGGED") ... ;;
   esac
 FRAGMENT
@@ -65,7 +65,7 @@ __structs__enum_declare_type() {
   eval "${1}_is() { __structs__enum_is $1 \"\$1\"; }
 ${1}_from() { @enum_check $1 \"\$1\"; }
 ${1}_values() { @enum_values $1; }"
-  kinds_register type "$1" "$__structs__type__REQUIRED"
+  kinds__register type "$1" "$__structs__type__REQUIRED"
 }
 
 :<<'FUN'

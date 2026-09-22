@@ -27,6 +27,6 @@ DOC
   }
 
   @run() {
-    comment_lint_no_oversized_doc_block "$@"
+    lint__comments__comment_lint_no_oversized_doc_block "$@"
   }
 }

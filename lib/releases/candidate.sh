@@ -32,9 +32,9 @@ version, or a rung that reaches no site that proves a candidate, it says so
 and succeeds. Non-zero when the ladder does not climb the rung, a site cannot
 be staged, or any verdict is not green, naming each that was not.
 
-Usage: release_candidate <sha> <version>
+Usage: releases__release_candidate <sha> <version>
 PUB_FUN
-release_candidate() {
+releases__release_candidate() {
   __releases__release_candidate__sites="$(__releases__candidate__sites_to_prove "$2")" || return 1
 
   if @empty "$__releases__release_candidate__sites"; then
@@ -68,8 +68,8 @@ __releases__candidate__sites_to_prove() {
     return 0
   fi
 
-  __releases__candidate__sites_to_prove__ladder="$(manifest_get promotion)" || return 1
-  __releases__candidate__sites_to_prove__rung="$(promotion_rung_of_version "$1")" || return 1
+  __releases__candidate__sites_to_prove__ladder="$(manifest__get promotion)" || return 1
+  __releases__candidate__sites_to_prove__rung="$(promotion__rung_of_version "$1")" || return 1
 
   if [ "$__releases__candidate__sites_to_prove__rung" = "$__releases__candidate__STABLE" ]; then
     log "A stable version is never a candidate: the rc below it stands for ${1} (ADR 000025)."
@@ -77,7 +77,7 @@ __releases__candidate__sites_to_prove() {
     return 0
   fi
 
-  __releases__candidate__sites_to_prove__names="$(promotion_rung_sites "$__releases__candidate__sites_to_prove__ladder" "$__releases__candidate__sites_to_prove__rung")" || return 1
+  __releases__candidate__sites_to_prove__names="$(promotion__rung_sites "$__releases__candidate__sites_to_prove__ladder" "$__releases__candidate__sites_to_prove__rung")" || return 1
   __releases__candidate__sites_to_prove__sites="$(@reduce __releases__candidate__collect_site "$__releases__candidate__sites_to_prove__names" "$(@arr)" "$__releases__candidate__sites_to_prove__ladder")"
 
   if @empty "$__releases__candidate__sites_to_prove__sites"; then
@@ -96,9 +96,9 @@ site is left out.
 FUN
 __releases__candidate__collect_site() {
   __releases__candidate__collect_site__name="$(@unwrap "$2")"
-  __releases__candidate__collect_site__site="$(promotion_site "$3" "$__releases__candidate__collect_site__name")" || return 1
+  __releases__candidate__collect_site__site="$(promotion__site "$3" "$__releases__candidate__collect_site__name")" || return 1
 
-  if @is_false "$(sites_is_kinded "$__releases__candidate__collect_site__site")"; then
+  if @is_false "$(sites__is_kinded "$__releases__candidate__collect_site__site")"; then
     printf '%s\n' "$1"
     return 0
   fi
@@ -120,13 +120,13 @@ __releases__candidate__stage_all() {
 
 : <<'FUN'
 True when staging <sha> at the wrapped <site> was refused, false when it
-went through: sites_stage the other way up, so a walk over the sites stops
+went through: sites__stage the other way up, so a walk over the sites stops
 at the first refusal.
 
   $1 {name, site}   $2 sha
 FUN
 __releases__candidate__stage_refused() {
-  ! sites_stage "$(@get "$1" '.name')" "$(@get "$1" '.site')" "$2"
+  ! sites__stage "$(@get "$1" '.name')" "$(@get "$1" '.site')" "$2"
 }
 
 : <<'FUN'
@@ -153,7 +153,7 @@ FUN
 __releases__candidate__collect_verdicts() {
   __releases__candidate__collect_verdicts__name="$(@get "$2" '.name')"
 
-  if ! __releases__candidate__collect_verdicts__verdicts="$(sites_prove "$__releases__candidate__collect_verdicts__name" "$(@get "$2" '.site')" "$3")"; then
+  if ! __releases__candidate__collect_verdicts__verdicts="$(sites__prove "$__releases__candidate__collect_verdicts__name" "$(@get "$2" '.site')" "$3")"; then
     __releases__candidate__collect_verdicts__verdicts="$(@arr "$(@obj '.name' '' '.state' "$__releases__candidate__UNANSWERED" '.url' '')")"
   fi
 

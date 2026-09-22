@@ -10,7 +10,7 @@
 # name; the import barrel, api.sh, is the module itself, so its stem is never
 # a segment. A function's own name is what is left once its leading __ and
 # the module's spelling, formal or informal, are dropped: the variables of
-# bump__plan, __bump__plan and plan_bump alike begin with __bump__plan__, so
+# bump__plan, __bump__plan and bump__plan_bump alike begin with __bump__plan__, so
 # a name is mangled once, ahead of the module path it will carry. A plugin's
 # inner @<role> keeps __<plugin>_<role>__, the prefix the interpreter
 # re-homes it to. A variable read in a function may be any of the module's.

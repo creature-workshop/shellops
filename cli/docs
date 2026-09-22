@@ -44,7 +44,7 @@ parse_args() {
         exit 0
         ;;
       --out)
-        args_require_value "$@" || exit 1
+        args__require_value "$@" || exit 1
         OUT="$2"
         shift
         ;;

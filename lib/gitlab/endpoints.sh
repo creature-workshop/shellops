@@ -49,18 +49,18 @@ __gitlab__rest_url() {
   __gitlab__rest_url__base="$(__gitlab__instance "$1")"
 
   __gitlab__rest_url__url="${__gitlab__rest_url__base}${2}"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":project_id:" "$__gitlab__rest_url__project_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":project_id:" "$__gitlab__rest_url__project_id")"
 
   @let "$1" __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
 
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":tag_name:" "$__gitlab__rest_url__tag_name")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":release_id:" "$__gitlab__rest_url__release_id")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":label_id:" "$__gitlab__rest_url__label_id")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":filepath:" "$__gitlab__rest_url__filepath_encoded")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":sha:" "$__gitlab__rest_url__sha")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":job_id:" "$__gitlab__rest_url__job_id")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":branch:" "$__gitlab__rest_url__branch_encoded")"
-  __gitlab__rest_url__url="$(string_replace "$__gitlab__rest_url__url" ":pipeline_id:" "$__gitlab__rest_url__pipeline_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":tag_name:" "$__gitlab__rest_url__tag_name")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":release_id:" "$__gitlab__rest_url__release_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":label_id:" "$__gitlab__rest_url__label_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":filepath:" "$__gitlab__rest_url__filepath_encoded")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":sha:" "$__gitlab__rest_url__sha")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":job_id:" "$__gitlab__rest_url__job_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":branch:" "$__gitlab__rest_url__branch_encoded")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":pipeline_id:" "$__gitlab__rest_url__pipeline_id")"
 
   echo "$__gitlab__rest_url__url"
   @unlet __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id

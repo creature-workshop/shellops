@@ -10,20 +10,20 @@ when asked, so the order the files are found in never matters.
 
 ## Public functions
 
-### `imports_load_providers`
+### `testing__imports__load_providers`
 
 Finds every *.imports.op.sh under <root>, imports each and registers it under
 the id its filename carries, in sorted path order. Fails when a plugin does
 not load.
 
-Usage: imports_load_providers <root>
+Usage: testing__imports__load_providers <root>
 
-### `imports_provider_id_of`
+### `testing__imports__provider_id_of`
 
 Prints the provider id a plugin <file> carries: its filename without the
 directory and without the .imports.op.sh suffix.
 
-    imports_provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
+    testing__imports__provider_id_of lib/testing/imports/shell/shell.imports.op.sh  ->  shell
 
 ## Private functions
 

@@ -43,7 +43,7 @@ FUN
 __testing__frameworks__nextest__run() {
   __testing__frameworks__nextest__run__cfg="$1"
   shift
-  rust_assert_cargo_tool cargo-nextest || return 1
+  rust__assert_cargo_tool cargo-nextest || return 1
 
   mapfile -t __testing__frameworks__nextest__run__args < <(testing__frameworks__nextest__run_args "$__testing__frameworks__nextest__run__cfg")
   mapfile -t __testing__frameworks__nextest__run__cargo_args < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$__testing__frameworks__nextest__run__cfg")")

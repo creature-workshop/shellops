@@ -9,10 +9,10 @@ part way through finishes on the next, and a count of both kinds for the
 publish to report.
 FRAGMENT
 
-# CONST: How many files the last release_github_upload_missing uploaded.
+# CONST: How many files the last releases__release_github_upload_missing uploaded.
 __releases__github_assets__UPLOADED=0
 
-# CONST: How many files the last release_github_upload_missing found on the release already.
+# CONST: How many files the last releases__release_github_upload_missing found on the release already.
 __releases__github_assets__PRESENT=0
 
 : <<'PUB_FUN'
@@ -21,9 +21,9 @@ carry as an asset of the same name, with the publish options $1, and prints
 how many went up and how many were there. Fails on the first upload GitHub
 refuses.
 
-  release_github_upload_missing "$options" "$release" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
+  releases__release_github_upload_missing "$options" "$release" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
 PUB_FUN
-release_github_upload_missing() {
+releases__release_github_upload_missing() {
   __releases__github_assets__UPLOADED=0
   __releases__github_assets__PRESENT=0
   __releases__release_github_upload_missing__present="$(@pluck "$(@get "$2" '.assets' "$(@arr)")" '.name')"
@@ -52,7 +52,7 @@ __releases__github_assets__upload_one() {
     return 0
   fi
 
-  __releases__github_assets__upload_one__options="$(@set "$(new_github_upload_options "$(@get "$2" '.owner')" "$(@get "$2" '.repo')")" \
+  __releases__github_assets__upload_one__options="$(@set "$(github__new_github_upload_options "$(@get "$2" '.owner')" "$(@get "$2" '.repo')")" \
     '.release_id' "$3" \
     '.filename'   "$__releases__github_assets__upload_one__name" \
     '.filepath'   "$__releases__github_assets__upload_one__path" \

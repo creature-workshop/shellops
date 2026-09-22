@@ -27,7 +27,7 @@ shared by the run_* and discover roles, not a contract role.
 usage: __testing__frameworks__vitest__binary "."
 FUN
 __testing__frameworks__vitest__binary() {
-  testing_resolve_binary vitest "$PROJ/$1/node_modules/.bin/vitest"
+  testing__resolve_binary vitest "$PROJ/$1/node_modules/.bin/vitest"
 }
 
 :<<'FUN'
@@ -132,7 +132,7 @@ FUN
 
   :<<'FUN'
 The "native" discovery strategy for every area at once: asks vitest for its
-test files and keys them by area coverage via testing_files_by_area. Any
+test files and keys them by area coverage via testing__files_by_area. Any
 other strategy returns {}. Asks the repo root's vitest -- a below-root
 project_dir runs its suite but does not yet feed discovery (OPS-436).
 
@@ -152,7 +152,7 @@ FUN
     fi
 
     __vitest_discover_all__files="$(__testing__frameworks__vitest__listed_files)" || return 1
-    testing_files_by_area "$__vitest_discover_all__files" "$2"
+    testing__files_by_area "$__vitest_discover_all__files" "$2"
   }
 
   :<<'FUN'
@@ -181,8 +181,8 @@ FUN
 # Desugar @runner.vitest into the flat vitest_<role> functions, then register
 # under "vitest". Guarded so a re-import sources the interpreter, desugars, and
 # registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v vitest_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner vitest @runner.vitest
-@is_true "$(testing_adapter_registered vitest)" || testing_register_adapter vitest
+  || interpreter__load_runner vitest @runner.vitest
+@is_true "$(testing__adapter_registered vitest)" || testing__register_adapter vitest

@@ -104,7 +104,7 @@ Substitutes one :marker: in an endpoint template with the value read from
 the options object at the same key.
 FUN
 __github__fill() {
-  string_replace "$1" ":$2:" "$(@get "$3" ".$2")"
+  string__replace "$1" ":$2:" "$(@get "$3" ".$2")"
 }
 
 __github__release_endpoint() {
@@ -173,13 +173,13 @@ __github__render_endpoint() {
     esac
 
     case "$__github__render_endpoint__key" in
-      owner) __github__render_endpoint__value="$(@get "$2" '.owner' "$(manifest_get org)")" ;;
-      repo)  __github__render_endpoint__value="$(@get "$2" '.repo' "$(manifest_get repo)")" ;;
-      label_name|filepath) __github__render_endpoint__value="$(http_encode "$(@get "$2" ".$__github__render_endpoint__key" '')")" ;;
+      owner) __github__render_endpoint__value="$(@get "$2" '.owner' "$(manifest__get org)")" ;;
+      repo)  __github__render_endpoint__value="$(@get "$2" '.repo' "$(manifest__get repo)")" ;;
+      label_name|filepath) __github__render_endpoint__value="$(http__encode "$(@get "$2" ".$__github__render_endpoint__key" '')")" ;;
       *)     __github__render_endpoint__value="$(@get "$2" ".$__github__render_endpoint__key" '')" ;;
     esac
 
-    __github__render_endpoint__url="$(string_replace "$__github__render_endpoint__url" ":$__github__render_endpoint__key:" "$__github__render_endpoint__value")"
+    __github__render_endpoint__url="$(string__replace "$__github__render_endpoint__url" ":$__github__render_endpoint__key:" "$__github__render_endpoint__value")"
   done
 }
 

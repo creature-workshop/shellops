@@ -16,7 +16,7 @@ and the code under test keep every other tool they call:
   @test "..." {
     PATH="$(path_without cargo)"
 
-    run cargo_workspace_root "$TEST_TMPDIR/Cargo.toml"
+    run cargo__workspace_root "$TEST_TMPDIR/Cargo.toml"
     assert_failure
   }
 
