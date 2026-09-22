@@ -143,6 +143,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/linear/links.sh`](lib/linear/links.md) | module | Showing Linear references to a reader: the panel a bot posts listing them, and |
 | [`lib/linear/mentions.sh`](lib/linear/mentions.md) | module | Which Linear issues a code review names, and what Linear knows about them. |
 | [`lib/linear/refs.sh`](lib/linear/refs.md) | module | Reading Linear issue references out of author-written prose: which issues a |
+| [`lib/lint/_private_file.sh`](lib/lint/_private_file.md) | fragment | A file imported only by its own module is named with a leading _. |
 | [`lib/lint/api.sh`](lib/lint/api.md) | module | API for linting and formatting checks. |
 | [`lib/lint/banners/api.sh`](lib/lint/banners/api.md) | module | Enforcement for the banners-mean-split rule: a banner comment marks a section |
 | [`lib/lint/checks.sh`](lib/lint/checks.md) | fragment | Finds and loads every lint check. |
