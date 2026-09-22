@@ -39,26 +39,29 @@ setup() {
   assert_output ""
 }
 
-@test "lint__private_name: a heredoc, an allowed line and a @let are not findings" {
+@test "lint__private_name: a heredoc, an allowed line and every binding word are clean" {
   run lint__private_name "$(@obj)" "$ROOT/lib/testing/trace/held.sh"
 
   assert_success
   assert_output ""
 }
 
-@test "lint__private_name: a function's variables carry its name, not the module's" {
+@test "lint__private_name: a function's variables are fully qualified, and api is no segment" {
   run lint__private_name "$(@obj)" "$ROOT/lib/testing/trace/variables.sh"
 
   assert_failure
   assert_output --partial "variables.sh:3: variable __trace_latest__map is assigned in testing__trace__latest, whose variables begin with __testing__trace__latest__"
   assert_output --partial "variables.sh:1: the variables of testing__trace__latest begin with __testing__trace__latest__; __trace_latest__map does not"
-  assert_output --partial "variables.sh:9: private name __other_fn__x is read in read_map and is neither its variable nor the module's"
+  assert_output --partial "variables.sh:9: private name __other_fn__x is read in testing_trace_read_map and is not the module's"
   assert_output --partial "variables.sh:11: private name __testing__trace__api__helper spells api, the module's own file, as a segment"
   refute_output --partial "variables.sh:2:"
   refute_output --partial "variables.sh:4:"
   refute_output --partial "variables.sh:6:"
   refute_output --partial "variables.sh:7:"
   refute_output --partial "variables.sh:8:"
-  refute_output --partial "__read_map__"
+  refute_output --partial "variables.sh:12:"
+  refute_output --partial "variables.sh:13:"
+  refute_output --partial "variables.sh:14:"
+  refute_output --partial "__testing__trace__read_map__"
   refute_output --partial "__testing__trace__CACHE"
 }

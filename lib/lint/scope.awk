@@ -52,6 +52,12 @@ function scope_function() {
   return (scope_depth > 0 ? scope_name[scope_depth] : "")
 }
 
+# True when the innermost open function is a plugin's role, known by the
+# name the interpreter re-homes it to.
+function scope_in_role() {
+  return (scope_depth > 0 ? scope_role[scope_depth] : 0)
+}
+
 # The line the innermost open function was defined on, or 0 at the root.
 function scope_opened_at() {
   return (scope_depth > 0 ? scope_opened[scope_depth] : 0)
@@ -74,6 +80,7 @@ function scope_enter(line, __enclosing) {
   __enclosing = (scope_depth > 0 ? scope_name[scope_depth] : "")
   scope_depth++
   scope_name[scope_depth] = scope_known_name(scope_defined_name(line), __enclosing)
+  scope_role[scope_depth] = (scope_name[scope_depth] != scope_defined_name(line))
   scope_indent_of[scope_depth] = scope_indent(line)
   scope_opened[scope_depth] = FNR
 }

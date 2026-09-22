@@ -1,21 +1,105 @@
-# A private name in a library file begins with its owner's path: a function
-# or a constant with the module's, a function's variable with the function's.
-# Loaded with the scanner runtime, the prefix library and the scope library:
+# A private name in a library file is fully qualified: a function or a
+# constant begins with the module path, and a variable assigned in a
+# function begins with the module path, then the function's own name.
+# Loaded with the scanner runtime and the scope and words libraries:
 #
-#   awk -v root=<repository root> -f scan.awk -f name_prefix.awk -f scope.awk -f private_name.awk
+#   awk -v root=<repository root> -f scan.awk -f scope.awk -f words.awk -f private_name.awk
 #
 # The module path is the directories under lib/ or interpreter/, joined by
 # __. A file sitting in one of those two roots takes its path from its own
-# name; api.sh is the module itself, so api is never a segment. A variable
-# assigned inside a function begins with __<function>__, the function's name
-# with its own leading __ folded in, and a plugin's inner @<role> is the
-# function <plugin>_<role>. A variable read inside a function may also be the
-# module's: a constant, or a sibling's out-parameter. A @let line is the
-# let-pairing check's. A line carrying `# private-name-check: allow` is left
-# alone. A name inside a comment or a heredoc is not read.
+# name; the import barrel, api.sh, is the module itself, so its stem is never
+# a segment. A function's own name is what is left once its leading __ and
+# the module's spelling, formal or informal, are dropped: the variables of
+# bump__plan, __bump__plan and plan_bump alike begin with __bump__plan__, so
+# a name is mangled once, ahead of the module path it will carry. A plugin's
+# inner @<role> keeps __<plugin>_<role>__, the prefix the interpreter
+# re-homes it to. A variable read in a function may be any of the module's.
+# A @let line is the let-pairing check's, and the names it binds are read
+# freely. A line carrying `# private-name-check: allow` is left alone. A name
+# inside a comment or a heredoc is not read.
 #
 # Output: "<name>:<lineno>: <message>". Vars: -v root=<dir> keys a file
 # under the repository root; -v fname=<display name> (default FILENAME).
+
+# The path under lib/ or interpreter/ that PATH is, wherever a fixture has
+# nested it. A file outside both is nothing.
+function library_key(path, __stripped, __rest, __found) {
+  __stripped = path
+  if (root != "" && index(path, root "/") == 1) {
+    __stripped = substr(path, length(root) + 2)
+  }
+  if (__stripped ~ /^(lib|interpreter)\//) {
+    return __stripped
+  }
+  __rest = __stripped
+  __found = ""
+  while (match(__rest, /\/(lib|interpreter)\//)) {
+    __found = substr(__rest, RSTART + 1)
+    __rest = substr(__rest, RSTART + 1)
+  }
+  return __found
+}
+
+# The stem of a module's import barrel, the file that is the module and so
+# never a segment of a name.
+function barrel_stem() {
+  return "api"
+}
+
+# The private-name prefix KEY's module binds under, or nothing when KEY is
+# not a library file. A template for an entrypoint is not a library file.
+function module_prefix(key, __rest, __dir, __base) {
+  if (key !~ /^(lib|interpreter)\/.*\.sh$/) {
+    return ""
+  }
+  if (key ~ /\.template\.sh$/) {
+    return ""
+  }
+  __rest = key
+  sub(/^(lib|interpreter)\//, "", __rest)
+  if (__rest !~ /\//) {
+    __base = __rest
+    sub("\\." barrel_stem() "\\.sh$", "", __base)
+    sub(/\.(func|op)\.sh$/, "", __base)
+    sub(/\.sh$/, "", __base)
+    gsub(/-/, "_", __base)
+    return "__" __base "__"
+  }
+  __dir = __rest
+  sub(/\/[^\/]+$/, "", __dir)
+  gsub(/-/, "_", __dir)
+  gsub(/\//, "__", __dir)
+  return "__" __dir "__"
+}
+
+# The prefix the variables of the function FN begin with under the module
+# prefix MODULE: the module path, then the function's own name. The own name
+# drops a leading __, then the module's spelling, formal (bump__) or
+# informal (bump_, testing_scorecard_), then the barrel's stem.
+#
+#     variable_prefix("plan_bump", "__bump__")               ->  __bump__plan_bump__
+#     variable_prefix("bump_plan", "__bump__")               ->  __bump__plan__
+#     variable_prefix("__bump_api__tag_exists", "__bump__")  ->  __bump__tag_exists__
+function variable_prefix(fn, module, __own, __public, __informal, __last, __count, __parts) {
+  __own = fn
+  sub(/^__+/, "", __own)
+  __public = substr(module, 3)
+  __informal = __public
+  gsub(/__/, "_", __informal)
+  __count = split(__public, __parts, "__")
+  __last = __parts[__count - 1] "_"
+  if (index(__own, __public) == 1) {
+    __own = substr(__own, length(__public) + 1)
+  } else if (index(__own, __informal) == 1) {
+    __own = substr(__own, length(__informal) + 1)
+  } else if (index(__own, __last) == 1) {
+    __own = substr(__own, length(__last) + 1)
+  }
+  if (index(__own, barrel_stem() "__") == 1) {
+    __own = substr(__own, length(barrel_stem()) + 3)
+  }
+  return module __own "__"
+}
 
 # True when LINE carries the marker that exempts it.
 function is_allowed(line) {
@@ -27,25 +111,31 @@ function is_binding(line) {
   return line ~ /^[ \t]*@(let|unlet)([ \t]|$)/
 }
 
-# True when the text BEFORE a name ends on the $ or ${ that reads it.
-function is_read(before) {
-  return before ~ /[${]$/
-}
-
-# True when a name with the text BEFORE it and the two characters AFTER it is
-# being assigned: `name=`, `name+=`, or the word of a for, read, mapfile,
-# local, declare, export, readonly or unset.
-function is_assignment(before, after) {
-  if (after ~ /^\+?=/) {
-    return 1
+# Records the names a @let on LINE binds, <prefix><key> for each key after
+# the prefix, so a read of one is the function's.
+function remember_let(line, __words, __count, __index, __prefix) {
+  if (line !~ /^[ \t]*@let[ \t]/) {
+    return
   }
-  return before ~ /(^|[ \t;|&(])(for|local|declare|typeset|export|readonly|unset|read|mapfile|readarray)([ \t]+-[A-Za-z]+)*[ \t]+$/
+  __count = split(line, __words, /[ \t]+/)
+  for (__index = 1; __index <= __count; __index++) {
+    if (__words[__index] ~ /^__[A-Za-z0-9_]*__$/) {
+      __prefix = __words[__index]
+      break
+    }
+  }
+  if (__prefix == "") {
+    return
+  }
+  for (__index++; __index <= __count; __index++) {
+    let_bound[__prefix __words[__index]] = 1
+  }
 }
 
-# True when NAME spells api, the module's own file, as the segment after the
-# module path.
-function names_api(name) {
-  return substr(name, length(prefix) + 1) ~ /^api(__|$)/
+# True when NAME spells the barrel's stem as the segment after the module
+# path.
+function names_barrel(name) {
+  return substr(name, length(prefix) + 1) ~ ("^" barrel_stem() "(__|$)")
 }
 
 # Reports the function or constant NAME unless the module owns it.
@@ -54,9 +144,18 @@ function judge_function(name) {
     note(FNR, "private name " name " does not begin with " prefix)
     return
   }
-  if (names_api(name)) {
-    note(FNR, "private name " name " spells api, the module's own file, as a segment")
+  if (names_barrel(name)) {
+    note(FNR, "private name " name " spells " barrel_stem() ", the module's own file, as a segment")
   }
+}
+
+# The prefix a variable assigned in the innermost function begins with: the
+# role's own for a plugin role, the fully qualified one otherwise.
+function own_prefix(fn) {
+  if (scope_in_role()) {
+    return scope_local_prefix(fn)
+  }
+  return variable_prefix(fn, prefix)
 }
 
 # Reports the variable NAME assigned in the function FN unless it begins with
@@ -66,7 +165,7 @@ function judge_assignment(name, fn, __own) {
     judge_function(name)
     return
   }
-  __own = scope_local_prefix(fn)
+  __own = own_prefix(fn)
   if (index(name, __own) == 1) {
     return
   }
@@ -77,30 +176,30 @@ function judge_assignment(name, fn, __own) {
   note(FNR, "variable " name " is assigned in " fn ", whose variables begin with " __own)
 }
 
-# Reports the variable NAME read in the function FN unless the function or
-# the module owns it. A variable already reported where it was assigned is
-# not reported again at each read.
+# Reports the variable NAME read in the function FN unless the module, the
+# role or a @let owns it. A variable already reported where it was assigned
+# is not reported again at each read.
 function judge_read(name, fn) {
-  if (fn != "" && index(name, scope_local_prefix(fn)) == 1) {
+  if (index(name, prefix) == 1 || (name in assigned_here) || (name in let_bound)) {
     return
   }
-  if (index(name, prefix) == 1 || (name in assigned_here)) {
+  if (fn != "" && scope_in_role() && index(name, scope_local_prefix(fn)) == 1) {
     return
   }
   if (fn == "") {
     note(FNR, "private name " name " does not begin with " prefix)
     return
   }
-  note(FNR, "private name " name " is read in " fn " and is neither its variable nor the module's")
+  note(FNR, "private name " name " is read in " fn " and is not the module's")
 }
 
 # Judges one NAME by how the line uses it: read, assigned, or named as a
 # function.
 function judge_name(name, before, after, __fn) {
   __fn = scope_function()
-  if (is_read(before)) {
+  if (words_read(before)) {
     judge_read(name, __fn)
-  } else if (is_assignment(before, after)) {
+  } else if (words_assigned(before, after)) {
     judge_assignment(name, __fn)
   } else {
     judge_function(name)
@@ -109,7 +208,11 @@ function judge_name(name, before, after, __fn) {
 
 # Reports every private name on LINE that its owner does not own.
 function judge_line(line, __rest, __match, __name, __before, __end) {
-  if (prefix == "" || is_comment(line) || is_allowed(line) || is_binding(line)) {
+  if (prefix == "" || is_comment(line) || is_allowed(line)) {
+    return
+  }
+  if (is_binding(line)) {
+    remember_let(line)
     return
   }
   __rest = line
@@ -135,13 +238,14 @@ function close_function(__fn) {
   if (foreign_variable[scope_depth] == "") {
     return
   }
-  note(scope_opened_at(), "the variables of " __fn " begin with " scope_local_prefix(__fn) "; " foreign_variable[scope_depth] " does not")
+  note(scope_opened_at(), "the variables of " __fn " begin with " own_prefix(__fn) "; " foreign_variable[scope_depth] " does not")
 }
 
 # Resets to the state a fresh file starts in.
 function begin_file() {
   in_heredoc = 0
   split("", assigned_here)
+  split("", let_bound)
   scope_begin_file()
   prefix = module_prefix(library_key(FILENAME))
 }
@@ -163,6 +267,7 @@ function read_line(line) {
   if (scope_opens(line)) {
     foreign_variable[scope_depth] = ""
     split("", assigned_here)
+    split("", let_bound)
   }
   judge_line(line)
   if (opens_heredoc(line)) {

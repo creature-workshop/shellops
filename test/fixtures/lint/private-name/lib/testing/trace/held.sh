@@ -2,7 +2,10 @@
 A private name __nope__ written in a heredoc is prose.
 DOC
 __testing__trace__read() {
-  @let "$1" __elsewhere__ major minor
-  @unlet __elsewhere__ major minor
+  __testing__trace__read__path="$1"
+  for __testing__trace__read__line in "$@"; do
+    read -r __testing__trace__read__word
+    mapfile -t __testing__trace__read__lines < "$__testing__trace__read__path"
+  done
 }
 __nope__kept=1 # private-name-check: allow -- the one spelling the rule does not fit
