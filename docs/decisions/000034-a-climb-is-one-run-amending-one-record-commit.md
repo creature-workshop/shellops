@@ -2,6 +2,8 @@
 
 2026-09-18
 
+- Status: superseded by [ADR.44@shellops](000044-certification-runs-off-the-trunk.md)
+
 ## Context
 
 ADR 000033 hands every rung up to `auto-promote-until` to the release
