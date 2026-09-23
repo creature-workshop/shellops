@@ -26,6 +26,6 @@ The dependencies declared among the given manifests, one edge per path
 dependency, resolved to the manifest it names.
 FUN
   @edges() {
-    imports_cargo_edges "$1"
+    testing__imports__cargo__edges "$1"
   }
 }

@@ -11,7 +11,7 @@ declared in ops.lock.
 
 ## Public functions
 
-### `pandoc_markdown_to_tex`
+### `pandoc__markdown_to_tex`
 
 Turns the markdown source $1 into a standalone LaTeX document under directory
 $3 and prints the path of the .tex it wrote, named after the source. The
@@ -20,7 +20,7 @@ variables; empty uses pandoc's own template. Only the path goes to stdout:
 pandoc's own output is sent to stderr so a caller capturing the path never
 picks it up.
 
-    pandoc_markdown_to_tex src/one-pager.md templates/house.tex dist/.tex
+    pandoc__markdown_to_tex src/one-pager.md templates/house.tex dist/.tex
       ->  dist/.tex/one-pager.tex
 
 ## Private functions

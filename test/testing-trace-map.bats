@@ -15,8 +15,8 @@ setup() {
   export TEST_TMP
   export TESTING_TRACE_DIR="$TEST_TMP/trace"
 
-  @is_true "$(testing_adapter_registered ttt)" || testing_register_adapter ttt
-  @is_true "$(testing_adapter_registered ppp)" || testing_register_adapter ppp
+  @is_true "$(testing__adapter_registered ttt)" || testing__register_adapter ttt
+  @is_true "$(testing__adapter_registered ppp)" || testing__register_adapter ppp
 
   # The command the map runs one test file with, standing in for `ops test
   # suite <name> <file>`: it reads the source file the spec names on its
@@ -82,7 +82,7 @@ array_at() {
   track_files lib spec
   cd "$TEST_PROJ"
 
-  suites="$(testing_effective_suites '{"unit":{"runner":"ttt"},"crate":{"runner":"ppp"}}')"
+  suites="$(testing__effective_suites '{"unit":{"runner":"ttt"},"crate":{"runner":"ppp"}}')"
   run --separate-stderr testing__trace__map "$suites" "$RUN_ONE"
   assert_success
   map="$output"
@@ -115,13 +115,13 @@ array_at() {
 cat "$(head -n 1 "$2")" >/dev/null
 SH
 
-  run --separate-stderr testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
   assert_success
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
-  run testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')"
+  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')"
   assert_failure
   assert_output --partial "no command to run a test file with"
 }
@@ -137,7 +137,7 @@ SH
   track_files lib spec
   cd "$TEST_PROJ"
 
-  run --separate-stderr testing__trace__map "$(testing_effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'

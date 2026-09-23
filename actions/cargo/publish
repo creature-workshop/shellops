@@ -35,14 +35,14 @@ ARG_INTERNAL_REGISTRY=""
 main() {
   parse_args "$@"
 
-  __main__metadata="$(cargo_metadata "${ARG_CARGO_PATH:-}")"
+  __main__metadata="$(cargo__metadata "${ARG_CARGO_PATH:-}")"
   __main__version="$(@get "$__main__metadata" '.packages[0].version')"
 
-  @apply cargo_workspace_publish "$__main__version" "$(publish_flags)"
+  @apply cargo__workspace_publish "$__main__version" "$(publish_flags)"
 }
 
 : <<'FUN'
-Prints the flags the parsed arguments ask of cargo_workspace_publish, as a
+Prints the flags the parsed arguments ask of cargo__workspace_publish, as a
 struct array: every option that was given, with its value where it takes one.
 
   ARG_REGISTRY=crates-io ARG_DRY_RUN=true publish_flags
@@ -50,11 +50,11 @@ struct array: every option that was given, with its value where it takes one.
 FUN
 publish_flags() {
   __publish_flags__flags="$(@arr)"
-  __publish_flags__flags="$(args_flag_with_value "$__publish_flags__flags" --registry "$ARG_REGISTRY")"
-  __publish_flags__flags="$(args_flag_when_set "$__publish_flags__flags" --dry-run "$ARG_DRY_RUN")"
-  __publish_flags__flags="$(args_flag_with_value "$__publish_flags__flags" --cargo-path "$ARG_CARGO_PATH")"
-  __publish_flags__flags="$(args_flag_with_value "$__publish_flags__flags" --confidence-gate "$ARG_CONFIDENCE_GATE")"
-  __publish_flags__flags="$(args_flag_with_value "$__publish_flags__flags" --internal-registry "$ARG_INTERNAL_REGISTRY")"
+  __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --registry "$ARG_REGISTRY")"
+  __publish_flags__flags="$(args__flag_when_set "$__publish_flags__flags" --dry-run "$ARG_DRY_RUN")"
+  __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --cargo-path "$ARG_CARGO_PATH")"
+  __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --confidence-gate "$ARG_CONFIDENCE_GATE")"
+  __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --internal-registry "$ARG_INTERNAL_REGISTRY")"
   printf '%s\n' "$__publish_flags__flags"
 }
 

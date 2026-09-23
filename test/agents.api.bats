@@ -15,7 +15,7 @@ setup() {
   unset SHELLOPS_AGENTS FAKE_KEY
   CALLS="$BATS_TEST_TMPDIR/calls"
   : > "$CALLS"
-  manifest_get() { printf ''; }
+  manifest__get() { printf ''; }
   define_fake
 }
 
@@ -32,137 +32,137 @@ define_fake() {
   fake_archive() { echo "archive $2" >> "$CALLS"; @obj '.id' "$2"; }
   fake_artifacts() { @arr; }
   fake_list_models() { @arr; }
-  agents_register_adaptor fake
+  agents__register_adaptor fake
   printf '{"id":"r1","status":"FINISHED","result":"done","reviews":["https://x/-/merge_requests/7"]}\n' > "$BATS_TEST_TMPDIR/run.json"
 }
 
 # The manifest as the facade reads it: the providers object $1.
 declare_providers() {
   DECLARED="$1"
-  manifest_get() { case "$1" in agents_providers) printf '%s\n' "$DECLARED" ;; *) printf '' ;; esac; }
+  manifest__get() { case "$1" in agents_providers) printf '%s\n' "$DECLARED" ;; *) printf '' ;; esac; }
 }
 
 fake_options() {
-  @set "$(agents_new_run_options)" '.provider' fake '.api_key' k '.poll_secs' 0 '.budget_secs' "${1:-60}"
+  @set "$(agents__new_run_options)" '.provider' fake '.api_key' k '.poll_secs' 0 '.budget_secs' "${1:-60}"
 }
 
-@test "agents_register_adaptor: an adaptor missing contract functions is refused, naming them" {
+@test "agents__register_adaptor: an adaptor missing contract functions is refused, naming them" {
   half_token_env_name() { printf 'X\n'; }
-  run agents_register_adaptor half
+  run agents__register_adaptor half
   assert_failure
   assert_output --partial "missing contract function(s)"
   assert_output --partial "half_run"
 }
 
-@test "agents_load_adaptors: scans a directory for the kind, imports each contract and loads it by its stem, once" {
-  run agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+@test "agents__load_adaptors: scans a directory for the kind, imports each contract and loads it by its stem, once" {
+  run agents__load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
   assert_success
-  agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+  agents__load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
   assert_equal "$(kinded_token_env_name)" "KINDED_KEY"
-  assert_equal "$(agents_adaptor_registered kinded)" true
-  assert_equal "$(jq -r 'map(select(. == "kinded")) | length' <<< "$(agents_adaptor_ids)")" "1"
-  run agents_load_adaptors "$BATS_TEST_TMPDIR/nothing-here"
+  assert_equal "$(agents__adaptor_registered kinded)" true
+  assert_equal "$(jq -r 'map(select(. == "kinded")) | length' <<< "$(agents__adaptor_ids)")" "1"
+  run agents__load_adaptors "$BATS_TEST_TMPDIR/nothing-here"
   assert_success
 }
 
-@test "agents_register_adaptor: declares the adaptor's key variable as a fingerprinted secret" {
+@test "agents__register_adaptor: declares the adaptor's key variable as a fingerprinted secret" {
   export FINGERPRINT_OUT="$BATS_TEST_TMPDIR/fingerprint"
-  agents_load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
+  agents__load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
   run cat "$FINGERPRINT_OUT"
   assert_output --partial "KINDED_KEY"
 }
 
-@test "agents_adaptor_ids: cursor is registered on import, and the fake beside it" {
-  run agents_adaptor_ids
+@test "agents__adaptor_ids: cursor is registered on import, and the fake beside it" {
+  run agents__adaptor_ids
   assert_success
   assert_output --partial '"cursor"'
   assert_output --partial '"fake"'
 }
 
-@test "agents_selected: the options' provider wins" {
-  SHELLOPS_AGENTS=cursor run agents_selected "$(fake_options)"
+@test "agents__selected: the options' provider wins" {
+  SHELLOPS_AGENTS=cursor run agents__selected "$(fake_options)"
   assert_success
   assert_output "fake"
 }
 
-@test "agents_selected: the manifest's sole provider answers when the options do not" {
+@test "agents__selected: the manifest's sole provider answers when the options do not" {
   declare_providers '{"fake":{}}'
-  run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
+  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
   assert_success
   assert_output "fake"
 }
 
-@test "agents_selected: several declared and none named is a refusal naming them" {
+@test "agents__selected: several declared and none named is a refusal naming them" {
   declare_providers '{"fake":{},"cursor":{}}'
-  run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
+  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
   assert_output --partial "declared: cursor, fake"
 }
 
-@test "agents_new_run_options: the sole provider's manifest block sits under its id; a named provider takes its own; none named carries no block" {
+@test "agents__new_run_options: the sole provider's manifest block sits under its id; a named provider takes its own; none named carries no block" {
   declare_providers '{"fake":{"env":{"type":"pool","name":"workers"}}}'
-  run agents_new_run_options
+  run agents__new_run_options
   assert_success
   assert_equal "$(jq -r .provider <<< "$output")" "fake"
   assert_equal "$(jq -c .fake <<< "$output")" '{"env":{"type":"pool","name":"workers"}}'
   assert_equal "$(jq -r .model <<< "$output")" ""
 
   declare_providers '{"fake":{"env":{"type":"pool"}},"cursor":{"env":{"type":"machine"}}}'
-  run agents_new_run_options
+  run agents__new_run_options
   assert_equal "$(jq -r .provider <<< "$output")" ""
   assert_equal "$(jq -c '[has("fake"), has("cursor")]' <<< "$output")" '[false,false]'
-  run agents_new_run_options cursor
+  run agents__new_run_options cursor
   assert_equal "$(jq -r .provider <<< "$output")" "cursor"
   assert_equal "$(jq -c .cursor <<< "$output")" '{"env":{"type":"machine"}}'
   assert_equal "$(jq -c .fake <<< "$output")" 'null'
 }
 
-@test "agents_set_provider_option: writes under the selected provider's block, and fails as selection does" {
-  run agents_set_provider_option "$(fake_options)" '.env.type' pool
+@test "agents__set_provider_option: writes under the selected provider's block, and fails as selection does" {
+  run agents__set_provider_option "$(fake_options)" '.env.type' pool
   assert_success
   assert_equal "$(jq -r .fake.env.type <<< "$output")" "pool"
-  run agents_set_provider_option "$(@set "$(agents_new_run_options)" '.provider' '')" '.env.type' pool
+  run agents__set_provider_option "$(@set "$(agents__new_run_options)" '.provider' '')" '.env.type' pool
   assert_failure
   assert_output --partial "no provider selected"
 }
 
-@test "agents_selected: SHELLOPS_AGENTS answers when neither the options nor the manifest do" {
-  SHELLOPS_AGENTS=fake run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
+@test "agents__selected: SHELLOPS_AGENTS answers when neither the options nor the manifest do" {
+  SHELLOPS_AGENTS=fake run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
   assert_success
   assert_output "fake"
 }
 
-@test "agents_selected: no source answering is a failure naming the registered ids" {
-  run agents_selected "$(@set "$(agents_new_run_options)" '.provider' '')"
+@test "agents__selected: no source answering is a failure naming the registered ids" {
+  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
   assert_output --partial "registered: claude-cli, cursor, cursor-cli, fake"
 }
 
-@test "agents_selected: a provider nobody registered is refused by name" {
-  run agents_selected "$(@set "$(agents_new_run_options)" '.provider' stranger)"
+@test "agents__selected: a provider nobody registered is refused by name" {
+  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' stranger)"
   assert_failure
   assert_output --partial "'stranger' is not registered"
 }
 
-@test "agents_with_key: fills the key from the adaptor's variable, and refuses naming it when unset" {
-  FAKE_KEY=secret run agents_with_key "$(@set "$(fake_options)" '.api_key' '')"
+@test "agents__with_key: fills the key from the adaptor's variable, and refuses naming it when unset" {
+  FAKE_KEY=secret run agents__with_key "$(@set "$(fake_options)" '.api_key' '')"
   assert_success
   assert_equal "$(jq -r .api_key <<< "$output")" "secret"
 
-  run agents_with_key "$(@set "$(fake_options)" '.api_key' '')"
+  run agents__with_key "$(@set "$(fake_options)" '.api_key' '')"
   assert_failure
   assert_output --partial "set FAKE_KEY"
 }
 
-@test "agents_run and friends: dispatch to the selected adaptor with the arguments" {
-  run agents_run "$(fake_options)" "do it"
+@test "agents__run and friends: dispatch to the selected adaptor with the arguments" {
+  run agents__run "$(fake_options)" "do it"
   assert_success
   assert_equal "$(jq -r .agent_id <<< "$output")" "a1"
-  run agents_followup "$(fake_options)" a1 "more"
+  run agents__followup "$(fake_options)" a1 "more"
   assert_success
-  run agents_cancel "$(fake_options)" a1 r1
+  run agents__cancel "$(fake_options)" a1 r1
   assert_success
   run cat "$CALLS"
   assert_line --index 0 "run do it"
@@ -170,46 +170,46 @@ fake_options() {
   assert_line --index 2 "cancel a1 r1"
 }
 
-@test "agents_poll: reads until a terminal status and prints it" {
+@test "agents__poll: reads until a terminal status and prints it" {
   printf '{"status":"RUNNING"}\n' > "$BATS_TEST_TMPDIR/run.json"
   fake_get_run() {
     echo "get_run" >> "$CALLS"
     if [ "$(wc -l < "$CALLS")" -ge 3 ]; then printf '{"status":"FINISHED"}\n'; else printf '{"status":"RUNNING"}\n'; fi
   }
-  run agents_poll "$(fake_options)" a1 r1
+  run agents__poll "$(fake_options)" a1 r1
   assert_success
   assert_output --partial "FINISHED"
   [ "$(wc -l < "$CALLS")" -eq 3 ]
 }
 
-@test "agents_poll: past the budget it fails naming the status and the budget" {
+@test "agents__poll: past the budget it fails naming the status and the budget" {
   fake_get_run() { printf '{"status":"RUNNING"}\n'; }
-  run agents_poll "$(fake_options 0)" a1 r1
+  run agents__poll "$(fake_options 0)" a1 r1
   assert_failure
   assert_output --partial "still RUNNING after the budget of 0s"
 }
 
-@test "agents_run_is_terminal: the four terminal statuses are, the others are not" {
+@test "agents__run_is_terminal: the four terminal statuses are, the others are not" {
   for s in FINISHED ERROR CANCELLED EXPIRED; do
-    assert_equal "$(agents_run_is_terminal "$s")" true
+    assert_equal "$(agents__run_is_terminal "$s")" true
   done
-  assert_equal "$(agents_run_is_terminal RUNNING)" false
-  assert_equal "$(agents_run_is_terminal CREATING)" false
+  assert_equal "$(agents__run_is_terminal RUNNING)" false
+  assert_equal "$(agents__run_is_terminal CREATING)" false
 }
 
-@test "agents_result: the run's final reply" {
-  run agents_result "$(fake_options)" a1 r1
+@test "agents__result: the run's final reply" {
+  run agents__result "$(fake_options)" a1 r1
   assert_success
   assert_output "done"
 }
 
-@test "agents_review_urls: the reviews the agent opened on the run" {
-  run agents_review_urls "$(fake_options)" a1 r1
+@test "agents__review_urls: the reviews the agent opened on the run" {
+  run agents__review_urls "$(fake_options)" a1 r1
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '["https://x/-/merge_requests/7"]'
 }
 
-@test "interpreter_load_agent: a dashed id binds its roles with underscores, and the facade finds them" {
+@test "interpreter__load_agent: a dashed id binds its roles with underscores, and the facade finds them" {
   @agent.two-words() {
     @token_env_name() { printf 'TWO_WORDS_KEY\n'; }
     @run() { @obj '.agent_id' t '.run_id' r '.url' ''; }
@@ -222,10 +222,10 @@ fake_options() {
     @artifacts() { @arr; }
     @list_models() { @arr; }
   }
-  agents_load_adaptor two-words
+  agents__load_adaptor two-words
   command -v two_words_run >/dev/null || fail "two_words_run is not defined"
-  run agents_adaptor_registered two-words
+  run agents__adaptor_registered two-words
   assert_output "true"
-  run agents_token_env_name "$(@set "$(agents_new_run_options)" '.provider' two-words)"
+  run agents__token_env_name "$(@set "$(agents__new_run_options)" '.provider' two-words)"
   assert_output "TWO_WORDS_KEY"
 }

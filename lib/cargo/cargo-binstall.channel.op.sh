@@ -12,7 +12,7 @@ Requirements:
   musl      optional; prefer the statically linked musl build on Linux
 DOC
 
-function __cargo_binstall__install() {
+function __cargo__binstall__install() {
   local tool="$1"
   local requirements="$2"
 
@@ -25,8 +25,8 @@ function __cargo_binstall__install() {
     args=""
   fi
 
-  if __cargo_binstall__wants_musl "$requirements"; then
-    args="$args --target $(__cargo_binstall__musl_target)"
+  if __cargo__binstall__wants_musl "$requirements"; then
+    args="$args --target $(__cargo__binstall__musl_target)"
   fi
 
   # shellcheck disable=SC2086
@@ -36,7 +36,7 @@ function __cargo_binstall__install() {
 : <<'FUN'
 Succeeds when the entry asks for the statically linked musl build.
 FUN
-function __cargo_binstall__wants_musl() {
+function __cargo__binstall__wants_musl() {
   local musl default
   default="$(@false)"
   musl="$(@get "$1" '.musl' "$default")"
@@ -52,11 +52,11 @@ runner had, so it can refuse to start on an older distro -- cargo-tarpaulin's
 build is static and runs anywhere. Derived from the host arch rather than
 hardcoded, so aarch64 machines resolve their own artifact.
 FUN
-function __cargo_binstall__musl_target() {
-  xplat_target_triple "$(xplat_arch_uname)" "unknown" "linux" "musl"
+function __cargo__binstall__musl_target() {
+  xplat__target_triple "$(xplat__arch_uname)" "unknown" "linux" "musl"
 }
 
-function __cargo_binstall__uninstall() {
+function __cargo__binstall__uninstall() {
   local tool="$1"
   local requirements="$2"
   local crate
@@ -75,11 +75,11 @@ DOC
   }
 
   @install_tool() {
-    __cargo_binstall__install "$@"
+    __cargo__binstall__install "$@"
   }
 
   @uninstall_tool() {
-    __cargo_binstall__uninstall "$@"
+    __cargo__binstall__uninstall "$@"
   }
 
   @dependency() {

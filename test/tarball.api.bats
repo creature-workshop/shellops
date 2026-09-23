@@ -6,13 +6,13 @@ setup() {
 }
 
 @test "artifact_name: default tar.gz format" {
-  run tarball_artifact_name "insights" "1.2.0" "x86_64-apple-darwin"
+  run tarball__artifact_name "insights" "1.2.0" "x86_64-apple-darwin"
   assert_success
   assert_output "insights-1.2.0-x86_64-apple-darwin.tar.gz"
 }
 
 @test "artifact_name: custom format" {
-  run tarball_artifact_name "violet" "0.3.1" "aarch64-unknown-linux-gnu" "tar.xz"
+  run tarball__artifact_name "violet" "0.3.1" "aarch64-unknown-linux-gnu" "tar.xz"
   assert_success
   assert_output "violet-0.3.1-aarch64-unknown-linux-gnu.tar.xz"
 }
@@ -24,7 +24,7 @@ setup() {
 
   echo "binary content" > "$tmpdir/mybin"
 
-  run tarball_create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir"
+  run tarball__create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir"
   assert_success
 
   local tarball="$outdir/mybin-1.0.0-x86_64-apple-darwin.tar.gz"
@@ -45,7 +45,7 @@ setup() {
 
   echo "binary content" > "$tmpdir/mybin"
 
-  run tarball_create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir"
+  run tarball__create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir"
   assert_success
 
   local expected="$outdir/mybin-1.0.0-x86_64-apple-darwin.tar.gz"
@@ -63,7 +63,7 @@ setup() {
   echo "bin" > "$tmpdir/src/mybin"
   echo "readme" > "$tmpdir/src/README.md"
 
-  run tarball_create "$tmpdir/src" "mybin" "2.0.0" "aarch64-unknown-linux-gnu" "$outdir"
+  run tarball__create "$tmpdir/src" "mybin" "2.0.0" "aarch64-unknown-linux-gnu" "$outdir"
   assert_success
 
   local tarball="$outdir/mybin-2.0.0-aarch64-unknown-linux-gnu.tar.gz"
@@ -90,7 +90,7 @@ setup() {
   echo "bin-linux" > "$build_dir/aarch64-unknown-linux-gnu/mybin"
 
   local result
-  result="$(tarball_create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
+  result="$(tarball__create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
 
   [[ -f "$outdir/mybin-1.0.0-x86_64-apple-darwin.tar.gz" ]]
   [[ -f "$outdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz" ]]
@@ -138,7 +138,7 @@ setup() {
 
   echo "binary content" > "$tmpdir/mybin"
 
-  run tarball_create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir" "tar.xz"
+  run tarball__create "$tmpdir/mybin" "mybin" "1.0.0" "x86_64-apple-darwin" "$outdir" "tar.xz"
   assert_success
 
   local tarball="$outdir/mybin-1.0.0-x86_64-apple-darwin.tar.xz"
@@ -158,7 +158,7 @@ setup() {
   outdir="$(mktemp -d)"
 
   local result
-  result="$(tarball_create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
+  result="$(tarball__create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
 
   assert_equal "$result" "[]"
 
@@ -196,7 +196,7 @@ setup() {
 
   echo "binary" > "$source_dir/mybin"
 
-  tarball_stage "$source_dir/mybin" "$build_dir" "x86_64-apple-darwin"
+  tarball__stage "$source_dir/mybin" "$build_dir" "x86_64-apple-darwin"
 
   [[ -f "$build_dir/x86_64-apple-darwin/mybin" ]]
   [[ "$(cat "$build_dir/x86_64-apple-darwin/mybin")" == "binary" ]]
@@ -212,7 +212,7 @@ setup() {
   echo "bin" > "$source_dir/mybin"
 
   [[ ! -d "$build_dir/aarch64-unknown-linux-gnu" ]]
-  tarball_stage "$source_dir/mybin" "$build_dir" "aarch64-unknown-linux-gnu"
+  tarball__stage "$source_dir/mybin" "$build_dir" "aarch64-unknown-linux-gnu"
   [[ -d "$build_dir/aarch64-unknown-linux-gnu" ]]
 
   rm -rf "$build_dir" "$source_dir"
@@ -227,7 +227,7 @@ setup() {
   echo "bin" > "$source_dir/pkg/mybin"
   echo "readme" > "$source_dir/pkg/sub/README.md"
 
-  tarball_stage "$source_dir/pkg" "$build_dir" "x86_64-apple-darwin"
+  tarball__stage "$source_dir/pkg" "$build_dir" "x86_64-apple-darwin"
 
   [[ -d "$build_dir/x86_64-apple-darwin/pkg" ]]
   [[ -f "$build_dir/x86_64-apple-darwin/pkg/mybin" ]]
@@ -252,7 +252,7 @@ setup() {
 
   local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
 
-  tarball_stage_all "$build_dir" "$triples" __test_source_callback "$source_dir"
+  tarball__stage_all "$build_dir" "$triples" __test_source_callback "$source_dir"
 
   [[ -f "$build_dir/x86_64-apple-darwin/mybin" ]]
   [[ -f "$build_dir/aarch64-unknown-linux-gnu/mybin" ]]
@@ -272,7 +272,7 @@ setup() {
   local json
   json="$(jq -n --arg a "$tmpdir/a.tar.gz" --arg b "$tmpdir/b.tar.gz" '[$a, $b]')"
 
-  run tarball_validate_artifacts "$json"
+  run tarball__validate_artifacts "$json"
   assert_success
 
   rm -rf "$tmpdir"
@@ -287,29 +287,29 @@ setup() {
   local json
   json="$(jq -n --arg f "$tmpdir/only.tar.gz" '[$f]')"
 
-  run tarball_validate_artifacts "$json"
+  run tarball__validate_artifacts "$json"
   assert_success
 
   rm -rf "$tmpdir"
 }
 
 @test "validate_artifacts: empty array fails schema" {
-  run tarball_validate_artifacts "[]"
+  run tarball__validate_artifacts "[]"
   assert_failure
 }
 
 @test "validate_artifacts: non-array input fails schema" {
-  run tarball_validate_artifacts '"just-a-string"'
+  run tarball__validate_artifacts '"just-a-string"'
   assert_failure
 }
 
 @test "validate_artifacts: array with empty string fails schema" {
-  run tarball_validate_artifacts '[""]'
+  run tarball__validate_artifacts '[""]'
   assert_failure
 }
 
 @test "validate_artifacts: missing file fails" {
-  run tarball_validate_artifacts '["/tmp/does-not-exist-ever.tar.gz"]'
+  run tarball__validate_artifacts '["/tmp/does-not-exist-ever.tar.gz"]'
   assert_failure
   assert_output --partial "artifact not found"
 }
@@ -323,7 +323,7 @@ setup() {
   local json
   json="$(jq -n --arg a "$tmpdir/exists.tar.gz" '[$a, "/tmp/nope-missing.tar.gz"]')"
 
-  run tarball_validate_artifacts "$json"
+  run tarball__validate_artifacts "$json"
   assert_failure
   assert_output --partial "artifact not found"
 
@@ -340,7 +340,7 @@ setup() {
   local json
   json="$(jq -n --arg d "$tmpdir/subdir" '[$d]')"
 
-  run tarball_validate_artifacts "$json"
+  run tarball__validate_artifacts "$json"
   assert_success
 
   rm -rf "$tmpdir"
@@ -356,14 +356,14 @@ setup() {
   local json
   json="$(jq -n --arg f "$tmpdir/a.tar.gz" --arg d "$tmpdir/extras" '[$f, $d]')"
 
-  run tarball_validate_artifacts "$json"
+  run tarball__validate_artifacts "$json"
   assert_success
 
   rm -rf "$tmpdir"
 }
 
 @test "validate_artifacts: non-json input fails" {
-  run tarball_validate_artifacts "not json at all"
+  run tarball__validate_artifacts "not json at all"
   assert_failure
 }
 
@@ -375,7 +375,7 @@ setup() {
   echo "bin1" > "$tmpdir/a.tar.gz"
   echo "bin2" > "$tmpdir/b.tar.gz"
 
-  run tarball_save_artifacts "$outdir" "$tmpdir/a.tar.gz" "$tmpdir/b.tar.gz"
+  run tarball__save_artifacts "$outdir" "$tmpdir/a.tar.gz" "$tmpdir/b.tar.gz"
   assert_success
 
   [[ -f "$outdir/artifacts.json" ]]
@@ -393,7 +393,7 @@ setup() {
   local outdir
   outdir="$(mktemp -d)"
 
-  run tarball_save_artifacts "$outdir"
+  run tarball__save_artifacts "$outdir"
   assert_failure
   assert_output --partial "no artifact paths provided"
 
@@ -404,7 +404,7 @@ setup() {
   local outdir
   outdir="$(mktemp -d)"
 
-  run tarball_save_artifacts "$outdir" "/tmp/nope-not-here.tar.gz"
+  run tarball__save_artifacts "$outdir" "/tmp/nope-not-here.tar.gz"
   assert_failure
   assert_output --partial "artifact not found"
 
@@ -418,7 +418,7 @@ setup() {
 
   echo "bin" > "$tmpdir/a.tar.gz"
 
-  run tarball_save_artifacts "$outdir" "$tmpdir/a.tar.gz"
+  run tarball__save_artifacts "$outdir" "$tmpdir/a.tar.gz"
   assert_success
   [[ -f "$outdir/artifacts.json" ]]
 
@@ -434,7 +434,7 @@ setup() {
 
   jq -n --arg a "$tmpdir/a.tar.gz" --arg b "$tmpdir/b.tar.gz" '[$a, $b]' > "$tmpdir/artifacts.json"
 
-  run tarball_load_artifacts "$tmpdir/artifacts.json"
+  run tarball__load_artifacts "$tmpdir/artifacts.json"
   assert_success
   assert_line --index 0 "$tmpdir/a.tar.gz"
   assert_line --index 1 "$tmpdir/b.tar.gz"
@@ -443,7 +443,7 @@ setup() {
 }
 
 @test "load_artifacts: fails when file does not exist" {
-  run tarball_load_artifacts "/tmp/no-such-artifacts-file.json"
+  run tarball__load_artifacts "/tmp/no-such-artifacts-file.json"
   assert_failure
   assert_output --partial "artifacts file not found"
 }
@@ -453,7 +453,7 @@ setup() {
   tmpfile="$(mktemp)"
   echo "not json" > "$tmpfile"
 
-  run tarball_load_artifacts "$tmpfile"
+  run tarball__load_artifacts "$tmpfile"
   assert_failure
 
   rm -f "$tmpfile"
@@ -464,7 +464,7 @@ setup() {
   tmpfile="$(mktemp)"
   echo '["/tmp/nope-missing-artifact.tar.gz"]' > "$tmpfile"
 
-  run tarball_load_artifacts "$tmpfile"
+  run tarball__load_artifacts "$tmpfile"
   assert_failure
   assert_output --partial "artifact not found"
 
@@ -485,7 +485,7 @@ setup() {
 
   local triples='["x86_64-apple-darwin"]'
 
-  tarball_stage_all "$build_dir" "$triples" __test_extra_args_callback "$source_dir" "custom"
+  tarball__stage_all "$build_dir" "$triples" __test_extra_args_callback "$source_dir" "custom"
 
   [[ -f "$build_dir/x86_64-apple-darwin/custom" ]]
 
@@ -499,7 +499,7 @@ setup() {
   echo one > "$outdir/a/one.tar.gz"
   echo two > "$outdir/b/two.tar.gz"
 
-  run tarball_write_checksums "$outdir" "$(@arr "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz")"
+  run tarball__write_checksums "$outdir" "$(@arr "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz")"
   assert_success
   assert_output "$outdir/SHA256SUMS"
   assert_equal "$(cat "$outdir/SHA256SUMS")" "$(sha256sum "$outdir/a/one.tar.gz" | cut -d' ' -f1)  one.tar.gz
@@ -514,7 +514,7 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   echo one > "$outdir/one.tar.gz"
   echo stale > "$outdir/SHA256SUMS"
 
-  run tarball_write_checksums "$outdir" "$(@arr "$outdir/one.tar.gz" "$outdir/SHA256SUMS")"
+  run tarball__write_checksums "$outdir" "$(@arr "$outdir/one.tar.gz" "$outdir/SHA256SUMS")"
   assert_success
   [ "$(wc -l < "$outdir/SHA256SUMS")" -eq 1 ]
   grep -q '  one.tar.gz$' "$outdir/SHA256SUMS"
@@ -527,12 +527,12 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   outdir="$(mktemp -d)"
   echo one > "$outdir/one.tar.gz"
 
-  run tarball_with_checksums "$outdir" "$(@arr "$outdir/one.tar.gz")"
+  run tarball__with_checksums "$outdir" "$(@arr "$outdir/one.tar.gz")"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
   [ -f "$outdir/SHA256SUMS" ]
 
-  run tarball_with_checksums "$outdir/none" "$(@arr)"
+  run tarball__with_checksums "$outdir/none" "$(@arr)"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[]"
   [ ! -e "$outdir/none" ]
@@ -544,29 +544,29 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   local outdir
   outdir="$(mktemp -d)"
   echo one > "$outdir/one.tar.gz"
-  tarball_save_artifacts "$outdir" "$outdir/one.tar.gz" > /dev/null
+  tarball__save_artifacts "$outdir" "$outdir/one.tar.gz" > /dev/null
 
-  run tarball_artifacts_from "$outdir/artifacts.json"
+  run tarball__artifacts_from "$outdir/artifacts.json"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\"]"
 
-  run tarball_artifacts_from "$outdir/absent.json"
+  run tarball__artifacts_from "$outdir/absent.json"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[]"
 
   echo "[\"$outdir/gone.tar.gz\"]" > "$outdir/artifacts.json"
-  run tarball_artifacts_from "$outdir/artifacts.json"
+  run tarball__artifacts_from "$outdir/artifacts.json"
   assert_failure
 
   rm -rf "$outdir"
 }
 
 @test "artifacts_dir: the file's directory, or the working directory when no file was named" {
-  run tarball_artifacts_dir ./dist/artifacts.json
+  run tarball__artifacts_dir ./dist/artifacts.json
   assert_success
   assert_output "./dist"
 
-  run tarball_artifacts_dir ""
+  run tarball__artifacts_dir ""
   assert_success
   assert_output "."
 }

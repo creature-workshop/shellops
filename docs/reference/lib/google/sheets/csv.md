@@ -14,24 +14,24 @@ must hold the table, or Google refuses the write naming the limit.
 
 ## Public functions
 
-### `sheets_put_csv`
+### `google__sheets__put_csv`
 
 Replaces the tab titled $2 in spreadsheet $1 with the table in CSV file $3
 as the account in options $4, adding the tab when it is missing and
 clearing what it held, and prints the size written. The tab keeps its id,
 so every range, formula and thread that points at it still does.
 
-    sheets_put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
+    google__sheets__put_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 
-### `sheets_get_csv`
+### `google__sheets__get_csv`
 
 Writes the table on the tab titled $2 in spreadsheet $1 to CSV file $3
 as the account in options $4, cells as the sheet shows them, and prints
-the size written: the inverse of sheets_put_csv.
+the size written: the inverse of google__sheets__put_csv.
 
-    sheets_get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
+    google__sheets__get_csv 1OtM Roles job_targets.csv "$opts"  ->  71 rows, 25 columns
 
 ## Private functions
 
-`__sheets_csv__size`
+- `__google__sheets__csv__size`
 

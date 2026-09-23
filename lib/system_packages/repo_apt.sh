@@ -20,10 +20,10 @@ __system_packages__add_repo_apt() {
   __system_packages__add_repo_apt__gpg=$(__system_packages__expand_placeholders "$__system_packages__add_repo_apt__gpg")
 
   if ! @defined "$__system_packages__add_repo_apt__codename"; then
-    __system_packages__add_repo_apt__codename="$__system_packages__os_codename"
+    __system_packages__add_repo_apt__codename="$__system_packages__OS_CODENAME"
   fi
 
-  __system_packages__add_repo_apt__arch="$(xplat_arch)"
+  __system_packages__add_repo_apt__arch="$(xplat__arch)"
 
   sudo mkdir -p /etc/apt/keyrings
   curl -fsSL "$__system_packages__add_repo_apt__gpg" | sudo gpg --dearmor -o "$__system_packages__add_repo_apt__keyring"
@@ -31,6 +31,6 @@ __system_packages__add_repo_apt() {
   echo "deb [arch=$__system_packages__add_repo_apt__arch signed-by=$__system_packages__add_repo_apt__keyring] $__system_packages__add_repo_apt__url $__system_packages__add_repo_apt__codename $__system_packages__add_repo_apt__component" \
     | sudo tee "$__system_packages__add_repo_apt__sources" > /dev/null
 
-  __system_packages__indexes_refreshed=false
+  __system_packages__INDEXES_REFRESHED=false
   @unlet __system_packages__add_repo_apt__ url gpg component codename
 }

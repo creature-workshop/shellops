@@ -7,26 +7,27 @@ publish to report.
 
 ## Public functions
 
-### `release_github_upload_missing`
+### `releases__release_github_upload_missing`
 
 Uploads every file in the struct array $3 that release $2 does not already
 carry as an asset of the same name, with the publish options $1, and prints
 how many went up and how many were there. Fails on the first upload GitHub
 refuses.
 
-  release_github_upload_missing "$options" "$release" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
+  releases__release_github_upload_missing "$options" "$release" '["./dist/a.tar.gz"]'  ->  {"uploaded":1,"present":0}
 
 ## Private functions
 
-`__release_github_assets__upload_one`, `__release_github_assets__name_is`
+- `__releases__github_assets__upload_one`
+- `__releases__github_assets__name_is`
 
 ## Constants and variables
 
-### `__release_github_assets__UPLOADED` (private constant)
+### `__releases__github_assets__UPLOADED` (private constant)
 
-How many files the last release_github_upload_missing uploaded.
+How many files the last releases__release_github_upload_missing uploaded.
 
-### `__release_github_assets__PRESENT` (private constant)
+### `__releases__github_assets__PRESENT` (private constant)
 
-How many files the last release_github_upload_missing found on the release already.
+How many files the last releases__release_github_upload_missing found on the release already.
 

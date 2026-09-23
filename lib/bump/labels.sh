@@ -15,28 +15,28 @@ Validates that no contradictory meta labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
-Usage: validate_meta_labels "$labels"
+Usage: bump__validate_meta_labels "$labels"
 PUB_FUN
-validate_meta_labels() {
-  __validate_meta_labels__labels="$1"
-  __validate_meta_labels__count=0
-  __validate_meta_labels__found=""
+bump__validate_meta_labels() {
+  __bump__validate_meta_labels__labels="$1"
+  __bump__validate_meta_labels__count=0
+  __bump__validate_meta_labels__found=""
 
-  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/experimental")"; then
-    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/experimental"
-    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/experimental")"; then
+    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/experimental"
+    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
   fi
-  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/promote")"; then
-    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/promote"
-    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/promote")"; then
+    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/promote"
+    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
   fi
-  if @is_true "$(__bump_api__has_label "$__validate_meta_labels__labels" "meta/release")"; then
-    __validate_meta_labels__found="${__validate_meta_labels__found:+$__validate_meta_labels__found,}meta/release"
-    __validate_meta_labels__count=$((__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/release")"; then
+    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/release"
+    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
   fi
 
-  if [ "$__validate_meta_labels__count" -gt 1 ]; then
-    error "Contradictory meta labels: $__validate_meta_labels__found. Only one version-transition label is allowed per PR."
+  if [ "$__bump__validate_meta_labels__count" -gt 1 ]; then
+    error "Contradictory meta labels: $__bump__validate_meta_labels__found. Only one version-transition label is allowed per PR."
     return 1
   fi
 }
@@ -51,23 +51,23 @@ merged-code-review records -- each shaped {iid, merged_at, labels:[...]}, where
 removes duplicates, yielding one label array.
 
 The union + de-dup matches how the bump logic reads labels:
-__bump_api__infer_bump_level is presence-based (a single max bump), so N feature
+__bump__infer_bump_level is presence-based (a single max bump), so N feature
 code reviews collapse to one minor, and a label repeated across code reviews
-(e.g. meta/promote on two) does not false-trip validate_meta_labels, which
+(e.g. meta/promote on two) does not false-trip bump__validate_meta_labels, which
 counts distinct meta labels.
 
-Usage: aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
+Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
 PUB_FUN
-aggregate_code_review_labels() {
-  __aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
-  __aggregate_code_review_labels__union="$(@reduce __bump_api__concat_labels "$__aggregate_code_review_labels__label_lists" "$(@arr)")"
-  @unique "$__aggregate_code_review_labels__union"
+bump__aggregate_code_review_labels() {
+  __bump__aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
+  __bump__aggregate_code_review_labels__union="$(@reduce __bump__concat_labels "$__bump__aggregate_code_review_labels__label_lists" "$(@arr)")"
+  @unique "$__bump__aggregate_code_review_labels__union"
 }
 
 : <<'FUN'
 @reduce callback: appends one code review's label array onto the running union.
 FUN
-__bump_api__concat_labels() {
+__bump__concat_labels() {
   @concat "$1" "$2"
 }
 
@@ -75,10 +75,10 @@ __bump_api__concat_labels() {
 Prints the struct boolean for whether the label name $2 is an element of the
 JSON label array $1.
 
-Usage: if @is_true "$(__bump_api__has_label "$labels" "meta/release")"; then ... fi
+Usage: if @is_true "$(__bump__has_label "$labels" "meta/release")"; then ... fi
 FUN
-__bump_api__has_label() {
-  @succeeds @defined "$(@find __bump_api__label_eq "$1" "$2")"
+__bump__has_label() {
+  @succeeds @defined "$(@find __bump__label_eq "$1" "$2")"
 }
 
 :<<'FUN'
@@ -86,7 +86,7 @@ __bump_api__has_label() {
 
   $1 element (wrapped)   $2 target label
 FUN
-__bump_api__label_eq() {
+__bump__label_eq() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
@@ -94,13 +94,13 @@ __bump_api__label_eq() {
 Prints the struct boolean for whether any of the label names $2.. is an element
 of the JSON label array $1.
 
-Usage: if @is_true "$(__bump_api__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
+Usage: if @is_true "$(__bump__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
 FUN
-__bump_api__has_any_label() {
-  __bump_api__has_any_label__labels="$1"
+__bump__has_any_label() {
+  __bump__has_any_label__labels="$1"
   shift
-  for __bump_api__has_any_label__label in "$@"; do
-    if @is_true "$(__bump_api__has_label "$__bump_api__has_any_label__labels" "$__bump_api__has_any_label__label")"; then
+  for __bump__has_any_label__label in "$@"; do
+    if @is_true "$(__bump__has_label "$__bump__has_any_label__labels" "$__bump__has_any_label__label")"; then
       @true
       return
     fi

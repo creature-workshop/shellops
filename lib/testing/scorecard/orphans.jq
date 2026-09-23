@@ -16,7 +16,7 @@ include "array";
 include "testing";
 
 # A suite pattern field as a list -- a string becomes one entry, anything
-# absent none; the same normalization testing_suite_patterns applies in shell.
+# absent none; the same normalization testing__suite_patterns applies in shell.
 def patterns(f):
   f | if type == "array" then . elif type == "string" then [.] else [] end;
 

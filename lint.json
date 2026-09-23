@@ -13,6 +13,8 @@
     "inline-comment",
     "raw-jq",
     "argv-accumulation",
-    "spelling-tests"
+    "spelling-tests",
+    "private-name",
+    "private-file"
   ]
 }

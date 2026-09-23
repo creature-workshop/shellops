@@ -8,57 +8,69 @@ via zig objcopy.
 
 ## Public functions
 
-### `zigbuild_install_zig`
+### `zigbuild__install_zig`
 
 Downloads and extracts a Zig binary release for the host platform.
 Sets ZIG_DIR in the environment and adds it to PATH.
 
-  zigbuild_install_zig
-  zigbuild_install_zig "0.16.0"
+  zigbuild__install_zig
+  zigbuild__install_zig "0.16.0"
 
-### `zigbuild_uninstall_zig`
+### `zigbuild__uninstall_zig`
 
 Removes a Zig installation for the given version.
 
-  zigbuild_uninstall_zig "0.16.0"
+  zigbuild__uninstall_zig "0.16.0"
 
-### `zigbuild_add_targets`
+### `zigbuild__add_targets`
 
 Adds the Rust standard library stub for each target triple via rustup.
 
-  zigbuild_add_targets '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+  zigbuild__add_targets '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
 
-### `zigbuild_build`
+### `zigbuild__build`
 
 Builds a Rust project for a single target triple via cargo zigbuild.
 
-  zigbuild_build "x86_64-apple-darwin"
-  zigbuild_build "aarch64-unknown-linux-gnu" --no-default-features
+  zigbuild__build "x86_64-apple-darwin"
+  zigbuild__build "aarch64-unknown-linux-gnu" --no-default-features
 
 Extra arguments are forwarded to cargo zigbuild.
 
-### `zigbuild_build_all`
+### `zigbuild__build_all`
 
 Builds for every triple in a JSON array, forwarding extra cargo flags.
 
-  zigbuild_build_all '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
-  zigbuild_build_all '["x86_64-apple-darwin"]' --no-default-features
+  zigbuild__build_all '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+  zigbuild__build_all '["x86_64-apple-darwin"]' --no-default-features
 
-### `zigbuild_strip`
+### `zigbuild__strip`
 
 Strips a binary of debug symbols. Detects Mach-O vs ELF and picks
 the right tool: llvm-strip for Darwin, zig objcopy for ELF, with
 fallbacks to each other and system strip.
 
-  zigbuild_strip "target/x86_64-apple-darwin/release/mybin" "x86_64-apple-darwin"
+  zigbuild__strip "target/x86_64-apple-darwin/release/mybin" "x86_64-apple-darwin"
 
-### `zigbuild_strip_all`
+### `zigbuild__strip_all`
 
 Strips debug symbols from a binary across all target triples.
 
-  zigbuild_strip_all "mybin" '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
+  zigbuild__strip_all "mybin" '["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
 
 ## Private functions
 
-`__zigbuild__zig_already_installed`, `__zigbuild__zig_home`, `__zigbuild__zig_install_dir`, `__zigbuild__zig_tarball_name`, `__zigbuild__zig_os`, `__zigbuild__download_and_extract`, `__zigbuild__export_zig_env`, `__zigbuild__add_one_target`, `__zigbuild__build_one`, `__zigbuild__is_darwin_triple`, `__zigbuild__strip_macho`, `__zigbuild__strip_elf`, `__zigbuild__strip_one`
+- `__zigbuild__zig_already_installed`
+- `__zigbuild__zig_home`
+- `__zigbuild__zig_install_dir`
+- `__zigbuild__zig_tarball_name`
+- `__zigbuild__zig_os`
+- `__zigbuild__download_and_extract`
+- `__zigbuild__export_zig_env`
+- `__zigbuild__add_one_target`
+- `__zigbuild__build_one`
+- `__zigbuild__is_darwin_triple`
+- `__zigbuild__strip_macho`
+- `__zigbuild__strip_elf`
+- `__zigbuild__strip_one`
 

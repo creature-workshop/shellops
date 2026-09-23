@@ -15,10 +15,10 @@ write_manifest() {
   echo "$1" > "$TEST_PROJ/manifest.json"
 }
 
-@test "flatten_labels: converts single category to flat array" {
+@test "labels__flatten_labels: converts single category to flat array" {
   local merged='{"crit":{"color":"#aa2222","items":{"breaking":"Breaking changes"}}}'
 
-  run flatten_labels "$merged"
+  run labels__flatten_labels "$merged"
   assert_success
 
   local count name color desc
@@ -35,10 +35,10 @@ write_manifest() {
   assert_equal "$desc" "Breaking changes"
 }
 
-@test "flatten_labels: handles multiple items per category" {
+@test "labels__flatten_labels: handles multiple items per category" {
   local merged='{"type":{"color":"#447755","items":{"feature":"New functionality","fix":"Bug fix"}}}'
 
-  run flatten_labels "$merged"
+  run labels__flatten_labels "$merged"
   assert_success
 
   local count
@@ -50,10 +50,10 @@ write_manifest() {
   assert_equal "$names" "type/feature,type/fix"
 }
 
-@test "flatten_labels: handles multiple categories" {
+@test "labels__flatten_labels: handles multiple categories" {
   local merged='{"crit":{"color":"#aa2222","items":{"breaking":"B"}},"type":{"color":"#447755","items":{"fix":"F"}}}'
 
-  run flatten_labels "$merged"
+  run labels__flatten_labels "$merged"
   assert_success
 
   local count
@@ -65,10 +65,10 @@ write_manifest() {
   assert_equal "$names" "crit/breaking,type/fix"
 }
 
-@test "flatten_labels: skips categories with empty items" {
+@test "labels__flatten_labels: skips categories with empty items" {
   local merged='{"area":{"color":"#4477aa","items":{}}}'
 
-  run flatten_labels "$merged"
+  run labels__flatten_labels "$merged"
   assert_success
 
   local count
@@ -76,10 +76,10 @@ write_manifest() {
   assert_equal "$count" "0"
 }
 
-@test "flatten_labels: all items in a category share the category color" {
+@test "labels__flatten_labels: all items in a category share the category color" {
   local merged='{"quality":{"color":"#446655","items":{"perf":"Perf","security":"Sec","test":"Test"}}}'
 
-  run flatten_labels "$merged"
+  run labels__flatten_labels "$merged"
   assert_success
 
   local colors
@@ -87,11 +87,11 @@ write_manifest() {
   assert_equal "$colors" "#446655"
 }
 
-@test "diff_labels: labels in desired but not actual go to create" {
+@test "labels__diff_labels: labels in desired but not actual go to create" {
   local desired='[{"name":"crit/breaking","color":"#aa2222","description":"Breaking"}]'
   local actual='[]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local create_count
@@ -103,11 +103,11 @@ write_manifest() {
   assert_equal "$name" "crit/breaking"
 }
 
-@test "diff_labels: matching labels produce no diff" {
+@test "labels__diff_labels: matching labels produce no diff" {
   local desired='[{"name":"crit/breaking","color":"#aa2222","description":"Breaking"}]'
   local actual='[{"id":1,"name":"crit/breaking","color":"aa2222","description":"Breaking"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local total
@@ -115,11 +115,11 @@ write_manifest() {
   assert_equal "$total" "0"
 }
 
-@test "diff_labels: color drift triggers update" {
+@test "labels__diff_labels: color drift triggers update" {
   local desired='[{"name":"crit/breaking","color":"#bb3333","description":"Breaking"}]'
   local actual='[{"id":1,"name":"crit/breaking","color":"aa2222","description":"Breaking"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local update_count
@@ -131,11 +131,11 @@ write_manifest() {
   assert_equal "$update_id" "1"
 }
 
-@test "diff_labels: description drift triggers update" {
+@test "labels__diff_labels: description drift triggers update" {
   local desired='[{"name":"crit/breaking","color":"#aa2222","description":"New desc"}]'
   local actual='[{"id":1,"name":"crit/breaking","color":"aa2222","description":"Old desc"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local update_count
@@ -143,11 +143,11 @@ write_manifest() {
   assert_equal "$update_count" "1"
 }
 
-@test "diff_labels: color comparison is case-insensitive" {
+@test "labels__diff_labels: color comparison is case-insensitive" {
   local desired='[{"name":"crit/breaking","color":"#AA2222","description":"Breaking"}]'
   local actual='[{"id":1,"name":"crit/breaking","color":"aa2222","description":"Breaking"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local total
@@ -155,11 +155,11 @@ write_manifest() {
   assert_equal "$total" "0"
 }
 
-@test "diff_labels: labels in actual but not desired go to archive" {
+@test "labels__diff_labels: labels in actual but not desired go to archive" {
   local desired='[]'
   local actual='[{"id":1,"name":"old/stale","color":"aabbcc","description":"Stale"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local archive_count
@@ -171,11 +171,11 @@ write_manifest() {
   assert_equal "$name" "old/stale"
 }
 
-@test "diff_labels: already-archived labels are excluded from archive list" {
+@test "labels__diff_labels: already-archived labels are excluded from archive list" {
   local desired='[]'
   local actual='[{"id":1,"name":"old/stale","color":"aabbcc","description":"Stale","is_archived":true}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local archive_count
@@ -183,7 +183,7 @@ write_manifest() {
   assert_equal "$archive_count" "0"
 }
 
-@test "diff_labels: handles create, update, and archive in one diff" {
+@test "labels__diff_labels: handles create, update, and archive in one diff" {
   local desired='[
     {"name":"crit/breaking","color":"#aa2222","description":"Breaking"},
     {"name":"type/feature","color":"#447755","description":"Updated desc"}
@@ -193,7 +193,7 @@ write_manifest() {
     {"id":2,"name":"old/gone","color":"aabbcc","description":"Gone"}
   ]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local create_count update_count archive_count
@@ -215,8 +215,8 @@ write_manifest() {
   assert_equal "$archived" "old/gone"
 }
 
-@test "diff_labels: empty desired and empty actual produces empty diff" {
-  run diff_labels '[]' '[]'
+@test "labels__diff_labels: empty desired and empty actual produces empty diff" {
+  run labels__diff_labels '[]' '[]'
   assert_success
 
   local total
@@ -224,11 +224,11 @@ write_manifest() {
   assert_equal "$total" "0"
 }
 
-@test "diff_labels: update entries carry the actual label id" {
+@test "labels__diff_labels: update entries carry the actual label id" {
   local desired='[{"name":"type/fix","color":"#447755","description":"New"}]'
   local actual='[{"id":42,"name":"type/fix","color":"447755","description":"Old"}]'
 
-  run diff_labels "$desired" "$actual"
+  run labels__diff_labels "$desired" "$actual"
   assert_success
 
   local update_id

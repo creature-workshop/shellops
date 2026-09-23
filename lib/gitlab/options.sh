@@ -13,22 +13,22 @@ first), so downstream code can read either key without caring which the
 caller set. Owner/repo are passed through when present but never backfilled
 from the manifest — the flat manifest identity would collapse a nested
 project path like group/sub/repo to group/repo, shadowing the subgroup-
-correct fallback chain in __gitlab_api__project_path.
+correct fallback chain in __gitlab__project_path.
 
-Usage: __gitlab_api__normalize_review_options "$options"
+Usage: __gitlab__normalize_review_options "$options"
 FUN
-__gitlab_api__normalize_review_options() {
-  @let "$1" __gitlab_api__normalize_review_options__ review_number issue_number owner repo
+__gitlab__normalize_review_options() {
+  @let "$1" __gitlab__normalize_review_options__ review_number issue_number owner repo
 
-  __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__review_number"
-  ! @defined "$__gitlab_api__normalize_review_options__chosen" && __gitlab_api__normalize_review_options__chosen="$__gitlab_api__normalize_review_options__issue_number"
+  __gitlab__normalize_review_options__chosen="$__gitlab__normalize_review_options__review_number"
+  ! @defined "$__gitlab__normalize_review_options__chosen" && __gitlab__normalize_review_options__chosen="$__gitlab__normalize_review_options__issue_number"
 
   @set "$1" \
-    '.review_number'    "$__gitlab_api__normalize_review_options__chosen" \
-    '.issue_number' "$__gitlab_api__normalize_review_options__chosen" \
-    '.owner'        "$__gitlab_api__normalize_review_options__owner" \
-    '.repo'         "$__gitlab_api__normalize_review_options__repo"
-  __gitlab_api__normalize_review_options__status=$?
-  @unlet __gitlab_api__normalize_review_options__ review_number issue_number owner repo
-  return "$__gitlab_api__normalize_review_options__status"
+    '.review_number'    "$__gitlab__normalize_review_options__chosen" \
+    '.issue_number' "$__gitlab__normalize_review_options__chosen" \
+    '.owner'        "$__gitlab__normalize_review_options__owner" \
+    '.repo'         "$__gitlab__normalize_review_options__repo"
+  __gitlab__normalize_review_options__status=$?
+  @unlet __gitlab__normalize_review_options__ review_number issue_number owner repo
+  return "$__gitlab__normalize_review_options__status"
 }

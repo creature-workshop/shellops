@@ -8,7 +8,7 @@ never be able to fail it.
 
 ## Public functions
 
-### `testing_metrics_emit`
+### `testing__metrics__emit`
 
 Writes the run's record and echoes the file it wrote.
 
@@ -17,9 +17,13 @@ Writes the run's record and echoes the file it wrote.
 Returns 0 even when the record could not be written: the run's own result is
 the only thing its exit status is allowed to mean.
 
-Usage: testing_metrics_emit "$run" "$decision" "$rows"
+Usage: testing__metrics__emit "$run" "$decision" "$rows"
 
 ## Private functions
 
-`__testing_metrics__record`, `__testing_metrics__run_block`, `__testing_metrics__context_value`, `__testing_metrics__selection_block`, `__testing_metrics__sum_counts`
+- `__testing__metrics__record`
+- `__testing__metrics__run_block`
+- `__testing__metrics__context_value`
+- `__testing__metrics__selection_block`
+- `__testing__metrics__sum_counts`
 

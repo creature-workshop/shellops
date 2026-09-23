@@ -12,10 +12,10 @@ INTERPRETER_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 interpreter_load_basic() {
   source "$INTERPRETER_ROOT/interpreter/api.sh"
 
-  interpreter_load_ops_tree "$INTERPRETER_ROOT/builtins" builtin
+  interpreter__load_ops_tree "$INTERPRETER_ROOT/builtins" builtin
 
   source "$INTERPRETER_ROOT/lib/git/current-branch.op.sh"
-  interpreter_load_op "git.current-branch" "@operation.current-branch"
+  interpreter__load_op "git.current-branch" "@operation.current-branch"
   source "$INTERPRETER_ROOT/lib/log/info.op.sh"
-  interpreter_load_op "log.info" "@operation.info"
+  interpreter__load_op "log.info" "@operation.info"
 }

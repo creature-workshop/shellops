@@ -26,7 +26,7 @@ write_manifest_at() {
     "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
 }
 
-sync_manifest() {
+releases__sync_manifest() {
   run env PROJ="$WORK" "$SHELLOPS_DIR/cli/sync-manifest" "$@"
 }
 
@@ -35,7 +35,7 @@ manifest_field() {
 }
 
 @test "main: a release sets latest and stable and counts one more release" {
-  sync_manifest 1.3.0
+  releases__sync_manifest 1.3.0
 
   assert_success
   assert_equal "$(manifest_field latest)" "1.3.0"
@@ -44,7 +44,7 @@ manifest_field() {
 }
 
 @test "main: a prerelease sets latest alone and leaves stable and the count" {
-  sync_manifest 1.3.0-dev.1
+  releases__sync_manifest 1.3.0-dev.1
 
   assert_success
   assert_equal "$(manifest_field latest)" "1.3.0-dev.1"
@@ -57,21 +57,21 @@ manifest_field() {
   git -C "$WORK" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
   git -C "$WORK" -c user.email=t@t -c user.name=t -c tag.gpgSign=false tag -a -m v4.0.0 v4.0.0
 
-  sync_manifest 1.3.0-dev.1
+  releases__sync_manifest 1.3.0-dev.1
 
   assert_success
   assert_equal "$(manifest_field stable)" "1.2.3"
 }
 
 @test "main: a version that is not semver is refused" {
-  sync_manifest nope
+  releases__sync_manifest nope
 
   assert_failure
   assert_output --partial "Not valid semver"
 }
 
 @test "main: a missing version is refused" {
-  sync_manifest
+  releases__sync_manifest
 
   assert_failure
   assert_output --partial "version not supplied"

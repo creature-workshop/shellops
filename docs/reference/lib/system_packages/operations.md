@@ -12,10 +12,15 @@ where the pinned version is not on offer, it warns and takes the latest, so a
 pin never costs the caller the install.
 
 The package indexes are refreshed once per shell, ahead of the first install.
-Anything that leaves them stale clears __system_packages__indexes_refreshed,
+Anything that leaves them stale clears __system_packages__INDEXES_REFRESHED,
 which puts the next install back in front of a refresh.
 
 ## Private functions
 
-`__system_packages__refresh_indexes`, `__system_packages__package_exists`, `__system_packages__says_missing`, `__system_packages__run_install`, `__system_packages__version_available`, `__system_packages__listing_offers`
+- `__system_packages__refresh_indexes`
+- `__system_packages__package_exists`
+- `__system_packages__says_missing`
+- `__system_packages__run_install`
+- `__system_packages__version_available`
+- `__system_packages__listing_offers`
 

@@ -18,7 +18,7 @@ coverage_summary, so the writer and the reader agree on the location.
 args:
   $1  The effective suite config
 FUN
-__tarpaulin__report_dir() {
+__testing__frameworks__tarpaulin__report_dir() {
   printf '%s/%s' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/tarpaulin')"
 }
 
@@ -34,29 +34,29 @@ args:
   $1  The effective suite config
   $@  Selection arguments
 FUN
-__tarpaulin__run() {
-  __tarpaulin__run__cfg="$1"
+__testing__frameworks__tarpaulin__run() {
+  __testing__frameworks__tarpaulin__run__cfg="$1"
   shift
-  rust_assert_cargo_tool cargo-tarpaulin || return 1
+  rust__assert_cargo_tool cargo-tarpaulin || return 1
 
-  __tarpaulin__run__report_dir="$(__tarpaulin__report_dir "$__tarpaulin__run__cfg")"
-  mkdir -p "$__tarpaulin__run__report_dir"
+  __testing__frameworks__tarpaulin__run__report_dir="$(__testing__frameworks__tarpaulin__report_dir "$__testing__frameworks__tarpaulin__run__cfg")"
+  mkdir -p "$__testing__frameworks__tarpaulin__run__report_dir"
 
-  mapfile -t __tarpaulin__run__cargo_args < <(__cargo__lines "$(__cargo__extra_args "$__tarpaulin__run__cfg")")
-  mapfile -t __tarpaulin__run__ignores < <(__cargo__lines "$(__cargo__ignore_patterns "$__tarpaulin__run__cfg")")
+  mapfile -t __testing__frameworks__tarpaulin__run__cargo_args < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$__testing__frameworks__tarpaulin__run__cfg")")
+  mapfile -t __testing__frameworks__tarpaulin__run__ignores < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__ignore_patterns "$__testing__frameworks__tarpaulin__run__cfg")")
 
-  __tarpaulin__run__args=(
+  __testing__frameworks__tarpaulin__run__args=(
     tarpaulin
     --engine llvm
-    "${__tarpaulin__run__cargo_args[@]}"
+    "${__testing__frameworks__tarpaulin__run__cargo_args[@]}"
     --out json
-    --output-dir "$__tarpaulin__run__report_dir"
+    --output-dir "$__testing__frameworks__tarpaulin__run__report_dir"
   )
-  for __tarpaulin__run__ignore in "${__tarpaulin__run__ignores[@]}"; do
-    __tarpaulin__run__args+=(--exclude-files "$__tarpaulin__run__ignore")
+  for __testing__frameworks__tarpaulin__run__ignore in "${__testing__frameworks__tarpaulin__run__ignores[@]}"; do
+    __testing__frameworks__tarpaulin__run__args+=(--exclude-files "$__testing__frameworks__tarpaulin__run__ignore")
   done
 
-  cargo "${__tarpaulin__run__args[@]}" "$@"
+  cargo "${__testing__frameworks__tarpaulin__run__args[@]}" "$@"
 }
 
 :<<'DOC'
@@ -74,17 +74,17 @@ FUN
   @run_selected() {
     __tarpaulin_run_selected__cfg="$1"
     shift
-    __tarpaulin_run_selected__packages="$(__cargo__selected_packages "$__tarpaulin_run_selected__cfg" "$@")" || return 1
+    __tarpaulin_run_selected__packages="$(testing__frameworks__cargo__selected_packages "$__tarpaulin_run_selected__cfg" "$@")" || return 1
 
     mapfile -t __tarpaulin_run_selected__args < <(
-      __cargo__manifest_args "$__tarpaulin_run_selected__cfg"
-      __cargo__package_args "$__tarpaulin_run_selected__packages"
+      testing__frameworks__cargo__manifest_args "$__tarpaulin_run_selected__cfg"
+      testing__frameworks__cargo__package_args "$__tarpaulin_run_selected__packages"
     )
     if [ "$(@len "$__tarpaulin_run_selected__packages")" -eq 0 ]; then
       __tarpaulin_run_selected__args+=(--workspace)
     fi
 
-    __tarpaulin__run "$__tarpaulin_run_selected__cfg" "${__tarpaulin_run_selected__args[@]}"
+    __testing__frameworks__tarpaulin__run "$__tarpaulin_run_selected__cfg" "${__tarpaulin_run_selected__args[@]}"
   }
 
   :<<'FUN'
@@ -92,8 +92,8 @@ Measures the whole workspace named by the suite config under tarpaulin, passing
 the exit code through.
 FUN
   @run_all() {
-    mapfile -t __tarpaulin_run_all__args < <(__cargo__manifest_args "$1")
-    __tarpaulin__run "$1" --workspace "${__tarpaulin_run_all__args[@]}"
+    mapfile -t __tarpaulin_run_all__args < <(testing__frameworks__cargo__manifest_args "$1")
+    __testing__frameworks__tarpaulin__run "$1" --workspace "${__tarpaulin_run_all__args[@]}"
   }
 
   :<<'FUN'
@@ -146,7 +146,7 @@ args:
   $1  The effective suite config
 FUN
   @coverage_summary() {
-    __tarpaulin_coverage_summary__report="$(__tarpaulin__report_dir "$1")/tarpaulin-report.json"
+    __tarpaulin_coverage_summary__report="$(__testing__frameworks__tarpaulin__report_dir "$1")/tarpaulin-report.json"
     if [ ! -f "$__tarpaulin_coverage_summary__report" ]; then
       error "tarpaulin: no report at $__tarpaulin_coverage_summary__report; run the suite first"
       return 1
@@ -163,8 +163,8 @@ FUN
 # Desugar @runner.tarpaulin into the flat tarpaulin_<role> functions, then
 # register under "tarpaulin". Guarded so a re-import sources the interpreter,
 # desugars, and registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v tarpaulin_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner tarpaulin @runner.tarpaulin
-@is_true "$(testing_adapter_registered tarpaulin)" || testing_register_adapter tarpaulin
+  || interpreter__load_runner tarpaulin @runner.tarpaulin
+@is_true "$(testing__adapter_registered tarpaulin)" || testing__register_adapter tarpaulin

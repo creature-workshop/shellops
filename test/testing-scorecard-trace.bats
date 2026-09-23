@@ -71,7 +71,7 @@ JSON
 
 @test "scorecard: without a map the report carries no trace gaps at all" {
   make_mapped_proj
-  run testing_scorecard
+  run testing__scorecard__scorecard
   assert_success
   assert_equal "$(jq -c '.gaps | has("trace_gaps")' <<< "$output")" false
   assert_equal "$(jq -c '.summary | has("trace_gaps")' <<< "$output")" false
@@ -81,22 +81,22 @@ JSON
 @test "scorecard: a suite seen reaching out of tree and not marked so is a reach gap, advisory, on the report, the summary and the findings" {
   make_mapped_proj
   stage_reaching_map
-  scorecard="$(testing_scorecard)"
+  scorecard="$(testing__scorecard__scorecard)"
   assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$scorecard")" '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]}]}]'
   assert_equal "$(jq -c '.summary.reach_gaps' <<< "$scorecard")" 1
   assert_equal "$(jq -c '.summary.trace_gaps' <<< "$scorecard")" 0
 
-  run testing_scorecard_verdict "$scorecard"
+  run testing__scorecard__verdict "$scorecard"
   assert_line advisory
   assert_line --partial "with 1 suite(s) seen reaching outside their process tree"
 
-  run testing_scorecard_summary "$scorecard"
+  run testing__scorecard__summary "$scorecard"
   assert_line "- suites reaching out of tree unmarked (advisory): 1"
 
-  run testing_scorecard_findings "$scorecard"
+  run testing__scorecard__findings "$scorecard"
   assert_line '- reaching out of tree (advisory): suite `unit` is not marked `out_of_tree`; 1 test(s) reached an address or a program the trace cannot follow (`93.184.216.34`, `curl`)'
 
-  run testing_scorecard_render "$scorecard"
+  run testing__scorecard__render "$scorecard"
   assert_line "  reaching out of tree (advisory): suite unit is not marked out_of_tree, and 1 test(s) reached an address or a program the trace cannot follow"
 }
 
@@ -112,7 +112,7 @@ JSON
       "beta": { "source": "lib/beta", "tests": { "unit": ["test/beta.bats"] } } } },
     "manifest": { "source": "manifest.json", "tests": {} } } } }
 JSON
-  run testing_scorecard
+  run testing__scorecard__scorecard
   assert_success
   assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$output")" '[]'
   assert_equal "$(jq -c '.summary.reach_gaps' <<< "$output")" 0
@@ -121,7 +121,7 @@ JSON
 @test "scorecard: with a map the report names each file a test read that a change to would not select it, and counts them" {
   make_mapped_proj
   stage_map
-  run testing_scorecard
+  run testing__scorecard__scorecard
   assert_success
   assert_equal "$(jq -c '.gaps.trace_gaps' <<< "$output")" '[{"file":"lib/alpha/a.sh","area":"lib.alpha","tests":["test/beta.bats"]},{"file":"manifest.json","area":"manifest","tests":["test/beta.bats"]}]'
   assert_equal "$(jq -c '.summary.trace_gaps' <<< "$output")" 2
@@ -131,8 +131,8 @@ JSON
 @test "verdict: trace gaps on a complete mapping are advisory, and the check exits 2" {
   make_mapped_proj
   stage_map
-  scorecard="$(testing_scorecard)"
-  run testing_scorecard_verdict "$scorecard"
+  scorecard="$(testing__scorecard__scorecard)"
+  run testing__scorecard__verdict "$scorecard"
   assert_line advisory
   assert_line --partial "with 2 file(s) the trace map reads"
 
@@ -144,17 +144,17 @@ JSON
 @test "summary and findings: the count beside the other gaps, and a line per file naming the area" {
   make_mapped_proj
   stage_map
-  scorecard="$(testing_scorecard)"
-  run testing_scorecard_summary "$scorecard"
+  scorecard="$(testing__scorecard__scorecard)"
+  run testing__scorecard__summary "$scorecard"
   assert_line "- trace gaps (advisory): 2"
 
-  run testing_scorecard_findings "$scorecard"
+  run testing__scorecard__findings "$scorecard"
   assert_line '- trace gap (advisory): `lib/alpha/a.sh` falls to `lib.alpha`; 1 test(s) read it that a change there would not select'
   assert_line '- trace gap (advisory): `manifest.json` falls to `manifest`; 1 test(s) read it that a change there would not select'
 }
 
 @test "summary: without a map the trace line is absent" {
   make_mapped_proj
-  run testing_scorecard_summary "$(testing_scorecard)"
+  run testing__scorecard__summary "$(testing__scorecard__scorecard)"
   refute_line --partial "trace gaps"
 }

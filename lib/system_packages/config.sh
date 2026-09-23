@@ -26,7 +26,7 @@ __system_packages__root_without_sudo() {
 # without sudo installed runs them directly: this stand-in strips itself, and
 # installing the sudo package later shadows it back out of use.
 if __system_packages__root_without_sudo; then
-  sudo() {
+  sudo() {  # public-name-check: allow -- a stand-in shadowing the sudo command
     "$@"
   }
 fi

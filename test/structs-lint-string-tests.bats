@@ -16,7 +16,7 @@ require_owner() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -30,7 +30,7 @@ has_name() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -49,7 +49,7 @@ first_and_rest() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:5:"
   assert_output --partial "$__f:8:"
@@ -66,7 +66,7 @@ release_id() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -75,13 +75,13 @@ FIX
   __f="$(fixture released.sh <<'FIX'
 name_or_default() {
   __name="$(@get "$1" '.name')"
-  __name="$(printf '%s' "${2:-fallback}")"
+  __name="${2:-fallback}"
   [ -z "$__name" ]
 }
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -98,7 +98,7 @@ other() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -107,15 +107,28 @@ FIX
   __f="$(fixture plain.sh <<'FIX'
 configured() {
   __token="${TOKEN:-}"
-  __listing="$(find "$1" -name '*.xml')"
-  [ -n "$__token" ] && [ -z "$__listing" ] && [ -z "$1" ]
+  [ -n "$__token" ] && [ -z "$1" ]
 }
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
+}
+
+@test "string tests: flags -n on a variable assigned from a command substitution" {
+  __f="$(fixture listed.sh <<'FIX'
+listed() {
+  __listed__names="$(find "$1" -name '*.xml')"
+  [ -n "$__listed__names" ]
+}
+FIX
+)"
+
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "$__f:3:"
 }
 
 @test "string tests: accepts @defined on a structs value" {
@@ -127,7 +140,7 @@ has_owner() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -143,7 +156,7 @@ has_x() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -157,7 +170,7 @@ has_suffix() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__f"
+  run __structs__lint__no_string_tests "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -177,7 +190,7 @@ has_result() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj)" "$__surface" "$__interp"
+  run __structs__lint__no_string_tests "$(@obj)" "$__surface" "$__interp"
   assert_success
   assert_output ""
 }
@@ -198,7 +211,7 @@ has_owner() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
+  run __structs__lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:3:'
 }
@@ -222,7 +235,7 @@ build() {
 FIX
 )"
 
-  run __structs_lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
+  run __structs__lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
   assert_success
   assert_output ""
 }
@@ -237,7 +250,7 @@ FIX
 
   run "$SHELLOPS_DIR/cli/lint" --check string-tests "$__f"
   assert_failure
-  assert_output --partial "A structs value is asked with @defined"
+  assert_output --partial "A printed answer is asked with @defined"
 }
 
 @test "string tests: every first-party shell source is clean" {

@@ -6,12 +6,12 @@ a real file under fixtures/.
 
 ## Public functions
 
-### `pandoc_fixture_markdown`
+### `pandoc__fixture_markdown`
 
 Copies the fixture markdown document into directory $1, creating it, and
 prints the document's path.
 
-### `pandoc_fixture_template`
+### `pandoc__fixture_template`
 
 Copies the fixture pandoc template into directory $1, creating it, and prints
 the template's path.

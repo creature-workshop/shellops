@@ -20,11 +20,11 @@ DOC
 Provisions the tool $1 from its requirements $2: by its plugin when one is
 registered, by its installer script otherwise.
 FUN
-__script_channel__install() {
+__toolchain__script_channel__install() {
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__install "$1" "$2"
   else
-    __script_channel__run_script "$1" "$2" "$(@get "$2" '.installer_path')"
+    __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.installer_path')"
   fi
 }
 
@@ -32,11 +32,11 @@ __script_channel__install() {
 Removes the tool $1 from its requirements $2: by its plugin when one is
 registered, by its uninstaller script otherwise.
 FUN
-__script_channel__uninstall() {
+__toolchain__script_channel__uninstall() {
   if @is_true "$(toolchain__tool__registered "$1")"; then
     toolchain__tool__uninstall "$1" "$2"
   else
-    __script_channel__run_script "$1" "$2" "$(@get "$2" '.uninstaller_path')"
+    __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.uninstaller_path')"
   fi
 }
 
@@ -50,15 +50,15 @@ The library's answer is the difference between "the pinned build is
 installed" and "a command of that name is on PATH", which a snap or a
 distro package satisfies just as well.
 
-  __script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
+  __toolchain__script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
 FUN
-__script_channel__installed() {
+__toolchain__script_channel__installed() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
-  elif __script_channel__library_answers "$1"; then
+  elif __toolchain__script_channel__library_answers "$1"; then
     "${1}_installed" "$(@get "$2" '.version' '')"
   else
-    @succeeds __script_channel__on_path "$1"
+    @succeeds __toolchain__script_channel__on_path "$1"
   fi
 }
 
@@ -70,11 +70,11 @@ the env fragment and does nothing else, which is what a checkout that
 skipped the install is missing. A tool judged installed from PATH alone has
 no environment to record and runs nothing.
 FUN
-__script_channel__activate() {
+__toolchain__script_channel__activate() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
-    __script_channel__install "$1" "$2"
-  elif __script_channel__library_answers "$1"; then
-    __script_channel__install "$1" "$2"
+    __toolchain__script_channel__install "$1" "$2"
+  elif __toolchain__script_channel__library_answers "$1"; then
+    __toolchain__script_channel__install "$1" "$2"
   fi
 }
 
@@ -84,34 +84,34 @@ the library imported into this shell so the caller can call it. The import
 happens here rather than in a command substitution, which would load the
 library into a subshell and leave the caller a name it cannot call.
 FUN
-__script_channel__library_answers() {
-  __script_channel__library_answers__api="$SHELLOPS_DIR/lib/$1/api.sh"
+__toolchain__script_channel__library_answers() {
+  __toolchain__script_channel__library_answers__api="$SHELLOPS_DIR/lib/$1/api.sh"
 
-  if [ -f "$__script_channel__library_answers__api" ]; then
-    import "$__script_channel__library_answers__api"
+  if [ -f "$__toolchain__script_channel__library_answers__api" ]; then
+    import "$__toolchain__script_channel__library_answers__api"
   fi
 
-  __script_channel__on_path "${1}_installed"
+  __toolchain__script_channel__on_path "${1}_installed"
 }
 
 : <<'FUN'
 Sources the script $3 for the tool $1 with its requirements $2 in the
 environment, and returns the script's status.
 FUN
-__script_channel__run_script() {
+__toolchain__script_channel__run_script() {
   export SHELLOPS_TOOL_NAME="$1"
   export SHELLOPS_TOOL_REQUIREMENTS="$2"
   . "$3"
-  __script_channel__run_script__status=$?
+  __toolchain__script_channel__run_script__status=$?
   unset SHELLOPS_TOOL_NAME
   unset SHELLOPS_TOOL_REQUIREMENTS
-  return "$__script_channel__run_script__status"
+  return "$__toolchain__script_channel__run_script__status"
 }
 
 : <<'FUN'
 Succeeds when a command named $1 is on PATH, printing nothing either way.
 FUN
-__script_channel__on_path() {
+__toolchain__script_channel__on_path() {
   command -v "$1" >/dev/null 2>&1
 }
 
@@ -130,18 +130,18 @@ DOC
   }
 
   @install_tool() {
-    __script_channel__install "$@"
+    __toolchain__script_channel__install "$@"
   }
 
   @uninstall_tool() {
-    __script_channel__uninstall "$@"
+    __toolchain__script_channel__uninstall "$@"
   }
 
   @probe() {
-    __script_channel__installed "$@"
+    __toolchain__script_channel__installed "$@"
   }
 
   @activate() {
-    __script_channel__activate "$@"
+    __toolchain__script_channel__activate "$@"
   }
 }

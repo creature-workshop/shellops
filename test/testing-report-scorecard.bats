@@ -58,7 +58,7 @@ run_main_with_stubbed_forge() {
     bash -uo pipefail <<'EOF'
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID FORGE_PR_TOKEN FORGE_ADMIN_TOKEN
 source "$SHELLOPS_DIR/actions/testing/report-scorecard" > /dev/null 2>&1 || true
-forge_create_review_comment() { printf 'POSTED: %s\n' "$2" >&2; [ "$POST_RC" -eq 0 ] && printf '{"id":7}\n'; return "$POST_RC"; }
+forge__create_review_comment() { printf 'POSTED: %s\n' "$2" >&2; [ "$POST_RC" -eq 0 ] && printf '{"id":7}\n'; return "$POST_RC"; }
 [ -z "$REVIEW" ] || export FORGE_REVIEW_IID="$REVIEW"
 [ -z "$TOKEN" ] || export FORGE_PR_TOKEN="$TOKEN"
 export CI_JOB_NAME="shellops/testing/scorecard" CI_PIPELINE_ID=9
@@ -121,7 +121,7 @@ EOF
 
 @test "report-scorecard: --clean-streak-goal reads the rollout against the given count" {
   make_ready_proj
-  testing_metrics_fixture_staged_record "$TEST_PROJ/.ops/testing-metrics" narrow selected impacted_areas 4 40 30
+  testing__metrics__fixture_staged_record "$TEST_PROJ/.ops/testing-metrics" narrow selected impacted_areas 4 40 30
 
   run env SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$PROJ" "$SHELLOPS_DIR/actions/testing/report-scorecard" --clean-streak-goal 7
   assert_success

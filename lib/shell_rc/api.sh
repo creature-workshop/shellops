@@ -50,7 +50,7 @@ In interactive shells, prompts for confirmation. In non-interactive shells
 or unsupported shells, prints a warning with the line to add manually.
 Idempotent: skips if the line already exists.
 PUB_FUN
-shell_rc_offer_line() {
+shell_rc__offer_line() {
   __shell_rc__offer_line__description="$1"
   __shell_rc__offer_line__line="$2"
 
@@ -95,7 +95,7 @@ Use this when intent has already been declared (e.g. via ops.lock postinstall)
 and interactive confirmation would be redundant.
 Idempotent: skips if the line already exists.
 PUB_FUN
-shell_rc_add_line() {
+shell_rc__add_line() {
   __shell_rc__add_line__description="$1"
   __shell_rc__add_line__line="$2"
 

@@ -8,7 +8,7 @@
 setup() {
   load helpers/json_setup.bash
 
-  # http_mock.bash must load after http/api.sh so its http_request overrides
+  # http_mock.bash must load after http/api.sh so its http__request overrides
   # the real curl-based one.
   source "$SHELLOPS_DIR/lib/manifest/api.sh"
   source "$SHELLOPS_DIR/lib/forgejo/api.sh"
@@ -92,7 +92,7 @@ setup() {
 @test "forgejo_update_review: an empty title is left out, not cleared" {
   http_mock_enqueue '{"number":42}'
 
-  # forge_new_create_review_options pre-fills title with "", so a
+  # forge__new_create_review_options pre-fills title with "", so a
   # description-only update must not blank the real title.
   run forgejo_update_review '{"owner":"a","repo":"b","review_number":"42","title":"","body":"d","token":"x"}'
   assert_success

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 # The per-suite test files a set of areas runs
-# (lib/testing/resolver.sh, testing_tests_for_areas).
+# (lib/testing/resolver.sh, testing__tests_for_areas).
 
 setup() {
   load helpers/setup.bash
@@ -21,7 +21,7 @@ teardown() {
   local areas='{"a":{"tests":{"bats":["test/a.bats"]}},"b":{"tests":{"bats":["test/b.bats"]}}}'
   local names='["a","b"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -c '.bats' <<< "$output")" '["test/a.bats","test/b.bats"]'
 }
@@ -30,7 +30,7 @@ teardown() {
   local areas='{"engine":{"tests":{"bats":["test/engine.bats"]}},"engine.parser":{"tests":{"bats":["test/parser.bats"]}}}'
   local names='["engine.parser"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_output '{"bats":["test/parser.bats"]}'
 }
@@ -39,7 +39,7 @@ teardown() {
   local areas='{"a":{"tests":{"bats":["test/a.bats"],"go":["pkg/a_test.go"]}}}'
   local names='["a"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -r '.bats[0]' <<< "$output")" "test/a.bats"
   assert_equal "$(jq -r '.go[0]' <<< "$output")" "pkg/a_test.go"
@@ -49,7 +49,7 @@ teardown() {
   local areas='{"a":{"tests":{"bats":["test/shared.bats"]}},"b":{"tests":{"bats":["test/shared.bats"]}}}'
   local names='["a","b"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_equal "$(jq -c '.bats' <<< "$output")" '["test/shared.bats"]'
 }
@@ -58,7 +58,7 @@ teardown() {
   local areas='{"a":{"tests":{"bats":["test/a.bats"]}},"b":{"paths":["b"]}}'
   local names='["a","b"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_output '{"bats":["test/a.bats"]}'
 }
@@ -67,7 +67,7 @@ teardown() {
   local areas='{"a":{"tests":{"bats":["test/a.bats"],"go":[]}}}'
   local names='["a"]'
 
-  run testing_tests_for_areas "$areas" "$names"
+  run testing__tests_for_areas "$areas" "$names"
   assert_success
   assert_output '{"bats":["test/a.bats"]}'
 }

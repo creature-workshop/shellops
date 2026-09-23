@@ -7,25 +7,25 @@ read by someone who did not ask, so the summary says only what would change a
 decision: whether the mapping is complete, how narrow selection is running, and
 what it is buying. Everything else stays in the report the summary points at.
 
-  testing_scorecard_summary           the scorecard as markdown
-  testing_scorecard_findings          the findings behind its counts, as list lines
-  testing_scorecard_findings_section  those lines under a heading, or nothing
+  testing__scorecard__summary           the scorecard as markdown
+  testing__scorecard__findings          the findings behind its counts, as list lines
+  testing__scorecard__findings_section  those lines under a heading, or nothing
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
-  testing_scorecard_summary "$(testing_scorecard)"
+  testing__scorecard__summary "$(testing__scorecard__scorecard)"
 
 ## Public functions
 
-### `testing_scorecard_summary`
+### `testing__scorecard__summary`
 
 Renders a scorecard struct as markdown on stdout.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_summary "$scorecard"
+Usage: testing__scorecard__summary "$scorecard"
 
 Example, this repo over a month of recorded runs:
 
@@ -64,9 +64,9 @@ the last would-be escape, against the count the gate asks for.
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The scorecard (from testing_scorecard) |
+| `$1` | The scorecard (from testing__scorecard__scorecard) |
 
-### `testing_scorecard_findings`
+### `testing__scorecard__findings`
 
 The findings behind a scorecard's gap counts as markdown list lines, one per
 finding grouped by category; nothing when the mapping is clean. The summary
@@ -74,31 +74,33 @@ says only counts, which is right for a comment nobody asked for; a red or
 yellow verdict is the one case where the lines change a decision, so the
 comment it leaves carries these under the summary.
 
-  testing_scorecard_findings "$scorecard"
+  testing__scorecard__findings "$scorecard"
   -> - unmapped files: `stray.sh` (1)
      - orphan tests (`unit`): `spec/lexer_spec.sh`
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The scorecard (from testing_scorecard) |
+| `$1` | The scorecard (from testing__scorecard__scorecard) |
 
-### `testing_scorecard_findings_section`
+### `testing__scorecard__findings_section`
 
 The findings under a **Findings** heading, preceded by a blank line, or
 nothing at all when there are none, so a caller appends it to the summary
 without checking first.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The scorecard (from testing_scorecard) |
+| `$1` | The scorecard (from testing__scorecard__scorecard) |
 
 ## Private functions
 
-`__scorecard_summary__mapping`, `__scorecard_summary__verdict`, `__scorecard_summary__rollout`
+- `__testing__scorecard__summary__mapping`
+- `__testing__scorecard__summary__verdict`
+- `__testing__scorecard__summary__rollout`
 

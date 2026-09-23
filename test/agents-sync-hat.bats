@@ -12,8 +12,8 @@ hat_step_script() {
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/agents/sync-hat"
 
-forge_review_labels() { printf '%s\n' "$CURRENT_LABELS"; }
-forge_reconcile_review_labels() {
+forge__review_labels() { printf '%s\n' "$CURRENT_LABELS"; }
+forge__reconcile_review_labels() {
   printf 'reconcile add=%s remove=%s\n' "$(@compact "$2")" "$(@compact "$3")" >&2
 }
 
@@ -92,7 +92,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='[]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
-forge_reconcile_review_labels() { return 1; }
+forge__reconcile_review_labels() { return 1; }
 sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$issues"
 EOF
   assert_success

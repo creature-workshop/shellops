@@ -13,10 +13,10 @@ The Cursor CLI is told which directory to work in rather than being started
 in it, so a run's own working directory is the one the caller already had.
 FRAGMENT
 
-__cursor_cli__CONTEXT="$(headless__context cursor-cli CURSOR_API_KEY)"
-__cursor_cli__HERE="."
-__cursor_cli__NO_MODELS="No models"
-__cursor_cli__CREATE_CHAT_POLLS=300
+__agents__cursor_cli__CONTEXT="$(agents__headless__context cursor-cli CURSOR_API_KEY)"
+__agents__cursor_cli__HERE="."
+__agents__cursor_cli__NO_MODELS="No models"
+__agents__cursor_cli__CREATE_CHAT_POLLS=300
 
 :<<'FUN'
 Prints the option $2 of the run options $1's cursor-cli block, or the default
@@ -27,15 +27,15 @@ args:
   $2  The option's key
   $3  The default
 FUN
-__cursor_cli__option() {
-  headless__option "$__cursor_cli__CONTEXT" "$1" "$2" "$3"
+__agents__cursor_cli__option() {
+  agents__headless__option "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3"
 }
 
 :<<'FUN'
 Prints the Cursor CLI executable the run options $1 name, agent by default.
 FUN
-__cursor_cli__command() {
-  __cursor_cli__option "$1" command agent
+__agents__cursor_cli__command() {
+  __agents__cursor_cli__option "$1" command agent
 }
 
 :<<'FUN'
@@ -52,48 +52,48 @@ args:
   $2  The key
   $3  The agent's display name
 FUN
-__cursor_cli__create_chat() {
-  __cursor_cli__create_chat__command="$(__cursor_cli__command "$1")"
-  __cursor_cli__create_chat__id="$(__cursor_cli__created_chat_id "$__cursor_cli__create_chat__command" "$2")" || {
-    error "cursor-cli: $__cursor_cli__create_chat__command create-chat could not create a chat"
+__agents__cursor_cli__create_chat() {
+  __agents__cursor_cli__create_chat__command="$(__agents__cursor_cli__command "$1")"
+  __agents__cursor_cli__create_chat__id="$(__agents__cursor_cli__created_chat_id "$__agents__cursor_cli__create_chat__command" "$2")" || {
+    error "cursor-cli: $__agents__cursor_cli__create_chat__command create-chat could not create a chat"
     return 1
   }
-  headless__new_agent "$__cursor_cli__CONTEXT" "$1" "$__cursor_cli__create_chat__id" "$3"
+  agents__headless__new_agent "$__agents__cursor_cli__CONTEXT" "$1" "$__agents__cursor_cli__create_chat__id" "$3"
 }
 
 :<<'FUN'
 Runs the CLI $1's create-chat under the key $2 and prints the first line it
 writes, the chat's id, then ends the CLI and whatever it started. Waits for
-that line one poll at a time up to __cursor_cli__CREATE_CHAT_POLLS; fails
+that line one poll at a time up to __agents__cursor_cli__CREATE_CHAT_POLLS; fails
 when the CLI ends without writing one or the polls run out.
-  __cursor_cli__created_chat_id agent "$key"  ->  1e7bc390-cc2f-4a16-bd36-f51dc8e84f79
+  __agents__cursor_cli__created_chat_id agent "$key"  ->  1e7bc390-cc2f-4a16-bd36-f51dc8e84f79
 args:
   $1  The CLI command
   $2  The key
 FUN
-__cursor_cli__created_chat_id() {
-  __cursor_cli__created_chat_id__out="$(mktemp)"
+__agents__cursor_cli__created_chat_id() {
+  __agents__cursor_cli__created_chat_id__out="$(mktemp)"
   # setsid puts the CLI in its own group, so ending it ends what it started.
   if command -v setsid >/dev/null 2>&1; then
-    CURSOR_API_KEY="$2" setsid "$1" create-chat </dev/null >"$__cursor_cli__created_chat_id__out" 2>/dev/null &
+    CURSOR_API_KEY="$2" setsid "$1" create-chat </dev/null >"$__agents__cursor_cli__created_chat_id__out" 2>/dev/null &
   else
-    CURSOR_API_KEY="$2" "$1" create-chat </dev/null >"$__cursor_cli__created_chat_id__out" 2>/dev/null &
+    CURSOR_API_KEY="$2" "$1" create-chat </dev/null >"$__agents__cursor_cli__created_chat_id__out" 2>/dev/null &
   fi
-  __cursor_cli__created_chat_id__pid="$!"
-  __cursor_cli__created_chat_id__polls=0
-  while ! @defined "$(__cursor_cli__first_line "$__cursor_cli__created_chat_id__out")" \
-    && @is_true "$(process__alive "$__cursor_cli__created_chat_id__pid")" \
-    && [ "$__cursor_cli__created_chat_id__polls" -lt "$__cursor_cli__CREATE_CHAT_POLLS" ]; do
+  __agents__cursor_cli__created_chat_id__pid="$!"
+  __agents__cursor_cli__created_chat_id__polls=0
+  while ! @defined "$(__agents__cursor_cli__first_line "$__agents__cursor_cli__created_chat_id__out")" \
+    && @is_true "$(process__alive "$__agents__cursor_cli__created_chat_id__pid")" \
+    && [ "$__agents__cursor_cli__created_chat_id__polls" -lt "$__agents__cursor_cli__CREATE_CHAT_POLLS" ]; do
     sleep 0.2
-    __cursor_cli__created_chat_id__polls=$((__cursor_cli__created_chat_id__polls + 1))
+    __agents__cursor_cli__created_chat_id__polls=$((__agents__cursor_cli__created_chat_id__polls + 1))
   done
-  __cursor_cli__end "$__cursor_cli__created_chat_id__pid"
-  __cursor_cli__created_chat_id__id="$(__cursor_cli__first_line "$__cursor_cli__created_chat_id__out")"
-  rm -f "$__cursor_cli__created_chat_id__out"
-  if ! @defined "$__cursor_cli__created_chat_id__id"; then
+  __agents__cursor_cli__end "$__agents__cursor_cli__created_chat_id__pid"
+  __agents__cursor_cli__created_chat_id__id="$(__agents__cursor_cli__first_line "$__agents__cursor_cli__created_chat_id__out")"
+  rm -f "$__agents__cursor_cli__created_chat_id__out"
+  if ! @defined "$__agents__cursor_cli__created_chat_id__id"; then
     return 1
   fi
-  printf '%s\n' "$__cursor_cli__created_chat_id__id"
+  printf '%s\n' "$__agents__cursor_cli__created_chat_id__id"
 }
 
 :<<'FUN'
@@ -102,7 +102,7 @@ before, so a line still being written is never read in part.
 args:
   $1  A file a process writes lines to
 FUN
-__cursor_cli__first_line() {
+__agents__cursor_cli__first_line() {
   if [ "$(wc -l < "$1" | tr -d ' ')" -ge 1 ]; then
     head -n 1 "$1"
   fi
@@ -113,7 +113,7 @@ Ends the process $1 and the group it leads, quietly when it is already gone.
 args:
   $1  A process id
 FUN
-__cursor_cli__end() {
+__agents__cursor_cli__end() {
   kill -TERM -- "-$1" 2>/dev/null || true
   kill -TERM "$1" 2>/dev/null || true
 }
@@ -131,16 +131,16 @@ args:
   $4  The prompt
   $5  The key
 FUN
-__cursor_cli__start() {
-  __cursor_cli__start__run="$(@obj \
-    '.dir'    "$(headless__run_dir "$__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
+__agents__cursor_cli__start() {
+  __agents__cursor_cli__start__run="$(@obj \
+    '.dir'    "$(agents__headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
     '.prompt' "$4" \
-    '.cwd'    "$__cursor_cli__HERE" \
+    '.cwd'    "$__agents__cursor_cli__HERE" \
     '.key'    "$5")"
-  headless__start \
-    "$__cursor_cli__CONTEXT" \
-    "$__cursor_cli__start__run" \
-    "$(__cursor_cli__argv "$1" "$2" "$4")"
+  agents__headless__start \
+    "$__agents__cursor_cli__CONTEXT" \
+    "$__agents__cursor_cli__start__run" \
+    "$(__agents__cursor_cli__argv "$1" "$2" "$4")"
 }
 
 :<<'FUN'
@@ -148,7 +148,7 @@ Prints the headless command line the run options $1 take over the chat $2
 with the prompt $3, as an array: the CLI, the flags that make it answer
 without a terminal, the chat it resumes, and the prompt last.
 
-  __cursor_cli__argv "$options" chat-1 "Land the queue"
+  __agents__cursor_cli__argv "$options" chat-1 "Land the queue"
   ->  ["agent","-p","--trust","--output-format","text","--workspace","/src","--resume","chat-1","--force","Land the queue"]
 
 args:
@@ -156,17 +156,17 @@ args:
   $2  The chat the run resumes
   $3  The prompt
 FUN
-__cursor_cli__argv() {
-  __cursor_cli__argv__command="$(__cursor_cli__command "$1")"
-  __cursor_cli__argv__workspace="$(headless__workspace "$__cursor_cli__CONTEXT" "$1")"
-  __cursor_cli__argv__args="$(@arr \
-    "$(@wrap "$__cursor_cli__argv__command")" \
+__agents__cursor_cli__argv() {
+  __agents__cursor_cli__argv__command="$(__agents__cursor_cli__command "$1")"
+  __agents__cursor_cli__argv__workspace="$(agents__headless__workspace "$__agents__cursor_cli__CONTEXT" "$1")"
+  __agents__cursor_cli__argv__args="$(@arr \
+    "$(@wrap "$__agents__cursor_cli__argv__command")" \
     -p --trust --output-format text \
-    --workspace "$(@wrap "$__cursor_cli__argv__workspace")" \
+    --workspace "$(@wrap "$__agents__cursor_cli__argv__workspace")" \
     --resume "$(@wrap "$2")")"
-  __cursor_cli__argv__args="$(__cursor_cli__with_force "$__cursor_cli__argv__args" "$1")"
-  __cursor_cli__argv__args="$(headless__with_model "$__cursor_cli__argv__args" "$1")"
-  @push "$__cursor_cli__argv__args" '.' "$(@wrap "$3")"
+  __agents__cursor_cli__argv__args="$(__agents__cursor_cli__with_force "$__agents__cursor_cli__argv__args" "$1")"
+  __agents__cursor_cli__argv__args="$(agents__headless__with_model "$__agents__cursor_cli__argv__args" "$1")"
+  @push "$__agents__cursor_cli__argv__args" '.' "$(@wrap "$3")"
 }
 
 :<<'FUN'
@@ -178,8 +178,8 @@ args:
   $1  The arguments so far
   $2  The run options
 FUN
-__cursor_cli__with_force() {
-  headless__with_switch "$1" "$__cursor_cli__CONTEXT" "$2" force --force
+__agents__cursor_cli__with_force() {
+  agents__headless__with_switch "$1" "$__agents__cursor_cli__CONTEXT" "$2" force --force
 }
 
 :<<'FUN'
@@ -191,14 +191,14 @@ args:
   $1  The run options
   $2  The key
 FUN
-__cursor_cli__models() {
-  __cursor_cli__models__ids="$(@arr)"
-  __cursor_cli__models__lines="$(CURSOR_API_KEY="$2" "$(__cursor_cli__command "$1")" models)" || return 1
-  for __cursor_cli__models__line in $__cursor_cli__models__lines; do
-    __cursor_cli__models__ids="$(@push "$__cursor_cli__models__ids" "$(@obj '.id' "$__cursor_cli__models__line")")"
+__agents__cursor_cli__models() {
+  __agents__cursor_cli__models__ids="$(@arr)"
+  __agents__cursor_cli__models__lines="$(CURSOR_API_KEY="$2" "$(__agents__cursor_cli__command "$1")" models)" || return 1
+  for __agents__cursor_cli__models__line in $__agents__cursor_cli__models__lines; do
+    __agents__cursor_cli__models__ids="$(@push "$__agents__cursor_cli__models__ids" "$(@obj '.id' "$__agents__cursor_cli__models__line")")"
   done
-  case "$__cursor_cli__models__lines" in
-    "$__cursor_cli__NO_MODELS"*) @arr ;;
-    *) printf '%s\n' "$__cursor_cli__models__ids" ;;
+  case "$__agents__cursor_cli__models__lines" in
+    "$__agents__cursor_cli__NO_MODELS"*) @arr ;;
+    *) printf '%s\n' "$__agents__cursor_cli__models__ids" ;;
   esac
 }

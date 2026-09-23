@@ -14,6 +14,6 @@ DOC
   }
 
   @reach() {
-    __forge_branch_target__reach "$1" "$2"
+    __targets__forge_branch__reach "$1" "$2"
   }
 }

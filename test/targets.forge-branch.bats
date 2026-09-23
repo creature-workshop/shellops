@@ -65,7 +65,7 @@ released_target() {
   local target
   target="$(git_w rev-parse main)"
 
-  run targets_reach "$(released_target)" "$target"
+  run targets__reach "$(released_target)" "$target"
   assert_success
   assert_output --partial "Moved released on origin: (none) -> ${target}."
   assert_equal "$(origin_tip released)" "$target"
@@ -76,7 +76,7 @@ released_target() {
   local target
   target="$(git_w rev-parse main)"
 
-  run targets_reach "$(@obj '.kind' forge-branch '.remote' upstream '.branch' released)" "$target"
+  run targets__reach "$(@obj '.kind' forge-branch '.remote' upstream '.branch' released)" "$target"
   assert_success
   assert_output --partial "Moved released on upstream: (none) -> ${target}."
 }
@@ -86,7 +86,7 @@ released_target() {
   local target
   target="$(git_w rev-parse main)"
 
-  run targets_reach "$(released_target)" "$target"
+  run targets__reach "$(released_target)" "$target"
   assert_success
   assert_output --partial "released on origin: 0 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"
@@ -101,7 +101,7 @@ released_target() {
   local target
   target="$(git_w rev-parse main)"
 
-  run targets_reach "$(released_target)" "$target"
+  run targets__reach "$(released_target)" "$target"
   assert_success
   assert_output --partial "released on origin: 1 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"
@@ -116,7 +116,7 @@ released_target() {
   git_w push -q origin released
   git_w checkout -q main
 
-  run targets_reach "$(released_target)" "$(git_w rev-parse main)"
+  run targets__reach "$(released_target)" "$(git_w rev-parse main)"
   assert_failure
   assert_output --partial "refusing to move released on origin: commit ${side} has no cherry-pick trailer"
   assert_equal "$(origin_tip released)" "$side"
@@ -127,19 +127,19 @@ released_target() {
   target="$(git_w rev-parse main)"
   git_w push -q origin "main:refs/heads/released"
 
-  run targets_reach "$(released_target)" "$target"
+  run targets__reach "$(released_target)" "$target"
   assert_success
   assert_output --partial "already at ${target}; nothing to move."
 }
 
 @test "forge-branch: a commit this clone does not hold is refused" {
-  run targets_reach "$(released_target)" 0123456789abcdef0123456789abcdef01234567
+  run targets__reach "$(released_target)" 0123456789abcdef0123456789abcdef01234567
   assert_failure
   assert_output --partial "is not a commit this clone holds"
 }
 
 @test "forge-branch: a target that names no branch is refused" {
-  run targets_reach "$(@obj '.kind' forge-branch)" "$(git_w rev-parse main)"
+  run targets__reach "$(@obj '.kind' forge-branch)" "$(git_w rev-parse main)"
   assert_failure
   assert_output --partial "a target names its branch, and this one does not"
 }
@@ -156,7 +156,7 @@ released_target() {
   local target
   target="$(git_w rev-parse main)"
 
-  run targets_reach "$(released_target)" "$target"
+  run targets__reach "$(released_target)" "$target"
   assert_success
   assert_output --partial "released on origin: 1 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"

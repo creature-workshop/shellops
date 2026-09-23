@@ -10,21 +10,21 @@ contract and nothing else.
 
 A plugin of kind <kind> is a file named <name>.<kind>.op.sh defining one
 function, @<kind>.<name>(), whose inner @-functions are its roles. Loading it
-(kinds_load) turns each role into a plain function <prefix>_<role>, where
+(kinds__load) turns each role into a plain function <prefix>_<role>, where
 <prefix> is the name with dashes turned to underscores, checks the required
-roles exist, and adds the name to the kind's list. kinds_scan finds every
+roles exist, and adds the name to the kind's list. kinds__scan finds every
 plugin of a kind under a root and loads it; nothing lists plugins anywhere.
 
 A plugin may spell its roles as those plain functions itself, <prefix>_<role>
-inside @<kind>.<name>(), and load with kinds_load_flat, which calls the
+inside @<kind>.<name>(), and load with kinds__load_flat, which calls the
 outer, checks the required roles and adds the name, re-homing nothing: any
 POSIX shell, no subprocess. A module declaring a plugin at run time, as
-@enum declares a type, defines the plain functions and calls kinds_register;
+@enum declares a type, defines the plain functions and calls kinds__register;
 a plugin spelled with inner @<role>() functions is lowered to them first by
-kinds_lower (lower.sh), which ops compile runs.
+kinds__lower (lower.sh), which ops compile runs.
 
 Every plugin may declare @needs, the programs it runs, as a struct array; a
-kind's contract need not mention it. kinds_assert_needs holds a plugin to
+kind's contract need not mention it. kinds__assert_needs holds a plugin to
 them before it runs, naming what to install when one is off the PATH.
 
 A kind's own module names its roles, says what each means, and wraps these
@@ -40,16 +40,16 @@ MODULE
 Prints the function prefix a plugin's roles live under: its name with dashes
 turned to underscores.
 
-    kinds_prefix fork-tree  ->  fork_tree
+    kinds__prefix fork-tree  ->  fork_tree
 PUB_FUN
-kinds_prefix() {
+kinds__prefix() {
   __kinds__prefix "$1"
   printf '%s\n' "$__kinds__prefix__prefix"
 }
 
 : <<'FUN'
 Sets __kinds__prefix__prefix to the function prefix of the plugin <name>:
-what kinds_prefix prints, for the callers inside the module that must not
+what kinds__prefix prints, for the callers inside the module that must not
 start a subshell to read it.
 FUN
 __kinds__prefix() {
@@ -65,17 +65,17 @@ __kinds__prefix() {
 : <<'PUB_FUN'
 Prints the name of the plain function that is <role> for the plugin <name>.
 
-    kinds_fn forks run  ->  forks_run
+    kinds__fn forks run  ->  forks_run
 
-Usage: kinds_fn <name> <role>
+Usage: kinds__fn <name> <role>
 PUB_FUN
-kinds_fn() {
+kinds__fn() {
   __kinds__fn "$1" "$2"
   printf '%s\n' "$__kinds__fn__name"
 }
 
 : <<'FUN'
-Sets __kinds__fn__name to what kinds_fn prints for the plugin <name> and
+Sets __kinds__fn__name to what kinds__fn prints for the plugin <name> and
 <role>, without a subshell.
 FUN
 __kinds__fn() {
@@ -95,14 +95,14 @@ args:
   $3  The space-separated roles the kind knows
   $4  The space-separated roles the kind requires
 PUB_FUN
-kinds_load() {
+kinds__load() {
   if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
 
-  command -v interpreter_load_kind >/dev/null 2>&1 \
+  command -v interpreter__load_kind >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  interpreter_load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
+  interpreter__load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
     || return 1
 
   __kinds__append "$1" "$2"
@@ -122,7 +122,7 @@ args:
   $2  The plugin name
   $3  The space-separated roles the kind requires
 PUB_FUN
-kinds_load_flat() {
+kinds__load_flat() {
   if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
@@ -133,7 +133,7 @@ kinds_load_flat() {
   fi
 
   "@$1.$2" || return 1
-  kinds_register "$1" "$2" "$3"
+  kinds__register "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -148,7 +148,7 @@ args:
   $2  The plugin name
   $3  The space-separated roles the kind requires
 PUB_FUN
-kinds_register() {
+kinds__register() {
   if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
@@ -186,9 +186,9 @@ __kinds__append() {
 Prints true when a plugin <name> of kind <kind> is registered, false
 otherwise.
 
-Usage: kinds_registered <kind> <name>
+Usage: kinds__registered <kind> <name>
 PUB_FUN
-kinds_registered() {
+kinds__registered() {
   if __kinds__is_registered "$1" "$2"; then
     @true
   else
@@ -223,7 +223,7 @@ __kinds__words() {
 Prints true when any plugin of kind <kind> is registered, false otherwise:
 whether the kind exists at all.
 PUB_FUN
-kinds_known() {
+kinds__known() {
   __kinds__words "$1"
   if [ -n "$__kinds__words__words" ]; then
     @true
@@ -236,7 +236,7 @@ kinds_known() {
 Prints the names of every registered plugin of kind <kind>, as a struct
 array, in the order they loaded. Empty for a kind nothing has loaded.
 PUB_FUN
-kinds_names() {
+kinds__names() {
   __kinds__words "$1"
   # A name holds no whitespace and no glob character, so splitting is exact.
   # shellcheck disable=SC2086
@@ -250,18 +250,18 @@ after them, returning what it returns. Fails, naming the known plugins, when
 the kind or the plugin is unknown, and naming the role when the plugin
 leaves it out, so a caller never reaches for a function that is not there.
 
-Usage: kinds_call <kind> <name> <role> [args...]
+Usage: kinds__call <kind> <name> <role> [args...]
 PUB_FUN
-kinds_call() {
-  __kinds_call__kind="$1"
-  __kinds_call__name="$2"
-  __kinds_call__role="$3"
+kinds__call() {
+  __kinds__call__kind="$1"
+  __kinds__call__name="$2"
+  __kinds__call__role="$3"
   shift 3
 
-  kinds_require_known "$__kinds_call__kind" "$__kinds_call__name" || return 1
-  __kinds__fn "$__kinds_call__name" "$__kinds_call__role"
+  kinds__require_known "$__kinds__call__kind" "$__kinds__call__name" || return 1
+  __kinds__fn "$__kinds__call__name" "$__kinds__call__role"
   if ! __kinds__is_defined "$__kinds__fn__name"; then
-    error "$__kinds_call__name does not answer $__kinds_call__role"
+    error "$__kinds__call__name does not answer $__kinds__call__role"
     return 1
   fi
   "$__kinds__fn__name" "$@"
@@ -273,12 +273,12 @@ false when it leaves that role out; how a kind asks an optional role before
 calling it. Fails, saying which is unknown, when the plugin is not
 registered.
 
-    kinds_answers promotion default sites  ->  true
+    kinds__answers promotion default sites  ->  true
 
-Usage: kinds_answers <kind> <name> <role>
+Usage: kinds__answers <kind> <name> <role>
 PUB_FUN
-kinds_answers() {
-  kinds_require_known "$1" "$2" || return 1
+kinds__answers() {
+  kinds__require_known "$1" "$2" || return 1
   __kinds__fn "$2" "$3"
   @succeeds __kinds__is_defined "$__kinds__fn__name"
 }
@@ -295,9 +295,9 @@ Succeeds quietly when the plugin <name> of kind <kind> is registered;
 otherwise says which is unknown, the kind or the plugin, names the plugins
 the kind has, and returns 1.
 
-Usage: kinds_require_known <kind> <name> || exit 1
+Usage: kinds__require_known <kind> <name> || exit 1
 PUB_FUN
-kinds_require_known() {
+kinds__require_known() {
   if __kinds__is_registered "$1" "$2"; then
     return 0
   fi
@@ -309,7 +309,7 @@ kinds_require_known() {
   fi
 
   error "Unknown $1: $2"
-  hint "Expected one of: $(@join "$(kinds_names "$1")" ' ')"
+  hint "Expected one of: $(@join "$(kinds__names "$1")" ' ')"
   return 1
 }
 
@@ -318,18 +318,18 @@ Succeeds quietly when every program the plugin <name> of kind <kind> declares
 in @needs is on the PATH, and for a plugin that declares none. Otherwise says
 what is missing and what installs it, and returns 1.
 
-    kinds_assert_needs profile forks   # ERROR: forks needs strace; install with ops install strace
+    kinds__assert_needs profile forks   # ERROR: forks needs strace; install with ops install strace
 
-Usage: kinds_assert_needs <kind> <name> || exit 1
+Usage: kinds__assert_needs <kind> <name> || exit 1
 PUB_FUN
-kinds_assert_needs() {
-  __kinds_assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
-  if [ "$(@len "$__kinds_assert_needs__missing")" -eq 0 ]; then
+kinds__assert_needs() {
+  __kinds__assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
+  if [ "$(@len "$__kinds__assert_needs__missing")" -eq 0 ]; then
     return 0
   fi
 
-  __kinds_assert_needs__names="$(@join "$__kinds_assert_needs__missing" ' ')"
-  error "$2 needs $__kinds_assert_needs__names; install with ops install $__kinds_assert_needs__names"
+  __kinds__assert_needs__names="$(@join "$__kinds__assert_needs__missing" ' ')"
+  error "$2 needs $__kinds__assert_needs__names; install with ops install $__kinds__assert_needs__names"
   return 1
 }
 
@@ -374,13 +374,13 @@ args:
   $3  The space-separated roles the kind knows
   $4  The space-separated roles the kind requires
 PUB_FUN
-kinds_scan() {
+kinds__scan() {
   __kinds__scan __kinds__load_one "$1" "$2" "$3" "$4"
 }
 
 : <<'PUB_FUN'
 Finds every <name>.<kind>.op.sh under <root>, imports each and loads the
-plugin it defines with kinds_load_flat, in sorted path order. Fails when a
+plugin it defines with kinds__load_flat, in sorted path order. Fails when a
 plugin does not load.
 
 args:
@@ -388,7 +388,7 @@ args:
   $2  The root to search
   $3  The space-separated roles the kind requires
 PUB_FUN
-kinds_scan_flat() {
+kinds__scan_flat() {
   __kinds__scan __kinds__load_one_flat "$1" "$2" "" "$3"
 }
 
@@ -403,7 +403,7 @@ __kinds__scan() {
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __kinds__load_each "$__kinds__scan__files" "$1" "$2" "$4" "$5"
+  args__call_with_lines __kinds__load_each "$__kinds__scan__files" "$1" "$2" "$4" "$5"
 }
 
 : <<'FUN'
@@ -446,28 +446,28 @@ the roles $2 the kind knows and the roles $3 it requires.
 FUN
 __kinds__load_one() {
   import "$4" || return 1
-  kinds_load "$1" "$(kinds_name_of "$1" "$4")" "$2" "$3"
+  kinds__load "$1" "$(kinds__name_of "$1" "$4")" "$2" "$3"
 }
 
 : <<'FUN'
 Imports the plugin file $4 and loads the plugin it defines as kind $1 with
-kinds_load_flat, with the roles $3 the kind requires; $2 is the roles the
+kinds__load_flat, with the roles $3 the kind requires; $2 is the roles the
 kind knows, which a plain-function plugin does not need.
 FUN
 __kinds__load_one_flat() {
   import "$4" || return 1
-  kinds_load_flat "$1" "$(kinds_name_of "$1" "$4")" "$3"
+  kinds__load_flat "$1" "$(kinds__name_of "$1" "$4")" "$3"
 }
 
 : <<'PUB_FUN'
 Prints the plugin name a file carries: its filename without the directory
 and without the .<kind>.op.sh suffix.
 
-    kinds_name_of profile lib/forks/forks.profile.op.sh  ->  forks
+    kinds__name_of profile lib/forks/forks.profile.op.sh  ->  forks
 
-Usage: kinds_name_of <kind> <file>
+Usage: kinds__name_of <kind> <file>
 PUB_FUN
-kinds_name_of() {
-  __kinds_name_of__base="${2##*/}"
-  printf '%s\n' "${__kinds_name_of__base%."$1".op.sh}"
+kinds__name_of() {
+  __kinds__name_of__base="${2##*/}"
+  printf '%s\n' "${__kinds__name_of__base%."$1".op.sh}"
 }

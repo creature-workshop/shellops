@@ -88,14 +88,14 @@ require_token() {
 }
 
 poll_and_dispatch() {
-  __poll_and_dispatch__tag_opts="$(@set "$(new_github_repo_options)" \
+  __poll_and_dispatch__tag_opts="$(@set "$(github__new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.tag'   "$ARG_TAG" \
     '.token' "$GITHUB_TOKEN"
   )"
 
-  __poll_and_dispatch__dispatch_opts="$(@set "$(new_github_dispatch_options)" \
+  __poll_and_dispatch__dispatch_opts="$(@set "$(github__new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$ARG_WORKFLOW" \
@@ -108,7 +108,7 @@ poll_and_dispatch() {
     exit 0
   fi
 
-  github_dispatch_workflow "$__poll_and_dispatch__dispatch_opts"
+  github__dispatch_workflow "$__poll_and_dispatch__dispatch_opts"
   log "Dispatched ${ARG_WORKFLOW} for ${ARG_TAG}"
 
   track_run "$__poll_and_dispatch__dispatch_opts"
@@ -117,7 +117,7 @@ poll_and_dispatch() {
 wait_for_tag() {
   __wait_for_tag__i=1
   while [ "$__wait_for_tag__i" -le "$FLAG_ATTEMPTS" ]; do
-    if github_tag_exists "$1"; then
+    if github__tag_exists "$1"; then
       return 0
     fi
     log "Waiting for ${ARG_TAG} on GitHub (${__wait_for_tag__i}/${FLAG_ATTEMPTS})..."
@@ -129,7 +129,7 @@ wait_for_tag() {
 }
 
 track_run() {
-  __track_run__run_json="$(github_wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
+  __track_run__run_json="$(github__wait_for_run_start "$1" "$RUN_POLL_ATTEMPTS" "$RUN_POLL_INTERVAL")" || {
     log "Could not locate workflow run. Check GitHub Actions manually."
     return 0
   }
@@ -141,7 +141,7 @@ track_run() {
     return 0
   fi
 
-  __track_run__run_opts="$(@set "$(new_github_run_options)" \
+  __track_run__run_opts="$(@set "$(github__new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$__track_run__id" \
@@ -150,9 +150,9 @@ track_run() {
   @unlet __track_run__ html_url id
 
   log "Waiting for run to complete..."
-  __track_run__final_json="$(github_wait_for_run_result "$__track_run__run_opts")" || {
+  __track_run__final_json="$(github__wait_for_run_result "$__track_run__run_opts")" || {
     log "Timed out waiting for run to complete. Cancelling..."
-    if github_cancel_run "$__track_run__run_opts"; then
+    if github__cancel_run "$__track_run__run_opts"; then
       log "Run cancelled."
     else
       error "Failed to cancel run."

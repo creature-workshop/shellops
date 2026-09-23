@@ -9,4 +9,4 @@ MODULE
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/forgejo/forgejo.forge.op.sh"
-forge_load_contract forgejo
+forge__load_contract forgejo

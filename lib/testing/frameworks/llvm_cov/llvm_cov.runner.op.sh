@@ -30,13 +30,13 @@ FUN
   @run_selected() {
     __llvm_cov_run_selected__cfg="$1"
     shift
-    __llvm_cov_run_selected__packages="$(__cargo__selected_packages "$__llvm_cov_run_selected__cfg" "$@")" || return 1
+    __llvm_cov_run_selected__packages="$(testing__frameworks__cargo__selected_packages "$__llvm_cov_run_selected__cfg" "$@")" || return 1
 
-    mapfile -t __llvm_cov_run_selected__args < <(__llvm_cov__selection_args \
+    mapfile -t __llvm_cov_run_selected__args < <(__testing__frameworks__llvm_cov__selection_args \
       "$__llvm_cov_run_selected__cfg" \
       "$__llvm_cov_run_selected__packages"
     )
-    __llvm_cov__run "$__llvm_cov_run_selected__cfg" "${__llvm_cov_run_selected__args[@]}"
+    __testing__frameworks__llvm_cov__run "$__llvm_cov_run_selected__cfg" "${__llvm_cov_run_selected__args[@]}"
   }
 
   :<<'FUN'
@@ -44,8 +44,8 @@ Measures the whole workspace named by the suite config under cargo-llvm-cov,
 passing the exit code through.
 FUN
   @run_all() {
-    mapfile -t __llvm_cov_run_all__args < <(__llvm_cov__whole_workspace_args "$1")
-    __llvm_cov__run "$1" "${__llvm_cov_run_all__args[@]}"
+    mapfile -t __llvm_cov_run_all__args < <(__testing__frameworks__llvm_cov__whole_workspace_args "$1")
+    __testing__frameworks__llvm_cov__run "$1" "${__llvm_cov_run_all__args[@]}"
   }
 
   :<<'FUN'
@@ -99,7 +99,7 @@ args:
   $1  The effective suite config
 FUN
   @escape_key() {
-    if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
+    if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
       printf 'package\n'
     else
       printf 'file-path\n'
@@ -117,11 +117,11 @@ args:
   $@  Test file paths, relative to $PROJ
 FUN
   @selected_packages() {
-    if [ "$(__llvm_cov__under_nextest "$1")" != true ]; then
+    if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" != true ]; then
       @arr
       return 0
     fi
-    __cargo__selected_packages "$@"
+    testing__frameworks__cargo__selected_packages "$@"
   }
 
   :<<'FUN'
@@ -133,8 +133,8 @@ args:
   $1  The effective suite config
 FUN
   @junit_path() {
-    if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-      __nextest__junit_path "$1"
+    if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
+      testing__frameworks__nextest__junit_path "$1"
     fi
   }
 
@@ -147,7 +147,7 @@ args:
   $1  The effective suite config
 FUN
   @coverage_summary() {
-    __llvm_cov_coverage_summary__report="$(__llvm_cov__report_path "$1")"
+    __llvm_cov_coverage_summary__report="$(__testing__frameworks__llvm_cov__report_path "$1")"
     if [ ! -f "$__llvm_cov_coverage_summary__report" ]; then
       error "llvm_cov: no export at $__llvm_cov_coverage_summary__report; run the suite first"
       return 1

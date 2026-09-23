@@ -8,7 +8,11 @@ untraced run. Private to lib/testing/trace.
 
 ## Private functions
 
-`__testing__trace__permitted`, `__testing__trace__probe`, `__testing__trace__runs`, `__testing__trace__record`, `__testing__trace__strace`
+- `__testing__trace__permitted`
+- `__testing__trace__probe`
+- `__testing__trace__runs`
+- `__testing__trace__record`
+- `__testing__trace__strace`
 
 ## Constants and variables
 

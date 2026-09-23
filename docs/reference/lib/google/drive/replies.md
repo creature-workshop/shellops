@@ -18,36 +18,37 @@ includeDeleted.
 
 ## Public functions
 
-### `drive_list_replies`
+### `google__drive__list_replies`
 
 Prints the replies under comment $2 on file $1 as the account in options
 $3, every page joined into one array, oldest first.
 
-    drive_list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
+    google__drive__list_replies 1OtM AAAB "$opts"  ->  [{"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…},…]
 
-### `drive_get_reply`
+### `google__drive__get_reply`
 
 Prints reply $3 under comment $2 on file $1 as the account in options $4.
 
-    drive_get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
+    google__drive__get_reply 1OtM AAAB AAAD "$opts"  ->  {"id":"AAAD…","content":"Split into four comp columns in v2.","action":"resolve",…}
 
-### `drive_create_reply`
+### `google__drive__create_reply`
 
 Posts content $3 as a reply under comment $2 on file $1, behind the
 attribution the options name, as the account in options $4, and prints
 the reply. Empty content is refused.
 
-    drive_create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
+    google__drive__create_reply 1OtM AAAB "Noted; the split lands in v2." "$(@set "$opts" '.attribution' 'From the bizdev session:')"  ->  {"id":"AAAE…","content":"From the bizdev session: Noted; the split lands in v2.",…}
 
-### `drive_update_reply`
+### `google__drive__update_reply`
 
 Replaces the content of reply $3 under comment $2 on file $1 with $4,
 behind the attribution the options name, as the account in options $5,
 and prints the reply.
 
-    drive_update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
+    google__drive__update_reply 1OtM AAAB AAAE "Noted; the split landed in v2." "$opts"  ->  {"id":"AAAE…","content":"Noted; the split landed in v2.",…}
 
 ## Private functions
 
-`__drive_replies__fields`, `__drive_replies__read_query`
+- `__google__drive__replies__fields`
+- `__google__drive__replies__read_query`
 

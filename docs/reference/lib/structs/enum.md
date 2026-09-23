@@ -11,13 +11,13 @@ helpers hand a result back in a variable named for them, never on stdout.
 
 An enum is a type (type.sh): a declaration registers PREFIX as one, its
 from role @enum_check and its values @enum_values, so
-kinds_call type PREFIX is <word> asks the set the way it asks any type.
+kinds__call type PREFIX is <word> asks the set the way it asks any type.
 Sourced by api.sh after type.sh, which owns the kind, and the constructor
 @enum_values leans on.
 
-  @enum __release__TIP TAGGED RECORDED UNRELEASED
-  case "$(tip_state "$version")" in
-    "$__release__TIP_TAGGED") ... ;;
+  @enum __releases__TIP TAGGED RECORDED UNRELEASED
+  case "$(releases__tip_state "$version")" in
+    "$__releases__TIP_TAGGED") ... ;;
   esac
 
 ## Public functions
@@ -39,7 +39,7 @@ Usage: @enum <PREFIX> <MEMBER>[=<word>]...
 Prints the words of the enum PREFIX as a struct array, in declaration
 order. Fails naming the prefix when no enum was declared under it.
 
-  @enum_values __release__TIP  ->  ["tagged","recorded","unreleased"]
+  @enum_values __releases__TIP  ->  ["tagged","recorded","unreleased"]
 
 ### `@enum_check`
 
@@ -47,11 +47,22 @@ Prints <word> once the enum PREFIX is known to hold it: the check at a
 boundary, where a word arrives from a file, a flag or an API. A word
 outside the set fails naming the set.
 
-  @enum_check __release__TIP tagged  ->  tagged
+  @enum_check __releases__TIP tagged  ->  tagged
 
 Usage: @enum_check <PREFIX> <word>
 
 ## Private functions
 
-`__structs__enum_declare_type`, `__structs__enum_is`, `__structs__enum_declared`, `__structs__enum_words`, `__structs__enum_bind`, `__structs__enum_member`, `__structs__enum_require_name`, `__structs__enum_require_word`, `__structs__enum_holds`, `__structs__enum_lower`, `__structs__enum_lower_char`, `__structs__enum_is_identifier`
+- `__structs__enum_declare_type`
+- `__structs__enum_is`
+- `__structs__enum_declared`
+- `__structs__enum_words`
+- `__structs__enum_bind`
+- `__structs__enum_member`
+- `__structs__enum_require_name`
+- `__structs__enum_require_word`
+- `__structs__enum_holds`
+- `__structs__enum_lower`
+- `__structs__enum_lower_char`
+- `__structs__enum_is_identifier`
 

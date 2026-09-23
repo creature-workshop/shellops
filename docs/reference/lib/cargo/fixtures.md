@@ -14,7 +14,7 @@ variable, and results come back as structs.
 
 ## Public functions
 
-### `cargo_fixture_crate_repo`
+### `cargo__fixture_crate_repo`
 
 Builds a bare origin and a working clone holding a seeded crate under <dir>, and
 prints their paths as .origin and .work.
@@ -26,9 +26,9 @@ about which pair a sync touches has both pairs to distinguish.
 The clone is committed and pushed, so it stands on main at the origin's tip with
 a clean tree.
 
-Usage: cargo_fixture_crate_repo <dir> [<crate>]
+Usage: cargo__fixture_crate_repo <dir> [<crate>]
 
-### `cargo_fixture_crate_files`
+### `cargo__fixture_crate_files`
 
 Writes a versioned Cargo.toml and Cargo.lock at <dir>, creating it if it is not
 there. <version> defaults to 1.2.3.
@@ -36,48 +36,48 @@ there. <version> defaults to 1.2.3.
 The pair is what a crate is for the purposes of a version sync: one file the
 writer edits and one the lock refresh rewrites beside it.
 
-Usage: cargo_fixture_crate_files <dir> [<version>]
+Usage: cargo__fixture_crate_files <dir> [<version>]
 
-### `cargo_fixture_package`
+### `cargo__fixture_package`
 
 Writes a crate at <dir> whose Cargo.toml declares [package] name <name> (which
 need not equal the directory name), plus a source file under <dir>/src -- the
 shape crate discovery and package lookups resolve against.
 
-Usage: cargo_fixture_package <dir> <name>
+Usage: cargo__fixture_package <dir> <name>
 
-### `cargo_fixture_workspace`
+### `cargo__fixture_workspace`
 
 Writes a workspace root at <dir> whose Cargo.toml lists <member>... as members
 and declares each of them under [workspace.dependencies] by its path, the way
 a workspace lets a member depend on a sibling with `workspace = true`.
 
-Usage: cargo_fixture_workspace <dir> <member>...
+Usage: cargo__fixture_workspace <dir> <member>...
 
-### `cargo_fixture_dependencies`
+### `cargo__fixture_dependencies`
 
 Appends a [<section>] table holding <line>... to the Cargo.toml at <dir>, so a
-crate written by cargo_fixture_package gains dependencies:
+crate written by cargo__fixture_package gains dependencies:
 
-    cargo_fixture_dependencies "$dir/b" dependencies 'a = { workspace = true }'
-    cargo_fixture_dependencies "$dir/c" dev-dependencies 'a = { path = "../a" }'
+    cargo__fixture_dependencies "$dir/b" dependencies 'a = { workspace = true }'
+    cargo__fixture_dependencies "$dir/c" dev-dependencies 'a = { path = "../a" }'
 
-Usage: cargo_fixture_dependencies <dir> <section> <line>...
+Usage: cargo__fixture_dependencies <dir> <section> <line>...
 
-### `cargo_fixture_write_version`
+### `cargo__fixture_write_version`
 
 Writes <version> into <manifest> the way the cargo writer would, so a stubbed
 write leaves the crate genuinely modified.
 
-Usage: cargo_fixture_write_version <version> [<manifest>]
+Usage: cargo__fixture_write_version <version> [<manifest>]
 
-### `cargo_fixture_lock_beside`
+### `cargo__fixture_lock_beside`
 
 Refreshes the lockfile beside <manifest>, the file `cargo update` writes.
 
-Usage: cargo_fixture_lock_beside <manifest>
+Usage: cargo__fixture_lock_beside <manifest>
 
 ## Private functions
 
-`__cargo_fixture__quoted_list`
+- `__cargo__fixture__quoted_list`
 

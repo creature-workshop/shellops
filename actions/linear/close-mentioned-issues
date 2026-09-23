@@ -54,7 +54,7 @@ main() {
     log "LINEAR_API_KEY not set, skipping."; return 0
   fi
 
-  __main__team_key="$(manifest_get linear_team)" || {
+  __main__team_key="$(manifest__get linear_team)" || {
     log "No linear-team in manifest.json, skipping."; return 0
   }
 
@@ -62,7 +62,7 @@ main() {
   __main__linear_options="$(@obj '.token' "${LINEAR_API_KEY:-}")"
   __main__forge_options="$(@obj '.token' "${FORGE_ADMIN_TOKEN:-}")"
 
-  __main__teams_json="$(linear_list_teams "$__main__linear_options")" || {
+  __main__teams_json="$(linear__list_teams "$__main__linear_options")" || {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
     return 1
   }
@@ -80,7 +80,7 @@ main() {
     declared_closed "$__main__declaring" "$__main__comments" "$__main__team_key"
   )"
   __main__mentioned="$(
-    linear_mentions_in_texts "$__main__mention_texts" "$__main__team_key"
+    linear__mentions_in_texts "$__main__mention_texts" "$__main__team_key"
   )"
 
   report_unclaimed "$(@difference "$__main__mentioned" "$__main__closing")"
@@ -108,7 +108,7 @@ close it.
 Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
 FUN
 declared_closed() {
-  __declared_closed__declared="$(linear_closings_in_texts "$1" "$3")"
+  __declared_closed__declared="$(linear__closings_in_texts "$1" "$3")"
   __declared_closed__answered="$(refs_only_comment_ids "$2" "$3")"
 
   @unique "$(
@@ -128,7 +128,7 @@ refs_only_comment_ids() {
 collect_refs_only_ids() {
   __collect_refs_only_ids__text="$(authored_text "$2")"
   __collect_refs_only_ids__ids="$(
-    linear_extract_refs_only_ids "$__collect_refs_only_ids__text" "$3"
+    linear__extract_refs_only_ids "$__collect_refs_only_ids__text" "$3"
   )"
 
   @concat "$1" "$__collect_refs_only_ids__ids"
@@ -141,7 +141,7 @@ words, and only if there are few enough of them to be worth reading.
 Usage: authored_text "$comment"
 FUN
 authored_text() {
-  __authored_text__body="$(forge_comment_authored_body "$1")"
+  __authored_text__body="$(forge__comment_authored_body "$1")"
 
   scannable "$__authored_text__body" "a comment"
 }
@@ -188,14 +188,14 @@ than something the forge could know: the commits are already merged, so a
 declaration among them has not been acted on yet.
 FUN
 commit_text() {
-  __commit_text__range="$(forge_pushed_range)"
+  __commit_text__range="$(forge__pushed_range)"
 
-  if [ -z "$__commit_text__range" ]; then
-    __commit_text__range="$(git_recent_range "$__close_mentioned__FALLBACK_DEPTH")"
+  if ! @defined "$__commit_text__range"; then
+    __commit_text__range="$(git__recent_range "$__close_mentioned__FALLBACK_DEPTH")"
   fi
 
-  if [ -n "$__commit_text__range" ]; then
-    git_commit_text "$__commit_text__range"
+  if @defined "$__commit_text__range"; then
+    git__commit_text "$__commit_text__range"
   fi
 }
 
@@ -204,7 +204,7 @@ Prints the code-review numbers the pushed commit range references, as a struct
 array, deduplicated.
 FUN
 collect_review_numbers() {
-  @unique "$(@split "$(forge_code_review_refs "$(commit_text)" || true)")"
+  @unique "$(@split "$(forge__code_review_refs "$(commit_text)" || true)")"
 }
 
 : <<'FUN'
@@ -229,7 +229,7 @@ declaring_texts() {
 collect_review_description() {
   __collect_review_description__number="$(@unwrap "$2")"
   __collect_review_description__body="$(
-    forge_code_review_description "$3" "$__collect_review_description__number"
+    forge__code_review_description "$3" "$__collect_review_description__number"
   )"
   __collect_review_description__text="$(
     scannable \
@@ -268,12 +268,12 @@ review_comments() {
 }
 
 collect_review_comments() {
-  @concat "$1" "$(forge_code_review_comments "$3" "$(@unwrap "$2")")"
+  @concat "$1" "$(forge__code_review_comments "$3" "$(@unwrap "$2")")"
 }
 
 close_mentioned_issues() {
-  __close_mentioned_issues__done_state_id="$(linear_find_done_state "$3" "$2")"
-  if [ -z "$__close_mentioned_issues__done_state_id" ]; then
+  __close_mentioned_issues__done_state_id="$(linear__find_done_state "$3" "$2")"
+  if ! @defined "$__close_mentioned_issues__done_state_id"; then
     log "Could not find Done state for team ${2}, skipping."
     return 0
   fi
@@ -284,7 +284,7 @@ close_mentioned_issues() {
 try_close_issue() {
   __try_close_issue__issue_ref="$(@unwrap "$1")"
 
-  __try_close_issue__issue_json="$(linear_get_issue "$__try_close_issue__issue_ref" "$3" 2>/dev/null)" || {
+  __try_close_issue__issue_json="$(linear__get_issue "$__try_close_issue__issue_ref" "$3" 2>/dev/null)" || {
     log "  Could not fetch ${__try_close_issue__issue_ref}, skipping."
     return 0
   }
@@ -298,7 +298,7 @@ try_close_issue() {
   esac
 
   __try_close_issue__issue_id="$(@get "$__try_close_issue__issue_json" '.id')"
-  if linear_update_issue_state "$__try_close_issue__issue_id" "$2" "$3" 2>/dev/null; then
+  if linear__update_issue_state "$__try_close_issue__issue_id" "$2" "$3" 2>/dev/null; then
     log "  Closed ${__try_close_issue__issue_ref}"
   else
     log "  Failed to close ${__try_close_issue__issue_ref}"

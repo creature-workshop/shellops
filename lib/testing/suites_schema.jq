@@ -15,7 +15,7 @@
 # whatever the runner opted into (its <id>_strategies). Fragments no longer
 # declare a `discovery` property themselves; the composer generates it from this
 # list, so the universal "default" is enumerated once and each runner's opted-in
-# strategies come from one source (the adapter, via testing_runner_strategies).
+# strategies come from one source (the adapter, via testing__runner_strategies).
 #
 # Runners are fed in sorted (jq `keys`) order so the composition is deterministic
 # and the static mirror in schema/testmap.schema.json stays byte-stable.
@@ -61,7 +61,7 @@ def suites_schema:
   | ($runners | keys | map(branch($runners; .))) as $branches
   | {
       "type": "object",
-      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing_suites_schema). Do not hand-edit beyond mirroring that composition.",
+      "description": "Test suites for impacted-test dispatch, keyed by suite name. Each suite's shape is contributed by its framework runner; this block is composed from the registered runners' schema fragments (see lib/testing/adapter.sh testing__suites_schema). Do not hand-edit beyond mirroring that composition.",
       "additionalProperties": (
         jsonschema_discriminated_union("runner"; $branches)
         | .properties.runner.description = "Framework runner id that executes this suite. Must be one of the registered runners."

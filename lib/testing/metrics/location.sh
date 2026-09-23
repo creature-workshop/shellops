@@ -9,7 +9,7 @@ FRAGMENT
 The name of the directory records live in, by which a record is recognised
 wherever a job's tree put that directory.
 CONST
-__testing_metrics__DIR_NAME="testing-metrics"
+__testing__metrics__DIR_NAME="testing-metrics"
 
 :<<'PUB_FUN'
 The directory records are written to and read from. Defaults under .ops, the
@@ -17,10 +17,10 @@ project-root home for what shellops generates rather than what a human edits.
 TESTING_METRICS_DIR points it somewhere else -- a CI artifact path, or a scratch
 dir a maintainer drops downloaded records into for a longer-range rollup.
 
-Usage: testing_metrics_dir
+Usage: testing__metrics__dir
 PUB_FUN
-testing_metrics_dir() {
-  printf '%s\n' "${TESTING_METRICS_DIR:-$PROJ/.ops/$__testing_metrics__DIR_NAME}"
+testing__metrics__dir() {
+  printf '%s\n' "${TESTING_METRICS_DIR:-$PROJ/.ops/$__testing__metrics__DIR_NAME}"
 }
 
 :<<'FUN'
@@ -30,11 +30,11 @@ a filename should not carry is stripped from the timestamp.
 
   $1 started_at
 FUN
-__testing_metrics__filename() {
-  __testing_metrics__filename__stamp="$(printf '%s' "$1" | tr -d ':-')"
+__testing__metrics__filename() {
+  __testing__metrics__filename__stamp="$(printf '%s' "$1" | tr -d ':-')"
   printf '%s-%s.json\n' \
-    "$__testing_metrics__filename__stamp" \
-    "$(__testing_metrics__run_id)"
+    "$__testing__metrics__filename__stamp" \
+    "$(__testing__metrics__run_id)"
 }
 
 :<<'FUN'
@@ -43,6 +43,6 @@ The run's identifier: the CI job id where there is one, else the process id.
 Unique among runs that could write into the same directory at the same second,
 which is all the filename needs of it.
 FUN
-__testing_metrics__run_id() {
+__testing__metrics__run_id() {
   printf '%s\n' "${CI_JOB_ID:-$$}"
 }

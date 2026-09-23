@@ -73,19 +73,19 @@ main() {
     '.review_number' "$__main__review" \
     '.token' "$__main__token"
   )"
-  __main__comments="$(forge_list_review_comments "$__main__options")" || return 1
+  __main__comments="$(forge__list_review_comments "$__main__options")" || return 1
 
-  __main__record_file="$(testing_metrics_latest_record_file)"
+  __main__record_file="$(testing__metrics__latest_record_file)"
   if ! @defined "$__main__record_file"; then
     no_verdict \
       "$__main__options" \
       "$__main__comments" \
-      "the impacted run left no metrics record in $(testing_metrics_dir)"
+      "the impacted run left no metrics record in $(testing__metrics__dir)"
     return 1
   fi
   __main__record="$(cat "$__main__record_file")"
 
-  __main__missing="$(testing_escapes_missing_reports "$__record_escapes__REPORTS_DIR" "$__main__record")"
+  __main__missing="$(testing__escapes_missing_reports "$__record_escapes__REPORTS_DIR" "$__main__record")"
   if ! @empty "$__main__missing"; then
     no_verdict \
       "$__main__options" \
@@ -94,10 +94,10 @@ main() {
     return 1
   fi
 
-  __main__failed="$(testing_escapes_failed_by_suite "$__record_escapes__REPORTS_DIR" "$__main__record")"
+  __main__failed="$(testing__escapes_failed_by_suite "$__record_escapes__REPORTS_DIR" "$__main__record")"
 
   __main__target="$(review_target "$__main__options")" || return 1
-  if [ "$__main__target" != "$(forge_default_branch)" ]; then
+  if [ "$__main__target" != "$(forge__default_branch)" ]; then
     __main__failed="$(own_failures_on_stack \
       "$__main__failed" \
       "$__main__record" \
@@ -114,12 +114,12 @@ main() {
     __main__record="$(@compact "$(@set "$__main__record" '.selection.stack_target' "$__main__target")")"
   fi
 
-  __main__escapes="$(testing_escapes "$__main__record" "$__main__failed")"
-  __main__by_selector="$(testing_escapes_by_selector "$__main__record" "$__main__failed")"
-  testing_metrics_record_verdict "$__main__record_file" "$__main__escapes" "$__main__by_selector"
+  __main__escapes="$(testing__escapes "$__main__record" "$__main__failed")"
+  __main__by_selector="$(testing__escapes_by_selector "$__main__record" "$__main__failed")"
+  testing__metrics__record_verdict "$__main__record_file" "$__main__escapes" "$__main__by_selector"
 
   if [ "$(@len "$__main__escapes")" -eq 0 ]; then
-    forge_delete_managed_comment \
+    forge__delete_managed_comment \
       "$__main__options" \
       "$__main__comments" \
       "$__record_escapes__MARKER" \
@@ -128,7 +128,7 @@ main() {
     return 0
   fi
 
-  __main__synced="$(forge_sync_managed_comment \
+  __main__synced="$(forge__sync_managed_comment \
     "$__main__options" \
     "$__main__comments" \
     "$__record_escapes__MARKER" \
@@ -150,7 +150,7 @@ The branch the review targets.
   $1 forge options
 FUN
 review_target() {
-  __review_target__review="$(forge_get_review "$1")" || return 1
+  __review_target__review="$(forge__get_review "$1")" || return 1
   @get "$__review_target__review" '.base'
 }
 
@@ -164,12 +164,12 @@ be read, since a stacked review cannot be judged without them.
 FUN
 own_failures_on_stack() {
   __own_failures_on_stack__reports="$(target_reports "$3" "$5")" || return 1
-  __own_failures_on_stack__target_failed="$(testing_escapes_failed_by_suite \
+  __own_failures_on_stack__target_failed="$(testing__escapes_failed_by_suite \
     "$__own_failures_on_stack__reports" \
     "$2"
   )"
   log "Review $4 targets '$5': failures already failing there are that branch's review's, not this one's."
-  testing_escapes_own_failures "$1" "$__own_failures_on_stack__target_failed"
+  testing__escapes_own_failures "$1" "$__own_failures_on_stack__target_failed"
 }
 
 :<<'FUN'
@@ -182,7 +182,7 @@ job kept one.
   $1 forge options   $2 branch
 FUN
 target_reports() {
-  __target_reports__review="$(forge_review_for_branch "$(@set "$1" '.branch' "$2")")" || return 1
+  __target_reports__review="$(forge__review_for_branch "$(@set "$1" '.branch' "$2")")" || return 1
   __target_reports__jobs="$(@filter "$(@get "$__target_reports__review" '.jobs' "$(@arr)")" '.archive == true')"
   if @empty "$__target_reports__jobs"; then
     log "No job on the latest pipeline of '$2' kept an artifacts archive."
@@ -197,7 +197,7 @@ target_reports() {
   __target_reports__count="$(@len "$__target_reports__jobs")"
   __target_reports__i=0
   while [ "$__target_reports__i" -lt "$__target_reports__count" ]; do
-    forge_unpack_job_artifacts \
+    forge__unpack_job_artifacts \
       "$1" \
       "$(@get "$__target_reports__jobs" ".[$__target_reports__i].id")" \
       "$__target_reports__dir" \
@@ -215,7 +215,7 @@ to say why and which job to retry, and logs the same.
   $1 forge options   $2 review comments   $3 the reason, as a clause
 FUN
 no_verdict() {
-  forge_sync_managed_comment \
+  forge__sync_managed_comment \
     "$1" \
     "$2" \
     "$__record_escapes__MARKER" \
@@ -287,7 +287,7 @@ file_ticket() {
     return 0
   fi
 
-  __file_ticket__team_key="$(manifest_get linear_team)" || {
+  __file_ticket__team_key="$(manifest__get linear_team)" || {
     log "No linear-team in manifest.json; escape comment posted, no ticket filed."
     return 0
   }
@@ -299,7 +299,7 @@ file_ticket() {
     return 0
   fi
 
-  __file_ticket__issue="$(linear_create_issue \
+  __file_ticket__issue="$(linear__create_issue \
     "$__file_ticket__team_id" \
     "$(ticket_title "$1" "$3")" \
     "$(ticket_body "$1" "$2" "$3")" \
@@ -315,7 +315,7 @@ The id of the Linear team KEY names, or nothing when no team matches.
   $1 team key   $2 linear options
 FUN
 team_id() {
-  __team_id__teams="$(linear_list_teams "$2")" || return 0
+  __team_id__teams="$(linear__list_teams "$2")" || return 0
   __team_id__match="$(@find team_has_key "$__team_id__teams" "$1")"
   if ! @defined "$__team_id__match"; then
     return 0

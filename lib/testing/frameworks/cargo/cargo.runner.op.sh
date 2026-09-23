@@ -16,21 +16,21 @@ run_selected role, not a contract role.
 args:
   $@  Test file paths, relative to $PROJ
 FUN
-__cargo__packages_for_files() {
-  __cargo__packages_for_files__acc="$(@arr)"
+__testing__frameworks__cargo__packages_for_files() {
+  __testing__frameworks__cargo__packages_for_files__acc="$(@arr)"
 
-  for __cargo__packages_for_files__file in "$@"; do
-    __cargo__packages_for_files__name="$(cargo_package_for_file "$__cargo__packages_for_files__file")"
-    if [ -n "$__cargo__packages_for_files__name" ]; then
-      __cargo__packages_for_files__acc="$(@push "$__cargo__packages_for_files__acc" \
-        "$(@wrap "$__cargo__packages_for_files__name")")"
+  for __testing__frameworks__cargo__packages_for_files__file in "$@"; do
+    __testing__frameworks__cargo__packages_for_files__name="$(cargo__package_for_file "$__testing__frameworks__cargo__packages_for_files__file")"
+    if @defined "$__testing__frameworks__cargo__packages_for_files__name"; then
+      __testing__frameworks__cargo__packages_for_files__acc="$(@push "$__testing__frameworks__cargo__packages_for_files__acc" \
+        "$(@wrap "$__testing__frameworks__cargo__packages_for_files__name")")"
     fi
   done
 
-  @unique "$__cargo__packages_for_files__acc"
+  @unique "$__testing__frameworks__cargo__packages_for_files__acc"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints every directory that holds a cargo package, as a struct array of
 $PROJ-relative paths. A directory holds a package when git tracks a Cargo.toml
 there and that manifest declares a [package] name; a manifest that only
@@ -40,16 +40,16 @@ Crate discovery judges ownership against this set.
 For a repo tracking engine/Cargo.toml (workspace only, no [package]),
 engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
 
-  __cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
-FUN
-__cargo__package_roots() {
-  __cargo__package_roots__files="$(@split "$(git_tracked_files "$PROJ")")"
-  __cargo__package_roots__manifests="$(@filter \
-    "$__cargo__package_roots__files" \
+  testing__frameworks__cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
+PUB_FUN
+testing__frameworks__cargo__package_roots() {
+  __testing__frameworks__cargo__package_roots__files="$(@split "$(git__tracked_files "$PROJ")")"
+  __testing__frameworks__cargo__package_roots__manifests="$(@filter \
+    "$__testing__frameworks__cargo__package_roots__files" \
     'test("(^|/)Cargo\\.toml$")'
   )"
   @filter \
-    "$(@map __cargo__package_root "$__cargo__package_roots__manifests")" \
+    "$(@map __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests")" \
     '. != ""'
 }
 
@@ -61,17 +61,17 @@ as ".".
 args:
   $1  Manifest path (wrapped)
 FUN
-__cargo__package_root() {
-  __cargo__package_root__manifest="$(@unwrap "$1")"
-  if [ -z "$(toml_get "$PROJ/$__cargo__package_root__manifest" package name)" ]; then
+__testing__frameworks__cargo__package_root() {
+  __testing__frameworks__cargo__package_root__manifest="$(@unwrap "$1")"
+  if ! @defined "$(toml__get "$PROJ/$__testing__frameworks__cargo__package_root__manifest" package name)"; then
     printf ''
     return 0
   fi
-  if [ "$__cargo__package_root__manifest" = "Cargo.toml" ]; then
+  if [ "$__testing__frameworks__cargo__package_root__manifest" = "Cargo.toml" ]; then
     printf '.'
     return 0
   fi
-  printf '%s' "${__cargo__package_root__manifest%/Cargo.toml}"
+  printf '%s' "${__testing__frameworks__cargo__package_root__manifest%/Cargo.toml}"
 }
 
 :<<'FUN'
@@ -83,25 +83,25 @@ top-level helper shared by the run roles.
 args:
   $1  The effective suite config
 FUN
-__cargo__manifest_path() {
-  __cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
-  if @defined "$__cargo__manifest_path__rel"; then
-    printf '%s' "$PROJ/$__cargo__manifest_path__rel"
+__testing__frameworks__cargo__manifest_path() {
+  __testing__frameworks__cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
+  if @defined "$__testing__frameworks__cargo__manifest_path__rel"; then
+    printf '%s' "$PROJ/$__testing__frameworks__cargo__manifest_path__rel"
   fi
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 The absolute root of the workspace the suite runs in: the directory of the
 manifest the suite config names, or $PROJ when it names none. Shared by every
 cargo-based runner that leaves a report under the workspace's target directory.
 
 args:
   $1  The effective suite config
-FUN
-__cargo__workspace_root() {
-  __cargo__workspace_root__manifest="$(__cargo__manifest_path "$1")"
-  if @defined "$__cargo__workspace_root__manifest"; then
-    dirname "$__cargo__workspace_root__manifest"
+PUB_FUN
+testing__frameworks__cargo__workspace_root() {
+  __testing__frameworks__cargo__workspace_root__manifest="$(__testing__frameworks__cargo__manifest_path "$1")"
+  if @defined "$__testing__frameworks__cargo__workspace_root__manifest"; then
+    dirname "$__testing__frameworks__cargo__workspace_root__manifest"
     return 0
   fi
   printf '%s' "$PROJ"
@@ -121,17 +121,17 @@ args:
   $1  Manifest path, or "" for the working directory's workspace
   $2  Package names (struct array)
 FUN
-__cargo__workspace_members_only() {
+__testing__frameworks__cargo__workspace_members_only() {
   if [ -z "$1" ] || [ "$2" = "$(@arr)" ]; then
     printf '%s' "$2"
     return 0
   fi
 
-  __cargo__members_only__members="$(cargo_workspace_member_names "$1")" || return 1
-  @intersect "$2" "$__cargo__members_only__members"
+  __testing__frameworks__cargo__workspace_members_only__cargo__members_only__members="$(cargo__workspace_member_names "$1")" || return 1
+  @intersect "$2" "$__testing__frameworks__cargo__workspace_members_only__cargo__members_only__members"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 The packages a run selects for the given files: the sorted, unique names of the
 packages owning them, narrowed to the members of the suite's workspace. Empty
 when no file maps to a member, which every runner reads as "run the whole
@@ -141,95 +141,95 @@ selection rule is written once and the runners cannot disagree on it.
 args:
   $1  The effective suite config
   $@  Test file paths, relative to $PROJ
-FUN
-__cargo__selected_packages() {
-  __cargo__selected_packages__manifest="$(__cargo__manifest_path "$1")"
+PUB_FUN
+testing__frameworks__cargo__selected_packages() {
+  __testing__frameworks__cargo__selected_packages__manifest="$(__testing__frameworks__cargo__manifest_path "$1")"
   shift
-  __cargo__selected_packages__names="$(__cargo__packages_for_files "$@")"
-  __cargo__workspace_members_only \
-    "$__cargo__selected_packages__manifest" \
-    "$__cargo__selected_packages__names"
+  __testing__frameworks__cargo__selected_packages__names="$(__testing__frameworks__cargo__packages_for_files "$@")"
+  __testing__frameworks__cargo__workspace_members_only \
+    "$__testing__frameworks__cargo__selected_packages__manifest" \
+    "$__testing__frameworks__cargo__selected_packages__names"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the cargo arguments naming the suite's workspace manifest, one per line
 (--manifest-path, then the absolute path), or nothing when the suite names no
 manifest. Shared by every cargo-based runner.
 
 args:
   $1  The effective suite config
-FUN
-__cargo__manifest_args() {
-  __cargo__manifest_args__path="$(__cargo__manifest_path "$1")"
-  if [ -n "$__cargo__manifest_args__path" ]; then
-    printf '%s\n%s\n' --manifest-path "$__cargo__manifest_args__path"
+PUB_FUN
+testing__frameworks__cargo__manifest_args() {
+  __testing__frameworks__cargo__manifest_args__path="$(__testing__frameworks__cargo__manifest_path "$1")"
+  if @defined "$__testing__frameworks__cargo__manifest_args__path"; then
+    printf '%s\n%s\n' --manifest-path "$__testing__frameworks__cargo__manifest_args__path"
   fi
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the cargo arguments selecting the given packages, one per line (-p, then
 a name, per package), or nothing for an empty selection. Shared by every
 cargo-based runner.
 
-  __cargo__package_args '["alpha","zeta"]'  ->  -p
+  testing__frameworks__cargo__package_args '["alpha","zeta"]'  ->  -p
                                                 alpha
                                                 -p
                                                 zeta
 
 args:
   $1  Package names (struct array)
-FUN
-__cargo__package_args() {
-  __cargo__package_args__count="$(@len "$1")"
-  __cargo__package_args__i=0
-  while [ "$__cargo__package_args__i" -lt "$__cargo__package_args__count" ]; do
-    printf '%s\n%s\n' -p "$(@get "$1" ".[$__cargo__package_args__i]")"
-    __cargo__package_args__i=$((__cargo__package_args__i + 1))
+PUB_FUN
+testing__frameworks__cargo__package_args() {
+  __testing__frameworks__cargo__package_args__count="$(@len "$1")"
+  __testing__frameworks__cargo__package_args__i=0
+  while [ "$__testing__frameworks__cargo__package_args__i" -lt "$__testing__frameworks__cargo__package_args__count" ]; do
+    printf '%s\n%s\n' -p "$(@get "$1" ".[$__testing__frameworks__cargo__package_args__i]")"
+    __testing__frameworks__cargo__package_args__i=$((__testing__frameworks__cargo__package_args__i + 1))
   done
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 The extra arguments a suite config hands to cargo for its run (`cargo_args`), as
 a struct array; [] when the suite sets none. Shared by the instrumented runners.
 
 args:
   $1  The effective suite config
-FUN
-__cargo__extra_args() {
+PUB_FUN
+testing__frameworks__cargo__extra_args() {
   @get "$1" '.cargo_args' "$(@arr)"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 The ignore patterns a suite config names (`ignore`, a string or a list), as a
 struct array with empty patterns dropped: an empty pattern would reach a tool as
 an argument of its own, and for a regex engine a stray "" widens the pattern to
 everything. Shared by the instrumented runners.
 
-  __cargo__ignore_patterns '{"ignore": ["src/bin/", ""]}'  ->  ["src/bin/"]
+  testing__frameworks__cargo__ignore_patterns '{"ignore": ["src/bin/", ""]}'  ->  ["src/bin/"]
 
 args:
   $1  The effective suite config
-FUN
-__cargo__ignore_patterns() {
-  @filter "$(testing_suite_patterns "$1" '.ignore')" '. != ""'
+PUB_FUN
+testing__frameworks__cargo__ignore_patterns() {
+  @filter "$(testing__suite_patterns "$1" '.ignore')" '. != ""'
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints a struct array's elements one per line, so a caller can load them into
 positional arguments with mapfile. Shared by every cargo-based runner.
 
-  __cargo__lines '["--locked","--no-default-features"]'  ->  --locked
+  testing__frameworks__cargo__lines '["--locked","--no-default-features"]'  ->  --locked
                                                             --no-default-features
 
 args:
   $1  A struct array of strings
-FUN
-__cargo__lines() {
-  __cargo__lines__count="$(@len "$1")"
-  __cargo__lines__i=0
-  while [ "$__cargo__lines__i" -lt "$__cargo__lines__count" ]; do
-    printf '%s\n' "$(@get "$1" ".[$__cargo__lines__i]")"
-    __cargo__lines__i=$((__cargo__lines__i + 1))
+PUB_FUN
+testing__frameworks__cargo__lines() {
+  __testing__frameworks__cargo__lines__count="$(@len "$1")"
+  __testing__frameworks__cargo__lines__i=0
+  while [ "$__testing__frameworks__cargo__lines__i" -lt "$__testing__frameworks__cargo__lines__count" ]; do
+    printf '%s\n' "$(@get "$1" ".[$__testing__frameworks__cargo__lines__i]")"
+    __testing__frameworks__cargo__lines__i=$((__testing__frameworks__cargo__lines__i + 1))
   done
 }
 
@@ -246,11 +246,11 @@ FUN
   @run_selected() {
     __cargo_run_selected__cfg="$1"
     shift
-    __cargo_run_selected__packages="$(__cargo__selected_packages "$__cargo_run_selected__cfg" "$@")" || return 1
+    __cargo_run_selected__packages="$(testing__frameworks__cargo__selected_packages "$__cargo_run_selected__cfg" "$@")" || return 1
 
     mapfile -t __cargo_run_selected__args < <(
-      __cargo__manifest_args "$__cargo_run_selected__cfg"
-      __cargo__package_args "$__cargo_run_selected__packages"
+      testing__frameworks__cargo__manifest_args "$__cargo_run_selected__cfg"
+      testing__frameworks__cargo__package_args "$__cargo_run_selected__packages"
     )
 
     cargo test "${__cargo_run_selected__args[@]}"
@@ -261,7 +261,7 @@ Runs the whole workspace's tests in the workspace named by the suite config,
 passing the cargo exit code through.
 FUN
   @run_all() {
-    mapfile -t __cargo_run_all__args < <(__cargo__manifest_args "$1")
+    mapfile -t __cargo_run_all__args < <(testing__frameworks__cargo__manifest_args "$1")
     cargo test --workspace "${__cargo_run_all__args[@]}"
   }
 
@@ -316,8 +316,8 @@ FUN
       return 0
     fi
 
-    __cargo_discover_all__candidates="$(testing_glob_files_by_area "$2" "$3" "$4")"
-    __cargo_discover_all__roots="$(__cargo__package_roots)"
+    __cargo_discover_all__candidates="$(testing__glob_files_by_area "$2" "$3" "$4")"
+    __cargo_discover_all__roots="$(testing__frameworks__cargo__package_roots)"
 
     @jq "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
       "$__cargo_discover_all__candidates" \
@@ -351,8 +351,8 @@ FUN
 # Desugar @runner.cargo into the flat cargo_<role> functions, then register under
 # "cargo". Guarded so a re-import sources the interpreter, desugars, and registers
 # at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v cargo_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner cargo @runner.cargo
-@is_true "$(testing_adapter_registered cargo)" || testing_register_adapter cargo
+  || interpreter__load_runner cargo @runner.cargo
+@is_true "$(testing__adapter_registered cargo)" || testing__register_adapter cargo

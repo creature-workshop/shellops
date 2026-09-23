@@ -76,7 +76,7 @@ main() {
   parse_args "$@"
   validate_args
   __main__options="$(build_options)" || exit 1
-  __main__options="$(agents_with_key "$__main__options")" || exit 1
+  __main__options="$(agents__with_key "$__main__options")" || exit 1
   __main__prompt="$(read_prompt)"
 
   refuse_when_saturated "$__main__options"
@@ -86,7 +86,7 @@ main() {
   log "agents: started run $__main__run on agent $__main__agent"
 
   __main__status="$(wait_for_run "$__main__options" "$__main__agent" "$__main__run")"
-  __main__record="$(agents_get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
+  __main__record="$(agents__get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
   report "$__main__started" "$__main__status" "$__main__record"
   hand_back "$__main__options" "$__main__started" "$__main__record"
 
@@ -103,7 +103,7 @@ defaults: a flag given patches its key, one left empty leaves the default;
 no provider answers.
 FUN
 build_options() {
-  __build_options__options="$(@patch "$(agents_new_run_options "$ARG_PROVIDER")" \
+  __build_options__options="$(@patch "$(agents__new_run_options "$ARG_PROVIDER")" \
     '.repo'        "$ARG_REPO" \
     '.ref'         "$ARG_REF" \
     '.model'       "$ARG_MODEL" \
@@ -111,9 +111,9 @@ build_options() {
     '.open_review' "$ARG_OPEN_REVIEW" \
     '.budget_secs' "$ARG_BUDGET")"
   if @defined "$ARG_ENV"; then
-    __build_options__options="$(agents_set_provider_option "$__build_options__options" '.env.type' "${ARG_ENV%%:*}")" || return 1
+    __build_options__options="$(agents__set_provider_option "$__build_options__options" '.env.type' "${ARG_ENV%%:*}")" || return 1
     case "$ARG_ENV" in
-      *:*) __build_options__options="$(agents_set_provider_option "$__build_options__options" '.env.name' "${ARG_ENV#*:}")" || return 1 ;;
+      *:*) __build_options__options="$(agents__set_provider_option "$__build_options__options" '.env.name' "${ARG_ENV#*:}")" || return 1 ;;
     esac
   fi
   printf '%s\n' "$__build_options__options"
@@ -149,7 +149,7 @@ refuse_when_saturated() {
 Prints how many of the provider's agents have a run still going.
 FUN
 in_flight_count() {
-  __in_flight_count__agents="$(agents_list_agents "$1")" || return 1
+  __in_flight_count__agents="$(agents__list_agents "$1")" || return 1
   @reduce count_in_flight "$__in_flight_count__agents" 0 "$1"
 }
 
@@ -163,8 +163,8 @@ count_in_flight() {
     printf '%s\n' "$1"
     return 0
   fi
-  __count_in_flight__run="$(agents_get_run "$3" "$(@get "$2" '.id')" "$__count_in_flight__run_id")" || return 1
-  if @is_true "$(agents_run_is_terminal "$(@get "$__count_in_flight__run" '.status' '')")"; then
+  __count_in_flight__run="$(agents__get_run "$3" "$(@get "$2" '.id')" "$__count_in_flight__run_id")" || return 1
+  if @is_true "$(agents__run_is_terminal "$(@get "$__count_in_flight__run" '.status' '')")"; then
     printf '%s\n' "$1"
   else
     printf '%s\n' "$(( $1 + 1 ))"
@@ -176,7 +176,7 @@ Starts the run and prints what started. A start that fails opens the
 incident when a team is named; a start that succeeds closes one left open.
 FUN
 start_run() {
-  if __start_run__started="$(agents_run "$1" "$2")"; then
+  if __start_run__started="$(agents__run "$1" "$2")"; then
     incident_close
     printf '%s\n' "$__start_run__started"
   else
@@ -190,12 +190,12 @@ Waits for the run $3 on the agent $2 and prints its terminal status. Past the
 budget the run is cancelled and the status is CANCELLED.
 FUN
 wait_for_run() {
-  if __wait_for_run__status="$(agents_poll "$1" "$2" "$3")"; then
+  if __wait_for_run__status="$(agents__poll "$1" "$2" "$3")"; then
     printf '%s\n' "$__wait_for_run__status"
     return 0
   fi
   warn "agents: cancelling run $3 on agent $2"
-  agents_cancel "$1" "$2" "$3" >/dev/null || true
+  agents__cancel "$1" "$2" "$3" >/dev/null || true
   printf 'CANCELLED\n'
 }
 
@@ -252,13 +252,13 @@ FUN
 hand_back_one() {
   __hand_back_one__url="$(@unwrap "$1")"
   __hand_back_one__number="${__hand_back_one__url##*/}"
-  __hand_back_one__options="$(@set "$(forge_new_review_options)" \
+  __hand_back_one__options="$(@set "$(forge__new_review_options)" \
     '.review_number' "$__hand_back_one__number" \
     '.reviewer'      "$ARG_REVIEWER" \
     '.token'         "$FORGE_ADMIN_TOKEN")"
-  forge_create_review_comment "$__hand_back_one__options" "$2" >/dev/null || warn "agents: could not comment on $__hand_back_one__url"
+  forge__create_review_comment "$__hand_back_one__options" "$2" >/dev/null || warn "agents: could not comment on $__hand_back_one__url"
   if @defined "$ARG_REVIEWER"; then
-    forge_request_review "$__hand_back_one__options" >/dev/null || warn "agents: could not request review on $__hand_back_one__url"
+    forge__request_review "$__hand_back_one__options" >/dev/null || warn "agents: could not request review on $__hand_back_one__url"
   else
     warn "agents: no --reviewer, so $__hand_back_one__url carries the comment but no review request"
   fi
@@ -285,7 +285,7 @@ incident_open() {
   if ! @defined "$ARG_INCIDENT_TEAM"; then
     return 0
   fi
-  agents_incident_open "$ARG_INCIDENT_TEAM" "$(incident_title)" "$1" "$(linear_options)" >/dev/null || warn "agents: could not open the incident ticket"
+  agents__incident_open "$ARG_INCIDENT_TEAM" "$(incident_title)" "$1" "$(linear_options)" >/dev/null || warn "agents: could not open the incident ticket"
 }
 
 : <<'FUN'
@@ -295,14 +295,14 @@ incident_close() {
   if ! @defined "$ARG_INCIDENT_TEAM"; then
     return 0
   fi
-  agents_incident_close "$ARG_INCIDENT_TEAM" "$(incident_title)" "$(linear_options)" >/dev/null || warn "agents: could not close the incident ticket"
+  agents__incident_close "$ARG_INCIDENT_TEAM" "$(incident_title)" "$(linear_options)" >/dev/null || warn "agents: could not close the incident ticket"
 }
 
 : <<'FUN'
 Prints the Linear options carrying LINEAR_API_KEY.
 FUN
 linear_options() {
-  @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+  @set "$(linear__new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
 }
 
 validate_args() {

@@ -23,5 +23,6 @@ args:
 
 ## Private functions
 
-`__process__signallable`, `__process__uncollected`
+- `__process__signallable`
+- `__process__uncollected`
 

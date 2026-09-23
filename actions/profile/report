@@ -42,7 +42,7 @@ __report__COMMANDS="$(@arr "test plan" "install --check" "lint")"
 
 main() {
   parse_args "$@"
-  kinds_assert_needs profile forks || return 0
+  kinds__assert_needs profile forks || return 0
 
   __main__head="$(measure_tree "$SHELLOPS_DIR")"
   __main__base_sha="$(review_base)"
@@ -72,13 +72,13 @@ removes the worktree.
   $1  The commit to measure
 FUN
 measure_base() {
-  git_ensure_refs_for_diff "$1" HEAD
+  git__ensure_refs_for_diff "$1" HEAD
   __measure_base__dir="$(mktemp -d)"
-  git_worktree_checkout "$__measure_base__dir" "$1"
+  git__worktree_checkout "$__measure_base__dir" "$1"
 
   measure_tree "$__measure_base__dir"
 
-  git_worktree_remove "$__measure_base__dir"
+  git__worktree_remove "$__measure_base__dir"
 }
 
 :<<'FUN'
@@ -104,11 +104,11 @@ measure_command() {
 
   # The words are the fixed list above; splitting them is the point.
   # shellcheck disable=SC2086
-  forks_trace "$__measure_command__trace" \
+  forks__trace "$__measure_command__trace" \
     env SHELLOPS_DIR="$2" PROJ="$2" "$2/cli/"$__measure_command__words \
     2>/dev/null || true
 
-  __measure_command__totals="$(forks_totals "$__measure_command__trace")"
+  __measure_command__totals="$(forks__totals "$__measure_command__trace")"
   rm -f "$__measure_command__trace"
   @set "$__measure_command__totals" '.command' "$__measure_command__words"
 }
@@ -121,15 +121,15 @@ in which case only the head columns are filled.
   $1  Base measurements (struct array, may be empty)   $2  Head measurements
 FUN
 print_table() {
-  tui_rule 3
-  tui_row "Forks" base head delta
-  tui_rule 3
+  tui__rule 3
+  tui__row "Forks" base head delta
+  tui__rule 3
   @foreachi print_row "$2" "$1" forks
-  tui_rule 3
-  tui_row "Starts" base head delta
-  tui_rule 3
+  tui__rule 3
+  tui__row "Starts" base head delta
+  tui__rule 3
   @foreachi print_row "$2" "$1" starts
-  tui_rule 3
+  tui__rule 3
 }
 
 :<<'FUN'
@@ -141,7 +141,7 @@ FUN
 print_row() {
   __print_row__base="$(@get "$3" ".[$2].$4" '')"
   __print_row__head="$(@get "$1" ".$4")"
-  tui_row \
+  tui__row \
     "ops $(@get "$1" '.command')" \
     "${__print_row__base:--}" \
     "$__print_row__head" \
@@ -193,10 +193,10 @@ sync_comment() {
     '.token' "$__sync_comment__token"
   )"
   __sync_comment__comments="$(
-    forge_list_review_comments "$__sync_comment__options"
+    forge__list_review_comments "$__sync_comment__options"
   )" || return 1
 
-  forge_sync_managed_comment \
+  forge__sync_managed_comment \
     "$__sync_comment__options" \
     "$__sync_comment__comments" \
     "$__report__MARKER" \

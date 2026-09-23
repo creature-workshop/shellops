@@ -19,7 +19,7 @@ because it introduces a whole file rather than one function.
 
 ## Public functions
 
-### `comment_lint_no_duplicate_file_doc`
+### `lint__comments__comment_lint_no_duplicate_file_doc`
 
   Rejects an entrypoint that documents itself twice: a doc block above the code
   as well as the usage its --help prints. The usage is the file doc -- the same
@@ -32,56 +32,56 @@ because it introduces a whole file rather than one function.
   Delete the top-of-file block. The usage already is the file doc; nothing in
   the second copy is needed once that is so.
 
-  Usage: comment_lint_no_duplicate_file_doc <opts> <files...>
+  Usage: lint__comments__comment_lint_no_duplicate_file_doc <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no entrypoint carries both, 1 otherwise (offenders printed to
   stderr).
 
-### `comment_lint_no_oversized_doc_block`
+### `lint__comments__comment_lint_no_oversized_doc_block`
 
   Rejects a doc block whose prose outgrows what a doc is for. Only prose counts:
   blank lines, labelled sections, and the indented content beneath them are as
   long as the interface they describe, and a cap on those would be a cap on
   documenting an interface properly.
 
-  Usage: comment_lint_no_oversized_doc_block <opts> <files...>
+  Usage: lint__comments__comment_lint_no_oversized_doc_block <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every block is within its cap, 1 otherwise (offenders printed to
   stderr).
 
-### `comment_lint_no_backward_reference`
+### `lint__comments__comment_lint_no_backward_reference`
 
   Rejects comment prose written about the code's past. A comment describes what
   the code does now -- the reader has the current file and nothing else, so a
   sentence about an earlier shape sends them hunting for something that is not
   there. Doc blocks and `#` comments are both prose; heredoc data is not.
 
-  Usage: comment_lint_no_backward_reference <opts> <files...>
+  Usage: lint__comments__comment_lint_no_backward_reference <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no comment looks backward, 1 otherwise (offenders printed to
   stderr).
 
-### `comment_lint_no_doc_block_tracker`
+### `lint__comments__comment_lint_no_doc_block_tracker`
 
   Rejects a work-tracker marker inside a doc block. A doc block states a
   contract, and someone reading it to learn what the unit promises is not the
   audience for work that has not happened yet. Beside a line of code the same
   marker is fine: there it addresses whoever edits that line.
 
-  Usage: comment_lint_no_doc_block_tracker <opts> <files...>
+  Usage: lint__comments__comment_lint_no_doc_block_tracker <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if no doc block carries one, 1 otherwise (offenders printed to
   stderr).
 
-### `comment_lint_file_label`
+### `lint__comments__comment_lint_file_label`
 
   Rejects a library file whose file doc is not labelled for its importers, a
   MODULE or FRAGMENT label on any block but a file doc, and an import of a
@@ -93,27 +93,27 @@ because it introduces a whole file rather than one function.
   Only the files given are read, so an import from a file outside them is seen
   in the full sweep and not in a narrower run.
 
-  Usage: comment_lint_file_label <opts> <files...>
+  Usage: lint__comments__comment_lint_file_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every file doc carries its label and no fragment is reached from
   outside, 1 otherwise (offenders printed to stderr).
 
-### `comment_lint_usage_label`
+### `lint__comments__comment_lint_usage_label`
 
   Rejects a usage heredoc that does not open on HELP, and a HELP heredoc that
   is not the usage. Carrying a HELP heredoc is what marks a file as an
   entrypoint (ADR 000039), so the label goes on the usage and on nothing else.
 
-  Usage: comment_lint_usage_label <opts> <files...>
+  Usage: lint__comments__comment_lint_usage_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every usage opens on HELP and nothing else does, 1 otherwise
   (offenders printed to stderr).
 
-### `comment_lint_function_label`
+### `lint__comments__comment_lint_function_label`
 
   Rejects a function doc whose label does not say what the function is to its
   callers: PUB_FUN for a library module's public surface, FUN for a private
@@ -122,14 +122,14 @@ because it introduces a whole file rather than one function.
   has to agree with the name ADR 000031 gives the function, and a PUB_FUN or
   FUN on a block that documents no function is a finding too.
 
-  Usage: comment_lint_function_label <opts> <files...>
+  Usage: lint__comments__comment_lint_function_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every function doc carries the label its name earns, 1
   otherwise (offenders printed to stderr).
 
-### `comment_lint_assignment_label`
+### `lint__comments__comment_lint_assignment_label`
 
   Rejects a doc above a module-root variable or constant whose label does not
   say what the name is: CONST when the name's last segment is upper case, VAR
@@ -138,14 +138,14 @@ because it introduces a whole file rather than one function.
   visibility (ADR 000039), so it has to agree with the name, and one of the
   four labels on a block that documents no root assignment is a finding too.
 
-  Usage: comment_lint_assignment_label <opts> <files...>
+  Usage: lint__comments__comment_lint_assignment_label <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every such doc carries the label its name earns, 1 otherwise
   (offenders printed to stderr).
 
-### `comment_lint_inline_comment`
+### `lint__comments__comment_lint_inline_comment`
 
   Rejects a # comment addressed to a reader anywhere but above a module-root
   constant or variable, and one there that does not lead with the label its
@@ -153,20 +153,20 @@ because it introduces a whole file rather than one function.
   it says belongs in the function's doc, or the function splits. A line a tool
   reads, a shellcheck directive or a check's allow marker, is never one.
 
-  Usage: comment_lint_inline_comment <opts> <files...>
+  Usage: lint__comments__comment_lint_inline_comment <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
   Returns 0 if every reader-facing comment sits where it may and leads as it
   must, 1 otherwise (offenders printed to stderr).
 
-### `comment_lint_doc_spacing`
+### `lint__comments__comment_lint_doc_spacing`
 
   Rejects a doc block opener or a typed comment with no blank line above it,
   so the eye finds where the entry above ends. The first line of a file and a
   doc below a `#` line, a directive say, need none.
 
-  Usage: comment_lint_doc_spacing <opts> <files...>
+  Usage: lint__comments__comment_lint_doc_spacing <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
@@ -175,23 +175,24 @@ because it introduces a whole file rather than one function.
 
 ## Private functions
 
-`__comment_lint__scan_files`, `__comment_lint__audit`
+- `__lint__comments__scan_files`
+- `__lint__comments__audit`
 
 ## Constants and variables
 
-### `__comment_lint__DIR` (private constant)
+### `__lint__comments__DIR` (private constant)
 
 The directory of the awk programs, absolute so the caller's cwd does not matter.
 
-### `__comment_lint__RUNTIME` (private constant)
+### `__lint__comments__RUNTIME` (private constant)
 
 The scanner runtime every program is loaded with; it tracks the heredocs.
 
-### `__comment_lint__FUNC_DOC_CAP` (private constant)
+### `__lint__comments__FUNC_DOC_CAP` (private constant)
 
 The most prose lines a function's doc block may run to.
 
-### `__comment_lint__MODULE_DOC_CAP` (private constant)
+### `__lint__comments__MODULE_DOC_CAP` (private constant)
 
 The most prose lines a module's doc block may run to.
 

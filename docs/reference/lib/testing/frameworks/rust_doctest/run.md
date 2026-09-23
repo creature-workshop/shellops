@@ -5,5 +5,6 @@ invocation itself, always the whole workspace.
 
 ## Private functions
 
-`__rust_doctest__cargo_args`, `__rust_doctest__run`
+- `__testing__frameworks__rust_doctest__cargo_args`
+- `__testing__frameworks__rust_doctest__run`
 

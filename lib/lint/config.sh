@@ -10,37 +10,37 @@ the house settings. To add a setting, add it to the schema and add a reader
 here; the schema is what tells a repository its file is wrong.
 FRAGMENT
 
-__lint_config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
+__lint__config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 : <<'PUB_FUN'
 Prints the repository's lint settings as a struct, checked against
 lint.schema.json. No file gives an empty object. A file that is not JSON, or
 that breaks the schema, fails the call and says why.
 
-Usage: lint_config_load            # $PROJ/lint.json
-       lint_config_load <path>     # a named file
+Usage: lint__config_load            # $PROJ/lint.json
+       lint__config_load <path>     # a named file
 PUB_FUN
-lint_config_load() {
-  __lint_config_load__file="${1:-$PROJ/lint.json}"
-  if [ ! -f "$__lint_config_load__file" ]; then
+lint__config_load() {
+  __lint__config_load__file="${1:-$PROJ/lint.json}"
+  if [ ! -f "$__lint__config_load__file" ]; then
     @obj
     return 0
   fi
 
-  @load "$__lint_config_load__file" "$__lint_config__SCHEMA"
+  @load "$__lint__config_load__file" "$__lint__config__SCHEMA"
 }
 
 : <<'PUB_FUN'
 Prints the number of spaces one indent level is, 2 by default.
 PUB_FUN
-lint_config_indent_width() {
+lint__config_indent_width() {
   @get "$1" '.indent.width' 2
 }
 
 : <<'PUB_FUN'
 Prints true when leading tabs are allowed, false by default.
 PUB_FUN
-lint_config_allow_tabs() {
+lint__config_allow_tabs() {
   @get "$1" '.indent.tabs' false
 }
 
@@ -49,7 +49,7 @@ Prints the directory names that mark a test tree, as a struct array; test and
 tests by default. A file under a directory with one of these names, anywhere
 in its path, is in the tests scope.
 PUB_FUN
-lint_config_test_trees() {
+lint__config_test_trees() {
   @get "$1" '.tests' "$(@arr test tests)"
 }
 
@@ -57,7 +57,7 @@ lint_config_test_trees() {
 Prints the directories, relative to the repository root, that no check looks
 in; a struct array, empty by default.
 PUB_FUN
-lint_config_excludes() {
+lint__config_excludes() {
   @get "$1" '.exclude' "$(@arr)"
 }
 
@@ -67,7 +67,7 @@ array; empty by default. A check goes here when the code already has findings
 the team is working off: new lines still have to pass it, and a full sweep
 leaves it out rather than failing on the old ones.
 PUB_FUN
-lint_config_added_only_checks() {
+lint__config_added_only_checks() {
   @get "$1" '.added_only' "$(@arr)"
 }
 
@@ -75,7 +75,7 @@ lint_config_added_only_checks() {
 Prints the directory, relative to the repository root, that holds the
 repository's decision records; docs/decisions by default.
 PUB_FUN
-lint_config_decisions_folder() {
+lint__config_decisions_folder() {
   @get "$1" '.decisions.folder' docs/decisions
 }
 
@@ -83,7 +83,7 @@ lint_config_decisions_folder() {
 Prints the form the repository holds its decision records to: one-page, or
 nothing when the repository names no form.
 PUB_FUN
-lint_config_decisions_form() {
+lint__config_decisions_form() {
   @get "$1" '.decisions.form' ''
 }
 
@@ -91,7 +91,7 @@ lint_config_decisions_form() {
 Prints how many words of prose a one-page decision record may spend, 450 by
 default.
 PUB_FUN
-lint_config_decisions_page_words() {
+lint__config_decisions_page_words() {
   @get "$1" '.decisions.page_words' 450
 }
 
@@ -99,6 +99,6 @@ lint_config_decisions_page_words() {
 Prints how many digits a one-page decision record's number is written with,
 6 by default.
 PUB_FUN
-lint_config_decisions_number_digits() {
+lint__config_decisions_number_digits() {
   @get "$1" '.decisions.number_digits' 6
 }

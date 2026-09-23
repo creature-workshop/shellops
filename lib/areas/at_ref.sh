@@ -12,35 +12,35 @@ MODULE
 
 :<<'PUB_FUN'
 Prints the testing config at <ref>: the same file the working tree resolves the
-config from (areas_config_path), read at that commit. Prints null when the
+config from (areas__config_path), read at that commit. Prints null when the
 working tree resolves no config, when the file is absent or unreadable at the
 ref, when it does not parse, or when the config lived elsewhere at that commit
 (an inline manifest block that has since moved to a testmap, or the reverse).
 
-  areas_config_at_ref abc123  ->  {"areas": {...}, "suites": {...}}
+  areas__config_at_ref abc123  ->  {"areas": {...}, "suites": {...}}
 
 args:
   $1  The commit to read at
 
-Usage: areas_config_at_ref "$ref"
+Usage: areas__config_at_ref "$ref"
 PUB_FUN
-areas_config_at_ref() {
-  __areas_config_at_ref__path="$(areas_config_path)"
-  if ! @defined "$__areas_config_at_ref__path"; then
+areas__config_at_ref() {
+  __areas__config_at_ref__path="$(areas__config_path)"
+  if ! @defined "$__areas__config_at_ref__path"; then
     @null
     return 0
   fi
 
-  __areas_config_at_ref__content="$(git_show_file "$1" "$__areas_config_at_ref__path")"
-  if ! @defined "$__areas_config_at_ref__content" \
-    || ! @is_valid "$__areas_config_at_ref__content"; then
+  __areas__config_at_ref__content="$(git__show_file "$1" "$__areas__config_at_ref__path")"
+  if ! @defined "$__areas__config_at_ref__content" \
+    || ! @is_valid "$__areas__config_at_ref__content"; then
     @null
     return 0
   fi
 
-  case "$__areas_config_at_ref__path" in
-    manifest.json) __areas_at_ref__inline "$__areas_config_at_ref__content" ;;
-    *) @compact "$__areas_config_at_ref__content" ;;
+  case "$__areas__config_at_ref__path" in
+    manifest.json) __areas__at_ref__inline "$__areas__config_at_ref__content" ;;
+    *) @compact "$__areas__config_at_ref__content" ;;
   esac
 }
 
@@ -51,9 +51,9 @@ manifest there carried no inline block.
 args:
   $1  The manifest JSON at the ref
 FUN
-__areas_at_ref__inline() {
-  case "$(__areas_api__testing_kind "$1")" in
-    object) __areas_api__inline_config "$1" ;;
+__areas__at_ref__inline() {
+  case "$(__areas__testing_kind "$1")" in
+    object) __areas__inline_config "$1" ;;
     *) @null ;;
   esac
 }

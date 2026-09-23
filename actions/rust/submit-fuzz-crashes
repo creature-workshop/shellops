@@ -137,7 +137,7 @@ create_crash_pr() {
   __create_crash_pr__assignees="$(fuzz_crash_pr_assignees)"
   __create_crash_pr__labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  __create_crash_pr__options="$(@set "$(forge_new_create_review_options)" \
+  __create_crash_pr__options="$(@set "$(forge__new_create_review_options)" \
     '.title' "$__create_crash_pr__title" \
     '.head' "$2" \
     '.base' "$3" \
@@ -170,7 +170,7 @@ fuzz_crash_pr_labels() {
     return
   fi
 
-  __fuzz_crash_pr_labels__label_options="$(@set "$(forge_new_label_options)" '.token' "$1")"
+  __fuzz_crash_pr_labels__label_options="$(@set "$(forge__new_label_options)" '.token' "$1")"
   __fuzz_crash_pr_labels__labels="$(forgejo_list_labels "$__fuzz_crash_pr_labels__label_options")"
   __fuzz_crash_pr_labels__ids="$(@arr)"
 
@@ -185,10 +185,10 @@ fuzz_crash_pr_labels() {
 
   for __fuzz_crash_pr_labels__name in "$@"; do
     __fuzz_crash_pr_labels__name="$(trim_label_name "$__fuzz_crash_pr_labels__name")"
-    [ -z "$__fuzz_crash_pr_labels__name" ] && continue
+    ! @defined "$__fuzz_crash_pr_labels__name" && continue
 
     __fuzz_crash_pr_labels__id="$(label_id_by_name "$__fuzz_crash_pr_labels__labels" "$__fuzz_crash_pr_labels__name")"
-    if [ -z "$__fuzz_crash_pr_labels__id" ]; then
+    if ! @defined "$__fuzz_crash_pr_labels__id"; then
       warn "Skipping unknown Forgejo label: $__fuzz_crash_pr_labels__name"
       continue
     fi
@@ -221,7 +221,7 @@ crash_pr_body() {
 
   printf '%s\n\n' "\`cargo-fuzz\` found a crash for the \`$1\` target."
   printf '%s\n\n' "This PR commits the crash artifact into \`$2\` so fuzz replay catches the regression."
-  if [ -n "$__crash_pr_body__run_url" ]; then
+  if @defined "$__crash_pr_body__run_url"; then
     printf '%s\n' "Workflow run: $__crash_pr_body__run_url"
   fi
 }

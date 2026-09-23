@@ -2,7 +2,7 @@
 
 # Ad-hoc derivation: "what tests does a runner claim for these files?" --
 # the added-unmapped net-new path (lib/testing/resolver.sh,
-# testing_derive_for_files).
+# testing__derive_for_files).
 
 setup() {
   load helpers/setup.bash
@@ -25,7 +25,7 @@ teardown() {
 
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_derive_for_files '["lib/newmod/foo.sh"]' "$suites"
+  run testing__derive_for_files '["lib/newmod/foo.sh"]' "$suites"
   assert_success
   assert_equal "$(jq -c '.unit' <<< "$output")" '["test/foo.bats"]'
 }
@@ -36,7 +36,7 @@ teardown() {
 
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["sibling"]}}'
 
-  run testing_derive_for_files '["test/feature.bats"]' "$suites"
+  run testing__derive_for_files '["test/feature.bats"]' "$suites"
   assert_success
   assert_equal "$(jq -c '.unit' <<< "$output")" '["test/feature.bats"]'
 }
@@ -48,7 +48,7 @@ teardown() {
 
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["sibling","filename"]}}'
 
-  run testing_derive_for_files '["lib/testing/frameworks/bats/failing_suite.fixture.bats"]' "$suites"
+  run testing__derive_for_files '["lib/testing/frameworks/bats/failing_suite.fixture.bats"]' "$suites"
   assert_success
   refute_output --partial "fixture.bats"
 }
@@ -60,7 +60,7 @@ teardown() {
 
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_derive_for_files '["docs/guide.md"]' "$suites"
+  run testing__derive_for_files '["docs/guide.md"]' "$suites"
   assert_success
   assert_output '{}'
 }
@@ -74,7 +74,7 @@ teardown() {
 
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
 
-  run testing_derive_for_files '["lib/a/one.sh","lib/b/two.sh"]' "$suites"
+  run testing__derive_for_files '["lib/a/one.sh","lib/b/two.sh"]' "$suites"
   assert_success
   assert_equal "$(jq -c '.unit' <<< "$output")" '["test/one.bats","test/two.bats"]'
 }

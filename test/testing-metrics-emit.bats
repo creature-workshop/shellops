@@ -20,7 +20,7 @@ teardown() {
 
 # The record fixture, bound to this harness's metrics directory.
 write_record() {
-  testing_metrics_fixture_record "$TESTING_METRICS_DIR" "$@"
+  testing__metrics__fixture_record "$TESTING_METRICS_DIR" "$@"
 }
 
 # jq over the single record the case wrote, and over every record it wrote:
@@ -34,7 +34,7 @@ record_text() {
 }
 
 records_field() {
-  testing_metrics_records | jq -c "$1"
+  testing__metrics__records | jq -c "$1"
 }
 
 # Points the metrics directory at a path that cannot be created, by making its
@@ -73,8 +73,8 @@ deny_metrics_dir() {
 }
 
 @test "emit: a narrowed suite records the files it selected" {
-  __emit_files__run="$(testing_metrics_begin)"
-  __emit_files__row="$(testing_metrics_suite_row unit bats 2 40 "$(time_epoch_seconds)" passed \
+  __emit_files__run="$(testing__metrics__begin)"
+  __emit_files__row="$(testing__metrics__suite_row unit bats 2 40 "$(time__epoch_seconds)" passed \
     "$(@arr test/a.bats test/b.bats)")"
   __emit_files__decision="$(@obj \
     '.mode' selected \
@@ -83,7 +83,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  testing_metrics_emit \
+  testing__metrics__emit \
     "$__emit_files__run" \
     "$__emit_files__decision" \
     "$(@arr "$__emit_files__row")" \
@@ -103,8 +103,8 @@ deny_metrics_dir() {
 }
 
 @test "emit: a decision naming the areas that widened the run carries them on the record, and the record validates" {
-  __emit_widened__run="$(testing_metrics_begin)"
-  __emit_widened__row="$(testing_metrics_suite_row unit bats 40 40 "$(time_epoch_seconds)" passed "")"
+  __emit_widened__run="$(testing__metrics__begin)"
+  __emit_widened__row="$(testing__metrics__suite_row unit bats 40 40 "$(time__epoch_seconds)" passed "")"
   __emit_widened__decision="$(@obj \
     '.mode' full_suite \
     '.reason' full_suite_area \
@@ -113,7 +113,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  testing_metrics_emit \
+  testing__metrics__emit \
     "$__emit_widened__run" \
     "$__emit_widened__decision" \
     "$(@arr "$__emit_widened__row")" \
@@ -125,8 +125,8 @@ deny_metrics_dir() {
 }
 
 @test "emit: a decision naming what each selector claimed and contributed carries it on the record, and the record validates" {
-  __emit_selectors__run="$(testing_metrics_begin)"
-  __emit_selectors__row="$(testing_metrics_suite_row unit bats 1 40 "$(time_epoch_seconds)" passed "$(@arr test/a.bats)")"
+  __emit_selectors__run="$(testing__metrics__begin)"
+  __emit_selectors__row="$(testing__metrics__suite_row unit bats 1 40 "$(time__epoch_seconds)" passed "$(@arr test/a.bats)")"
   __emit_selectors__decision="$(@obj \
     '.mode' selected \
     '.reason' impacted_areas \
@@ -135,7 +135,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  testing_metrics_emit \
+  testing__metrics__emit \
     "$__emit_selectors__run" \
     "$__emit_selectors__decision" \
     "$(@arr "$__emit_selectors__row")" \
@@ -147,8 +147,8 @@ deny_metrics_dir() {
 }
 
 @test "emit: a runner without a file layout counts nothing rather than zero" {
-  __emit_null__run="$(testing_metrics_begin)"
-  __emit_null__row="$(testing_metrics_suite_row engine cargo "" "" "$(time_epoch_seconds)" passed "")"
+  __emit_null__run="$(testing__metrics__begin)"
+  __emit_null__row="$(testing__metrics__suite_row engine cargo "" "" "$(time__epoch_seconds)" passed "")"
   __emit_null__decision="$(@obj \
     '.mode' full_suite \
     '.reason' forced \
@@ -156,7 +156,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  testing_metrics_emit \
+  testing__metrics__emit \
     "$__emit_null__run" \
     "$__emit_null__decision" \
     "$(@arr "$__emit_null__row")" \
@@ -194,7 +194,7 @@ deny_metrics_dir() {
 }
 
 @test "emit: refuses a record the schema rejects, and writes nothing" {
-  __emit_invalid__run="$(testing_metrics_begin)"
+  __emit_invalid__run="$(testing__metrics__begin)"
   __emit_invalid__decision="$(@obj \
     '.mode' bogus \
     '.reason' impacted_areas \
@@ -202,7 +202,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  run --separate-stderr testing_metrics_emit \
+  run --separate-stderr testing__metrics__emit \
     "$__emit_invalid__run" \
     "$__emit_invalid__decision" \
     "$(@arr)"
@@ -213,7 +213,7 @@ deny_metrics_dir() {
 
 @test "emit: an unwritable directory warns and leaves the run alone" {
   deny_metrics_dir
-  __emit_denied__run="$(testing_metrics_begin)"
+  __emit_denied__run="$(testing__metrics__begin)"
   __emit_denied__decision="$(@obj \
     '.mode' full_suite \
     '.reason' forced \
@@ -221,7 +221,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  run testing_metrics_emit \
+  run testing__metrics__emit \
     "$__emit_denied__run" \
     "$__emit_denied__decision" \
     "$(@arr)"
@@ -231,7 +231,7 @@ deny_metrics_dir() {
 
 @test "emit: a second call in the same shell does not inherit the first call's suites" {
   CI_JOB_ID=1 write_record selected impacted_areas 2 40 5 passed
-  __emit_second__run="$(testing_metrics_begin)"
+  __emit_second__run="$(testing__metrics__begin)"
   __emit_second__decision="$(@obj \
     '.mode' none \
     '.reason' no_impacted_tests \
@@ -239,7 +239,7 @@ deny_metrics_dir() {
     '.dispatch' "$(@false)" \
     '.status' passed
   )"
-  CI_JOB_ID=2 testing_metrics_emit \
+  CI_JOB_ID=2 testing__metrics__emit \
     "$__emit_second__run" \
     "$__emit_second__decision" \
     "$(@arr)" \

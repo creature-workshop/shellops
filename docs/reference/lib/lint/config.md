@@ -10,40 +10,60 @@ here; the schema is what tells a repository its file is wrong.
 
 ## Public functions
 
-### `lint_config_load`
+### `lint__config_load`
 
 Prints the repository's lint settings as a struct, checked against
 lint.schema.json. No file gives an empty object. A file that is not JSON, or
 that breaks the schema, fails the call and says why.
 
-Usage: lint_config_load            # $PROJ/lint.json
-       lint_config_load <path>     # a named file
+Usage: lint__config_load            # $PROJ/lint.json
+       lint__config_load <path>     # a named file
 
-### `lint_config_indent_width`
+### `lint__config_indent_width`
 
 Prints the number of spaces one indent level is, 2 by default.
 
-### `lint_config_allow_tabs`
+### `lint__config_allow_tabs`
 
 Prints true when leading tabs are allowed, false by default.
 
-### `lint_config_test_trees`
+### `lint__config_test_trees`
 
 Prints the directory names that mark a test tree, as a struct array; test and
 tests by default. A file under a directory with one of these names, anywhere
 in its path, is in the tests scope.
 
-### `lint_config_excludes`
+### `lint__config_excludes`
 
 Prints the directories, relative to the repository root, that no check looks
 in; a struct array, empty by default.
 
-### `lint_config_added_only_checks`
+### `lint__config_added_only_checks`
 
 Prints the names of the checks that run only under --added-only, as a struct
 array; empty by default. A check goes here when the code already has findings
 the team is working off: new lines still have to pass it, and a full sweep
 leaves it out rather than failing on the old ones.
+
+### `lint__config_decisions_folder`
+
+Prints the directory, relative to the repository root, that holds the
+repository's decision records; docs/decisions by default.
+
+### `lint__config_decisions_form`
+
+Prints the form the repository holds its decision records to: one-page, or
+nothing when the repository names no form.
+
+### `lint__config_decisions_page_words`
+
+Prints how many words of prose a one-page decision record may spend, 450 by
+default.
+
+### `lint__config_decisions_number_digits`
+
+Prints how many digits a one-page decision record's number is written with,
+6 by default.
 
 ## Private functions
 

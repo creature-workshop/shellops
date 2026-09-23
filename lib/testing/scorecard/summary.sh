@@ -10,25 +10,25 @@ read by someone who did not ask, so the summary says only what would change a
 decision: whether the mapping is complete, how narrow selection is running, and
 what it is buying. Everything else stays in the report the summary points at.
 
-  testing_scorecard_summary           the scorecard as markdown
-  testing_scorecard_findings          the findings behind its counts, as list lines
-  testing_scorecard_findings_section  those lines under a heading, or nothing
+  testing__scorecard__summary           the scorecard as markdown
+  testing__scorecard__findings          the findings behind its counts, as list lines
+  testing__scorecard__findings_section  those lines under a heading, or nothing
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
 
-  testing_scorecard_summary "$(testing_scorecard)"
+  testing__scorecard__summary "$(testing__scorecard__scorecard)"
 MODULE
 
-__scorecard_summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
+__testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
 
 :<<'PUB_FUN'
 Renders a scorecard struct as markdown on stdout.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_summary "$scorecard"
+Usage: testing__scorecard__summary "$scorecard"
 
 Example, this repo over a month of recorded runs:
 
@@ -65,14 +65,14 @@ runs whose fix is labeling, not the resolver. The confidence line is the
 phase gate read off the block: the narrowed and inert runs judged clean since
 the last would-be escape, against the count the gate asks for.
 PUB_FUN
-testing_scorecard_summary() {
-  @let "$1" __testing_scorecard_summary__ configured summary rollout
-  @defined "$__testing_scorecard_summary__configured" \
-    || __testing_scorecard_summary__configured=false
-  @defined "$__testing_scorecard_summary__rollout" \
-    || __testing_scorecard_summary__rollout="$(@obj)"
+testing__scorecard__summary() {
+  @let "$1" __testing__scorecard__summary__ configured summary rollout
+  @defined "$__testing__scorecard__summary__configured" \
+    || __testing__scorecard__summary__configured=false
+  @defined "$__testing__scorecard__summary__rollout" \
+    || __testing__scorecard__summary__rollout="$(@obj)"
 
-  if ! @is_true "$__testing_scorecard_summary__configured"; then
+  if ! @is_true "$__testing__scorecard__summary__configured"; then
     printf '%s\n' "## Test selection"
     printf '\n%s\n' "No testing config in this repo, so there is nothing to score."
     return 0
@@ -80,10 +80,10 @@ testing_scorecard_summary() {
 
   printf '%s\n' "## Test selection"
   printf '\n'
-  __scorecard_summary__mapping "$__testing_scorecard_summary__summary"
+  __testing__scorecard__summary__mapping "$__testing__scorecard__summary__summary"
   printf '\n'
-  __scorecard_summary__rollout "$__testing_scorecard_summary__rollout"
-  @unlet __testing_scorecard_summary__ configured summary rollout
+  __testing__scorecard__summary__rollout "$__testing__scorecard__summary__rollout"
+  @unlet __testing__scorecard__summary__ configured summary rollout
 }
 
 :<<'FUN'
@@ -92,31 +92,31 @@ The mapping-health section: the verdict, then the gap counts behind it.
 args:
   $1  The summary block
 FUN
-__scorecard_summary__mapping() {
-  @let "$1" __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
-  @defined "$__scorecard_summary__mapping__ready" \
-    || __scorecard_summary__mapping__ready=false
-  @defined "$__scorecard_summary__mapping__untested_areas" \
-    || __scorecard_summary__mapping__untested_areas=0
-  @defined "$__scorecard_summary__mapping__undeclared_dirs" \
-    || __scorecard_summary__mapping__undeclared_dirs=0
+__testing__scorecard__summary__mapping() {
+  @let "$1" __testing__scorecard__summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
+  @defined "$__testing__scorecard__summary__mapping__ready" \
+    || __testing__scorecard__summary__mapping__ready=false
+  @defined "$__testing__scorecard__summary__mapping__untested_areas" \
+    || __testing__scorecard__summary__mapping__untested_areas=0
+  @defined "$__testing__scorecard__summary__mapping__undeclared_dirs" \
+    || __testing__scorecard__summary__mapping__undeclared_dirs=0
 
   printf '**Mapping:** %s areas, %s\n\n' \
-    "$__scorecard_summary__mapping__areas" \
-    "$(__scorecard_summary__verdict "$__scorecard_summary__mapping__ready")"
-  printf -- '- unmapped files: %s\n' "$__scorecard_summary__mapping__unmapped_files"
-  printf -- '- missing area paths: %s\n' "$__scorecard_summary__mapping__missing_paths"
-  printf -- '- dead test entries: %s\n' "$__scorecard_summary__mapping__dead_tests"
-  printf -- '- orphan tests: %s\n' "$__scorecard_summary__mapping__orphan_tests"
-  printf -- '- untested areas: %s\n' "$__scorecard_summary__mapping__untested_areas"
-  printf -- '- undeclared directories (advisory): %s\n' "$__scorecard_summary__mapping__undeclared_dirs"
-  if @defined "$__scorecard_summary__mapping__trace_gaps"; then
-    printf -- '- trace gaps (advisory): %s\n' "$__scorecard_summary__mapping__trace_gaps"
+    "$__testing__scorecard__summary__mapping__areas" \
+    "$(__testing__scorecard__summary__verdict "$__testing__scorecard__summary__mapping__ready")"
+  printf -- '- unmapped files: %s\n' "$__testing__scorecard__summary__mapping__unmapped_files"
+  printf -- '- missing area paths: %s\n' "$__testing__scorecard__summary__mapping__missing_paths"
+  printf -- '- dead test entries: %s\n' "$__testing__scorecard__summary__mapping__dead_tests"
+  printf -- '- orphan tests: %s\n' "$__testing__scorecard__summary__mapping__orphan_tests"
+  printf -- '- untested areas: %s\n' "$__testing__scorecard__summary__mapping__untested_areas"
+  printf -- '- undeclared directories (advisory): %s\n' "$__testing__scorecard__summary__mapping__undeclared_dirs"
+  if @defined "$__testing__scorecard__summary__mapping__trace_gaps"; then
+    printf -- '- trace gaps (advisory): %s\n' "$__testing__scorecard__summary__mapping__trace_gaps"
   fi
-  if @defined "$__scorecard_summary__mapping__reach_gaps"; then
-    printf -- '- suites reaching out of tree unmarked (advisory): %s\n' "$__scorecard_summary__mapping__reach_gaps"
+  if @defined "$__testing__scorecard__summary__mapping__reach_gaps"; then
+    printf -- '- suites reaching out of tree unmarked (advisory): %s\n' "$__testing__scorecard__summary__mapping__reach_gaps"
   fi
-  @unlet __scorecard_summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
+  @unlet __testing__scorecard__summary__mapping__ areas ready unmapped_files missing_paths dead_tests orphan_tests untested_areas undeclared_dirs trace_gaps reach_gaps
 }
 
 :<<'FUN'
@@ -125,7 +125,7 @@ The mapping verdict in words.
 args:
   $1  The ready flag
 FUN
-__scorecard_summary__verdict() {
+__testing__scorecard__summary__verdict() {
   if @is_true "$1"; then
     printf 'complete\n'
     return 0
@@ -140,44 +140,44 @@ nothing has recorded a run yet.
 args:
   $1  The rollout block ({} when absent)
 FUN
-__scorecard_summary__rollout() {
+__testing__scorecard__summary__rollout() {
   if [ "$(@len "$1")" -eq 0 ]; then
     printf '**Rollout:** no runs recorded yet.\n'
     return 0
   fi
 
-  @let "$1" __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
-  @defined "$__scorecard_summary__rollout__flaky_tests" \
-    || __scorecard_summary__rollout__flaky_tests=0
-  @defined "$__scorecard_summary__rollout__clean_streak" \
-    || __scorecard_summary__rollout__clean_streak=0
-  @defined "$__scorecard_summary__rollout__clean_streak_goal" \
-    || __scorecard_summary__rollout__clean_streak_goal="$__scorecard__CLEAN_STREAK_GOAL"
-  @defined "$__scorecard_summary__rollout__unverdicted_runs" \
-    || __scorecard_summary__rollout__unverdicted_runs=0
+  @let "$1" __testing__scorecard__summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
+  @defined "$__testing__scorecard__summary__rollout__flaky_tests" \
+    || __testing__scorecard__summary__rollout__flaky_tests=0
+  @defined "$__testing__scorecard__summary__rollout__clean_streak" \
+    || __testing__scorecard__summary__rollout__clean_streak=0
+  @defined "$__testing__scorecard__summary__rollout__clean_streak_goal" \
+    || __testing__scorecard__summary__rollout__clean_streak_goal="$__testing__scorecard__CLEAN_STREAK_GOAL"
+  @defined "$__testing__scorecard__summary__rollout__unverdicted_runs" \
+    || __testing__scorecard__summary__rollout__unverdicted_runs=0
 
   printf '**Rollout:** %s runs (%s selected, %s full suite)\n\n' \
-    "$__scorecard_summary__rollout__runs" \
-    "$__scorecard_summary__rollout__selected_runs" \
-    "$__scorecard_summary__rollout__full_suite_runs"
-  printf -- '- selection ratio: %s\n' "$(testing_metrics_ratio_display \
-    "$__scorecard_summary__rollout__selected_tests" \
-    "$__scorecard_summary__rollout__selectable_tests"
+    "$__testing__scorecard__summary__rollout__runs" \
+    "$__testing__scorecard__summary__rollout__selected_runs" \
+    "$__testing__scorecard__summary__rollout__full_suite_runs"
+  printf -- '- selection ratio: %s\n' "$(testing__metrics__ratio_display \
+    "$__testing__scorecard__summary__rollout__selected_tests" \
+    "$__testing__scorecard__summary__rollout__selectable_tests"
   )"
-  printf -- '- time saved: %s\n' "$(testing_metrics_minutes_display \
-    "$__scorecard_summary__rollout__seconds_saved"
+  printf -- '- time saved: %s\n' "$(testing__metrics__minutes_display \
+    "$__testing__scorecard__summary__rollout__seconds_saved"
   )"
-  printf -- '- flaky tests (passed on retry): %s\n' "$__scorecard_summary__rollout__flaky_tests"
+  printf -- '- flaky tests (passed on retry): %s\n' "$__testing__scorecard__summary__rollout__flaky_tests"
   printf -- '- most common selection reason: %s (%s runs)\n' \
     "$(@get "$1" '.top_reason.reason')" \
     "$(@get "$1" '.top_reason.runs')"
-  printf -- '- confidence: %s\n' "$(testing_metrics_streak_display \
-    "$__scorecard_summary__rollout__clean_streak" \
-    "$__scorecard_summary__rollout__last_escape_at" \
-    "$__scorecard_summary__rollout__clean_streak_goal"
+  printf -- '- confidence: %s\n' "$(testing__metrics__streak_display \
+    "$__testing__scorecard__summary__rollout__clean_streak" \
+    "$__testing__scorecard__summary__rollout__last_escape_at" \
+    "$__testing__scorecard__summary__rollout__clean_streak_goal"
   )"
-  printf -- '- narrowed & inert runs without a verdict: %s\n' "$__scorecard_summary__rollout__unverdicted_runs"
-  @unlet __scorecard_summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
+  printf -- '- narrowed & inert runs without a verdict: %s\n' "$__testing__scorecard__summary__rollout__unverdicted_runs"
+  @unlet __testing__scorecard__summary__rollout__ runs selected_runs full_suite_runs selected_tests selectable_tests seconds_saved flaky_tests clean_streak last_escape_at clean_streak_goal unverdicted_runs
 }
 
 :<<'PUB_FUN'
@@ -187,15 +187,15 @@ says only counts, which is right for a comment nobody asked for; a red or
 yellow verdict is the one case where the lines change a decision, so the
 comment it leaves carries these under the summary.
 
-  testing_scorecard_findings "$scorecard"
+  testing__scorecard__findings "$scorecard"
   -> - unmapped files: `stray.sh` (1)
      - orphan tests (`unit`): `spec/lexer_spec.sh`
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_findings() {
-  @jq "$__scorecard_summary__FINDINGS" "$1" -r -L "$__scorecard__JQLIB"
+testing__scorecard__findings() {
+  @jq "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
 }
 
 :<<'PUB_FUN'
@@ -204,10 +204,10 @@ nothing at all when there are none, so a caller appends it to the summary
 without checking first.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_findings_section() {
-  __testing_scorecard_findings_section__lines="$(testing_scorecard_findings "$1")" || return 1
-  [ -n "$__testing_scorecard_findings_section__lines" ] || return 0
-  printf '\n%s\n\n%s\n' "**Findings**" "$__testing_scorecard_findings_section__lines"
+testing__scorecard__findings_section() {
+  __testing__scorecard__findings_section__lines="$(testing__scorecard__findings "$1")" || return 1
+  @defined "$__testing__scorecard__findings_section__lines" || return 0
+  printf '\n%s\n\n%s\n' "**Findings**" "$__testing__scorecard__findings_section__lines"
 }

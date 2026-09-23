@@ -9,15 +9,15 @@ block is checked against.
 
 ## Public functions
 
-### `headless__new_options`
+### `agents__headless__new_options`
 
 Prints the block a headless run starts from: the executable $1 the adaptor
-runs, an empty workspace and an empty state directory, which headless__workspace
-and headless__state_dir read as "work the directory out", and whatever further
+runs, an empty workspace and an empty state directory, which agents__headless__workspace
+and agents__headless__state_dir read as "work the directory out", and whatever further
 defaults $2... the adaptor adds for its own CLI. A caller overrides a field
 before handing the options to the facade.
 
-  headless__new_options claude '.bare' true
+  agents__headless__new_options claude '.bare' true
   ->  {"command":"claude","workspace":"","state_dir":"","bare":true}
 
 args:

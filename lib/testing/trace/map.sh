@@ -32,7 +32,7 @@ fails still records what it read, with its status.
          "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
 
 args:
-  $1  The effective suites (from testing_effective_suites)
+  $1  The effective suites (from testing__effective_suites)
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
 PUB_FUN
@@ -56,7 +56,7 @@ testing__trace__map() {
 
   @obj \
     '.commit' "$(__testing__trace__map__commit)" \
-    '.recorded_at' "$(@wrap "$(time_utc_timestamp)")" \
+    '.recorded_at' "$(@wrap "$(time__utc_timestamp)")" \
     '.tracer' "$(@wrap strace)" \
     '.suites' "$__testing__trace__map__suites"
 }
@@ -129,11 +129,11 @@ args:
   $2  The effective suite config
 FUN
 __testing__trace__map__traceable() {
-  if @is_false "$(testing_adapter_registered "$1")"; then
+  if @is_false "$(testing__adapter_registered "$1")"; then
     @false
     return 0
   fi
-  if [ "$(testing_runner_escape_key "$1" "$2")" != file-path ]; then
+  if [ "$(testing__runner_escape_key "$1" "$2")" != file-path ]; then
     @false
     return 0
   fi
@@ -148,10 +148,10 @@ args:
   $1  The effective suite config
 FUN
 __testing__trace__map__files() {
-  testing_glob_files \
+  testing__glob_files \
     "$(@arr "$(@get "$1" '.root')")" \
-    "$(testing_suite_patterns "$1" '.glob')" \
-    "$(testing_suite_patterns "$1" '.exclude')"
+    "$(testing__suite_patterns "$1" '.glob')" \
+    "$(testing__suite_patterns "$1" '.exclude')"
 }
 
 : <<'FUN'

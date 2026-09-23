@@ -57,7 +57,7 @@ make_proj() {
   printf 'x\n' > "$TEST_PROJ/lib/beta/b.sh"
   touch "$TEST_PROJ/test/a.bats" "$TEST_PROJ/test/b.bats" "$TEST_PROJ/stray.sh"
   AREAS='{"alpha":{"paths":["lib/alpha"],"tests":{"unit":["test/a.bats"]},"inert":false,"full_suite":false},"beta":{"paths":["lib/beta"],"tests":{"unit":["test/b.bats"]},"inert":false,"full_suite":false}}'
-  SUITES="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"}}')"
+  SUITES="$(testing__effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"}}')"
 }
 
 @test "selectors: importing the module loads the area selector, a prior, and the trace selector, a ground truth" {
@@ -219,7 +219,7 @@ make_reaching_proj() {
   mkdir -p "$TEST_PROJ/e2e" "$TEST_PROJ/smoke" "$TEST_PROJ/docs"
   touch "$TEST_PROJ/e2e/one.bats" "$TEST_PROJ/e2e/two.bats" "$TEST_PROJ/smoke/s.bats" "$TEST_PROJ/docs/guide.md"
   AREAS="$(jq -c '. + {docs: {paths: ["docs"], tests: {}, inert: true, full_suite: false}}' <<< "$AREAS")"
-  SUITES="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"e2e":{"runner":"sss","root":"e2e","glob":"*.bats","reach":"out_of_tree","depends_on":["beta"]},"smoke":{"runner":"sss","root":"smoke","glob":"*.bats","reach":"out_of_tree"}}')"
+  SUITES="$(testing__effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"e2e":{"runner":"sss","root":"e2e","glob":"*.bats","reach":"out_of_tree","depends_on":["beta"]},"smoke":{"runner":"sss","root":"smoke","glob":"*.bats","reach":"out_of_tree"}}')"
 }
 
 @test "areas: a change under an out-of-tree suite's depends_on area selects the suite whole" {
@@ -245,7 +245,7 @@ make_reaching_proj() {
 
 @test "areas: an out-of-tree suite with no root is left to its runner, with a note" {
   make_reaching_proj
-  rootless="$(testing_effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"smoke":{"runner":"sss","reach":"out_of_tree"}}')"
+  rootless="$(testing__effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"smoke":{"runner":"sss","reach":"out_of_tree"}}')"
 
   run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$(@obj '.names' "$(@arr alpha)" '.added' "$(@arr)" '.areas' "$AREAS" '.suites' "$rootless")"
   assert_success

@@ -13,7 +13,7 @@ workspace root declares; edges.jq then resolves every one to the manifest it
 names, so no cargo has to be installed to read the graph.
 FRAGMENT
 
-__imports_cargo__DIR="$SHELLOPS_DIR/lib/testing/imports/cargo"
+__testing__imports__cargo__DIR="$SHELLOPS_DIR/lib/testing/imports/cargo"
 
 : <<'PUB_FUN'
 Prints the dependencies among the manifests in <files> (one per line,
@@ -21,31 +21,31 @@ $PROJ-relative) as a struct array of {from, to} edges between manifests,
 project-relative and unique. A dependency fetched from a registry, or a
 `workspace = true` one the root declares without a path, carries no edge.
 
-  imports_cargo_edges 'engine/Cargo.toml
+  testing__imports__cargo__edges 'engine/Cargo.toml
   engine/cli/Cargo.toml
   engine/parser/Cargo.toml'
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"}]
 
-Usage: imports_cargo_edges <files>
+Usage: testing__imports__cargo__edges <files>
 PUB_FUN
-imports_cargo_edges() {
-  __imports_cargo_edges__records="$(
+testing__imports__cargo__edges() {
+  __testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS="$(
     cd "$PROJ" || exit 1
-    args_call_with_lines __imports_cargo__awk "$1"
+    args__call_with_lines __testing__imports__cargo__awk "$1"
   )" || return 1
-  __imports_cargo_edges__lines="$(@split "$__imports_cargo_edges__records")" || return 1
+  __testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES="$(@split "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS")" || return 1
 
-  @jq "$__imports_cargo__DIR/edges.jq" "$__imports_cargo_edges__lines"
+  @jq "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES"
 }
 
 : <<'FUN'
 Runs the manifest reader over <manifests...> in the current directory.
 Prints nothing for no manifests.
 
-Usage: __imports_cargo__awk [manifest...]
+Usage: __testing__imports__cargo__awk [manifest...]
 FUN
-__imports_cargo__awk() {
+__testing__imports__cargo__awk() {
   [ "$#" -gt 0 ] || return 0
 
-  awk -f "$__imports_cargo__DIR/manifest_deps.awk" "$@"
+  awk -f "$__testing__imports__cargo__DIR/manifest_deps.awk" "$@"
 }

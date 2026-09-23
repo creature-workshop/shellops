@@ -13,7 +13,7 @@ setup() {
   TMPROOT="$(mktemp -d)"
   export PROJ="$TMPROOT"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$TMPROOT/manifest.json"
+  __manifest__api_file="$TMPROOT/manifest.json"
 }
 
 teardown() {
@@ -31,12 +31,12 @@ declare_ecosystems() {
 # The registered ecosystem $1, its roles replaced by ones that record what
 # they were asked and name a file of their own.
 stub_ecosystem() {
-  eval "$(kinds_fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
-  eval "$(kinds_fn "$1" version_files)() { @arr \"${1}.lock\" \"${1}.toml\"; }"
+  eval "$(kinds__fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
+  eval "$(kinds__fn "$1" version_files)() { @arr \"${1}.lock\" \"${1}.toml\"; }"
 }
 
-@test "ecosystems_names: every ecosystem plugin under lib, cargo among them" {
-  run ecosystems_names
+@test "ecosystems__names: every ecosystem plugin under lib, cargo among them" {
+  run ecosystems__names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
   assert_equal "$(@get "$output" '.[0]')" cargo
@@ -44,62 +44,62 @@ stub_ecosystem() {
 
 @test "every ecosystem answers each required role" {
   __missing=""
-  for __name in $(@join "$(ecosystems_names)" ' '); do
+  for __name in $(@join "$(ecosystems__names)" ' '); do
     for __role in sync_version version_files; do
-      command -v "$(kinds_fn "$__name" "$__role")" > /dev/null 2>&1 \
+      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
   done
   assert_equal "$__missing" ""
 }
 
-@test "ecosystems_declared: the ids the manifest declares, sorted" {
+@test "ecosystems__declared: the ids the manifest declares, sorted" {
   declare_ecosystems '{"cargo": {"path": "engine/Cargo.toml"}}'
 
-  run ecosystems_declared
+  run ecosystems__declared
   assert_success
   assert_output "$(@arr cargo)"
 }
 
-@test "ecosystems_declared: a manifest declaring none" {
+@test "ecosystems__declared: a manifest declaring none" {
   declare_ecosystems
 
-  run ecosystems_declared
+  run ecosystems__declared
   assert_success
   assert_output "$(@arr)"
 }
 
-@test "ecosystems_sync_version: hands the version to every declared ecosystem" {
+@test "ecosystems__sync_version: hands the version to every declared ecosystem" {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
 
-  run ecosystems_sync_version 1.2.3
+  run ecosystems__sync_version 1.2.3
   assert_success
   assert_equal "$(cat "$TMPROOT/calls")" "cargo sync 1.2.3"
 }
 
-@test "ecosystems_sync_version: a manifest declaring none writes nothing" {
+@test "ecosystems__sync_version: a manifest declaring none writes nothing" {
   declare_ecosystems
   stub_ecosystem cargo
 
-  run ecosystems_sync_version 1.2.3
+  run ecosystems__sync_version 1.2.3
   assert_success
   [ ! -e "$TMPROOT/calls" ]
 }
 
-@test "ecosystems_version_files: every declared ecosystem's files, the ecosystems sorted by id" {
+@test "ecosystems__version_files: every declared ecosystem's files, the ecosystems sorted by id" {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
 
-  run ecosystems_version_files
+  run ecosystems__version_files
   assert_success
   assert_output "$(@arr cargo.lock cargo.toml)"
 }
 
-@test "ecosystems_version_files: a manifest declaring none names no file" {
+@test "ecosystems__version_files: a manifest declaring none names no file" {
   declare_ecosystems
 
-  run ecosystems_version_files
+  run ecosystems__version_files
   assert_success
   assert_output "$(@arr)"
 }
@@ -110,11 +110,11 @@ stub_ecosystem() {
   # Every ecosystem forgotten, as if none had loaded.
   unset __kinds__NAMES__ecosystem
 
-  run ecosystems_sync_version 1.2.3
+  run ecosystems__sync_version 1.2.3
   assert_failure
   assert_output --partial "Unknown kind: ecosystem"
 
-  run ecosystems_version_files
+  run ecosystems__version_files
   assert_failure
   assert_output --partial "Unknown kind: ecosystem"
   [ ! -e "$TMPROOT/calls" ]

@@ -44,7 +44,7 @@ main() {
     __main__added="$(added_paths_from_diff)"
   fi
 
-  labels_apply "$__main__changed" "$__main__added"
+  labels__apply "$__main__changed" "$__main__added"
 }
 
 review_diff_base() {
@@ -57,12 +57,12 @@ review_diff_head() {
 
 changed_paths_from_diff() {
   __changed_paths_from_diff__base="$(review_diff_base)"
-  if [ -z "$__changed_paths_from_diff__base" ]; then
+  if ! @defined "$__changed_paths_from_diff__base"; then
     @split ""
     return 0
   fi
   __changed_paths_from_diff__head="$(review_diff_head)"
-  __changed_paths_from_diff__names="$(git_diff_name_only \
+  __changed_paths_from_diff__names="$(git__diff_name_only \
     "$__changed_paths_from_diff__base" \
     "$__changed_paths_from_diff__head" \
     2>/dev/null \
@@ -73,12 +73,12 @@ changed_paths_from_diff() {
 
 added_paths_from_diff() {
   __added_paths_from_diff__base="$(review_diff_base)"
-  if [ -z "$__added_paths_from_diff__base" ]; then
+  if ! @defined "$__added_paths_from_diff__base"; then
     @split ""
     return 0
   fi
   __added_paths_from_diff__head="$(review_diff_head)"
-  __added_paths_from_diff__names="$(git_diff_added_name_only \
+  __added_paths_from_diff__names="$(git__diff_added_name_only \
     "$__added_paths_from_diff__base" \
     "$__added_paths_from_diff__head" \
     2>/dev/null \

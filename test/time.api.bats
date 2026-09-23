@@ -8,8 +8,8 @@ setup() {
   import "$SHELLOPS_DIR/lib/time/api.sh"
 }
 
-@test "time_get_date: returns a struct with every display field, in UTC" {
-  date="$(time_get_date)"
+@test "time__get_date: returns a struct with every display field, in UTC" {
+  date="$(time__get_date)"
   assert_equal "$(@get "$date" '.timezone')" "UTC"
   assert_equal "$(@get "$date" '.year')" "$(date -u +%Y)"
   assert_equal "$(@get "$date" '.month')" "$(date -u +%B)"
@@ -18,8 +18,8 @@ setup() {
   done
 }
 
-@test "time_get_date: hours_12 and ampm agree with hours_24" {
-  date="$(time_get_date)"
+@test "time__get_date: hours_12 and ampm agree with hours_24" {
+  date="$(time__get_date)"
   hours_24="$(@get "$date" '.hours_24')"
   hours_12="$(@get "$date" '.hours_12')"
   ampm="$(@get "$date" '.ampm')"
@@ -31,15 +31,15 @@ setup() {
   [ "$hours_12" -ge 1 ] && [ "$hours_12" -le 12 ]
 }
 
-@test "time_utc_timestamp: is an ISO-8601 UTC timestamp to the second" {
-  run time_utc_timestamp
+@test "time__utc_timestamp: is an ISO-8601 UTC timestamp to the second" {
+  run time__utc_timestamp
   assert_success
   [[ "$output" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
 }
 
-@test "time_epoch_seconds: is a whole number that does not go backwards" {
-  first="$(time_epoch_seconds)"
-  second="$(time_epoch_seconds)"
+@test "time__epoch_seconds: is a whole number that does not go backwards" {
+  first="$(time__epoch_seconds)"
+  second="$(time__epoch_seconds)"
   [[ "$first" =~ ^[0-9]+$ ]]
   [ "$second" -ge "$first" ]
 }

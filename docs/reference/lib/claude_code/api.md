@@ -52,5 +52,7 @@ Removes Claude Code version $1 from the tools home.
 
 ## Private functions
 
-`__claude_code__npm_install`, `__claude_code__link_claude`, `__claude_code__export_env`
+- `__claude_code__npm_install`
+- `__claude_code__link_claude`
+- `__claude_code__export_env`
 

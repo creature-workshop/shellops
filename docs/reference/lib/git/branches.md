@@ -6,14 +6,14 @@ read rejects the push rather than being overwritten.
 
 ## Public functions
 
-### `git_remote_branch_tip`
+### `git__remote_branch_tip`
 
 Prints the commit <branch> points at on <remote>, fetched fresh; nothing when
 the remote has no such branch.
 
-Usage: git_remote_branch_tip <remote> <branch>
+Usage: git__remote_branch_tip <remote> <branch>
 
-### `git_force_move_branch`
+### `git__force_move_branch`
 
 Points <branch> on <remote> at <target>, forcing the move, with a lease on
 <current>: the push is rejected when the remote's branch is not at <current>
@@ -22,11 +22,11 @@ so the push creates it. <options>, when given, are push options the forge
 reads, each sent as --push-option; left out, none is sent. Non-zero when the
 push is rejected.
 
-Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
+Usage: git__force_move_branch <remote> <branch> <current> <target> [<options>]
 
-  git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
+  git__force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 
 ## Private functions
 
-`__git__branches__push_option_flag`
+- `__git__branches__push_option_flag`
 

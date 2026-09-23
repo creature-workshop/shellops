@@ -13,9 +13,9 @@ Reads the suite config's project_dir -- the $PROJ-relative directory holding
 package.json and the vitest config, for repos whose app lives below the
 root. Defaults to the project root.
 
-usage: __vitest__project_dir "$suite_cfg"
+usage: __testing__frameworks__vitest__project_dir "$suite_cfg"
 FUN
-__vitest__project_dir() {
+__testing__frameworks__vitest__project_dir() {
   @get "${1:-$(@obj)}" '.project_dir' "."
 }
 
@@ -24,10 +24,10 @@ Echoes the vitest binary to run for a project dir: that dir's own installed
 copy, then any vitest on PATH, per lib/testing/binary.sh. A top-level helper
 shared by the run_* and discover roles, not a contract role.
 
-usage: __vitest__binary "."
+usage: __testing__frameworks__vitest__binary "."
 FUN
-__vitest__binary() {
-  testing_resolve_binary vitest "$PROJ/$1/node_modules/.bin/vitest"
+__testing__frameworks__vitest__binary() {
+  testing__resolve_binary vitest "$PROJ/$1/node_modules/.bin/vitest"
 }
 
 :<<'FUN'
@@ -37,20 +37,20 @@ project root so what TIA maps and what `run` executes can never disagree.
 Fails (returns 1, echoing nothing) when vitest is missing or the listing
 fails, so a broken listing reads as a failure rather than as "no tests".
 
-  __vitest__listed_files  ->  ["src/app/sky.config.test.ts", ...]
+  __testing__frameworks__vitest__listed_files  ->  ["src/app/sky.config.test.ts", ...]
 FUN
-__vitest__listed_files() {
-  __vitest__listed_files__bin="$(__vitest__binary ".")"
-  if ! @defined "$__vitest__listed_files__bin"; then
+__testing__frameworks__vitest__listed_files() {
+  __testing__frameworks__vitest__listed_files__bin="$(__testing__frameworks__vitest__binary ".")"
+  if ! @defined "$__testing__frameworks__vitest__listed_files__bin"; then
     error "vitest discovery: no vitest binary found"
     return 1
   fi
 
-  __vitest__listed_files__out="$(
+  __testing__frameworks__vitest__listed_files__out="$(
     cd "$PROJ" \
-      && "$__vitest__listed_files__bin" list --filesOnly
+      && "$__testing__frameworks__vitest__listed_files__bin" list --filesOnly
   )" || return 1
-  @split "$__vitest__listed_files__out"
+  @split "$__testing__frameworks__vitest__listed_files__out"
 }
 
 :<<'DOC'
@@ -65,14 +65,14 @@ them as path substring filters. Zero matches fail loudly, so a stale
 selection never passes silently.
 FUN
   @run_selected() {
-    __vitest_run_selected__dir="$(__vitest__project_dir "${1:-}")"
+    __vitest_run_selected__dir="$(__testing__frameworks__vitest__project_dir "${1:-}")"
     shift
     if [ "$#" -eq 0 ]; then
       error "vitest_run_selected: no test files specified"
       return 1
     fi
 
-    __vitest_run_selected__bin="$(__vitest__binary "$__vitest_run_selected__dir")"
+    __vitest_run_selected__bin="$(__testing__frameworks__vitest__binary "$__vitest_run_selected__dir")"
     if ! @defined "$__vitest_run_selected__bin"; then
       error "vitest_run_selected: no vitest binary found"
       return 1
@@ -89,9 +89,9 @@ Runs the whole vitest suite from the suite's project dir, letting the
 project's own config decide which files are tests.
 FUN
   @run_all() {
-    __vitest_run_all__dir="$(__vitest__project_dir "${1:-}")"
+    __vitest_run_all__dir="$(__testing__frameworks__vitest__project_dir "${1:-}")"
 
-    __vitest_run_all__bin="$(__vitest__binary "$__vitest_run_all__dir")"
+    __vitest_run_all__bin="$(__testing__frameworks__vitest__binary "$__vitest_run_all__dir")"
     if ! @defined "$__vitest_run_all__bin"; then
       error "vitest_run_all: no vitest binary found"
       return 1
@@ -132,7 +132,7 @@ FUN
 
   :<<'FUN'
 The "native" discovery strategy for every area at once: asks vitest for its
-test files and keys them by area coverage via testing_files_by_area. Any
+test files and keys them by area coverage via testing__files_by_area. Any
 other strategy returns {}. Asks the repo root's vitest -- a below-root
 project_dir runs its suite but does not yet feed discovery (OPS-436).
 
@@ -151,8 +151,8 @@ FUN
       return 0
     fi
 
-    __vitest_discover_all__files="$(__vitest__listed_files)" || return 1
-    testing_files_by_area "$__vitest_discover_all__files" "$2"
+    __vitest_discover_all__files="$(__testing__frameworks__vitest__listed_files)" || return 1
+    testing__files_by_area "$__vitest_discover_all__files" "$2"
   }
 
   :<<'FUN'
@@ -181,8 +181,8 @@ FUN
 # Desugar @runner.vitest into the flat vitest_<role> functions, then register
 # under "vitest". Guarded so a re-import sources the interpreter, desugars, and
 # registers at most once.
-command -v interpreter_load_runner >/dev/null 2>&1 \
+command -v interpreter__load_runner >/dev/null 2>&1 \
   || import "$SHELLOPS_DIR/interpreter/api.sh"
 command -v vitest_run_selected >/dev/null 2>&1 \
-  || interpreter_load_runner vitest @runner.vitest
-@is_true "$(testing_adapter_registered vitest)" || testing_register_adapter vitest
+  || interpreter__load_runner vitest @runner.vitest
+@is_true "$(testing__adapter_registered vitest)" || testing__register_adapter vitest

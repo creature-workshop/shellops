@@ -27,10 +27,10 @@ FRAGMENT
 The job whose archived copy of the metrics record carries the verdict, the
 escape check, under whatever prefix the pipeline gives its jobs.
 CONST
-__testing_metrics_collect__VERDICT_JOB="testing/escapes"
+__testing__metrics__collect__VERDICT_JOB="testing/escapes"
 
 # CONST: The job whose copy is read when the check kept none: the selection run.
-__testing_metrics_collect__RUN_JOB="testing/impacted"
+__testing__metrics__collect__RUN_JOB="testing/impacted"
 
 :<<'PUB_FUN'
 Copies into the metrics directory the records the reviews merged into <branch>
@@ -45,7 +45,7 @@ is a gap in the evidence rather than a failure of the collection: it is named
 in a warning, counted as skipped, and left out. The list of merged reviews
 failing to load is a failure.
 
-  testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
+  testing__metrics__collect "$options" "2026-08-15T00:00:00Z" main
   ->  {"reviews": 41, "records": 5, "held": 34, "skipped": 2}
 
 args:
@@ -53,16 +53,16 @@ args:
   $2  ISO-8601 timestamp; only reviews merged at or after it are read
   $3  The branch the reviews were merged into
 PUB_FUN
-testing_metrics_collect() {
-  __testing_metrics_collect__reviews="$(forge_merged_reviews_since "$2" "$3")" || return 1
-  mkdir -p "$(testing_metrics_dir)"
-  __testing_metrics_collect__held="$(__testing_metrics_collect__held_reviews)" || return 1
+testing__metrics__collect() {
+  __testing__metrics__collect__reviews="$(forge__merged_reviews_since "$2" "$3")" || return 1
+  mkdir -p "$(testing__metrics__dir)"
+  __testing__metrics__collect__held="$(__testing__metrics__collect__held_reviews)" || return 1
 
-  @reduce __testing_metrics_collect__absorb_review \
-    "$__testing_metrics_collect__reviews" \
+  @reduce __testing__metrics__collect__absorb_review \
+    "$__testing__metrics__collect__reviews" \
     "$(@obj '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0)" \
     "$1" \
-    "$__testing_metrics_collect__held"
+    "$__testing__metrics__collect__held"
 }
 
 :<<'FUN'
@@ -70,12 +70,12 @@ The reviews the metrics directory already holds a record of, as a struct
 array of review numbers; a record written outside a review names none and
 holds nothing.
 
-  __testing_metrics_collect__held_reviews  ->  ["388", "390", "392"]
+  __testing__metrics__collect__held_reviews  ->  ["388", "390", "392"]
 FUN
-__testing_metrics_collect__held_reviews() {
-  __testing_metrics_collect__held_reviews__records="$(testing_metrics_records)" || return 1
-  @reduce __testing_metrics_collect__note_review \
-    "$__testing_metrics_collect__held_reviews__records" \
+__testing__metrics__collect__held_reviews() {
+  __testing__metrics__collect__held_reviews__records="$(testing__metrics__records)" || return 1
+  @reduce __testing__metrics__collect__note_review \
+    "$__testing__metrics__collect__held_reviews__records" \
     "$(@arr)"
 }
 
@@ -84,13 +84,13 @@ __testing_metrics_collect__held_reviews() {
 
   $1 reviews   $2 record
 FUN
-__testing_metrics_collect__note_review() {
-  __testing_metrics_collect__note_review__review="$(@get "$2" '.run.review' '')"
-  if ! @defined "$__testing_metrics_collect__note_review__review"; then
+__testing__metrics__collect__note_review() {
+  __testing__metrics__collect__note_review__review="$(@get "$2" '.run.review' '')"
+  if ! @defined "$__testing__metrics__collect__note_review__review"; then
     printf '%s\n' "$1"
     return 0
   fi
-  @push "$1" "$(@wrap "$__testing_metrics_collect__note_review__review")"
+  @push "$1" "$(@wrap "$__testing__metrics__collect__note_review__review")"
 }
 
 :<<'FUN'
@@ -101,32 +101,32 @@ none can be read from it.
   $1 tally   $2 review ({iid, merged_at, labels})   $3 forge options
   $4 the reviews already held (struct array of review numbers)
 FUN
-__testing_metrics_collect__absorb_review() {
-  __testing_metrics_collect__absorb_review__iid="$(@get "$2" '.iid')"
-  __testing_metrics_collect__absorb_review__tally="$(__testing_metrics_collect__add "$1" '.reviews' 1)"
-  if @is_true "$(@any __testing_metrics_collect__is_review "$4" "$__testing_metrics_collect__absorb_review__iid")"; then
-    __testing_metrics_collect__add "$__testing_metrics_collect__absorb_review__tally" '.held' 1
+__testing__metrics__collect__absorb_review() {
+  __testing__metrics__collect__absorb_review__iid="$(@get "$2" '.iid')"
+  __testing__metrics__collect__absorb_review__tally="$(__testing__metrics__collect__add "$1" '.reviews' 1)"
+  if @is_true "$(@any __testing__metrics__collect__is_review "$4" "$__testing__metrics__collect__absorb_review__iid")"; then
+    __testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.held' 1
     return 0
   fi
 
-  __testing_metrics_collect__absorb_review__options="$(@set \
+  __testing__metrics__collect__absorb_review__options="$(@set \
     "$3" \
     '.review_number' \
-    "$__testing_metrics_collect__absorb_review__iid"
+    "$__testing__metrics__collect__absorb_review__iid"
   )"
 
-  __testing_metrics_collect__absorb_review__copied="$(__testing_metrics_collect__review_records \
-    "$__testing_metrics_collect__absorb_review__options" \
-    "$__testing_metrics_collect__absorb_review__iid"
+  __testing__metrics__collect__absorb_review__copied="$(__testing__metrics__collect__review_records \
+    "$__testing__metrics__collect__absorb_review__options" \
+    "$__testing__metrics__collect__absorb_review__iid"
   )" || {
-    __testing_metrics_collect__add "$__testing_metrics_collect__absorb_review__tally" '.skipped' 1
+    __testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.skipped' 1
     return 0
   }
 
-  __testing_metrics_collect__add \
-    "$__testing_metrics_collect__absorb_review__tally" \
+  __testing__metrics__collect__add \
+    "$__testing__metrics__collect__absorb_review__tally" \
     '.records' \
-    "$__testing_metrics_collect__absorb_review__copied"
+    "$__testing__metrics__collect__absorb_review__copied"
 }
 
 :<<'FUN'
@@ -134,7 +134,7 @@ __testing_metrics_collect__absorb_review() {
 
   $1 review number (wrapped)   $2 the review's number
 FUN
-__testing_metrics_collect__is_review() {
+__testing__metrics__collect__is_review() {
   [ "$(@unwrap "$1")" = "$2" ]
 }
 
@@ -143,9 +143,9 @@ The tally with one of its counts raised.
 
   $1 tally   $2 the count's path   $3 how much to add
 FUN
-__testing_metrics_collect__add() {
-  __testing_metrics_collect__add__current="$(@get "$1" "$2")"
-  @set "$1" "$2" "$((__testing_metrics_collect__add__current + $3))"
+__testing__metrics__collect__add() {
+  __testing__metrics__collect__add__current="$(@get "$1" "$2")"
+  @set "$1" "$2" "$((__testing__metrics__collect__add__current + $3))"
 }
 
 :<<'FUN'
@@ -156,41 +156,41 @@ records, when that archive cannot be read, or when it holds no record.
 
   $1 forge options (.review_number set)   $2 review number
 FUN
-__testing_metrics_collect__review_records() {
-  __testing_metrics_collect__review_records__pipeline="$(forge_review_pipeline "$1")" || {
+__testing__metrics__collect__review_records() {
+  __testing__metrics__collect__review_records__pipeline="$(forge__review_pipeline "$1")" || {
     warn "testing/metrics: skipping review $2: its pipeline cannot be read."
     return 1
   }
 
-  __testing_metrics_collect__review_records__job="$(__testing_metrics_collect__record_job \
-    "$__testing_metrics_collect__review_records__pipeline"
+  __testing__metrics__collect__review_records__job="$(__testing__metrics__collect__record_job \
+    "$__testing__metrics__collect__review_records__pipeline"
   )"
-  if ! @defined "$__testing_metrics_collect__review_records__job"; then
-    warn "testing/metrics: skipping review $2: no $__testing_metrics_collect__VERDICT_JOB or $__testing_metrics_collect__RUN_JOB job on its pipeline kept an archive."
+  if ! @defined "$__testing__metrics__collect__review_records__job"; then
+    warn "testing/metrics: skipping review $2: no $__testing__metrics__collect__VERDICT_JOB or $__testing__metrics__collect__RUN_JOB job on its pipeline kept an archive."
     return 1
   fi
 
-  __testing_metrics_collect__review_records__dir="$(mktemp -d)"
-  forge_unpack_job_artifacts \
+  __testing__metrics__collect__review_records__dir="$(mktemp -d)"
+  forge__unpack_job_artifacts \
     "$1" \
-    "$__testing_metrics_collect__review_records__job" \
-    "$__testing_metrics_collect__review_records__dir" \
+    "$__testing__metrics__collect__review_records__job" \
+    "$__testing__metrics__collect__review_records__dir" \
     || {
-      warn "testing/metrics: skipping review $2: the archive of job $__testing_metrics_collect__review_records__job cannot be read."
-      rm -rf "$__testing_metrics_collect__review_records__dir"
+      warn "testing/metrics: skipping review $2: the archive of job $__testing__metrics__collect__review_records__job cannot be read."
+      rm -rf "$__testing__metrics__collect__review_records__dir"
       return 1
     }
 
-  __testing_metrics_collect__review_records__copied="$(__testing_metrics_collect__copy_records \
-    "$__testing_metrics_collect__review_records__dir"
+  __testing__metrics__collect__review_records__copied="$(__testing__metrics__collect__copy_records \
+    "$__testing__metrics__collect__review_records__dir"
   )"
-  rm -rf "$__testing_metrics_collect__review_records__dir"
+  rm -rf "$__testing__metrics__collect__review_records__dir"
 
-  if [ "$__testing_metrics_collect__review_records__copied" -eq 0 ]; then
-    warn "testing/metrics: skipping review $2: the archive of job $__testing_metrics_collect__review_records__job holds no record."
+  if [ "$__testing__metrics__collect__review_records__copied" -eq 0 ]; then
+    warn "testing/metrics: skipping review $2: the archive of job $__testing__metrics__collect__review_records__job holds no record."
     return 1
   fi
-  printf '%s\n' "$__testing_metrics_collect__review_records__copied"
+  printf '%s\n' "$__testing__metrics__collect__review_records__copied"
 }
 
 :<<'FUN'
@@ -200,22 +200,22 @@ when neither did.
 
   $1 the review's pipeline ({iid, base, pipeline, jobs})
 FUN
-__testing_metrics_collect__record_job() {
-  __testing_metrics_collect__record_job__archived="$(@filter \
+__testing__metrics__collect__record_job() {
+  __testing__metrics__collect__record_job__archived="$(@filter \
     "$(@get "$1" '.jobs' "$(@arr)")" \
     '.archive == true'
   )"
-  __testing_metrics_collect__record_job__id="$(__testing_metrics_collect__archived_job \
-    "$__testing_metrics_collect__record_job__archived" \
-    "$__testing_metrics_collect__VERDICT_JOB"
+  __testing__metrics__collect__record_job__id="$(__testing__metrics__collect__archived_job \
+    "$__testing__metrics__collect__record_job__archived" \
+    "$__testing__metrics__collect__VERDICT_JOB"
   )"
-  if @defined "$__testing_metrics_collect__record_job__id"; then
-    printf '%s\n' "$__testing_metrics_collect__record_job__id"
+  if @defined "$__testing__metrics__collect__record_job__id"; then
+    printf '%s\n' "$__testing__metrics__collect__record_job__id"
     return 0
   fi
-  __testing_metrics_collect__archived_job \
-    "$__testing_metrics_collect__record_job__archived" \
-    "$__testing_metrics_collect__RUN_JOB"
+  __testing__metrics__collect__archived_job \
+    "$__testing__metrics__collect__record_job__archived" \
+    "$__testing__metrics__collect__RUN_JOB"
 }
 
 :<<'FUN'
@@ -224,16 +224,16 @@ or nothing when none does.
 
   $1 the jobs that kept an archive   $2 the job's name, without the pipeline's prefix
 FUN
-__testing_metrics_collect__archived_job() {
-  __testing_metrics_collect__archived_job__job="$(@find \
-    __testing_metrics_collect__is_job \
+__testing__metrics__collect__archived_job() {
+  __testing__metrics__collect__archived_job__job="$(@find \
+    __testing__metrics__collect__is_job \
     "$1" \
     "$2"
   )"
-  if ! @defined "$__testing_metrics_collect__archived_job__job"; then
+  if ! @defined "$__testing__metrics__collect__archived_job__job"; then
     return 0
   fi
-  @get "$__testing_metrics_collect__archived_job__job" '.id'
+  @get "$__testing__metrics__collect__archived_job__job" '.id'
 }
 
 :<<'FUN'
@@ -242,8 +242,8 @@ gave it.
 
   $1 job ({id, name, status, archive})   $2 the job's name
 FUN
-__testing_metrics_collect__is_job() {
-  string_ends_with "$(@get "$1" '.name' '')" "$2"
+__testing__metrics__collect__is_job() {
+  string__ends_with "$(@get "$1" '.name' '')" "$2"
 }
 
 :<<'FUN'
@@ -254,20 +254,20 @@ name, wherever that sat in the job's tree.
 
   $1 the unpacked archive
 FUN
-__testing_metrics_collect__copy_records() {
-  __testing_metrics_collect__copy_records__files="$(find \
+__testing__metrics__collect__copy_records() {
+  __testing__metrics__collect__copy_records__files="$(find \
     "$1" \
-    -path "*/$__testing_metrics__DIR_NAME/*.json" \
+    -path "*/$__testing__metrics__DIR_NAME/*.json" \
     -type f \
     | sort
   )"
-  if ! @defined "$__testing_metrics_collect__copy_records__files"; then
+  if ! @defined "$__testing__metrics__collect__copy_records__files"; then
     printf '0\n'
     return 0
   fi
 
-  @reduce __testing_metrics_collect__copy_record \
-    "$(@split "$__testing_metrics_collect__copy_records__files")" \
+  @reduce __testing__metrics__collect__copy_record \
+    "$(@split "$__testing__metrics__collect__copy_records__files")" \
     0
 }
 
@@ -277,7 +277,7 @@ counts it.
 
   $1 count   $2 file path (wrapped)
 FUN
-__testing_metrics_collect__copy_record() {
-  cp "$(@unwrap "$2")" "$(testing_metrics_dir)/"
+__testing__metrics__collect__copy_record() {
+  cp "$(@unwrap "$2")" "$(testing__metrics__dir)/"
   printf '%s\n' "$(($1 + 1))"
 }

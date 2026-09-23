@@ -5,13 +5,13 @@ import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
 :<<'MODULE'
 The scorecard's verdict, and the exit status a CI job carries it as.
 
-  testing_scorecard_verdict      clean, blocked or advisory, for a report
-  testing_scorecard_exit_status  the status a job exits with for a verdict
+  testing__scorecard__verdict      clean, blocked or advisory, for a report
+  testing__scorecard__exit_status  the status a job exits with for a verdict
 MODULE
 
-__scorecard_gate__CLEAN="clean"
-__scorecard_gate__BLOCKED="blocked"
-__scorecard_gate__ADVISORY="advisory"
+__testing__scorecard__gate__CLEAN="clean"
+__testing__scorecard__gate__BLOCKED="blocked"
+__testing__scorecard__gate__ADVISORY="advisory"
 
 :<<'PUB_FUN'
 Logs and prints the verdict for a report: clean when the mapping is complete
@@ -22,50 +22,50 @@ mapping has not yet answered for (trace gaps, reach gaps). A report missing the 
 counted from is blocked: a check that never answered leaves zero gaps behind,
 and passing on that is a gate reporting perfect health it did not measure.
 
-  testing_scorecard_verdict "$report"  ->  advisory
+  testing__scorecard__verdict "$report"  ->  advisory
 
-  $1  The scorecard report (from testing_scorecard)
+  $1  The scorecard report (from testing__scorecard__scorecard)
 PUB_FUN
-testing_scorecard_verdict() {
-  if ! @is_true "$(testing_scorecard_is_well_formed "$1")"; then
+testing__scorecard__verdict() {
+  if ! @is_true "$(testing__scorecard__is_well_formed "$1")"; then
     log "testing scorecard: the report is malformed -- a check produced no answer."
-    printf '%s\n' "$__scorecard_gate__BLOCKED"
+    printf '%s\n' "$__testing__scorecard__gate__BLOCKED"
     return 0
   fi
 
   if ! @is_true "$(@get "$1" '.configured')"; then
-    printf '%s\n' "$__scorecard_gate__CLEAN"
+    printf '%s\n' "$__testing__scorecard__gate__CLEAN"
     return 0
   fi
 
   if ! @is_true "$(@get "$1" '.summary.ready')"; then
     log "testing scorecard: mapping incomplete -- see gaps above."
-    printf '%s\n' "$__scorecard_gate__BLOCKED"
+    printf '%s\n' "$__testing__scorecard__gate__BLOCKED"
     return 0
   fi
 
-  __testing_scorecard_verdict__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
-  if [ "$__testing_scorecard_verdict__advisory" -gt 0 ]; then
-    log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__advisory undeclared directory(ies) reported above -- advisory."
-    printf '%s\n' "$__scorecard_gate__ADVISORY"
+  __testing__scorecard__verdict__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
+  if [ "$__testing__scorecard__verdict__advisory" -gt 0 ]; then
+    log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__advisory undeclared directory(ies) reported above -- advisory."
+    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  __testing_scorecard_verdict__trace="$(@get "$1" '.summary.trace_gaps' 0)"
-  if [ "$__testing_scorecard_verdict__trace" -gt 0 ]; then
-    log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__trace file(s) the trace map reads that selection would not answer for, reported above -- advisory."
-    printf '%s\n' "$__scorecard_gate__ADVISORY"
+  __testing__scorecard__verdict__trace="$(@get "$1" '.summary.trace_gaps' 0)"
+  if [ "$__testing__scorecard__verdict__trace" -gt 0 ]; then
+    log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__trace file(s) the trace map reads that selection would not answer for, reported above -- advisory."
+    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  __testing_scorecard_verdict__reach="$(@get "$1" '.summary.reach_gaps' 0)"
-  if [ "$__testing_scorecard_verdict__reach" -gt 0 ]; then
-    log "testing scorecard: mapping complete, with $__testing_scorecard_verdict__reach suite(s) seen reaching outside their process tree and not marked out_of_tree, reported above -- advisory."
-    printf '%s\n' "$__scorecard_gate__ADVISORY"
+  __testing__scorecard__verdict__reach="$(@get "$1" '.summary.reach_gaps' 0)"
+  if [ "$__testing__scorecard__verdict__reach" -gt 0 ]; then
+    log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__reach suite(s) seen reaching outside their process tree and not marked out_of_tree, reported above -- advisory."
+    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  printf '%s\n' "$__scorecard_gate__CLEAN"
+  printf '%s\n' "$__testing__scorecard__gate__CLEAN"
 }
 
 :<<'PUB_FUN'
@@ -74,14 +74,14 @@ the job fails, 2 for advisory so a job mapping that code to allow_failure
 shows passed with warnings. The one place a verdict becomes a number, at the
 boundary where a job can carry nothing else.
 
-  testing_scorecard_exit_status advisory  ->  2
+  testing__scorecard__exit_status advisory  ->  2
 
   $1  The verdict
 PUB_FUN
-testing_scorecard_exit_status() {
-  if [ "$1" = "$__scorecard_gate__CLEAN" ]; then
+testing__scorecard__exit_status() {
+  if [ "$1" = "$__testing__scorecard__gate__CLEAN" ]; then
     printf '0\n'
-  elif [ "$1" = "$__scorecard_gate__BLOCKED" ]; then
+  elif [ "$1" = "$__testing__scorecard__gate__BLOCKED" ]; then
     printf '1\n'
   else
     printf '2\n'

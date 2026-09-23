@@ -10,7 +10,7 @@ nothing and the order the flags appear in is the order the calls are written
 in.
 
   args="$(@arr "$command" -p)"
-  args="$(headless__with_model "$args" "$options")"
+  args="$(agents__headless__with_model "$args" "$options")"
 FRAGMENT
 
 :<<'PUB_FUN'
@@ -23,13 +23,13 @@ args:
   $1  The arguments so far
   $2  The run options
 PUB_FUN
-headless__with_model() {
-  __headless__with_model__model="$(@get "$2" '.model' '')"
-  if ! @defined "$__headless__with_model__model"; then
+agents__headless__with_model() {
+  __agents__headless__with_model__model="$(@get "$2" '.model' '')"
+  if ! @defined "$__agents__headless__with_model__model"; then
     printf '%s\n' "$1"
     return 0
   fi
-  @push "$1" '.' --model "$(@wrap "$__headless__with_model__model")"
+  @push "$1" '.' --model "$(@wrap "$__agents__headless__with_model__model")"
 }
 
 :<<'PUB_FUN'
@@ -43,13 +43,13 @@ args:
   $4  The option's key
   $5  The flag that carries it
 PUB_FUN
-headless__with_option() {
-  __headless__with_option__value="$(headless__option "$2" "$3" "$4" '')"
-  if ! @defined "$__headless__with_option__value"; then
+agents__headless__with_option() {
+  __agents__headless__with_option__value="$(agents__headless__option "$2" "$3" "$4" '')"
+  if ! @defined "$__agents__headless__with_option__value"; then
     printf '%s\n' "$1"
     return 0
   fi
-  @push "$1" '.' "$5" "$(@wrap "$__headless__with_option__value")"
+  @push "$1" '.' "$5" "$(@wrap "$__agents__headless__with_option__value")"
 }
 
 :<<'PUB_FUN'
@@ -64,8 +64,8 @@ args:
   $4  The option's key
   $5  The flag it turns on
 PUB_FUN
-headless__with_switch() {
-  if ! @is_true "$(headless__option "$2" "$3" "$4" true)"; then
+agents__headless__with_switch() {
+  if ! @is_true "$(agents__headless__option "$2" "$3" "$4" true)"; then
     printf '%s\n' "$1"
     return 0
   fi

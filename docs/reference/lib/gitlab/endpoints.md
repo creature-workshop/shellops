@@ -4,5 +4,7 @@ The GitLab endpoints: the API and GraphQL bases, the REST route templates, and t
 
 ## Private functions
 
-`__gitlab_api__instance`, `__gitlab_api__rest_url`, `__gitlab_api__url_encode`
+- `__gitlab__instance`
+- `__gitlab__rest_url`
+- `__gitlab__url_encode`
 

@@ -19,16 +19,16 @@ variables; empty uses pandoc's own template. Only the path goes to stdout:
 pandoc's own output is sent to stderr so a caller capturing the path never
 picks it up.
 
-    pandoc_markdown_to_tex src/one-pager.md templates/house.tex dist/.tex
+    pandoc__markdown_to_tex src/one-pager.md templates/house.tex dist/.tex
       ->  dist/.tex/one-pager.tex
 PUB_FUN
-pandoc_markdown_to_tex() {
-  __pandoc_markdown_to_tex__target="$3/$(basename "$1" .md).tex"
+pandoc__markdown_to_tex() {
+  __pandoc__markdown_to_tex__target="$3/$(basename "$1" .md).tex"
   mkdir -p "$3"
   if @defined "$2"; then
-    pandoc "$1" --from markdown --to latex --standalone --template "$2" --output "$__pandoc_markdown_to_tex__target" >&2 || return 1
+    pandoc "$1" --from markdown --to latex --standalone --template "$2" --output "$__pandoc__markdown_to_tex__target" >&2 || return 1
   else
-    pandoc "$1" --from markdown --to latex --standalone --output "$__pandoc_markdown_to_tex__target" >&2 || return 1
+    pandoc "$1" --from markdown --to latex --standalone --output "$__pandoc__markdown_to_tex__target" >&2 || return 1
   fi
-  echo "$__pandoc_markdown_to_tex__target"
+  echo "$__pandoc__markdown_to_tex__target"
 }

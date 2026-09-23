@@ -104,9 +104,9 @@ EOF
     bash -euo pipefail <<'EOF' 2>&1
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
-fingerprint_report
-fingerprint_secret FORGE_PR_TOKEN
-fingerprint_report
+fingerprint__report
+fingerprint__secret FORGE_PR_TOKEN
+fingerprint__report
 EOF
 
   [ "$status" -eq 0 ]
@@ -165,7 +165,7 @@ EOF
     bash -euo pipefail <<'EOF' 2>&1
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/fingerprint/api.sh"
-fingerprint_secret FORGE_PR_TOKEN=glpat-abc
+fingerprint__secret FORGE_PR_TOKEN=glpat-abc
 EOF
 
   [ "$status" -ne 0 ]
@@ -182,7 +182,7 @@ EOF
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 import "$SHELLOPS_DIR/lib/labels/apply.sh"
-fingerprint_report
+fingerprint__report
 EOF
 
   [ "$status" -eq 0 ]

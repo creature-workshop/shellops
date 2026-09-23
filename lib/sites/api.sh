@@ -46,43 +46,43 @@ __sites__REQUIRED="stage prove reach"
 
 : <<'PUB_FUN'
 Loads and registers the site plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 PUB_FUN
-sites_load() {
-  kinds_load site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+sites__load() {
+  kinds__load site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
 }
 
 : <<'PUB_FUN'
-Finds and loads every site plugin under <root>. See kinds_scan.
+Finds and loads every site plugin under <root>. See kinds__scan.
 PUB_FUN
-sites_load_sites() {
-  kinds_scan site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+sites__load_sites() {
+  kinds__scan site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Prints the names of every site plugin, as a struct array, in load order.
 PUB_FUN
-sites_names() {
-  kinds_names site
+sites__names() {
+  kinds__names site
 }
 
 : <<'PUB_FUN'
 Prints the site plugin <name>'s @summary, one line.
 PUB_FUN
-sites_summary() {
-  kinds_call site "$1" summary
+sites__summary() {
+  kinds__call site "$1" summary
 }
 
 : <<'PUB_FUN'
 Prints true when <site> names a kind, false for an inert site that names
 none.
 
-  sites_is_kinded '{"kind": "forges", "forges": []}'  ->  true
-  sites_is_kinded '{"approvers": ["sre"]}'            ->  false
+  sites__is_kinded '{"kind": "forges", "forges": []}'  ->  true
+  sites__is_kinded '{"approvers": ["sre"]}'            ->  false
 
-Usage: sites_is_kinded <site>
+Usage: sites__is_kinded <site>
 PUB_FUN
-sites_is_kinded() {
+sites__is_kinded() {
   @succeeds @defined "$(@get "$1" '.kind' '')"
 }
 
@@ -90,20 +90,20 @@ sites_is_kinded() {
 Prints the kind of <site>: the plugin its `.kind` names. Fails when the
 site names none, or one no plugin is registered under.
 
-  sites_kind_of '{"kind": "forges", "forges": []}'  ->  forges
+  sites__kind_of '{"kind": "forges", "forges": []}'  ->  forges
 
-Usage: sites_kind_of <site>
+Usage: sites__kind_of <site>
 PUB_FUN
-sites_kind_of() {
-  __sites_kind_of__kind="$(@get "$1" '.kind' '')"
+sites__kind_of() {
+  __sites__kind_of__kind="$(@get "$1" '.kind' '')"
 
-  if ! @defined "$__sites_kind_of__kind"; then
+  if ! @defined "$__sites__kind_of__kind"; then
     error "site: a site names its kind, and this one does not: $1"
     return 1
   fi
 
-  kinds_require_known site "$__sites_kind_of__kind" || return 1
-  printf '%s\n' "$__sites_kind_of__kind"
+  kinds__require_known site "$__sites__kind_of__kind" || return 1
+  printf '%s\n' "$__sites__kind_of__kind"
 }
 
 : <<'PUB_FUN'
@@ -111,12 +111,12 @@ Puts <sha> where the site <site>, named <name> on the ladder, runs a
 candidate, through the plugin the site's kind names. Non-zero when the
 site names no known kind or the candidate cannot be staged.
 
-Usage: sites_stage <name> <site> <sha>
+Usage: sites__stage <name> <site> <sha>
 PUB_FUN
-sites_stage() {
-  __sites_stage__kind="$(sites_kind_of "$2")" || return 1
+sites__stage() {
+  __sites__stage__kind="$(sites__kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_stage__kind" stage "$1" "$2" "$3"
+  kinds__call site "$__sites__stage__kind" stage "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -125,12 +125,12 @@ candidate <sha>, through the plugin the site's kind names: a struct array
 of {name, state, url}. Non-zero when the site names no known kind or could
 not be asked.
 
-Usage: sites_prove <name> <site> <sha>
+Usage: sites__prove <name> <site> <sha>
 PUB_FUN
-sites_prove() {
-  __sites_prove__kind="$(sites_kind_of "$2")" || return 1
+sites__prove() {
+  __sites__prove__kind="$(sites__kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_prove__kind" prove "$1" "$2" "$3"
+  kinds__call site "$__sites__prove__kind" prove "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -139,19 +139,19 @@ the ladder, shows, with <targets> reached there, through the plugin the
 site's kind names. Non-zero when the site names no known kind or any part
 is refused.
 
-Usage: sites_reach <name> <site> <tag> <commit> <targets>
+Usage: sites__reach <name> <site> <tag> <commit> <targets>
 PUB_FUN
-sites_reach() {
-  __sites_reach__kind="$(sites_kind_of "$2")" || return 1
+sites__reach() {
+  __sites__reach__kind="$(sites__kind_of "$2")" || return 1
 
-  kinds_call site "$__sites_reach__kind" reach "$1" "$2" "$3" "$4" "$5"
+  kinds__call site "$__sites__reach__kind" reach "$1" "$2" "$3" "$4" "$5"
 }
 
 : <<'PUB_FUN'
 Prints one line per site plugin: its name and its summary.
 PUB_FUN
-sites_describe() {
-  @foreach __sites__describe "$(sites_names)"
+sites__describe() {
+  @foreach __sites__describe "$(sites__names)"
 }
 
 : <<'FUN'
@@ -161,7 +161,7 @@ __sites__describe() {
   __sites__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \
     "$__sites__describe__name" \
-    "$(sites_summary "$__sites__describe__name")"
+    "$(sites__summary "$__sites__describe__name")"
 }
 
-sites_load_sites "$SHELLOPS_DIR/lib"
+sites__load_sites "$SHELLOPS_DIR/lib"

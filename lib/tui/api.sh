@@ -32,21 +32,21 @@ __tui__RULE='━'
 The width in columns of a row with $1 cells: the leading space, the label,
 and the cells.
 
-  tui_width 2  ->  49
+  tui__width 2  ->  49
 PUB_FUN
-tui_width() {
+tui__width() {
   printf '%d\n' $((1 + __tui__LABEL_WIDTH + $1 * __tui__CELL_WIDTH))
 }
 
 : <<'PUB_FUN'
 A heavy rule as wide as a row with $1 cells.
 PUB_FUN
-tui_rule() {
-  __tui_rule__width="$(tui_width "$1")"
-  __tui_rule__i=0
-  while [ "$__tui_rule__i" -lt "$__tui_rule__width" ]; do
+tui__rule() {
+  __tui__rule__width="$(tui__width "$1")"
+  __tui__rule__i=0
+  while [ "$__tui__rule__i" -lt "$__tui__rule__width" ]; do
     printf '%s' "$__tui__RULE"
-    __tui_rule__i=$((__tui_rule__i + 1))
+    __tui__rule__i=$((__tui__rule__i + 1))
   done
   printf '\n'
 }
@@ -56,8 +56,8 @@ One row: the label set left, then each cell set right in its own column. The
 label and cells arrive either as arguments or as one struct array, so a row
 built from struct values needs no unpacking at the call site.
 
-  tui_row jq 478 69.9%             ->  " jq                               478       69.9%"
-  tui_row "$(@arr jq 478 69.9%)"   ->  the same row
+  tui__row jq 478 69.9%             ->  " jq                               478       69.9%"
+  tui__row "$(@arr jq 478 69.9%)"   ->  the same row
 
 A lone argument that is not a struct array is a label on its own.
 
@@ -65,9 +65,9 @@ args:
   $1  The label, or a struct array holding the label and the cells
   $@  The cells
 PUB_FUN
-tui_row() {
+tui__row() {
   if [ "$#" -eq 1 ] && @is_valid "$1" && [ "$(@typeof "$1")" = array ]; then
-    args_call_with_lines __tui__row_of "$(@join "$1" "$__tui__NL")"
+    args__call_with_lines __tui__row_of "$(@join "$1" "$__tui__NL")"
     return
   fi
 

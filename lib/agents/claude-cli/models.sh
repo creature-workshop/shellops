@@ -18,18 +18,18 @@ adaptor's plugin imports beside this file.
 API reference: https://docs.anthropic.com/en/api/models-list
 FRAGMENT
 
-__claude_cli_models__BASE="${ANTHROPIC_API_BASE:-https://api.anthropic.com}"
-__claude_cli_models__PATH="/v1/models"
-__claude_cli_models__API_VERSION="2023-06-01"
-__claude_cli_models__FILTER="$SHELLOPS_DIR/lib/agents/claude-cli/models.jq"
+__agents__claude_cli__models__BASE="${ANTHROPIC_API_BASE:-https://api.anthropic.com}"
+__agents__claude_cli__models__PATH="/v1/models"
+__agents__claude_cli__models__API_VERSION="2023-06-01"
+__agents__claude_cli__models__FILTER="$SHELLOPS_DIR/lib/agents/claude-cli/models.jq"
 
 :<<'FUN'
 Prints the URL the models an account may use are listed at.
 
-  __claude_cli_models__url  ->  https://api.anthropic.com/v1/models
+  __agents__claude_cli__models__url  ->  https://api.anthropic.com/v1/models
 FUN
-__claude_cli_models__url() {
-  printf '%s%s\n' "$__claude_cli_models__BASE" "$__claude_cli_models__PATH"
+__agents__claude_cli__models__url() {
+  printf '%s%s\n' "$__agents__claude_cli__models__BASE" "$__agents__claude_cli__models__PATH"
 }
 
 :<<'FUN'
@@ -37,11 +37,11 @@ Prints the request options a read of the models takes: the key the run options
 $1 carry and the API version this speaks, as the headers Anthropic reads them
 from. Fails, naming ANTHROPIC_API_KEY, when the options carry no key.
 FUN
-__claude_cli_models__request_opts() {
-  __claude_cli_models__request_opts__key="$(headless__require_key "$__claude_cli__CONTEXT" "$1")" || return 1
+__agents__claude_cli__models__request_opts() {
+  __agents__claude_cli__models__request_opts__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
   @obj '.headers' "$(@obj \
-    '."x-api-key"'         "$__claude_cli_models__request_opts__key" \
-    '."anthropic-version"' "$__claude_cli_models__API_VERSION")"
+    '."x-api-key"'         "$__agents__claude_cli__models__request_opts__key" \
+    '."anthropic-version"' "$__agents__claude_cli__models__API_VERSION")"
 }
 
 :<<'FUN'
@@ -49,10 +49,10 @@ Prints the models the run options $1's account may use, as an array of id,
 newest first; empty when the account lists none. Fails when the options carry
 no key or Anthropic does not answer.
 
-  __claude_cli_models__list "$options"  ->  [{"id":"claude-opus-4-5-20260101"}]
+  __agents__claude_cli__models__list "$options"  ->  [{"id":"claude-opus-4-5-20260101"}]
 FUN
-__claude_cli_models__list() {
-  __claude_cli_models__list__opts="$(__claude_cli_models__request_opts "$1")" || return 1
-  __claude_cli_models__list__body="$(http_get "$(__claude_cli_models__url)" "$__claude_cli_models__list__opts")" || return 1
-  @jq "$__claude_cli_models__FILTER" "$__claude_cli_models__list__body"
+__agents__claude_cli__models__list() {
+  __agents__claude_cli__models__list__opts="$(__agents__claude_cli__models__request_opts "$1")" || return 1
+  __agents__claude_cli__models__list__body="$(http__get "$(__agents__claude_cli__models__url)" "$__agents__claude_cli__models__list__opts")" || return 1
+  @jq "$__agents__claude_cli__models__FILTER" "$__agents__claude_cli__models__list__body"
 }

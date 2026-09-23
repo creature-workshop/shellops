@@ -6,5 +6,7 @@ ecosystems.cargo, and names the files that writes.
 
 ## Private functions
 
-`__cargo_ecosystem__sync_version`, `__cargo_ecosystem__version_files`, `__cargo_ecosystem__manifests`
+- `__cargo__ecosystem__sync_version`
+- `__cargo__ecosystem__version_files`
+- `__cargo__ecosystem__manifests`
 

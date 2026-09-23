@@ -1,7 +1,8 @@
 # A module's tree as its reference page, one raw markdown string (run with
 # -r). The page reads the tree and nothing else (ADR 000039): the module's
 # doc, then each public function with its doc and its contract, then the
-# private functions by name, then the documented constants and variables.
+# private functions as a list of names, then the documented constants and
+# variables.
 #
 # Input: the module node ops compile writes as <module>.tree.json.
 
@@ -45,10 +46,9 @@ def args_table:
 def public_section:
   member_heading, "", (doc | prose), args_table;
 
-# The private members of $role as one line of names, or nothing.
-def private_line($role):
-  [entries($role)[] | select(visibility == "private") | "`\(.name)`"]
-  | if . == [] then empty else join(", ") end;
+# The private members of $role as a list, one name per item, or nothing.
+def private_items($role):
+  entries($role)[] | select(visibility == "private") | "- `\(.name)`";
 
 # The public members of $role as sections, or nothing.
 def public_sections($role):
@@ -73,5 +73,5 @@ title,
 (doc | prose),
 "",
 section("## Public functions"; public_sections("function")),
-section("## Private functions"; private_line("function"), ""),
+section("## Private functions"; private_items("function"), ""),
 section("## Constants and variables"; bindings_sections)

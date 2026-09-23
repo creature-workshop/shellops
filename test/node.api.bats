@@ -10,7 +10,7 @@ setup() {
 @test "package_manager: reads pnpm from pnpm-lock.yaml" {
   touch "$BATS_TEST_TMPDIR/pnpm-lock.yaml"
 
-  run node_package_manager "$BATS_TEST_TMPDIR"
+  run node__package_manager "$BATS_TEST_TMPDIR"
   assert_success
   assert_output "pnpm"
 }
@@ -18,7 +18,7 @@ setup() {
 @test "package_manager: reads yarn from yarn.lock" {
   touch "$BATS_TEST_TMPDIR/yarn.lock"
 
-  run node_package_manager "$BATS_TEST_TMPDIR"
+  run node__package_manager "$BATS_TEST_TMPDIR"
   assert_success
   assert_output "yarn"
 }
@@ -26,20 +26,20 @@ setup() {
 @test "package_manager: reads npm from package-lock.json" {
   touch "$BATS_TEST_TMPDIR/package-lock.json"
 
-  run node_package_manager "$BATS_TEST_TMPDIR"
+  run node__package_manager "$BATS_TEST_TMPDIR"
   assert_success
   assert_output "npm"
 }
 
 @test "package_manager: fails with a lockfile hint when none is present" {
-  run node_package_manager "$BATS_TEST_TMPDIR"
+  run node__package_manager "$BATS_TEST_TMPDIR"
   assert_failure
   assert_output --partial "No lockfile found"
   assert_output --partial "reproducible"
 }
 
 @test "package_manager: requires a project dir" {
-  run node_package_manager
+  run node__package_manager
   assert_failure
 }
 
@@ -48,7 +48,7 @@ setup() {
   function pnpm() { echo "ran pnpm $*"; }
   export -f pnpm
 
-  run node_install_deps "$BATS_TEST_TMPDIR"
+  run node__install_deps "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran pnpm install --frozen-lockfile"
 }
@@ -58,7 +58,7 @@ setup() {
   function yarn() { echo "ran yarn $*"; }
   export -f yarn
 
-  run node_install_deps "$BATS_TEST_TMPDIR"
+  run node__install_deps "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran yarn install --frozen-lockfile"
 }
@@ -68,7 +68,7 @@ setup() {
   function npm() { echo "ran npm $*"; }
   export -f npm
 
-  run node_install_deps "$BATS_TEST_TMPDIR"
+  run node__install_deps "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran npm ci"
 }
@@ -78,7 +78,7 @@ setup() {
   function npm() { echo "ran npm $*"; }
   export -f pnpm npm
 
-  run node_install_deps "$BATS_TEST_TMPDIR"
+  run node__install_deps "$BATS_TEST_TMPDIR"
   assert_failure
   refute_output --partial "ran pnpm"
   refute_output --partial "ran npm"
@@ -89,13 +89,13 @@ setup() {
   function pnpm() { echo "ran pnpm $*"; }
   export -f pnpm
 
-  run node_run_script "$BATS_TEST_TMPDIR" lint
+  run node__run_script "$BATS_TEST_TMPDIR" lint
   assert_success
   assert_output --partial "ran pnpm run lint"
 }
 
 @test "run_script: requires a script name" {
-  run node_run_script "$BATS_TEST_TMPDIR"
+  run node__run_script "$BATS_TEST_TMPDIR"
   assert_failure
 }
 
@@ -104,10 +104,10 @@ setup() {
   function npm() { echo "ran npm $*"; }
   export -f npm
 
-  run node_lint "$BATS_TEST_TMPDIR"
+  run node__lint "$BATS_TEST_TMPDIR"
   assert_output --partial "ran npm run lint"
 
-  run node_build "$BATS_TEST_TMPDIR"
+  run node__build "$BATS_TEST_TMPDIR"
   assert_output --partial "ran npm run build"
 }
 
@@ -116,7 +116,7 @@ setup() {
   function corepack() { echo "ran corepack $* prompt=$COREPACK_ENABLE_DOWNLOAD_PROMPT"; }
   export -f corepack
 
-  run node_prepare_package_manager "$BATS_TEST_TMPDIR"
+  run node__prepare_package_manager "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "ran corepack enable prompt=0"
   assert_output --partial "ran corepack install prompt=0"
@@ -127,7 +127,7 @@ setup() {
   function corepack() { echo "ran corepack $*"; }
   export -f corepack
 
-  run node_prepare_package_manager "$BATS_TEST_TMPDIR"
+  run node__prepare_package_manager "$BATS_TEST_TMPDIR"
   assert_success
   assert_output --partial "keeping the bundled npm"
   refute_output --partial "ran corepack"
@@ -137,7 +137,7 @@ setup() {
   function corepack() { echo "ran corepack $*"; }
   export -f corepack
 
-  run node_prepare_package_manager "$BATS_TEST_TMPDIR"
+  run node__prepare_package_manager "$BATS_TEST_TMPDIR"
   assert_success
   refute_output --partial "ran corepack"
 }
@@ -146,7 +146,7 @@ setup() {
   function command() { return 0; }
   export -f command
 
-  run node_assert_node
+  run node__assert_node
   assert_success
   assert_output ""
 }
@@ -155,7 +155,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run node_assert_node
+  run node__assert_node
   assert_failure
   assert_output --partial "node is not installed"
   assert_output --partial "shell/ops install node"
@@ -163,9 +163,9 @@ setup() {
 }
 
 @test "fnm_asset_name: picks the linux asset on x86_64" {
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __node__fnm_asset_name
   assert_success
@@ -173,9 +173,9 @@ setup() {
 }
 
 @test "fnm_asset_name: picks the arm64 asset on aarch64" {
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "aarch64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "aarch64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __node__fnm_asset_name
   assert_success
@@ -183,9 +183,9 @@ setup() {
 }
 
 @test "fnm_asset_name: picks the macos asset regardless of arch" {
-  function xplat_os() { echo "darwin"; }
-  function xplat_arch_uname() { echo "aarch64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "darwin"; }
+  function xplat__arch_uname() { echo "aarch64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __node__fnm_asset_name
   assert_success
@@ -205,11 +205,11 @@ setup() {
   function command() { return 0; }
   function fnm() { echo "ran fnm $* dir=$FNM_DIR"; }
   function node() { echo "v24.20.0"; }
-  function self_add_persistent_path() { echo "persisted $1"; }
-  export -f command fnm node self_add_persistent_path
+  function self__add_persistent_path() { echo "persisted $1"; }
+  export -f command fnm node self__add_persistent_path
   export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
 
-  run node_install_node "24.20.0"
+  run node__install_node "24.20.0"
   assert_success
   assert_output --partial "ran fnm install 24.20.0 dir=$NODE_FNM_HOME"
   assert_output --partial "ran fnm default 24.20.0 dir=$NODE_FNM_HOME"
@@ -221,7 +221,7 @@ setup() {
   function fnm() { echo "ran fnm $*"; }
   export -f command fnm
 
-  run node_install_node "24.20.0"
+  run node__install_node "24.20.0"
   assert_failure
   refute_output --partial "ran fnm"
 }
@@ -230,7 +230,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run node_assert_fnm
+  run node__assert_fnm
   assert_failure
   assert_output --partial "fnm is not installed"
   assert_output --partial "shell/ops install fnm"
@@ -240,7 +240,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run node_assert_npm
+  run node__assert_npm
   assert_failure
   assert_output --partial "npm is not installed"
   assert_output --partial "shell/ops install node"
@@ -303,11 +303,11 @@ fnm_home_fixture() {
   export NODE_FNM_HOME="$BATS_TEST_TMPDIR/fnm"
   export PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
-  function node_assert_fnm() { return 0; }
+  function node__assert_fnm() { return 0; }
   function fnm() { [ "$1" = default ] && fnm_home_fixture "$NODE_FNM_HOME" 24.20.0; return 0; }
-  export -f node_assert_fnm fnm fnm_home_fixture
+  export -f node__assert_fnm fnm fnm_home_fixture
 
-  run node_install_node 24.20.0
+  run node__install_node 24.20.0
   assert_success
   assert_output --partial "node v24.20.0 ready"
   [ "$(readlink "$NODE_FNM_HOME/aliases/default")" = "../node-versions/v24.20.0/installation" ]

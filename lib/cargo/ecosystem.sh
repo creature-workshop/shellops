@@ -15,14 +15,14 @@ FRAGMENT
 Writes version $1 into the declared crate and refreshes its lockfile,
 provisioning the toolchain first.
 FUN
-__cargo_ecosystem__sync_version() {
-  __cargo_ecosystem__sync_version__path="$(manifest_get cargo_path)"
-  __cargo_ecosystem__sync_version__workspace="$(manifest_get cargo_workspace)"
+__cargo__ecosystem__sync_version() {
+  __cargo__ecosystem__sync_version__path="$(manifest__get cargo_path)"
+  __cargo__ecosystem__sync_version__workspace="$(manifest__get cargo_workspace)"
 
   "$SHELLOPS_DIR/cli/install" rustup
   "$SHELLOPS_DIR/action" cargo sync-version \
-    --workspace "$__cargo_ecosystem__sync_version__workspace" \
-    --cargo-path "$__cargo_ecosystem__sync_version__path" \
+    --workspace "$__cargo__ecosystem__sync_version__workspace" \
+    --cargo-path "$__cargo__ecosystem__sync_version__path" \
     "$1"
 }
 
@@ -30,14 +30,14 @@ __cargo_ecosystem__sync_version() {
 Prints the files the version sync writes, as an array of paths: the lockfile
 beside the declared Cargo.toml, then every manifest the sync writes.
 
-  __cargo_ecosystem__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
+  __cargo__ecosystem__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 FUN
-__cargo_ecosystem__version_files() {
-  __cargo_ecosystem__version_files__crate="$(manifest_get cargo_path)"
-  __cargo_ecosystem__version_files__lockfile="$(dirname "$__cargo_ecosystem__version_files__crate")/Cargo.lock"
-  __cargo_ecosystem__version_files__manifests="$(__cargo_ecosystem__manifests)" || return 1
+__cargo__ecosystem__version_files() {
+  __cargo__ecosystem__version_files__crate="$(manifest__get cargo_path)"
+  __cargo__ecosystem__version_files__lockfile="$(dirname "$__cargo__ecosystem__version_files__crate")/Cargo.lock"
+  __cargo__ecosystem__version_files__manifests="$(__cargo__ecosystem__manifests)" || return 1
 
-  @concat "$(@arr "$__cargo_ecosystem__version_files__lockfile")" "$__cargo_ecosystem__version_files__manifests"
+  @concat "$(@arr "$__cargo__ecosystem__version_files__lockfile")" "$__cargo__ecosystem__version_files__manifests"
 }
 
 : <<'FUN'
@@ -45,13 +45,13 @@ The Cargo manifests the version sync writes: the workspace manifest plus every
 member that pins an internal dep in workspace mode, the one Cargo.toml
 otherwise.
 FUN
-__cargo_ecosystem__manifests() {
-  __cargo_ecosystem__manifests__path="$(manifest_get cargo_path)"
-  if @is_true "$(manifest_get cargo_workspace)"; then
-    rustup_prepare_cargo
-    cargo_workspace_sync_manifests "$__cargo_ecosystem__manifests__path"
+__cargo__ecosystem__manifests() {
+  __cargo__ecosystem__manifests__path="$(manifest__get cargo_path)"
+  if @is_true "$(manifest__get cargo_workspace)"; then
+    rustup__prepare_cargo
+    cargo__workspace_sync_manifests "$__cargo__ecosystem__manifests__path"
     return
   fi
 
-  @arr "$__cargo_ecosystem__manifests__path"
+  @arr "$__cargo__ecosystem__manifests__path"
 }

@@ -36,19 +36,19 @@ __testing__selectors__DIR="$SHELLOPS_DIR/lib/testing/selectors"
 : <<'PUB_FUN'
 Loads and registers the selector <id>, whose plugin file has been imported,
 then holds its confidence to the set: a selector answering a word outside
-testing__selectors__CONFIDENCE fails to load, naming the word. See kinds_load.
+testing__selectors__CONFIDENCE fails to load, naming the word. See kinds__load.
 
 Usage: testing__selectors__load <id>
 PUB_FUN
 testing__selectors__load() {
-  kinds_load selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  kinds__load selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
   __testing__selectors__hold_confidence "$1"
 }
 
 : <<'PUB_FUN'
 Finds and loads every selector under <root>; a root that is not a directory
 holds none. Every selector loaded is held to the confidence set, as
-testing__selectors__load holds one. See kinds_scan.
+testing__selectors__load holds one. See kinds__scan.
 
 Usage: testing__selectors__load_all <root>
 PUB_FUN
@@ -57,7 +57,7 @@ testing__selectors__load_all() {
     return 0
   fi
 
-  kinds_scan selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  kinds__scan selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
   __testing__selectors__each_id __testing__selectors__hold_confidence
 }
 
@@ -73,7 +73,7 @@ FUN
 __testing__selectors__each_id() {
   __testing__selectors__each_id__fn="$1"
   shift
-  __testing__selectors__each_id__ids="$(kinds_names selector)"
+  __testing__selectors__each_id__ids="$(kinds__names selector)"
   __testing__selectors__each_id__count="$(@len "$__testing__selectors__each_id__ids")"
   __testing__selectors__each_id__i=0
   while [ "$__testing__selectors__each_id__i" -lt "$__testing__selectors__each_id__count" ]; do
@@ -91,7 +91,7 @@ args:
   $1  The selector id
 FUN
 __testing__selectors__hold_confidence() {
-  __testing__selectors__hold_confidence__word="$(kinds_call selector "$1" confidence)" || return 1
+  __testing__selectors__hold_confidence__word="$(kinds__call selector "$1" confidence)" || return 1
   if ! testing__selectors__CONFIDENCE_is "$__testing__selectors__hold_confidence__word"; then
     error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $(@join "$(@enum_values testing__selectors__CONFIDENCE)" ', ')"
     return 1
@@ -105,7 +105,7 @@ order.
 Usage: testing__selectors__names
 PUB_FUN
 testing__selectors__names() {
-  kinds_names selector
+  kinds__names selector
 }
 
 : <<'PUB_FUN'
@@ -114,7 +114,7 @@ Prints the confidence the selector <id> answers with.
 Usage: testing__selectors__confidence <id>
 PUB_FUN
 testing__selectors__confidence() {
-  kinds_call selector "$1" confidence
+  kinds__call selector "$1" confidence
 }
 
 : <<'PUB_FUN'
@@ -124,7 +124,7 @@ Prints what the selector <id> selects for the changed files in the context:
 Usage: testing__selectors__select <id> <changed> <context>
 PUB_FUN
 testing__selectors__select() {
-  kinds_call selector "$1" select "$2" "$3"
+  kinds__call selector "$1" select "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -166,14 +166,14 @@ args:
   $2  The context, as @select takes it, with .modes
 PUB_FUN
 testing__selectors__selections() {
-  __testing__selectors__selections__acc="$(@arr)"
+  __testing__selectors__SELECTIONS_ACC="$(@arr)"
   __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
-  printf '%s\n' "$__testing__selectors__selections__acc"
+  printf '%s\n' "$__testing__selectors__SELECTIONS_ACC"
 }
 
 : <<'FUN'
 Appends one selector's answer, with its id, confidence and mode, to
-__testing__selectors__selections__acc. Fails when the selector does not
+__testing__selectors__SELECTIONS_ACC. Fails when the selector does not
 answer or its mode is outside the set.
 
 args:
@@ -192,8 +192,8 @@ __testing__selectors__selection() {
     '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")" \
     '.mode' "$(@wrap "$__testing__selectors__selection__mode")"
   )"
-  __testing__selectors__selections__acc="$(@push \
-    "$__testing__selectors__selections__acc" \
+  __testing__selectors__SELECTIONS_ACC="$(@push \
+    "$__testing__selectors__SELECTIONS_ACC" \
     "$__testing__selectors__selection__answer"
   )"
 }

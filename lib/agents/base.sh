@@ -17,7 +17,7 @@ the adaptor checks its block against its own schema and refuses a key it does
 not know, so a setting is never silently dropped.
 
 Adaptor contract -- every @agent.<id> contract implements these as its roles,
-which agents_load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
+which agents__load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
 an underscore, and the facade dispatches to as agents_<op>; the loader and
 the registry each refuse an adaptor missing any of them:
 
@@ -44,18 +44,18 @@ FRAGMENT
 Prints the adaptor ids the manifest declares under agents.providers, as an
 array; empty when it declares none.
 PUB_FUN
-agents_declared_providers() {
-  @keys "$(__agents_base__declared)"
+agents__declared_providers() {
+  @keys "$(__agents__base__declared)"
 }
 
 :<<'PUB_FUN'
 Prints the manifest's sole declared provider; nothing when it declares none
 or several, since with several the caller names one.
 PUB_FUN
-agents_sole_provider() {
-  __agents_sole_provider__ids="$(agents_declared_providers)"
-  if [ "$(@len "$__agents_sole_provider__ids")" -eq 1 ]; then
-    @unwrap "$(@first "$__agents_sole_provider__ids")"
+agents__sole_provider() {
+  __agents__sole_provider__ids="$(agents__declared_providers)"
+  if [ "$(@len "$__agents__sole_provider__ids")" -eq 1 ]; then
+    @unwrap "$(@first "$__agents__sole_provider__ids")"
   fi
 }
 
@@ -63,10 +63,10 @@ agents_sole_provider() {
 Prints the manifest's agents.providers object, empty when the manifest
 declares none.
 FUN
-__agents_base__declared() {
-  __agents_base__declared__providers="$(manifest_get agents_providers)"
-  if @defined "$__agents_base__declared__providers"; then
-    printf '%s\n' "$__agents_base__declared__providers"
+__agents__base__declared() {
+  __agents__base__declared__providers="$(manifest__get agents_providers)"
+  if @defined "$__agents__base__declared__providers"; then
+    printf '%s\n' "$__agents__base__declared__providers"
   else
     @obj
   fi
@@ -76,12 +76,12 @@ __agents_base__declared() {
 Prints the manifest's block for the provider $1, empty when it declares
 none for it.
 FUN
-__agents_base__declared_block() {
+__agents__base__declared_block() {
   if ! @defined "$1"; then
     @obj
     return 0
   fi
-  @get "$(__agents_base__declared)" ".\"$1\"" "$(@obj)"
+  @get "$(__agents__base__declared)" ".\"$1\"" "$(@obj)"
 }
 
 :<<'PUB_FUN'
@@ -100,18 +100,18 @@ provider's own.
   model           an explicit model id; empty takes the provider's default
   name            the agent's display name; empty derives it from the prompt
   open_review     whether the provider opens a review when a run ends
-  budget_secs     how long agents_poll waits before giving up
-  poll_secs       how long agents_poll sleeps between reads
+  budget_secs     how long agents__poll waits before giving up
+  poll_secs       how long agents__poll sleeps between reads
   <id>            the provider's own options, per lib/agents/<id>/options.schema.json
 
-  agents_new_run_options cursor  ->  {"provider":"cursor", ..., "cursor":{"env":{"type":"pool"}}}
+  agents__new_run_options cursor  ->  {"provider":"cursor", ..., "cursor":{"env":{"type":"pool"}}}
 
-Usage: agents_new_run_options [provider]
+Usage: agents__new_run_options [provider]
 PUB_FUN
-agents_new_run_options() {
-  __agents_new_run_options__id="${1:-$(agents_sole_provider)}"
-  __agents_new_run_options__core="$(@obj \
-    '.provider'    "$__agents_new_run_options__id" \
+agents__new_run_options() {
+  __agents__new_run_options__id="${1:-$(agents__sole_provider)}"
+  __agents__new_run_options__core="$(@obj \
+    '.provider'    "$__agents__new_run_options__id" \
     '.api_key'     "" \
     '.repo'        "" \
     '.ref'         "main" \
@@ -120,11 +120,11 @@ agents_new_run_options() {
     '.open_review' false \
     '.budget_secs' 1800 \
     '.poll_secs'   10)"
-  if ! @defined "$__agents_new_run_options__id"; then
-    printf '%s\n' "$__agents_new_run_options__core"
+  if ! @defined "$__agents__new_run_options__id"; then
+    printf '%s\n' "$__agents__new_run_options__core"
     return 0
   fi
-  @set "$__agents_new_run_options__core" \
-    ".\"$__agents_new_run_options__id\"" \
-    "$(__agents_base__declared_block "$__agents_new_run_options__id")"
+  @set "$__agents__new_run_options__core" \
+    ".\"$__agents__new_run_options__id\"" \
+    "$(__agents__base__declared_block "$__agents__new_run_options__id")"
 }

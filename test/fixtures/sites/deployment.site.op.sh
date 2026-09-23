@@ -26,6 +26,6 @@ DOC
 
   @reach() {
     log "Deployed $4 ($3) at $1 in $(@get "$2" '.environment')."
-    targets_reach_all "$5" "$4"
+    targets__reach_all "$5" "$4"
   }
 }

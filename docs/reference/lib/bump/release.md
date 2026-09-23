@@ -8,12 +8,12 @@ stays on a prerelease channel never consults it.
 
 ## Public functions
 
-### `check_release_safety`
+### `bump__check_release_safety`
 
 Checks whether releasing from the current prerelease channel is below the
 confidence gate. Emits a warning to stderr, or returns non-zero in strict mode.
 
-  check_release_safety "$current_version" "$options"
+  bump__check_release_safety "$current_version" "$options"
 
 Options JSON fields:
   .confidence_gate  - override SHELLOPS_CONFIDENCE_GATE (default: beta)
@@ -21,5 +21,5 @@ Options JSON fields:
 
 ## Private functions
 
-`__bump_api__plan_release`
+- `__bump__plan_release`
 

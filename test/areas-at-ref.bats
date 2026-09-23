@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers areas_config_at_ref (lib/areas/at_ref.sh): the testing config read at
+# Covers areas__config_at_ref (lib/areas/at_ref.sh): the testing config read at
 # an earlier commit of the repository the working tree resolves it in.
 #
 # Each case builds a throwaway repository and points PROJ at it, which is both
@@ -25,57 +25,57 @@ commit_file() {
   git -C "$REPO" rev-parse HEAD
 }
 
-@test "areas_config_at_ref: reads a sibling testmap as it stood at the ref" {
+@test "areas__config_at_ref: reads a sibling testmap as it stood at the ref" {
   commit_file manifest.json '{"org":"test"}' > /dev/null
   base="$(commit_file testmap.json '{"areas":{"alpha":{"source":"lib/alpha"}}}')"
   commit_file testmap.json '{"areas":{"alpha":{"source":"lib/alpha"},"beta":{"source":"lib/beta"}}}' > /dev/null
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output '{"areas":{"alpha":{"source":"lib/alpha"}}}'
 }
 
-@test "areas_config_at_ref: reads an inline manifest block as it stood at the ref" {
+@test "areas__config_at_ref: reads an inline manifest block as it stood at the ref" {
   base="$(commit_file manifest.json '{"testing":{"areas":{"alpha":{"source":"lib/alpha"}}}}')"
   commit_file manifest.json '{"testing":{"areas":{"alpha":{"source":"lib/alpha"},"beta":{"source":"lib/beta"}}}}' > /dev/null
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output '{"areas":{"alpha":{"source":"lib/alpha"}}}'
 }
 
-@test "areas_config_at_ref: null when the config file did not exist at the ref" {
+@test "areas__config_at_ref: null when the config file did not exist at the ref" {
   base="$(commit_file manifest.json '{"org":"test"}')"
   commit_file testmap.json '{"areas":{"alpha":{"source":"lib/alpha"}}}' > /dev/null
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output 'null'
 }
 
-@test "areas_config_at_ref: null when the manifest at the ref carried no inline block" {
+@test "areas__config_at_ref: null when the manifest at the ref carried no inline block" {
   base="$(commit_file manifest.json '{"org":"test"}')"
   commit_file manifest.json '{"testing":{"areas":{"alpha":{"source":"lib/alpha"}}}}' > /dev/null
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output 'null'
 }
 
-@test "areas_config_at_ref: null when the file at the ref does not parse" {
+@test "areas__config_at_ref: null when the file at the ref does not parse" {
   commit_file manifest.json '{"org":"test"}' > /dev/null
   base="$(commit_file testmap.json 'not json')"
   commit_file testmap.json '{"areas":{"alpha":{"source":"lib/alpha"}}}' > /dev/null
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output 'null'
 }
 
-@test "areas_config_at_ref: null when the working tree resolves no config" {
+@test "areas__config_at_ref: null when the working tree resolves no config" {
   base="$(commit_file manifest.json '{"org":"test"}')"
 
-  run areas_config_at_ref "$base"
+  run areas__config_at_ref "$base"
   assert_success
   assert_output 'null'
 }

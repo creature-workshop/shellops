@@ -25,7 +25,7 @@ Prints the directory Cursor CLI versions install under: CURSOR_AGENT_HOME
 when set, otherwise the cursor-agent entry of the tools home.
 PUB_FUN
 cursor_agent__home() {
-  printf '%s\n' "${CURSOR_AGENT_HOME:-$(self_tool_home .cursor-agent)}"
+  printf '%s\n' "${CURSOR_AGENT_HOME:-$(self__tool_home .cursor-agent)}"
 }
 
 : <<'PUB_FUN'
@@ -75,11 +75,11 @@ one Cursor does not build for.
     __cursor_agent__arch  ->  x64
 FUN
 __cursor_agent__arch() {
-  case "$(xplat_arch_uname)" in
+  case "$(xplat__arch_uname)" in
     x86_64|amd64) printf 'x64\n' ;;
     aarch64|arm64) printf 'arm64\n' ;;
     *)
-      error "cursor-agent: Cursor builds no CLI for $(xplat_arch_uname)"
+      error "cursor-agent: Cursor builds no CLI for $(xplat__arch_uname)"
       return 1
       ;;
   esac
@@ -136,7 +136,7 @@ __cursor_agent__download_and_extract() {
   __cursor_agent__download_and_extract__tmpfile="$(mktemp)"
 
   mkdir -p "$__cursor_agent__download_and_extract__dir"
-  if ! http_download "$1" "$__cursor_agent__download_and_extract__tmpfile"; then
+  if ! http__download "$1" "$__cursor_agent__download_and_extract__tmpfile"; then
     rm -f "$__cursor_agent__download_and_extract__tmpfile"
     return 1
   fi
@@ -164,5 +164,5 @@ FUN
 __cursor_agent__export_env() {
   __cursor_agent__export_env__bin="$(cursor_agent__bin_dir "$1")"
   export PATH="${__cursor_agent__export_env__bin}:${PATH}"
-  self_add_persistent_path "$__cursor_agent__export_env__bin"
+  self__add_persistent_path "$__cursor_agent__export_env__bin"
 }

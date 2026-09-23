@@ -8,14 +8,14 @@ array of them, the first deciding and the rest breaking ties.
 
 ## Public functions
 
-### `sheets_sort_range`
+### `google__sheets__sort_range`
 
 Sorts the rows of A1 range $2 in spreadsheet $1 by specs $3, one spec or
 an array of them, as the account in options $4. Prints nothing.
 
-    sheets_sort_range 1OtM "'Roles'!A2:Y200" "$(@arr "$(@obj '.column' W)" "$(@obj '.column' I '.order' desc)")" "$opts"
+    google__sheets__sort_range 1OtM "'Roles'!A2:Y200" "$(@arr "$(@obj '.column' W)" "$(@obj '.column' I '.order' desc)")" "$opts"
 
 ## Private functions
 
-`__sheets_sort__specs`
+- `__google__sheets__sort__specs`
 

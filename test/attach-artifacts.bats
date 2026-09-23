@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Covers `action forge attach-artifacts`: the manifest and direct paths it
 # attaches, the options each upload carries, and what it refuses.
-# forge_upload_artifact is stubbed to record the options it is handed.
+# forge__upload_artifact is stubbed to record the options it is handed.
 
 setup() {
   load helpers/setup.bash
@@ -14,17 +14,17 @@ setup() {
 
   # One line per upload: the tag, file name, file path and token it was handed.
   export UPLOAD_LOG="$BATS_TEST_TMPDIR/uploads.log"
-  function forge_upload_artifact() {
+  function forge__upload_artifact() {
     printf '%s %s %s %s\n' "$(@get "$1" '.tag_name')" "$(@get "$1" '.filename')" "$(@get "$1" '.filepath')" "$(@get "$1" '.token')" >> "$UPLOAD_LOG"
     echo '{"id":1}'
   }
-  export -f forge_upload_artifact
+  export -f forge__upload_artifact
 
   DIST="$BATS_TEST_TMPDIR/dist"
   mkdir -p "$DIST"
   printf 'pdf\n' > "$DIST/report.pdf"
   printf 'pdf\n' > "$DIST/one-pager.pdf"
-  tarball_save_artifacts "$DIST" "$DIST/report.pdf" "$DIST/one-pager.pdf" > /dev/null
+  tarball__save_artifacts "$DIST" "$DIST/report.pdf" "$DIST/one-pager.pdf" > /dev/null
 }
 
 @test "attach-artifacts: attaches every path in the manifest to the tag's release" {

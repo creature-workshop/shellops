@@ -26,7 +26,7 @@ teardown() {
 }
 
 make_crate() {
-  cargo_fixture_package "$TEST_PROJ/$1" "$2"
+  cargo__fixture_package "$TEST_PROJ/$1" "$2"
 }
 
 @test "discover_all: finds each area's package-owned Rust sources" {
@@ -57,7 +57,7 @@ make_crate() {
 }
 
 @test "discover_all: a package at the repo root owns files anywhere in the repo" {
-  cargo_fixture_package "$TEST_PROJ" "root-crate"
+  cargo__fixture_package "$TEST_PROJ" "root-crate"
 
   run cargo_discover_all "native" '{"src":["src"]}' '["*.rs"]' '[]'
   assert_success
@@ -127,7 +127,7 @@ make_crate() {
 
   local suites='{"cargo":{"runner":"cargo","glob":"*.rs","discovery":["native"]}}'
 
-  run testing_attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
+  run testing__attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
   assert_success
   assert_equal "$(jq -c '.rust.tests.cargo' <<< "$output")" '["crates/foo/src/lib.rs"]'
 }

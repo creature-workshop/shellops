@@ -168,7 +168,7 @@ Usage: compile__paths_of_either <a> <b>
 
 ## Private functions
 
-`__compile__check_path`
+- `__compile__check_path`
 
 ## Constants and variables
 

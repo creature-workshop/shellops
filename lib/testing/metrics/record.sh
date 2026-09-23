@@ -19,38 +19,38 @@ Writes the run's record and echoes the file it wrote.
 Returns 0 even when the record could not be written: the run's own result is
 the only thing its exit status is allowed to mean.
 
-Usage: testing_metrics_emit "$run" "$decision" "$rows"
+Usage: testing__metrics__emit "$run" "$decision" "$rows"
 PUB_FUN
-testing_metrics_emit() {
-  __testing_metrics__emit__run="$1"
-  __testing_metrics__emit__decision="$2"
-  __testing_metrics__emit__rows="$3"
-  __testing_metrics__emit__record="$(__testing_metrics__record \
-    "$__testing_metrics__emit__run" \
-    "$__testing_metrics__emit__decision" \
-    "$__testing_metrics__emit__rows")"
+testing__metrics__emit() {
+  __testing__metrics__emit__run="$1"
+  __testing__metrics__emit__decision="$2"
+  __testing__metrics__emit__rows="$3"
+  __testing__metrics__emit__record="$(__testing__metrics__record \
+    "$__testing__metrics__emit__run" \
+    "$__testing__metrics__emit__decision" \
+    "$__testing__metrics__emit__rows")"
 
-  if ! @is_true "$(__testing_metrics__valid "$__testing_metrics__emit__record")"; then
+  if ! @is_true "$(__testing__metrics__valid "$__testing__metrics__emit__record")"; then
     error "testing/metrics: refusing to write a record the schema rejects (errors above)."
     return 0
   fi
 
-  __testing_metrics__emit__dir="$(testing_metrics_dir)"
-  if ! mkdir -p "$__testing_metrics__emit__dir" 2>/dev/null; then
-    warn "testing/metrics: cannot create $__testing_metrics__emit__dir; no record written."
+  __testing__metrics__emit__dir="$(testing__metrics__dir)"
+  if ! mkdir -p "$__testing__metrics__emit__dir" 2>/dev/null; then
+    warn "testing/metrics: cannot create $__testing__metrics__emit__dir; no record written."
     return 0
   fi
 
-  __testing_metrics__emit__name="$(__testing_metrics__filename \
-    "$(@get "$__testing_metrics__emit__run" '.started_at')")"
-  __testing_metrics__emit__file="$__testing_metrics__emit__dir/$__testing_metrics__emit__name"
-  if ! printf '%s\n' "$__testing_metrics__emit__record" > "$__testing_metrics__emit__file" 2>/dev/null; then
-    warn "testing/metrics: cannot write $__testing_metrics__emit__file; no record written."
+  __testing__metrics__emit__name="$(__testing__metrics__filename \
+    "$(@get "$__testing__metrics__emit__run" '.started_at')")"
+  __testing__metrics__emit__file="$__testing__metrics__emit__dir/$__testing__metrics__emit__name"
+  if ! printf '%s\n' "$__testing__metrics__emit__record" > "$__testing__metrics__emit__file" 2>/dev/null; then
+    warn "testing/metrics: cannot write $__testing__metrics__emit__file; no record written."
     return 0
   fi
 
-  log "testing/metrics: wrote $__testing_metrics__emit__file"
-  printf '%s\n' "$__testing_metrics__emit__file"
+  log "testing/metrics: wrote $__testing__metrics__emit__file"
+  printf '%s\n' "$__testing__metrics__emit__file"
 }
 
 :<<'FUN'
@@ -58,13 +58,13 @@ The full record for the run.
 
   $1 run context   $2 decision   $3 suite rows
 FUN
-__testing_metrics__record() {
-  __testing_metrics__record__run="$(__testing_metrics__run_block "$1" "$2")"
-  __testing_metrics__record__selection="$(__testing_metrics__selection_block "$2" "$3")"
+__testing__metrics__record() {
+  __testing__metrics__record__run="$(__testing__metrics__run_block "$1" "$2")"
+  __testing__metrics__record__selection="$(__testing__metrics__selection_block "$2" "$3")"
 
   @obj \
-    '.run' "$__testing_metrics__record__run" \
-    '.selection' "$__testing_metrics__record__selection" \
+    '.run' "$__testing__metrics__record__run" \
+    '.selection' "$__testing__metrics__record__selection" \
     '.suites' "$3"
 }
 
@@ -74,25 +74,25 @@ the pipeline whose full-suite result an escape check reads.
 
   $1 run context   $2 decision
 FUN
-__testing_metrics__run_block() {
-  __testing_metrics__run_block__id="$(__testing_metrics__run_id)"
-  __testing_metrics__run_block__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
-  @let "$1" __testing_metrics__run_block__ started started_at
-  @let "$2" __testing_metrics__run_block__ status dispatch
+__testing__metrics__run_block() {
+  __testing__metrics__run_block__id="$(__testing__metrics__run_id)"
+  __testing__metrics__run_block__review="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
+  @let "$1" __testing__metrics__run_block__ started started_at
+  @let "$2" __testing__metrics__run_block__ status dispatch
 
   @obj \
-    '.id' "$(@wrap "$__testing_metrics__run_block__id")" \
-    '.started_at' "$__testing_metrics__run_block__started_at" \
-    '.duration_seconds' "$(__testing_metrics__elapsed "$__testing_metrics__run_block__started")" \
-    '.status' "$__testing_metrics__run_block__status" \
-    '.dispatch' "$__testing_metrics__run_block__dispatch" \
-    '.review' "$(__testing_metrics__context_value "$__testing_metrics__run_block__review")" \
-    '.commit' "$(__testing_metrics__context_value "${CI_COMMIT_SHA:-}")" \
-    '.pipeline' "$(__testing_metrics__context_value "${CI_PIPELINE_ID:-}")"
-  __testing_metrics__run_block__code=$?
-  @unlet __testing_metrics__run_block__ started started_at
-  @unlet __testing_metrics__run_block__ status dispatch
-  return "$__testing_metrics__run_block__code"
+    '.id' "$(@wrap "$__testing__metrics__run_block__id")" \
+    '.started_at' "$__testing__metrics__run_block__started_at" \
+    '.duration_seconds' "$(__testing__metrics__elapsed "$__testing__metrics__run_block__started")" \
+    '.status' "$__testing__metrics__run_block__status" \
+    '.dispatch' "$__testing__metrics__run_block__dispatch" \
+    '.review' "$(__testing__metrics__context_value "$__testing__metrics__run_block__review")" \
+    '.commit' "$(__testing__metrics__context_value "${CI_COMMIT_SHA:-}")" \
+    '.pipeline' "$(__testing__metrics__context_value "${CI_PIPELINE_ID:-}")"
+  __testing__metrics__run_block__code=$?
+  @unlet __testing__metrics__run_block__ started started_at
+  @unlet __testing__metrics__run_block__ status dispatch
+  return "$__testing__metrics__run_block__code"
 }
 
 :<<'FUN'
@@ -102,7 +102,7 @@ context. Absent is recorded as null rather than "" so a reader cannot mistake
 
   $1 value or ""
 FUN
-__testing_metrics__context_value() {
+__testing__metrics__context_value() {
   if ! @defined "$1"; then
     @null
     return 0
@@ -118,44 +118,44 @@ what each selector claimed and contributed.
 
   $1 decision   $2 suite rows
 FUN
-__testing_metrics__selection_block() {
-  @let "$1" __testing_metrics__selection_block__ mode reason areas widened_by config_edit selectors
+__testing__metrics__selection_block() {
+  @let "$1" __testing__metrics__selection_block__ mode reason areas widened_by config_edit selectors
 
-  __testing_metrics__selection_block__block="$(@obj \
-    '.mode' "$__testing_metrics__selection_block__mode" \
-    '.reason' "$__testing_metrics__selection_block__reason" \
-    '.areas' "$__testing_metrics__selection_block__areas" \
-    '.selected' "$(__testing_metrics__sum_counts "$2" '.selected')" \
-    '.total' "$(__testing_metrics__sum_counts "$2" '.total')"
+  __testing__metrics__selection_block__block="$(@obj \
+    '.mode' "$__testing__metrics__selection_block__mode" \
+    '.reason' "$__testing__metrics__selection_block__reason" \
+    '.areas' "$__testing__metrics__selection_block__areas" \
+    '.selected' "$(__testing__metrics__sum_counts "$2" '.selected')" \
+    '.total' "$(__testing__metrics__sum_counts "$2" '.total')"
   )"
-  __testing_metrics__selection_block__status=$?
-  if @defined "$__testing_metrics__selection_block__widened_by"; then
-    __testing_metrics__selection_block__block="$(@set \
-      "$__testing_metrics__selection_block__block" \
+  __testing__metrics__selection_block__status=$?
+  if @defined "$__testing__metrics__selection_block__widened_by"; then
+    __testing__metrics__selection_block__block="$(@set \
+      "$__testing__metrics__selection_block__block" \
       '.widened_by' \
-      "$__testing_metrics__selection_block__widened_by"
+      "$__testing__metrics__selection_block__widened_by"
     )"
-    __testing_metrics__selection_block__status=$?
+    __testing__metrics__selection_block__status=$?
   fi
-  if @defined "$__testing_metrics__selection_block__config_edit"; then
-    __testing_metrics__selection_block__block="$(@set \
-      "$__testing_metrics__selection_block__block" \
+  if @defined "$__testing__metrics__selection_block__config_edit"; then
+    __testing__metrics__selection_block__block="$(@set \
+      "$__testing__metrics__selection_block__block" \
       '.config_edit' \
-      "$__testing_metrics__selection_block__config_edit"
+      "$__testing__metrics__selection_block__config_edit"
     )"
-    __testing_metrics__selection_block__status=$?
+    __testing__metrics__selection_block__status=$?
   fi
-  if @defined "$__testing_metrics__selection_block__selectors"; then
-    __testing_metrics__selection_block__block="$(@set \
-      "$__testing_metrics__selection_block__block" \
+  if @defined "$__testing__metrics__selection_block__selectors"; then
+    __testing__metrics__selection_block__block="$(@set \
+      "$__testing__metrics__selection_block__block" \
       '.selectors' \
-      "$__testing_metrics__selection_block__selectors"
+      "$__testing__metrics__selection_block__selectors"
     )"
-    __testing_metrics__selection_block__status=$?
+    __testing__metrics__selection_block__status=$?
   fi
-  @unlet __testing_metrics__selection_block__ mode reason areas widened_by config_edit selectors
-  printf '%s\n' "$__testing_metrics__selection_block__block"
-  return "$__testing_metrics__selection_block__status"
+  @unlet __testing__metrics__selection_block__ mode reason areas widened_by config_edit selectors
+  printf '%s\n' "$__testing__metrics__selection_block__block"
+  return "$__testing__metrics__selection_block__status"
 }
 
 :<<'FUN'
@@ -165,11 +165,11 @@ count, and reporting 0 would read as "ran nothing".
 
   $1 suite rows   $2 field path
 FUN
-__testing_metrics__sum_counts() {
-  __testing_metrics__sum_counts__counted="$(@filter "$(@pluck "$1" "$2")" '. != null')"
-  if [ "$(@len "$__testing_metrics__sum_counts__counted")" -eq 0 ]; then
+__testing__metrics__sum_counts() {
+  __testing__metrics__sum_counts__counted="$(@filter "$(@pluck "$1" "$2")" '. != null')"
+  if [ "$(@len "$__testing__metrics__sum_counts__counted")" -eq 0 ]; then
     @null
     return 0
   fi
-  @sum "$__testing_metrics__sum_counts__counted"
+  @sum "$__testing__metrics__sum_counts__counted"
 }

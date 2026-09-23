@@ -89,5 +89,9 @@ Usage: @load_types <dir>
 
 ## Private functions
 
-`__structs__type_bind`, `__structs__type_construct`, `__structs__type_new`, `__structs__type_compiled_dir`, `__structs__type_load_file`
+- `__structs__type_bind`
+- `__structs__type_construct`
+- `__structs__type_new`
+- `__structs__type_compiled_dir`
+- `__structs__type_load_file`
 

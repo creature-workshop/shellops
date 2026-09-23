@@ -43,9 +43,9 @@ main() {
   __main__runner="$(runner_for_engine "$__main__engine")"
   __main__config="$(suite_config "$__main__runner" "$__main__ignore" "$__main__harness")"
 
-  testing_run "$__main__runner" "$__main__config"
-  __main__report="$(testing_coverage_summary "$__main__runner" "$__main__config")"
-  coverage_gate "$__main__report" "$(thresholds_for "$__main__report" "$__main__threshold")"
+  testing__run "$__main__runner" "$__main__config"
+  __main__report="$(testing__coverage_summary "$__main__runner" "$__main__config")"
+  coverage__gate "$__main__report" "$(thresholds_for "$__main__report" "$__main__threshold")"
 }
 
 : <<'FUN'
@@ -55,7 +55,7 @@ this action knows when the value matches no registered runner.
 FUN
 runner_for_engine() {
   __runner_for_engine__id="$(printf '%s' "$1" | tr '-' '_')"
-  if @is_false "$(testing_adapter_registered "$__runner_for_engine__id")"; then
+  if @is_false "$(testing__adapter_registered "$__runner_for_engine__id")"; then
     error "Unknown coverage engine '$1'. Expected tarpaulin or llvm-cov."
     exit 1
   fi
@@ -72,7 +72,7 @@ args:
   $3  The harness, or ""
 FUN
 suite_config() {
-  __suite_config__cfg="$(testing_suite_defaults "$1")"
+  __suite_config__cfg="$(testing__suite_defaults "$1")"
   if @defined "$2"; then
     __suite_config__cfg="$(@set "$__suite_config__cfg" '.ignore' "$2")"
   fi
@@ -86,7 +86,7 @@ suite_config() {
 Prints a thresholds struct gating the report's own metric at the given percent.
 FUN
 thresholds_for() {
-  @obj ".\"$(coverage_metric "$1")\"" "$2"
+  @obj ".\"$(coverage__metric "$1")\"" "$2"
 }
 
 parse_args() {

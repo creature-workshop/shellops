@@ -9,4 +9,4 @@ MODULE
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/gitlab/gitlab.forge.op.sh"
-forge_load_contract gitlab
+forge__load_contract gitlab

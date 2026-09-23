@@ -8,8 +8,8 @@ setup() {
 }
 
 @test "zig_os: maps darwin to macos" {
-  function xplat_os() { echo "darwin"; }
-  export -f xplat_os
+  function xplat__os() { echo "darwin"; }
+  export -f xplat__os
 
   run __zigbuild__zig_os
   assert_success
@@ -17,8 +17,8 @@ setup() {
 }
 
 @test "zig_os: passes linux through unchanged" {
-  function xplat_os() { echo "linux"; }
-  export -f xplat_os
+  function xplat__os() { echo "linux"; }
+  export -f xplat__os
 
   run __zigbuild__zig_os
   assert_success
@@ -26,9 +26,9 @@ setup() {
 }
 
 @test "tarball name: linux x86_64" {
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __zigbuild__zig_tarball_name "0.16.0"
   assert_success
@@ -36,9 +36,9 @@ setup() {
 }
 
 @test "tarball name: macos aarch64" {
-  function xplat_os() { echo "darwin"; }
-  function xplat_arch_uname() { echo "aarch64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "darwin"; }
+  function xplat__arch_uname() { echo "aarch64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __zigbuild__zig_tarball_name "0.16.0"
   assert_success
@@ -47,9 +47,9 @@ setup() {
 
 @test "install dir: uses ZIGBUILD_ZIG_HOME when set" {
   ZIGBUILD_ZIG_HOME="/tmp/test-zig-home"
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __zigbuild__zig_install_dir "0.16.0"
   assert_success
@@ -60,9 +60,9 @@ setup() {
 
 @test "install dir: defaults to HOME/.zig" {
   unset ZIGBUILD_ZIG_HOME SHELLOPS_TOOLS_HOME
-  function xplat_os() { echo "darwin"; }
-  function xplat_arch_uname() { echo "aarch64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "darwin"; }
+  function xplat__arch_uname() { echo "aarch64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __zigbuild__zig_install_dir "0.16.0"
   assert_success
@@ -72,9 +72,9 @@ setup() {
 @test "install dir: derives from SHELLOPS_TOOLS_HOME" {
   unset ZIGBUILD_ZIG_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   run __zigbuild__zig_install_dir "0.16.0"
   assert_success
@@ -118,7 +118,7 @@ setup() {
   function zig() { echo "zig $*" >> "$call_log"; touch "${@: -1}"; }
   export -f zig llvm-strip strip command
 
-  zigbuild_strip "/fake/binary" "x86_64-unknown-linux-gnu"
+  zigbuild__strip "/fake/binary" "x86_64-unknown-linux-gnu"
 
   run cat "$call_log"
   assert_output "zig objcopy -S /fake/binary /fake/binary.stripped"
@@ -136,7 +136,7 @@ setup() {
   function zig() { echo "zig $*" >> "$call_log"; touch "${@: -1}"; }
   export -f zig llvm-strip strip command
 
-  zigbuild_strip "/fake/binary"
+  zigbuild__strip "/fake/binary"
 
   run cat "$call_log"
   assert_output "zig objcopy -S /fake/binary /fake/binary.stripped"
@@ -148,7 +148,7 @@ setup() {
   function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
   export -f llvm-strip
 
-  zigbuild_strip "/fake/binary" "x86_64-apple-darwin"
+  zigbuild__strip "/fake/binary" "x86_64-apple-darwin"
 
   run cat "$call_log"
   assert_output "llvm-strip /fake/binary"
@@ -160,23 +160,23 @@ setup() {
   function llvm-strip() { echo "llvm-strip $*" >> "$call_log"; }
   export -f llvm-strip
 
-  zigbuild_strip "/fake/binary" "aarch64-apple-darwin"
+  zigbuild__strip "/fake/binary" "aarch64-apple-darwin"
 
   run cat "$call_log"
   assert_output "llvm-strip /fake/binary"
 }
 
 @test "strip: skips darwin binary when no compatible tool on linux" {
-  function xplat_os() { echo "linux"; }
+  function xplat__os() { echo "linux"; }
   function command() {
     if [[ "$2" == "llvm-strip" || "$2" == "strip" ]]; then
       return 1
     fi
     builtin command "$@"
   }
-  export -f xplat_os command
+  export -f xplat__os command
 
-  run zigbuild_strip "/fake/binary" "x86_64-apple-darwin"
+  run zigbuild__strip "/fake/binary" "x86_64-apple-darwin"
   assert_success
   assert_output --partial "no strip tool available for Mach-O binary, skipping"
 }
@@ -188,7 +188,7 @@ setup() {
   export -f llvm-strip
 
   local triples='["x86_64-apple-darwin","aarch64-unknown-linux-gnu"]'
-  zigbuild_strip_all "mybin" "$triples"
+  zigbuild__strip_all "mybin" "$triples"
 
   run cat "$call_log"
   assert_line --index 0 "llvm-strip target/x86_64-apple-darwin/release/mybin"
@@ -200,15 +200,15 @@ setup() {
   zig_home="$(mktemp -d)"
   ZIGBUILD_ZIG_HOME="$zig_home"
 
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   mkdir -p "$zig_home/zig-x86_64-linux-0.16.0"
   touch "$zig_home/zig-x86_64-linux-0.16.0/zig"
 
   [[ -d "$zig_home/zig-x86_64-linux-0.16.0" ]]
-  zigbuild_uninstall_zig "0.16.0"
+  zigbuild__uninstall_zig "0.16.0"
   [[ ! -d "$zig_home/zig-x86_64-linux-0.16.0" ]]
 
   rm -rf "$zig_home"
@@ -220,11 +220,11 @@ setup() {
   zig_home="$(mktemp -d)"
   ZIGBUILD_ZIG_HOME="$zig_home"
 
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
-  run zigbuild_uninstall_zig "0.16.0"
+  run zigbuild__uninstall_zig "0.16.0"
   assert_success
 
   rm -rf "$zig_home"
@@ -235,9 +235,9 @@ setup() {
   ZIGBUILD_ZIG_HOME="$BATS_TEST_TMPDIR/zig-home"
   PROJ="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$PROJ"
-  function xplat_os() { echo "linux"; }
-  function xplat_arch_uname() { echo "x86_64"; }
-  export -f xplat_os xplat_arch_uname
+  function xplat__os() { echo "linux"; }
+  function xplat__arch_uname() { echo "x86_64"; }
+  export -f xplat__os xplat__arch_uname
 
   __zigbuild__export_zig_env "0.16.0"
 

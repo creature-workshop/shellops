@@ -33,41 +33,41 @@ flatten_gitlab() {
   @jq "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
 }
 
-@test "__forge_base__with_budget: a caller's ceiling reaches the http options" {
-  run __forge_base__with_budget '{"auth":"Bearer x"}' '{"max_time":3,"retries":1}'
+@test "forge__base__with_budget: a caller's ceiling reaches the http options" {
+  run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":3,"retries":1}'
   assert_success
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":3,"retries":1}'
 }
 
-@test "__forge_base__with_budget: no ceiling asked for leaves the http defaults alone" {
-  run __forge_base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":""}'
+@test "forge__base__with_budget: no ceiling asked for leaves the http defaults alone" {
+  run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":""}'
   assert_success
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x"}'
 }
 
-@test "__forge_base__with_budget: a ceiling with no retry count travels alone" {
-  run __forge_base__with_budget '{"auth":"Bearer x"}' '{"max_time":5,"retries":""}'
+@test "forge__base__with_budget: a ceiling with no retry count travels alone" {
+  run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":5,"retries":""}'
   assert_success
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":5}'
 }
 
-@test "__forge_base__with_budget: a retry count with no ceiling travels alone" {
-  run __forge_base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":2}'
+@test "forge__base__with_budget: a retry count with no ceiling travels alone" {
+  run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":2}'
   assert_success
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","retries":2}'
 }
 
-@test "__gitlab_api__branches_var: a named branch becomes a one-element list" {
-  run __gitlab_api__branches_var "feat/x"
+@test "__gitlab__branches_var: a named branch becomes a one-element list" {
+  run __gitlab__branches_var "feat/x"
   assert_success
   assert_equal "$(printf '%s' "$output" | jq -c '.')" '["feat/x"]'
 }
 
-@test "__gitlab_api__branches_var: no branch is null, not a list holding nothing" {
+@test "__gitlab__branches_var: no branch is null, not a list holding nothing" {
   # An empty list would match no branch at all; null omits the filter and
   # matches every open merge request, which is the intended "no scope". Same
-  # encoding __gitlab_api__since_var uses for an absent timestamp.
-  run __gitlab_api__branches_var ""
+  # encoding __gitlab__since_var uses for an absent timestamp.
+  run __gitlab__branches_var ""
   assert_success
   assert_output "null"
 }

@@ -119,7 +119,7 @@ PROJ's, or a fresh one where PROJ carries none.
 FUN
 __opx__seed() {
   __opx__seed__owned="$(opx__seed__of_owner)"
-  if [ -n "$__opx__seed__owned" ]; then
+  if @defined "$__opx__seed__owned"; then
     printf '%s\n' "$__opx__seed__owned"
     return
   fi

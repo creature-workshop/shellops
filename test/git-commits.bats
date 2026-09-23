@@ -58,13 +58,13 @@ side_commit_without_trailer() {
   git_w checkout -q main
 }
 
-@test "git_side_commits: the empty array when the target holds everything the branch does" {
-  run git_side_commits released main
+@test "git__side_commits: the empty array when the target holds everything the branch does" {
+  run git__side_commits released main
   assert_success
   assert_output "[]"
 }
 
-@test "git_side_commits: the branch's own commits, oldest first" {
+@test "git__side_commits: the branch's own commits, oldest first" {
   git_w checkout -q released
   echo one > "$WORK/one"; git_w add one; git_w commit -q -m one
   echo two > "$WORK/two"; git_w add two; git_w commit -q -m two
@@ -73,36 +73,36 @@ side_commit_without_trailer() {
   first="$(git_w rev-parse released~1)"
   second="$(git_w rev-parse released)"
 
-  run git_side_commits released main
+  run git__side_commits released main
   assert_success
   assert_output "[\"$first\",\"$second\"]"
 }
 
-@test "git_cherry_pick_source: names the commit a -x pick recorded, nothing otherwise" {
+@test "git__cherry_pick_source: names the commit a -x pick recorded, nothing otherwise" {
   local b
   b="$(git_w rev-parse main)"
   git_w checkout -q released
   git_w cherry-pick -x "$b"
   git_w checkout -q main
 
-  run git_cherry_pick_source released
+  run git__cherry_pick_source released
   assert_output "$b"
 
-  run git_cherry_pick_source main
+  run git__cherry_pick_source main
   assert_output ""
 }
 
-@test "git_is_ancestor: prints the answer" {
-  assert_equal "$(git_is_ancestor released main)" true
-  assert_equal "$(git_is_ancestor main released)" false
+@test "git__is_ancestor: prints the answer" {
+  assert_equal "$(git__is_ancestor released main)" true
+  assert_equal "$(git__is_ancestor main released)" false
 }
 
-@test "git_patch_ids: one id per non-merge commit in the range, the empty array for none" {
-  run git_patch_ids main ^released
+@test "git__patch_ids: one id per non-merge commit in the range, the empty array for none" {
+  run git__patch_ids main ^released
   assert_success
   assert_equal "$(@len "$output")" 2
 
-  run git_patch_ids released ^main
+  run git__patch_ids released ^main
   assert_output "[]"
 }
 

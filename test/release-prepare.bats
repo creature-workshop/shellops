@@ -13,19 +13,19 @@ setup() {
 
   CALLS="$BATS_TEST_TMPDIR/calls"
   : > "$CALLS"
-  release_prepare() { echo prepare >> "$CALLS"; }
-  release_publish() { printf 'publish%s\n' "${1:+ $1}" >> "$CALLS"; }
-  release_prepared() { @false; }
+  releases__release_prepare() { echo prepare >> "$CALLS"; }
+  releases__release_publish() { printf 'publish%s\n' "${1:+ $1}" >> "$CALLS"; }
+  releases__release_prepared() { @false; }
 
   # The options the GitHub pass was handed, for the publish --github cases.
   OPTS="$BATS_TEST_TMPDIR/github-options.json"
-  release_publish_github() { printf '%s\n' "$1" > "$OPTS"; echo github >> "$CALLS"; }
-  release_recorded_tag() { echo v1.2.3; }
+  releases__release_publish_github() { printf '%s\n' "$1" > "$OPTS"; echo github >> "$CALLS"; }
+  releases__release_recorded_tag() { echo v1.2.3; }
 
   export PROJ="$BATS_TEST_TMPDIR"
   jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$PROJ/manifest.json"
+  __manifest__api_file="$PROJ/manifest.json"
   unset CI_PROJECT_URL
 }
 
@@ -34,7 +34,7 @@ github_option() {
   @get "$(cat "$OPTS")" "$1" ''
 }
 
-@test "prepare: hands off to release_prepare and nothing else" {
+@test "prepare: hands off to releases__release_prepare and nothing else" {
   run main prepare
   assert_success
   assert_equal "$(cat "$CALLS")" "prepare"
@@ -51,7 +51,7 @@ github_option() {
   assert_output --partial "Usage: action release"
 }
 
-@test "publish: hands off to release_publish alone" {
+@test "publish: hands off to releases__release_publish alone" {
   run main publish
   assert_success
   assert_equal "$(cat "$CALLS")" "publish"
@@ -117,7 +117,7 @@ github_option() {
   assert_equal "$(cat "$CALLS")" "prepare"
 
   : > "$CALLS"
-  release_prepared() { @true; }
+  releases__release_prepared() { @true; }
   run main
   assert_success
   assert_equal "$(cat "$CALLS")" "prepare

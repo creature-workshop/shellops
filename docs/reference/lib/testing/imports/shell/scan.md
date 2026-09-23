@@ -14,7 +14,7 @@ file it names.
 
 ## Public functions
 
-### `imports_shell_edges`
+### `testing__imports__shell__edges`
 
 Prints the loads among <files> (one per line, $PROJ-relative) as a struct
 array of {from, to} edges, project-relative and unique, for a shell-family
@@ -22,12 +22,12 @@ provider whose loading words are <loaders> (a struct array) and whose roots
 are <roots> (a struct object of variable name -> directory). A target no
 static read can name is left out.
 
-  imports_shell_edges '[".", "import"]' '{"SHELLOPS_DIR": "/repo"}' 'lib/git/api.sh'
+  testing__imports__shell__edges '[".", "import"]' '{"SHELLOPS_DIR": "/repo"}' 'lib/git/api.sh'
   ->  [{"from": "lib/git/api.sh", "to": "lib/structs/api.sh"}, ...]
 
-Usage: imports_shell_edges <loaders> <roots> <files>
+Usage: testing__imports__shell__edges <loaders> <roots> <files>
 
-### `imports_scan_targets`
+### `testing__imports__shell__scan_targets`
 
 Prints the loads the files under <root> make, one per line as
 "<file>TAB<target>": the file relative to <root>, and the target as written,
@@ -35,13 +35,13 @@ quotes bound away but variables unexpanded. <loaders> is the struct array
 of loading words and <files> the files to read, one per line, relative to
 <root>.
 
-  imports_scan_targets "$PROJ" '[".", "import"]' 'lib/git/api.sh'
+  testing__imports__shell__scan_targets "$PROJ" '[".", "import"]' 'lib/git/api.sh'
   ->  lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/structs/api.sh
       lib/git/api.sh<TAB>$SHELLOPS_DIR/lib/string/api.sh
 
-Usage: imports_scan_targets <root> <loaders> <files>
+Usage: testing__imports__shell__scan_targets <root> <loaders> <files>
 
 ## Private functions
 
-`__imports_scan__awk`
+- `__testing__imports__shell__scan__awk`
 

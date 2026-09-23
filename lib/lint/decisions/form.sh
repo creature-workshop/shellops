@@ -116,15 +116,15 @@ __lint__decisions__form__each() {
   __lint__decisions__form__each__folder="$(lint__decisions__folder "$2")"
   shift 2
 
-  if [ "$(lint_config_decisions_form "$__lint__decisions__form__each__config")" != one-page ]; then
+  if [ "$(lint__config_decisions_form "$__lint__decisions__form__each__config")" != one-page ]; then
     return 0
   fi
 
   __lint__decisions__form__each__words="$(
-    lint_config_decisions_page_words "$__lint__decisions__form__each__config"
+    lint__config_decisions_page_words "$__lint__decisions__form__each__config"
   )"
   __lint__decisions__form__each__digits="$(
-    lint_config_decisions_number_digits "$__lint__decisions__form__each__config"
+    lint__config_decisions_number_digits "$__lint__decisions__form__each__config"
   )"
   __lint__decisions__form__each__status=0
   for __lint__decisions__form__each__file in "$@"; do

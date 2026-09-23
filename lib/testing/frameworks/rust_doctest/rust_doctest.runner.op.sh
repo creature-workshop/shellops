@@ -26,7 +26,7 @@ Runs every doctest in the workspace named by the suite config, whatever files
 through.
 FUN
   @run_selected() {
-    __rust_doctest__run "$1"
+    __testing__frameworks__rust_doctest__run "$1"
   }
 
   :<<'FUN'
@@ -34,14 +34,14 @@ Runs every doctest in the workspace named by the suite config, passing the
 cargo exit code through.
 FUN
   @run_all() {
-    __rust_doctest__run "$1"
+    __testing__frameworks__rust_doctest__run "$1"
   }
 
   :<<'FUN'
 The manifest-facing JSON Schema fragment for a doctest suite.
 FUN
   @suite_schema() {
-    cat "$__rust_doctest__DIR/suite.schema.json"
+    cat "$__testing__frameworks__rust_doctest__DIR/suite.schema.json"
   }
 
   :<<'FUN'
@@ -80,6 +80,6 @@ args:
   $1  The effective suite config
 FUN
   @junit_path() {
-    __rust_doctest__junit_path "$1"
+    __testing__frameworks__rust_doctest__junit_path "$1"
   }
 }

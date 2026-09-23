@@ -7,34 +7,36 @@ Function-valued entries are called to compute the value on first access.
 
 ## Public functions
 
-### `manifest_present`
+### `manifest__present`
 
 Prints true when the project carries a manifest.json to read, false when it
 does not. A reader that has a default for a silent manifest asks this before
 reading, since a missing file and an unreadable one are otherwise the same
 failure.
 
-Usage: if @is_true "$(manifest_present)"; then ... fi
+Usage: if @is_true "$(manifest__present)"; then ... fi
 
-### `manifest_get`
+### `manifest__get`
 
   Gets a particular key from the kaitos manifest.
 
-  Usage: manifest_get <key>
+  Usage: manifest__get <key>
 
-### `manifest_set`
+### `manifest__set`
 
   Sets a particular key in the kaitos manifest.
 
-  Usage: manifest_set <key> <value>
+  Usage: manifest__set <key> <value>
 
 ## Private functions
 
-`__manifest_api_schema_path`, `__manifest_get__read_jq_path`, `__manifest_get__read_function`
+- `__manifest__api_schema_path`
+- `__manifest__get__read_jq_path`
+- `__manifest__get__read_function`
 
 ## Constants and variables
 
-### `__manifest_api_cache` (private variable)
+### `__manifest__API_CACHE` (private constant)
 
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always

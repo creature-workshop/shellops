@@ -18,7 +18,7 @@ shared by the run roles and the escape join roles.
 args:
   $1  The effective suite config
 FUN
-__llvm_cov__harness() {
+__testing__frameworks__llvm_cov__harness() {
   @get "$1" '.harness' 'cargo'
 }
 
@@ -29,8 +29,8 @@ through cargo test.
 args:
   $1  The effective suite config
 FUN
-__llvm_cov__under_nextest() {
-  @succeeds [ "$(__llvm_cov__harness "$1")" = nextest ]
+__testing__frameworks__llvm_cov__under_nextest() {
+  @succeeds [ "$(__testing__frameworks__llvm_cov__harness "$1")" = nextest ]
 }
 
 :<<'FUN'
@@ -40,11 +40,11 @@ component always, cargo-nextest when it is the harness.
 args:
   $1  The effective suite config
 FUN
-__llvm_cov__assert_tools() {
-  rust_assert_cargo_tool cargo-llvm-cov || return 1
-  rust_assert_rustup_component llvm-tools || return 1
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
-    rust_assert_cargo_tool cargo-nextest || return 1
+__testing__frameworks__llvm_cov__assert_tools() {
+  rust__assert_cargo_tool cargo-llvm-cov || return 1
+  rust__assert_rustup_component llvm-tools || return 1
+  if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
+    rust__assert_cargo_tool cargo-nextest || return 1
   fi
 }
 
@@ -55,8 +55,8 @@ under nextest, nothing under cargo test, whose run is llvm-cov's own.
 args:
   $1  The effective suite config
 FUN
-__llvm_cov__subcommand() {
-  if [ "$(__llvm_cov__under_nextest "$1")" = true ]; then
+__testing__frameworks__llvm_cov__subcommand() {
+  if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" = true ]; then
     printf 'nextest\n'
   fi
 }

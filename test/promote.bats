@@ -18,7 +18,7 @@ setup() {
   ARG_ASSIGNEE=""
   ARG_REVIEWER=""
   __promote__LINE="main"
-  forge_default_branch() { printf 'main\n'; }
+  forge__default_branch() { printf 'main\n'; }
 
   export FORGE_PR_TOKEN="t"
   unset FORGE_ADMIN_TOKEN
@@ -47,14 +47,14 @@ teardown() {
 # answering as a repository whose origin/main manifest records version $1.
 stub_main_version() {
   MAIN_VERSION="$1"
-  git_fetch_prune() { echo "fetch $1" >> "$CALLS"; }
-  git_file_at() {
+  git__fetch_prune() { echo "fetch $1" >> "$CALLS"; }
+  git__file_at() {
     echo "file_at $1 $2" >> "$CALLS"
     printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION"
   }
-  git_tree_of() { tree_at "$1"; }
-  git_commit_of() { printf 'deadbeef\n'; }
-  git_publish_empty_commit() {
+  git__tree_of() { tree_at "$1"; }
+  git__commit_of() { printf 'deadbeef\n'; }
+  git__publish_empty_commit() {
     echo "publish $1 $2 $3 $4" >> "$CALLS"
     printf 'cafe1234\n'
   }
@@ -81,7 +81,7 @@ stub_trees() {
 # No open merge request comes from the branch, which is how the forge layer
 # answers: a failure, with the reason on stderr.
 stub_no_open_promotion() {
-  forge_review_for_branch() {
+  forge__review_for_branch() {
     echo "no open merge request" >&2
     return 1
   }
@@ -90,8 +90,8 @@ stub_no_open_promotion() {
 # One open merge request comes from the branch, at the given iid.
 stub_open_promotion() {
   OPEN_IID="$1"
-  forge_review_for_branch() { printf '{"iid":"%s","base":"main"}\n' "$OPEN_IID"; }
-  forge_get_review() {
+  forge__review_for_branch() { printf '{"iid":"%s","base":"main"}\n' "$OPEN_IID"; }
+  forge__get_review() {
     echo "get_review $(@get "$1" '.review_number')" >> "$CALLS"
     printf '{"iid":"%s","html_url":"https://forge/mr/%s"}\n' "$OPEN_IID" "$OPEN_IID"
   }
@@ -99,12 +99,12 @@ stub_open_promotion() {
 
 # Record what the CLI writes to the forge, and answer as the forge does.
 stub_forge_writes() {
-  forge_create_review() {
+  forge__create_review() {
     echo "create_review" >> "$CALLS"
     printf '%s\n' "$1" > "$OPENED"
     printf '{"iid":"214","webUrl":"https://forge/mr/214"}\n'
   }
-  forge_request_review() {
+  forge__request_review() {
     echo "request_review $(@get "$1" '.review_number') $(@get "$1" '.reviewer')" >> "$CALLS"
     printf '{}\n'
   }
@@ -113,7 +113,7 @@ stub_forge_writes() {
 # The forge names $1 as the user the token is.
 stub_runner() {
   RUNNER="$1"
-  forge_current_user() {
+  forge__current_user() {
     echo "current_user" >> "$CALLS"
     printf '%s\n' "$RUNNER"
   }
@@ -125,7 +125,7 @@ stub_runner() {
 # reader, so no manifest is needed.
 stub_auto_promote() {
   AUTOMATIC_RUNGS=" $* "
-  rung_is_automatic() {
+  bump__rung_is_automatic() {
     case "$AUTOMATIC_RUNGS" in
       *" $1 "*) printf 'true\n' ;;
       *) printf 'false\n' ;;
@@ -135,16 +135,16 @@ stub_auto_promote() {
 
 # The release notes come back canned, and every tag records its version.
 stub_release_notes() {
-  release_notes_between() {
-    echo "release_notes_between $1 $2" >> "$CALLS"
+  releases__release_notes_between() {
+    echo "releases__release_notes_between $1 $2" >> "$CALLS"
     printf 'Released today.\n'
   }
-  tag_for_version() { printf '%s\n' "$1"; }
+  versions__tag_for_version() { printf '%s\n' "$1"; }
 }
 
 # Fails the test if the branch is ever published.
 forbid_push() {
-  git_publish_empty_commit() {
+  git__publish_empty_commit() {
     echo "publish $*" >> "$CALLS"
     echo "the branch should not have been published" >&2
     return 1
@@ -232,7 +232,7 @@ forbid_push() {
 }
 
 @test "check_line_stands_at_rc: an rc no tag records is refused" {
-  tag_for_version() { printf ''; }
+  versions__tag_for_version() { printf ''; }
 
   run check_line_stands_at_rc "0.66.0-rc.1"
   assert_failure 1
@@ -296,7 +296,7 @@ forbid_push() {
 }
 
 @test "assignees: a forge that cannot say who the token is names nobody, with a warning" {
-  forge_current_user() { echo "no such verb" >&2; return 1; }
+  forge__current_user() { echo "no such verb" >&2; return 1; }
 
   run --separate-stderr assignees
   assert_success
@@ -315,13 +315,13 @@ forbid_push() {
   assert_output --partial "launch readiness review"
 
   run cat "$CALLS"
-  assert_line "release_notes_between 0.65.0 origin/main"
+  assert_line "releases__release_notes_between 0.65.0 origin/main"
 }
 
 @test "release_body: no tag recording the last stable is a refusal" {
   __promote__MANIFEST='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
   ARG_MODE="release"
-  tag_for_version() { printf ''; }
+  versions__tag_for_version() { printf ''; }
 
   run release_body "0.66.0-rc.2" "0.66.0"
   assert_failure 1
@@ -391,7 +391,7 @@ forbid_push() {
 }
 
 @test "main: the release line is the forge's default branch, whatever it is called" {
-  forge_default_branch() { printf 'trunk\n'; }
+  forge__default_branch() { printf 'trunk\n'; }
 
   run --separate-stderr main
   assert_success

@@ -5,5 +5,5 @@ writes it and the coverage_summary that reads it.
 
 ## Private functions
 
-`__llvm_cov__report_path`
+- `__testing__frameworks__llvm_cov__report_path`
 

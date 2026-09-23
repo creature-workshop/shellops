@@ -32,17 +32,17 @@ validate() {
 export_png() {
   while [ "$#" -gt 1 ]; do
     case "$1" in
-      --output) __export_png__out="$2"; shift ;;
-      --filter) __export_png__filter="$2"; shift ;;
+      --output) __likec4__export_png__out="$2"; shift ;;
+      --filter) __likec4__export_png__filter="$2"; shift ;;
     esac
     shift
   done
-  __export_png__dir="$1"
+  __likec4__export_png__dir="$1"
 
-  for __export_png__view in $(view_ids "$__export_png__dir"); do
+  for __likec4__export_png__view in $(view_ids "$__likec4__export_png__dir"); do
     # shellcheck disable=SC2254  # the filter is a glob, matched as one
-    case "$__export_png__view" in
-      $__export_png__filter) : > "$__export_png__out/$__export_png__view.png" ;;
+    case "$__likec4__export_png__view" in
+      $__likec4__export_png__filter) : > "$__likec4__export_png__out/$__likec4__export_png__view.png" ;;
     esac
   done
 }

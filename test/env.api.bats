@@ -7,29 +7,29 @@ setup() {
   source "$SHELLOPS_DIR/lib/env/api.sh"
 }
 
-@test "env_require: succeeds quietly when every variable is set" {
+@test "env__require: succeeds quietly when every variable is set" {
   export ALPHA="a" BETA="b"
 
-  run env_require ALPHA BETA
+  run env__require ALPHA BETA
   assert_success
   assert_output ""
 }
 
-@test "env_require: names every missing variable" {
+@test "env__require: names every missing variable" {
   export ALPHA="a"
   unset BETA GAMMA 2>/dev/null || true
 
-  run env_require ALPHA BETA GAMMA
+  run env__require ALPHA BETA GAMMA
   assert_failure
   assert_output --partial "BETA is not set"
   assert_output --partial "GAMMA is not set"
   refute_output --partial "ALPHA"
 }
 
-@test "env_require: treats an empty value as missing" {
+@test "env__require: treats an empty value as missing" {
   export ALPHA=""
 
-  run env_require ALPHA
+  run env__require ALPHA
   assert_failure
   assert_output --partial "ALPHA is not set"
 }

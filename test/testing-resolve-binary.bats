@@ -23,7 +23,7 @@ write_binary() {
   first="$(write_binary vendored/tool)"
   second="$(write_binary fallback/tool)"
 
-  run testing_resolve_binary tool "$first" "$second"
+  run testing__resolve_binary tool "$first" "$second"
   assert_success
   assert_output "$first"
 }
@@ -32,7 +32,7 @@ write_binary() {
   local second
   second="$(write_binary fallback/tool)"
 
-  run testing_resolve_binary tool "$TEST_DIR/absent/tool" "$second"
+  run testing__resolve_binary tool "$TEST_DIR/absent/tool" "$second"
   assert_success
   assert_output "$second"
 }
@@ -42,7 +42,7 @@ write_binary() {
   touch "$TEST_DIR/plain-file"
   second="$(write_binary fallback/tool)"
 
-  run testing_resolve_binary tool "$TEST_DIR/plain-file" "$second"
+  run testing__resolve_binary tool "$TEST_DIR/plain-file" "$second"
   assert_success
   assert_output "$second"
 }
@@ -51,13 +51,13 @@ write_binary() {
   write_binary bin/sought-tool > /dev/null
   export PATH="$TEST_DIR/bin:$PATH"
 
-  run testing_resolve_binary sought-tool "$TEST_DIR/absent/tool"
+  run testing__resolve_binary sought-tool "$TEST_DIR/absent/tool"
   assert_success
   assert_output "$TEST_DIR/bin/sought-tool"
 }
 
 @test "resolve: echoes nothing and fails when nothing resolves" {
-  run testing_resolve_binary no-such-tool-anywhere "$TEST_DIR/absent/tool"
+  run testing__resolve_binary no-such-tool-anywhere "$TEST_DIR/absent/tool"
   assert_failure
   assert_output ""
 }

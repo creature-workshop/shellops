@@ -6,7 +6,7 @@ target triple lives here.
 MODULE
 
 : <<'CONST'
-The operating systems this module knows a host as; xplat_os answers one and
+The operating systems this module knows a host as; xplat__os answers one and
 the triple builder dispatches on it.
 CONST
 @enum __xplat__OS LINUX DARWIN
@@ -14,10 +14,10 @@ CONST
 : <<'PUB_FUN'
 Returns the normalized OS name for the current platform.
 
-  xplat_os
+  xplat__os
   # => linux | darwin
 PUB_FUN
-xplat_os() {
+xplat__os() {
   case "$(uname -s)" in
     Linux)  printf '%s\n' "$__xplat__OS_LINUX" ;;
     Darwin) printf '%s\n' "$__xplat__OS_DARWIN" ;;
@@ -34,20 +34,20 @@ Returns the normalized CPU architecture.
 Uses dpkg on Debian-based systems for accuracy (reflects multiarch config),
 falls back to uname -m mapping otherwise.
 
-  xplat_arch
+  xplat__arch
   # => amd64 | arm64
 PUB_FUN
-xplat_arch() {
+xplat__arch() {
   if command -v dpkg >/dev/null 2>&1; then
     dpkg --print-architecture
     return
   fi
 
-  __xplat_arch__machine="$(uname -m)"
-  case "$__xplat_arch__machine" in
+  __xplat__arch__machine="$(uname -m)"
+  case "$__xplat__arch__machine" in
     x86_64)  echo "amd64" ;;
     aarch64) echo "arm64" ;;
-    *)       echo "$__xplat_arch__machine" ;;
+    *)       echo "$__xplat__arch__machine" ;;
   esac
 }
 
@@ -55,50 +55,50 @@ xplat_arch() {
 Returns the CPU architecture as reported by uname -m.
 This is the canonical form used by LLVM/GNU target triples.
 
-  xplat_arch_uname
+  xplat__arch_uname
   # => x86_64 | aarch64
 PUB_FUN
-xplat_arch_uname() {
+xplat__arch_uname() {
   uname -m
 }
 
 : <<'PUB_FUN'
 Composes a target triple from its components: arch-vendor-os or arch-vendor-os-abi.
 
-  xplat_target_triple "x86_64" "unknown" "linux" "gnu"
+  xplat__target_triple "x86_64" "unknown" "linux" "gnu"
   # => x86_64-unknown-linux-gnu
 
-  xplat_target_triple "aarch64" "apple" "darwin"
+  xplat__target_triple "aarch64" "apple" "darwin"
   # => aarch64-apple-darwin
 PUB_FUN
-xplat_target_triple() {
-  __xplat_target_triple__arch="$1"
-  __xplat_target_triple__vendor="$2"
-  __xplat_target_triple__os="$3"
-  __xplat_target_triple__abi="${4:-}"
+xplat__target_triple() {
+  __xplat__target_triple__arch="$1"
+  __xplat__target_triple__vendor="$2"
+  __xplat__target_triple__os="$3"
+  __xplat__target_triple__abi="${4:-}"
 
-  if [ -n "$__xplat_target_triple__abi" ]; then
-    echo "${__xplat_target_triple__arch}-${__xplat_target_triple__vendor}-${__xplat_target_triple__os}-${__xplat_target_triple__abi}"
+  if [ -n "$__xplat__target_triple__abi" ]; then
+    echo "${__xplat__target_triple__arch}-${__xplat__target_triple__vendor}-${__xplat__target_triple__os}-${__xplat__target_triple__abi}"
   else
-    echo "${__xplat_target_triple__arch}-${__xplat_target_triple__vendor}-${__xplat_target_triple__os}"
+    echo "${__xplat__target_triple__arch}-${__xplat__target_triple__vendor}-${__xplat__target_triple__os}"
   fi
 }
 
 : <<'PUB_FUN'
 Returns the target triple for the current host.
 
-  xplat_host_triple
+  xplat__host_triple
   # => x86_64-unknown-linux-gnu | aarch64-apple-darwin
 PUB_FUN
-xplat_host_triple() {
-  __xplat_host_triple__arch="$(xplat_arch_uname)"
-  __xplat_host_triple__os="$(xplat_os)"
+xplat__host_triple() {
+  __xplat__host_triple__arch="$(xplat__arch_uname)"
+  __xplat__host_triple__os="$(xplat__os)"
 
-  case "$__xplat_host_triple__os" in
-    "$__xplat__OS_DARWIN") xplat_target_triple "$__xplat_host_triple__arch" "apple" "darwin" ;;
-    "$__xplat__OS_LINUX")  xplat_target_triple "$__xplat_host_triple__arch" "unknown" "linux" "gnu" ;;
+  case "$__xplat__host_triple__os" in
+    "$__xplat__OS_DARWIN") xplat__target_triple "$__xplat__host_triple__arch" "apple" "darwin" ;;
+    "$__xplat__OS_LINUX")  xplat__target_triple "$__xplat__host_triple__arch" "unknown" "linux" "gnu" ;;
     *)
-      error "No target triple mapping for OS: $__xplat_host_triple__os"
+      error "No target triple mapping for OS: $__xplat__host_triple__os"
       return 1
       ;;
   esac
@@ -109,13 +109,13 @@ Returns a JSON array of target triples from the build targets config.
 Checks for a "build-targets" key in $PROJ/manifest.json first,
 then falls back to lib/xplat/build_targets.default.json.
 
-  xplat_build_triples
+  xplat__build_triples
   # => ["x86_64-apple-darwin","aarch64-apple-darwin","x86_64-unknown-linux-gnu","aarch64-unknown-linux-gnu"]
 PUB_FUN
-xplat_build_triples() {
-  __xplat_build_triples__targets="$(__xplat__resolve_build_target_config)"
+xplat__build_triples() {
+  __xplat__build_triples__targets="$(__xplat__resolve_build_target_config)"
 
-  @reduce __xplat__concat_target_triples "$__xplat_build_triples__targets" "$(@arr)"
+  @reduce __xplat__concat_target_triples "$__xplat__build_triples__targets" "$(@arr)"
 }
 
 __xplat__concat_target_triples() {
@@ -144,9 +144,9 @@ __xplat__arch_to_triple() {
   __xplat__arch_to_triple__arch="$(@get "$1" '.')"
 
   if @defined "$__xplat__arch_to_triple__abi"; then
-    __xplat__arch_to_triple__triple="$(xplat_target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os" "$__xplat__arch_to_triple__abi")"
+    __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os" "$__xplat__arch_to_triple__abi")"
   else
-    __xplat__arch_to_triple__triple="$(xplat_target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os")"
+    __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os")"
   fi
 
   @wrap "$__xplat__arch_to_triple__triple"

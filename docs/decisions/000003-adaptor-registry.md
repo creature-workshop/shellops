@@ -8,8 +8,8 @@ shellops dispatches to interchangeable implementations in three places, and
 spells it two ways. The forge facade imports exactly one adaptor, chosen by
 `SHELLOPS_FORGE`, and forwards every `forge_<op>` to it. The deployment
 facade does the same over `SHELLOPS_DEPLOY_TARGET`. The testing adapter
-holds every runner at once in a registry (`testing_register_adapter`), and
-`testing_run` dispatches a suite to the runner the manifest names.
+holds every runner at once in a registry (`testing__register_adapter`), and
+`testing__run` dispatches a suite to the runner the manifest names.
 
 The two spellings looked like two patterns, one for "exactly one of these
 is active" and one for "several of these apply". They are not. In both, a

@@ -44,8 +44,8 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 unset GITHUB_HEAD_REF
 
-manifest_get() { echo "OPS"; }
-export -f manifest_get
+manifest__get() { echo "OPS"; }
+export -f manifest__get
 
 build_prompt
 EOF
@@ -60,8 +60,8 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 export GITHUB_HEAD_REF="jeff/ops-99-big-feature"
 
-manifest_get() { echo "OPS"; }
-export -f manifest_get
+manifest__get() { echo "OPS"; }
+export -f manifest__get
 
 build_prompt
 EOF
@@ -74,14 +74,14 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 
 options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
-comments="\$(forge_list_review_comments "\$options")"
-@defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
+comments="\$(forge__list_review_comments "\$options")"
+@defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 EOF
   assert_success
 }
@@ -90,14 +90,14 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=forgejo bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments-empty.json"
 
 options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
-comments="\$(forge_list_review_comments "\$options")"
-@defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
+comments="\$(forge__list_review_comments "\$options")"
+@defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
   assert_success
 }
@@ -108,14 +108,14 @@ EOF
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
-forge_load_adaptor gitlab
+forge__load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 
 options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
-comments="\$(forge_list_review_comments "\$options")"
-@defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
+comments="\$(forge__list_review_comments "\$options")"
+@defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 
 http_mock_request_log
 EOF
@@ -130,14 +130,14 @@ EOF
     bash -euo pipefail <<EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
-forge_load_adaptor gitlab
+forge__load_adaptor gitlab
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"
 
 options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
-comments="\$(forge_list_review_comments "\$options")"
-@defined "\$(forge_find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
+comments="\$(forge__list_review_comments "\$options")"
+@defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
   assert_success
 }
@@ -166,7 +166,7 @@ ask")"
 other="$(@obj '.id' '1002' '.body' 'OPS-51')"
 comments="$(@push "$(@push "$(@arr)" "$managed")" "$other")"
 
-forge_find_managed_comment "$comments" "$__sync_refs__MARKER" | jq -r '.id'
+forge__find_managed_comment "$comments" "$__sync_refs__MARKER" | jq -r '.id'
 EOF
   assert_success
   assert_output "1001"
@@ -178,8 +178,8 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-manifest_get() { echo "OPS"; }
-export -f manifest_get
+manifest__get() { echo "OPS"; }
+export -f manifest__get
 
 managed_comment_body "$(@arr)" "$(@arr)"
 EOF

@@ -126,17 +126,17 @@ cmd_drive_push() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --into)
-        args_require_value "$@" || refuse_usage
+        args__require_value "$@" || refuse_usage
         __cmd_drive_push__folder="$2"
         shift
         ;;
       --as)
-        args_require_value "$@" || refuse_usage
+        args__require_value "$@" || refuse_usage
         __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.name' "$2")"
         shift
         ;;
       --convert)
-        args_require_value "$@" || refuse_usage
+        args__require_value "$@" || refuse_usage
         __cmd_drive_push__mime="$(conversion_mime "$2")" || refuse_usage
         __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.mimeType' "$__cmd_drive_push__mime")"
         shift
@@ -154,7 +154,7 @@ cmd_drive_push() {
   done
   need "drive push" "--into <folderId>" "$__cmd_drive_push__folder"
   __cmd_drive_push__metadata="$(@set "$__cmd_drive_push__metadata" '.parents' "$(@arr "$__cmd_drive_push__folder")")"
-  drive_create_file "$__cmd_drive_push__path" "$__cmd_drive_push__metadata" "$(new_google_options)"
+  google__drive__create_file "$__cmd_drive_push__path" "$__cmd_drive_push__metadata" "$(google__new_google_options)"
 }
 
 : <<'FUN'
@@ -165,7 +165,7 @@ cmd_drive_replace() {
   need "drive replace" fileId "${1:-}"
   need "drive replace" path "${2:-}"
   refuse_extra "drive replace" "${3:-}"
-  drive_update_file_content "$1" "$2" "$(new_google_options)"
+  google__drive__update_file_content "$1" "$2" "$(google__new_google_options)"
 }
 
 : <<'FUN'
@@ -174,7 +174,7 @@ FUN
 cmd_drive_comments() {
   need "drive comments" fileId "${1:-}"
   refuse_extra "drive comments" "${2:-}"
-  drive_list_comments "$1" "$(new_google_options)"
+  google__drive__list_comments "$1" "$(google__new_google_options)"
 }
 
 : <<'FUN'
@@ -189,7 +189,7 @@ cmd_drive_reply() {
   __cmd_drive_reply__comment="$2"
   __cmd_drive_reply__text="$3"
   shift 3
-  __cmd_drive_reply__options="$(new_google_options)"
+  __cmd_drive_reply__options="$(google__new_google_options)"
   __cmd_drive_reply__resolve="$(@false)"
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -197,7 +197,7 @@ cmd_drive_reply() {
         __cmd_drive_reply__resolve="$(@true)"
         ;;
       --from)
-        args_require_value "$@" || refuse_usage
+        args__require_value "$@" || refuse_usage
         __cmd_drive_reply__options="$(@set "$__cmd_drive_reply__options" '.attribution' "$2")"
         shift
         ;;
@@ -213,9 +213,9 @@ cmd_drive_reply() {
     shift
   done
   if @is_true "$__cmd_drive_reply__resolve"; then
-    drive_resolve_comment "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
+    google__drive__resolve_comment "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
   else
-    drive_create_reply "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
+    google__drive__create_reply "$__cmd_drive_reply__file" "$__cmd_drive_reply__comment" "$__cmd_drive_reply__text" "$__cmd_drive_reply__options"
   fi
 }
 
@@ -228,7 +228,7 @@ cmd_sheets_put() {
   need "sheets put" tab "${2:-}"
   need "sheets put" csv "${3:-}"
   refuse_extra "sheets put" "${4:-}"
-  sheets_put_csv "$1" "$2" "$3" "$(new_google_options)"
+  google__sheets__put_csv "$1" "$2" "$3" "$(google__new_google_options)"
 }
 
 : <<'FUN'
@@ -239,7 +239,7 @@ cmd_sheets_get() {
   need "sheets get" tab "${2:-}"
   refuse_extra "sheets get" "${3:-}"
   __cmd_sheets_get__file="$(mktemp)"
-  __cmd_sheets_get__size="$(sheets_get_csv "$1" "$2" "$__cmd_sheets_get__file" "$(new_google_options)")" || {
+  __cmd_sheets_get__size="$(google__sheets__get_csv "$1" "$2" "$__cmd_sheets_get__file" "$(google__new_google_options)")" || {
     rm -f "$__cmd_sheets_get__file"
     return 1
   }

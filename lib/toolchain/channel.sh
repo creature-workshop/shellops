@@ -57,26 +57,26 @@ __toolchain__channel__ALIASES=""
 
 : <<'PUB_FUN'
 Loads and registers the channel plugin <name>, whose file has been
-imported, and records the aliases it declares. See kinds_load.
+imported, and records the aliases it declares. See kinds__load.
 PUB_FUN
 toolchain__channel__load() {
-  kinds_load channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
+  kinds__load channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
     || return 1
   __toolchain__channel__record_aliases "$1"
 }
 
 : <<'PUB_FUN'
 Finds and loads every channel plugin under <root>, recording their aliases;
-a root that is not a directory holds none. See kinds_scan.
+a root that is not a directory holds none. See kinds__scan.
 PUB_FUN
 toolchain__channel__load_all() {
   if [ ! -d "$1" ]; then
     return 0
   fi
 
-  kinds_scan channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
+  kinds__scan channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
     || return 1
-  @foreach __toolchain__channel__record_wrapped_aliases "$(kinds_names channel)"
+  @foreach __toolchain__channel__record_wrapped_aliases "$(kinds__names channel)"
 }
 
 : <<'FUN'
@@ -91,11 +91,11 @@ Records each alias the channel <name> declares, once: a channel loaded
 twice records nothing the second time.
 FUN
 __toolchain__channel__record_aliases() {
-  if ! @is_true "$(kinds_answers channel "$1" aliases)"; then
+  if ! @is_true "$(kinds__answers channel "$1" aliases)"; then
     return 0
   fi
 
-  for __toolchain__channel__record_aliases__alias in $(@join "$(kinds_call channel "$1" aliases)" ' '); do
+  for __toolchain__channel__record_aliases__alias in $(@join "$(kinds__call channel "$1" aliases)" ' '); do
     __toolchain__channel__record_alias "$__toolchain__channel__record_aliases__alias" "$1"
   done
 }
@@ -133,7 +133,7 @@ Prints the names of every channel plugin, as a struct array, in load order.
 Aliases are not among them.
 PUB_FUN
 toolchain__channel__names() {
-  kinds_names channel
+  kinds__names channel
 }
 
 : <<'PUB_FUN'
@@ -142,7 +142,7 @@ array: the plugin names in load order, then the aliases in the order they
 were declared.
 PUB_FUN
 toolchain__channel__known_names() {
-  __toolchain__channel__known_names__names="$(kinds_names channel)"
+  __toolchain__channel__known_names__names="$(kinds__names channel)"
 
   for __toolchain__channel__known_names__pair in $__toolchain__channel__ALIASES; do
     __toolchain__channel__known_names__names="$(@push \
@@ -159,7 +159,7 @@ Prints true when a lock may name a channel <name>: a plugin is registered
 under it, or an alias declares it. False otherwise.
 PUB_FUN
 toolchain__channel__known() {
-  kinds_registered channel "$(toolchain__channel__plugin_of "$1")"
+  kinds__registered channel "$(toolchain__channel__plugin_of "$1")"
 }
 
 : <<'PUB_FUN'
@@ -173,8 +173,8 @@ PUB_FUN
 toolchain__channel__answers() {
   __toolchain__channel__answers__plugin="$(toolchain__channel__plugin_of "$1")"
 
-  if @is_true "$(kinds_registered channel "$__toolchain__channel__answers__plugin")"; then
-    kinds_answers channel "$__toolchain__channel__answers__plugin" "$2"
+  if @is_true "$(kinds__registered channel "$__toolchain__channel__answers__plugin")"; then
+    kinds__answers channel "$__toolchain__channel__answers__plugin" "$2"
   else
     @false
   fi
@@ -184,7 +184,7 @@ toolchain__channel__answers() {
 Prints the channel <name>'s @summary, one line.
 PUB_FUN
 toolchain__channel__summary() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" summary
+  kinds__call channel "$(toolchain__channel__plugin_of "$1")" summary
 }
 
 : <<'PUB_FUN'
@@ -195,7 +195,7 @@ unknown.
 Usage: toolchain__channel__install_tool <name> <tool> <entry>
 PUB_FUN
 toolchain__channel__install_tool() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" install_tool "$2" "$3"
+  kinds__call channel "$(toolchain__channel__plugin_of "$1")" install_tool "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -205,7 +205,7 @@ returning what it returns.
 Usage: toolchain__channel__uninstall_tool <name> <tool> <entry>
 PUB_FUN
 toolchain__channel__uninstall_tool() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" uninstall_tool "$2" "$3"
+  kinds__call channel "$(toolchain__channel__plugin_of "$1")" uninstall_tool "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -220,7 +220,7 @@ toolchain__channel__installed() {
   __toolchain__channel__installed__dependency="$(toolchain__channel__dependency "$1")"
 
   if @is_true "$(toolchain__channel__answers "$1" installed)"; then
-    kinds_call channel "$(toolchain__channel__plugin_of "$1")" installed
+    kinds__call channel "$(toolchain__channel__plugin_of "$1")" installed
   elif @defined "$__toolchain__channel__installed__dependency"; then
     @succeeds __toolchain__channel__on_path "$__toolchain__channel__installed__dependency"
   else
@@ -260,7 +260,7 @@ out; ask toolchain__channel__answers first.
 Usage: toolchain__channel__probe <name> <tool> <entry>
 PUB_FUN
 toolchain__channel__probe() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" probe "$2" "$3"
+  kinds__call channel "$(toolchain__channel__plugin_of "$1")" probe "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -271,7 +271,7 @@ out; ask toolchain__channel__answers first.
 Usage: toolchain__channel__activate <name> <tool> <entry>
 PUB_FUN
 toolchain__channel__activate() {
-  kinds_call channel "$(toolchain__channel__plugin_of "$1")" activate "$2" "$3"
+  kinds__call channel "$(toolchain__channel__plugin_of "$1")" activate "$2" "$3"
 }
 
 : <<'PUB_FUN'
@@ -282,7 +282,7 @@ for a channel that names none.
 PUB_FUN
 toolchain__channel__dependency() {
   if @is_true "$(toolchain__channel__answers "$1" dependency)"; then
-    kinds_call channel "$(toolchain__channel__plugin_of "$1")" dependency
+    kinds__call channel "$(toolchain__channel__plugin_of "$1")" dependency
   fi
 }
 
@@ -292,7 +292,7 @@ no lock names it, or nothing for a channel that declares none.
 PUB_FUN
 toolchain__channel__dependency_default() {
   if @is_true "$(toolchain__channel__answers "$1" dependency_default)"; then
-    kinds_call channel "$(toolchain__channel__plugin_of "$1")" dependency_default
+    kinds__call channel "$(toolchain__channel__plugin_of "$1")" dependency_default
   fi
 }
 

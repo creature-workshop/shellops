@@ -9,7 +9,7 @@ Requirements:
   args      optional extra arguments passed to `cargo install`
 DOC
 
-function __cargo_install__install() {
+function __cargo__install__install() {
   local tool="$1"
   local requirements="$2"
 
@@ -26,7 +26,7 @@ function __cargo_install__install() {
   cargo install "$crate" --version "$version" $args
 }
 
-function __cargo_install__uninstall() {
+function __cargo__install__uninstall() {
   local tool="$1"
   local requirements="$2"
   local crate
@@ -45,11 +45,11 @@ DOC
   }
 
   @install_tool() {
-    __cargo_install__install "$@"
+    __cargo__install__install "$@"
   }
 
   @uninstall_tool() {
-    __cargo_install__uninstall "$@"
+    __cargo__install__uninstall "$@"
   }
 
   @dependency() {

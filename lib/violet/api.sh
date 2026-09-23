@@ -12,9 +12,9 @@ MODULE
 Asserts that violet is available on PATH. Returns 1 with a hint pointing to
 the ops.lock entry needed to install it if it is missing.
 
-  violet_assert_installed
+  violet__assert_installed
 PUB_FUN
-violet_assert_installed() {
+violet__assert_installed() {
   if command -v violet >/dev/null 2>&1; then
     return 0
   fi
@@ -34,16 +34,16 @@ violet_assert_installed() {
 Runs violet on one or more paths and exits non-zero on violations.
 Errors with an ops.lock hint if violet is not installed.
 
-  violet_lint .
-  violet_lint src/ --quiet
-  violet_lint . --config path/to/violet.yaml
+  violet__lint .
+  violet__lint src/ --quiet
+  violet__lint . --config path/to/violet.yaml
 PUB_FUN
-violet_lint() {
-  __violet_lint__path="${1:-.}"
+violet__lint() {
+  __violet__lint__path="${1:-.}"
   if [ "$#" -gt 0 ]; then
     shift
   fi
 
-  violet_assert_installed || return 1
-  violet "$__violet_lint__path" "$@"
+  violet__assert_installed || return 1
+  violet "$__violet__lint__path" "$@"
 }

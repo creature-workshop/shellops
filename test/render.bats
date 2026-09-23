@@ -16,9 +16,9 @@ setup() {
   export TECTONIC_HOME="$BATS_TEST_TMPDIR/tools/tectonic"
 
   SRC="$BATS_TEST_TMPDIR/src"
-  MD="$(pandoc_fixture_markdown "$SRC")"
-  TEX="$(tectonic_fixture_source "$SRC")"
-  TEMPLATE="$(pandoc_fixture_template "$BATS_TEST_TMPDIR/templates")"
+  MD="$(pandoc__fixture_markdown "$SRC")"
+  TEX="$(tectonic__fixture_source "$SRC")"
+  TEMPLATE="$(pandoc__fixture_template "$BATS_TEST_TMPDIR/templates")"
   OUT="$BATS_TEST_TMPDIR/dist"
 }
 
@@ -56,7 +56,7 @@ setup() {
   [ -f "$OUT/report.pdf" ]
   [ -f "$OUT/.tex/one-pager.tex" ]
   [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]" ]
-  tarball_validate_artifacts "$(cat "$OUT/artifacts.json")"
+  tarball__validate_artifacts "$(cat "$OUT/artifacts.json")"
   grep -q -- "--template $TEMPLATE" "$TOOL_STUB_LOG"
 }
 

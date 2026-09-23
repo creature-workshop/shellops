@@ -22,7 +22,7 @@ setup() {
 
 # The requests after the token mint that opens every test, decoded.
 requests_after_token() {
-  http_query_decode "$(http_mock_request_log | tail -n +2)"
+  http__query_decode "$(http_mock_request_log | tail -n +2)"
 }
 
 # The body of request $1, counting the token mint as 1.

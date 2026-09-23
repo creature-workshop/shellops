@@ -30,6 +30,6 @@ DOC
   }
 
   @run() {
-    lint_awk_early_exit "$@"
+    lint__awk_early_exit "$@"
   }
 }

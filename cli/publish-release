@@ -55,8 +55,8 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__tag="$(release_recorded_tag)" || exit 1
-  __main__version="$(parse_version "$__main__tag")"
+  __main__tag="$(releases__release_recorded_tag)" || exit 1
+  __main__version="$(versions__parse_version "$__main__tag")"
 
   __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
 
@@ -85,7 +85,7 @@ main() {
 
   generate_checksums
 
-  case "$(forge_selected)" in
+  case "$(forge__selected)" in
     gitlab) publish_gitlab "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease" ;;
     *)      publish "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease" ;;
   esac
@@ -110,7 +110,7 @@ parse_args() {
 }
 
 load_artifacts_from_json() {
-  __load_artifacts_from_json__paths="$(tarball_load_artifacts "$1")" || exit 1
+  __load_artifacts_from_json__paths="$(tarball__load_artifacts "$1")" || exit 1
 
   ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_artifacts_from_json__paths")")"
 }
@@ -125,47 +125,47 @@ require_token() {
   fi
 
   if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
-    error "FORGE_ADMIN_TOKEN is not set. Cannot create release (SHELLOPS_FORGE=$(forge_selected))."
+    error "FORGE_ADMIN_TOKEN is not set. Cannot create release (SHELLOPS_FORGE=$(forge__selected))."
     exit 1
   fi
 }
 
 build_title() {
-  case "$(get_release_type "$1")" in
+  case "$(versions__get_release_type "$1")" in
     patch) echo "$1: $(get_commit_subject "$1")" ;;
-    minor) echo "$1: $(manifest_get minor_name)" ;;
-    major) echo "$1: $(manifest_get major_name)" ;;
+    minor) echo "$1: $(manifest__get minor_name)" ;;
+    major) echo "$1: $(manifest__get major_name)" ;;
     *) echo "$1" ;;
   esac
 }
 
 get_commit_subject() {
-  __get_commit_subject__prev_tag="$(get_relevant_baseline_tag "$1")"
-  if [ -z "$__get_commit_subject__prev_tag" ]; then
-    __get_commit_subject__prev_tag="$(initial_commit)"
+  __get_commit_subject__prev_tag="$(versions__get_relevant_baseline_tag "$1")"
+  if ! @defined "$__get_commit_subject__prev_tag"; then
+    __get_commit_subject__prev_tag="$(versions__initial_commit)"
   fi
   git log --no-merges --invert-grep --grep='^.\?chore' \
     -1 --format='%s' "${__get_commit_subject__prev_tag}..${1}" 2>/dev/null || echo ""
 }
 
 build_body() {
-  __build_body__prev_tag="$(get_relevant_baseline_tag "$1")"
-  if [ -z "$__build_body__prev_tag" ]; then
-    __build_body__prev_tag="$(initial_commit)"
+  __build_body__prev_tag="$(versions__get_relevant_baseline_tag "$1")"
+  if ! @defined "$__build_body__prev_tag"; then
+    __build_body__prev_tag="$(versions__initial_commit)"
   fi
 
-  release_notes_between "$__build_body__prev_tag" "$1" "$FORGE_ADMIN_TOKEN"
+  releases__release_notes_between "$__build_body__prev_tag" "$1" "$FORGE_ADMIN_TOKEN"
 }
 
 build_github_body() {
-  __build_github_body__org="$(manifest_get org)"
-  __build_github_body__repo="$(manifest_get repo)"
+  __build_github_body__org="$(manifest__get org)"
+  __build_github_body__repo="$(manifest__get repo)"
 
   # GitHub releases point back at the canonical forge for full notes.
   # During the GitLab cutover the canonical URL flips from FORGEJO to
   # GITLAB; honor SHELLOPS_FORGE here so the GitHub mirror link stays
   # accurate in both worlds.
-  case "$(forge_selected)" in
+  case "$(forge__selected)" in
     gitlab) __build_github_body__canonical_base="${GITLAB_API_BASE:-${CI_SERVER_URL:-https://forge.creature-workshop.com}}" ;;
     *)      __build_github_body__canonical_base="${FORGEJO_API_BASE:-https://creature-workshop.kernelle-soft.com}" ;;
   esac
@@ -174,7 +174,7 @@ build_github_body() {
 }
 
 publish_github() {
-  release_publish_github "$(@patch "$(release_github_options)" \
+  releases__release_publish_github "$(@patch "$(releases__release_github_options)" \
     '.tag'       "$1" \
     '.body'      "$2" \
     '.artifacts' "$ARG_ARTIFACTS" \
@@ -183,7 +183,7 @@ publish_github() {
 }
 
 publish() {
-  __publish__release_args="$(@set "$(forge_new_release_options)" \
+  __publish__release_args="$(@set "$(forge__new_release_options)" \
     '.tag_name' "$1" \
     '.name'     "$2" \
     '.body'     "$3" \
@@ -191,7 +191,7 @@ publish() {
     '.token'    "$FORGE_ADMIN_TOKEN"
   )"
 
-  __publish__release_result="$(forge_create_release "$__publish__release_args")"
+  __publish__release_result="$(forge__create_release "$__publish__release_args")"
   __publish__release_id="$(@get "$__publish__release_result" '.id')"
 
   if ! @defined "$__publish__release_id"; then
@@ -211,7 +211,7 @@ upload_artifacts() {
 __upload_one_artifact() {
   __upload_one_artifact__artifact="$(@unwrap "$1")"
   __upload_one_artifact__filename="${__upload_one_artifact__artifact##*/}"
-  __upload_one_artifact__upload_args="$(@set "$(forge_new_upload_options)" \
+  __upload_one_artifact__upload_args="$(@set "$(forge__new_upload_options)" \
     '.release_id' "$2" \
     '.filename'   "$__upload_one_artifact__filename" \
     '.filepath'   "$__upload_one_artifact__artifact" \
@@ -219,14 +219,14 @@ __upload_one_artifact() {
   )"
 
   log "Uploading $__upload_one_artifact__filename..."
-  forge_upload_artifact "$__upload_one_artifact__upload_args"
+  forge__upload_artifact "$__upload_one_artifact__upload_args"
 }
 
 publish_gitlab() {
   # GitLab does not natively support "prerelease". We still pass it
-  # through forge_new_release_options for shape parity, but the GitLab API
+  # through forge__new_release_options for shape parity, but the GitLab API
   # client silently drops it. See lib/gitlab/api.sh gitlab_create_release.
-  __publish_gitlab__release_args="$(@set "$(forge_new_release_options)" \
+  __publish_gitlab__release_args="$(@set "$(forge__new_release_options)" \
     '.tag_name'   "$1" \
     '.name'       "$2" \
     '.body'       "$3" \
@@ -234,7 +234,7 @@ publish_gitlab() {
     '.token'      "$FORGE_ADMIN_TOKEN"
   )"
 
-  __publish_gitlab__release_result="$(forge_create_release "$__publish_gitlab__release_args")"
+  __publish_gitlab__release_result="$(forge__create_release "$__publish_gitlab__release_args")"
   __publish_gitlab__release_id="$(@get "$__publish_gitlab__release_result" '.id')"
 
   if ! @defined "$__publish_gitlab__release_id"; then
@@ -254,7 +254,7 @@ upload_artifacts_gitlab() {
 __upload_one_gitlab_artifact() {
   __upload_one_gitlab_artifact__artifact="$(@unwrap "$1")"
   __upload_one_gitlab_artifact__filename="${__upload_one_gitlab_artifact__artifact##*/}"
-  __upload_one_gitlab_artifact__upload_args="$(@set "$(forge_new_upload_options)" \
+  __upload_one_gitlab_artifact__upload_args="$(@set "$(forge__new_upload_options)" \
     '.tag_name' "$2" \
     '.filename' "$__upload_one_gitlab_artifact__filename" \
     '.filepath' "$__upload_one_gitlab_artifact__artifact" \
@@ -262,15 +262,15 @@ __upload_one_gitlab_artifact() {
   )"
 
   log "Uploading $__upload_one_gitlab_artifact__filename to GitLab..."
-  forge_upload_artifact "$__upload_one_gitlab_artifact__upload_args"
+  forge__upload_artifact "$__upload_one_gitlab_artifact__upload_args"
 }
 
 generate_checksums() {
-  ARG_ARTIFACTS="$(tarball_with_checksums . "$ARG_ARTIFACTS")"
+  ARG_ARTIFACTS="$(tarball__with_checksums . "$ARG_ARTIFACTS")"
 }
 
 print_dry_run() {
-  log_banner "Dry-Run: $1"
+  log__banner "Dry-Run: $1"
   log "  Title:      $2"
   log "  Prerelease: $4"
   log ""

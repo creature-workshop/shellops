@@ -20,7 +20,7 @@ main() {
   __main__path="."
 
   parse_args "$@"
-  violet_lint "$__main__path" --no-color
+  violet__lint "$__main__path" --no-color
 }
 
 parse_args() {

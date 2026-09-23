@@ -3,7 +3,7 @@
 # when it changes what an existing area or suite selects.
 #
 # Input: {base: {config, areas}, head: {config, areas}} -- each side's config
-#        (from load_areas_config) with its flat area map (from compute_areas).
+#        (from areas__load_areas_config) with its flat area map (from areas__compute_areas).
 #
 # An edit that only adds cannot change what an existing area selects, so the
 # review's labels still say which tests to run and the added areas' tests join

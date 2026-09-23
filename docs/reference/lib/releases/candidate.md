@@ -12,7 +12,7 @@ stands for it, under the review that gates stable (ADR 000025).
 
 ## Public functions
 
-### `release_candidate`
+### `releases__release_candidate`
 
 Proves <sha> as the candidate for <version>. The commit is staged at every
 deployment site the version's rung reaches; then each site's verdicts are
@@ -21,19 +21,28 @@ version, or a rung that reaches no site that proves a candidate, it says so
 and succeeds. Non-zero when the ladder does not climb the rung, a site cannot
 be staged, or any verdict is not green, naming each that was not.
 
-Usage: release_candidate <sha> <version>
+Usage: releases__release_candidate <sha> <version>
 
 ## Private functions
 
-`__releases_candidate__sites_to_prove`, `__releases_candidate__collect_site`, `__releases_candidate__stage_all`, `__releases_candidate__stage_refused`, `__releases_candidate__verdicts`, `__releases_candidate__collect_verdicts`, `__releases_candidate__at_site`, `__releases_candidate__verdict`, `__releases_candidate__describe`, `__releases_candidate__describe_one`
+- `__releases__candidate__sites_to_prove`
+- `__releases__candidate__collect_site`
+- `__releases__candidate__stage_all`
+- `__releases__candidate__stage_refused`
+- `__releases__candidate__verdicts`
+- `__releases__candidate__collect_verdicts`
+- `__releases__candidate__at_site`
+- `__releases__candidate__verdict`
+- `__releases__candidate__describe`
+- `__releases__candidate__describe_one`
 
 ## Constants and variables
 
-### `__releases_candidate__STABLE` (private constant)
+### `__releases__candidate__STABLE` (private constant)
 
 The rung a clean version sits on, the versions library's word for it.
 
-### `__releases_candidate__UNANSWERED` (private constant)
+### `__releases__candidate__UNANSWERED` (private constant)
 
 The verdict recorded for a site that could not be asked at all.
 

@@ -7,7 +7,7 @@ reports.
 
 ## Public functions
 
-### `rust_nightly_host_tuple`
+### `rust__nightly_host_tuple`
 
 Prints the target tuple the nightly rustc builds for, e.g.
 x86_64-unknown-linux-gnu.
@@ -16,27 +16,27 @@ Every fuzz command passes it as --target. cargo-fuzz otherwise takes that
 default from its own compile triple, and the only Linux binary it publishes is
 a musl one, which cannot carry the sanitizer cargo-fuzz always injects.
 
-### `rust_fuzz_check`
+### `rust__fuzz_check`
 
 *Undocumented.*
 
-### `rust_fuzz_replay`
+### `rust__fuzz_replay`
 
 *Undocumented.*
 
-### `rust_fuzz_explore`
+### `rust__fuzz_explore`
 
 *Undocumented.*
 
-### `rust_fuzz_explore_minutes`
+### `rust__fuzz_explore_minutes`
 
 *Undocumented.*
 
-### `rust_fuzz_explore_minutes_nonblocking`
+### `rust__fuzz_explore_minutes_nonblocking`
 
 *Undocumented.*
 
-### `rust_fuzz_validate_positive_integer`
+### `rust__fuzz_validate_positive_integer`
 
 *Undocumented.*
 

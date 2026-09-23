@@ -4,8 +4,8 @@ setup() {
   load helpers/setup.bash
 }
 
-@test "load_release_config: returns consumer config when file exists" {
-  run load_release_config
+@test "releases__load_release_config: returns consumer config when file exists" {
+  run releases__load_release_config
   assert_success
 
   local default_group
@@ -13,10 +13,10 @@ setup() {
   assert_equal "$default_group" "Uncategorized"
 }
 
-@test "load_release_config: falls back to default when consumer config is missing" {
-  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+@test "releases__load_release_config: falls back to default when consumer config is missing" {
+  __releases__CONFIG_FILE="/nonexistent/releases.json"
 
-  run --separate-stderr load_release_config
+  run --separate-stderr releases__load_release_config
   assert_success
   assert_stderr -p "using default"
 
@@ -25,10 +25,10 @@ setup() {
   assert_equal "$default_group" "Support"
 }
 
-@test "load_release_config: fallback output is valid JSON with expected structure" {
-  __releases_api__CONFIG_FILE="/nonexistent/releases.json"
+@test "releases__load_release_config: fallback output is valid JSON with expected structure" {
+  __releases__CONFIG_FILE="/nonexistent/releases.json"
 
-  run --separate-stderr load_release_config
+  run --separate-stderr releases__load_release_config
   assert_success
 
   local group_count skip_count
@@ -39,40 +39,40 @@ setup() {
   assert_equal "$skip_count" "1"
 }
 
-@test "should_skip_pr: returns true when PR has a skip label" {
+@test "releases__should_skip_pr: returns true when PR has a skip label" {
   local pr_labels='["fix", "ignore-me"]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" true
+  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" true
 }
 
-@test "should_skip_pr: returns false when PR has no skip labels" {
+@test "releases__should_skip_pr: returns false when PR has no skip labels" {
   local pr_labels='["fix", "feature"]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
-@test "should_skip_pr: returns false when PR has empty labels" {
+@test "releases__should_skip_pr: returns false when PR has empty labels" {
   local pr_labels='[]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
-@test "should_skip_pr: returns false when skip_labels is empty" {
+@test "releases__should_skip_pr: returns false when skip_labels is empty" {
   local pr_labels='["fix", "urgent"]'
   local skip_labels='[]'
 
-  assert_equal "$(should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
 }
 
-@test "find_matching_group: matches first group by priority" {
+@test "releases__find_matching_group: matches first group by priority" {
   local pr_labels='["fix", "urgent"]'
   local groups
-  groups="$(@get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(releases__load_release_config)" '.groups')"
 
-  run find_matching_group "$pr_labels" "$groups"
+  run releases__find_matching_group "$pr_labels" "$groups"
   assert_success
 
   local header
@@ -80,12 +80,12 @@ setup() {
   assert_equal "$header" "Critical"
 }
 
-@test "find_matching_group: matches second group when no first-group labels" {
+@test "releases__find_matching_group: matches second group when no first-group labels" {
   local pr_labels='["fix"]'
   local groups
-  groups="$(@get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(releases__load_release_config)" '.groups')"
 
-  run find_matching_group "$pr_labels" "$groups"
+  run releases__find_matching_group "$pr_labels" "$groups"
   assert_success
 
   local header
@@ -93,53 +93,53 @@ setup() {
   assert_equal "$header" "Features"
 }
 
-@test "find_matching_group: returns null when no group matches" {
+@test "releases__find_matching_group: returns null when no group matches" {
   local pr_labels='["unrecognized"]'
   local groups
-  groups="$(@get "$(load_release_config)" '.groups')"
+  groups="$(@get "$(releases__load_release_config)" '.groups')"
 
-  run find_matching_group "$pr_labels" "$groups"
+  run releases__find_matching_group "$pr_labels" "$groups"
   assert_success
   assert_output "null"
 }
 
-@test "get_inline_labels: strips matched group and skip labels" {
+@test "releases__get_inline_labels: strips matched group and skip labels" {
   local pr_labels='["urgent", "godot", "ignore-me"]'
   local matched_labels='["urgent"]'
   local skip_labels='["ignore-me"]'
 
-  run get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
   assert_output '["godot"]'
 }
 
-@test "get_inline_labels: returns empty when all labels are excluded" {
+@test "releases__get_inline_labels: returns empty when all labels are excluded" {
   local pr_labels='["fix"]'
   local matched_labels='["fix"]'
   local skip_labels='["ignore-me"]'
 
-  run get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
   assert_output '[]'
 }
 
-@test "get_inline_labels: preserves all labels when none are excluded" {
+@test "releases__get_inline_labels: preserves all labels when none are excluded" {
   local pr_labels='["godot", "parser"]'
   local matched_labels='[]'
   local skip_labels='[]'
 
-  run get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
   assert_output '["godot","parser"]'
 }
 
-@test "create_empty_groups: creates empty buckets for all groups including default" {
+@test "releases__create_empty_groups: creates empty buckets for all groups including default" {
   local config groups default_group result
-  config="$(load_release_config)"
+  config="$(releases__load_release_config)"
   groups="$(@get "$config" '.groups')"
   default_group="$(@get "$config" '.default_group')"
 
-  result="$(create_empty_groups "$groups" "$default_group")"
+  result="$(releases__create_empty_groups "$groups" "$default_group")"
 
   assert_equal "$(@get "$result" '.Critical')"      '[]'
   assert_equal "$(@get "$result" '.Features')"      '[]'
@@ -147,12 +147,12 @@ setup() {
   assert_equal "$(@get "$result" '.Uncategorized')" '[]'
 }
 
-@test "create_empty_groups: default_group gets its own bucket when not a group header" {
+@test "releases__create_empty_groups: default_group gets its own bucket when not a group header" {
   local groups='[{"header":"Alpha","labels":["a"]},{"header":"Beta","labels":["b"]}]'
   local default_group="Overflow"
 
   local result
-  result="$(create_empty_groups "$groups" "$default_group")"
+  result="$(releases__create_empty_groups "$groups" "$default_group")"
 
   assert_equal "$(@get "$result" '.Alpha')"    '[]'
   assert_equal "$(@get "$result" '.Beta')"     '[]'
@@ -172,51 +172,51 @@ make_pr() {
     '.labels' "$labels"
 }
 
-@test "group_prs: PR with first-group label lands in Critical" {
+@test "releases__group_prs: PR with first-group label lands in Critical" {
   local prs pr
   pr="$(make_pr 1 "Hotfix" "dev" "urgent")"
   prs="$(@push "[]" "$pr")"
 
   local result entries
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
   entries="$(@get "$result" '.Critical')"
 
   assert_equal "$(@len "$entries")" "1"
   assert_equal "$(@get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Hotfix"
 }
 
-@test "group_prs: PR with second-group label lands in Features" {
+@test "releases__group_prs: PR with second-group label lands in Features" {
   local prs pr
   pr="$(make_pr 2 "Fix crash" "dev" "fix")"
   prs="$(@push "[]" "$pr")"
 
   local result entries
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
   entries="$(@get "$result" '.Features')"
 
   assert_equal "$(@len "$entries")" "1"
   assert_equal "$(@get "$(jq -c '.[0]' <<< "$entries")" '.title')" "Fix crash"
 }
 
-@test "group_prs: PR with labels in two groups lands in higher-priority group" {
+@test "releases__group_prs: PR with labels in two groups lands in higher-priority group" {
   local prs pr
   pr="$(make_pr 3 "Urgent fix" "dev" "urgent" "fix")"
   prs="$(@push "[]" "$pr")"
 
   local result
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
 
   assert_equal "$(@len "$(@get "$result" '.Critical')")" "1"
   assert_equal "$(@len "$(@get "$result" '.Features')")" "0"
 }
 
-@test "group_prs: PR with skip label is excluded entirely" {
+@test "releases__group_prs: PR with skip label is excluded entirely" {
   local prs pr
   pr="$(make_pr 4 "Hidden change" "dev" "ignore-me" "fix")"
   prs="$(@push "[]" "$pr")"
 
   local result
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
 
   assert_equal "$(@len "$(@get "$result" '.Critical')")"      "0"
   assert_equal "$(@len "$(@get "$result" '.Features')")"      "0"
@@ -224,31 +224,31 @@ make_pr() {
   assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "0"
 }
 
-@test "group_prs: PR with no recognized labels lands in default group" {
+@test "releases__group_prs: PR with no recognized labels lands in default group" {
   local prs pr
   pr="$(make_pr 5 "Random change" "dev" "unrecognized")"
   prs="$(@push "[]" "$pr")"
 
   local result
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
 
   assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "1"
 }
 
-@test "group_prs: extra labels are preserved as inline labels" {
+@test "releases__group_prs: extra labels are preserved as inline labels" {
   local prs pr
   pr="$(make_pr 6 "Godot fix" "dev" "fix" "godot")"
   prs="$(@push "[]" "$pr")"
 
   local result entry inline_labels
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
   entry="$(jq -c '.Features[0]' <<< "$result")"
   inline_labels="$(jq -c '.inline_labels' <<< "$entry")"
 
   assert_equal "$inline_labels" '["godot"]'
 }
 
-@test "group_prs: multiple PRs distribute across groups correctly" {
+@test "releases__group_prs: multiple PRs distribute across groups correctly" {
   local prs
   prs="[]"
   prs="$(@push "$prs" "$(make_pr 1 "Rollback"    "a" "rollback")")"
@@ -258,7 +258,7 @@ make_pr() {
   prs="$(@push "$prs" "$(make_pr 5 "Hidden"       "e" "ignore-me")")"
 
   local result
-  result="$(group_prs "$prs")"
+  result="$(releases__group_prs "$prs")"
 
   assert_equal "$(@len "$(@get "$result" '.Critical')")"      "1"
   assert_equal "$(@len "$(@get "$result" '.Features')")"      "1"
@@ -266,7 +266,7 @@ make_pr() {
   assert_equal "$(@len "$(@get "$result" '.Uncategorized')")" "1"
 }
 
-@test "format_bullet: formats with inline labels" {
+@test "releases__format_bullet: formats with inline labels" {
   local entry
   entry="$(@set "{}" \
     '.title' "Fix crash" \
@@ -275,13 +275,13 @@ make_pr() {
     '.inline_labels' '["godot", "parser"]'
   )"
 
-  run format_bullet "$entry"
+  run releases__format_bullet "$entry"
   assert_success
   # shellcheck disable=SC2016
   assert_output '`godot` `parser` Fix crash (#42) @dev'
 }
 
-@test "format_bullet: formats without inline labels" {
+@test "releases__format_bullet: formats without inline labels" {
   local entry
   entry="$(@set "{}" \
     '.title' "Fix crash" \
@@ -290,12 +290,12 @@ make_pr() {
     '.inline_labels' '[]'
   )"
 
-  run format_bullet "$entry"
+  run releases__format_bullet "$entry"
   assert_success
   assert_output "Fix crash (#42) @dev"
 }
 
-@test "build_release_doc: empty groups are omitted" {
+@test "releases__build_release_doc: empty groups are omitted" {
   local grouped
   grouped="$(@set "{}" \
     '.Critical' '[]' \
@@ -304,14 +304,14 @@ make_pr() {
   )"
 
   local doc
-  doc="$(build_release_doc "$grouped" "2025-01-15")"
-  run markdown_render "$doc"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  run markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-01-15"
   refute_line --index 1 --regexp '##'
 }
 
-@test "build_release_doc: non-empty groups get h2 headers and bullet lists" {
+@test "releases__build_release_doc: non-empty groups get h2 headers and bullet lists" {
   local pr grouped
   pr="$(@set "{}" \
     '.title' "New feature" \
@@ -326,8 +326,8 @@ make_pr() {
   )"
 
   local doc
-  doc="$(build_release_doc "$grouped" "2025-01-15")"
-  run --keep-empty-lines markdown_render "$doc"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  run --keep-empty-lines markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-01-15"
   assert_line --index 1 ""
@@ -335,7 +335,7 @@ make_pr() {
   assert_line --index 3 "- New feature (#10) @dev"
 }
 
-@test "build_release_doc: multiple groups render in priority order" {
+@test "releases__build_release_doc: multiple groups render in priority order" {
   local critical_pr feature_pr grouped
   critical_pr="$(@set "{}" \
     '.title' "Urgent fix" \
@@ -356,8 +356,8 @@ make_pr() {
   )"
 
   local doc
-  doc="$(build_release_doc "$grouped" "2025-06-01")"
-  run --keep-empty-lines markdown_render "$doc"
+  doc="$(releases__build_release_doc "$grouped" "2025-06-01")"
+  run --keep-empty-lines markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-06-01"
   assert_line --index 2 "## Critical"
@@ -366,7 +366,7 @@ make_pr() {
   assert_line --index 6 "- New widget (#2) @bob"
 }
 
-@test "build_release_doc: date string appears at top" {
+@test "releases__build_release_doc: date string appears at top" {
   local grouped
   grouped="$(@set "{}" \
     '.Critical' '[]' \
@@ -375,39 +375,39 @@ make_pr() {
   )"
 
   local doc
-  doc="$(build_release_doc "$grouped" "March 4, 2026")"
-  run markdown_render "$doc"
+  doc="$(releases__build_release_doc "$grouped" "March 4, 2026")"
+  run markdown__render "$doc"
 
   assert_line --index 0 "Released on March 4, 2026"
 }
 
-@test "fetch_review: returns null for null review_number" {
-  run fetch_review "null" "fake-token"
+@test "releases__fetch_review: returns null for null review_number" {
+  run releases__fetch_review "null" "fake-token"
   assert_success
   assert_output "null"
 }
 
-@test "fetch_review: returns null for empty review_number" {
-  run fetch_review "" "fake-token"
+@test "releases__fetch_review: returns null for empty review_number" {
+  run releases__fetch_review "" "fake-token"
   assert_success
   assert_output "null"
 }
 
-@test "fetch_review: treats 0 as a valid review_number" {
+@test "releases__fetch_review: treats 0 as a valid review_number" {
   # shellcheck disable=SC2317
-  forge_get_review() {
+  forge__get_review() {
     echo '{"title":"Zero PR","user":{"login":"bot"},"labels":[]}'
   }
 
-  run fetch_review "0" "fake-token"
+  run releases__fetch_review "0" "fake-token"
   assert_success
   assert_equal "$(@get "$output" '.review_number')" "0"
   assert_equal "$(@get "$output" '.title')"     "Zero PR"
 }
 
-@test "fetch_review: returns normalized PR object from API response" {
+@test "releases__fetch_review: returns normalized PR object from API response" {
   # shellcheck disable=SC2317
-  forge_get_review() {
+  forge__get_review() {
     echo '{
       "title": "Add feature",
       "user": {"login": "alice"},
@@ -415,7 +415,7 @@ make_pr() {
     }'
   }
 
-  run fetch_review "42" "fake-token"
+  run releases__fetch_review "42" "fake-token"
   assert_success
 
   assert_equal "$(@get "$output" '.review_number')" "42"
@@ -424,8 +424,8 @@ make_pr() {
   assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
 }
 
-@test "fetch_review_metadata: enriches commits with PR metadata, skipping commits without PRs" {
-  forge_get_review() {
+@test "releases__fetch_review_metadata: enriches commits with PR metadata, skipping commits without PRs" {
+  forge__get_review() {
     local args="$1"
     local review_number
     review_number="$(@get "$args" '.review_number')"
@@ -444,7 +444,7 @@ make_pr() {
     {"hash":"ccc","message":"fix (#20)","review_number":20}
   ]'
 
-  run fetch_review_metadata "$commits" "fake-token"
+  run releases__fetch_review_metadata "$commits" "fake-token"
   assert_success
 
   local count

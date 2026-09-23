@@ -8,29 +8,29 @@ lib/linear/api.sh is asked to do something with them.
 
 ## Public functions
 
-### `linear_extract_closing_ids`
+### `linear__extract_closing_ids`
 
 Prints the issue IDs a text declares closed, as a struct array.
 
 A declaration is a closing keyword followed by the ID: "Closes OPS-1",
 "fixes OPS-1, OPS-2 and OPS-3", or a bulleted list beneath a bare "Closes:".
-An ID merely mentioned is not returned -- see linear_extract_mentioned_ids.
+An ID merely mentioned is not returned -- see linear__extract_mentioned_ids.
 
-Expects code to be gone already, via markdown_strip_code: a keyword shown as
+Expects code to be gone already, via markdown__strip_code: a keyword shown as
 an example declares nothing.
 
-Usage: linear_extract_closing_ids "$text" "OPS"
+Usage: linear__extract_closing_ids "$text" "OPS"
 
-### `linear_extract_mentioned_ids`
+### `linear__extract_mentioned_ids`
 
 Prints every issue ID a text names, declared closed or not, as a struct array.
 
 Reads un-normalized text on purpose: normalization discards a bullet's tail,
 and an ID mentioned there is still worth knowing about.
 
-Usage: linear_extract_mentioned_ids "$text" "OPS"
+Usage: linear__extract_mentioned_ids "$text" "OPS"
 
-### `linear_mentions_in_texts`
+### `linear__mentions_in_texts`
 
 Prints every issue ID the given texts name, as one canonical struct array.
 
@@ -39,9 +39,9 @@ comment, a branch name. Each is read as prose -- fenced blocks and backtick
 spans are dropped first, so an identifier shown as an example is an example --
 and an ID named in several of them is one ID.
 
-Usage: linear_mentions_in_texts "$texts" "OPS"
+Usage: linear__mentions_in_texts "$texts" "OPS"
 
-### `linear_closings_in_texts`
+### `linear__closings_in_texts`
 
 Prints every issue ID the given texts declare closed, as one canonical struct
 array.
@@ -51,9 +51,9 @@ one string: a clause and the references it chains are a single sentence or a
 single bulleted list, so a "Closes:" ending one author's text must not collect
 the bullets that open the next one's.
 
-Usage: linear_closings_in_texts "$texts" "OPS"
+Usage: linear__closings_in_texts "$texts" "OPS"
 
-### `linear_extract_refs_only_ids`
+### `linear__extract_refs_only_ids`
 
 Prints the issue IDs of a text that is nothing but issue IDs, as a struct array.
 Any other text yields an empty array. Separators are allowed, so
@@ -63,9 +63,9 @@ The one place a bare ID declares a closure, and narrow enough to be safe: a
 comment reading only "OPS-1" answers which issues a change closes, while "we
 should revisit OPS-1 later" is prose that happens to name one.
 
-Usage: linear_extract_refs_only_ids "$text" "OPS"
+Usage: linear__extract_refs_only_ids "$text" "OPS"
 
-### `linear_linkify_refs`
+### `linear__linkify_refs`
 
 Prints TEXT with each bare reference to team KEY rewritten as a markdown
 link under PREFIX.
@@ -75,22 +75,26 @@ backtick span, is left alone -- so a second pass is a no-op, and an
 identifier shown as an example stays an example. Another team's
 identifier is not ours.
 
-Usage: linear_linkify_refs "$text" "OPS" "https://linear.app/example/issue"
+Usage: linear__linkify_refs "$text" "OPS" "https://linear.app/example/issue"
 
-### `linear_issue_url_prefix`
+### `linear__issue_url_prefix`
 
 Prints the directory an issue URL sits in. PREFIX/OPS-51 is then that
 issue; a title slug after the identifier is discarded.
 
-Usage: linear_issue_url_prefix "$url"
+Usage: linear__issue_url_prefix "$url"
 
 ## Private functions
 
-`__linear_refs__closing_clause_pattern`, `__linear_refs__normalize_closing_lists`, `__linear_refs__canonicalize_ids`, `__linear_refs__add_text_ids`, `__linear_refs__is_refs_only`
+- `__linear__refs__closing_clause_pattern`
+- `__linear__refs__normalize_closing_lists`
+- `__linear__refs__canonicalize_ids`
+- `__linear__refs__add_text_ids`
+- `__linear__refs__is_refs_only`
 
 ## Constants and variables
 
-### `__linear_refs__CLOSING_VERBS` (private constant)
+### `__linear__refs__CLOSING_VERBS` (private constant)
 
 Ported from GitLab's default issue_closing_pattern:
 https://docs.gitlab.com/administration/issue_closing_pattern/

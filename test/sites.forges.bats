@@ -16,10 +16,10 @@ setup() {
   REACHES="$BATS_TEST_TMPDIR/reaches"
   REPORTS="$BATS_TEST_TMPDIR/reports"
   : > "$GIT"; : > "$REACHES"; : > "$REPORTS"
-  git_remote_set() { printf 'remote %s %s\n' "$1" "$2" >> "$GIT"; }
-  git_authorize_host() { printf 'authorize %s %s %s\n' "$1" "$2" "$3" >> "$GIT"; }
-  git_push_tag() { printf 'tag %s %s\n' "$1" "$2" >> "$GIT"; }
-  targets_reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote' origin)" "$(@get "$1" '.branch')" "$2" >> "$REACHES"; }
+  git__remote_set() { printf 'remote %s %s\n' "$1" "$2" >> "$GIT"; }
+  git__authorize_host() { printf 'authorize %s %s %s\n' "$1" "$2" "$3" >> "$GIT"; }
+  git__push_tag() { printf 'tag %s %s\n' "$1" "$2" >> "$GIT"; }
+  targets__reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote' origin)" "$(@get "$1" '.branch')" "$2" >> "$REACHES"; }
   OUTCOMES="$(@obj)"
   __sites__forges__report() {
     printf '%s %s %s %s %s %s %s\n' \
@@ -60,9 +60,9 @@ green() {
 }
 
 @test "the forges site is registered, and answers its summary" {
-  run kinds_registered site forges
+  run kinds__registered site forges
   assert_output true
-  run sites_summary forges
+  run sites__summary forges
   assert_output --partial "A set of forges"
 }
 
@@ -131,7 +131,7 @@ authorize https://github.com x-access-token ghp-secret"
 }
 
 @test "stage: pushes the candidate to each forge with a host, on that forge's remote" {
-  run sites_stage staging "$(staging_site)" abc123
+  run sites__stage staging "$(staging_site)" abc123
   assert_success
   assert_output --partial "Pushing abc123 to candidate on gitlab (staging-gitlab), at the staging deployment site."
   assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab candidate abc123
@@ -139,16 +139,16 @@ forge-branch staging-github candidate abc123"
 }
 
 @test "stage: a site whose forges have no host stages nothing" {
-  run sites_stage internal "$(internal_site)" abc123
+  run sites__stage internal "$(internal_site)" abc123
   assert_success
   assert_output --partial "Nothing to stage at internal: no forge there has a host."
   assert_equal "$(cat "$REACHES")" ""
 }
 
 @test "stage: a refused push stops the pushes after it" {
-  targets_reach() { printf '%s\n' "$(@get "$1" '.remote')" >> "$REACHES"; return 1; }
+  targets__reach() { printf '%s\n' "$(@get "$1" '.remote')" >> "$REACHES"; return 1; }
 
-  run sites_stage staging "$(staging_site)" abc123
+  run sites__stage staging "$(staging_site)" abc123
   assert_failure
   assert_equal "$(cat "$REACHES")" "staging-gitlab"
 }
@@ -156,7 +156,7 @@ forge-branch staging-github candidate abc123"
 @test "prove: waits for each forge with a host and answers one verdict per forge, named for the site" {
   green
 
-  run --separate-stderr sites_prove staging "$(staging_site)" abc123
+  run --separate-stderr sites__prove staging "$(staging_site)" abc123
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '[{"name":"gitlab","state":"success","url":"https://gl/1"},{"name":"github","state":"success","url":"https://gh/1"}]'
   assert_equal "$(cat "$REPORTS")" "staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
@@ -166,7 +166,7 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
 @test "prove: a run that could not be waited for is unanswered, and the other forges are still asked" {
   OUTCOMES="$(@obj '.github' '{"state":"failure","url":"https://gh/9"}')"
 
-  run --separate-stderr sites_prove staging "$(staging_site)" abc123
+  run --separate-stderr sites__prove staging "$(staging_site)" abc123
   assert_success
   assert_equal "$(jq -c '[.[] | .state]' <<< "$output")" '["unanswered","failure"]'
   assert_equal "$(wc -l < "$REPORTS")" "2"
@@ -175,7 +175,7 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
 @test "prove: a mirrored forge is asked for its own run, and the forge this clone came from is not" {
   OUTCOMES="$(@obj '.forgejo' '{"state":"success","url":"https://fj/7"}')"
 
-  run --separate-stderr sites_prove internal "$(internal_site)" abc123
+  run --separate-stderr sites__prove internal "$(internal_site)" abc123
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '[{"name":"forgejo","state":"success","url":"https://fj/7"}]'
   assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null"
@@ -185,20 +185,20 @@ staging github abc123 creature-workshop shellops-staging https://github.com GITH
   export SHELLOPS_FORGE=forgejo
   OUTCOMES="$(@obj '.gitlab' '{"state":"success","url":"https://gl/3"}')"
 
-  run --separate-stderr sites_prove internal "$(internal_site)" abc123
+  run --separate-stderr sites__prove internal "$(internal_site)" abc123
   assert_success
   assert_equal "$(jq -c '[.[] | .name]' <<< "$output")" '["gitlab"]'
 }
 
 @test "prove: a site of the origin forge alone has no verdicts" {
-  run --separate-stderr sites_prove internal "$(@obj '.kind' forges '.forges' "$(@arr "$(@obj '.forge' gitlab '.remote' origin)")")" abc123
+  run --separate-stderr sites__prove internal "$(@obj '.kind' forges '.forges' "$(@arr "$(@obj '.forge' gitlab '.remote' origin)")")" abc123
   assert_success
   assert_equal "$output" "[]"
   assert_equal "$(cat "$REPORTS")" ""
 }
 
 @test "reach: pushes the tag to each forge, then the targets on that forge's remote" {
-  run sites_reach staging "$(staging_site)" 1.2.0-beta.1 abc123 "$(main_target)"
+  run sites__reach staging "$(staging_site)" 1.2.0-beta.1 abc123 "$(main_target)"
   assert_success
   assert_equal "$(grep '^tag' "$GIT")" "tag staging-gitlab 1.2.0-beta.1
 tag staging-github 1.2.0-beta.1"
@@ -207,7 +207,7 @@ forge-branch staging-github main abc123"
 }
 
 @test "reach: a mirrored forge is left alone, and origin needs no readying" {
-  run sites_reach internal "$(internal_site)" 1.2.0-rc.1 abc123 "$(main_target)"
+  run sites__reach internal "$(internal_site)" 1.2.0-rc.1 abc123 "$(main_target)"
   assert_success
   assert_output --partial "forgejo is mirrored"
   assert_equal "$(cat "$GIT")" "tag origin 1.2.0-rc.1"
@@ -215,9 +215,9 @@ forge-branch staging-github main abc123"
 }
 
 @test "reach: a forge that refuses the tag stops the forges after it, and no target there is reached" {
-  git_push_tag() { printf 'tag %s %s\n' "$1" "$2" >> "$GIT"; [ "$1" != staging-gitlab ]; }
+  git__push_tag() { printf 'tag %s %s\n' "$1" "$2" >> "$GIT"; [ "$1" != staging-gitlab ]; }
 
-  run sites_reach staging "$(staging_site)" 1.2.0-beta.1 abc123 "$(main_target)"
+  run sites__reach staging "$(staging_site)" 1.2.0-beta.1 abc123 "$(main_target)"
   assert_failure
   assert_output --partial "gitlab (staging-gitlab) refused the tag 1.2.0-beta.1."
   assert_equal "$(cat "$REACHES")" ""

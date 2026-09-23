@@ -11,7 +11,7 @@ written here, so a plugin spells its roles without the prefix and the
 lowered copy is what loads, carried by the owner's bundle and unpacked
 under .ops/__unp@cked__/ (ADR 000037, ADR 000038).
 
-  kinds_lower type int "is from default" "is from" lib/structs/types/int.type.op.sh
+  kinds__lower type int "is from default" "is from" lib/structs/types/int.type.op.sh
     ->  int_is() { ... }
         int_from() { ... }
         int_default() { ... }
@@ -30,7 +30,7 @@ args:
   $4  The space-separated roles the kind requires
   $5  The plugin file, named in the lowered file's header as given
 PUB_FUN
-kinds_lower() {
+kinds__lower() {
   awk \
     -v kind="$1" \
     -v name="$2" \

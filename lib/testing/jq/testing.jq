@@ -157,7 +157,7 @@ def source_area($areas; $file):
   | if length > 0 then [ max_by(.length) | .area ] else [] end;
 
 # An area value's tests as a suite-keyed object (a missing or non-object
-# .tests -> {}), the same normalization testing_normalize_tests applies in
+# .tests -> {}), the same normalization testing__normalize_tests applies in
 # shell. The scorecard's row counts and its dead-entry audit both read
 # entries through this, so they cannot disagree on what an area declares.
 def normalized_tests:
@@ -165,7 +165,7 @@ def normalized_tests:
 
 # The source area of each file the edges name, looked up once per file (null
 # for a file no area's source covers). The first step of reading the import
-# graph (testing_import_edges) at the area level: a file edge becomes an area
+# graph (testing__imports__import_edges) at the area level: a file edge becomes an area
 # edge through source_area, the most-specific-area rule the resolver selects
 # by. The resolver attaches importers' tests by these area edges and widens a
 # selection to its importers by them, so the two cannot disagree on who loads

@@ -1,6 +1,6 @@
 # lib/chromedriver/frame.sh (fragment)
 
-The frame driver: chromedriver_frame takes the frames an options struct
+The frame driver: chromedriver__frame takes the frames an options struct
 describes, one PNG per state, in Chrome on the GPU. What every page shares
 is here: Chrome on the card with vsync off, the software-renderer refusal,
 settle-then-shoot, and deadlines that say what the page was doing when they
@@ -23,16 +23,37 @@ its usage names every field.
 
 *Undocumented.*
 
-### `chromedriver_frame`
+### `chromedriver__frame`
 
 Takes the frames the options describe and prints one report line per
 frame: the state, the file, and the rate when one was asked for. Fails
 before launching anything when chromedriver or Chrome is missing, and
 stops the browser however the run ends.
 
-  chromedriver_frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
+  chromedriver__frame "$(@obj '.url' 'http://localhost:3000' '.chrome' /usr/bin/google-chrome ...)"
 
 ## Private functions
 
-`__chromedriver_frame__run`, `__chromedriver_frame__capabilities`, `__chromedriver_frame__prepare`, `__chromedriver_frame__wants_rate`, `__chromedriver_frame__count_preamble`, `__chromedriver_frame__open`, `__chromedriver_frame__wait_for`, `__chromedriver_frame__judge_renderer`, `__chromedriver_frame__is_software`, `__chromedriver_frame__await_ready`, `__chromedriver_frame__readout`, `__chromedriver_frame__hide`, `__chromedriver_frame__shoot_all`, `__chromedriver_frame__shoot_at`, `__chromedriver_frame__shoot`, `__chromedriver_frame__enter`, `__chromedriver_frame__js_args`, `__chromedriver_frame__rate`, `__chromedriver_frame__grace`, `__chromedriver_frame__take`, `__chromedriver_frame__file`, `__chromedriver_frame__report`
+- `__chromedriver__frame__run`
+- `__chromedriver__frame__capabilities`
+- `__chromedriver__frame__prepare`
+- `__chromedriver__frame__wants_rate`
+- `__chromedriver__frame__count_preamble`
+- `__chromedriver__frame__open`
+- `__chromedriver__frame__wait_for`
+- `__chromedriver__frame__judge_renderer`
+- `__chromedriver__frame__is_software`
+- `__chromedriver__frame__await_ready`
+- `__chromedriver__frame__readout`
+- `__chromedriver__frame__hide`
+- `__chromedriver__frame__shoot_all`
+- `__chromedriver__frame__shoot_at`
+- `__chromedriver__frame__shoot`
+- `__chromedriver__frame__enter`
+- `__chromedriver__frame__js_args`
+- `__chromedriver__frame__rate`
+- `__chromedriver__frame__grace`
+- `__chromedriver__frame__take`
+- `__chromedriver__frame__file`
+- `__chromedriver__frame__report`
 

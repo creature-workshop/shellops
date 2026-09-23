@@ -2,4 +2,4 @@
 
 import "$SHELLOPS_DIR/lib/chromedriver/api.sh"
 
-chromedriver_uninstall
+chromedriver__uninstall

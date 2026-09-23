@@ -10,7 +10,7 @@ setup() {
   function command() { return 0; }
   export -f command
 
-  run rust_assert_cargo_tool cargo-tarpaulin
+  run rust__assert_cargo_tool cargo-tarpaulin
   assert_success
   assert_output ""
 }
@@ -19,7 +19,7 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run rust_assert_cargo_tool cargo-tarpaulin
+  run rust__assert_cargo_tool cargo-tarpaulin
   assert_failure
   assert_output --partial "cargo-tarpaulin is not installed"
   assert_output --partial "shell/ops install cargo-tarpaulin"
@@ -30,14 +30,14 @@ setup() {
   function command() { return 1; }
   export -f command
 
-  run rust_assert_cargo_tool cargo-fuzz
+  run rust__assert_cargo_tool cargo-fuzz
   assert_failure
   assert_output --partial "cargo-fuzz is not installed"
   refute_output --partial "cargo-tarpaulin"
 }
 
 @test "assert_cargo_tool: requires a crate name" {
-  run rust_assert_cargo_tool
+  run rust__assert_cargo_tool
   assert_failure
 }
 
@@ -45,7 +45,7 @@ setup() {
   function rustup() { echo "llvm-tools-x86_64-unknown-linux-gnu"; }
   export -f rustup
 
-  run rust_assert_rustup_component llvm-tools
+  run rust__assert_rustup_component llvm-tools
   assert_success
   assert_output ""
 }
@@ -54,7 +54,7 @@ setup() {
   function rustup() { echo "clippy-x86_64-unknown-linux-gnu"; }
   export -f rustup
 
-  run rust_assert_rustup_component llvm-tools
+  run rust__assert_rustup_component llvm-tools
   assert_failure
   assert_output --partial "rustup component llvm-tools is not installed"
   assert_output --partial "shell/ops install rustup"
@@ -62,36 +62,36 @@ setup() {
 }
 
 @test "assert_rustup_component: requires a component name" {
-  run rust_assert_rustup_component
+  run rust__assert_rustup_component
   assert_failure
 }
 
 @test "audit: refuses to run when cargo-audit is missing" {
-  function rust_assert_cargo_tool() { return 1; }
+  function rust__assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
+  export -f rust__assert_cargo_tool cargo
 
-  run rust_audit
+  run rust__audit
   assert_failure
   refute_output --partial "ran cargo"
 }
 
 @test "audit: runs cargo audit when present" {
-  function rust_assert_cargo_tool() { return 0; }
+  function rust__assert_cargo_tool() { return 0; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
+  export -f rust__assert_cargo_tool cargo
 
-  run rust_audit
+  run rust__audit
   assert_success
   assert_output "ran cargo audit"
 }
 
 @test "fuzz_check: refuses to run when cargo-fuzz is missing" {
-  function rust_assert_cargo_tool() { return 1; }
+  function rust__assert_cargo_tool() { return 1; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool cargo
+  export -f rust__assert_cargo_tool cargo
 
-  run rust_fuzz_check "$BATS_TEST_TMPDIR" lexer
+  run rust__fuzz_check "$BATS_TEST_TMPDIR" lexer
   assert_failure
   refute_output --partial "ran cargo"
 }
@@ -100,40 +100,40 @@ setup() {
   function rustc() { echo "rustc $*"; }
   export -f rustc
 
-  run rust_nightly_host_tuple
+  run rust__nightly_host_tuple
   assert_success
   assert_output "rustc +nightly --print host-tuple"
 }
 
 @test "fuzz_check: passes the nightly rustc host tuple as --target" {
-  function rust_assert_cargo_tool() { return 0; }
+  function rust__assert_cargo_tool() { return 0; }
   function rustc() { echo "x86_64-unknown-linux-gnu"; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool rustc cargo
+  export -f rust__assert_cargo_tool rustc cargo
 
-  run rust_fuzz_check "$BATS_TEST_TMPDIR" lexer
+  run rust__fuzz_check "$BATS_TEST_TMPDIR" lexer
   assert_success
   assert_output --partial "+nightly fuzz check --target x86_64-unknown-linux-gnu lexer"
 }
 
 @test "fuzz_replay: passes the nightly rustc host tuple as --target" {
-  function rust_assert_cargo_tool() { return 0; }
+  function rust__assert_cargo_tool() { return 0; }
   function rustc() { echo "x86_64-unknown-linux-gnu"; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool rustc cargo
+  export -f rust__assert_cargo_tool rustc cargo
 
-  run rust_fuzz_replay "$BATS_TEST_TMPDIR" lexer
+  run rust__fuzz_replay "$BATS_TEST_TMPDIR" lexer
   assert_success
   assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -runs=0"
 }
 
 @test "fuzz_explore: passes the nightly rustc host tuple as --target" {
-  function rust_assert_cargo_tool() { return 0; }
+  function rust__assert_cargo_tool() { return 0; }
   function rustc() { echo "x86_64-unknown-linux-gnu"; }
   function cargo() { echo "ran cargo $*"; }
-  export -f rust_assert_cargo_tool rustc cargo
+  export -f rust__assert_cargo_tool rustc cargo
 
-  run rust_fuzz_explore "$BATS_TEST_TMPDIR" lexer 5
+  run rust__fuzz_explore "$BATS_TEST_TMPDIR" lexer 5
   assert_success
   assert_output --partial "+nightly fuzz run --target x86_64-unknown-linux-gnu lexer -- -max_total_time=5"
 }
@@ -142,7 +142,7 @@ setup() {
   unset CARGO_HOME SHELLOPS_TOOLS_HOME
   HOME="$BATS_TEST_TMPDIR/home"
 
-  run rustup_cargo_home
+  run rustup__cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/home/.cargo"
 }
@@ -151,7 +151,7 @@ setup() {
   unset CARGO_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run rustup_cargo_home
+  run rustup__cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/cargo"
 }
@@ -160,34 +160,34 @@ setup() {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
   export CARGO_HOME="$BATS_TEST_TMPDIR/mine/cargo"
 
-  run rustup_cargo_home
+  run rustup__cargo_home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/mine/cargo"
 }
 
-@test "rustup_home: is ~/.rustup when neither an override nor a tools root is set" {
+@test "rustup__home: is ~/.rustup when neither an override nor a tools root is set" {
   unset RUSTUP_HOME SHELLOPS_TOOLS_HOME
   HOME="$BATS_TEST_TMPDIR/home"
 
-  run rustup_home
+  run rustup__home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/home/.rustup"
 }
 
-@test "rustup_home: is the rustup dir under SHELLOPS_TOOLS_HOME" {
+@test "rustup__home: is the rustup dir under SHELLOPS_TOOLS_HOME" {
   unset RUSTUP_HOME
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
 
-  run rustup_home
+  run rustup__home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/tools/rustup"
 }
 
-@test "rustup_home: an explicitly set RUSTUP_HOME wins over the tools root" {
+@test "rustup__home: an explicitly set RUSTUP_HOME wins over the tools root" {
   export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
   export RUSTUP_HOME="$BATS_TEST_TMPDIR/mine/rustup"
 
-  run rustup_home
+  run rustup__home
   assert_success
   assert_output "$BATS_TEST_TMPDIR/mine/rustup"
 }
@@ -201,7 +201,7 @@ setup() {
   function sh() { echo "installer CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
   export -f curl sh
 
-  run rustup_install "" -y
+  run rustup__install "" -y
   assert_success
   assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
@@ -215,7 +215,7 @@ setup() {
   function sh() { :; }
   export -f curl sh
 
-  rustup_install "" -y
+  rustup__install "" -y
 
   run cat "$PROJ/.ops/cache/env.sh"
   assert_line "export CARGO_HOME=\"$BATS_TEST_TMPDIR/tools/cargo\""
@@ -232,7 +232,7 @@ setup() {
   function sh() { echo "installer CARGO_HOME=$CARGO_HOME"; }
   export -f curl sh
 
-  run rustup_install "" -y
+  run rustup__install "" -y
   assert_success
   assert_output --partial "installer CARGO_HOME=$BATS_TEST_TMPDIR/mine/cargo"
 }
@@ -257,7 +257,7 @@ setup() {
   function rustup() { echo "rustup $* CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; }
   export -f command rustup
 
-  run rustup_uninstall
+  run rustup__uninstall
   assert_success
   assert_output "rustup self uninstall -y CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }

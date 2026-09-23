@@ -14,7 +14,8 @@ __system_packages__MANAGERS, and a place in the rows of the distros it serves.
 
 ## Private functions
 
-`__system_packages__root_without_sudo`, `__system_packages__cfg`
+- `__system_packages__root_without_sudo`
+- `__system_packages__cfg`
 
 ## Constants and variables
 

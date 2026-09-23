@@ -21,8 +21,8 @@ main() {
 
   parse_args "$@"
 
-  node_assert_node
-  node_lint "$__main__project_dir"
+  node__assert_node
+  node__lint "$__main__project_dir"
 }
 
 parse_args() {

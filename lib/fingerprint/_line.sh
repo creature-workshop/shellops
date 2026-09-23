@@ -15,12 +15,12 @@ falls back to <default>: unset, empty, or set, taken from the environment as
 it stands now.
 FUN
 __fingerprint__state() {
-  if @is_false "$(fingerprint_var_is_set "$2")"; then
+  if @is_false "$(fingerprint__var_is_set "$2")"; then
     __fingerprint__unset_state "$1" "$3"
     return 0
   fi
 
-  __fingerprint__state__value="$(fingerprint_var_value "$2")"
+  __fingerprint__state__value="$(fingerprint__var_value "$2")"
   if ! @defined "$__fingerprint__state__value"; then
     printf 'empty'
     return 0
@@ -65,7 +65,7 @@ __fingerprint__unset_state() {
     return 0
   fi
 
-  printf 'unset default=%s' "$(fingerprint_value_shown "$2")"
+  printf 'unset default=%s' "$(fingerprint__value_shown "$2")"
 }
 
 :<<'FUN'
@@ -77,12 +77,12 @@ input adds the value, there being nothing to protect.
 FUN
 __fingerprint__set_state() {
   if [ "$1" = input ]; then
-    printf 'set len=%s value=%s' "${#2}" "$(fingerprint_value_shown "$2")"
+    printf 'set len=%s value=%s' "${#2}" "$(fingerprint__value_shown "$2")"
     return 0
   fi
 
-  __fingerprint__set_state__digest="$(fingerprint_digest "$2")"
-  __fingerprint__set_state__scheme="$(fingerprint_scheme "$2")"
+  __fingerprint__set_state__digest="$(fingerprint__digest "$2")"
+  __fingerprint__set_state__scheme="$(fingerprint__scheme "$2")"
 
   printf 'set len=%s sha256=%s scheme=%s' \
     "${#2}" \

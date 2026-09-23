@@ -5,35 +5,35 @@ arrive, and the v* and release tags it carries.
 
 ## Public functions
 
-### `github_tag_exists`
+### `github__tag_exists`
 
 Checks whether a tag ref exists on a GitHub repository.
 Returns 0 if the tag exists, 1 otherwise.
 
-Usage: github_tag_exists "$repo_options"
+Usage: github__tag_exists "$repo_options"
 
-### `github_list_tags`
+### `github__list_tags`
 
 Lists all v* tags on a GitHub repository.
 
-Usage: github_list_tags "$repo_options"
+Usage: github__list_tags "$repo_options"
 
-### `github_list_release_tags`
+### `github__list_release_tags`
 
 Lists all release tag names on a GitHub repository.
 
-Usage: github_list_release_tags "$repo_options"
+Usage: github__list_release_tags "$repo_options"
 
-### `github_tag_carried`
+### `github__tag_carried`
 
 Prints true when the repository holds the tag .tag names and false when it
 does not, which is an answer and not a failure: a mirrored tag arrives on the
 mirror's own clock. A refusal that is not absence, a bad token say, fails
 with the request's own message.
 
-Usage: github_tag_carried "$repo_options"
+Usage: github__tag_carried "$repo_options"
 
-### `github_wait_for_tag`
+### `github__wait_for_tag`
 
 Waits until the repository holds the tag .tag names, looking every .interval
 seconds for at most .timeout seconds, the ceiling a push mirror's update
@@ -41,7 +41,7 @@ window sets. Fails once the wait runs out, or when the repository cannot be
 asked; it never creates the tag itself, since a tag GitHub does not carry is
 one the mirror has not sent.
 
-Usage: github_wait_for_tag "$repo_options"
+Usage: github__wait_for_tag "$repo_options"
 
 ## Private functions
 

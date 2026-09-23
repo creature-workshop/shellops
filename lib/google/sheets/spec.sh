@@ -8,17 +8,17 @@ in a JSON file beside the caller and passed through, never spelled in a
 string. This reads one and refuses a file that is missing or holds
 anything but an object.
 
-    sheets_spec_file per-week.json  ->  {"title":"Applications per week","basicChart":{…}}
+    google__sheets__spec_file per-week.json  ->  {"title":"Applications per week","basicChart":{…}}
 PUB_FUN
-sheets_spec_file() {
+google__sheets__spec_file() {
   if [ ! -f "$1" ]; then
     error "sheets: no spec file at $1"
     return 1
   fi
-  __sheets_spec_file__spec="$(cat "$1")"
-  if [ "$(@typeof "$__sheets_spec_file__spec" 2> /dev/null)" != object ]; then
+  __google__sheets__spec_file__spec="$(cat "$1")"
+  if [ "$(@typeof "$__google__sheets__spec_file__spec" 2> /dev/null)" != object ]; then
     error "sheets: $1 is not a spec; a JSON object is expected"
     return 1
   fi
-  printf '%s\n' "$__sheets_spec_file__spec"
+  printf '%s\n' "$__google__sheets__spec_file__spec"
 }

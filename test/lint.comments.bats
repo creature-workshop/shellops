@@ -25,7 +25,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/both.sh:3:"
 }
@@ -52,7 +52,7 @@ __tools_api__usage() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/dynamic.sh:3:"
 }
@@ -75,7 +75,7 @@ read_labels() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -95,7 +95,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -118,7 +118,7 @@ read_labels() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -137,7 +137,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -161,7 +161,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "init:3:"
 }
@@ -186,7 +186,7 @@ dispatch_usage() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/thing/dispatch.sh:3:"
 }
@@ -209,7 +209,7 @@ USAGE="unused"
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -235,7 +235,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -261,7 +261,7 @@ LABELS="type/feature type/fix"
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -289,7 +289,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
 }
@@ -322,7 +322,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -352,7 +352,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "function doc doc block runs 13 prose lines (cap 12)"
 }
@@ -385,7 +385,7 @@ tabulate() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -413,7 +413,7 @@ speak() {
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "runs 13 prose lines"
 }
@@ -437,7 +437,7 @@ git config --global http.extraheader "$AUTH"
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -464,7 +464,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_oversized_doc_block "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -480,7 +480,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/history.sh:2:"
 }
@@ -494,7 +494,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/inline.sh:2:"
 }
@@ -508,7 +508,7 @@ resolve() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -524,7 +524,7 @@ prune() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -540,7 +540,7 @@ report() {
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -555,7 +555,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_no_backward_reference "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_backward_reference "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -573,7 +573,7 @@ is_valid() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/pending.sh:4:"
 }
@@ -587,7 +587,7 @@ is_valid() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -603,7 +603,7 @@ prefill() {
 FIX
 )"
 
-  run comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
+  run lint__comments__comment_lint_no_doc_block_tracker "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -717,7 +717,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_no_duplicate_file_doc "$(@obj)" "$__one" "$__two"
+  run lint__comments__comment_lint_no_duplicate_file_doc "$(@obj)" "$__one" "$__two"
   assert_failure
   assert_output --partial "cli/one.sh:3:"
   assert_output --partial "cli/two.sh:2:"
@@ -731,13 +731,13 @@ FIX
 Git as the library reads it.
 DOC
 
-git_current_branch() {
+git__current_branch() {
   git symbolic-ref --short HEAD
 }
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
   assert_output --partial "file doc opens on DOC"
@@ -758,13 +758,13 @@ The remote every call reads.
 DOC
 __git__REMOTE=origin
 
-git_current_branch() {
+git__current_branch() {
   git symbolic-ref --short HEAD
 }
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -777,7 +777,7 @@ FIX
 The branch questions git/api.sh answers.
 FRAGMENT
 
-git_branch_exists() {
+git__branch_exists() {
   git show-ref --quiet "refs/heads/$1"
 }
 FIX
@@ -793,7 +793,7 @@ MODULE
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__frag" "$__api"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__frag" "$__api"
   assert_success
   assert_output ""
 }
@@ -806,7 +806,7 @@ FIX
 The branch questions git/api.sh answers.
 FRAGMENT
 
-git_branch_exists() {
+git__branch_exists() {
   git show-ref --quiet "refs/heads/$1"
 }
 FIX
@@ -824,7 +824,7 @@ MODULE
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__frag" "$__user"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__frag" "$__user"
   assert_failure
   assert_output --partial "lib/releases/api.sh:5:"
   assert_output --partial "a FRAGMENT of lib/git"
@@ -838,7 +838,7 @@ FIX
 The branch questions git/api.sh answers.
 FRAGMENT
 
-git_branch_exists() {
+git__branch_exists() {
   git show-ref --quiet "refs/heads/$1"
 }
 FIX
@@ -855,7 +855,7 @@ HELP
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__frag" "$__user"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__frag" "$__user"
   assert_failure
   assert_output --partial "actions/release:3:"
   assert_output --partial "imports lib/git/branches.sh, a FRAGMENT of lib/git"
@@ -877,7 +877,7 @@ MODULE
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -889,13 +889,13 @@ FIX
 : <<'MODULE'
 The checked-out branch.
 MODULE
-git_current_branch() {
+git__current_branch() {
   git symbolic-ref --short HEAD
 }
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
   assert_output --partial "documents the definition below it"
@@ -916,7 +916,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:7:"
   assert_output --partial "not the file's first"
@@ -936,7 +936,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "an entrypoint documents itself in its usage, opened on HELP"
 }
@@ -955,7 +955,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -974,7 +974,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "actions/git/sign:3:"
   assert_output --partial "opened on HELP"
@@ -993,7 +993,7 @@ log() {
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1011,7 +1011,7 @@ DOC
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1031,7 +1031,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_usage_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_usage_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/lint:3:"
   assert_output --partial "opens on EOF"
@@ -1054,7 +1054,7 @@ EOF
 FIX
 )"
 
-  run comment_lint_usage_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_usage_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1071,7 +1071,7 @@ HELP
 FIX
 )"
 
-  run comment_lint_usage_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_usage_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/releases/api.sh:4:"
   assert_output --partial "not assigned to USAGE"
@@ -1092,7 +1092,7 @@ fi
 FIX
 )"
 
-  run comment_lint_file_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1110,7 +1110,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
   assert_output --partial "opens on PUB_FUN"
@@ -1136,7 +1136,7 @@ __git__ref() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1154,7 +1154,7 @@ __git__ref() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "private to its module; open on FUN"
 }
@@ -1172,7 +1172,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "which is public; open on PUB_FUN"
 }
@@ -1206,7 +1206,7 @@ FUN
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__cli" "$__plugin"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__cli" "$__plugin"
   assert_success
   assert_output ""
 }
@@ -1224,7 +1224,7 @@ main() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "an entrypoint's function; open on FUN"
 }
@@ -1244,7 +1244,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:7:"
   assert_output --partial "not followed by a function"
@@ -1272,7 +1272,7 @@ __git__ref() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   refute_output --partial "lib/git/api.sh:3:"
   assert_output --partial "lib/git/api.sh:11:"
@@ -1290,7 +1290,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1309,7 +1309,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
   assert_output --partial "opens on PUB_FUN"
@@ -1344,7 +1344,7 @@ PUB_FUN
 FIX
 )"
 
-  run comment_lint_function_label "$(@obj)" "$__verbs" "$__role"
+  run lint__comments__comment_lint_function_label "$(@obj)" "$__verbs" "$__role"
   assert_failure
   assert_output --partial "int.type.op.sh:7:"
   assert_output --partial "a plugin's role; open on FUN"
@@ -1366,7 +1366,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:7:"
   assert_output --partial "so it opens on CONST"
@@ -1397,7 +1397,7 @@ PUB_CONST
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1413,7 +1413,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "private to its module; open on CONST"
 }
@@ -1429,7 +1429,7 @@ CHECKS_DIR="$SHELLOPS_DIR/lib"
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1447,7 +1447,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "not followed by a root assignment"
 }
@@ -1464,7 +1464,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:3:"
   assert_output --partial "not followed by a root assignment"
@@ -1483,7 +1483,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1500,7 +1500,7 @@ __git__REMOTE=origin
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1519,7 +1519,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:9:"
   assert_output --partial "__git__BRANCH sits right below a documented assignment with no doc of its own"
@@ -1542,7 +1542,7 @@ __git__DEPTH=1
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:11:"
   assert_output --partial "lib/git/api.sh:12:"
@@ -1563,7 +1563,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1583,7 +1583,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_assignment_label "$(@obj)" "$__f"
+  run lint__comments__comment_lint_assignment_label "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1603,7 +1603,7 @@ git__current_branch() {
 FIX
 )"
 
-  run comment_lint_inline_comment "$(@obj)" "$__f"
+  run lint__comments__comment_lint_inline_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:8:"
   assert_output --partial "inside a function body"
@@ -1625,7 +1625,7 @@ git__PREFIX=v
 FIX
 )"
 
-  run comment_lint_inline_comment "$(@obj)" "$__f"
+  run lint__comments__comment_lint_inline_comment "$(@obj)" "$__f"
   assert_failure
   refute_output --partial "lib/git/api.sh:3:"
   assert_output --partial "lib/git/api.sh:6:"
@@ -1650,7 +1650,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_inline_comment "$(@obj)" "$__f"
+  run lint__comments__comment_lint_inline_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:7:"
   assert_output --partial "runs to 2 lines"
@@ -1675,7 +1675,7 @@ import "$SHELLOPS_DIR/lib/git/api.sh"
 FIX
 )"
 
-  run comment_lint_inline_comment "$(@obj)" "$__f"
+  run lint__comments__comment_lint_inline_comment "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "cli/lint:3:"
   assert_output --partial "above a function"
@@ -1700,7 +1700,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  run lint__comments__comment_lint_doc_spacing "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "lib/git/api.sh:6:"
   assert_output --partial "lib/git/api.sh:10:"
@@ -1722,7 +1722,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  run lint__comments__comment_lint_doc_spacing "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }
@@ -1749,7 +1749,7 @@ FUN
 FIX
 )"
 
-  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  run lint__comments__comment_lint_doc_spacing "$(@obj)" "$__f"
   assert_failure
   assert_output --partial "git.forge.op.sh:11:"
   refute_output --partial "git.forge.op.sh:5:"
@@ -1766,7 +1766,7 @@ __git__BRANCH=main
 FIX
 )"
 
-  run comment_lint_doc_spacing "$(@obj)" "$__f"
+  run lint__comments__comment_lint_doc_spacing "$(@obj)" "$__f"
   assert_success
   assert_output ""
 }

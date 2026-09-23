@@ -105,13 +105,13 @@ guarding() {
     return 1
   fi
 
-  __guarding__token="$(forge_resolve_token)"
+  __guarding__token="$(forge__resolve_token)"
   if ! @defined "$__guarding__token"; then
     log "stale-guard: no forge token; nothing to watch."
     return 1
   fi
 
-  __guarding__options="$(forge_new_run_options)"
+  __guarding__options="$(forge__new_run_options)"
   __stale_guard__OPTIONS="$(@set "$__guarding__options" '.token' "$__guarding__token")"
 }
 

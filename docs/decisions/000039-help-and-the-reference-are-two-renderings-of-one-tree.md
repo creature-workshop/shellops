@@ -47,7 +47,7 @@ import of a `FRAGMENT` from outside its module is the private reach ADR
 000031 already names.
 
 Until the engine lowers library modules, a shell-side lowering beside
-`kinds_lower` produces their tree and is the producer of record. The
+`kinds__lower` produces their tree and is the producer of record. The
 engine takes over by shadow: its output is compared to the shell's over
 the whole tree until the two agree, then the engine produces and the shell
 lowering checks it, then the shell lowering is removed. At every step one

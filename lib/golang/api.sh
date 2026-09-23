@@ -39,7 +39,7 @@ Prints the directory `go install` builds tools into: GOPATH when exported,
 the go entry of the tools home otherwise.
 PUB_FUN
 golang__gopath() {
-  printf '%s\n' "${GOPATH:-$(self_tool_home go)}"
+  printf '%s\n' "${GOPATH:-$(self__tool_home go)}"
 }
 
 : <<'PUB_FUN'
@@ -48,7 +48,7 @@ Prints the archive go.dev publishes for version $1 on this host.
   golang__archive_name 1.25.5  ->  go1.25.5.linux-amd64.tar.gz
 PUB_FUN
 golang__archive_name() {
-  printf 'go%s.%s-%s.tar.gz\n' "$1" "$(xplat_os)" "$(xplat_arch)"
+  printf 'go%s.%s-%s.tar.gz\n' "$1" "$(xplat__os)" "$(xplat__arch)"
 }
 
 : <<'PUB_FUN'
@@ -108,7 +108,7 @@ golang__install_package() {
 
   export GOPATH="$__golang__install_package__gopath"
   export PATH="$__golang__install_package__gopath/bin:$PATH"
-  self_add_persistent_path "$__golang__install_package__gopath/bin"
+  self__add_persistent_path "$__golang__install_package__gopath/bin"
   go install "$1@v$2"
 }
 
@@ -122,9 +122,9 @@ __golang__export_env() {
   __golang__export_env__gopath_bin="$(golang__gopath)/bin"
 
   export PATH="$__golang__export_env__gopath_bin:$__golang__export_env__root_bin:$PATH"
-  self_add_persistent_path "$__golang__export_env__root_bin"
-  self_add_persistent_path "$__golang__export_env__gopath_bin"
-  shell_rc_offer_line \
+  self__add_persistent_path "$__golang__export_env__root_bin"
+  self__add_persistent_path "$__golang__export_env__gopath_bin"
+  shell_rc__offer_line \
     "Go toolchain and go install binaries" \
     "export PATH=\"$__golang__export_env__gopath_bin:$__golang__export_env__root_bin:\$PATH\""
 }
@@ -139,7 +139,7 @@ __golang__download_and_extract() {
   __golang__download_and_extract__file="$__golang__download_and_extract__tmpdir/$__golang__download_and_extract__archive"
 
   log "downloading go $1 from $GOLANG_BASE_URL/$__golang__download_and_extract__archive"
-  if ! http_download "$GOLANG_BASE_URL/$__golang__download_and_extract__archive" "$__golang__download_and_extract__file"; then
+  if ! http__download "$GOLANG_BASE_URL/$__golang__download_and_extract__archive" "$__golang__download_and_extract__file"; then
     rm -rf "$__golang__download_and_extract__tmpdir"
     return 1
   fi

@@ -5,14 +5,14 @@ once per process, carrying the marker of whichever chain resolved to it.
 
 ## Public functions
 
-### `fingerprint_report`
+### `fingerprint__report`
 
 Prints the fingerprint of every secret declared and not yet reported, one line
 per variable name, and appends the same lines to FINGERPRINT_OUT.
 
-Usage: fingerprint_report
+Usage: fingerprint__report
 
-### `fingerprint_mode`
+### `fingerprint__mode`
 
 Prints how a declaration is reported in this process: "deferred" when a caller
 reports declarations itself, "live" when each one reports as it is made, and
@@ -20,7 +20,19 @@ reports declarations itself, "live" when each one reports as it is made, and
 
 ## Private functions
 
-`__fingerprint__pending`, `__fingerprint__reported`, `__fingerprint__empty_report`, `__fingerprint__marked`, `__fingerprint__fold_marked`, `__fingerprint__fold_chain`, `__fingerprint__fold_name`, `__fingerprint__record`, `__fingerprint__said`, `__fingerprint__name_says`, `__fingerprint__chain_falls_back`, `__fingerprint__marker`, `__fingerprint__name_marked`
+- `__fingerprint__pending`
+- `__fingerprint__reported`
+- `__fingerprint__empty_report`
+- `__fingerprint__marked`
+- `__fingerprint__fold_marked`
+- `__fingerprint__fold_chain`
+- `__fingerprint__fold_name`
+- `__fingerprint__record`
+- `__fingerprint__said`
+- `__fingerprint__name_says`
+- `__fingerprint__chain_falls_back`
+- `__fingerprint__marker`
+- `__fingerprint__name_marked`
 
 ## Constants and variables
 

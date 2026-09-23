@@ -12,7 +12,7 @@ setup() {
 
   export GOOGLE_SERVICE_ACCOUNT_KEY="$SHELLOPS_DIR/lib/google/fixtures/service-account.json"
   export GOOGLE_TOKEN_CACHE="$BATS_TEST_TMPDIR/google-token.json"
-  OPTS="$(new_google_options)"
+  OPTS="$(google__new_google_options)"
   http_mock_enqueue '{"access_token":"ya29.test","expires_in":3599,"token_type":"Bearer"}'
   SHEETS_URL="https://sheets.googleapis.com/v4/spreadsheets"
   TABS='{"sheets":[{"properties":{"sheetId":7,"title":"Roles","index":0,"gridProperties":{"rowCount":1000,"columnCount":26}}}]}'
@@ -22,7 +22,7 @@ setup() {
 
 # The requests after the token mint that opens every test, decoded.
 requests_after_token() {
-  http_query_decode "$(http_mock_request_log | tail -n +2)"
+  http__query_decode "$(http_mock_request_log | tail -n +2)"
 }
 
 # The body of request $1, counting the token mint as 1.
@@ -36,32 +36,32 @@ lookup_then_reply() {
   http_mock_enqueue "$1"
 }
 
-@test "sheets_list_named_ranges and sheets_named_range_id: the named ranges from spreadsheets.get, and a name resolved to its id or refused" {
+@test "google__sheets__list_named_ranges and google__sheets__named_range_id: the named ranges from spreadsheets.get, and a name resolved to its id or refused" {
   http_mock_enqueue "$NAMED"
   http_mock_enqueue "$NAMED"
   http_mock_enqueue "$NAMED"
-  listed="$(sheets_list_named_ranges 1OtM "$OPTS")"
+  listed="$(google__sheets__list_named_ranges 1OtM "$OPTS")"
   [ "$(@pluck "$listed" '.name')" = '["Targets"]' ]
-  [ "$(sheets_named_range_id 1OtM Targets "$OPTS")" = "n1a2" ]
-  run sheets_named_range_id 1OtM Leads "$OPTS"
+  [ "$(google__sheets__named_range_id 1OtM Targets "$OPTS")" = "n1a2" ]
+  run google__sheets__named_range_id 1OtM Leads "$OPTS"
   assert_failure
   assert_output --partial "no named range called 'Leads'"
   [ "$(requests_after_token | sed -n 1p)" = "GET $SHEETS_URL/1OtM?fields=namedRanges" ]
 }
 
-@test "sheets_add_named_range: one addNamedRange over the grid range, printing the named range made" {
+@test "google__sheets__add_named_range: one addNamedRange over the grid range, printing the named range made" {
   lookup_then_reply "{\"replies\":[{\"addNamedRange\":{\"namedRange\":{\"namedRangeId\":\"n1a2\",\"name\":\"Targets\",\"range\":$GRID}}}]}"
-  added="$(sheets_add_named_range 1OtM Targets "'Roles'!A2:Y72" "$OPTS")"
+  added="$(google__sheets__add_named_range 1OtM Targets "'Roles'!A2:Y72" "$OPTS")"
   [ "$(@get "$added" '.namedRangeId')" = "n1a2" ]
   [ "$(requests_after_token | sed -n 2p)" = "POST $SHEETS_URL/1OtM:batchUpdate" ]
   [ "$(body 2)" = "{\"requests\":[{\"addNamedRange\":{\"namedRange\":{\"name\":\"Targets\",\"range\":$GRID}}}]}" ]
 }
 
-@test "sheets_update_named_range and sheets_delete_named_range: the name and range under a fields mask, and the delete by id" {
+@test "google__sheets__update_named_range and google__sheets__delete_named_range: the name and range under a fields mask, and the delete by id" {
   lookup_then_reply '{"replies":[{}]}'
   http_mock_enqueue '{"replies":[{}]}'
-  sheets_update_named_range 1OtM n1a2 Targets "'Roles'!A2:Y72" "$OPTS"
-  sheets_delete_named_range 1OtM 1234 "$OPTS"
+  google__sheets__update_named_range 1OtM n1a2 Targets "'Roles'!A2:Y72" "$OPTS"
+  google__sheets__delete_named_range 1OtM 1234 "$OPTS"
   [ "$(body 2)" = "{\"requests\":[{\"updateNamedRange\":{\"namedRange\":{\"namedRangeId\":\"n1a2\",\"name\":\"Targets\",\"range\":$GRID},\"fields\":\"name,range\"}}]}" ]
   [ "$(body 3)" = '{"requests":[{"deleteNamedRange":{"namedRangeId":"1234"}}]}' ]
 }

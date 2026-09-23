@@ -1,18 +1,18 @@
 #!/usr/bin/env bats
 # Covers `action forge publish-package`: the files it publishes and the sums
 # beside them, the package and owner each upload names, what a rerun counts
-# as already there, and what it refuses. forgejo_upload_package_file is
+# as already there, and what it refuses. forgejo__upload_package_file is
 # stubbed to record the options it is handed.
 
 setup() {
   load helpers/setup.bash
   source "$SHELLOPS_DIR/actions/forge/publish-package"
 
-  cd "$BATS_TEST_TMPDIR"
+  cd "$BATS_TEST_TMPDIR" || exit 1
   export PROJ="$BATS_TEST_TMPDIR"
   jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
   # The manifest reader bound its file at import; point it at this tree.
-  __manifest_api_file="$PROJ/manifest.json"
+  __manifest__api_file="$PROJ/manifest.json"
   export FORGEJO_PACKAGE_TOKEN=tok
 
   # One line per upload: the owner, package, version, file name, path and token.
@@ -20,7 +20,7 @@ setup() {
   # File names the registry already holds, one per line.
   export HELD="$BATS_TEST_TMPDIR/held"
   : > "$HELD"
-  forgejo_upload_package_file() {
+  forgejo__upload_package_file() {
     printf '%s %s %s %s %s %s\n' "$(@get "$1" '.owner')" "$(@get "$1" '.package')" "$(@get "$1" '.version')" "$(@get "$1" '.filename')" "$(@get "$1" '.filepath')" "$(@get "$1" '.token')" >> "$UPLOAD_LOG"
     if grep -qx "$(@get "$1" '.filename')" "$HELD"; then @false; else @true; fi
   }
@@ -29,7 +29,7 @@ setup() {
   mkdir -p "$DIST"
   printf 'aaa\n' > "$DIST/tool-1.0.0-x86_64.tar.gz"
   printf 'bbb\n' > "$DIST/tool-1.0.0-aarch64.tar.gz"
-  tarball_save_artifacts "$DIST" "$DIST/tool-1.0.0-x86_64.tar.gz" "$DIST/tool-1.0.0-aarch64.tar.gz" > /dev/null
+  tarball__save_artifacts "$DIST" "$DIST/tool-1.0.0-x86_64.tar.gz" "$DIST/tool-1.0.0-aarch64.tar.gz" > /dev/null
 }
 
 @test "publish-package: publishes every file in the manifest and their sums under the manifest's org and repo" {

@@ -44,8 +44,8 @@ git__provenance() {
     __git__provenance__masked="$(@arr)"
   fi
 
-  __git__provenance__commits="$(git_side_commits "$__git__provenance__branch" "$__git__provenance__target")" || return 1
-  __git__provenance__patches="$(git_patch_ids "$__git__provenance__target" "^$__git__provenance__branch")" || return 1
+  __git__provenance__commits="$(git__side_commits "$__git__provenance__branch" "$__git__provenance__target")" || return 1
+  __git__provenance__patches="$(git__patch_ids "$__git__provenance__target" "^$__git__provenance__branch")" || return 1
 
   __git__provenance__offender="$(@find __git__provenance__offends \
     "$__git__provenance__commits" \
@@ -104,10 +104,10 @@ anything else fails; no trailer passes when the target carries the same
 patch, or when a twin on the target vouches for the commit.
 FUN
 __git__provenance__reason() {
-  __git__provenance__reason__source="$(git_cherry_pick_source "$1")"
+  __git__provenance__reason__source="$(git__cherry_pick_source "$1")"
 
   if @defined "$__git__provenance__reason__source"; then
-    if @is_true "$(git_is_ancestor "$__git__provenance__reason__source" "$2")"; then
+    if @is_true "$(git__is_ancestor "$__git__provenance__reason__source" "$2")"; then
       return 0
     fi
     printf '%s\n' "$__git__provenance__REASON_NOT_ANCESTOR"
@@ -127,7 +127,7 @@ __git__provenance__reason() {
 Prints true when the patch of commit $1 is among the target's patch ids $2.
 FUN
 __git__provenance__patch_on_target() {
-  @any __git__provenance__patch_id_eq "$2" "$(git_patch_id "$1")"
+  @any __git__provenance__patch_id_eq "$2" "$(git__patch_id "$1")"
 }
 
 : <<'FUN'

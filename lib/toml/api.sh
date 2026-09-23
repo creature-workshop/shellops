@@ -54,21 +54,21 @@ __toml__line_value() {
 }
 
 __toml__str_replace_all__step() {
-  __toml__str_replace_all__result="${__toml__str_replace_all__result}${__toml__str_replace_all__text%%"$__toml__str_replace_all__old"*}${__toml__str_replace_all__new}"
-  __toml__str_replace_all__text="${__toml__str_replace_all__text#*"$__toml__str_replace_all__old"}"
+  __toml__STR_REPLACE_ALL_RESULT="${__toml__STR_REPLACE_ALL_RESULT}${__toml__STR_REPLACE_ALL_TEXT%%"$__toml__str_replace_all__old"*}${__toml__str_replace_all__new}"
+  __toml__STR_REPLACE_ALL_TEXT="${__toml__STR_REPLACE_ALL_TEXT#*"$__toml__str_replace_all__old"}"
 }
 
 __toml__str_replace_all() {
-  __toml__str_replace_all__text="$1"
+  __toml__STR_REPLACE_ALL_TEXT="$1"
   __toml__str_replace_all__old="$2"
   __toml__str_replace_all__new="$3"
-  __toml__str_replace_all__result=""
+  __toml__STR_REPLACE_ALL_RESULT=""
 
-  while __toml__str_contains "$__toml__str_replace_all__text" "$__toml__str_replace_all__old"; do
+  while __toml__str_contains "$__toml__STR_REPLACE_ALL_TEXT" "$__toml__str_replace_all__old"; do
     __toml__str_replace_all__step
   done
 
-  printf '%s' "${__toml__str_replace_all__result}${__toml__str_replace_all__text}"
+  printf '%s' "${__toml__STR_REPLACE_ALL_RESULT}${__toml__STR_REPLACE_ALL_TEXT}"
 }
 
 : <<'FUN'
@@ -82,9 +82,9 @@ splits on the last dot: parent becomes the section, child.key becomes the
 effective key. Output: "section key" (space-separated).
 FUN
 __toml__resolve_dotted__as_nested_key() {
-  __toml__resolve_dotted__parent="${__toml__resolve_dotted__section%.*}"
-  __toml__resolve_dotted__child="${__toml__resolve_dotted__section##*.}"
-  echo "${__toml__resolve_dotted__parent}" "${__toml__resolve_dotted__child}.${__toml__resolve_dotted__key}"
+  __toml__RESOLVE_DOTTED_PARENT="${__toml__resolve_dotted__section%.*}"
+  __toml__RESOLVE_DOTTED_CHILD="${__toml__resolve_dotted__section##*.}"
+  echo "${__toml__RESOLVE_DOTTED_PARENT}" "${__toml__RESOLVE_DOTTED_CHILD}.${__toml__resolve_dotted__key}"
 }
 
 __toml__resolve_dotted() {
@@ -102,125 +102,125 @@ __toml__resolve_dotted() {
 }
 
 __toml__append__on_leave_section() {
-  if ! $__toml__append__appended; then
-    echo "${__toml__append__key} = ${__toml__append__value}"
-    __toml__append__appended=true
+  if ! $__toml__APPEND_APPENDED; then
+    echo "${__toml__APPEND_KEY} = ${__toml__APPEND_VALUE}"
+    __toml__APPEND_APPENDED=true
   fi
-  __toml__append__in_section=false
+  __toml__APPEND_IN_SECTION=false
 }
 
 __toml__append_to_section() {
-  __toml__append__file="$1"
-  __toml__append__section="$2"
-  __toml__append__key="$3"
-  __toml__append__value="$4"
-  __toml__append__temp_file="${__toml__append__file}.tmp"
-  __toml__append__in_section=false
-  __toml__append__appended=false
+  __toml__APPEND_FILE="$1"
+  __toml__APPEND_SECTION="$2"
+  __toml__APPEND_KEY="$3"
+  __toml__APPEND_VALUE="$4"
+  __toml__APPEND_TEMP_FILE="${__toml__APPEND_FILE}.tmp"
+  __toml__APPEND_IN_SECTION=false
+  __toml__APPEND_APPENDED=false
 
-  while IFS= read -r __toml__append__line; do
-    if [ "$__toml__append__line" = "[${__toml__append__section}]" ]; then
-      __toml__append__in_section=true
-      echo "$__toml__append__line"
+  while IFS= read -r __toml__APPEND_LINE; do
+    if [ "$__toml__APPEND_LINE" = "[${__toml__APPEND_SECTION}]" ]; then
+      __toml__APPEND_IN_SECTION=true
+      echo "$__toml__APPEND_LINE"
       continue
-    elif $__toml__append__in_section && __toml__is_header "$__toml__append__line"; then
+    elif $__toml__APPEND_IN_SECTION && __toml__is_header "$__toml__APPEND_LINE"; then
       __toml__append__on_leave_section
     fi
-    echo "$__toml__append__line"
-  done < "$__toml__append__file" > "$__toml__append__temp_file"
+    echo "$__toml__APPEND_LINE"
+  done < "$__toml__APPEND_FILE" > "$__toml__APPEND_TEMP_FILE"
 
-  if $__toml__append__in_section && ! $__toml__append__appended; then
-    echo "${__toml__append__key} = ${__toml__append__value}" >> "$__toml__append__temp_file"
+  if $__toml__APPEND_IN_SECTION && ! $__toml__APPEND_APPENDED; then
+    echo "${__toml__APPEND_KEY} = ${__toml__APPEND_VALUE}" >> "$__toml__APPEND_TEMP_FILE"
   fi
 
-  if ! $__toml__append__appended && ! $__toml__append__in_section; then
-    printf '\n[%s]\n%s = %s\n' "$__toml__append__section" "$__toml__append__key" "$__toml__append__value" >> "$__toml__append__temp_file"
+  if ! $__toml__APPEND_APPENDED && ! $__toml__APPEND_IN_SECTION; then
+    printf '\n[%s]\n%s = %s\n' "$__toml__APPEND_SECTION" "$__toml__APPEND_KEY" "$__toml__APPEND_VALUE" >> "$__toml__APPEND_TEMP_FILE"
   fi
 
-  mv "$__toml__append__temp_file" "$__toml__append__file"
+  mv "$__toml__APPEND_TEMP_FILE" "$__toml__APPEND_FILE"
 }
 
 __toml__update_key_in_file() {
-  __toml__update__file="$1"
-  __toml__update__section="$2"
-  __toml__update__key="$3"
-  __toml__update__value="$4"
-  __toml__update__temp_file="${__toml__update__file}.tmp"
-  __toml__update__in_section=false
-  __toml__update__replaced=false
+  __toml__UPDATE_FILE="$1"
+  __toml__UPDATE_SECTION="$2"
+  __toml__UPDATE_KEY="$3"
+  __toml__UPDATE_VALUE="$4"
+  __toml__UPDATE_TEMP_FILE="${__toml__UPDATE_FILE}.tmp"
+  __toml__UPDATE_IN_SECTION=false
+  __toml__UPDATE_REPLACED=false
 
-  while IFS= read -r __toml__update__line; do
-    if [ "$__toml__update__line" = "[${__toml__update__section}]" ]; then
-      __toml__update__in_section=true
-    elif __toml__is_header "$__toml__update__line"; then
-      __toml__update__in_section=false
+  while IFS= read -r __toml__UPDATE_LINE; do
+    if [ "$__toml__UPDATE_LINE" = "[${__toml__UPDATE_SECTION}]" ]; then
+      __toml__UPDATE_IN_SECTION=true
+    elif __toml__is_header "$__toml__UPDATE_LINE"; then
+      __toml__UPDATE_IN_SECTION=false
     fi
 
-    if $__toml__update__in_section && ! $__toml__update__replaced \
-      && __toml__key_matches "$__toml__update__line" "$__toml__update__key"; then
-      echo "${__toml__update__key} = ${__toml__update__value}"
-      __toml__update__replaced=true
+    if $__toml__UPDATE_IN_SECTION && ! $__toml__UPDATE_REPLACED \
+      && __toml__key_matches "$__toml__UPDATE_LINE" "$__toml__UPDATE_KEY"; then
+      echo "${__toml__UPDATE_KEY} = ${__toml__UPDATE_VALUE}"
+      __toml__UPDATE_REPLACED=true
     else
-      echo "$__toml__update__line"
+      echo "$__toml__UPDATE_LINE"
     fi
-  done < "$__toml__update__file" > "$__toml__update__temp_file"
-  mv "$__toml__update__temp_file" "$__toml__update__file"
+  done < "$__toml__UPDATE_FILE" > "$__toml__UPDATE_TEMP_FILE"
+  mv "$__toml__UPDATE_TEMP_FILE" "$__toml__UPDATE_FILE"
 }
 
 __toml__replace_value_in_file() {
-  __toml__replace_val__file="$1"
-  __toml__replace_val__section="$2"
-  __toml__replace_val__key="$3"
-  __toml__replace_val__old="$4"
-  __toml__replace_val__new="$5"
-  __toml__replace_val__temp_file="${__toml__replace_val__file}.tmp"
-  __toml__replace_val__in_section=false
+  __toml__REPLACE_VAL_FILE="$1"
+  __toml__REPLACE_VAL_SECTION="$2"
+  __toml__REPLACE_VAL_KEY="$3"
+  __toml__REPLACE_VAL_OLD="$4"
+  __toml__REPLACE_VAL_NEW="$5"
+  __toml__REPLACE_VAL_TEMP_FILE="${__toml__REPLACE_VAL_FILE}.tmp"
+  __toml__REPLACE_VAL_IN_SECTION=false
 
-  while IFS= read -r __toml__replace_val__line; do
-    if [ "$__toml__replace_val__line" = "[${__toml__replace_val__section}]" ]; then
-      __toml__replace_val__in_section=true
-    elif __toml__is_header "$__toml__replace_val__line"; then
-      __toml__replace_val__in_section=false
+  while IFS= read -r __toml__REPLACE_VAL_LINE; do
+    if [ "$__toml__REPLACE_VAL_LINE" = "[${__toml__REPLACE_VAL_SECTION}]" ]; then
+      __toml__REPLACE_VAL_IN_SECTION=true
+    elif __toml__is_header "$__toml__REPLACE_VAL_LINE"; then
+      __toml__REPLACE_VAL_IN_SECTION=false
     fi
 
-    if $__toml__replace_val__in_section \
-      && __toml__key_matches "$__toml__replace_val__line" "$__toml__replace_val__key" \
-      && __toml__str_contains "$__toml__replace_val__line" "$__toml__replace_val__old"; then
-      __toml__replace_val__line="$(__toml__str_replace_all "$__toml__replace_val__line" "$__toml__replace_val__old" "$__toml__replace_val__new")"
+    if $__toml__REPLACE_VAL_IN_SECTION \
+      && __toml__key_matches "$__toml__REPLACE_VAL_LINE" "$__toml__REPLACE_VAL_KEY" \
+      && __toml__str_contains "$__toml__REPLACE_VAL_LINE" "$__toml__REPLACE_VAL_OLD"; then
+      __toml__REPLACE_VAL_LINE="$(__toml__str_replace_all "$__toml__REPLACE_VAL_LINE" "$__toml__REPLACE_VAL_OLD" "$__toml__REPLACE_VAL_NEW")"
     fi
 
-    echo "$__toml__replace_val__line"
-  done < "$__toml__replace_val__file" > "$__toml__replace_val__temp_file"
-  mv "$__toml__replace_val__temp_file" "$__toml__replace_val__file"
+    echo "$__toml__REPLACE_VAL_LINE"
+  done < "$__toml__REPLACE_VAL_FILE" > "$__toml__REPLACE_VAL_TEMP_FILE"
+  mv "$__toml__REPLACE_VAL_TEMP_FILE" "$__toml__REPLACE_VAL_FILE"
 }
 
 __toml__get__scan_file() {
-  __toml__get__in_section=false
+  __toml__GET_IN_SECTION=false
 
-  while IFS= read -r __toml__get__line; do
-    if [ "$__toml__get__line" = "[${__toml__get__section}]" ]; then
-      __toml__get__in_section=true
-    elif __toml__is_header "$__toml__get__line"; then
-      $__toml__get__in_section && return
-      __toml__get__in_section=false
-    elif $__toml__get__in_section && __toml__key_matches "$__toml__get__line" "$__toml__get__key"; then
-      __toml__get__value="$(__toml__unquote_value "$(__toml__line_value "$__toml__get__line")")"
-      echo "$__toml__get__value"
+  while IFS= read -r __toml__GET_LINE; do
+    if [ "$__toml__GET_LINE" = "[${__toml__get__section}]" ]; then
+      __toml__GET_IN_SECTION=true
+    elif __toml__is_header "$__toml__GET_LINE"; then
+      $__toml__GET_IN_SECTION && return
+      __toml__GET_IN_SECTION=false
+    elif $__toml__GET_IN_SECTION && __toml__key_matches "$__toml__GET_LINE" "$__toml__get__key"; then
+      __toml__GET_VALUE="$(__toml__unquote_value "$(__toml__line_value "$__toml__GET_LINE")")"
+      echo "$__toml__GET_VALUE"
       return
     fi
   done < "$__toml__get__file"
 }
 
 __toml__has_key__scan_file() {
-  __toml__has_key__in_section=false
+  __toml__HAS_KEY_IN_SECTION=false
 
-  while IFS= read -r __toml__has_key__line; do
-    if [ "$__toml__has_key__line" = "[${__toml__has_key__section}]" ]; then
-      __toml__has_key__in_section=true
-    elif __toml__is_header "$__toml__has_key__line"; then
-      $__toml__has_key__in_section && return 1
-      __toml__has_key__in_section=false
-    elif $__toml__has_key__in_section && __toml__key_matches "$__toml__has_key__line" "$__toml__has_key__key"; then
+  while IFS= read -r __toml__HAS_KEY_LINE; do
+    if [ "$__toml__HAS_KEY_LINE" = "[${__toml__has_key__section}]" ]; then
+      __toml__HAS_KEY_IN_SECTION=true
+    elif __toml__is_header "$__toml__HAS_KEY_LINE"; then
+      $__toml__HAS_KEY_IN_SECTION && return 1
+      __toml__HAS_KEY_IN_SECTION=false
+    elif $__toml__HAS_KEY_IN_SECTION && __toml__key_matches "$__toml__HAS_KEY_LINE" "$__toml__has_key__key"; then
       return 0
     fi
   done < "$__toml__has_key__file"
@@ -253,10 +253,10 @@ Reads a value from a [section] by key name.
 Returns the raw value (unquoted for strings, as-is for booleans/numbers).
 Returns empty string if not found.
 
-  toml_get "Cargo.toml" "package" "version"
-  toml_get "Cargo.toml" "workspace.package" "edition"
+  toml__get "Cargo.toml" "package" "version"
+  toml__get "Cargo.toml" "workspace.package" "edition"
 PUB_FUN
-toml_get() {
+toml__get() {
   __toml__get__file="$1"
   __toml__get__section="$2"
   __toml__get__key="$3"
@@ -272,9 +272,9 @@ toml_get() {
 Sets a key in a section. Updates if exists, appends before the next section
 header if not. Creates the section if it doesn't exist.
 
-  toml_set "Cargo.toml" "package" "version" '"1.2.3"'
+  toml__set "Cargo.toml" "package" "version" '"1.2.3"'
 PUB_FUN
-toml_set() {
+toml__set() {
   __toml__set__file="$1"
   __toml__set__section="$2"
   __toml__set__key="$3"
@@ -284,7 +284,7 @@ toml_set() {
   __toml__set__section="${__toml__set__resolved%% *}"
   __toml__set__key="${__toml__set__resolved#* }"
 
-  if ! toml_has_key "$__toml__set__file" "$__toml__set__section" "$__toml__set__key"; then
+  if ! toml__has_key "$__toml__set__file" "$__toml__set__section" "$__toml__set__key"; then
     __toml__append_to_section "$__toml__set__file" "$__toml__set__section" "$__toml__set__key" "$__toml__set__value"
     return
   fi
@@ -295,9 +295,9 @@ toml_set() {
 : <<'PUB_FUN'
 Returns 0 if key exists in section, 1 otherwise.
 
-  toml_has_key "Cargo.toml" "package" "version"
+  toml__has_key "Cargo.toml" "package" "version"
 PUB_FUN
-toml_has_key() {
+toml__has_key() {
   __toml__has_key__file="$1"
   __toml__has_key__section="$2"
   __toml__has_key__key="$3"
@@ -313,9 +313,9 @@ toml_has_key() {
 Targeted replacement of a specific value for a key within a section.
 Only replaces if the current value matches $old.
 
-  toml_replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
+  toml__replace "Cargo.toml" "workspace.package" "version" "1.0.0" "2.0.0"
 PUB_FUN
-toml_replace() {
+toml__replace() {
   __toml__replace__file="$1"
   __toml__replace__section="$2"
   __toml__replace__key="$3"
@@ -334,10 +334,10 @@ Sets a field within a TOML inline table on a single line.
 If the field exists, replaces its value. If not, inserts before the closing brace.
 Returns the modified line on stdout.
 
-  toml_inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
-  toml_inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar", version = "=1.0" }' "version" '"=2.0"'
+  toml__inline_set 'foo = { path = "bar" }' "version" '"=2.0"'
 PUB_FUN
-toml_inline_set() {
+toml__inline_set() {
   __toml__inline_set__line="$1"
   __toml__inline_set__field="$2"
   __toml__inline_set__value="$3"
@@ -354,10 +354,10 @@ Removes a field from a TOML inline table on a single line.
 Handles leading comma (`, field = "val"`) and trailing comma (`field = "val", `).
 No-op if the field is not present. Returns the modified line on stdout.
 
-  toml_inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
+  toml__inline_remove 'foo = { path = "bar", registry = "internal" }' "registry"
   # → 'foo = { path = "bar" }'
 PUB_FUN
-toml_inline_remove() {
+toml__inline_remove() {
   __toml__inline_remove__line="$1"
   __toml__inline_remove__field="$2"
 

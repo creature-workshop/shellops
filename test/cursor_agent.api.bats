@@ -19,12 +19,12 @@ setup() {
 
 # A download that hands over the fixture package whatever the URL.
 serve_package() {
-  http_download() { cp "$PACKAGE" "$2"; }
+  http__download() { cp "$PACKAGE" "$2"; }
 }
 
 # A download the network refused.
 refuse_download() {
-  http_download() { return 1; }
+  http__download() { return 1; }
 }
 
 @test "cursor_agent__tarball_url: names the version, the platform and Cursor's package on this host" {

@@ -7,7 +7,7 @@ still going, finished, failed or was stopped.
 
 ## Public functions
 
-### `headless__start`
+### `agents__headless__start`
 
 Starts the CLI over the run, keeping the prompt beside it: the run directory
 is made, the prompt written into it, and the arguments $3 run in the
@@ -27,5 +27,11 @@ args:
 
 ## Private functions
 
-`__headless__spawn`, `__headless__pid`, `__headless__status`, `__headless__exit_status`, `__headless__live_status`, `__headless__exit_code`, `__headless__kill`
+- `__agents__headless__spawn`
+- `__agents__headless__pid`
+- `__agents__headless__status`
+- `__agents__headless__exit_status`
+- `__agents__headless__live_status`
+- `__agents__headless__exit_code`
+- `__agents__headless__kill`
 

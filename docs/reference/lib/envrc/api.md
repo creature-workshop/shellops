@@ -4,19 +4,22 @@ API for getting and setting managed information in the project's environment set
 
 ## Public functions
 
-### `envrc_get`
+### `envrc__get`
 
   Gets a particular variable from the project environment
 
-  Usage: envrc_get <key>
+  Usage: envrc__get <key>
 
-### `envrc_set`
+### `envrc__set`
 
   Sets a variable in the project environment.
 
-  Usage: envrc_set <key> <value>
+  Usage: envrc__set <key> <value>
 
 ## Private functions
 
-`__envrc_api__get_managed_section`, `__envrc_api__load_variables`, `__envrc_api__save_variables`, `__envrc_api__exists_in_managed_block`
+- `__envrc__get_managed_section`
+- `__envrc__load_variables`
+- `__envrc__save_variables`
+- `__envrc__exists_in_managed_block`
 

@@ -21,17 +21,17 @@ with_managed_comment() {
 source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-forge_create_review_comment() {
+forge__create_review_comment() {
   printf 'created: %s\n' "\$2" >&2
   @obj '.id' '77'
 }
 
-forge_update_review_comment() {
+forge__update_review_comment() {
   printf 'updated %s: %s\n' "\$(@get "\$1" '.comment_id')" "\$2" >&2
   @obj '.id' "\$(@get "\$1" '.comment_id')"
 }
 
-forge_delete_review_comment() {
+forge__delete_review_comment() {
   printf 'deleted %s\n' "\$(@get "\$1" '.comment_id')" >&2
 }
 
@@ -45,7 +45,7 @@ EOF
   run with_managed_comment '
 comment="$(@obj ".body" "$marker
 listing")"
-forge_is_managed_comment "$comment" "$marker"
+forge__is_managed_comment "$comment" "$marker"
 '
   assert_success
 }
@@ -53,7 +53,7 @@ forge_is_managed_comment "$comment" "$marker"
 @test "managed comment: an authored body is not ours" {
   run with_managed_comment '
 comment="$(@obj ".body" "OPS-51 covers this")"
-forge_is_managed_comment "$comment" "$marker" && exit 1
+forge__is_managed_comment "$comment" "$marker" && exit 1
 exit 0
 '
   assert_success
@@ -62,7 +62,7 @@ exit 0
 @test "managed comment: a body that only mentions the marker is not ours" {
   run with_managed_comment '
 comment="$(@obj ".body" "A second panel would be \`$marker\` beside this one.")"
-forge_is_managed_comment "$comment" "$marker" && exit 1
+forge__is_managed_comment "$comment" "$marker" && exit 1
 exit 0
 '
   assert_success
@@ -74,7 +74,7 @@ comment="$(@obj ".body" "> $marker
 > listing
 
 Rewrote that by hand.")"
-forge_is_managed_comment "$comment" "$marker" && exit 1
+forge__is_managed_comment "$comment" "$marker" && exit 1
 exit 0
 '
   assert_success
@@ -85,7 +85,7 @@ exit 0
 all="$(@push "$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "$marker
 first")")" "$(@obj ".id" "1002" ".body" "$marker
 racer")")"
-forge_find_managed_comment "$all" "$marker" | jq -r ".id"
+forge__find_managed_comment "$all" "$marker" | jq -r ".id"
 '
   assert_success
   assert_output "1001"
@@ -96,7 +96,7 @@ forge_find_managed_comment "$all" "$marker" | jq -r ".id"
 all="$(@push "$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "OPS-51")")" \
   "$(@obj ".id" "1002" ".body" "$marker
 listing")")"
-forge_find_managed_comment "$all" "$marker" | jq -r ".id"
+forge__find_managed_comment "$all" "$marker" | jq -r ".id"
 '
   assert_success
   assert_output "1002"
@@ -105,7 +105,7 @@ forge_find_managed_comment "$all" "$marker" | jq -r ".id"
 @test "managed comment: find prints nothing when we have not posted yet" {
   run with_managed_comment '
 all="$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "OPS-51")")"
-@defined "$(forge_find_managed_comment "$all" "$marker")" && exit 1
+@defined "$(forge__find_managed_comment "$all" "$marker")" && exit 1
 exit 0
 '
   assert_success
@@ -113,7 +113,7 @@ exit 0
 
 @test "managed comment: sync posts one under the marker when there is none" {
   run with_managed_comment '
-forge_sync_managed_comment "$options" "$(@arr)" "$marker" "listing"
+forge__sync_managed_comment "$options" "$(@arr)" "$marker" "listing"
 '
   assert_success
   assert_output --partial "created: $(printf '<!-- shellops:linear-prompt -->\nlisting')"
@@ -124,7 +124,7 @@ forge_sync_managed_comment "$options" "$(@arr)" "$marker" "listing"
   run with_managed_comment '
 all="$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "$marker
 stale")")"
-forge_sync_managed_comment "$options" "$all" "$marker" "listing"
+forge__sync_managed_comment "$options" "$all" "$marker" "listing"
 '
   assert_success
   assert_output --partial "updated 1001: $(printf '<!-- shellops:linear-prompt -->\nlisting')"
@@ -135,7 +135,7 @@ forge_sync_managed_comment "$options" "$all" "$marker" "listing"
   run with_managed_comment '
 all="$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "$marker
 listing")")"
-forge_sync_managed_comment "$options" "$all" "$marker" "listing"
+forge__sync_managed_comment "$options" "$all" "$marker" "listing"
 '
   assert_success
   assert_output ""
@@ -146,7 +146,7 @@ forge_sync_managed_comment "$options" "$all" "$marker" "listing"
 all="$(@push "$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "OPS-51")")" \
   "$(@obj ".id" "1002" ".body" "$marker
 listing")")"
-forge_delete_managed_comment "$options" "$all" "$marker"
+forge__delete_managed_comment "$options" "$all" "$marker"
 '
   assert_success
   assert_output --partial "deleted 1002"
@@ -156,7 +156,7 @@ forge_delete_managed_comment "$options" "$all" "$marker"
 @test "managed comment: delete is a no-op when we never posted one" {
   run with_managed_comment '
 all="$(@push "$(@arr)" "$(@obj ".id" "1001" ".body" "OPS-51")")"
-forge_delete_managed_comment "$options" "$all" "$marker"
+forge__delete_managed_comment "$options" "$all" "$marker"
 '
   assert_success
   assert_output ""

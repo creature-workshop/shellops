@@ -10,7 +10,7 @@ path, so what a key is called and what it does when nobody names it are written
 down once.
 FRAGMENT
 
-__claude_cli__CONTEXT="$(headless__context claude-cli ANTHROPIC_API_KEY)"
+__agents__claude_cli__CONTEXT="$(agents__headless__context claude-cli ANTHROPIC_API_KEY)"
 
 :<<'FUN'
 Prints the claude-cli block a run starts from: the three every headless adaptor
@@ -22,13 +22,13 @@ An empty string is "the CLI's own": the command line leaves that flag off and
 lets the Claude Code CLI decide, which is why effort and max_budget_usd start
 empty rather than at a number this adaptor made up.
 
-  __claude_cli__new_options
+  __agents__claude_cli__new_options
   ->  {"command":"claude","workspace":"","state_dir":"","mcp_config":"",
        "permission_mode":"bypassPermissions","bare":true,"allowed_tools":[],
        "effort":"","max_budget_usd":""}
 FUN
-__claude_cli__new_options() {
-  headless__new_options claude \
+__agents__claude_cli__new_options() {
+  agents__headless__new_options claude \
     '.mcp_config'      '' \
     '.permission_mode' bypassPermissions \
     '.bare'            true \

@@ -41,10 +41,10 @@ DOC
 parsed_bins() {
   bash -c '
     . "$SHELLOPS_DIR/actions/rust/build-release"
-    xplat_build_triples() { echo "x86_64-unknown-linux-gnu"; }
+    xplat__build_triples() { echo "x86_64-unknown-linux-gnu"; }
     __build_release__build_one() { printf "BIN:%s\n" "$(@unwrap "$1")" >&2; }
-    tarball_create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
-    tarball_save_artifacts() { :; }
+    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
+    tarball__save_artifacts() { :; }
     main "$@"
   ' _ --version 1.0.0 --outdir "$TMP/out" "$@" 2>&1 \
     | grep -E '^(BIN|TARBALL):' \
@@ -204,14 +204,14 @@ parsed_bins() {
 @test "parse_args: parsed flags and a -- passthrough tail survive together" {
   result="$(bash -c '
     . "$SHELLOPS_DIR/actions/rust/build-release"
-    xplat_build_triples() { echo "x86_64-unknown-linux-gnu"; }
+    xplat__build_triples() { echo "x86_64-unknown-linux-gnu"; }
     __build_release__build_one() {
       __bin="$(@unwrap "$1")"
       shift 3
       printf "BIN:%s CARGO:%s\n" "$__bin" "$*" >&2
     }
-    tarball_create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
-    tarball_save_artifacts() { :; }
+    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
+    tarball__save_artifacts() { :; }
     main "$@"
   ' _ --bin api --version 1.0.0 --outdir "$TMP/out" -- --no-default-features --locked 2>&1 \
     | grep '^BIN:'

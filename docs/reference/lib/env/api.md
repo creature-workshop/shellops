@@ -7,14 +7,15 @@ naming every missing one instead of failing on the first.
 
 ## Public functions
 
-### `env_require`
+### `env__require`
 
 Asserts that every named variable is set and non-empty, reporting each
 missing one before failing.
 
-usage: env_require VERCEL_TOKEN VERCEL_ORG_ID
+usage: env__require VERCEL_TOKEN VERCEL_ORG_ID
 
 ## Private functions
 
-`__env__collect_missing`, `__env__report_missing`
+- `__env__collect_missing`
+- `__env__report_missing`
 

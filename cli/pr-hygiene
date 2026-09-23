@@ -67,7 +67,7 @@ fetch_pr() {
   __fetch_pr__token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
   __fetch_pr__options="$(@obj '.review_number' "$CI_COMMIT_PULL_REQUEST")"
   __fetch_pr__options="$(@set "$__fetch_pr__options" '.token' "$__fetch_pr__token")"
-  forge_get_review "$__fetch_pr__options"
+  forge__get_review "$__fetch_pr__options"
 }
 
 validate_env() {
@@ -141,7 +141,7 @@ args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
 FUN
 check_area_label() {
-  if @is_false "$(has_areas_config)"; then
+  if @is_false "$(areas__has_areas_config)"; then
     return 0
   fi
 
@@ -166,7 +166,7 @@ args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
 FUN
 check_area_new_mapped() {
-  if @is_false "$(has_areas_config)"; then
+  if @is_false "$(areas__has_areas_config)"; then
     return 0
   fi
 
@@ -184,7 +184,7 @@ check_area_new_mapped() {
     return 0
   fi
 
-  fatal "area/new is applied but the diff does not update the testing config ($(areas_config_path)) -- area/new flags code mapped to no established area; add it to testing.areas so it resolves to a real area instead."
+  fatal "area/new is applied but the diff does not update the testing config ($(areas__config_path)) -- area/new flags code mapped to no established area; add it to testing.areas so it resolves to a real area instead."
   return 1
 }
 
@@ -202,7 +202,7 @@ FUN
 check_hat_label() {
   __check_hat_label__labels="$(@get "$1" '.labels' "$(@arr)")"
   __check_hat_label__names="$(@pluck "$__check_hat_label__labels" '.name')"
-  __check_hat_label__hats="$(hat_labels_among "$__check_hat_label__names")"
+  __check_hat_label__hats="$(hats__hat_labels_among "$__check_hat_label__names")"
   __check_hat_label__count="$(@len "$__check_hat_label__hats")"
 
   if [ "$__check_hat_label__count" -eq 0 ]; then
@@ -218,12 +218,12 @@ check_hat_label() {
 
 : <<'FUN'
 True when the MR diff (CI_MERGE_REQUEST_DIFF_BASE_SHA...CI_COMMIT_SHA) touches the
-file that holds the testing config (areas_config_path). Returns non-zero when the
+file that holds the testing config (areas__config_path). Returns non-zero when the
 config path is unknown or the file is untouched.
 FUN
 __pr_hygiene__diff_touches_config() {
-  __pr_hygiene__diff_touches_config__path="$(areas_config_path)"
-  [ -n "$__pr_hygiene__diff_touches_config__path" ] || return 1
+  __pr_hygiene__diff_touches_config__path="$(areas__config_path)"
+  @defined "$__pr_hygiene__diff_touches_config__path" || return 1
 
   git -C "$PROJ" diff --name-only \
     "${CI_MERGE_REQUEST_DIFF_BASE_SHA}...${CI_COMMIT_SHA:-HEAD}" 2>/dev/null \

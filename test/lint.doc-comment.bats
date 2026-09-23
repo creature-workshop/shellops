@@ -14,7 +14,7 @@ init_repo() {
   git -C "$__repo" config user.name tester
 }
 
-@test "lint_doc_comments: flags a multi-line # doc-block above a function" {
+@test "lint__doc_comments: flags a multi-line # doc-block above a function" {
   __fixture="$BATS_TEST_TMPDIR/f.sh"
   cat > "$__fixture" <<'FIX'
 # Collects the args into a list.
@@ -24,13 +24,13 @@ parse_args() {
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_failure
   assert_output --partial "f.sh:1:"
   assert_output --partial "use a heredoc doc block"
 }
 
-@test "lint_doc_comments: flags the @-sigil function form" {
+@test "lint__doc_comments: flags the @-sigil function form" {
   __fixture="$BATS_TEST_TMPDIR/at.sh"
   cat > "$__fixture" <<'FIX'
 # Reads a value.
@@ -40,12 +40,12 @@ FIX
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_failure
   assert_output --partial "at.sh:1:"
 }
 
-@test "lint_doc_comments: accepts a heredoc doc block above a function" {
+@test "lint__doc_comments: accepts a heredoc doc block above a function" {
   __fixture="$BATS_TEST_TMPDIR/ok.sh"
   cat > "$__fixture" <<'FIX'
 : <<'DOC'
@@ -57,21 +57,21 @@ parse_args() {
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_success
   assert_output ""
 }
 
-@test "lint_doc_comments: ignores a single-line # comment above a function" {
+@test "lint__doc_comments: ignores a single-line # comment above a function" {
   __fixture="$BATS_TEST_TMPDIR/one.sh"
   printf '# a one-line note\nparse_args() {\n  echo hi\n}\n' > "$__fixture"
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_success
   assert_output ""
 }
 
-@test "lint_doc_comments: ignores a multi-line note not above a function" {
+@test "lint__doc_comments: ignores a multi-line note not above a function" {
   __fixture="$BATS_TEST_TMPDIR/inline.sh"
   cat > "$__fixture" <<'FIX'
 main() {
@@ -81,12 +81,12 @@ main() {
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_success
   assert_output ""
 }
 
-@test "lint_doc_comments: ignores # lines inside a heredoc body" {
+@test "lint__doc_comments: ignores # lines inside a heredoc body" {
   __fixture="$BATS_TEST_TMPDIR/heredoc.sh"
   cat > "$__fixture" <<'FIX'
 usage() {
@@ -97,12 +97,12 @@ EOF
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_success
   assert_output ""
 }
 
-@test "lint_doc_comments: an allow marker exempts the block" {
+@test "lint__doc_comments: an allow marker exempts the block" {
   __fixture="$BATS_TEST_TMPDIR/allow.sh"
   cat > "$__fixture" <<'FIX'
 # doc-comment-check: allow -- generated header, kept verbatim
@@ -113,12 +113,12 @@ parse_args() {
 }
 FIX
 
-  run lint_doc_comments "$(@obj)" "$__fixture"
+  run lint__doc_comments "$(@obj)" "$__fixture"
   assert_success
   assert_output ""
 }
 
-@test "lint_doc_comments .added_only: flags a block added in the staged diff" {
+@test "lint__doc_comments .added_only: flags a block added in the staged diff" {
   init_repo
   printf 'echo base\n' > "$__repo/f.sh"
   git -C "$__repo" add f.sh
@@ -133,12 +133,12 @@ foo() {
 FIX
   git -C "$__repo" add f.sh
 
-  PROJ="$__repo" run lint_doc_comments "$(@obj '.added_only' true)" f.sh
+  PROJ="$__repo" run lint__doc_comments "$(@obj '.added_only' true)" f.sh
   assert_failure
   assert_output --partial "f.sh:2:"
 }
 
-@test "lint_doc_comments .added_only: ignores a pre-existing block when the change is elsewhere" {
+@test "lint__doc_comments .added_only: ignores a pre-existing block when the change is elsewhere" {
   init_repo
   cat > "$__repo/f.sh" <<'FIX'
 # documents foo
@@ -153,12 +153,12 @@ FIX
   printf 'echo more\n' >> "$__repo/f.sh"
   git -C "$__repo" add f.sh
 
-  PROJ="$__repo" run lint_doc_comments "$(@obj '.added_only' true)" f.sh
+  PROJ="$__repo" run lint__doc_comments "$(@obj '.added_only' true)" f.sh
   assert_success
   assert_output ""
 }
 
-@test "git_staged_added_lines: reports the new-file line numbers added" {
+@test "git__staged_added_lines: reports the new-file line numbers added" {
   init_repo
   printf 'a\nb\nc\n' > "$__repo/f.txt"
   git -C "$__repo" add f.txt
@@ -167,7 +167,7 @@ FIX
   printf 'a\nb\nNEW\nc\n' > "$__repo/f.txt"
   git -C "$__repo" add f.txt
 
-  PROJ="$__repo" run git_staged_added_lines f.txt
+  PROJ="$__repo" run git__staged_added_lines f.txt
   assert_success
   assert_output "3"
 }

@@ -8,7 +8,7 @@
 setup() {
   load helpers/json_setup.bash
 
-  # http_mock.bash must load after http/api.sh so its http_request overrides
+  # http_mock.bash must load after http/api.sh so its http__request overrides
   # the real curl-based one.
   source "$SHELLOPS_DIR/lib/manifest/api.sh"
   source "$SHELLOPS_DIR/lib/github/api.sh"
@@ -247,7 +247,7 @@ page_of() {
 
 @test "github_merged_reviews_since: the closed pulls merged since the date, with their label names" {
   export FORGE_ADMIN_TOKEN=t
-  manifest_get() { case "$1" in org) echo a ;; repo) echo b ;; esac; }
+  manifest__get() { case "$1" in org) echo a ;; repo) echo b ;; esac; }
   http_mock_enqueue '[{"number":3,"merged_at":"2026-09-10T00:00:00Z","updated_at":"2026-09-10T00:00:00Z","labels":[{"name":"type/fix"}]},{"number":2,"merged_at":null,"updated_at":"2026-09-09T00:00:00Z","labels":[]},{"number":1,"merged_at":"2026-08-01T00:00:00Z","updated_at":"2026-08-01T00:00:00Z","labels":[{"name":"type/feature"}]}]'
   run --separate-stderr github_merged_reviews_since "2026-09-01T00:00:00Z" main
   assert_success

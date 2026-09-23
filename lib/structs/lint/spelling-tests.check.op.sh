@@ -31,6 +31,6 @@ DOC
   }
 
   @run() {
-    structs_lint_no_spelling_tests "$@"
+    structs__lint__no_spelling_tests "$@"
   }
 }

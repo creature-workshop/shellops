@@ -11,26 +11,26 @@ setup() {
   REDEFINES="$CATALOG/redefines/template.yml"
 }
 
-@test "lint_ci_templates: accepts a catalog whose only before_script is the base's" {
-  run lint_ci_templates "$BASE" "$BASE" "$MEMBER"
+@test "lint__ci_templates: accepts a catalog whose only before_script is the base's" {
+  run lint__ci_templates "$BASE" "$BASE" "$MEMBER"
   assert_success
   assert_output ""
 }
 
-@test "lint_ci_templates: accepts a member with no before_script of any kind" {
-  run lint_ci_templates "" "$MEMBER"
+@test "lint__ci_templates: accepts a member with no before_script of any kind" {
+  run lint__ci_templates "" "$MEMBER"
   assert_success
   assert_output ""
 }
 
-@test "lint_ci_templates: flags a template whose spec declares no inputs" {
-  run lint_ci_templates "" "$NO_INPUTS"
+@test "lint__ci_templates: flags a template whose spec declares no inputs" {
+  run lint__ci_templates "" "$NO_INPUTS"
   assert_failure
   assert_output --partial "no-inputs/template.yml:1:"
   assert_output --partial "no spec.inputs block"
 }
 
-@test "lint_ci_templates: flags a template with no spec document at all" {
+@test "lint__ci_templates: flags a template with no spec document at all" {
   __f="$(fixture jobs-only.yml <<'FIX'
 "ksoft/shell/lint":
   script:
@@ -38,12 +38,12 @@ setup() {
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "no spec.inputs block"
 }
 
-@test "lint_ci_templates: accepts spec.inputs written as a flow mapping" {
+@test "lint__ci_templates: accepts spec.inputs written as a flow mapping" {
   __f="$(fixture flow-spec.yml <<'FIX'
 spec:
   inputs: {stage: {default: linting}}
@@ -54,11 +54,11 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: accepts a spec opened by a leading document marker" {
+@test "lint__ci_templates: accepts a spec opened by a leading document marker" {
   __f="$(fixture leading-marker.yml <<'FIX'
 ---
 spec:
@@ -72,11 +72,11 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: does not count an inputs block outside the spec document" {
+@test "lint__ci_templates: does not count an inputs block outside the spec document" {
   __f="$(fixture late-inputs.yml <<'FIX'
 spec:
   description: no inputs here
@@ -88,38 +88,38 @@ include:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "no spec.inputs block"
 }
 
-@test "lint_ci_templates: flags a member that defines a job-level before_script" {
-  run lint_ci_templates "$BASE" "$REDEFINES"
+@test "lint__ci_templates: flags a member that defines a job-level before_script" {
+  run lint__ci_templates "$BASE" "$REDEFINES"
   assert_failure
   assert_output --partial "redefines/template.yml:12:"
   assert_output --partial "defines before_script"
 }
 
-@test "lint_ci_templates: names the job the before_script was found under" {
-  run lint_ci_templates "$BASE" "$REDEFINES"
+@test "lint__ci_templates: names the job the before_script was found under" {
+  run lint__ci_templates "$BASE" "$REDEFINES"
   assert_failure
   assert_output --partial "job '\$[[ inputs.job-name ]]' defines before_script"
 }
 
-@test "lint_ci_templates: flags a before_script the base defines when it is not the base" {
-  run lint_ci_templates "" "$BASE"
+@test "lint__ci_templates: flags a before_script the base defines when it is not the base" {
+  run lint__ci_templates "" "$BASE"
   assert_failure
   assert_output --partial "job '.base' defines before_script"
 }
 
-@test "lint_ci_templates: exempts only the template named as the base" {
-  run lint_ci_templates "$BASE" "$BASE" "$REDEFINES"
+@test "lint__ci_templates: exempts only the template named as the base" {
+  run lint__ci_templates "$BASE" "$BASE" "$REDEFINES"
   assert_failure
   assert_output --partial "redefines/template.yml"
   refute_output --partial "base/template.yml"
 }
 
-@test "lint_ci_templates: a default: before_script gets the pipeline-wide charge" {
+@test "lint__ci_templates: a default: before_script gets the pipeline-wide charge" {
   __f="$(fixture default-override.yml <<'FIX'
 spec:
   inputs:
@@ -134,13 +134,13 @@ default:
 FIX
   )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "'default:' sets a pipeline-wide before_script"
   refute_output --partial "job 'default'"
 }
 
-@test "lint_ci_templates: flags a quoted before_script key" {
+@test "lint__ci_templates: flags a quoted before_script key" {
   __f="$(fixture quoted-key.yml <<'FIX'
 spec:
   inputs:
@@ -153,12 +153,12 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "defines before_script"
 }
 
-@test "lint_ci_templates: a trailing comment on the job key does not hide its body" {
+@test "lint__ci_templates: a trailing comment on the job key does not hide its body" {
   __f="$(fixture commented-key.yml <<'FIX'
 spec:
   inputs:  # what this template takes
@@ -171,13 +171,13 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "defines before_script"
   refute_output --partial "no spec.inputs block"
 }
 
-@test "lint_ci_templates: flags a job body written as a flow mapping" {
+@test "lint__ci_templates: flags a job body written as a flow mapping" {
   __f="$(fixture flow-job.yml <<'FIX'
 spec:
   inputs:
@@ -188,19 +188,19 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_failure
   assert_output --partial "defines before_script"
 }
 
-@test "lint_ci_templates: reports a before_script once, not once per line of it" {
-  run lint_ci_templates "" "$REDEFINES"
+@test "lint__ci_templates: reports a before_script once, not once per line of it" {
+  run lint__ci_templates "" "$REDEFINES"
   assert_failure
   # Count the anchored findings only; the rejection summary names the rule too.
   assert_equal "$(printf '%s\n' "$output" | grep -c 'redefines/template.yml:')" 1
 }
 
-@test "lint_ci_templates: an include's inputs may be named before_script" {
+@test "lint__ci_templates: an include's inputs may be named before_script" {
   __f="$(fixture include-input.yml <<'FIX'
 spec:
   inputs:
@@ -214,11 +214,11 @@ include:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: a script entry mentioning before_script is not a finding" {
+@test "lint__ci_templates: a script entry mentioning before_script is not a finding" {
   __f="$(fixture script-entry.yml <<'FIX'
 spec:
   inputs:
@@ -232,11 +232,11 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: a heredoc inside a block scalar is not a finding" {
+@test "lint__ci_templates: a heredoc inside a block scalar is not a finding" {
   __f="$(fixture heredoc.yml <<'FIX'
 spec:
   inputs:
@@ -254,11 +254,11 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: a plain scalar continued across lines is not a finding" {
+@test "lint__ci_templates: a plain scalar continued across lines is not a finding" {
   __f="$(fixture plain-scalar.yml <<'FIX'
 spec:
   inputs:
@@ -273,25 +273,25 @@ spec:
 FIX
 )"
 
-  run lint_ci_templates "" "$__f"
+  run lint__ci_templates "" "$__f"
   assert_success
 }
 
-@test "lint_ci_templates: the shipped member fixture carries every nested shape cleanly" {
-  run lint_ci_templates "" "$MEMBER"
+@test "lint__ci_templates: the shipped member fixture carries every nested shape cleanly" {
+  run lint__ci_templates "" "$MEMBER"
   assert_success
   assert_output ""
 }
 
-@test "lint_ci_templates: reports every file, not just the first offender" {
-  run lint_ci_templates "" "$NO_INPUTS" "$REDEFINES"
+@test "lint__ci_templates: reports every file, not just the first offender" {
+  run lint__ci_templates "" "$NO_INPUTS" "$REDEFINES"
   assert_failure
   assert_output --partial "no-inputs/template.yml"
   assert_output --partial "redefines/template.yml"
 }
 
-@test "lint_ci_templates: skips a path that does not exist rather than failing on it" {
-  run lint_ci_templates "" "$BATS_TEST_TMPDIR/absent.yml"
+@test "lint__ci_templates: skips a path that does not exist rather than failing on it" {
+  run lint__ci_templates "" "$BATS_TEST_TMPDIR/absent.yml"
   assert_success
 }
 

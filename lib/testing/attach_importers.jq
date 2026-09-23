@@ -4,7 +4,7 @@
 #
 #   input:   the areas map with each area's own tests attached (attach_merge.jq)
 #   $edges:  [{from, to}, ...] -- the import graph over the tracked files,
-#            project-relative (testing_import_edges)
+#            project-relative (testing__imports__import_edges)
 #
 # An area's importers are every area that reaches it over the area edges the
 # library reads off the file edges (area_edges), however many hops away, so

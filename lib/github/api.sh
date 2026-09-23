@@ -9,4 +9,4 @@ MODULE
 import \
   "$SHELLOPS_DIR/lib/forge/base.sh" \
   "$SHELLOPS_DIR/lib/github/github.forge.op.sh"
-forge_load_contract github
+forge__load_contract github

@@ -12,14 +12,14 @@ MODULE
 Prints the commit <branch> points at on <remote>, fetched fresh; nothing when
 the remote has no such branch.
 
-Usage: git_remote_branch_tip <remote> <branch>
+Usage: git__remote_branch_tip <remote> <branch>
 PUB_FUN
-git_remote_branch_tip() {
-  if ! git -C "$(__git_api__repo)" fetch --quiet "$1" "refs/heads/$2" 2>/dev/null; then
+git__remote_branch_tip() {
+  if ! git -C "$(__git__repo)" fetch --quiet "$1" "refs/heads/$2" 2>/dev/null; then
     return 0
   fi
 
-  git -C "$(__git_api__repo)" rev-parse FETCH_HEAD
+  git -C "$(__git__repo)" rev-parse FETCH_HEAD
 }
 
 : <<'PUB_FUN'
@@ -30,23 +30,23 @@ so the push creates it. <options>, when given, are push options the forge
 reads, each sent as --push-option; left out, none is sent. Non-zero when the
 push is rejected.
 
-Usage: git_force_move_branch <remote> <branch> <current> <target> [<options>]
+Usage: git__force_move_branch <remote> <branch> <current> <target> [<options>]
 
-  git_force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
+  git__force_move_branch origin main 7d681d79 HEAD '["ci.skip"]'
 PUB_FUN
-git_force_move_branch() {
-  __git_force_move_branch__options="${5:-}"
-  if ! @defined "$__git_force_move_branch__options"; then
-    __git_force_move_branch__options="$(@arr)"
+git__force_move_branch() {
+  __git__force_move_branch__options="${5:-}"
+  if ! @defined "$__git__force_move_branch__options"; then
+    __git__force_move_branch__options="$(@arr)"
   fi
-  __git_force_move_branch__flags="$(@map __git__branches__push_option_flag "$__git_force_move_branch__options")"
+  __git__force_move_branch__flags="$(@map __git__branches__push_option_flag "$__git__force_move_branch__options")"
 
   @apply \
-    git -C "$(__git_api__repo)" push --quiet \
+    git -C "$(__git__repo)" push --quiet \
     "--force-with-lease=refs/heads/${2}:${3}" \
     "$1" \
     "${4}:refs/heads/${2}" \
-    "$__git_force_move_branch__flags"
+    "$__git__force_move_branch__flags"
 }
 
 : <<'FUN'

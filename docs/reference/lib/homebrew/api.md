@@ -7,7 +7,7 @@ the clone/update/commit/push cycle for tap repositories.
 
 ## Public functions
 
-### `homebrew_new_formula_metadata`
+### `homebrew__new_formula_metadata`
 
 The formula metadata a project's manifest implies: the formula, its binary
 and its tarballs all named by the command-name, the manifest's description,
@@ -22,9 +22,9 @@ patches in the version and whatever else differs.
   bin          the binary the formula installs
   artifact     the name the tarballs carry, <artifact>-<version>-<triple>.tar.gz
 
-Usage: homebrew_new_formula_metadata
+Usage: homebrew__new_formula_metadata
 
-### `homebrew_build_metadata`
+### `homebrew__build_metadata`
 
 Builds and validates a formula metadata JSON object.
 
@@ -38,9 +38,9 @@ Optional (pass empty string to omit):
   license     - SPDX identifier (defaults to MIT)
   bin         - binary filename if different from name
 
-  homebrew_build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
+  homebrew__build_metadata "insights" "1.2.0" "Knowledge management" "https://..." "MIT" ""
 
-### `homebrew_generate_formula`
+### `homebrew__generate_formula`
 
 Generates a Homebrew formula (.rb) for a pre-built binary distributed
 across macOS and Linux for both x86_64 and aarch64.
@@ -62,16 +62,16 @@ Parameters:
 
 Writes the formula to stdout.
 
-  homebrew_generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
+  homebrew__generate_formula "$metadata" "https://example.com/releases/v1.2.0" "./dist"
 
-### `homebrew_update_tap`
+### `homebrew__update_tap`
 
 Clones or updates a tap repository, writes a formula, commits, and pushes.
 
 Parameters:
   tap_url    - git clone URL of the tap repo, credentials included when the
                push needs them; logs carry it with the credentials removed
-  formula_rb - the formula content (string, typically from homebrew_generate_formula)
+  formula_rb - the formula content (string, typically from homebrew__generate_formula)
   name       - formula name (used for the filename and commit message)
   version    - version string (used in the commit message)
   options    - optional JSON object:
@@ -80,19 +80,30 @@ Parameters:
                  git_name   - committer name (default: "Blizz")
                  git_email  - committer email (default: "blizz@kernelle-soft.com")
 
-  homebrew_update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
+  homebrew__update_tap "$tap_url" "$formula_rb" "insights" "1.2.0"
 
-### `homebrew_redact_url`
+### `homebrew__redact_url`
 
 Prints the URL $1 with any credentials before its host removed, the form a
 log may carry.
 
-  homebrew_redact_url https://oauth2:s3cret@git.example/org/tap.git  ->  https://git.example/org/tap.git
-  homebrew_redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
+  homebrew__redact_url https://oauth2:s3cret@git.example/org/tap.git  ->  https://git.example/org/tap.git
+  homebrew__redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
 
 ## Private functions
 
-`__homebrew__metadata_with_defaults`, `__homebrew__render_formula`, `__homebrew__tarball_url`, `__homebrew__sums`, `__homebrew__sha256_for`, `__homebrew__ruby_class_name`, `__homebrew__capitalize`, `__homebrew__clone`, `__homebrew__checkout`, `__homebrew__configure_identity`, `__homebrew__write_formula`, `__homebrew__commit_and_push`
+- `__homebrew__metadata_with_defaults`
+- `__homebrew__render_formula`
+- `__homebrew__tarball_url`
+- `__homebrew__sums`
+- `__homebrew__sha256_for`
+- `__homebrew__ruby_class_name`
+- `__homebrew__capitalize`
+- `__homebrew__clone`
+- `__homebrew__checkout`
+- `__homebrew__configure_identity`
+- `__homebrew__write_formula`
+- `__homebrew__commit_and_push`
 
 ## Constants and variables
 

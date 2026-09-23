@@ -19,15 +19,15 @@ Finds every *.check.op.sh under <root>, imports each and registers it under
 the name its filename carries, in sorted path order. Fails when a plugin does
 not load.
 
-Usage: lint_load_checks <root>
+Usage: lint__load_checks <root>
 PUB_FUN
-lint_load_checks() {
-  __lint_load_checks__files="$(
+lint__load_checks() {
+  __lint__load_checks__files="$(
     find "$1" -name '*.check.op.sh' \
       | LC_ALL=C sort
   )"
 
-  args_call_with_lines __lint_checks__load_each "$__lint_load_checks__files"
+  args__call_with_lines __lint__checks__load_each "$__lint__load_checks__files"
 }
 
 : <<'FUN'
@@ -35,10 +35,10 @@ Imports each plugin <file> and registers the check it defines. Runs in the
 importing shell, not a pipeline, so the functions a plugin defines stay
 defined.
 FUN
-__lint_checks__load_each() {
-  for __lint_checks__load_each__file in "$@"; do
-    import "$__lint_checks__load_each__file" || return 1
-    lint_load_check "$(lint_check_name_of "$__lint_checks__load_each__file")" || return 1
+__lint__checks__load_each() {
+  for __lint__checks__load_each__file in "$@"; do
+    import "$__lint__checks__load_each__file" || return 1
+    lint__load_check "$(lint__check_name_of "$__lint__checks__load_each__file")" || return 1
   done
 }
 
@@ -46,11 +46,11 @@ __lint_checks__load_each() {
 Prints the check name a plugin <file> carries: its filename without the
 directory and without the .check.op.sh suffix.
 
-    lint_check_name_of lib/lint/doc-comment.check.op.sh  ->  doc-comment
+    lint__check_name_of lib/lint/doc-comment.check.op.sh  ->  doc-comment
 PUB_FUN
-lint_check_name_of() {
-  __lint_check_name_of__base="${1##*/}"
-  printf '%s\n' "${__lint_check_name_of__base%.check.op.sh}"
+lint__check_name_of() {
+  __lint__check_name_of__base="${1##*/}"
+  printf '%s\n' "${__lint__check_name_of__base%.check.op.sh}"
 }
 
-lint_load_checks "$SHELLOPS_DIR/lib"
+lint__load_checks "$SHELLOPS_DIR/lib"

@@ -54,21 +54,21 @@ main() {
   @let "$__main__options" __main__ forge owner repo
   log "Waiting for $__main__forge to run $ARG_SHA on $__main__owner/$__main__repo..."
   @unlet __main__ forge owner repo
-  forge_wait_for_run "$__main__options"
+  forge__wait_for_run "$__main__options"
 }
 
 : <<'FUN'
 Builds the run options from the flags, leaving every unset one at the
-default forge_new_run_options gives it. The forge is resolved here so the
+default forge__new_run_options gives it. The forge is resolved here so the
 token can be picked for it.
 FUN
 run_options() {
   __run_options__forge="$ARG_FORGE"
   if ! @defined "$__run_options__forge"; then
-    __run_options__forge="$(forge_selected)"
+    __run_options__forge="$(forge__selected)"
   fi
 
-  @patch "$(forge_new_run_options)" \
+  @patch "$(forge__new_run_options)" \
     '.forge'    "$__run_options__forge" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
@@ -77,7 +77,7 @@ run_options() {
     '.timeout_seconds'  "$ARG_TIMEOUT" \
     '.interval_seconds' "$ARG_INTERVAL" \
     '.grace_seconds'    "$ARG_GRACE" \
-    '.token'    "$(forge_token_for "$__run_options__forge" "$ARG_TOKEN_ENV")"
+    '.token'    "$(forge__token_for "$__run_options__forge" "$ARG_TOKEN_ENV")"
 }
 
 validate_args() {

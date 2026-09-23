@@ -23,52 +23,53 @@ Importing this module loads every target plugin under lib/.
 
 ## Public functions
 
-### `targets_load`
+### `targets__load`
 
 Loads and registers the target plugin <name>, whose file has been imported.
-See kinds_load.
+See kinds__load.
 
-### `targets_load_targets`
+### `targets__load_targets`
 
-Finds and loads every target plugin under <root>. See kinds_scan.
+Finds and loads every target plugin under <root>. See kinds__scan.
 
-### `targets_names`
+### `targets__names`
 
 Prints the names of every target plugin, as a struct array, in load order.
 
-### `targets_summary`
+### `targets__summary`
 
 Prints the target plugin <name>'s @summary, one line.
 
-### `targets_kind_of`
+### `targets__kind_of`
 
 Prints the kind of <target>: the plugin its `.kind` names. Fails when the
 target names none, or one no plugin is registered under.
 
-  targets_kind_of '{"kind": "forge-branch", "branch": "staging"}'  ->  forge-branch
+  targets__kind_of '{"kind": "forge-branch", "branch": "staging"}'  ->  forge-branch
 
-Usage: targets_kind_of <target>
+Usage: targets__kind_of <target>
 
-### `targets_reach`
+### `targets__reach`
 
 Makes <commit> what <target> shows, through the plugin the target's kind
 names. Non-zero when the target names no known kind or cannot be reached.
 
-Usage: targets_reach <target> <commit>
+Usage: targets__reach <target> <commit>
 
-### `targets_reach_all`
+### `targets__reach_all`
 
 Reaches every target in <targets>, a struct array, with <commit>, in order;
 one that cannot be reached stops the ones after it. Non-zero when any is
 refused. An empty array is reached at once.
 
-Usage: targets_reach_all <targets> <commit>
+Usage: targets__reach_all <targets> <commit>
 
-### `targets_describe`
+### `targets__describe`
 
 Prints one line per target plugin: its name and its summary.
 
 ## Private functions
 
-`__targets__refused`, `__targets__describe`
+- `__targets__refused`
+- `__targets__describe`
 

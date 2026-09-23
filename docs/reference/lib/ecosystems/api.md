@@ -26,41 +26,44 @@ ecosystem under lib/.
 
 ## Public functions
 
-### `ecosystems_load`
+### `ecosystems__load`
 
 Loads and registers the ecosystem <id>, whose plugin file has been imported.
-See kinds_load.
+See kinds__load.
 
-### `ecosystems_load_ecosystems`
+### `ecosystems__load_ecosystems`
 
-Finds and loads every ecosystem under <root>. See kinds_scan.
+Finds and loads every ecosystem under <root>. See kinds__scan.
 
-### `ecosystems_names`
+### `ecosystems__names`
 
 Prints the ids of every registered ecosystem, as a struct array, in load
 order.
 
-### `ecosystems_declared`
+### `ecosystems__declared`
 
 Prints the ids the manifest declares, as a struct array sorted by id; empty
 for a manifest declaring none.
 
-  ecosystems_declared  ->  ["cargo"]
+  ecosystems__declared  ->  ["cargo"]
 
-### `ecosystems_sync_version`
+### `ecosystems__sync_version`
 
 Writes version $1 into every declared ecosystem's files. Non-zero when a
 declared ecosystem is not registered or its sync fails.
 
-### `ecosystems_version_files`
+### `ecosystems__version_files`
 
 Prints the files every declared ecosystem's sync writes, as one array, the
 ecosystems sorted by id; empty for a manifest declaring none. Non-zero when a
 declared ecosystem is not registered.
 
-  ecosystems_version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
+  ecosystems__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 
 ## Private functions
 
-`__ecosystems__sync_one`, `__ecosystems__append_files`, `__ecosystems__require_registered`, `__ecosystems__require_one`
+- `__ecosystems__sync_one`
+- `__ecosystems__append_files`
+- `__ecosystems__require_registered`
+- `__ecosystems__require_one`
 

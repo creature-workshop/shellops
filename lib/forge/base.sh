@@ -15,9 +15,9 @@ that are identical across adaptors so they are written once:
     operation. The shape is a *superset* across forges: a backend ignores
     the keys it has no use for, so a single constructor serves every backend.
     A code review has two of them, because opening one and asking about one
-    take different keys: forge_new_create_review_options carries the title,
+    take different keys: forge__new_create_review_options carries the title,
     branches, body, labels and assignees an open takes, and
-    forge_new_review_options the branch, number and reviewer a lookup or a
+    forge__new_review_options the branch, number and reviewer a lookup or a
     hand-back takes.
 
 Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
@@ -47,7 +47,7 @@ for failure, so a caller reads them through a bare assignment, which carries the
 substitution's status and still aborts under set -e if the lookup genuinely
 breaks.
 
-  review="$(forge_current_review)"
+  review="$(forge__current_review)"
   [ -n "$review" ] || ...    # no review, not an error
 
 Returns:
@@ -125,7 +125,7 @@ Returns:
       The three outcomes a run reaches -- "success", "failure", and "none"
       for a commit the forge ran nothing on -- are the three a status
       records, each in the backend's own word for that outcome.
-      __forge_base__commit_status_body assembles the body each backend posts.
+      forge__base__commit_status_body assembles the body each backend posts.
 
   <forge>_current_user "$options"
       The username the options' .token authenticates as, on the instance
@@ -150,24 +150,24 @@ PUB_CONST
 Both forges spell "there was no previous commit" as an all-zero SHA in the
 variable they push it through, so the adaptors read it from here.
 CONST
-__forge_base__NULL_SHA="0000000000000000000000000000000000000000"
+__forge__base__NULL_SHA="0000000000000000000000000000000000000000"
 
-:<<'FUN'
+:<<'PUB_FUN'
 Assembles the range an adaptor read out of its own variables, for adaptors
 implementing <forge>_pushed_range. Prints nothing when <before> is absent or the
 all-zero SHA, which is the contract's "no baseline".
 
-Usage: __forge_base__range "$before" "$after"
-FUN
-__forge_base__range() {
-  if [ -z "$1" ] || [ "$1" = "$__forge_base__NULL_SHA" ]; then
+Usage: forge__base__range "$before" "$after"
+PUB_FUN
+forge__base__range() {
+  if [ -z "$1" ] || [ "$1" = "$__forge__base__NULL_SHA" ]; then
     return 0
   fi
 
   printf '%s..%s\n' "$1" "$2"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Copies a caller's request budget -- .max_time and .retries -- out of an options
 blob and onto the HTTP options an adaptor is about to send.
 
@@ -177,17 +177,17 @@ a fixed window, or not at all, sets its own ceiling and gets a fast failure
 instead of a slow one. A key the options blob leaves empty is not copied, so the
 http defaults stand where no ceiling was asked for.
 
-Usage: __forge_base__with_budget "$http_opts" "$options"
-FUN
-__forge_base__with_budget() {
-  @let "$2" __forge_base__with_budget__ max_time retries
+Usage: forge__base__with_budget "$http_opts" "$options"
+PUB_FUN
+forge__base__with_budget() {
+  @let "$2" __forge__base__with_budget__ max_time retries
 
   @patch "$1" \
-    '.max_time' "$__forge_base__with_budget__max_time" \
-    '.retries'  "$__forge_base__with_budget__retries"
-  __forge_base__with_budget__status=$?
-  @unlet __forge_base__with_budget__ max_time retries
-  return "$__forge_base__with_budget__status"
+    '.max_time' "$__forge__base__with_budget__max_time" \
+    '.retries'  "$__forge__base__with_budget__retries"
+  __forge__base__with_budget__status=$?
+  @unlet __forge__base__with_budget__ max_time retries
+  return "$__forge__base__with_budget__status"
 }
 
 :<<'PUB_FUN'
@@ -195,12 +195,12 @@ Default release options populated with owner/repo from manifest.json.
 
 The .ref key is the commit or branch the release targets.
 
-Usage: forge_new_release_options
+Usage: forge__new_release_options
 PUB_FUN
-forge_new_release_options() {
+forge__new_release_options() {
   @obj \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
+    '.owner'      "$(manifest__get org)" \
+    '.repo'       "$(manifest__get repo)" \
     '.tag_name'   "" \
     '.name'       "" \
     '.body'       "" \
@@ -216,12 +216,12 @@ manifest.json.
 The .tag_name key identifies the release by tag; .link_type is the uploaded
 asset's link type.
 
-Usage: forge_new_upload_options
+Usage: forge__new_upload_options
 PUB_FUN
-forge_new_upload_options() {
+forge__new_upload_options() {
   @obj \
-    '.owner'      "$(manifest_get org)" \
-    '.repo'       "$(manifest_get repo)" \
+    '.owner'      "$(manifest__get org)" \
+    '.repo'       "$(manifest__get repo)" \
     '.release_id' "" \
     '.tag_name'   "" \
     '.filename'   "" \
@@ -238,12 +238,12 @@ The .head key is the branch the review comes from and .base the branch it
 targets. The .assignees and .labels keys are struct arrays of usernames and
 label names.
 
-Usage: forge_new_create_review_options
+Usage: forge__new_create_review_options
 PUB_FUN
-forge_new_create_review_options() {
+forge__new_create_review_options() {
   @obj \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
+    '.owner'     "$(manifest__get org)" \
+    '.repo'      "$(manifest__get repo)" \
     '.title'     "" \
     '.head'      "" \
     '.base'      "main" \
@@ -256,23 +256,23 @@ forge_new_create_review_options() {
 :<<'PUB_FUN'
 Default label options populated with owner/repo from manifest.json.
 
-Usage: forge_new_label_options
+Usage: forge__new_label_options
 PUB_FUN
-forge_new_label_options() {
+forge__new_label_options() {
   @obj \
-    '.owner' "$(manifest_get org)" \
-    '.repo'  "$(manifest_get repo)" \
+    '.owner' "$(manifest__get org)" \
+    '.repo'  "$(manifest__get repo)" \
     '.token' ""
 }
 
 :<<'PUB_FUN'
 Default org options for project discovery.
 
-Usage: forge_new_org_options
+Usage: forge__new_org_options
 PUB_FUN
-forge_new_org_options() {
+forge__new_org_options() {
   @obj \
-    '.org'   "$(manifest_get org)" \
+    '.org'   "$(manifest__get org)" \
     '.token' ""
 }
 
@@ -282,14 +282,14 @@ Default review-state options populated with owner/repo from manifest.json.
 The .branch key scopes a lookup to one source branch and selects every open code
 review when left empty. The .review_number and .reviewer keys name the code review
 to hand back and the reviewer to hand it to. The .max_time and .retries keys cap
-the request budget (see __forge_base__with_budget).
+the request budget (see forge__base__with_budget).
 
-Usage: forge_new_review_options
+Usage: forge__new_review_options
 PUB_FUN
-forge_new_review_options() {
+forge__new_review_options() {
   @obj \
-    '.owner'     "$(manifest_get org)" \
-    '.repo'      "$(manifest_get repo)" \
+    '.owner'     "$(manifest__get org)" \
+    '.repo'      "$(manifest__get repo)" \
     '.branch'    "" \
     '.review_number' "" \
     '.reviewer'  "" \
@@ -305,16 +305,16 @@ forge binder. Does nothing when the adaptor's functions are already in the
 process, so importing a plugin twice is harmless. Fails, saying which, when
 the contract lacks a required role.
 
-Usage: forge_load_contract gitlab
+Usage: forge__load_contract gitlab
 PUB_FUN
-forge_load_contract() {
+forge__load_contract() {
   if command -v "${1}_api_base" >/dev/null 2>&1; then
     return 0
   fi
 
-  command -v interpreter_load_forge >/dev/null 2>&1 \
+  command -v interpreter__load_forge >/dev/null 2>&1 \
     || import "$SHELLOPS_DIR/interpreter/api.sh"
-  interpreter_load_forge "$1" "@forge.$1"
+  interpreter__load_forge "$1" "@forge.$1"
 }
 
 :<<'PUB_FUN'
@@ -332,14 +332,14 @@ long a commit the forge holds may show no run before that is taken as the
 answer, since a forge creates a run a moment after it receives the push and
 a commit nothing triggers never gets one.
 
-Usage: forge_new_run_options
+Usage: forge__new_run_options
 PUB_FUN
-forge_new_run_options() {
+forge__new_run_options() {
   @obj \
     '.forge'    "" \
     '.host'     "" \
-    '.owner'    "$(manifest_get org)" \
-    '.repo'     "$(manifest_get repo)" \
+    '.owner'    "$(manifest__get org)" \
+    '.repo'     "$(manifest__get repo)" \
     '.sha'      "" \
     '.timeout_seconds'  1800 \
     '.interval_seconds' 15 \
@@ -358,13 +358,13 @@ status is called beside it, .state is "success", "failure" or "none", .url
 is the run's page, and .description is the sentence a reader sees under the
 name.
 
-Usage: forge_new_commit_status_options
+Usage: forge__new_commit_status_options
 PUB_FUN
-forge_new_commit_status_options() {
+forge__new_commit_status_options() {
   @obj \
     '.forge'       "" \
-    '.owner'       "$(manifest_get org)" \
-    '.repo'        "$(manifest_get repo)" \
+    '.owner'       "$(manifest__get org)" \
+    '.repo'        "$(manifest__get repo)" \
     '.sha'         "" \
     '.name'        "" \
     '.state'       "" \
@@ -373,30 +373,30 @@ forge_new_commit_status_options() {
     '.token'       ""
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints how many looks a wait of $1 seconds allows at one look every $2
 seconds, rounded up and never fewer than one.
 
-  __forge_base__polls 100 15  ->  7
-FUN
-__forge_base__polls() {
-  __forge_base__polls__count=$(( ($1 + $2 - 1) / $2 ))
-  if [ "$__forge_base__polls__count" -lt 1 ]; then
-    __forge_base__polls__count=1
+  forge__base__polls 100 15  ->  7
+PUB_FUN
+forge__base__polls() {
+  __forge__base__polls__count=$(( ($1 + $2 - 1) / $2 ))
+  if [ "$__forge__base__polls__count" -lt 1 ]; then
+    __forge__base__polls__count=1
   fi
 
-  printf '%s\n' "$__forge_base__polls__count"
+  printf '%s\n' "$__forge__base__polls__count"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the Authorization header value for scheme $1 and token $2, and nothing
 when there is no token, so a request carries no header rather than an empty
 credential.
 
-  __forge_base__auth_header Bearer abc  ->  Bearer abc
-  __forge_base__auth_header Bearer ""   ->  (nothing)
-FUN
-__forge_base__auth_header() {
+  forge__base__auth_header Bearer abc  ->  Bearer abc
+  forge__base__auth_header Bearer ""   ->  (nothing)
+PUB_FUN
+forge__base__auth_header() {
   if @defined "$2"; then
     printf '%s %s\n' "$1" "$2"
   fi
@@ -410,57 +410,57 @@ nothing on. A run that passed is "success" on every backend. An outcome that
 is none of the three is refused naming it: only an outcome a run reached
 has a word to record.
 
-  __forge_base__commit_status_word none "$(@obj '.failure' failed '.none' skipped)"  ->  skipped
+  __forge__base__commit_status_word none "$(@obj '.failure' failed '.none' skipped)"  ->  skipped
 FUN
-__forge_base__commit_status_word() {
-  __forge_base__commit_status_word__spellings="$(@set "$2" ".$forge__OUTCOME_SUCCESS" "$forge__OUTCOME_SUCCESS")"
-  __forge_base__commit_status_word__word="$(@get "$__forge_base__commit_status_word__spellings" ".$1" '')"
+__forge__base__commit_status_word() {
+  __forge__base__commit_status_word__spellings="$(@set "$2" ".$forge__OUTCOME_SUCCESS" "$forge__OUTCOME_SUCCESS")"
+  __forge__base__commit_status_word__word="$(@get "$__forge__base__commit_status_word__spellings" ".$1" '')"
 
-  if ! @defined "$__forge_base__commit_status_word__word"; then
+  if ! @defined "$__forge__base__commit_status_word__word"; then
     error "A commit status records an outcome a run reached, not one that is '$1'."
     return 1
   fi
 
-  printf '%s\n' "$__forge_base__commit_status_word__word"
+  printf '%s\n' "$__forge__base__commit_status_word__word"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Assembles the body an adaptor posts to record a commit status: the options
 $1, the words $2 its backend spells the outcomes with (the table
-__forge_base__commit_status_word reads), and the key $3 that backend names a
+__forge__base__commit_status_word reads), and the key $3 that backend names a
 status under. A link or a sentence the caller left out is left out, so a
 status carries neither empty.
 
-  __forge_base__commit_status_body "$options" "$(@obj '.failure' failed '.none' skipped)" '.name'
+  forge__base__commit_status_body "$options" "$(@obj '.failure' failed '.none' skipped)" '.name'
   ->  {"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469"}
-FUN
-__forge_base__commit_status_body() {
-  __forge_base__commit_status_body__state="$(@get "$1" '.state' '')"
-  __forge_base__commit_status_body__word="$(
-    __forge_base__commit_status_word "$__forge_base__commit_status_body__state" "$2"
+PUB_FUN
+forge__base__commit_status_body() {
+  __forge__base__commit_status_body__state="$(@get "$1" '.state' '')"
+  __forge__base__commit_status_body__word="$(
+    __forge__base__commit_status_word "$__forge__base__commit_status_body__state" "$2"
   )" || return 1
-  __forge_base__commit_status_body__out="$(@obj '.state' "$__forge_base__commit_status_body__word")"
+  __forge__base__commit_status_body__out="$(@obj '.state' "$__forge__base__commit_status_body__word")"
 
-  @patch "$__forge_base__commit_status_body__out" \
+  @patch "$__forge__base__commit_status_body__out" \
     "$3"           "$(@get "$1" '.name' '')" \
     '.target_url'  "$(@get "$1" '.url' '')" \
     '.description' "$(@get "$1" '.description' '')"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Prints the {carried: false, state: "", url: ""} answer every adaptor's
 <forge>_run_status gives while the forge does not hold the commit.
 
-Usage: __forge_base__not_carried
-FUN
-__forge_base__not_carried() {
+Usage: forge__base__not_carried
+PUB_FUN
+forge__base__not_carried() {
   @obj \
     '.carried' "$(@false)" \
     '.state'   "" \
     '.url'     ""
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Fetches $1 with http options $2 for an adaptor's <forge>_run_status and
 prints the body. A 404 or 422 prints nothing and succeeds: the forges answer
 those for a commit they do not hold, and that absence is the answer, not a
@@ -469,27 +469,27 @@ failure. Any other refusal fails with the request's own message.
 The status is read after the request rather than inside a substitution of
 it, since a substitution runs in a subshell and the status would die there.
 
-Usage: __forge_base__probe "$url" "$http_opts"
-FUN
-__forge_base__probe() {
-  __forge_base__probe__out="$(mktemp)"
-  __forge_base__probe__err="$(mktemp)"
-  if http_get "$1" "$2" \
-    > "$__forge_base__probe__out" \
-    2> "$__forge_base__probe__err"
+Usage: forge__base__probe "$url" "$http_opts"
+PUB_FUN
+forge__base__probe() {
+  __forge__base__probe__out="$(mktemp)"
+  __forge__base__probe__err="$(mktemp)"
+  if http__get "$1" "$2" \
+    > "$__forge__base__probe__out" \
+    2> "$__forge__base__probe__err"
   then
-    cat "$__forge_base__probe__out"
-    rm -f "$__forge_base__probe__out" "$__forge_base__probe__err"
+    cat "$__forge__base__probe__out"
+    rm -f "$__forge__base__probe__out" "$__forge__base__probe__err"
     return 0
   fi
 
-  __forge_base__probe__status="$(http_last_status)"
-  __forge_base__probe__stderr="$(cat "$__forge_base__probe__err")"
-  rm -f "$__forge_base__probe__out" "$__forge_base__probe__err"
-  case "$__forge_base__probe__status" in
+  __forge__base__probe__status="$(http__last_status)"
+  __forge__base__probe__stderr="$(cat "$__forge__base__probe__err")"
+  rm -f "$__forge__base__probe__out" "$__forge__base__probe__err"
+  case "$__forge__base__probe__status" in
     404|422) return 0 ;;
   esac
 
-  printf '%s\n' "$__forge_base__probe__stderr" >&2
+  printf '%s\n' "$__forge__base__probe__stderr" >&2
   return 1
 }

@@ -21,14 +21,14 @@ so no case depends on wall-clock timing.
 
   $1 dir  $2 mode  $3 reason  $4 selected  $5 total  $6 duration  $7 status
 PUB_FUN
-testing_metrics_fixture_record() {
-  __testing_metrics_fixture__record__run="$(testing_metrics_begin)"
-  __testing_metrics_fixture__record__row="$(@set \
-    "$(testing_metrics_suite_row unit bats "$4" "$5" "$(time_epoch_seconds)" "$7" "")" \
+testing__metrics__fixture_record() {
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__run="$(testing__metrics__begin)"
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__row="$(@set \
+    "$(testing__metrics__suite_row unit bats "$4" "$5" "$(time__epoch_seconds)" "$7" "")" \
     '.duration_seconds' \
     "$6"
   )"
-  __testing_metrics_fixture__record__decision="$(@obj \
+  __testing__metrics__fixture_record__testing_metrics_fixture__record__decision="$(@obj \
     '.mode' "$2" \
     '.reason' "$3" \
     '.areas' "$(@arr lib)" \
@@ -39,10 +39,10 @@ testing_metrics_fixture_record() {
   (
     TESTING_METRICS_DIR="$1"
     export TESTING_METRICS_DIR
-    testing_metrics_emit \
-      "$__testing_metrics_fixture__record__run" \
-      "$__testing_metrics_fixture__record__decision" \
-      "$(@arr "$__testing_metrics_fixture__record__row")" \
+    testing__metrics__emit \
+      "$__testing__metrics__fixture_record__testing_metrics_fixture__record__run" \
+      "$__testing__metrics__fixture_record__testing_metrics_fixture__record__decision" \
+      "$(@arr "$__testing__metrics__fixture_record__testing_metrics_fixture__record__row")" \
       > /dev/null
   )
 }
@@ -55,7 +55,7 @@ measures against, and only a hand-written record can state one.
   $1 dir  $2 name  $3 mode  $4 reason  $5 selected  $6 total  $7 run seconds
   $8 status (default passed)
 PUB_FUN
-testing_metrics_fixture_staged_record() {
+testing__metrics__fixture_staged_record() {
   mkdir -p "$1"
   @obj \
     '.run' "$(@obj \
@@ -82,6 +82,6 @@ verdict path.
 
   $1 dir  $2 name  $3 escapes (struct array), empty for a clean run
 PUB_FUN
-testing_metrics_fixture_verdict() {
-  testing_metrics_record_verdict "$1/20260816T120000Z-$2.json" "$3" > /dev/null 2>&1
+testing__metrics__fixture_verdict() {
+  testing__metrics__record_verdict "$1/20260816T120000Z-$2.json" "$3" > /dev/null 2>&1
 }

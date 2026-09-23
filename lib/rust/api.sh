@@ -16,31 +16,31 @@ Coverage is a TIA runner concern: see lib/testing/frameworks/{tarpaulin,llvm_cov
 and lib/coverage/api.sh.
 MODULE
 
-rust_fmt_check() {
+rust__fmt_check() {
   cargo fmt --all -- --check
 }
 
-rust_clippy_workspace() {
+rust__clippy_workspace() {
   cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
 }
 
-rust_test_workspace() {
+rust__test_workspace() {
   cargo test --workspace --no-default-features --locked
 }
 
-rust_audit() {
-  rust_assert_cargo_tool cargo-audit || return 1
+rust__audit() {
+  rust__assert_cargo_tool cargo-audit || return 1
   cargo audit
 }
 
 : <<'PUB_FUN'
 Returns the platform-appropriate shared library filename for a given name.
 
-  rust_shared_lib_filename godot
+  rust__shared_lib_filename godot
   # => libgodot.so  (Linux)
   # => libgodot.dylib (macOS)
 PUB_FUN
-rust_shared_lib_filename() {
+rust__shared_lib_filename() {
   case "$(uname -s)" in
     Darwin) echo "lib${1}.dylib" ;;
     *)      echo "lib${1}.so" ;;

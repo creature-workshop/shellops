@@ -4,5 +4,5 @@ How Forgejo reads a review's options: the owner, repo and number a call may leav
 
 ## Private functions
 
-`__forgejo_api__normalize_review_options`
+- `__forgejo__normalize_review_options`
 

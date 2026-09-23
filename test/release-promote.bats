@@ -11,7 +11,7 @@ setup() {
 
   WALKS="$BATS_TEST_TMPDIR/walks"
   : > "$WALKS"
-  release_promote() { printf '%s\n' "$*" >> "$WALKS"; }
+  releases__release_promote() { printf '%s\n' "$*" >> "$WALKS"; }
 }
 
 @test "promote: hands the version to the release promotion" {

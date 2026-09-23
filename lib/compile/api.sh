@@ -50,9 +50,9 @@ another kind and never a test fixture, which a suite lowers for itself.
 PUB_FUN
 compile__sources() {
   # structs-lint: allow -- a filter over the index's paths, not a value's spelling
-  git_tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
+  git__tracked_files "$PROJ" | grep '^lib/.*\.sh$' | grep -v '\.op\.sh$'
   # structs-lint: allow -- the same filter, for the type plugins
-  git_tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
+  git__tracked_files "$PROJ" | grep '^lib/.*\.type\.op\.sh$' || true
 }
 
 : <<'PUB_FUN'
@@ -86,7 +86,7 @@ Prints the lowered form of the type plugin <file>, failing with the
 lowering's diagnostics when it does not lower.
 PUB_FUN
 compile__compiled_text() {
-  kinds_lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
+  kinds__lower type "$(compile__plugin_name "$1")" "$(@type_roles)" "$(@type_required)" "$1"
 }
 
 : <<'PUB_FUN'
@@ -156,7 +156,7 @@ Sets __compile__bundle__file to PROJ's bundle: $PROJ/.ops/@.
 PUB_FUN
 compile__bundle() {
   self__bundle__path "$PROJ"
-  __compile__bundle__file="$__self__bundle__path__file"
+  __compile__bundle__file="$__self__bundle__path__file"  # private-name-check: allow -- self__bundle__path answers in this variable so nothing forks
 }
 
 : <<'PUB_FUN'
@@ -200,14 +200,14 @@ Usage: compile__seed <tree> <bundled>
 PUB_FUN
 compile__seed() {
   opx__seed__path "$2"
-  __compile__seed__bundled="$__opx__seed__path__file"
+  __compile__seed__bundled="$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
   opx__seed__path "$1"
   mkdir -p "$1"
   if [ -f "$__compile__seed__bundled" ]; then
-    cp "$__compile__seed__bundled" "$__opx__seed__path__file"
+    cp "$__compile__seed__bundled" "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
     return
   fi
-  opx__seed__mint > "$__opx__seed__path__file"
+  opx__seed__mint > "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
   log "minted the seed this owner's OPX ids are drawn from"
 }
 
@@ -239,7 +239,7 @@ Usage: compile__pack <tree> <bundled>
 PUB_FUN
 compile__pack() {
   compile__bundle
-  if [ -z "$(self__bundle__files "$1")" ]; then
+  if ! @defined "$(self__bundle__files "$1")"; then
     compile__remove_bundle
     return 0
   fi
@@ -289,10 +289,10 @@ Usage: compile__place <tree>
 PUB_FUN
 compile__place() {
   import__compiled_root "$PROJ"
-  rm -rf "$__import__compiled_root__path"
-  mkdir -p "$(dirname "$__import__compiled_root__path")"
-  mv "$1" "$__import__compiled_root__path"
-  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"
+  rm -rf "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  mkdir -p "$(dirname "$__import__compiled_root__path")"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  mv "$1" "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  log "wrote ${__import__compiled_root__path#"$PROJ"/}; the bundle is as it was"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
 }
 
 : <<'PUB_FUN'
@@ -308,7 +308,7 @@ Usage: compile__check <bundled> <tree>
 PUB_FUN
 compile__check() {
   compile__bundle
-  if [ ! -f "$__compile__bundle__file" ] && [ -n "$(self__bundle__files "$2")" ]; then
+  if [ ! -f "$__compile__bundle__file" ] && @defined "$(self__bundle__files "$2")"; then
     error "not compiled: ${__compile__bundle__file#"$PROJ"/} is missing; it is tracked, so 'git checkout -- .ops/@' restores it, and 'ops compile' rebuilds it"
     return 1
   fi

@@ -18,16 +18,16 @@ by tabs. Paths with a newline or a tab in them cannot ride in that line, so
 ops lint refuses them.
 FRAGMENT
 
-__lint_classify__NL="
+__lint__classify__NL="
 "
-__lint_classify__TAB="$(printf '\t')"
+__lint__classify__TAB="$(printf '\t')"
 
 : <<'PUB_FUN'
 Prints true when <path> has no newline and no tab in it, false otherwise.
 PUB_FUN
-lint_is_plain_path() {
+lint__is_plain_path() {
   case "$1" in
-    *"$__lint_classify__NL"*|*"$__lint_classify__TAB"*) @false ;;
+    *"$__lint__classify__NL"*|*"$__lint__classify__TAB"*) @false ;;
     *) @true ;;
   esac
 }
@@ -35,10 +35,10 @@ lint_is_plain_path() {
 : <<'PUB_FUN'
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
 shebang, awk for .awk, jq for .jq, markdown for .md. Prints nothing for any
-other file. The answer is language_of_path's.
+other file. The answer is language__of_path's.
 PUB_FUN
-lint_language() {
-  language_of_path "$1"
+lint__language() {
+  language__of_path "$1"
 }
 
 : <<'PUB_FUN'
@@ -46,15 +46,15 @@ Prints true when one of <path>'s directories is named as one of the <tree>
 names, false otherwise. Only whole names count: with tree "test",
 testing/x.sh and lib/test.sh are both false.
 
-Usage: lint_is_test_path <path> [tree...]
+Usage: lint__is_test_path <path> [tree...]
 PUB_FUN
-lint_is_test_path() {
-  __lint_is_test_path__path="/$1/"
+lint__is_test_path() {
+  __lint__is_test_path__path="/$1/"
   shift
 
-  for __lint_is_test_path__tree in "$@"; do
-    case "$__lint_is_test_path__path" in
-      *"/$__lint_is_test_path__tree/"*)
+  for __lint__is_test_path__tree in "$@"; do
+    case "$__lint__is_test_path__path" in
+      *"/$__lint__is_test_path__tree/"*)
         @true
         return 0
         ;;
@@ -69,15 +69,15 @@ Prints true when <rel> is one of the <prefix> directories or a path under one,
 false otherwise. Only whole names count: with prefix "test", testing/x.sh is
 false.
 
-Usage: lint_rel_is_excluded <rel> [prefix...]
+Usage: lint__rel_is_excluded <rel> [prefix...]
 PUB_FUN
-lint_rel_is_excluded() {
-  __lint_rel_is_excluded__rel="$1"
+lint__rel_is_excluded() {
+  __lint__rel_is_excluded__rel="$1"
   shift
 
-  for __lint_rel_is_excluded__prefix in "$@"; do
-    case "$__lint_rel_is_excluded__rel" in
-      "$__lint_rel_is_excluded__prefix"|"$__lint_rel_is_excluded__prefix"/*)
+  for __lint__rel_is_excluded__prefix in "$@"; do
+    case "$__lint__rel_is_excluded__rel" in
+      "$__lint__rel_is_excluded__prefix"|"$__lint__rel_is_excluded__prefix"/*)
         @true
         return 0
         ;;
@@ -91,7 +91,7 @@ lint_rel_is_excluded() {
 Prints <path> relative to PROJ when it is under PROJ, and <path> unchanged
 otherwise.
 PUB_FUN
-lint_rel_path() {
+lint__rel_path() {
   case "$1" in
     "$PROJ"/*)
       printf '%s\n' "${1#"$PROJ"/}"
@@ -109,24 +109,24 @@ one of the test <trees> (given one per line), and code otherwise. Reading the
 relative path means a PROJ that itself sits under a directory named test does
 not make every file a test.
 
-    lint_classify /repo/test/x.bats test  ->  shell<TAB>tests<TAB>/repo/test/x.bats
+    lint__classify /repo/test/x.bats test  ->  shell<TAB>tests<TAB>/repo/test/x.bats
 
-Usage: lint_classify <path> <trees>
+Usage: lint__classify <path> <trees>
 PUB_FUN
-lint_classify() {
-  __lint_classify__language="$(lint_language "$1")"
-  @defined "$__lint_classify__language" || return 0
-  @is_true "$(lint_registry_knows_language "$__lint_classify__language")" || return 0
+lint__classify() {
+  __lint__classify__language="$(lint__language "$1")"
+  @defined "$__lint__classify__language" || return 0
+  @is_true "$(lint__registry_knows_language "$__lint__classify__language")" || return 0
 
-  __lint_classify__rel="$(lint_rel_path "$1")"
-  if @is_true "$(args_call_with_lines lint_is_test_path "$2" "$__lint_classify__rel")"; then
-    __lint_classify__scope=tests
+  __lint__classify__rel="$(lint__rel_path "$1")"
+  if @is_true "$(args__call_with_lines lint__is_test_path "$2" "$__lint__classify__rel")"; then
+    __lint__classify__scope=tests
   else
-    __lint_classify__scope=code
+    __lint__classify__scope=code
   fi
 
   printf '%s\t%s\t%s\n' \
-    "$__lint_classify__language" \
-    "$__lint_classify__scope" \
+    "$__lint__classify__language" \
+    "$__lint__classify__scope" \
     "$1"
 }

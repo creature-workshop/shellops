@@ -27,11 +27,11 @@ teardown() {
 # it, a review's pipeline from $TEST_TMP/pipeline-<iid>.json, and a job's
 # archive from the tree under $TEST_TMP/archive-<job>.
 stub_forge() {
-  forge_merged_reviews_since() { printf '%s\n' "$REVIEWS"; }
-  forge_review_pipeline() {
+  forge__merged_reviews_since() { printf '%s\n' "$REVIEWS"; }
+  forge__review_pipeline() {
     cat "$TEST_TMP/pipeline-$(@get "$1" '.review_number').json" 2>/dev/null
   }
-  forge_unpack_job_artifacts() {
+  forge__unpack_job_artifacts() {
     [ -d "$TEST_TMP/archive-$2" ] || return 1
     cp -R "$TEST_TMP/archive-$2/." "$3/"
   }
@@ -68,7 +68,7 @@ stage_pipeline() {
 
 # Job $1's archive, holding the record of run $1 where the job wrote it.
 stage_archive() {
-  testing_metrics_fixture_staged_record \
+  testing__metrics__fixture_staged_record \
     "$TEST_TMP/archive-$1/.ops/testing-metrics" \
     "$1" selected impacted_areas 3 10 40
 }
@@ -79,14 +79,14 @@ collected() {
 }
 
 collect() {
-  testing_metrics_collect "$OPTIONS" 2026-08-15T00:00:00Z main
+  testing__metrics__collect "$OPTIONS" 2026-08-15T00:00:00Z main
 }
 
 tally() {
   jq -c . <<< "$output"
 }
 
-@test "testing_metrics_collect: copies each merged review's record into the metrics directory and tallies them" {
+@test "testing__metrics__collect: copies each merged review's record into the metrics directory and tallies them" {
   merge_review 12
   stage_pipeline 12 201
   stage_archive 201
@@ -99,11 +99,11 @@ tally() {
   assert_equal "$(tally)" '{"reviews":2,"records":2,"held":0,"skipped":0}'
   assert collected 201
   assert collected 202
-  assert_equal "$(testing_metrics_records | jq 'length')" 2
+  assert_equal "$(testing__metrics__records | jq 'length')" 2
 }
 
-@test "testing_metrics_collect: records already in the directory stay beside the collected ones" {
-  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
+@test "testing__metrics__collect: records already in the directory stay beside the collected ones" {
+  testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
   merge_review 12
   stage_pipeline 12 201
   stage_archive 201
@@ -111,10 +111,10 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
-  assert_equal "$(testing_metrics_records | jq 'length')" 2
+  assert_equal "$(testing__metrics__records | jq 'length')" 2
 }
 
-@test "testing_metrics_collect: a review whose pipeline cannot be read is skipped, counted and named" {
+@test "testing__metrics__collect: a review whose pipeline cannot be read is skipped, counted and named" {
   merge_review 12
   stage_pipeline 12 201
   stage_archive 201
@@ -126,22 +126,22 @@ tally() {
   assert_equal "$(grep -c 'skipping review 14: its pipeline cannot be read' <<< "$stderr")" 1
 }
 
-@test "testing_metrics_collect: a review's record is read from its escapes job's archive, where the verdict is" {
+@test "testing__metrics__collect: a review's record is read from its escapes job's archive, where the verdict is" {
   merge_review 12
   stage_pipeline 12 201 "$(@true)" 301
   stage_archive 201
   stage_archive 301
-  testing_metrics_fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
+  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
 
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 301
   refute collected 201
-  assert_equal "$(testing_metrics_records | jq -c 'map(.escapes)')" '[[]]'
+  assert_equal "$(testing__metrics__records | jq -c 'map(.escapes)')" '[[]]'
 }
 
-@test "testing_metrics_collect: a review whose escapes job kept no archive is read from its impacted job's" {
+@test "testing__metrics__collect: a review whose escapes job kept no archive is read from its impacted job's" {
   merge_review 12
   stage_pipeline 12 201
   stage_archive 201
@@ -150,10 +150,10 @@ tally() {
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 201
-  assert_equal "$(testing_metrics_records | jq -c 'map(has("escapes"))')" '[false]'
+  assert_equal "$(testing__metrics__records | jq -c 'map(has("escapes"))')" '[false]'
 }
 
-@test "testing_metrics_collect: a review no job of which kept an archive of the records is skipped" {
+@test "testing__metrics__collect: a review no job of which kept an archive of the records is skipped" {
   merge_review 12
   stage_pipeline 12 201 "$(@false)"
   stage_archive 201
@@ -164,7 +164,7 @@ tally() {
   assert_equal "$(grep -c 'skipping review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
 }
 
-@test "testing_metrics_collect: an archive that cannot be read is skipped" {
+@test "testing__metrics__collect: an archive that cannot be read is skipped" {
   merge_review 12
   stage_pipeline 12 201
 
@@ -174,7 +174,7 @@ tally() {
   assert_equal "$(grep -c 'skipping review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
 }
 
-@test "testing_metrics_collect: an archive holding no record is skipped" {
+@test "testing__metrics__collect: an archive holding no record is skipped" {
   merge_review 12
   stage_pipeline 12 201
   mkdir -p "$TEST_TMP/archive-201/.ops/test-reports"
@@ -188,12 +188,12 @@ tally() {
 # A record of review $1 already in the metrics directory, as an earlier
 # pipeline's collection left it.
 hold_review() {
-  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" "held-$1" selected impacted_areas 3 10 40
+  testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" "held-$1" selected impacted_areas 3 10 40
   jq --arg review "$1" '.run.review = $review' "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json" > "$TEST_TMP/held.json"
   mv "$TEST_TMP/held.json" "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json"
 }
 
-@test "testing_metrics_collect: a review whose record the directory already holds is counted as held and not read again" {
+@test "testing__metrics__collect: a review whose record the directory already holds is counted as held and not read again" {
   hold_review 12
   merge_review 12
   stage_pipeline 12 201
@@ -207,11 +207,11 @@ hold_review() {
   assert_equal "$(tally)" '{"reviews":2,"records":1,"held":1,"skipped":0}'
   refute collected 201
   assert collected 202
-  assert_equal "$(testing_metrics_records | jq 'length')" 2
+  assert_equal "$(testing__metrics__records | jq 'length')" 2
 }
 
-@test "testing_metrics_collect: a held record naming no review holds nothing" {
-  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
+@test "testing__metrics__collect: a held record naming no review holds nothing" {
+  testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" own selected impacted_areas 1 10 20
   merge_review 12
   stage_pipeline 12 201
   stage_archive 201
@@ -222,14 +222,14 @@ hold_review() {
   assert collected 201
 }
 
-@test "testing_metrics_collect: no merged reviews is an empty tally" {
+@test "testing__metrics__collect: no merged reviews is an empty tally" {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":0,"records":0,"held":0,"skipped":0}'
 }
 
-@test "testing_metrics_collect: the merged-review list failing to load is a failure" {
-  forge_merged_reviews_since() { return 1; }
+@test "testing__metrics__collect: the merged-review list failing to load is a failure" {
+  forge__merged_reviews_since() { return 1; }
 
   run --separate-stderr collect
   assert_failure

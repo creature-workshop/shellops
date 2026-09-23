@@ -40,7 +40,7 @@ The reasons, in the order they are judged:
 
 A run outside a merge request, on main or a tag, can only be a duplicate.
 
-  forge__stale__reason "$(@set "$(forge_new_run_options)" '.token' "$token")"
+  forge__stale__reason "$(@set "$(forge__new_run_options)" '.token' "$token")"
   -> superseded
 
 args:
@@ -64,8 +64,8 @@ args:
   $1  Forge options (.token; .owner and .repo optional)
 PUB_FUN
 forge__stale__cancel_current() {
-  __forge__stale__cancel_current__run="$(forge_current_run "$1")" || return 1
-  forge_cancel_run "$1" "$(@get "$__forge__stale__cancel_current__run" '.pipeline_id' '')"
+  __forge__stale__cancel_current__run="$(forge__current_run "$1")" || return 1
+  forge__cancel_run "$1" "$(@get "$__forge__stale__cancel_current__run" '.pipeline_id' '')"
 }
 
 :<<'FUN'
@@ -81,12 +81,12 @@ args:
   $1  Forge options
 FUN
 __forge__stale__facts() {
-  __forge__stale__facts__run="$(forge_current_run "$1")" || return 1
+  __forge__stale__facts__run="$(forge__current_run "$1")" || return 1
   __forge__stale__facts__facts="$(@obj '.run' "$__forge__stale__facts__run")"
 
   __forge__stale__facts__number="$(@get "$__forge__stale__facts__run" '.review_number' '')"
   if @defined "$__forge__stale__facts__number"; then
-    __forge__stale__facts__review="$(forge_get_review "$(@set "$1" '.review_number' "$__forge__stale__facts__number")")" || return 1
+    __forge__stale__facts__review="$(forge__get_review "$(@set "$1" '.review_number' "$__forge__stale__facts__number")")" || return 1
     __forge__stale__facts__facts="$(@set "$__forge__stale__facts__facts" '.review' "$__forge__stale__facts__review")"
   fi
 
@@ -95,7 +95,7 @@ __forge__stale__facts() {
     __forge__stale__facts__facts="$(@set "$__forge__stale__facts__facts" '.target_head' "$__forge__stale__facts__target_head")"
   fi
 
-  __forge__stale__facts__running="$(forge_running_runs "$1" "$(@get "$__forge__stale__facts__run" '.ref' '')" "$(@get "$__forge__stale__facts__run" '.sha' '')")" || return 1
+  __forge__stale__facts__running="$(forge__running_runs "$1" "$(@get "$__forge__stale__facts__run" '.ref' '')" "$(@get "$__forge__stale__facts__run" '.sha' '')")" || return 1
   @set "$__forge__stale__facts__facts" '.running' "$__forge__stale__facts__running"
 }
 
@@ -119,7 +119,7 @@ __forge__stale__target_head() {
     return 0
   fi
 
-  forge_branch_head "$1" "$__forge__stale__target_head__target"
+  forge__branch_head "$1" "$__forge__stale__target_head__target"
 }
 
 :<<'FUN'

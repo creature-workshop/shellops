@@ -54,7 +54,7 @@ attach_one() {
     exit 1
   fi
   __attach_one__filename="${__attach_one__path##*/}"
-  __attach_one__options="$(@set "$(forge_new_upload_options)" \
+  __attach_one__options="$(@set "$(forge__new_upload_options)" \
     '.tag_name' "$2" \
     '.filename' "$__attach_one__filename" \
     '.filepath' "$__attach_one__path" \
@@ -62,7 +62,7 @@ attach_one() {
   )"
 
   log "Uploading $__attach_one__filename..."
-  forge_upload_artifact "$__attach_one__options" > /dev/null
+  forge__upload_artifact "$__attach_one__options" > /dev/null
 }
 
 : <<'FUN'
@@ -76,7 +76,7 @@ load_manifest() {
     log "no artifacts file at $1: nothing to attach"
     exit 0
   fi
-  __load_manifest__paths="$(tarball_load_artifacts "$1")" || exit 1
+  __load_manifest__paths="$(tarball__load_artifacts "$1")" || exit 1
   ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_manifest__paths")")"
 }
 
@@ -90,8 +90,8 @@ validate_args() {
     error "FORGE_ADMIN_TOKEN is not set"
     exit 1
   fi
-  if [ "$(forge_selected)" != gitlab ]; then
-    error "attach-artifacts: only the gitlab forge keys a release by its tag (SHELLOPS_FORGE=$(forge_selected))"
+  if [ "$(forge__selected)" != gitlab ]; then
+    error "attach-artifacts: only the gitlab forge keys a release by its tag (SHELLOPS_FORGE=$(forge__selected))"
     exit 1
   fi
   if [ "$(@len "$ARG_ARTIFACTS")" -eq 0 ]; then

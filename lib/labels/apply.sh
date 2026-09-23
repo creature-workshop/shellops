@@ -8,9 +8,9 @@ belong on the MR, then reconciles those labels onto the merge request through
 the GitLab API.
 
 Layering: the path/area logic is pure and framework-agnostic. It reuses the
-resolver (testing_areas_for_paths) and the filesystem area model (areas/api.sh
-compute_areas), and only the apply step touches the network -- through two seams
-(__labels_apply__send_request for the write, __labels_apply__fetch_established_labels
+resolver (testing__areas_for_paths) and the filesystem area model (areas/api.sh
+areas__compute_areas), and only the apply step touches the network -- through two seams
+(__labels__apply__send_request for the write, __labels__apply__fetch_established_labels
 for the read) so the planning logic is unit-testable without a live GitLab.
 
 Reconcile semantics: area/* is treated as a closed namespace owned by the diff.
@@ -34,8 +34,8 @@ label.
 Usage:
   import "$SHELLOPS_DIR/lib/labels/apply.sh"
 
-  plan="$(labels_plan "$changed" "$added" "$established_labels")"  # add/remove lists
-  labels_apply "$changed" "$added"                                # reconcile onto the MR
+  plan="$(labels__plan "$changed" "$added" "$established_labels")"  # add/remove lists
+  labels__apply "$changed" "$added"                                # reconcile onto the MR
 MODULE
 
 import \
@@ -44,19 +44,19 @@ import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
 
-# The write token, as the chain labels_apply falls back through. A CI_JOB_TOKEN
+# The write token, as the chain labels__apply falls back through. A CI_JOB_TOKEN
 # usually lacks the scope to edit labels, so which name the value came from is
 # the difference between a misconfigured job and a rejected one.
-fingerprint_secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
+fingerprint__secret GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 
 : <<'CONST'
 The reserved, always-defined fall-back label, so an undefined precise label
 never silently drops a touched area from the selection.
 CONST
-__labels_apply__NEW_LABEL="area/new"
+__labels__apply__NEW_LABEL="area/new"
 
 # CONST: The jq program that reads the established area/* labels off a labels-list response.
-__labels_apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
+__labels__apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 
 :<<'PUB_FUN'
 Maps a sorted, unique struct array of area names to the matching area/* label
@@ -64,10 +64,10 @@ names.
 
   area_names ["lib", "cli", ...]
 
-Usage: labels_for_areas "$area_names"
+Usage: labels__for_areas "$area_names"
 PUB_FUN
-labels_for_areas() {
-  @unique "$(@map __labels_apply__to_label "$1")"
+labels__for_areas() {
+  @unique "$(@map __labels__apply__to_label "$1")"
 }
 
 :<<'FUN'
@@ -75,7 +75,7 @@ labels_for_areas() {
 
   $1 area name (wrapped)
 FUN
-__labels_apply__to_label() {
+__labels__apply__to_label() {
   printf 'area/%s' "$(@unwrap "$1")"
 }
 
@@ -86,10 +86,10 @@ to remove from, so area/new is dropped when no longer due.
 
   areas  the manifest `areas` object (area name -> {paths, ...})
 
-Usage: labels_universe "$areas"
+Usage: labels__universe "$areas"
 PUB_FUN
-labels_universe() {
-  @unique "$(@push "$(labels_for_areas "$(@keys "$1")")" "$__labels_apply__NEW_LABEL")"
+labels__universe() {
+  @unique "$(@push "$(labels__for_areas "$(@keys "$1")")" "$__labels__apply__NEW_LABEL")"
 }
 
 :<<'PUB_FUN'
@@ -106,40 +106,40 @@ areas, so applying the plan is a no-op. area/new is due when a touched area's
 label is not yet established, or an added file maps to no area; an edited or
 removed file under no area earns no label.
 
-Usage: labels_plan "$changed" "$added" "$established_labels"
+Usage: labels__plan "$changed" "$added" "$established_labels"
 PUB_FUN
-labels_plan() {
-  __labels_apply__plan__config="$(load_areas_config)"
-  if ! @defined "$__labels_apply__plan__config"; then
+labels__plan() {
+  __labels__plan__config="$(areas__load_areas_config)"
+  if ! @defined "$__labels__plan__config"; then
     @obj '.add' "$(@arr)" '.remove' "$(@arr)"
     return 0
   fi
 
-  __labels_apply__plan__areas="$(compute_areas "$__labels_apply__plan__config")" || return 1
-  __labels_apply__plan__names="$(testing_areas_for_paths "$__labels_apply__plan__areas" "$1")"
-  __labels_apply__plan__precise="$(labels_for_areas "$__labels_apply__plan__names")"
+  __labels__plan__areas="$(areas__compute_areas "$__labels__plan__config")" || return 1
+  __labels__plan__names="$(testing__areas_for_paths "$__labels__plan__areas" "$1")"
+  __labels__plan__precise="$(labels__for_areas "$__labels__plan__names")"
 
   # Only labels the project already defines can be applied; the rest fall back to
   # area/new (GitLab drops add_labels for undefined labels).
-  __labels_apply__plan__established="$(@intersect "$__labels_apply__plan__precise" "$3")"
-  __labels_apply__plan__unestablished="$(@difference "$__labels_apply__plan__precise" "$3")"
+  __labels__plan__established="$(@intersect "$__labels__plan__precise" "$3")"
+  __labels__plan__unestablished="$(@difference "$__labels__plan__precise" "$3")"
 
   # Only an added unmapped file earns area/new; an edited or removed one is drift
   # and earns no label.
-  __labels_apply__plan__unmapped="$(testing_unmapped_for_paths "$__labels_apply__plan__areas" "$1")"
-  __labels_apply__plan__unmapped_added="$(@intersect "$__labels_apply__plan__unmapped" "$2")"
+  __labels__plan__unmapped="$(testing__unmapped_for_paths "$__labels__plan__areas" "$1")"
+  __labels__plan__unmapped_added="$(@intersect "$__labels__plan__unmapped" "$2")"
 
-  __labels_apply__plan__add="$__labels_apply__plan__established"
-  if [ "$(@len "$__labels_apply__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels_apply__plan__unmapped_added")" -gt 0 ]; then
-    __labels_apply__plan__add="$(@unique "$(@push "$__labels_apply__plan__established" "$__labels_apply__NEW_LABEL")")"
+  __labels__plan__add="$__labels__plan__established"
+  if [ "$(@len "$__labels__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels__plan__unmapped_added")" -gt 0 ]; then
+    __labels__plan__add="$(@unique "$(@push "$__labels__plan__established" "$__labels__apply__NEW_LABEL")")"
   fi
 
-  __labels_apply__plan__universe="$(labels_universe "$__labels_apply__plan__areas")"
-  __labels_apply__plan__remove="$(@difference "$__labels_apply__plan__universe" "$__labels_apply__plan__add")"
+  __labels__plan__universe="$(labels__universe "$__labels__plan__areas")"
+  __labels__plan__remove="$(@difference "$__labels__plan__universe" "$__labels__plan__add")"
 
   @obj \
-    '.add' "$__labels_apply__plan__add" \
-    '.remove' "$__labels_apply__plan__remove"
+    '.add' "$__labels__plan__add" \
+    '.remove' "$__labels__plan__remove"
 }
 
 :<<'PUB_FUN'
@@ -163,67 +163,67 @@ caller can stay non-blocking. Returns 1 only on a genuine misconfiguration
 (missing API base/project/token while there are labels to apply) or an API
 failure.
 
-Usage: labels_apply "$changed" "$added"
+Usage: labels__apply "$changed" "$added"
 PUB_FUN
-labels_apply() {
-  __labels_apply__iid="${CI_MERGE_REQUEST_IID:-}"
-  if [ -z "$__labels_apply__iid" ]; then
+labels__apply() {
+  __labels__apply__iid="${CI_MERGE_REQUEST_IID:-}"
+  if [ -z "$__labels__apply__iid" ]; then
     log "labels/apply: no merge request in context (CI_MERGE_REQUEST_IID unset); skipping."
     return 0
   fi
 
   # Cheap manifest check before any network read: a repo with no testing config
   # has nothing to reconcile.
-  if @is_false "$(has_areas_config)"; then
+  if @is_false "$(areas__has_areas_config)"; then
     log "labels/apply: no areas config; nothing to reconcile."
     return 0
   fi
 
-  __labels_apply__base="${CI_API_V4_URL:-}"
-  __labels_apply__project="${CI_PROJECT_ID:-}"
-  __labels_apply__token="${GITLAB_TOKEN:-${FORGE_PR_TOKEN:-${CI_JOB_TOKEN:-}}}"
+  __labels__apply__base="${CI_API_V4_URL:-}"
+  __labels__apply__project="${CI_PROJECT_ID:-}"
+  __labels__apply__token="${GITLAB_TOKEN:-${FORGE_PR_TOKEN:-${CI_JOB_TOKEN:-}}}"
 
   # The established area/* labels gate the area/new fallback. Read them when we
   # have creds; without creds treat none as established, so the plan still
   # surfaces whether anything is due (and we error below only if it is).
-  if [ -n "$__labels_apply__base" ] && [ -n "$__labels_apply__project" ] && [ -n "$__labels_apply__token" ]; then
-    __labels_apply__established="$(__labels_apply__fetch_established_labels \
-      "$__labels_apply__base" "$__labels_apply__project" "$__labels_apply__token")"
+  if [ -n "$__labels__apply__base" ] && [ -n "$__labels__apply__project" ] && [ -n "$__labels__apply__token" ]; then
+    __labels__apply__established="$(__labels__apply__fetch_established_labels \
+      "$__labels__apply__base" "$__labels__apply__project" "$__labels__apply__token")"
   else
-    __labels_apply__established="$(@arr)"
+    __labels__apply__established="$(@arr)"
   fi
 
-  __labels_apply__plan="$(labels_plan "$1" "$2" "$__labels_apply__established")" || return 1
-  @let "$__labels_apply__plan" __labels_apply__ add remove
-  @defined "$__labels_apply__add" || __labels_apply__add="$(@arr)"
-  @defined "$__labels_apply__remove" || __labels_apply__remove="$(@arr)"
+  __labels__apply__plan="$(labels__plan "$1" "$2" "$__labels__apply__established")" || return 1
+  @let "$__labels__apply__plan" __labels__apply__ add remove
+  @defined "$__labels__apply__add" || __labels__apply__add="$(@arr)"
+  @defined "$__labels__apply__remove" || __labels__apply__remove="$(@arr)"
 
-  __labels_apply__add_csv="$(@join "$__labels_apply__add" ",")"
-  __labels_apply__remove_csv="$(@join "$__labels_apply__remove" ",")"
+  __labels__apply__add_csv="$(@join "$__labels__apply__add" ",")"
+  __labels__apply__remove_csv="$(@join "$__labels__apply__remove" ",")"
 
-  if ! @defined "$__labels_apply__add_csv" \
-    && ! @defined "$__labels_apply__remove_csv"; then
+  if ! @defined "$__labels__apply__add_csv" \
+    && ! @defined "$__labels__apply__remove_csv"; then
     log "labels/apply: no area labels touched by this diff; nothing to reconcile."
     return 0
   fi
 
-  if [ -z "$__labels_apply__base" ] || [ -z "$__labels_apply__project" ] || [ -z "$__labels_apply__token" ]; then
+  if [ -z "$__labels__apply__base" ] || [ -z "$__labels__apply__project" ] || [ -z "$__labels__apply__token" ]; then
     error "labels/apply: cannot apply labels -- need CI_API_V4_URL, CI_PROJECT_ID, and a token (GITLAB_TOKEN/FORGE_PR_TOKEN/CI_JOB_TOKEN)."
     return 1
   fi
 
-  log "labels/apply: reconciling MR !${__labels_apply__iid} (add: [${__labels_apply__add_csv}], remove: [${__labels_apply__remove_csv}])"
+  log "labels/apply: reconciling MR !${__labels__apply__iid} (add: [${__labels__apply__add_csv}], remove: [${__labels__apply__remove_csv}])"
 
-  __labels_apply__send_request \
-    "$__labels_apply__base" \
-    "$__labels_apply__project" \
-    "$__labels_apply__iid" \
-    "$__labels_apply__token" \
-    "$__labels_apply__add_csv" \
-    "$__labels_apply__remove_csv" >/dev/null
-  __labels_apply__status=$?
-  @unlet __labels_apply__ add remove
-  return "$__labels_apply__status"
+  __labels__apply__send_request \
+    "$__labels__apply__base" \
+    "$__labels__apply__project" \
+    "$__labels__apply__iid" \
+    "$__labels__apply__token" \
+    "$__labels__apply__add_csv" \
+    "$__labels__apply__remove_csv" >/dev/null
+  __labels__apply__status=$?
+  @unlet __labels__apply__ add remove
+  return "$__labels__apply__status"
 }
 
 :<<'FUN'
@@ -238,25 +238,25 @@ are omitted from the body so an empty add never reads as "clear all labels".
 
   $1 api_base   $2 project_id   $3 iid   $4 token   $5 add_csv   $6 remove_csv
 FUN
-__labels_apply__send_request() {
-  __labels_apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
+__labels__apply__send_request() {
+  __labels__apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
 
-  __labels_apply__send_request__body="$(@obj)"
+  __labels__apply__send_request__body="$(@obj)"
   if [ -n "$5" ]; then
-    __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.add_labels' "$5")"
+    __labels__apply__send_request__body="$(@set "$__labels__apply__send_request__body" '.add_labels' "$5")"
   fi
   if [ -n "$6" ]; then
-    __labels_apply__send_request__body="$(@set "$__labels_apply__send_request__body" '.remove_labels' "$6")"
+    __labels__apply__send_request__body="$(@set "$__labels__apply__send_request__body" '.remove_labels' "$6")"
   fi
 
-  __labels_apply__send_request__opts="$(@obj \
+  __labels__apply__send_request__opts="$(@obj \
     '.auth' "Bearer $4" \
     '.content_type' 'application/json')"
 
-  http_request "PUT" \
-    "$__labels_apply__send_request__url" \
-    "$__labels_apply__send_request__body" \
-    "$__labels_apply__send_request__opts"
+  http__request "PUT" \
+    "$__labels__apply__send_request__url" \
+    "$__labels__apply__send_request__body" \
+    "$__labels__apply__send_request__opts"
 }
 
 :<<'FUN'
@@ -272,14 +272,14 @@ under-report, again only ever erring toward area/new.
 
   $1 api_base   $2 project_id   $3 token
 FUN
-__labels_apply__fetch_established_labels() {
-  __labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
-  __labels_apply__fetch__opts="$(@obj '.auth' "Bearer $3")"
+__labels__apply__fetch_established_labels() {
+  __labels__apply__fetch_established_labels__labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
+  __labels__apply__fetch_established_labels__labels_apply__fetch__opts="$(@obj '.auth' "Bearer $3")"
 
-  if ! __labels_apply__fetch__resp="$(http_request "GET" "$__labels_apply__fetch__url" "" "$__labels_apply__fetch__opts")"; then
+  if ! __labels__apply__fetch_established_labels__labels_apply__fetch__resp="$(http__request "GET" "$__labels__apply__fetch_established_labels__labels_apply__fetch__url" "" "$__labels__apply__fetch_established_labels__labels_apply__fetch__opts")"; then
     @arr
     return 0
   fi
 
-  @jq "$__labels_apply__AREA_LABELS" "$__labels_apply__fetch__resp"
+  @jq "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels_apply__fetch__resp"
 }

@@ -26,6 +26,6 @@ DOC
   }
 
   @run() {
-    comment_lint_no_backward_reference "$@"
+    lint__comments__comment_lint_no_backward_reference "$@"
   }
 }

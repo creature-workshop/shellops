@@ -37,7 +37,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
-__sync_refs__MARKER="$(linear_prompt_marker)"
+__sync_refs__MARKER="$(linear__prompt_marker)"
 
 main() {
   case "${1:-}" in
@@ -47,13 +47,13 @@ main() {
       ;;
   esac
 
-  __main__review_number="$(forge_review_in_context)"
+  __main__review_number="$(forge__review_in_context)"
   if ! @defined "$__main__review_number"; then
     error "No code review number available. Is this running in a code-review pipeline?"
     exit 1
   fi
 
-  __main__token="$(forge_comment_token)"
+  __main__token="$(forge__comment_token)"
   if ! @defined "$__main__token"; then
     warn "FORGE_PR_TOKEN is not set, skipping sync-refs."
     return 0
@@ -66,14 +66,14 @@ main() {
   __main__team_key="$(team_key)"
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
-  __main__comments="$(forge_code_review_comments "$__main__forge_options" "$__main__review_number")"
+  __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
 
-  __main__mentioned="$(linear_review_mentions \
+  __main__mentioned="$(linear__review_mentions \
     "$__main__review" \
     "$__main__comments" \
     "$__main__team_key"
   )"
-  __main__resolved="$(linear_resolve_mentions "$__main__mentioned" "$__main__team_key")"
+  __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__team_key")"
 
   sync_managed_comment \
     "$__main__forge_options" \
@@ -94,7 +94,7 @@ Prints the Linear team whose identifiers this repository uses, and nothing when
 the manifest names none -- in which case no text can name an issue.
 FUN
 team_key() {
-  manifest_get linear_team || true
+  manifest__get linear_team || true
 }
 
 :<<'FUN'
@@ -102,7 +102,7 @@ Prints the code review, failing loudly: without it there is nothing to read
 mentions out of.
 FUN
 read_review() {
-  forge_get_review "$1" || {
+  forge__get_review "$1" || {
     error "Could not read code review #$(@get "$1" '.review_number')."
     return 1
   }
@@ -115,7 +115,7 @@ FUN
 sync_managed_comment() {
   __sync_managed_comment__body="$(managed_comment_body "$3" "$4")"
   __sync_managed_comment__written="$(
-    forge_sync_managed_comment \
+    forge__sync_managed_comment \
       "$1" \
       "$2" \
       "$__sync_refs__MARKER" \
@@ -147,9 +147,9 @@ managed_comment_body() {
     return 0
   fi
 
-  __managed_comment_body__panel="$(linear_reference_panel "$1" "$2")"
+  __managed_comment_body__panel="$(linear__reference_panel "$1" "$2")"
   __managed_comment_body__listed="$(
-    string_trim_newlines "$__managed_comment_body__panel"
+    string__trim_newlines "$__managed_comment_body__panel"
   )"
 
   printf '%s\n\nReply with more identifiers to add them.\n' \
@@ -174,7 +174,7 @@ project_onto_issues() {
     return 0
   fi
 
-  __project_onto_issues__options="$(linear_key_options)"
+  __project_onto_issues__options="$(linear__key_options)"
 
   attach_review_to_issues "$5" "$2" "$__project_onto_issues__options"
   linkify_review_description "$1" "$2" "$3" "$5"
@@ -219,7 +219,7 @@ try_attach_review() {
       '.title' "$3" \
       '.url' "$2"
   )"
-  if linear_add_attachment \
+  if linear__add_attachment \
     "$__try_attach_review__issue_id" \
     "$__try_attach_review__attachment" \
     "$4"
@@ -236,14 +236,14 @@ text actually changes.
 FUN
 linkify_review_description() {
   __linkify_review_description__body="$(@get "$2" '.body' '')"
-  __linkify_review_description__prefix="$(linear_issues_url_prefix "$4")"
+  __linkify_review_description__prefix="$(linear__issues_url_prefix "$4")"
   if ! @defined "$__linkify_review_description__prefix"; then
     log "Resolved issues have no url; skipping description links."
     return 0
   fi
 
   __linkify_review_description__linked="$(
-    linear_linkify_refs \
+    linear__linkify_refs \
       "$__linkify_review_description__body" \
       "$3" \
       "$__linkify_review_description__prefix"
@@ -259,7 +259,7 @@ linkify_review_description() {
   __linkify_review_description__options="$(
     @set "$1" '.body' "$__linkify_review_description__linked"
   )"
-  forge_update_review "$__linkify_review_description__options" > /dev/null
+  forge__update_review "$__linkify_review_description__options" > /dev/null
   log "Linkified Linear references in the description of code review #$(@get "$1" '.review_number')"
 }
 
@@ -270,8 +270,8 @@ Compared without their surrounding blank lines, so a trailing newline the rewrit
 added or dropped does not read as an edit worth sending.
 FUN
 description_is_unchanged() {
-  __description_is_unchanged__before="$(string_trim_newlines "$1")"
-  __description_is_unchanged__after="$(string_trim_newlines "$2")"
+  __description_is_unchanged__before="$(string__trim_newlines "$1")"
+  __description_is_unchanged__after="$(string__trim_newlines "$2")"
 
   [ "$__description_is_unchanged__before" = "$__description_is_unchanged__after" ]
 }
@@ -308,13 +308,13 @@ Prints the first identifier the head branch name carries, and nothing when it
 carries none.
 FUN
 detect_branch_ref() {
-  __detect_branch_ref__branch="$(linear_review_head_branch)"
+  __detect_branch_ref__branch="$(linear__review_head_branch)"
   if ! @defined "$__detect_branch_ref__branch" || ! @defined "$1"; then
     return 0
   fi
 
   __detect_branch_ref__ids="$(
-    linear_extract_mentioned_ids "$__detect_branch_ref__branch" "$1"
+    linear__extract_mentioned_ids "$__detect_branch_ref__branch" "$1"
   )"
   if [ "$(@len "$__detect_branch_ref__ids")" -eq 0 ]; then
     return 0

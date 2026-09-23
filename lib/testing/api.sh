@@ -19,7 +19,7 @@ it by id:
   import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
-  testing_load_runner nextest
+  testing__load_runner nextest
 MODULE
 
 import \

@@ -30,7 +30,29 @@ The site is {"kind": "forges", "forges": [...]}, one entry per forge:
 
 ## Private functions
 
-`__sites__forges__stage`, `__sites__forges__push_refused`, `__sites__forges__push`, `__sites__forges__prove`, `__sites__forges__collect_verdict`, `__sites__forges__report`, `__sites__forges__reach`, `__sites__forges__forge_refused`, `__sites__forges__forge`, `__sites__forges__targets_on`, `__sites__forges__target_on`, `__sites__forges__forges`, `__sites__forges__hosted`, `__sites__forges__proving`, `__sites__forges__collect_proving`, `__sites__forges__proves`, `__sites__forges__is_this_run`, `__sites__forges__pushed_to`, `__sites__forges__candidate_branch`, `__sites__forges__name`, `__sites__forges__remote`, `__sites__forges__url`, `__sites__forges__token`
+- `__sites__forges__stage`
+- `__sites__forges__push_refused`
+- `__sites__forges__push`
+- `__sites__forges__prove`
+- `__sites__forges__collect_verdict`
+- `__sites__forges__report`
+- `__sites__forges__reach`
+- `__sites__forges__forge_refused`
+- `__sites__forges__forge`
+- `__sites__forges__targets_on`
+- `__sites__forges__target_on`
+- `__sites__forges__forges`
+- `__sites__forges__hosted`
+- `__sites__forges__proving`
+- `__sites__forges__collect_proving`
+- `__sites__forges__proves`
+- `__sites__forges__is_this_run`
+- `__sites__forges__pushed_to`
+- `__sites__forges__candidate_branch`
+- `__sites__forges__name`
+- `__sites__forges__remote`
+- `__sites__forges__url`
+- `__sites__forges__token`
 
 ## Constants and variables
 

@@ -26,6 +26,6 @@ DOC
   }
 
   @run() {
-    comment_lint_no_doc_block_tracker "$@"
+    lint__comments__comment_lint_no_doc_block_tracker "$@"
   }
 }

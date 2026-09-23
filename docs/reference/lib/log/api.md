@@ -32,7 +32,7 @@ API for logging output to stderr.
 
 *Undocumented.*
 
-### `log_banner`
+### `log__banner`
 
 *Undocumented.*
 

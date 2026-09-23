@@ -39,7 +39,8 @@ that wants a clean set empties <dir> first.
 
 ## Private functions
 
-`__reference__collect`, `__reference__write_pages`
+- `__reference__collect`
+- `__reference__write_pages`
 
 ## Constants and variables
 

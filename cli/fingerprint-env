@@ -76,7 +76,7 @@ HELP
 main() {
   parse_args "$@"
   add_extra_names
-  fingerprint_report
+  fingerprint__report
 }
 
 : <<'FUN'
@@ -121,7 +121,7 @@ add_extra_name() {
     return 0
   fi
 
-  fingerprint_secret "$1"
+  fingerprint__secret "$1"
 }
 
 : <<'FUN'

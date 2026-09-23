@@ -5,4 +5,4 @@ import "$SHELLOPS_DIR/lib/node/api.sh"
 
 version="$(__shellops__tool_version fnm)"
 
-node_install_fnm "$version"
+node__install_fnm "$version"

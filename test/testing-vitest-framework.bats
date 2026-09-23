@@ -49,13 +49,13 @@ write_vitest_list_stub() {
 }
 
 @test "register: the vitest adapter self-registers on import" {
-  assert_equal "$(testing_adapter_registered "vitest")" true
+  assert_equal "$(testing__adapter_registered "vitest")" true
 }
 
 @test "register: re-importing the adapter does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/vitest/vitest.runner.op.sh"
 
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_success
   assert_output '["vitest"]'
 }

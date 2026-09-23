@@ -49,31 +49,31 @@ __promotion__RUNG_SITES="$SHELLOPS_DIR/lib/promotion/rung_sites.jq"
 
 : <<'PUB_FUN'
 Loads and registers the ladder <name>, whose plugin file has been imported.
-See kinds_load.
+See kinds__load.
 PUB_FUN
-promotion_load() {
-  kinds_load promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
+promotion__load() {
+  kinds__load promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
 }
 
 : <<'PUB_FUN'
-Finds and loads every ladder under <root>. See kinds_scan.
+Finds and loads every ladder under <root>. See kinds__scan.
 PUB_FUN
-promotion_load_ladders() {
-  kinds_scan promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
+promotion__load_ladders() {
+  kinds__scan promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Prints the names of every ladder, as a struct array, in load order.
 PUB_FUN
-promotion_names() {
-  kinds_names promotion
+promotion__names() {
+  kinds__names promotion
 }
 
 : <<'PUB_FUN'
 Prints the ladder <name>'s @summary, one line.
 PUB_FUN
-promotion_summary() {
-  kinds_call promotion "$1" summary
+promotion__summary() {
+  kinds__call promotion "$1" summary
 }
 
 : <<'PUB_FUN'
@@ -81,12 +81,12 @@ Prints what a tag at <rung> points to on the ladder <name>: a struct object
 keyed by site, each site's value the targets there as the ladder wrote them.
 Fails when the ladder does not climb the rung.
 
-  promotion_targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
+  promotion__targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
 
-Usage: promotion_targets <name> <rung>
+Usage: promotion__targets <name> <rung>
 PUB_FUN
-promotion_targets() {
-  kinds_call promotion "$1" targets "$2"
+promotion__targets() {
+  kinds__call promotion "$1" targets "$2"
 }
 
 : <<'PUB_FUN'
@@ -94,15 +94,15 @@ Prints the targets a tag at <rung> points to at <site> on the ladder <name>,
 a struct array in the order they are reached, empty when the rung points at
 nothing there. Fails when the ladder does not climb the rung.
 
-  promotion_targets_at default rc internal  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
-  promotion_targets_at default rc mirror    ->  []
+  promotion__targets_at default rc internal  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
+  promotion__targets_at default rc mirror    ->  []
 
-Usage: promotion_targets_at <name> <rung> <site>
+Usage: promotion__targets_at <name> <rung> <site>
 PUB_FUN
-promotion_targets_at() {
-  __promotion_targets_at__targets="$(promotion_targets "$1" "$2")" || return 1
+promotion__targets_at() {
+  __promotion__targets_at__targets="$(promotion__targets "$1" "$2")" || return 1
 
-  @get "$__promotion_targets_at__targets" ".$3" "$(@arr)"
+  @get "$__promotion__targets_at__targets" ".$3" "$(@arr)"
 }
 
 : <<'PUB_FUN'
@@ -110,15 +110,15 @@ Prints the sites a tag at <rung> points at on the ladder <name>: a struct
 array of site names in the order the ladder wrote them, empty for a rung
 that points at nothing. Fails when the ladder does not climb the rung.
 
-  promotion_rung_sites shellops beta  ->  ["internal", "staging"]
-  promotion_rung_sites shellops dev   ->  []
+  promotion__rung_sites shellops beta  ->  ["internal", "staging"]
+  promotion__rung_sites shellops dev   ->  []
 
-Usage: promotion_rung_sites <name> <rung>
+Usage: promotion__rung_sites <name> <rung>
 PUB_FUN
-promotion_rung_sites() {
-  __promotion_rung_sites__targets="$(promotion_targets "$1" "$2")" || return 1
+promotion__rung_sites() {
+  __promotion__rung_sites__targets="$(promotion__targets "$1" "$2")" || return 1
 
-  @jq "$__promotion__RUNG_SITES" "$__promotion_rung_sites__targets"
+  @jq "$__promotion__RUNG_SITES" "$__promotion__rung_sites__targets"
 }
 
 : <<'PUB_FUN'
@@ -126,17 +126,17 @@ Prints the sites of the ladder <name>: a struct object keyed by site, each
 site's value as the ladder wrote it, or an empty object for a ladder that
 declares none. Fails for a ladder no plugin is registered under.
 
-  promotion_sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
-  promotion_sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
-  promotion_sites short    ->  {}
+  promotion__sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
+  promotion__sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
+  promotion__sites short    ->  {}
 
-Usage: promotion_sites <name>
+Usage: promotion__sites <name>
 PUB_FUN
-promotion_sites() {
-  __promotion_sites__answers="$(kinds_answers promotion "$1" sites)" || return 1
+promotion__sites() {
+  __promotion__sites__answers="$(kinds__answers promotion "$1" sites)" || return 1
 
-  if @is_true "$__promotion_sites__answers"; then
-    kinds_call promotion "$1" sites
+  if @is_true "$__promotion__sites__answers"; then
+    kinds__call promotion "$1" sites
   else
     @obj
   fi
@@ -146,15 +146,15 @@ promotion_sites() {
 Prints what a deployment at <site> is made of on the ladder <name>, as the
 ladder wrote it, or the struct null for a site the ladder does not declare.
 
-  promotion_site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
-  promotion_site default mirror  ->  null
+  promotion__site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
+  promotion__site default mirror  ->  null
 
-Usage: promotion_site <name> <site>
+Usage: promotion__site <name> <site>
 PUB_FUN
-promotion_site() {
-  __promotion_site__sites="$(promotion_sites "$1")" || return 1
+promotion__site() {
+  __promotion__site__sites="$(promotion__sites "$1")" || return 1
 
-  @get "$__promotion_site__sites" ".$2" "$(@null)"
+  @get "$__promotion__site__sites" ".$2" "$(@null)"
 }
 
 : <<'PUB_FUN'
@@ -162,17 +162,17 @@ Prints the rung <version> sits on: its prerelease channel, or stable for a
 clean version. Fails when the version does not parse. Whether a ladder climbs
 that rung is the ladder's to say, through @targets.
 
-  promotion_rung_of_version 1.2.0-rc.3  ->  rc
-  promotion_rung_of_version 1.2.0       ->  stable
+  promotion__rung_of_version 1.2.0-rc.3  ->  rc
+  promotion__rung_of_version 1.2.0       ->  stable
 
-Usage: promotion_rung_of_version <version>
+Usage: promotion__rung_of_version <version>
 PUB_FUN
-promotion_rung_of_version() {
-  __promotion_rung_of_version__parsed="$(parse_version "$1")" || return 1
-  __promotion_rung_of_version__rung="$(@get "$__promotion_rung_of_version__parsed" '.pre_type' '')"
+promotion__rung_of_version() {
+  __promotion__rung_of_version__parsed="$(versions__parse_version "$1")" || return 1
+  __promotion__rung_of_version__rung="$(@get "$__promotion__rung_of_version__parsed" '.pre_type' '')"
 
-  if @defined "$__promotion_rung_of_version__rung"; then
-    printf '%s\n' "$__promotion_rung_of_version__rung"
+  if @defined "$__promotion__rung_of_version__rung"; then
+    printf '%s\n' "$__promotion__rung_of_version__rung"
   else
     printf '%s\n' "$__promotion__STABLE"
   fi
@@ -182,11 +182,11 @@ promotion_rung_of_version() {
 Prints the branch a hop to <version> is opened from. The version is in the
 name because the merge guard reads a promotion's version off its branch.
 
-  promotion_hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
+  promotion__hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
 
-Usage: promotion_hop_branch <version>
+Usage: promotion__hop_branch <version>
 PUB_FUN
-promotion_hop_branch() {
+promotion__hop_branch() {
   printf 'promote/%s\n' "$1"
 }
 
@@ -196,22 +196,22 @@ or below the one manifest.json's auto-promote-until names (ADR 000033), and
 false when a person opens it. Fails when the version does not parse or the
 manifest names a value the ladder does not rank.
 
-  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0-rc.1  ->  true
-  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0       ->  false
+  <auto-promote-until: rc>  promotion__hop_is_automatic 1.2.0-rc.1  ->  true
+  <auto-promote-until: rc>  promotion__hop_is_automatic 1.2.0       ->  false
 
-Usage: promotion_hop_is_automatic <version>
+Usage: promotion__hop_is_automatic <version>
 PUB_FUN
-promotion_hop_is_automatic() {
-  __promotion_hop_is_automatic__rung="$(promotion_rung_of_version "$1")" || return 1
+promotion__hop_is_automatic() {
+  __promotion__hop_is_automatic__rung="$(promotion__rung_of_version "$1")" || return 1
 
-  rung_is_automatic "$__promotion_hop_is_automatic__rung"
+  bump__rung_is_automatic "$__promotion__hop_is_automatic__rung"
 }
 
 : <<'PUB_FUN'
 Prints one line per ladder: its name and its summary.
 PUB_FUN
-promotion_describe() {
-  @foreach __promotion__describe "$(promotion_names)"
+promotion__describe() {
+  @foreach __promotion__describe "$(promotion__names)"
 }
 
 : <<'FUN'
@@ -221,18 +221,18 @@ __promotion__describe() {
   __promotion__describe__name="$(@unwrap "$1")"
   printf '%-12s %s\n' \
     "$__promotion__describe__name" \
-    "$(promotion_summary "$__promotion__describe__name")"
+    "$(promotion__summary "$__promotion__describe__name")"
 }
 
 : <<'FUN'
 Loads the project's own ladders, the ones under its .scripts/, when it has
-any. See promotion_load_ladders.
+any. See promotion__load_ladders.
 FUN
 __promotion__load_project_ladders() {
   if [ -d "${PROJ:-}/.scripts" ]; then
-    promotion_load_ladders "$PROJ/.scripts"
+    promotion__load_ladders "$PROJ/.scripts"
   fi
 }
 
-promotion_load_ladders "$SHELLOPS_DIR/lib"
+promotion__load_ladders "$SHELLOPS_DIR/lib"
 __promotion__load_project_ladders

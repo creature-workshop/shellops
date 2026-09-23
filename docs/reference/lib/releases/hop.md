@@ -20,7 +20,7 @@ belongs to is the dev tag's.
 
 ## Public functions
 
-### `release_hop`
+### `releases__release_hop`
 
 Climbs from the tag recording <version> to the rung auto-promote-until names:
 each rung above worked out in turn, the record proven as that rung's
@@ -33,17 +33,24 @@ minted, a release line that has moved off the record, and a lease a merge
 broke. Non-zero when no tag records <version>, a candidate is not proven, or
 a tag push fails.
 
-  release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
+  releases__release_hop 1.2.0-dev.7  ->  mints and tags 1.2.0-alpha.1, 1.2.0-beta.1 and 1.2.0-rc.1 on the one record
 
-Usage: release_hop <version>
+Usage: releases__release_hop <version>
 
 ## Private functions
 
-`__releases__hop__climb`, `__releases_hop__tag_commit`, `__releases_hop__next_version`, `__releases_hop__is_ours`, `__releases_hop__hand_mode`, `__releases_hop__already_minted`, `__releases_hop__line_stands_at`, `__releases_hop__mint`
+- `__releases__hop__climb`
+- `__releases__hop__tag_commit`
+- `__releases__hop__next_version`
+- `__releases__hop__is_ours`
+- `__releases__hop__hand_mode`
+- `__releases__hop__already_minted`
+- `__releases__hop__line_stands_at`
+- `__releases__hop__mint`
 
 ## Constants and variables
 
-### `__releases_hop__STABLE` (private constant)
+### `__releases__hop__STABLE` (private constant)
 
 The rung a clean version sits on, the versions library's word for it.
 
@@ -51,7 +58,7 @@ The rung a clean version sits on, the versions library's word for it.
 
 The rung a climb starts from: the one a merge's own release mints.
 
-### `__releases_hop__PROMOTE_LABELS` (private constant)
+### `__releases__hop__PROMOTE_LABELS` (private constant)
 
 The labels the next version is planned from: a promotion's own, which moves
 a version one rung up the ladder (ADR 000019).

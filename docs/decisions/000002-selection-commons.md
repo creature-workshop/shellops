@@ -19,9 +19,9 @@ The shared half has a name: the **selection commons** — the resolver-owned
 primitives under `lib/testing` that any strategy imports rather than
 reimplements.
 
-    testing_files_by_area      keying: which areas cover these files
-    testing_glob_files         glob/exclude matching over tracked files
-    testing_resolve_binary     binary resolution: candidates, then PATH
+    testing__files_by_area      keying: which areas cover these files
+    testing__glob_files         glob/exclude matching over tracked files
+    testing__resolve_binary     binary resolution: candidates, then PATH
     lib/testing/jq/testing.jq  pathname, glob and area-coverage rules in jq
 
 The boundary rule: a runner implements only the framework conversation —

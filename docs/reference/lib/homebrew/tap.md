@@ -13,5 +13,12 @@ directory. The push authenticates with FORGE_ADMIN_TOKEN.
 
 ## Private functions
 
-`__homebrew__tap__reach`, `__homebrew__tap__tag_at`, `__homebrew__tap__formula_name`, `__homebrew__tap__formula_rb`, `__homebrew__tap__metadata`, `__homebrew__tap__asset_url`, `__homebrew__tap__push`, `__homebrew__tap__clone_url`
+- `__homebrew__tap__reach`
+- `__homebrew__tap__tag_at`
+- `__homebrew__tap__formula_name`
+- `__homebrew__tap__formula_rb`
+- `__homebrew__tap__metadata`
+- `__homebrew__tap__asset_url`
+- `__homebrew__tap__push`
+- `__homebrew__tap__clone_url`
 

@@ -5,7 +5,7 @@ those tools means once its channel has been registered.
 
 Most functions here take the resolver, the object ops install keeps its
 state in: .registry holds one entry per tool and .channels holds what each
-channel plugin registered. toolchain_order takes the registry alone, because an
+channel plugin registered. toolchain__order takes the registry alone, because an
 order is a fact about the tools and what they need.
 
 A whole lock file, a whole directory of scripts and a whole dependency walk
@@ -14,7 +14,7 @@ grow with the number of tools in it.
 
 ## Public functions
 
-### `toolchain_with_lock`
+### `toolchain__with_lock`
 
 The resolver with the tools <lock> names layered onto its registry. Each
 entry gains the channel it was listed under and <origin_dir>, the directory
@@ -33,15 +33,15 @@ args:
 | `$2` | The lock, as a struct |
 | `$3` | The directory the lock was read from |
 
-### `toolchain_order`
+### `toolchain__order`
 
 The registry's tools in dependency order -- every tool after the tools it
 needs -- as {order}, or as {error} naming the first circular dependency or
 unregistered need the walk meets.
 
-  toolchain_order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
+  toolchain__order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
 
-### `toolchain_with_scripts`
+### `toolchain__with_scripts`
 
 The resolver with each tool's installer and uninstaller script path recorded
 on its registry entry, and every complaint about a script channel tool with
@@ -65,7 +65,7 @@ args:
 | `$4` | The uninstaller script paths, one per line, the winning ones last |
 | `$5` | The directory a complaint names as the place a script belongs |
 
-### `toolchain_with_need`
+### `toolchain__with_need`
 
 The resolver with <need> recorded among <tool>'s needs, left as it is when
 the need is already there.
@@ -81,7 +81,7 @@ args:
 | `$2` | The tool the need belongs to |
 | `$3` | The tool it needs |
 
-### `toolchain_row`
+### `toolchain__row`
 
 One tool's row: its registry entry read field by field, as {tool, entry,
 channel, version, override, postinstall, origin_dir}. Bind it with @let and
@@ -98,12 +98,12 @@ args:
 | `$1` | The resolver |
 | `$2` | The tool |
 
-### `toolchain_channel_needs`
+### `toolchain__channel_needs`
 
 Every tool of the resolver's registry whose channel names a dependency,
 paired with the tool that dependency is, in the registry's key order.
 
-  toolchain_channel_needs "$resolver"
+  toolchain__channel_needs "$resolver"
     ->  [{"tool":"eza","dependency":"cargo-binstall"}]
 
 ## Private functions

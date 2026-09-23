@@ -16,34 +16,34 @@ setup() {
 # Prints the declared-closed IDs for $1 as compact JSON, code already stripped
 # the way the action strips it.
 closing() {
-  linear_extract_closing_ids "$(printf '%s\n' "$1" | markdown_strip_code)" "OPS" | jq -c .
+  linear__extract_closing_ids "$(printf '%s\n' "$1" | markdown__strip_code)" "OPS" | jq -c .
 }
 
-@test "linear_extract_closing_ids: a bare mention declares nothing" {
+@test "linear__extract_closing_ids: a bare mention declares nothing" {
   run closing "This is unrelated to OPS-319."
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_extract_closing_ids: a keyword shown in a backtick span declares nothing" {
+@test "linear__extract_closing_ids: a keyword shown in a backtick span declares nothing" {
   # What this pattern reads is the reason to write about it, and writing about it
   # means quoting it. Three issues were closed by review comments doing exactly
-  # this before markdown_strip_code took spans as well as fences.
+  # this before markdown__strip_code took spans as well as fences.
   run closing "A comment reading \`Closes OPS-1\` is a declaration."
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_extract_closing_ids: a declaration beside a quoted one still closes" {
+@test "linear__extract_closing_ids: a declaration beside a quoted one still closes" {
   run closing "Write \`Closes OPS-1\` to declare it. Closes OPS-2."
 
   assert_success
   assert_output '["OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: every conjugation of every verb family closes" {
+@test "linear__extract_closing_ids: every conjugation of every verb family closes" {
   # Four families times four spellings. GitLab accepts all sixteen, and a
   # regression in any one of them is silent -- the issue just stays open.
   for verb in \
@@ -58,7 +58,7 @@ closing() {
   done
 }
 
-@test "linear_extract_closing_ids: a verb inside a longer word is not a declaration" {
+@test "linear__extract_closing_ids: a verb inside a longer word is not a declaration" {
   # Each of these contains a closing verb as a substring: prefixes/fixes,
   # discloses/closes, unfixed/fixed, refixing/fixing. Without a word boundary
   # they all close, and "unfixed OPS-3" closing OPS-3 is the opposite of what
@@ -76,7 +76,7 @@ closing() {
   done
 }
 
-@test "linear_extract_closing_ids: an all-caps verb closes" {
+@test "linear__extract_closing_ids: an all-caps verb closes" {
   # Deliberately more generous than upstream, whose [Cc]los only accepts two
   # spellings. Nobody typing in caps means something different.
   run closing "CLOSES OPS-4"
@@ -85,28 +85,28 @@ closing() {
   assert_output '["OPS-4"]'
 }
 
-@test "linear_extract_closing_ids: a lowercase reference is normalized" {
+@test "linear__extract_closing_ids: a lowercase reference is normalized" {
   run closing "fixes ops-298"
 
   assert_success
   assert_output '["OPS-298"]'
 }
 
-@test "linear_extract_closing_ids: a branch name is not a declaration" {
+@test "linear__extract_closing_ids: a branch name is not a declaration" {
   run closing "Rebased onto fix/ops-312-attach-testmap before merging."
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_extract_closing_ids: a chain of references all close" {
+@test "linear__extract_closing_ids: a chain of references all close" {
   run closing "Closes OPS-1, OPS-2 and OPS-3"
 
   assert_success
   assert_output '["OPS-1","OPS-2","OPS-3"]'
 }
 
-@test "linear_extract_closing_ids: an Oxford comma does not break the chain" {
+@test "linear__extract_closing_ids: an Oxford comma does not break the chain" {
   # ", and" is the form upstream's separator allows and an earlier version of
   # ours did not, silently dropping every reference after the comma.
   run closing "Closes OPS-1, and OPS-2"
@@ -115,35 +115,35 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: whitespace alone chains references" {
+@test "linear__extract_closing_ids: whitespace alone chains references" {
   run closing "Closes OPS-1 OPS-2"
 
   assert_success
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: a chain stops at the first non-reference" {
+@test "linear__extract_closing_ids: a chain stops at the first non-reference" {
   run closing "Closes OPS-1, then we should look at OPS-99"
 
   assert_success
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_closing_ids: a colon and an issue filler word are tolerated" {
+@test "linear__extract_closing_ids: a colon and an issue filler word are tolerated" {
   run closing "Closes: issue OPS-7"
 
   assert_success
   assert_output '["OPS-7"]'
 }
 
-@test "linear_extract_closing_ids: a markdown-linked reference still closes" {
+@test "linear__extract_closing_ids: a markdown-linked reference still closes" {
   run closing "Closes [OPS-1](https://linear.app/example/issue/OPS-1)"
 
   assert_success
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_closing_ids: a chain of linked references closes every one" {
+@test "linear__extract_closing_ids: a chain of linked references closes every one" {
   # An earlier version stepped over the "[" but not the "](url)" after it, so a
   # clause ended at the first link and every reference past it was dropped. The
   # linkifier turns bare chains into exactly this shape, which would have made
@@ -154,14 +154,14 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: linked and bare references chain together" {
+@test "linear__extract_closing_ids: linked and bare references chain together" {
   run closing "Closes OPS-1, [OPS-2](https://x/issue/OPS-2), and OPS-3"
 
   assert_success
   assert_output '["OPS-1","OPS-2","OPS-3"]'
 }
 
-@test "linear_extract_closing_ids: a linked reference closes what its text names" {
+@test "linear__extract_closing_ids: a linked reference closes what its text names" {
   # A hand-written link whose halves disagree closes the reference the author
   # wrote, not the one the target happens to spell. The URL is plumbing.
   run closing "Closes [OPS-1](https://x/issue/OPS-99)"
@@ -170,7 +170,7 @@ closing() {
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_closing_ids: a reference only in a link target closes nothing" {
+@test "linear__extract_closing_ids: a reference only in a link target closes nothing" {
   # Prose link text means the verb is not followed by a reference at all, so
   # there is no declaration -- the issue is merely mentioned.
   run closing "Closes [the auth bug](https://x/issue/OPS-42)"
@@ -179,7 +179,7 @@ closing() {
   assert_output "[]"
 }
 
-@test "linear_extract_closing_ids: a bulleted list takes linked references" {
+@test "linear__extract_closing_ids: a bulleted list takes linked references" {
   run closing "Closes:
 - [OPS-1](https://x/issue/OPS-1)
 - [OPS-2](https://x/issue/OPS-2)"
@@ -188,7 +188,7 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: a bulleted list closes every item" {
+@test "linear__extract_closing_ids: a bulleted list closes every item" {
   run closing "Closes:
 - OPS-1
 - OPS-2"
@@ -197,7 +197,7 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: every closing verb opens a bulleted list" {
+@test "linear__extract_closing_ids: every closing verb opens a bulleted list" {
   # The normalizer shares its verb set with the inline matcher, so these come
   # for free -- and a test is what keeps them free.
   for verb in Closes Fixes Resolves Implements; do
@@ -209,7 +209,7 @@ closing() {
   done
 }
 
-@test "linear_extract_closing_ids: a bulleted Relates list closes nothing" {
+@test "linear__extract_closing_ids: a bulleted Relates list closes nothing" {
   # "Relates" is not a closing verb, and it is what an author writes precisely
   # when they want the link without the state change.
   run closing "Relates:
@@ -220,7 +220,7 @@ closing() {
   assert_output "[]"
 }
 
-@test "linear_extract_closing_ids: a blank line between opener and list is tolerated" {
+@test "linear__extract_closing_ids: a blank line between opener and list is tolerated" {
   run closing "Closes:
 
 - OPS-1
@@ -230,7 +230,7 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: asterisk and plus bullets work too" {
+@test "linear__extract_closing_ids: asterisk and plus bullets work too" {
   run closing "Closes:
 * OPS-1
 + OPS-2"
@@ -239,7 +239,7 @@ closing() {
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "linear_extract_closing_ids: the first non-bullet line ends the list" {
+@test "linear__extract_closing_ids: the first non-bullet line ends the list" {
   run closing "Closes:
 
 - OPS-1
@@ -250,7 +250,7 @@ Relates to OPS-99"
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_closing_ids: only the leading reference in a bullet closes" {
+@test "linear__extract_closing_ids: only the leading reference in a bullet closes" {
   run closing "Closes:
 - OPS-1 (supersedes OPS-2)"
 
@@ -258,7 +258,7 @@ Relates to OPS-99"
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_closing_ids: prose ending in a colon opens no list" {
+@test "linear__extract_closing_ids: prose ending in a colon opens no list" {
   run closing "This changes what the parser closes:
 - OPS-77"
 
@@ -266,49 +266,49 @@ Relates to OPS-99"
   assert_output "[]"
 }
 
-@test "linear_extract_mentioned_ids: reports declared and undeclared alike" {
-  run linear_extract_mentioned_ids "Closes OPS-1. Also see OPS-2." "OPS"
+@test "linear__extract_mentioned_ids: reports declared and undeclared alike" {
+  run linear__extract_mentioned_ids "Closes OPS-1. Also see OPS-2." "OPS"
 
   assert_success
   assert_output --partial "OPS-1"
   assert_output --partial "OPS-2"
 }
 
-@test "linear_extract_mentioned_ids: sees a reference the list normalizer drops" {
+@test "linear__extract_mentioned_ids: sees a reference the list normalizer drops" {
   # Normalization keeps only a bullet's leading token, so the tail would vanish
   # if this read normalized text.
-  run linear_extract_mentioned_ids "Closes:
+  run linear__extract_mentioned_ids "Closes:
 - OPS-1 (supersedes OPS-2)" "OPS"
 
   assert_success
   assert_output --partial "OPS-2"
 }
 
-@test "linear_extract_mentioned_ids: de-duplicates and canonicalizes case" {
-  run linear_extract_mentioned_ids "OPS-1 ops-1 OPS-1" "OPS"
+@test "linear__extract_mentioned_ids: de-duplicates and canonicalizes case" {
+  run linear__extract_mentioned_ids "OPS-1 ops-1 OPS-1" "OPS"
 
   assert_success
   assert_output '["OPS-1"]'
 }
 
-# linear_extract_refs_only_ids is the one place a bare reference declares a
+# linear__extract_refs_only_ids is the one place a bare reference declares a
 # closure, which is what makes answering linear/sync-refs with "OPS-1" work.
-@test "linear_extract_refs_only_ids: a lone reference declares itself" {
-  run linear_extract_refs_only_ids "OPS-320" "OPS"
+@test "linear__extract_refs_only_ids: a lone reference declares itself" {
+  run linear__extract_refs_only_ids "OPS-320" "OPS"
 
   assert_success
   assert_output '["OPS-320"]'
 }
 
-@test "linear_extract_refs_only_ids: several references with separators declare all" {
-  run linear_extract_refs_only_ids "OPS-1, OPS-2 and OPS-3" "OPS"
+@test "linear__extract_refs_only_ids: several references with separators declare all" {
+  run linear__extract_refs_only_ids "OPS-1, OPS-2 and OPS-3" "OPS"
 
   assert_success
   assert_output '["OPS-1","OPS-2","OPS-3"]'
 }
 
-@test "linear_extract_refs_only_ids: surrounding whitespace is not content" {
-  run linear_extract_refs_only_ids "
+@test "linear__extract_refs_only_ids: surrounding whitespace is not content" {
+  run linear__extract_refs_only_ids "
   OPS-1
 " "OPS"
 
@@ -316,14 +316,14 @@ Relates to OPS-99"
   assert_output '["OPS-1"]'
 }
 
-@test "linear_extract_refs_only_ids: a lowercase reference is normalized" {
-  run linear_extract_refs_only_ids "ops-7" "OPS"
+@test "linear__extract_refs_only_ids: a lowercase reference is normalized" {
+  run linear__extract_refs_only_ids "ops-7" "OPS"
 
   assert_success
   assert_output '["OPS-7"]'
 }
 
-@test "linear_extract_refs_only_ids: prose around a reference declares nothing" {
+@test "linear__extract_refs_only_ids: prose around a reference declares nothing" {
   # The whole point of the rule: a sentence naming an issue is not an answer to
   # "which issues does this close", however short the sentence is.
   for prose in \
@@ -332,30 +332,30 @@ Relates to OPS-99"
     "see OPS-1" \
     "OPS-1?"
   do
-    run linear_extract_refs_only_ids "$prose" "OPS"
+    run linear__extract_refs_only_ids "$prose" "OPS"
     assert_success
     assert_output "[]"
   done
 }
 
-@test "linear_extract_refs_only_ids: text with no reference declares nothing" {
-  run linear_extract_refs_only_ids "looks good to me" "OPS"
+@test "linear__extract_refs_only_ids: text with no reference declares nothing" {
+  run linear__extract_refs_only_ids "looks good to me" "OPS"
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_extract_refs_only_ids: empty text declares nothing" {
+@test "linear__extract_refs_only_ids: empty text declares nothing" {
   # Guards the degenerate case: with no references, there is no residue either,
   # so a naive check would call an empty comment a declaration.
-  run linear_extract_refs_only_ids "" "OPS"
+  run linear__extract_refs_only_ids "" "OPS"
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_extract_refs_only_ids: another team's reference is not ours" {
-  run linear_extract_refs_only_ids "BLIZZ-1" "OPS"
+@test "linear__extract_refs_only_ids: another team's reference is not ours" {
+  run linear__extract_refs_only_ids "BLIZZ-1" "OPS"
 
   assert_success
   assert_output "[]"
@@ -363,15 +363,15 @@ Relates to OPS-99"
 
 OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 
-@test "linear_linkify_refs: a bare identifier becomes a markdown link" {
-  run linear_linkify_refs "See OPS-51 for context." "OPS" "$OPS_ISSUE_PREFIX"
+@test "linear__linkify_refs: a bare identifier becomes a markdown link" {
+  run linear__linkify_refs "See OPS-51 for context." "OPS" "$OPS_ISSUE_PREFIX"
 
   assert_success
   assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) for context."
 }
 
-@test "linear_linkify_refs: an already-linked identifier is left alone" {
-  run linear_linkify_refs \
+@test "linear__linkify_refs: an already-linked identifier is left alone" {
+  run linear__linkify_refs \
     "See [OPS-51](https://linear.app/example/issue/OPS-51) for context." \
     "OPS" \
     "$OPS_ISSUE_PREFIX"
@@ -380,8 +380,8 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) for context."
 }
 
-@test "linear_linkify_refs: an identifier inside a link URL is left alone" {
-  run linear_linkify_refs \
+@test "linear__linkify_refs: an identifier inside a link URL is left alone" {
+  run linear__linkify_refs \
     "See [the ticket](https://linear.app/example/issue/OPS-51) please." \
     "OPS" \
     "$OPS_ISSUE_PREFIX"
@@ -390,8 +390,8 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output "See [the ticket](https://linear.app/example/issue/OPS-51) please."
 }
 
-@test "linear_linkify_refs: a fenced block is left alone" {
-  run linear_linkify_refs "$(printf '%s\n' 'before' '```' 'OPS-51' '```' 'after')" \
+@test "linear__linkify_refs: a fenced block is left alone" {
+  run linear__linkify_refs "$(printf '%s\n' 'before' '```' 'OPS-51' '```' 'after')" \
     "OPS" \
     "$OPS_ISSUE_PREFIX"
 
@@ -399,15 +399,15 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output "$(printf '%s\n' 'before' '```' 'OPS-51' '```' 'after')"
 }
 
-@test "linear_linkify_refs: a backtick span is left alone" {
-  run linear_linkify_refs "Write \`OPS-51\` in the body." "OPS" "$OPS_ISSUE_PREFIX"
+@test "linear__linkify_refs: a backtick span is left alone" {
+  run linear__linkify_refs "Write \`OPS-51\` in the body." "OPS" "$OPS_ISSUE_PREFIX"
 
   assert_success
   assert_output "Write \`OPS-51\` in the body."
 }
 
-@test "linear_linkify_refs: prose beside a span still wraps" {
-  run linear_linkify_refs \
+@test "linear__linkify_refs: prose beside a span still wraps" {
+  run linear__linkify_refs \
     "Write \`OPS-51\` in the body. Refs OPS-51." \
     "OPS" \
     "$OPS_ISSUE_PREFIX"
@@ -416,48 +416,48 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output "Write \`OPS-51\` in the body. Refs [OPS-51](https://linear.app/example/issue/OPS-51)."
 }
 
-@test "linear_linkify_refs: a second pass is a no-op" {
-  first="$(linear_linkify_refs "See OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
-  run linear_linkify_refs "$first" "OPS" "$OPS_ISSUE_PREFIX"
+@test "linear__linkify_refs: a second pass is a no-op" {
+  first="$(linear__linkify_refs "See OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
+  run linear__linkify_refs "$first" "OPS" "$OPS_ISSUE_PREFIX"
 
   assert_success
   assert_output "$first"
 }
 
-@test "linear_linkify_refs: a declaration stays a declaration after wrapping" {
-  linked="$(linear_linkify_refs "Closes OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
+@test "linear__linkify_refs: a declaration stays a declaration after wrapping" {
+  linked="$(linear__linkify_refs "Closes OPS-51." "OPS" "$OPS_ISSUE_PREFIX")"
   run closing "$linked"
 
   assert_success
   assert_output '["OPS-51"]'
 }
 
-@test "linear_linkify_refs: another team's identifier is left bare" {
-  run linear_linkify_refs "See BLIZZ-1 and OPS-51." "OPS" "$OPS_ISSUE_PREFIX"
+@test "linear__linkify_refs: another team's identifier is left bare" {
+  run linear__linkify_refs "See BLIZZ-1 and OPS-51." "OPS" "$OPS_ISSUE_PREFIX"
 
   assert_success
   assert_output "See BLIZZ-1 and [OPS-51](https://linear.app/example/issue/OPS-51)."
 }
 
-@test "linear_issue_url_prefix: drops the identifier and a title slug" {
-  run linear_issue_url_prefix \
+@test "linear__issue_url_prefix: drops the identifier and a title slug" {
+  run linear__issue_url_prefix \
     "https://linear.app/example/issue/OPS-51/auto-close"
 
   assert_success
   assert_output "https://linear.app/example/issue"
 }
 
-@test "linear_issue_url_prefix: an identifier-only path is enough" {
-  run linear_issue_url_prefix "https://linear.app/example/issue/OPS-51"
+@test "linear__issue_url_prefix: an identifier-only path is enough" {
+  run linear__issue_url_prefix "https://linear.app/example/issue/OPS-51"
 
   assert_success
   assert_output "https://linear.app/example/issue"
 }
 
-@test "linear_mentions_in_texts: reads every text it is given" {
+@test "linear__mentions_in_texts: reads every text it is given" {
   texts="$(@arr "touch OPS-10" "See OPS-51" "feat/ops-99-branch")"
 
-  run linear_mentions_in_texts "$texts" "OPS"
+  run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
   assert_output --partial '"OPS-10"'
@@ -465,68 +465,68 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_output --partial '"OPS-99"'
 }
 
-@test "linear_mentions_in_texts: an identifier named twice is one identifier" {
+@test "linear__mentions_in_texts: an identifier named twice is one identifier" {
   texts="$(@arr "Closes OPS-51" "still OPS-51, and ops-51 again")"
 
-  run linear_mentions_in_texts "$texts" "OPS"
+  run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
   assert_output '["OPS-51"]'
 }
 
-@test "linear_mentions_in_texts: an identifier shown as code is an example" {
+@test "linear__mentions_in_texts: an identifier shown as code is an example" {
   texts="$(@arr 'Write `OPS-51` like this. Refs OPS-10.')"
 
-  run linear_mentions_in_texts "$texts" "OPS"
+  run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
   assert_output '["OPS-10"]'
 }
 
-@test "linear_closings_in_texts: reads a declaration out of any of them" {
+@test "linear__closings_in_texts: reads a declaration out of any of them" {
   texts="$(@arr "feat: a thing" "Closes OPS-51" "see OPS-10")"
 
-  run linear_closings_in_texts "$texts" "OPS"
+  run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
   assert_output '["OPS-51"]'
 }
 
-@test "linear_closings_in_texts: a clause cannot reach into the next text" {
+@test "linear__closings_in_texts: a clause cannot reach into the next text" {
   # Read as one blob, the bare "Closes:" would collect the bullet under it and
   # close an issue whose own author only listed it.
   texts="$(@arr "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this")"
 
-  run linear_closings_in_texts "$texts" "OPS"
+  run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_closings_in_texts: a bulleted list under its own Closes: still counts" {
+@test "linear__closings_in_texts: a bulleted list under its own Closes: still counts" {
   texts="$(@arr "Closes:
 - OPS-51
 - OPS-84")"
 
-  run linear_closings_in_texts "$texts" "OPS"
+  run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
   assert_output '["OPS-51","OPS-84"]'
 }
 
-@test "linear_closings_in_texts: a keyword shown as code declares nothing" {
+@test "linear__closings_in_texts: a keyword shown as code declares nothing" {
   texts="$(@arr 'Write `Closes OPS-51` in the description.')"
 
-  run linear_closings_in_texts "$texts" "OPS"
+  run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
   assert_output "[]"
 }
 
-@test "linear_mentions_in_texts: nothing to read means no mentions" {
+@test "linear__mentions_in_texts: nothing to read means no mentions" {
   texts="$(@arr "" "no identifiers here")"
 
-  run linear_mentions_in_texts "$texts" "OPS"
+  run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
   assert_output "[]"

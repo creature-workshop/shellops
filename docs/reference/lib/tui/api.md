@@ -18,25 +18,25 @@ others sets SHELLOPS_TUI_LABEL_WIDTH or SHELLOPS_TUI_CELL_WIDTH before importing
 
 ## Public functions
 
-### `tui_width`
+### `tui__width`
 
 The width in columns of a row with $1 cells: the leading space, the label,
 and the cells.
 
-  tui_width 2  ->  49
+  tui__width 2  ->  49
 
-### `tui_rule`
+### `tui__rule`
 
 A heavy rule as wide as a row with $1 cells.
 
-### `tui_row`
+### `tui__row`
 
 One row: the label set left, then each cell set right in its own column. The
 label and cells arrive either as arguments or as one struct array, so a row
 built from struct values needs no unpacking at the call site.
 
-  tui_row jq 478 69.9%             ->  " jq                               478       69.9%"
-  tui_row "$(@arr jq 478 69.9%)"   ->  the same row
+  tui__row jq 478 69.9%             ->  " jq                               478       69.9%"
+  tui__row "$(@arr jq 478 69.9%)"   ->  the same row
 
 A lone argument that is not a struct array is a label on its own.
 
@@ -51,5 +51,5 @@ args:
 
 ## Private functions
 
-`__tui__row_of`
+- `__tui__row_of`
 

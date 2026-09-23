@@ -140,7 +140,7 @@ discover_files() {
     return 0
   fi
 
-  __discover_files__listing="$(git_tracked_files "$PROJ" | sort -u)"
+  __discover_files__listing="$(git__tracked_files "$PROJ" | sort -u)"
   __discover_files__tracked="$(@split "$__discover_files__listing")"
   @reduce keep_matching "$__discover_files__tracked" "$(@arr)" "$TEMPLATE_GLOB"
 }
@@ -178,7 +178,7 @@ rel_matches() {
 }
 
 : <<'FUN'
-Expands a struct array of paths into argv and runs lint_ci_templates on them,
+Expands a struct array of paths into argv and runs lint__ci_templates on them,
 the one boundary where the collection becomes positional parameters.
 FUN
 invoke_lint_ci_templates() {
@@ -197,7 +197,7 @@ invoke_lint_ci_templates() {
     __invoke_lint_ci_templates__i=$((__invoke_lint_ci_templates__i + 1))
   done
 
-  lint_ci_templates "$__invoke_lint_ci_templates__base" "$@"
+  lint__ci_templates "$__invoke_lint_ci_templates__base" "$@"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

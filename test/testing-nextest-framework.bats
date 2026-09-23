@@ -10,10 +10,10 @@ setup() {
   setup_proj
 
   import "$SHELLOPS_DIR/lib/testing/frameworks/nextest/nextest.runner.op.sh"
-  testing_load_runner nextest
+  testing__load_runner nextest
 
   # The runner asserts its tooling before running; the stubbed cargo needs none.
-  rust_assert_cargo_tool() { :; }
+  rust__assert_cargo_tool() { :; }
 }
 
 teardown() {
@@ -46,7 +46,7 @@ STUB
 }
 
 make_crate() {
-  cargo_fixture_package "$TEST_PROJ/$1" "$2"
+  cargo__fixture_package "$TEST_PROJ/$1" "$2"
 }
 
 defaults() {
@@ -62,13 +62,13 @@ run_args_prefix() {
 }
 
 @test "nextest: registers itself under the 'nextest' id" {
-  assert_equal "$(testing_adapter_registered nextest)" true
+  assert_equal "$(testing__adapter_registered nextest)" true
 }
 
 @test "nextest: loading the runner again registers it once" {
-  testing_load_runner nextest
+  testing__load_runner nextest
 
-  run testing_adapter_ids
+  run testing__adapter_ids
   assert_output '["cargo","nextest"]'
 }
 
@@ -76,7 +76,7 @@ run_args_prefix() {
   run command -v nextest_coverage_summary
   assert_failure
 
-  run testing_coverage_summary nextest "$(defaults)"
+  run testing__coverage_summary nextest "$(defaults)"
   assert_failure
 }
 
@@ -151,7 +151,7 @@ run_args_prefix() {
 @test "run_selected: targets the suite manifest while selecting packages" {
   make_crate engine/opcache opcache
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo_workspace_member_names() { @arr opcache; }
+  cargo__workspace_member_names() { @arr opcache; }
 
   run nextest_run_selected "$cfg" engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml -E package(opcache)"
@@ -160,7 +160,7 @@ run_args_prefix() {
 @test "run_selected: a non-member package falls back to the whole workspace, manifest kept" {
   make_crate tools/gen gen
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo_workspace_member_names() { @arr opcache; }
+  cargo__workspace_member_names() { @arr opcache; }
 
   run nextest_run_selected "$cfg" tools/gen/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml"
@@ -170,7 +170,7 @@ run_args_prefix() {
   make_crate engine/opcache opcache
   make_crate engine/parser parser
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$(@arr --locked)")"
-  cargo_workspace_member_names() { @arr opcache parser; }
+  cargo__workspace_member_names() { @arr opcache parser; }
 
   run nextest_run_selected "$cfg" engine/parser/src/lib.rs engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml --locked -E package(opcache) | package(parser)"
@@ -184,37 +184,37 @@ run_args_prefix() {
 }
 
 @test "run: refuses to run when cargo-nextest is not provisioned" {
-  rust_assert_cargo_tool() { return 1; }
+  rust__assert_cargo_tool() { return 1; }
 
   run nextest_run_all "$(defaults)"
   assert_failure
   refute_output --partial "cargo nextest"
 }
 
-@test "run: testing_run dispatches run_all and run_selected to this runner" {
+@test "run: testing__run dispatches run_all and run_selected to this runner" {
   make_crate foo foo
 
-  run testing_run nextest "$(defaults)"
+  run testing__run nextest "$(defaults)"
   assert_output "$(run_args_prefix)"
 
-  run testing_run nextest "$(defaults)" foo/src/lib.rs
+  run testing__run nextest "$(defaults)" foo/src/lib.rs
   assert_output "$(run_args_prefix) -E package(foo)"
 }
 
 @test "junit_path: junit.xml under the workspace's nextest store for the profile" {
-  run __nextest__junit_path "$(defaults)"
+  run testing__frameworks__nextest__junit_path "$(defaults)"
   assert_output "$TEST_PROJ/target/nextest/tia/junit.xml"
 }
 
 @test "junit_path: follows the suite manifest's workspace and the profile" {
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.profile' 'ci')"
 
-  run __nextest__junit_path "$cfg"
+  run testing__frameworks__nextest__junit_path "$cfg"
   assert_output "$TEST_PROJ/engine/target/nextest/ci/junit.xml"
 }
 
 @test "junit_path: follows CARGO_TARGET_DIR when the build is relocated" {
-  CARGO_TARGET_DIR=/build/out run __nextest__junit_path "$(defaults)"
+  CARGO_TARGET_DIR=/build/out run testing__frameworks__nextest__junit_path "$(defaults)"
   assert_output "/build/out/nextest/tia/junit.xml"
 }
 
@@ -248,7 +248,7 @@ run_args_prefix() {
   make_crate engine/alpha alpha
   make_crate tools/gen gen
   cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo_workspace_member_names() { @arr alpha zeta; }
+  cargo__workspace_member_names() { @arr alpha zeta; }
 
   run nextest_selected_packages "$cfg" engine/zeta/src/lib.rs engine/alpha/src/lib.rs tools/gen/src/lib.rs
   assert_success

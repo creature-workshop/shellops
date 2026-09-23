@@ -39,13 +39,13 @@ __suggest_version__MARKER="<!-- shellops:planned-version -->"
 main() {
   parse_args "$@"
 
-  __main__review_number="$(forge_review_in_context)"
+  __main__review_number="$(forge__review_in_context)"
   if ! @defined "$__main__review_number"; then
     error "No code review number available. Is this running in a code-review pipeline?"
     exit 1
   fi
 
-  __main__token="$(forge_comment_token)"
+  __main__token="$(forge__comment_token)"
   if ! @defined "$__main__token"; then
     error "no token to comment with; set FORGE_PR_TOKEN or FORGE_ADMIN_TOKEN"
     exit 1
@@ -59,12 +59,12 @@ main() {
     exit 1
   fi
 
-  if ! __main__recorded="$(manifest_get latest)"; then
+  if ! __main__recorded="$(manifest__get latest)"; then
     error "could not read .latest from manifest.json (see log above)"
     exit 1
   fi
 
-  __main__labels="$(forge_review_labels)"
+  __main__labels="$(forge__review_labels)"
   __main__body="$(planned_version_comment "$__main__planned" "$__main__recorded" "$__main__labels")"
   __main__forge_options="$(@obj \
     '.review_number' "$__main__review_number" \
@@ -147,9 +147,9 @@ Usage: sync_plan_comment "$forge_options" "$body" "$planned"
 FUN
 sync_plan_comment() {
   __sync_plan_comment__review="$(@get "$1" '.review_number')"
-  __sync_plan_comment__comments="$(forge_code_review_comments "$1" "$__sync_plan_comment__review")"
+  __sync_plan_comment__comments="$(forge__code_review_comments "$1" "$__sync_plan_comment__review")"
   __sync_plan_comment__written="$(
-    forge_sync_managed_comment \
+    forge__sync_managed_comment \
       "$1" \
       "$__sync_plan_comment__comments" \
       "$__suggest_version__MARKER" \

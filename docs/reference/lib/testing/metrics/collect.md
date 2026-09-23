@@ -17,7 +17,7 @@ therefore costs each pipeline only the reviews merged since.
 
 ## Public functions
 
-### `testing_metrics_collect`
+### `testing__metrics__collect`
 
 Copies into the metrics directory the records the reviews merged into <branch>
 at or after <since> left in their pipelines' archives, and prints the tally
@@ -31,7 +31,7 @@ is a gap in the evidence rather than a failure of the collection: it is named
 in a warning, counted as skipped, and left out. The list of merged reviews
 failing to load is a failure.
 
-  testing_metrics_collect "$options" "2026-08-15T00:00:00Z" main
+  testing__metrics__collect "$options" "2026-08-15T00:00:00Z" main
   ->  {"reviews": 41, "records": 5, "held": 34, "skipped": 2}
 
 args:
@@ -47,16 +47,26 @@ args:
 
 ## Private functions
 
-`__testing_metrics_collect__held_reviews`, `__testing_metrics_collect__note_review`, `__testing_metrics_collect__absorb_review`, `__testing_metrics_collect__is_review`, `__testing_metrics_collect__add`, `__testing_metrics_collect__review_records`, `__testing_metrics_collect__record_job`, `__testing_metrics_collect__archived_job`, `__testing_metrics_collect__is_job`, `__testing_metrics_collect__copy_records`, `__testing_metrics_collect__copy_record`
+- `__testing__metrics__collect__held_reviews`
+- `__testing__metrics__collect__note_review`
+- `__testing__metrics__collect__absorb_review`
+- `__testing__metrics__collect__is_review`
+- `__testing__metrics__collect__add`
+- `__testing__metrics__collect__review_records`
+- `__testing__metrics__collect__record_job`
+- `__testing__metrics__collect__archived_job`
+- `__testing__metrics__collect__is_job`
+- `__testing__metrics__collect__copy_records`
+- `__testing__metrics__collect__copy_record`
 
 ## Constants and variables
 
-### `__testing_metrics_collect__VERDICT_JOB` (private constant)
+### `__testing__metrics__collect__VERDICT_JOB` (private constant)
 
 The job whose archived copy of the metrics record carries the verdict, the
 escape check, under whatever prefix the pipeline gives its jobs.
 
-### `__testing_metrics_collect__RUN_JOB` (private constant)
+### `__testing__metrics__collect__RUN_JOB` (private constant)
 
 The job whose copy is read when the check kept none: the selection run.
 

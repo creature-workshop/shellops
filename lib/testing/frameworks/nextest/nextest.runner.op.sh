@@ -30,10 +30,10 @@ FUN
   @run_selected() {
     __nextest_run_selected__cfg="$1"
     shift
-    __nextest_run_selected__packages="$(__cargo__selected_packages "$__nextest_run_selected__cfg" "$@")" || return 1
+    __nextest_run_selected__packages="$(testing__frameworks__cargo__selected_packages "$__nextest_run_selected__cfg" "$@")" || return 1
 
-    mapfile -t __nextest_run_selected__args < <(__nextest__selection_args "$__nextest_run_selected__packages")
-    __nextest__run "$__nextest_run_selected__cfg" "${__nextest_run_selected__args[@]}"
+    mapfile -t __nextest_run_selected__args < <(testing__frameworks__nextest__selection_args "$__nextest_run_selected__packages")
+    __testing__frameworks__nextest__run "$__nextest_run_selected__cfg" "${__nextest_run_selected__args[@]}"
   }
 
   :<<'FUN'
@@ -41,7 +41,7 @@ Runs the whole workspace named by the suite config under nextest, passing the
 exit code through.
 FUN
   @run_all() {
-    __nextest__run "$1"
+    __testing__frameworks__nextest__run "$1"
   }
 
   :<<'FUN'
@@ -88,7 +88,7 @@ args:
   $@  Test file paths, relative to $PROJ
 FUN
   @selected_packages() {
-    __cargo__selected_packages "$@"
+    testing__frameworks__cargo__selected_packages "$@"
   }
 
   :<<'FUN'
@@ -98,7 +98,7 @@ args:
   $1  The effective suite config
 FUN
   @junit_path() {
-    __nextest__junit_path "$1"
+    testing__frameworks__nextest__junit_path "$1"
   }
 
   :<<'FUN'

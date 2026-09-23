@@ -37,114 +37,115 @@ has one, every ladder under its .scripts/.
 
 ## Public functions
 
-### `promotion_load`
+### `promotion__load`
 
 Loads and registers the ladder <name>, whose plugin file has been imported.
-See kinds_load.
+See kinds__load.
 
-### `promotion_load_ladders`
+### `promotion__load_ladders`
 
-Finds and loads every ladder under <root>. See kinds_scan.
+Finds and loads every ladder under <root>. See kinds__scan.
 
-### `promotion_names`
+### `promotion__names`
 
 Prints the names of every ladder, as a struct array, in load order.
 
-### `promotion_summary`
+### `promotion__summary`
 
 Prints the ladder <name>'s @summary, one line.
 
-### `promotion_targets`
+### `promotion__targets`
 
 Prints what a tag at <rung> points to on the ladder <name>: a struct object
 keyed by site, each site's value the targets there as the ladder wrote them.
 Fails when the ladder does not climb the rung.
 
-  promotion_targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
+  promotion__targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
 
-Usage: promotion_targets <name> <rung>
+Usage: promotion__targets <name> <rung>
 
-### `promotion_targets_at`
+### `promotion__targets_at`
 
 Prints the targets a tag at <rung> points to at <site> on the ladder <name>,
 a struct array in the order they are reached, empty when the rung points at
 nothing there. Fails when the ladder does not climb the rung.
 
-  promotion_targets_at default rc internal  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
-  promotion_targets_at default rc mirror    ->  []
+  promotion__targets_at default rc internal  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
+  promotion__targets_at default rc mirror    ->  []
 
-Usage: promotion_targets_at <name> <rung> <site>
+Usage: promotion__targets_at <name> <rung> <site>
 
-### `promotion_rung_sites`
+### `promotion__rung_sites`
 
 Prints the sites a tag at <rung> points at on the ladder <name>: a struct
 array of site names in the order the ladder wrote them, empty for a rung
 that points at nothing. Fails when the ladder does not climb the rung.
 
-  promotion_rung_sites shellops beta  ->  ["internal", "staging"]
-  promotion_rung_sites shellops dev   ->  []
+  promotion__rung_sites shellops beta  ->  ["internal", "staging"]
+  promotion__rung_sites shellops dev   ->  []
 
-Usage: promotion_rung_sites <name> <rung>
+Usage: promotion__rung_sites <name> <rung>
 
-### `promotion_sites`
+### `promotion__sites`
 
 Prints the sites of the ladder <name>: a struct object keyed by site, each
 site's value as the ladder wrote it, or an empty object for a ladder that
 declares none. Fails for a ladder no plugin is registered under.
 
-  promotion_sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
-  promotion_sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
-  promotion_sites short    ->  {}
+  promotion__sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
+  promotion__sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
+  promotion__sites short    ->  {}
 
-Usage: promotion_sites <name>
+Usage: promotion__sites <name>
 
-### `promotion_site`
+### `promotion__site`
 
 Prints what a deployment at <site> is made of on the ladder <name>, as the
 ladder wrote it, or the struct null for a site the ladder does not declare.
 
-  promotion_site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
-  promotion_site default mirror  ->  null
+  promotion__site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
+  promotion__site default mirror  ->  null
 
-Usage: promotion_site <name> <site>
+Usage: promotion__site <name> <site>
 
-### `promotion_rung_of_version`
+### `promotion__rung_of_version`
 
 Prints the rung <version> sits on: its prerelease channel, or stable for a
 clean version. Fails when the version does not parse. Whether a ladder climbs
 that rung is the ladder's to say, through @targets.
 
-  promotion_rung_of_version 1.2.0-rc.3  ->  rc
-  promotion_rung_of_version 1.2.0       ->  stable
+  promotion__rung_of_version 1.2.0-rc.3  ->  rc
+  promotion__rung_of_version 1.2.0       ->  stable
 
-Usage: promotion_rung_of_version <version>
+Usage: promotion__rung_of_version <version>
 
-### `promotion_hop_branch`
+### `promotion__hop_branch`
 
 Prints the branch a hop to <version> is opened from. The version is in the
 name because the merge guard reads a promotion's version off its branch.
 
-  promotion_hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
+  promotion__hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
 
-Usage: promotion_hop_branch <version>
+Usage: promotion__hop_branch <version>
 
-### `promotion_hop_is_automatic`
+### `promotion__hop_is_automatic`
 
 Prints true when the hop to <version> is the release pipeline's, its rung at
 or below the one manifest.json's auto-promote-until names (ADR 000033), and
 false when a person opens it. Fails when the version does not parse or the
 manifest names a value the ladder does not rank.
 
-  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0-rc.1  ->  true
-  <auto-promote-until: rc>  promotion_hop_is_automatic 1.2.0       ->  false
+  <auto-promote-until: rc>  promotion__hop_is_automatic 1.2.0-rc.1  ->  true
+  <auto-promote-until: rc>  promotion__hop_is_automatic 1.2.0       ->  false
 
-Usage: promotion_hop_is_automatic <version>
+Usage: promotion__hop_is_automatic <version>
 
-### `promotion_describe`
+### `promotion__describe`
 
 Prints one line per ladder: its name and its summary.
 
 ## Private functions
 
-`__promotion__describe`, `__promotion__load_project_ladders`
+- `__promotion__describe`
+- `__promotion__load_project_ladders`
 

@@ -5,4 +5,4 @@ import "$SHELLOPS_DIR/lib/vercel/api.sh"
 
 version="$(__shellops__tool_version vercel)"
 
-vercel_install_cli "$version"
+vercel__install_cli "$version"

@@ -533,7 +533,69 @@ Usage:
 
 ## Private functions
 
-`__structs__query_raw`, `__structs_jq__query_raw`, `__structs__query_type`, `__structs_jq__query_type`, `__structs__query_first`, `__structs_jq__query_first`, `__structs__filter`, `__structs__normalize_path`, `__structs__parent_path`, `__structs__validate_path_type`, `__structs__is_json`, `__structs_jq__is_json`, `__structs__arg_flag`, `__structs__each`, `__structs_jq__each`, `__structs__collect`, `__structs_jq__collect`, `__structs__call`, `__structs__call_indexed`, `__structs__require_key`, `__structs__key_name`, `__structs__require_keys`, `__structs__require_keys__unclaimed`, `__structs__require_prefix`, `__structs_jq__let`, `__structs_jq__unwrap`, `__structs_jq__scalar`, `__structs__fits_argv`, `__structs_jq__bind`, `__structs_jq__bind_argv`, `__structs_jq__bind_file`, `__structs_jq__spill_dir`, `__structs_jq__unspill`, `__structs_jq__set`, `__structs_jq__push`, `__structs_jq__last`, `__structs_jq__first`, `__structs_jq__pop`, `__structs_jq__shift`, `__structs__require_root_type`, `__structs__require_valid`, `__structs__warn_take_overrun`, `__structs__take_guard`, `__structs_jq__take`, `__structs_jq__compact`, `__structs_jq__sum`, `__structs_jq__intersect`, `__structs_jq__difference`, `__structs_jq__concat`, `__structs_jq__unique`, `__structs_jq__entries`, `__structs_jq__keys`, `__structs_jq__values`, `__structs_jq__join`, `__structs__split_delimiter`, `__structs_jq__split`, `__structs_jq__is_valid`, `__structs__read_schema_doc`, `__structs__pending_ref_keys`, `__structs__absorb_ref_doc`, `__structs__ref_documents`, `__structs_jq__encode_string`, `__structs_jq__len`
+- `__structs__query_raw`
+- `__structs__jq__query_raw`
+- `__structs__query_type`
+- `__structs__jq__query_type`
+- `__structs__query_first`
+- `__structs__jq__query_first`
+- `__structs__filter`
+- `__structs__normalize_path`
+- `__structs__parent_path`
+- `__structs__validate_path_type`
+- `__structs__is_json`
+- `__structs__jq__is_json`
+- `__structs__arg_flag`
+- `__structs__each`
+- `__structs__jq__each`
+- `__structs__collect`
+- `__structs__jq__collect`
+- `__structs__call`
+- `__structs__call_indexed`
+- `__structs__require_key`
+- `__structs__key_name`
+- `__structs__require_keys`
+- `__structs__require_keys__unclaimed`
+- `__structs__require_prefix`
+- `__structs__jq__let`
+- `__structs__jq__unwrap`
+- `__structs__jq__scalar`
+- `__structs__fits_argv`
+- `__structs__jq__bind`
+- `__structs__jq__bind_argv`
+- `__structs__jq__bind_file`
+- `__structs__jq__spill_dir`
+- `__structs__jq__unspill`
+- `__structs__jq__set`
+- `__structs__jq__push`
+- `__structs__jq__last`
+- `__structs__jq__first`
+- `__structs__jq__pop`
+- `__structs__jq__shift`
+- `__structs__require_root_type`
+- `__structs__require_valid`
+- `__structs__warn_take_overrun`
+- `__structs__take_guard`
+- `__structs__jq__take`
+- `__structs__jq__compact`
+- `__structs__jq__sum`
+- `__structs__jq__intersect`
+- `__structs__jq__difference`
+- `__structs__jq__concat`
+- `__structs__jq__unique`
+- `__structs__jq__entries`
+- `__structs__jq__keys`
+- `__structs__jq__values`
+- `__structs__jq__join`
+- `__structs__split_delimiter`
+- `__structs__jq__split`
+- `__structs__jq__is_valid`
+- `__structs__read_schema_doc`
+- `__structs__pending_ref_keys`
+- `__structs__absorb_ref_doc`
+- `__structs__ref_documents`
+- `__structs__jq__encode_string`
+- `__structs__jq__len`
 
 ## Constants and variables
 

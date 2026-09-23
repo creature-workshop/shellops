@@ -42,8 +42,8 @@ main() {
 
   __main__forge="$(forge_asked)"
   __main__options="$(run_options "$__main__forge")"
-  __main__branch="$(forge_default_branch "$__main__options")" || return 1
-  __main__status="$(forge_run_status "$__main__options")" || return 1
+  __main__branch="$(forge__default_branch "$__main__options")" || return 1
+  __main__status="$(forge__run_status "$__main__options")" || return 1
   @let "$__main__status" __main__ carried state url
 
   log "$__main__forge answers: default branch ${__main__branch}, ${ARG_SHA} carried=${__main__carried} state=${__main__state}."
@@ -73,7 +73,7 @@ forge_asked() {
     return 0
   fi
 
-  forge_selected
+  forge__selected
 }
 
 : <<'FUN'
@@ -82,12 +82,12 @@ forge $1 and carrying the token to ask it with, the manifest filling what the
 flags leave unset.
 FUN
 run_options() {
-  @patch "$(forge_new_run_options)" \
+  @patch "$(forge__new_run_options)" \
     '.forge' "$1" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.sha'   "$ARG_SHA" \
-    '.token' "$(forge_token_for "$1" "$ARG_TOKEN_ENV")"
+    '.token' "$(forge__token_for "$1" "$ARG_TOKEN_ENV")"
 }
 
 parse_args() {

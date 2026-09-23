@@ -1,4 +1,4 @@
-# compute_areas -- the canonical flat area set from a manifest testing config,
+# areas__compute_areas -- the canonical flat area set from a manifest testing config,
 # resolved in a single jq pass.
 #
 # Expands any string-shorthand child ("name": "path") to its full node

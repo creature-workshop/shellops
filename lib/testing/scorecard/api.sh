@@ -43,7 +43,7 @@ answers "was it worth switching on?", summed from the per-run metrics records
 (lib/testing/metrics/api.sh). No records, no block: leaving it out entirely
 keeps "never measured" from reading as "measured zero".
 
-Consumers (testing_scorecard is the struct, testing_scorecard_render the
+Consumers (testing__scorecard__scorecard is the struct, testing__scorecard__render the
 human view):
 
   CI gate         a job runs `ops test scorecard --json`, then gates on
@@ -57,14 +57,14 @@ human view):
                   coverage rows below are what make that worth rendering.
 MODULE
 
-__scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
-__scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"
-__scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
-__scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
-__scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
-__scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
-__scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
-__scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
+__testing__scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
+__testing__scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"
+__testing__scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
+__testing__scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
+__testing__scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
+__testing__scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
+__testing__scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
+__testing__scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
 
 :<<'CONST'
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
@@ -73,17 +73,17 @@ would-be escape the phase-1 shadow must show before selection gates merge
 requests. The count a report is judged against when its entrypoint names
 none.
 CONST
-__scorecard__CLEAN_STREAK_GOAL=20
+__testing__scorecard__CLEAN_STREAK_GOAL=20
 
 # CONST: The field separator area_paths.jq emits, for the missing-path read loop.
-__scorecard__TAB="$(printf '\t')"
+__testing__scorecard__TAB="$(printf '\t')"
 
 : <<'CONST'
 The testing jq module library, handed to jq with -L so each gap filter can
 `include "testing"` -- the area-coverage and glob rules the resolver selects by
 too.
 CONST
-__scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+__testing__scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
 :<<'FUN'
 A full scorecard report.
@@ -93,7 +93,7 @@ args:
   $2  The gaps block
   $3  The summary block
 FUN
-__scorecard__report() {
+__testing__scorecard__report() {
   @obj \
     '.configured' "$(@true)" \
     '.areas' "$1" \
@@ -104,7 +104,7 @@ __scorecard__report() {
 :<<'FUN'
 The report for a repo with no testing config -- nothing to score.
 FUN
-__scorecard__unconfigured_report() {
+__testing__scorecard__unconfigured_report() {
   @obj '.configured' "$(@false)"
 }
 
@@ -119,7 +119,7 @@ args:
   $5  The untested areas (array of names)
   $6  The undeclared directories (array of {area, path})
 FUN
-__scorecard__gaps() {
+__testing__scorecard__gaps() {
   @obj \
     '.unmapped' "$1" \
     '.missing_paths' "$2" \
@@ -136,7 +136,7 @@ args:
   $1  The area name
   $2  The path that no longer exists on disk
 FUN
-__scorecard__missing_path_finding() {
+__testing__scorecard__missing_path_finding() {
   @obj \
     '.area' "$1" \
     '.path' "$2"
@@ -152,9 +152,9 @@ args:
       orphan_tests, untested_areas, undeclared_dirs})
   $3  The ready verdict (true/false)
 FUN
-__scorecard__summary_block() {
-  __scorecard__summary_block__with_areas="$(@set "$2" '.areas' "$1")" || return 1
-  @set "$__scorecard__summary_block__with_areas" '.ready' "$3"
+__testing__scorecard__summary_block() {
+  __testing__scorecard__summary_block__with_areas="$(@set "$2" '.areas' "$1")" || return 1
+  @set "$__testing__scorecard__summary_block__with_areas" '.ready' "$3"
 }
 
 :<<'PUB_FUN'
@@ -171,58 +171,58 @@ args:
   $1  Options ({clean_streak_goal}), each optional; absent, the report is
       judged against the module's defaults
 
-Usage: testing_scorecard
-       testing_scorecard "$(@obj '.clean_streak_goal' 10)"
+Usage: testing__scorecard__scorecard
+       testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 10)"
 PUB_FUN
-testing_scorecard() {
-  __scorecard__options="${1:-}"
-  @defined "$__scorecard__options" || __scorecard__options="$(@obj)"
-  __scorecard__goal="$(@get "$__scorecard__options" '.clean_streak_goal' "$__scorecard__CLEAN_STREAK_GOAL")"
+testing__scorecard__scorecard() {
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS="${1:-}"
+  @defined "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS" || __testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS="$(@obj)"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_GOAL="$(@get "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_OPTIONS" '.clean_streak_goal' "$__testing__scorecard__CLEAN_STREAK_GOAL")"
 
-  __scorecard__config="$(load_areas_config)"
-  if ! @defined "$__scorecard__config"; then
-    __scorecard__unconfigured_report
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG="$(areas__load_areas_config)"
+  if ! @defined "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG"; then
+    __testing__scorecard__unconfigured_report
     return 0
   fi
 
-  __scorecard__suites_cfg="$(@get "$__scorecard__config" '.suites' "$(@obj)")" || return 1
-  if ! testing_validate_suites "$__scorecard__suites_cfg"; then
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG="$(@get "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG" '.suites' "$(@obj)")" || return 1
+  if ! testing__validate_suites "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG"; then
     error "testing/scorecard: invalid testing.suites config (see schema errors above)."
     return 1
   fi
-  __scorecard__suites="$(testing_effective_suites "$__scorecard__suites_cfg")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES="$(testing__effective_suites "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES_CFG")" || return 1
 
-  __scorecard__areas="$(compute_areas "$__scorecard__config")" || return 1
-  __scorecard__attached="$(testing_attach_tests \
-    "$__scorecard__areas" \
-    "$__scorecard__suites"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS="$(areas__compute_areas "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_CONFIG")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED="$(testing__attach_tests \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES"
   )" || return 1
 
   # One snapshot of the tracked tree, so every gap check reads the same set.
-  __scorecard__files="$(__scorecard__tracked_files)" || return 1
-  __scorecard__gaps_block="$(__scorecard__gap_checks \
-    "$__scorecard__areas" \
-    "$__scorecard__attached" \
-    "$__scorecard__suites" \
-    "$__scorecard__files"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_FILES="$(__testing__scorecard__tracked_files)" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK="$(__testing__scorecard__gap_checks \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_AREAS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_FILES"
   )" || return 1
-  __scorecard__rows="$(__scorecard__area_rows "$__scorecard__attached")" || return 1
-  __scorecard__summary_value="$(__scorecard__summary \
-    "$__scorecard__rows" \
-    "$__scorecard__gaps_block"
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS="$(__testing__scorecard__area_rows "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED")" || return 1
+  __testing__scorecard__TESTING_SCORECARD_SCORECARD_SUMMARY_VALUE="$(__testing__scorecard__summary \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK"
   )" || return 1
-  __scorecard__built="$(__scorecard__report \
-    "$__scorecard__rows" \
-    "$__scorecard__gaps_block" \
-    "$__scorecard__summary_value"
+  __testing__scorecard__BUILT="$(__testing__scorecard__report \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ROWS" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GAPS_BLOCK" \
+    "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUMMARY_VALUE"
   )" || return 1
 
-  __scorecard__with_trace_gaps "$__scorecard__built" "$__scorecard__attached" "$__scorecard__suites" || return 1
-  __scorecard__with_rollout "$__scorecard__built" "$__scorecard__goal"
+  __testing__scorecard__with_trace_gaps "$__testing__scorecard__BUILT" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_ATTACHED" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_SUITES" || return 1
+  __testing__scorecard__with_rollout "$__testing__scorecard__BUILT" "$__testing__scorecard__TESTING_SCORECARD_SCORECARD_GOAL"
 }
 
 :<<'FUN'
-Sets __scorecard__built to the report with the trace map's findings on it:
+Sets __testing__scorecard__BUILT to the report with the trace map's findings on it:
 the audit's, as .gaps.trace_gaps and their count in .summary.trace_gaps,
 and the suites seen reaching outside their tree unmarked, as
 .gaps.reach_gaps and their count in .summary.reach_gaps, when a trace map
@@ -234,26 +234,26 @@ args:
   $2  The attached areas
   $3  The effective suites
 FUN
-__scorecard__with_trace_gaps() {
-  __scorecard__with_trace_gaps__map="$(testing__trace__latest_map)" || return 1
-  if ! @defined "$__scorecard__with_trace_gaps__map"; then
-    __scorecard__built="$1"
+__testing__scorecard__with_trace_gaps() {
+  __testing__scorecard__with_trace_gaps__map="$(testing__trace__latest_map)" || return 1
+  if ! @defined "$__testing__scorecard__with_trace_gaps__map"; then
+    __testing__scorecard__BUILT="$1"
     return 0
   fi
 
-  __scorecard__with_trace_gaps__findings="$(testing__trace__audit \
-    "$__scorecard__with_trace_gaps__map" \
+  __testing__scorecard__with_trace_gaps__findings="$(testing__trace__audit \
+    "$__testing__scorecard__with_trace_gaps__map" \
     "$2"
   )" || return 1
-  __scorecard__with_trace_gaps__reach="$(testing__trace__reach \
-    "$__scorecard__with_trace_gaps__map" \
+  __testing__scorecard__with_trace_gaps__reach="$(testing__trace__reach \
+    "$__testing__scorecard__with_trace_gaps__map" \
     "$3"
   )" || return 1
-  __scorecard__built="$(@set "$1" \
-    '.gaps.trace_gaps' "$__scorecard__with_trace_gaps__findings" \
-    '.summary.trace_gaps' "$(@len "$__scorecard__with_trace_gaps__findings")" \
-    '.gaps.reach_gaps' "$__scorecard__with_trace_gaps__reach" \
-    '.summary.reach_gaps' "$(@len "$__scorecard__with_trace_gaps__reach")"
+  __testing__scorecard__BUILT="$(@set "$1" \
+    '.gaps.trace_gaps' "$__testing__scorecard__with_trace_gaps__findings" \
+    '.summary.trace_gaps' "$(@len "$__testing__scorecard__with_trace_gaps__findings")" \
+    '.gaps.reach_gaps' "$__testing__scorecard__with_trace_gaps__reach" \
+    '.summary.reach_gaps' "$(@len "$__testing__scorecard__with_trace_gaps__reach")"
   )"
 }
 
@@ -267,21 +267,21 @@ args:
   $3  The effective suites
   $4  The tracked files (struct array)
 FUN
-__scorecard__gap_checks() {
-  __scorecard__gap_checks__unmapped="$(__scorecard__unmapped "$1" "$3" "$4")" || return 1
-  __scorecard__gap_checks__missing="$(__scorecard__missing_paths "$1")" || return 1
-  __scorecard__gap_checks__dead="$(__scorecard__dead_tests "$1" "$4")" || return 1
-  __scorecard__gap_checks__orphans="$(__scorecard__orphans "$2" "$3" "$4")" || return 1
-  __scorecard__gap_checks__untested="$(__scorecard__untested_areas "$2")" || return 1
-  __scorecard__gap_checks__undeclared="$(__scorecard__undeclared_dirs "$1" "$4")" || return 1
+__testing__scorecard__gap_checks() {
+  __testing__scorecard__gap_checks__unmapped="$(__testing__scorecard__unmapped "$1" "$3" "$4")" || return 1
+  __testing__scorecard__gap_checks__missing="$(__testing__scorecard__missing_paths "$1")" || return 1
+  __testing__scorecard__gap_checks__dead="$(__testing__scorecard__dead_tests "$1" "$4")" || return 1
+  __testing__scorecard__gap_checks__orphans="$(__testing__scorecard__orphans "$2" "$3" "$4")" || return 1
+  __testing__scorecard__gap_checks__untested="$(__testing__scorecard__untested_areas "$2")" || return 1
+  __testing__scorecard__gap_checks__undeclared="$(__testing__scorecard__undeclared_dirs "$1" "$4")" || return 1
 
-  __scorecard__gaps \
-    "$__scorecard__gap_checks__unmapped" \
-    "$__scorecard__gap_checks__missing" \
-    "$__scorecard__gap_checks__dead" \
-    "$__scorecard__gap_checks__orphans" \
-    "$__scorecard__gap_checks__untested" \
-    "$__scorecard__gap_checks__undeclared"
+  __testing__scorecard__gaps \
+    "$__testing__scorecard__gap_checks__unmapped" \
+    "$__testing__scorecard__gap_checks__missing" \
+    "$__testing__scorecard__gap_checks__dead" \
+    "$__testing__scorecard__gap_checks__orphans" \
+    "$__testing__scorecard__gap_checks__untested" \
+    "$__testing__scorecard__gap_checks__undeclared"
 }
 
 :<<'FUN'
@@ -293,8 +293,8 @@ nothing.
 args:
   $1  The attached areas
 FUN
-__scorecard__untested_areas() {
-  @jq "$__scorecard__UNTESTED_AREAS" "$(__scorecard__area_rows "$1")"
+__testing__scorecard__untested_areas() {
+  @jq "$__testing__scorecard__UNTESTED_AREAS" "$(__testing__scorecard__area_rows "$1")"
 }
 
 :<<'FUN'
@@ -310,10 +310,10 @@ args:
   $1  The areas object
   $2  The tracked files (struct array)
 FUN
-__scorecard__undeclared_dirs() {
-  @jq "$__scorecard__UNDECLARED_DIRS" \
+__testing__scorecard__undeclared_dirs() {
+  @jq "$__testing__scorecard__UNDECLARED_DIRS" \
     "$1" \
-    -L "$__scorecard__JQLIB" \
+    -L "$__testing__scorecard__JQLIB" \
     --argjson files "$2"
 }
 
@@ -324,9 +324,9 @@ a configured one whose areas, gaps and summary each hold their own type.
 args:
   $1  The scorecard report
 
-Usage: [ "$(testing_scorecard_is_well_formed "$report")" = true ] || exit 1
+Usage: [ "$(testing__scorecard__is_well_formed "$report")" = true ] || exit 1
 PUB_FUN
-testing_scorecard_is_well_formed() {
+testing__scorecard__is_well_formed() {
   if ! @is_valid "$1"; then
     @false
     return 0
@@ -337,7 +337,7 @@ testing_scorecard_is_well_formed() {
     return 0
   fi
 
-  __scorecard__blocks_typed "$1"
+  __testing__scorecard__blocks_typed "$1"
 }
 
 :<<'FUN'
@@ -347,7 +347,7 @@ each hold the type the constructors above give them.
 args:
   $1  The scorecard report
 FUN
-__scorecard__blocks_typed() {
+__testing__scorecard__blocks_typed() {
   if [ "$(@typeof "$1" '.areas')" = array ] \
     && [ "$(@typeof "$1" '.gaps')" = object ] \
     && [ "$(@typeof "$1" '.summary')" = object ] \
@@ -367,23 +367,23 @@ args:
   $1  The report
   $2  The clean streak goal
 FUN
-__scorecard__with_rollout() {
-  __scorecard__with_rollout__records="$(testing_metrics_records)" || return 1
-  if [ "$(@len "$__scorecard__with_rollout__records")" -eq 0 ]; then
+__testing__scorecard__with_rollout() {
+  __testing__scorecard__with_rollout__records="$(testing__metrics__records)" || return 1
+  if [ "$(@len "$__testing__scorecard__with_rollout__records")" -eq 0 ]; then
     printf '%s\n' "$1"
     return 0
   fi
 
-  __scorecard__with_rollout__rollup="$(testing_metrics_rollup \
-    "$__scorecard__with_rollout__records"
+  __testing__scorecard__with_rollout__rollup="$(testing__metrics__rollup \
+    "$__testing__scorecard__with_rollout__records"
   )" || return 1
-  __scorecard__with_rollout__judged="$(@set \
-    "$__scorecard__with_rollout__rollup" \
+  __testing__scorecard__with_rollout__judged="$(@set \
+    "$__testing__scorecard__with_rollout__rollup" \
     '.clean_streak_goal' \
     "$2"
   )" || return 1
 
-  @set "$1" '.rollout' "$__scorecard__with_rollout__judged"
+  @set "$1" '.rollout' "$__testing__scorecard__with_rollout__judged"
 }
 
 :<<'PUB_FUN'
@@ -393,60 +393,60 @@ here first, through the same metrics display helpers every other consumer
 shows them through.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_render "$scorecard"
+Usage: testing__scorecard__render "$scorecard"
 PUB_FUN
-testing_scorecard_render() {
-  @let "$1" __testing_scorecard_render__ configured rollout
-  @defined "$__testing_scorecard_render__configured" \
-    || __testing_scorecard_render__configured="$(@false)"
-  @defined "$__testing_scorecard_render__rollout" \
-    || __testing_scorecard_render__rollout="$(@obj)"
+testing__scorecard__render() {
+  @let "$1" __testing__scorecard__render__ configured rollout
+  @defined "$__testing__scorecard__render__configured" \
+    || __testing__scorecard__render__configured="$(@false)"
+  @defined "$__testing__scorecard__render__rollout" \
+    || __testing__scorecard__render__rollout="$(@obj)"
 
-  if ! @is_true "$__testing_scorecard_render__configured"; then
+  if ! @is_true "$__testing__scorecard__render__configured"; then
     log "testing scorecard: no testing config in manifest.json -- nothing to score."
     return 0
   fi
 
-  __scorecard__render__ratio=""
-  __scorecard__render__saved=""
-  __scorecard__render__streak=""
-  if [ "$(@len "$__testing_scorecard_render__rollout")" -gt 0 ]; then
-    @let "$__testing_scorecard_render__rollout" __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
-    __scorecard__render__ratio="$(testing_metrics_ratio_display \
-      "$__testing_scorecard_render__selected_tests" \
-      "$__testing_scorecard_render__selectable_tests"
+  __testing__scorecard__render__ratio=""
+  __testing__scorecard__render__saved=""
+  __testing__scorecard__render__streak=""
+  if [ "$(@len "$__testing__scorecard__render__rollout")" -gt 0 ]; then
+    @let "$__testing__scorecard__render__rollout" __testing__scorecard__render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
+    __testing__scorecard__render__ratio="$(testing__metrics__ratio_display \
+      "$__testing__scorecard__render__selected_tests" \
+      "$__testing__scorecard__render__selectable_tests"
     )" || return 1
-    __scorecard__render__saved="$(testing_metrics_minutes_display \
-      "$__testing_scorecard_render__seconds_saved"
+    __testing__scorecard__render__saved="$(testing__metrics__minutes_display \
+      "$__testing__scorecard__render__seconds_saved"
     )" || return 1
-    __scorecard__render__streak="$(testing_metrics_streak_display \
-      "$__testing_scorecard_render__clean_streak" \
-      "$__testing_scorecard_render__last_escape_at" \
-      "$__testing_scorecard_render__clean_streak_goal"
+    __testing__scorecard__render__streak="$(testing__metrics__streak_display \
+      "$__testing__scorecard__render__clean_streak" \
+      "$__testing__scorecard__render__last_escape_at" \
+      "$__testing__scorecard__render__clean_streak_goal"
     )" || return 1
   fi
 
-  __scorecard__render__text="$(@jq "$__scorecard__RENDER" "$1" \
+  __testing__scorecard__render__text="$(@jq "$__testing__scorecard__RENDER" "$1" \
     -r \
-    --arg ratio "$__scorecard__render__ratio" \
-    --arg saved "$__scorecard__render__saved" \
-    --arg streak "$__scorecard__render__streak"
+    --arg ratio "$__testing__scorecard__render__ratio" \
+    --arg saved "$__testing__scorecard__render__saved" \
+    --arg streak "$__testing__scorecard__render__streak"
   )" || return 1
 
-  log "$__scorecard__render__text"
-  @unlet __testing_scorecard_render__ configured rollout
-  @unlet __testing_scorecard_render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
+  log "$__testing__scorecard__render__text"
+  @unlet __testing__scorecard__render__ configured rollout
+  @unlet __testing__scorecard__render__ selected_tests selectable_tests seconds_saved clean_streak last_escape_at clean_streak_goal
 }
 
 :<<'FUN'
 The repo's tracked files as a struct array of $PROJ-relative paths. Delegates
-to git_tracked_files (git index in a work tree, hidden-pruned find otherwise).
+to git__tracked_files (git index in a work tree, hidden-pruned find otherwise).
 FUN
-__scorecard__tracked_files() {
-  __scorecard__tracked_files__names="$(git_tracked_files "$PROJ")" || return 1
-  @split "$__scorecard__tracked_files__names"
+__testing__scorecard__tracked_files() {
+  __testing__scorecard__tracked_files__names="$(git__tracked_files "$PROJ")" || return 1
+  @split "$__testing__scorecard__tracked_files__names"
 }
 
 :<<'FUN'
@@ -459,10 +459,10 @@ args:
   $2  The effective suites
   $3  The tracked files (struct array)
 FUN
-__scorecard__unmapped() {
-  @jq "$__scorecard__UNMAPPED" \
+__testing__scorecard__unmapped() {
+  @jq "$__testing__scorecard__UNMAPPED" \
     "$1" \
-    -L "$__scorecard__JQLIB" \
+    -L "$__testing__scorecard__JQLIB" \
     --argjson files "$3" \
     --argjson suites "$2"
 }
@@ -475,27 +475,27 @@ shell builtin [ -e ], so a clean mapping pays no per-path process.
 args:
   $1  The areas object
 FUN
-__scorecard__missing_paths() {
-  __scorecard__missing_paths__pairs="$(@jq "$__scorecard__AREA_PATHS" "$1" -r)" || return 1
-  __scorecard__missing_paths__acc="$(@arr)" || return 1
-  while IFS="$__scorecard__TAB" read -r \
-    __scorecard__missing_paths__area \
-    __scorecard__missing_paths__path
+__testing__scorecard__missing_paths() {
+  __testing__scorecard__missing_paths__pairs="$(@jq "$__testing__scorecard__AREA_PATHS" "$1" -r)" || return 1
+  __testing__scorecard__missing_paths__acc="$(@arr)" || return 1
+  while IFS="$__testing__scorecard__TAB" read -r \
+    __testing__scorecard__missing_paths__area \
+    __testing__scorecard__missing_paths__path
   do
-    [ -n "$__scorecard__missing_paths__path" ] || continue
-    [ -e "$PROJ/$__scorecard__missing_paths__path" ] && continue
-    __scorecard__missing_paths__finding="$(__scorecard__missing_path_finding \
-      "$__scorecard__missing_paths__area" \
-      "$__scorecard__missing_paths__path"
+    [ -n "$__testing__scorecard__missing_paths__path" ] || continue
+    [ -e "$PROJ/$__testing__scorecard__missing_paths__path" ] && continue
+    __testing__scorecard__missing_paths__finding="$(__testing__scorecard__missing_path_finding \
+      "$__testing__scorecard__missing_paths__area" \
+      "$__testing__scorecard__missing_paths__path"
     )" || return 1
-    __scorecard__missing_paths__acc="$(@push \
-      "$__scorecard__missing_paths__acc" \
-      "$__scorecard__missing_paths__finding"
+    __testing__scorecard__missing_paths__acc="$(@push \
+      "$__testing__scorecard__missing_paths__acc" \
+      "$__testing__scorecard__missing_paths__finding"
     )" || return 1
   done <<EOF
-$__scorecard__missing_paths__pairs
+$__testing__scorecard__missing_paths__pairs
 EOF
-  printf '%s\n' "$__scorecard__missing_paths__acc"
+  printf '%s\n' "$__testing__scorecard__missing_paths__acc"
 }
 
 :<<'FUN'
@@ -508,10 +508,10 @@ args:
       declared)
   $2  The tracked files (struct array)
 FUN
-__scorecard__dead_tests() {
-  @jq "$__scorecard__DEAD_TESTS" \
+__testing__scorecard__dead_tests() {
+  @jq "$__testing__scorecard__DEAD_TESTS" \
     "$1" \
-    -L "$__scorecard__JQLIB" \
+    -L "$__testing__scorecard__JQLIB" \
     --argjson files "$2"
 }
 
@@ -527,10 +527,10 @@ args:
   $2  The effective suites
   $3  The tracked files (struct array)
 FUN
-__scorecard__orphans() {
-  @jq "$__scorecard__ORPHANS" \
+__testing__scorecard__orphans() {
+  @jq "$__testing__scorecard__ORPHANS" \
     "$1" \
-    -L "$__scorecard__JQLIB" \
+    -L "$__testing__scorecard__JQLIB" \
     --argjson suites "$2" \
     --argjson files "$3"
 }
@@ -541,10 +541,10 @@ Per-area summary rows from the attached areas, as an array of rows.
 args:
   $1  The attached areas
 FUN
-__scorecard__area_rows() {
-  @jq "$__scorecard__AREA_ROWS" \
+__testing__scorecard__area_rows() {
+  @jq "$__testing__scorecard__AREA_ROWS" \
     "$1" \
-    -L "$__scorecard__JQLIB"
+    -L "$__testing__scorecard__JQLIB"
 }
 
 :<<'FUN'
@@ -554,10 +554,10 @@ args:
   $1  The accumulator (running total)
   $2  The array
 FUN
-__scorecard__add_len() {
-  __scorecard__add_len__total="$1"
-  __scorecard__add_len__len="$(@len "$2")" || return 1
-  echo "$(( __scorecard__add_len__total + __scorecard__add_len__len ))"
+__testing__scorecard__add_len() {
+  __testing__scorecard__add_len__total="$1"
+  __testing__scorecard__add_len__len="$(@len "$2")" || return 1
+  echo "$(( __testing__scorecard__add_len__total + __testing__scorecard__add_len__len ))"
 }
 
 :<<'FUN'
@@ -567,9 +567,9 @@ args:
   $1  The gaps block
   $2  The field path
 FUN
-__scorecard__gap_count() {
-  __scorecard__gap_count__findings="$(@get "$1" "$2" "$(@arr)")" || return 1
-  @len "$__scorecard__gap_count__findings"
+__testing__scorecard__gap_count() {
+  __testing__scorecard__gap_count__findings="$(@get "$1" "$2" "$(@arr)")" || return 1
+  @len "$__testing__scorecard__gap_count__findings"
 }
 
 :<<'FUN'
@@ -578,10 +578,10 @@ The number of orphan tests across every suite.
 args:
   $1  The gaps block
 FUN
-__scorecard__orphan_count() {
-  __scorecard__orphan_count__by_suite="$(@get "$1" '.orphans' "$(@obj)")" || return 1
-  __scorecard__orphan_count__lists="$(@values "$__scorecard__orphan_count__by_suite")" || return 1
-  @reduce __scorecard__add_len "$__scorecard__orphan_count__lists" 0
+__testing__scorecard__orphan_count() {
+  __testing__scorecard__orphan_count__by_suite="$(@get "$1" '.orphans' "$(@obj)")" || return 1
+  __testing__scorecard__orphan_count__lists="$(@values "$__testing__scorecard__orphan_count__by_suite")" || return 1
+  @reduce __testing__scorecard__add_len "$__testing__scorecard__orphan_count__lists" 0
 }
 
 :<<'FUN'
@@ -590,21 +590,21 @@ The gap counts of a report, one per category, as a struct object.
 args:
   $1  The gaps block
 FUN
-__scorecard__gap_counts() {
-  __scorecard__gap_counts__unmapped="$(__scorecard__gap_count "$1" '.unmapped.files')" || return 1
-  __scorecard__gap_counts__missing="$(__scorecard__gap_count "$1" '.missing_paths')" || return 1
-  __scorecard__gap_counts__dead="$(__scorecard__gap_count "$1" '.dead_tests')" || return 1
-  __scorecard__gap_counts__orphans="$(__scorecard__orphan_count "$1")" || return 1
-  __scorecard__gap_counts__untested="$(__scorecard__gap_count "$1" '.untested_areas')" || return 1
-  __scorecard__gap_counts__undeclared="$(__scorecard__gap_count "$1" '.undeclared_dirs')" || return 1
+__testing__scorecard__gap_counts() {
+  __testing__scorecard__gap_counts__unmapped="$(__testing__scorecard__gap_count "$1" '.unmapped.files')" || return 1
+  __testing__scorecard__gap_counts__missing="$(__testing__scorecard__gap_count "$1" '.missing_paths')" || return 1
+  __testing__scorecard__gap_counts__dead="$(__testing__scorecard__gap_count "$1" '.dead_tests')" || return 1
+  __testing__scorecard__gap_counts__orphans="$(__testing__scorecard__orphan_count "$1")" || return 1
+  __testing__scorecard__gap_counts__untested="$(__testing__scorecard__gap_count "$1" '.untested_areas')" || return 1
+  __testing__scorecard__gap_counts__undeclared="$(__testing__scorecard__gap_count "$1" '.undeclared_dirs')" || return 1
 
   @obj \
-    '.unmapped_files' "$__scorecard__gap_counts__unmapped" \
-    '.missing_paths' "$__scorecard__gap_counts__missing" \
-    '.dead_tests' "$__scorecard__gap_counts__dead" \
-    '.orphan_tests' "$__scorecard__gap_counts__orphans" \
-    '.untested_areas' "$__scorecard__gap_counts__untested" \
-    '.undeclared_dirs' "$__scorecard__gap_counts__undeclared"
+    '.unmapped_files' "$__testing__scorecard__gap_counts__unmapped" \
+    '.missing_paths' "$__testing__scorecard__gap_counts__missing" \
+    '.dead_tests' "$__testing__scorecard__gap_counts__dead" \
+    '.orphan_tests' "$__testing__scorecard__gap_counts__orphans" \
+    '.untested_areas' "$__testing__scorecard__gap_counts__untested" \
+    '.undeclared_dirs' "$__testing__scorecard__gap_counts__undeclared"
 }
 
 :<<'FUN'
@@ -615,8 +615,8 @@ not read.
 args:
   $1  The gap counts
 FUN
-__scorecard__ready() {
-  __scorecard__ready__gaps="$(( \
+__testing__scorecard__ready() {
+  __testing__scorecard__ready__gaps="$(( \
     $(@get "$1" '.unmapped_files') \
     + $(@get "$1" '.missing_paths') \
     + $(@get "$1" '.dead_tests') \
@@ -624,7 +624,7 @@ __scorecard__ready() {
     + $(@get "$1" '.untested_areas') \
   ))"
 
-  if [ "$__scorecard__ready__gaps" -eq 0 ]; then
+  if [ "$__testing__scorecard__ready__gaps" -eq 0 ]; then
     @true
   else
     @false
@@ -641,13 +641,13 @@ args:
   $1  The area rows
   $2  The gaps block
 FUN
-__scorecard__summary() {
-  __scorecard__summary__counts="$(__scorecard__gap_counts "$2")" || return 1
-  __scorecard__summary__areas="$(@len "$1")" || return 1
-  __scorecard__summary__ready="$(__scorecard__ready "$__scorecard__summary__counts")" || return 1
+__testing__scorecard__summary() {
+  __testing__scorecard__summary__counts="$(__testing__scorecard__gap_counts "$2")" || return 1
+  __testing__scorecard__summary__areas="$(@len "$1")" || return 1
+  __testing__scorecard__summary__ready="$(__testing__scorecard__ready "$__testing__scorecard__summary__counts")" || return 1
 
-  __scorecard__summary_block \
-    "$__scorecard__summary__areas" \
-    "$__scorecard__summary__counts" \
-    "$__scorecard__summary__ready"
+  __testing__scorecard__summary_block \
+    "$__testing__scorecard__summary__areas" \
+    "$__testing__scorecard__summary__counts" \
+    "$__testing__scorecard__summary__ready"
 }

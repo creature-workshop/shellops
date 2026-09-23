@@ -12,8 +12,8 @@ demand from inside an action puts an unrelated dependency tree on the critical
 path of the job that needs it, and hides the pin from the lockfile that is
 supposed to own it. So the functions here only assert, and every failure names
 the ops.lock entry that provisions the missing tool. Domain libs wrap
-self_assert_tool in a named assertion (rust_assert_cargo_tool,
-node_assert_node, vercel_assert_cli) that supplies their channel and suggested
+self__assert_tool in a named assertion (rust__assert_cargo_tool,
+node__assert_node, vercel__assert_cli) that supplies their channel and suggested
 entry fields.
 MODULE
 
@@ -28,35 +28,35 @@ args:
   $3  Entry fields as a struct; "" renders an empty entry
   $@  Extra hint lines, rendered last
 
-  self_assert_tool cargo-fuzz cargo-binstall "$(@obj '.version' '<version>')"
+  self__assert_tool cargo-fuzz cargo-binstall "$(@obj '.version' '<version>')"
 PUB_FUN
-self_assert_tool() {
-  __self_assert_tool__tool="${1:?usage: self_assert_tool <tool> [<channel> <entry> [hints...]]}"
-  __self_assert_tool__channel="${2:-}"
-  __self_assert_tool__entry="${3:-}"
+self__assert_tool() {
+  __self__assert_tool__tool="${1:?usage: self__assert_tool <tool> [<channel> <entry> [hints...]]}"
+  __self__assert_tool__channel="${2:-}"
+  __self__assert_tool__entry="${3:-}"
   if [ $# -ge 3 ]; then
     shift 3
   else
     shift $#
   fi
 
-  if command -v "$__self_assert_tool__tool" >/dev/null 2>&1; then
+  if command -v "$__self__assert_tool__tool" >/dev/null 2>&1; then
     return 0
   fi
 
-  error "$__self_assert_tool__tool is not installed"
-  hint "Provision it with: shell/ops install $__self_assert_tool__tool"
+  error "$__self__assert_tool__tool is not installed"
+  hint "Provision it with: shell/ops install $__self__assert_tool__tool"
 
-  if [ -n "$__self_assert_tool__channel" ]; then
+  if [ -n "$__self__assert_tool__channel" ]; then
     hint ""
-    self_hint_lock_entry \
-      "$__self_assert_tool__tool" \
-      "$__self_assert_tool__channel" \
-      "$__self_assert_tool__entry"
+    self__hint_lock_entry \
+      "$__self__assert_tool__tool" \
+      "$__self__assert_tool__channel" \
+      "$__self__assert_tool__entry"
   fi
 
-  for __self_assert_tool__extra in "$@"; do
-    hint "$__self_assert_tool__extra"
+  for __self__assert_tool__extra in "$@"; do
+    hint "$__self__assert_tool__extra"
   done
 
   return 1
@@ -72,30 +72,30 @@ args:
   $2  ops.lock channel (the entry's top-level key)
   $3  Entry fields as a struct; "" renders an empty entry
 
-  self_hint_lock_entry vercel script "$(@obj '.version' '<version>')"
+  self__hint_lock_entry vercel script "$(@obj '.version' '<version>')"
 PUB_FUN
-self_hint_lock_entry() {
-  __self_hint_lock_entry__tool="${1:?usage: self_hint_lock_entry <tool> <channel> <entry>}"
-  __self_hint_lock_entry__channel="${2:?usage: self_hint_lock_entry <tool> <channel> <entry>}"
-  __self_hint_lock_entry__entry="${3:-}"
-  if [ -z "$__self_hint_lock_entry__entry" ]; then
-    __self_hint_lock_entry__entry="$(@obj)"
+self__hint_lock_entry() {
+  __self__hint_lock_entry__tool="${1:?usage: self__hint_lock_entry <tool> <channel> <entry>}"
+  __self__hint_lock_entry__channel="${2:?usage: self__hint_lock_entry <tool> <channel> <entry>}"
+  __self__hint_lock_entry__entry="${3:-}"
+  if [ -z "$__self__hint_lock_entry__entry" ]; then
+    __self__hint_lock_entry__entry="$(@obj)"
   fi
 
   hint "To pin your own version, add it to your ops.lock:"
   hint ""
 
-  __self_hint_lock_entry__block="$(
+  __self__hint_lock_entry__block="$(
     @obj \
-      ".\"$__self_hint_lock_entry__channel\".\"$__self_hint_lock_entry__tool\"" \
-      "$__self_hint_lock_entry__entry"
+      ".\"$__self__hint_lock_entry__channel\".\"$__self__hint_lock_entry__tool\"" \
+      "$__self__hint_lock_entry__entry"
   )"
 
   # The outer braces drop so the block reads as an ops.lock fragment; @obj
   # pretty-prints at two spaces, which is also the hint indentation.
-  printf '%s\n' "$__self_hint_lock_entry__block" \
+  printf '%s\n' "$__self__hint_lock_entry__block" \
     | sed -e '1d' -e '$d' \
-    | while IFS= read -r __self_hint_lock_entry__line; do
-        hint "$__self_hint_lock_entry__line"
+    | while IFS= read -r __self__hint_lock_entry__line; do
+        hint "$__self__hint_lock_entry__line"
       done
 }

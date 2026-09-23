@@ -15,7 +15,7 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 ## Public functions
 
-### `banner_lint_no_banner_comment`
+### `lint__banners__banner_lint_no_banner_comment`
 
   Rejects banner comments of either kind. A divider banner is a run of five
   or more identical divider characters after the character that opens the
@@ -27,7 +27,7 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
   Exempt from the floating check: the file preamble (the comment runs above
   the first code line), directive comments, and inline trailing comments.
 
-  Usage: banner_lint_no_banner_comment <opts> <files...>
+  Usage: lint__banners__banner_lint_no_banner_comment <opts> <files...>
 
   <opts> is the run's options object; this check reads nothing from it.
 
@@ -40,15 +40,16 @@ check, and directive comments (shellcheck, bats tags, waivers) never flag.
 
 ## Private functions
 
-`__banner_lint__scan_files`, `__banner_lint__audit`
+- `__lint__banners__scan_files`
+- `__lint__banners__audit`
 
 ## Constants and variables
 
-### `__banner_lint__DIR` (private constant)
+### `__lint__banners__DIR` (private constant)
 
 The directory of the awk programs, absolute so the caller's cwd does not matter.
 
-### `__banner_lint__RUNTIME` (private constant)
+### `__lint__banners__RUNTIME` (private constant)
 
 The scanner runtime every program is loaded with; it tracks the heredocs.
 

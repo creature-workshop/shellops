@@ -23,13 +23,13 @@ commit() {
   git -C "$REPO" commit --allow-empty -q -m "$1" ${2+-m "$2"}
 }
 
-@test "git_commit_text: reads the subject and body of every commit in range" {
+@test "git__commit_text: reads the subject and body of every commit in range" {
   commit "initial"
   local before
   before="$(git -C "$REPO" rev-parse HEAD)"
   commit "feat: the thing" "Closes ABC-1."
 
-  run git_commit_text "${before}..HEAD"
+  run git__commit_text "${before}..HEAD"
 
   assert_success
   assert_line "feat: the thing"
@@ -37,58 +37,58 @@ commit() {
   refute_line "initial"
 }
 
-@test "git_commit_text: a range git cannot resolve reads as no text" {
+@test "git__commit_text: a range git cannot resolve reads as no text" {
   commit "initial"
 
-  run git_commit_text "deadbeef..HEAD"
+  run git__commit_text "deadbeef..HEAD"
 
   assert_success
   assert_output ""
 }
 
-@test "git_commit_text: an empty range reads as no text" {
+@test "git__commit_text: an empty range reads as no text" {
   commit "initial"
 
-  run git_commit_text "HEAD..HEAD"
+  run git__commit_text "HEAD..HEAD"
 
   assert_success
   assert_output ""
 }
 
-@test "git_recent_range: names the commit that many back, ending at HEAD" {
+@test "git__recent_range: names the commit that many back, ending at HEAD" {
   commit "one"
   local base
   base="$(git -C "$REPO" rev-parse HEAD)"
   commit "two"
   commit "three"
 
-  run git_recent_range 2
+  run git__recent_range 2
 
   assert_success
   assert_output "${base}..HEAD"
 }
 
-@test "git_recent_range: a history shorter than the depth has no range" {
+@test "git__recent_range: a history shorter than the depth has no range" {
   commit "one"
   commit "two"
 
-  run git_recent_range 10
+  run git__recent_range 10
 
   assert_success
   assert_output ""
 }
 
-@test "git_recent_range: the range it prints is one git can read" {
+@test "git__recent_range: the range it prints is one git can read" {
   commit "one"
   commit "two: the subject"
 
-  run git_commit_text "$(git_recent_range 1)"
+  run git__commit_text "$(git__recent_range 1)"
 
   assert_success
   assert_line "two: the subject"
 }
 
-@test "git_show_file: prints the file as it stood at the ref" {
+@test "git__show_file: prints the file as it stood at the ref" {
   printf 'one\n' > "$REPO/notes.txt"
   git -C "$REPO" add notes.txt
   commit "one"
@@ -98,41 +98,41 @@ commit() {
   git -C "$REPO" add notes.txt
   commit "two"
 
-  run git_show_file "$before" notes.txt
+  run git__show_file "$before" notes.txt
 
   assert_success
   assert_output "one"
 }
 
-@test "git_show_file: a path absent at the ref prints nothing" {
+@test "git__show_file: a path absent at the ref prints nothing" {
   commit "initial"
 
-  run git_show_file HEAD notes.txt
+  run git__show_file HEAD notes.txt
 
   assert_success
   assert_output ""
 }
 
-@test "git_index_path: an absolute path becomes the one the index knows" {
-  run git_index_path "$REPO/lib/thing.sh"
+@test "git__index_path: an absolute path becomes the one the index knows" {
+  run git__index_path "$REPO/lib/thing.sh"
 
   assert_success
   assert_output "lib/thing.sh"
 }
 
-@test "git_index_path: a path already relative is left alone" {
-  run git_index_path "lib/thing.sh"
+@test "git__index_path: a path already relative is left alone" {
+  run git__index_path "lib/thing.sh"
 
   assert_success
   assert_output "lib/thing.sh"
 }
 
-@test "git_index_path: the result is a path git show can read from the index" {
+@test "git__index_path: the result is a path git show can read from the index" {
   mkdir -p "$REPO/lib"
   printf 'x\n' > "$REPO/lib/thing.sh"
   git -C "$REPO" add lib/thing.sh
 
-  run git -C "$REPO" show ":$(git_index_path "$REPO/lib/thing.sh")"
+  run git -C "$REPO" show ":$(git__index_path "$REPO/lib/thing.sh")"
 
   assert_success
   assert_output "x"
@@ -160,21 +160,21 @@ commit() {
   assert_output "$(printf 'M\tlib/a.sh\nD\tlib/b.sh\nD\tlib/d.sh\nA\tlib/moved.sh\nA\tlib/new.sh')"
 }
 
-@test "git_current_branch: reads the checked-out branch" {
+@test "git__current_branch: reads the checked-out branch" {
   commit "initial"
   git -C "$REPO" switch -q -c feat/some-slug
 
-  run git_current_branch
+  run git__current_branch
 
   assert_success
   assert_output "feat/some-slug"
 }
 
-@test "git_current_branch: a detached HEAD has no branch, and that is not a failure" {
+@test "git__current_branch: a detached HEAD has no branch, and that is not a failure" {
   commit "initial"
   git -C "$REPO" checkout -q --detach HEAD
 
-  run git_current_branch
+  run git__current_branch
 
   assert_success
   assert_output ""
@@ -190,17 +190,17 @@ lay_tree() {
   printf 'z\n' > "$1/Cargo.toml"
 }
 
-@test "git_tracked_files: a plain directory lists in byte order, hidden paths pruned" {
+@test "git__tracked_files: a plain directory lists in byte order, hidden paths pruned" {
   local dir="$BATS_TEST_TMPDIR/plain"
   lay_tree "$dir"
 
-  run git_tracked_files "$dir"
+  run git__tracked_files "$dir"
 
   assert_success
   assert_output "$(printf 'Cargo.toml\ncrates/foo/src/lib.rs\nvendor/bar/src/lib.rs')"
 }
 
-@test "git_tracked_files: a plain directory and a work tree list the same tree in the same order" {
+@test "git__tracked_files: a plain directory and a work tree list the same tree in the same order" {
   local dir="$BATS_TEST_TMPDIR/plain"
   lay_tree "$dir"
   lay_tree "$REPO"
@@ -208,57 +208,57 @@ lay_tree() {
   git -C "$REPO" rm -q --cached -r .hidden
 
   local plain tracked
-  plain="$(git_tracked_files "$dir")"
-  tracked="$(git_tracked_files "$REPO")"
+  plain="$(git__tracked_files "$dir")"
+  tracked="$(git__tracked_files "$REPO")"
 
   assert_equal "$plain" "$tracked"
 }
 
-@test "git_info_exclude: names the repository's exclude file for a directory inside it" {
+@test "git__info_exclude: names the repository's exclude file for a directory inside it" {
   mkdir -p "$REPO/crate"
 
-  run git_info_exclude "$REPO/crate"
+  run git__info_exclude "$REPO/crate"
   assert_success
   assert_output "$REPO/.git/info/exclude"
 }
 
-@test "git_info_exclude: prints nothing for a directory outside any repository" {
+@test "git__info_exclude: prints nothing for a directory outside any repository" {
   mkdir -p "$BATS_TEST_TMPDIR/outside"
 
-  run git_info_exclude "$BATS_TEST_TMPDIR/outside"
+  run git__info_exclude "$BATS_TEST_TMPDIR/outside"
   assert_success
   assert_output ""
 }
 
-@test "git_commit_of and git_tree_of: the commit and tree a ref resolves to, and nothing for a ref that is none" {
+@test "git__commit_of and git__tree_of: the commit and tree a ref resolves to, and nothing for a ref that is none" {
   commit "initial"
   git -C "$REPO" -c tag.gpgSign=false tag t1
 
-  assert_equal "$(git_commit_of t1)" "$(git -C "$REPO" rev-parse HEAD)"
-  assert_equal "$(git_tree_of t1)" "$(git -C "$REPO" rev-parse 'HEAD^{tree}')"
+  assert_equal "$(git__commit_of t1)" "$(git -C "$REPO" rev-parse HEAD)"
+  assert_equal "$(git__tree_of t1)" "$(git -C "$REPO" rev-parse 'HEAD^{tree}')"
 
-  run git_commit_of nothing-here
+  run git__commit_of nothing-here
   assert_failure
-  run git_tree_of nothing-here
+  run git__tree_of nothing-here
   assert_failure
 }
 
-@test "git_trees_match: an empty commit on top of a tag still holds its tree; a file added does not" {
+@test "git__trees_match: an empty commit on top of a tag still holds its tree; a file added does not" {
   commit "initial"
   git -C "$REPO" -c tag.gpgSign=false tag t1
   commit "promote: 1.0.0"
-  assert_equal "$(git_trees_match HEAD t1)" true
+  assert_equal "$(git__trees_match HEAD t1)" true
 
   echo x > "$REPO/x"
   git -C "$REPO" add x
   git -C "$REPO" commit -q -m "add x"
-  assert_equal "$(git_trees_match HEAD t1)" false
+  assert_equal "$(git__trees_match HEAD t1)" false
 
-  run git_trees_match HEAD nothing-here
+  run git__trees_match HEAD nothing-here
   assert_failure
 }
 
-@test "git_file_at: a file as a ref holds it, and a refusal for one it does not" {
+@test "git__file_at: a file as a ref holds it, and a refusal for one it does not" {
   echo '{"latest":"1.0.0"}' > "$REPO/manifest.json"
   git -C "$REPO" add manifest.json
   git -C "$REPO" commit -q -m "manifest"
@@ -266,10 +266,10 @@ lay_tree() {
   echo '{"latest":"1.1.0"}' > "$REPO/manifest.json"
   git -C "$REPO" commit -q -am "bump"
 
-  assert_equal "$(git_file_at t1 manifest.json)" '{"latest":"1.0.0"}'
-  assert_equal "$(git_file_at HEAD manifest.json)" '{"latest":"1.1.0"}'
+  assert_equal "$(git__file_at t1 manifest.json)" '{"latest":"1.0.0"}'
+  assert_equal "$(git__file_at HEAD manifest.json)" '{"latest":"1.1.0"}'
 
-  run git_file_at t1 nothing.json
+  run git__file_at t1 nothing.json
   assert_failure
 }
 

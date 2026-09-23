@@ -48,43 +48,43 @@ write_test_manifest() {
 JSON
 }
 
-@test "manifest_get: reads simple string field" {
-  run manifest_get org
+@test "manifest__get: reads simple string field" {
+  run manifest__get org
   assert_success
   assert_output "test-org"
 }
 
-@test "manifest_get: reads hyphenated field via schema mapping" {
-  run manifest_get command_name
+@test "manifest__get: reads hyphenated field via schema mapping" {
+  run manifest__get command_name
   assert_success
   assert_output "testcli"
 }
 
-@test "manifest_get: reads nested field" {
-  run manifest_get major_name
+@test "manifest__get: reads nested field" {
+  run manifest__get major_name
   assert_success
   assert_output "Big Release"
 }
 
-@test "manifest_get: reads numeric field as string" {
-  run manifest_get releases
+@test "manifest__get: reads numeric field as string" {
+  run manifest__get releases
   assert_success
   assert_output "5"
 }
 
-@test "manifest_get: reads compound expression" {
-  run manifest_get godot_supported
+@test "manifest__get: reads compound expression" {
+  run manifest__get godot_supported
   assert_success
   assert_output "4.2,4.3"
 }
 
-@test "manifest_get: errors on unknown key" {
-  run manifest_get nonexistent_key
+@test "manifest__get: errors on unknown key" {
+  run manifest__get nonexistent_key
   assert_failure
   assert_output --partial "Unknown manifest.json key"
 }
 
-@test "manifest_get: errors on null or missing field" {
+@test "manifest__get: errors on null or missing field" {
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
 {
   "name": "Test Project",
@@ -99,24 +99,24 @@ JSON
   }
 }
 JSON
-  __manifest_api_cache='{}'
+  __manifest__API_CACHE='{}'
 
-  run manifest_get org
+  run manifest__get org
   assert_failure
   assert_output --partial "Failed to read manifest.json key"
 }
 
-@test "manifest_get: caches value on repeated access" {
-  manifest_get org > /dev/null
+@test "manifest__get: caches value on repeated access" {
+  manifest__get org > /dev/null
 
   echo '{"org": "changed-org"}' > "$TEST_PROJ/manifest.json"
 
-  run manifest_get org
+  run manifest__get org
   assert_output "test-org"
 }
 
-@test "manifest_get: dispatches to function for labels key" {
-  run manifest_get labels
+@test "manifest__get: dispatches to function for labels key" {
+  run manifest__get labels
   assert_success
 
   local area_cli
@@ -124,8 +124,8 @@ JSON
   assert_equal "$area_cli" "CLI tools"
 }
 
-@test "manifest_get: function result includes base categories" {
-  run manifest_get labels
+@test "manifest__get: function result includes base categories" {
+  run manifest__get labels
   assert_success
 
   local crit_color
@@ -133,12 +133,12 @@ JSON
   assert_equal "$crit_color" "#aa2222"
 }
 
-@test "manifest_get: caches function result" {
-  manifest_get labels > /dev/null
+@test "manifest__get: caches function result" {
+  manifest__get labels > /dev/null
 
   echo '{"labels": {"area": {"new-item": "added after cache"}}}' > "$TEST_PROJ/manifest.json"
 
-  run manifest_get labels
+  run manifest__get labels
   assert_success
 
   local area_cli
@@ -146,150 +146,150 @@ JSON
   assert_equal "$area_cli" "CLI tools"
 }
 
-@test "manifest_get: propagates function errors" {
-  __labels_api__BASE_FILE="/nonexistent/labels.base.json"
-  __manifest_api_cache='{}'
+@test "manifest__get: propagates function errors" {
+  __labels__BASE_FILE="/nonexistent/labels.base.json"
+  __manifest__API_CACHE='{}'
 
-  run manifest_get labels
+  run manifest__get labels
   assert_failure
 }
 
-@test "manifest_set: updates string field in file" {
-  manifest_set org "new-org"
+@test "manifest__set: updates string field in file" {
+  manifest__set org "new-org"
 
   local file_value
   file_value="$(jq -r '.org' < "$TEST_PROJ/manifest.json")"
   assert_equal "$file_value" "new-org"
 }
 
-@test "manifest_set: preserves numeric type" {
-  manifest_set releases "42"
+@test "manifest__set: preserves numeric type" {
+  manifest__set releases "42"
 
   local file_value
   file_value="$(jq '.releases | type' < "$TEST_PROJ/manifest.json")"
   assert_equal "$file_value" "\"number\""
 }
 
-@test "manifest_set: updates cache for subsequent get" {
-  manifest_set latest "9.9.9"
+@test "manifest__set: updates cache for subsequent get" {
+  manifest__set latest "9.9.9"
 
-  run manifest_get latest
+  run manifest__get latest
   assert_success
   assert_output "9.9.9"
 }
 
-@test "manifest_set: errors on unknown key" {
-  run manifest_set nonexistent_key "value"
+@test "manifest__set: errors on unknown key" {
+  run manifest__set nonexistent_key "value"
   assert_failure
   assert_output --partial "Unknown manifest.json key"
 }
 
-@test "manifest_get: a declared cargo ecosystem, with its defaults" {
+@test "manifest__get: a declared cargo ecosystem, with its defaults" {
   jq '.ecosystems = {cargo: {path: "engine/Cargo.toml"}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get cargo_declared
+  run manifest__get cargo_declared
   assert_output "true"
-  run manifest_get cargo_path
+  run manifest__get cargo_path
   assert_output "engine/Cargo.toml"
-  run manifest_get cargo_workspace
+  run manifest__get cargo_workspace
   assert_output "true"
 }
 
-@test "manifest_get: a single crate declares workspace false, and false is what it reads" {
+@test "manifest__get: a single crate declares workspace false, and false is what it reads" {
   jq '.ecosystems = {cargo: {path: "Cargo.toml", workspace: false}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get cargo_workspace
+  run manifest__get cargo_workspace
   assert_output "false"
 }
 
-@test "manifest_get: an ecosystem with no fragment is rejected" {
+@test "manifest__get: an ecosystem with no fragment is rejected" {
   jq '.ecosystems = {node: {}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get cargo_declared
+  run manifest__get cargo_declared
   assert_failure
 }
 
-@test "manifest_get: no cargo ecosystem declared" {
-  run manifest_get cargo_declared
+@test "manifest__get: no cargo ecosystem declared" {
+  run manifest__get cargo_declared
   assert_output "false"
 }
 
-@test "manifest_get: default_channel is dev when the manifest is silent" {
-  run manifest_get default_channel
+@test "manifest__get: bump__default_channel is dev when the manifest is silent" {
+  run manifest__get bump__default_channel
   assert_success
   assert_output "dev"
 }
 
-@test "manifest_get: default_channel reads the declared channel" {
+@test "manifest__get: bump__default_channel reads the declared channel" {
   jq '."default-channel" = "stable"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get default_channel
+  run manifest__get bump__default_channel
   assert_success
   assert_output "stable"
 }
 
-@test "manifest_get: a default_channel outside dev and stable fails the schema" {
+@test "manifest__get: a bump__default_channel outside dev and stable fails the schema" {
   jq '."default-channel" = "beta"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get default_channel
+  run manifest__get bump__default_channel
   assert_failure
 }
 
-@test "manifest_get: auto_promote_until is stable when the manifest is silent" {
-  run manifest_get auto_promote_until
+@test "manifest__get: bump__auto_promote_until is stable when the manifest is silent" {
+  run manifest__get bump__auto_promote_until
   assert_success
   assert_output "stable"
 }
 
-@test "manifest_get: auto_promote_until reads the declared rung, stable included" {
+@test "manifest__get: bump__auto_promote_until reads the declared rung, stable included" {
   for value in rc stable; do
     jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
     mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
-    __manifest_api_cache="$(@obj)"
+    __manifest__API_CACHE="$(@obj)"
 
-    run manifest_get auto_promote_until
+    run manifest__get bump__auto_promote_until
     assert_success
     assert_output "$value"
   done
 }
 
-@test "manifest_get: auto_promote_until reads a bare false as the word false" {
+@test "manifest__get: bump__auto_promote_until reads a bare false as the word false" {
   jq '."auto-promote-until" = false' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get auto_promote_until
+  run manifest__get bump__auto_promote_until
   assert_success
   assert_output "false"
 }
 
-@test "manifest_get: an auto_promote_until naming no rung fails the schema" {
+@test "manifest__get: an bump__auto_promote_until naming no rung fails the schema" {
   jq '."auto-promote-until" = "nightly"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
-  run manifest_get auto_promote_until
+  run manifest__get bump__auto_promote_until
   assert_failure
 }
 
-@test "manifest_present: true beside a manifest, false without one" {
-  assert_equal "$(manifest_present)" true
+@test "manifest__present: true beside a manifest, false without one" {
+  assert_equal "$(manifest__present)" true
 
   rm "$TEST_PROJ/manifest.json"
-  assert_equal "$(manifest_present)" false
+  assert_equal "$(manifest__present)" false
 }
 
-@test "manifest_get: promotion is default when the manifest is silent, else as declared" {
-  run manifest_get promotion
+@test "manifest__get: promotion is default when the manifest is silent, else as declared" {
+  run manifest__get promotion
   assert_output "default"
 
   jq '.promotion = "short"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
-  __manifest_api_cache='{}'
+  __manifest__API_CACHE='{}'
 
-  run manifest_get promotion
+  run manifest__get promotion
   assert_output "short"
 }

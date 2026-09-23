@@ -9,12 +9,12 @@ only its candidate list.
 
 ## Public functions
 
-### `testing_resolve_binary`
+### `testing__resolve_binary`
 
 Echoes the first executable among the candidate paths, falling back to a
 PATH lookup of the name; echoes nothing and returns 1 when none resolves.
 
-  testing_resolve_binary vitest "$PROJ/node_modules/.bin/vitest"
+  testing__resolve_binary vitest "$PROJ/node_modules/.bin/vitest"
     ->  /proj/node_modules/.bin/vitest
 
 args:

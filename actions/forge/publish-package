@@ -49,8 +49,8 @@ main() {
   validate_args
 
   __main__options="$(package_options)"
-  __main__files="$(tarball_with_checksums "$(tarball_artifacts_dir "$ARG_ARTIFACTS_FILE")" "$ARG_ARTIFACTS")"
-  __main__counts="$(forgejo_publish_package_files "$__main__options" "$__main__files")" || exit 1
+  __main__files="$(tarball__with_checksums "$(tarball__artifacts_dir "$ARG_ARTIFACTS_FILE")" "$ARG_ARTIFACTS")"
+  __main__counts="$(forgejo__publish_package_files "$__main__options" "$__main__files")" || exit 1
 
   log "Published $(@get "$__main__options" '.owner')/$(@get "$__main__options" '.package') $ARG_VERSION on Forgejo: $(@get "$__main__counts" '.uploaded') uploaded, $(@get "$__main__counts" '.present') already there"
 }
@@ -90,9 +90,9 @@ Prints the package options every upload shares: the owner and package the
 flags name or the manifest supplies, the version, and the token.
 FUN
 package_options() {
-  @patch "$(forgejo_new_package_options)" \
+  @patch "$(forgejo__new_package_options)" \
     '.owner'   "$ARG_OWNER" \
-    '.package' "${ARG_PACKAGE:-$(manifest_get repo)}" \
+    '.package' "${ARG_PACKAGE:-$(manifest__get repo)}" \
     '.version' "$ARG_VERSION" \
     '.token'   "$FORGEJO_PACKAGE_TOKEN"
 }
@@ -108,7 +108,7 @@ load_manifest() {
     exit 0
   fi
   ARG_ARTIFACTS_FILE="$1"
-  __load_manifest__paths="$(tarball_artifacts_from "$1")" || exit 1
+  __load_manifest__paths="$(tarball__artifacts_from "$1")" || exit 1
   ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$__load_manifest__paths")"
 }
 

@@ -5,18 +5,18 @@ Classifying the forge operations a shell command performs.
 Usage:
   import "$SHELLOPS_DIR/lib/forge/command_class.sh"
 
-  forge_command_merges_review_branch "$command"
+  forge__command_merges_review_branch "$command"
 
 ## Public functions
 
-### `forge_command_merges_review_branch`
+### `forge__command_merges_review_branch`
 
 Prints true when the command merges a review branch through a forge CLI,
 false otherwise.
 
-Usage: forge_command_merges_review_branch "$command"
+Usage: forge__command_merges_review_branch "$command"
 
 ## Private functions
 
-`__forge_command_class__signatures`
+- `__forge__command_class__signatures`
 

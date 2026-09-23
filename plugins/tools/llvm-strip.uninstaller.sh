@@ -8,4 +8,4 @@ package="llvm-${version}-tools"
 
 rm -f /usr/local/bin/llvm-strip
 
-system_packages_remove "$package"
+system_packages__remove "$package"

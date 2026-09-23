@@ -7,10 +7,10 @@ area-label generation and test selection.
 Each area declares its own `source` path (repo-relative) and may nest sub-areas
 under `areas`. An area whose only field is its source may be written in shorthand
 as that source string ("name": "path"), sugar for {"source": "path"}.
-compute_areas flattens that tree to a flat map keyed by the
+areas__compute_areas flattens that tree to a flat map keyed by the
 area's dotted name (parent.child), resolving inheritance top-down: a child
 inherits its parent's full_suite and coverage unless it overrides them. The
-output feeds the label taxonomy (areas_to_label_items), the resolver, and the
+output feeds the label taxonomy (areas__to_label_items), the resolver, and the
 scorecard. There is no filesystem scan -- areas are authored explicitly.
 MODULE
 
@@ -20,15 +20,15 @@ precedence order: an inline .testing object in manifest.json; a .testing string
 naming a testmap file (repo-relative); a sibling testmap.json; otherwise none.
 Returns the config object or "null".
 
-Usage: load_areas_config
+Usage: areas__load_areas_config
 PUB_FUN
-load_areas_config() {
-  __load_areas_config__manifest="$(cat "$PROJ/manifest.json")"
+areas__load_areas_config() {
+  __areas__load_areas_config__manifest="$(cat "$PROJ/manifest.json")"
 
-  case "$(__areas_api__testing_kind "$__load_areas_config__manifest")" in
-    object) __areas_api__inline_config "$__load_areas_config__manifest" ;;
-    string) __areas_api__testmap_config "$__load_areas_config__manifest" ;;
-    *)      __areas_api__sibling_config ;;
+  case "$(__areas__testing_kind "$__areas__load_areas_config__manifest")" in
+    object) __areas__inline_config "$__areas__load_areas_config__manifest" ;;
+    string) __areas__testmap_config "$__areas__load_areas_config__manifest" ;;
+    *)      __areas__sibling_config ;;
   esac
 }
 
@@ -38,7 +38,7 @@ The inline .testing object as the config.
 args:
   $1  The manifest JSON
 FUN
-__areas_api__inline_config() {
+__areas__inline_config() {
   @compact "$(@get "$1" '.testing' 'null')"
 }
 
@@ -48,19 +48,19 @@ The config loaded from the testmap file the .testing string names.
 args:
   $1  The manifest JSON
 FUN
-__areas_api__testmap_config() {
-  __areas_api__load_testmap "$(@get "$1" '.testing' '')"
+__areas__testmap_config() {
+  __areas__load_testmap "$(@get "$1" '.testing' '')"
 }
 
 :<<'FUN'
 The config from a sibling testmap file, or "null" when there is none.
 
-Usage: __areas_api__sibling_config
+Usage: __areas__sibling_config
 FUN
-__areas_api__sibling_config() {
-  __areas_api__sibling_config__path="$(__areas_api__sibling_testmap)"
-  if [ -n "$__areas_api__sibling_config__path" ]; then
-    __areas_api__load_testmap "$__areas_api__sibling_config__path"
+__areas__sibling_config() {
+  __areas__sibling_config__path="$(__areas__sibling_testmap)"
+  if @defined "$__areas__sibling_config__path"; then
+    __areas__load_testmap "$__areas__sibling_config__path"
   else
     printf 'null'
   fi
@@ -68,13 +68,13 @@ __areas_api__sibling_config() {
 
 :<<'FUN'
 The JSON type of the manifest's .testing value -- "object" (an inline block),
-"string" (a testmap path), or "null" (absent). Selects load_areas_config's
+"string" (a testmap path), or "null" (absent). Selects areas__load_areas_config's
 resolution branch.
 
 args:
   $1  The manifest JSON
 FUN
-__areas_api__testing_kind() {
+__areas__testing_kind() {
   @unwrap "$(@jq "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1")"
 }
 
@@ -87,23 +87,23 @@ their parsers.
 args:
   $1  The testmap path, relative to the manifest (PROJ root)
 FUN
-__areas_api__load_testmap() {
-  __areas_api__load_testmap__path="$PROJ/$1"
-  if [ ! -f "$__areas_api__load_testmap__path" ]; then
+__areas__load_testmap() {
+  __areas__load_testmap__path="$PROJ/$1"
+  if [ ! -f "$__areas__load_testmap__path" ]; then
     error "testmap file not found: $1"
     printf 'null'
     return
   fi
-  @compact "$(cat "$__areas_api__load_testmap__path")"
+  @compact "$(cat "$__areas__load_testmap__path")"
 }
 
 :<<'FUN'
 The repo-relative path of a sibling testmap file next to manifest.json, or empty
 when none exists. Only testmap.json is recognized today.
 
-Usage: __areas_api__sibling_testmap
+Usage: __areas__sibling_testmap
 FUN
-__areas_api__sibling_testmap() {
+__areas__sibling_testmap() {
   if [ -f "$PROJ/testmap.json" ]; then
     printf 'testmap.json'
   fi
@@ -113,39 +113,39 @@ __areas_api__sibling_testmap() {
 Prints the struct boolean for whether the repo declares a testing config
 (inline, a testmap path, or a sibling testmap file).
 
-Usage: if @is_true "$(has_areas_config)"; then ... fi
+Usage: if @is_true "$(areas__has_areas_config)"; then ... fi
 PUB_FUN
-has_areas_config() {
-  @succeeds @defined "$(load_areas_config)"
+areas__has_areas_config() {
+  @succeeds @defined "$(areas__load_areas_config)"
 }
 
 :<<'PUB_FUN'
 The repo-relative path of the file that holds the testing config, by the same
-precedence load_areas_config uses: manifest.json for an inline .testing object,
+precedence areas__load_areas_config uses: manifest.json for an inline .testing object,
 the .testing string for a named testmap, the sibling testmap.json, else empty.
 
 Lets callers (e.g. the area/new pr-hygiene gate) tell whether a diff touched the
 area mapping.
 
-Usage: areas_config_path
+Usage: areas__config_path
 PUB_FUN
-areas_config_path() {
-  __areas_config_path__manifest="$(cat "$PROJ/manifest.json" 2>/dev/null)" || return 0
-  [ -n "$__areas_config_path__manifest" ] || return 0
+areas__config_path() {
+  __areas__config_path__manifest="$(cat "$PROJ/manifest.json" 2>/dev/null)" || return 0
+  @defined "$__areas__config_path__manifest" || return 0
 
-  case "$(__areas_api__testing_kind "$__areas_config_path__manifest")" in
-    object) __areas_api__inline_config_path ;;
-    string) __areas_api__testmap_config_path "$__areas_config_path__manifest" ;;
-    *)      __areas_api__sibling_testmap ;;
+  case "$(__areas__testing_kind "$__areas__config_path__manifest")" in
+    object) __areas__inline_config_path ;;
+    string) __areas__testmap_config_path "$__areas__config_path__manifest" ;;
+    *)      __areas__sibling_testmap ;;
   esac
 }
 
 :<<'FUN'
 The path of an inline config: manifest.json itself.
 
-Usage: __areas_api__inline_config_path
+Usage: __areas__inline_config_path
 FUN
-__areas_api__inline_config_path() {
+__areas__inline_config_path() {
   printf 'manifest.json'
 }
 
@@ -155,7 +155,7 @@ The testmap path the manifest's .testing string names.
 args:
   $1  The manifest JSON
 FUN
-__areas_api__testmap_config_path() {
+__areas__testmap_config_path() {
   @get "$1" '.testing' ''
 }
 
@@ -172,23 +172,23 @@ the area, or the nearest ancestor that declares tests, declares none), full_suit
 bool), and coverage (min and mode, present only when an effective gate exists).
 
 args:
-  $1  The testing config object (from load_areas_config)
+  $1  The testing config object (from areas__load_areas_config)
 PUB_FUN
-compute_areas() {
+areas__compute_areas() {
   @jq "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
 }
 
 :<<'PUB_FUN'
 Converts a canonical area set into the flat name-to-description format that
-merged_labels() expects for injection into the area category. The name is the
+labels__merged_labels() expects for injection into the area category. The name is the
 dotted area name (parent.child); the description is auto-generated from the
 area's source path (or marked virtual when it has none).
 
 args:
-  $1  The canonical area set (from compute_areas)
+  $1  The canonical area set (from areas__compute_areas)
 PUB_FUN
-areas_to_label_items() {
-  @reduce __areas_api__area_to_label_item "$(@entries "$1")" "$(@obj)"
+areas__to_label_items() {
+  @reduce __areas__area_to_label_item "$(@entries "$1")" "$(@obj)"
 }
 
 :<<'FUN'
@@ -199,16 +199,16 @@ args:
   $1  The accumulator (label items object)
   $2  The entry (its key is the dotted area name, its value the area)
 FUN
-__areas_api__area_to_label_item() {
-  __areas_api__area_to_label_item__name="$(@get "$2" '.key')"
-  __areas_api__area_to_label_item__paths="$(@get "$2" '.value.paths')"
-  __areas_api__area_to_label_item__joined="$(@join "$__areas_api__area_to_label_item__paths" ", ")"
+__areas__area_to_label_item() {
+  __areas__area_to_label_item__name="$(@get "$2" '.key')"
+  __areas__area_to_label_item__paths="$(@get "$2" '.value.paths')"
+  __areas__area_to_label_item__joined="$(@join "$__areas__area_to_label_item__paths" ", ")"
 
-  if ! @defined "$__areas_api__area_to_label_item__joined"; then
-    __areas_api__area_to_label_item__desc="Virtual area (no source path)"
+  if ! @defined "$__areas__area_to_label_item__joined"; then
+    __areas__area_to_label_item__desc="Virtual area (no source path)"
   else
-    __areas_api__area_to_label_item__desc="Source: $__areas_api__area_to_label_item__joined"
+    __areas__area_to_label_item__desc="Source: $__areas__area_to_label_item__joined"
   fi
 
-  @set "$1" ".\"$__areas_api__area_to_label_item__name\"" "$__areas_api__area_to_label_item__desc"
+  @set "$1" ".\"$__areas__area_to_label_item__name\"" "$__areas__area_to_label_item__desc"
 }

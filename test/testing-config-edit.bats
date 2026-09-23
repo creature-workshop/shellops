@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers testing_config_edit (lib/testing/dispatch.sh, lib/testing/config_edit.jq):
+# Covers testing__config_edit (lib/testing/dispatch.sh, lib/testing/config_edit.jq):
 # which edits to a testing config only add, and which remap what an existing
 # area or suite selects.
 
@@ -17,37 +17,37 @@ edited() {
 }
 
 @test "config_edit: an unchanged config is additive and adds nothing" {
-  run testing_config_edit "$BASE" "$BASE"
+  run testing__config_edit "$BASE" "$BASE"
   assert_success
   assert_output '{"kind":"additive","added_areas":[],"remapped":[]}'
 }
 
 @test "config_edit: a new area is additive and is named" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.areas.beta = {source: "lib/beta", tests: {unit: ["test/beta.bats"]}}')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.areas.beta = {source: "lib/beta", tests: {unit: ["test/beta.bats"]}}')"
   assert_success
   assert_output '{"kind":"additive","added_areas":["lib.beta"],"remapped":[]}'
 }
 
 @test "config_edit: a new test on an existing area is additive" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.tests.unit += ["test/alpha-more.bats"]')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.tests.unit += ["test/alpha-more.bats"]')"
   assert_success
   assert_output '{"kind":"additive","added_areas":[],"remapped":[]}'
 }
 
 @test "config_edit: a new suite is additive" {
-  run testing_config_edit "$BASE" "$(edited '.suites.engine = {runner: "nextest"}')"
+  run testing__config_edit "$BASE" "$(edited '.suites.engine = {runner: "nextest"}')"
   assert_success
   assert_output '{"kind":"additive","added_areas":[],"remapped":[]}'
 }
 
 @test "config_edit: a first test on an inert area is additive" {
-  run testing_config_edit "$BASE" "$(edited '.areas.docs.tests = {unit: ["test/docs.bats"]}')"
+  run testing__config_edit "$BASE" "$(edited '.areas.docs.tests = {unit: ["test/docs.bats"]}')"
   assert_success
   assert_output '{"kind":"additive","added_areas":[],"remapped":[]}'
 }
 
 @test "config_edit: rewriting a shorthand area as its object form changes nothing" {
-  run testing_config_edit \
+  run testing__config_edit \
     '{"areas":{"lib":{"source":"lib","areas":{"alpha":"lib/alpha"}}}}' \
     '{"areas":{"lib":{"source":"lib","areas":{"alpha":{"source":"lib/alpha"}}}}}'
   assert_success
@@ -55,19 +55,19 @@ edited() {
 }
 
 @test "config_edit: a changed source path remaps the area" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.source = "lib/alpha2"')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.source = "lib/alpha2"')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["area lib.alpha remapped"]}'
 }
 
 @test "config_edit: a flipped full_suite tag remaps the area and every child inheriting it" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.full_suite = true')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.full_suite = true')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["area lib remapped","area lib.alpha remapped"]}'
 }
 
 @test "config_edit: an area declaring its tests empty where it declared none turns inert, which remaps it" {
-  run testing_config_edit \
+  run testing__config_edit \
     '{"areas":{"lib":{"source":"lib","tests":{"unit":["test/lib.bats"]},"areas":{"alpha":{"source":"lib/alpha"}}}}}' \
     '{"areas":{"lib":{"source":"lib","tests":{"unit":["test/lib.bats"]},"areas":{"alpha":{"source":"lib/alpha","tests":{}}}}}}'
   assert_success
@@ -75,43 +75,43 @@ edited() {
 }
 
 @test "config_edit: a test dropped from an area remaps it" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.tests.unit = []')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.areas.alpha.tests.unit = []')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["area lib.alpha remapped"]}'
 }
 
 @test "config_edit: a removed area is a remapping" {
-  run testing_config_edit "$BASE" "$(edited 'del(.areas.docs)')"
+  run testing__config_edit "$BASE" "$(edited 'del(.areas.docs)')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["area docs removed"]}'
 }
 
 @test "config_edit: a changed suite is a remapping" {
-  run testing_config_edit "$BASE" "$(edited '.suites.unit.glob = "*.sh"')"
+  run testing__config_edit "$BASE" "$(edited '.suites.unit.glob = "*.sh"')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["suite unit changed"]}'
 }
 
 @test "config_edit: a removed suite is a remapping" {
-  run testing_config_edit "$BASE" "$(edited 'del(.suites.unit)')"
+  run testing__config_edit "$BASE" "$(edited 'del(.suites.unit)')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["suite unit changed"]}'
 }
 
 @test "config_edit: a changed top-level setting is a remapping" {
-  run testing_config_edit "$BASE" "$(edited '.dispatch = true')"
+  run testing__config_edit "$BASE" "$(edited '.dispatch = true')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":[],"remapped":["settings changed"]}'
 }
 
 @test "config_edit: a changed coverage gate is not a remapping, since selection never reads it" {
-  run testing_config_edit "$BASE" "$(edited '.coverage = {min: 80} | .areas.lib.coverage = {min: 90}')"
+  run testing__config_edit "$BASE" "$(edited '.coverage = {min: 80} | .areas.lib.coverage = {min: 90}')"
   assert_success
   assert_output '{"kind":"additive","added_areas":[],"remapped":[]}'
 }
 
 @test "config_edit: an addition beside a remapping is a remapping, with the addition still named" {
-  run testing_config_edit "$BASE" "$(edited '.areas.lib.areas.beta = {source: "lib/beta"} | .areas.lib.areas.alpha.source = "lib/alpha2"')"
+  run testing__config_edit "$BASE" "$(edited '.areas.lib.areas.beta = {source: "lib/beta"} | .areas.lib.areas.alpha.source = "lib/alpha2"')"
   assert_success
   assert_output '{"kind":"remapping","added_areas":["lib.beta"],"remapped":["area lib.alpha remapped"]}'
 }

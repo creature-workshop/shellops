@@ -15,25 +15,25 @@ setup() {
 }
 
 @test "dispatch: condition.eq returns true for equal operands" {
-  run interpreter_dispatch condition.eq 'do' "main" "main"
+  run interpreter__dispatch condition.eq 'do' "main" "main"
   assert_success
   assert_output '{"result":true}'
 }
 
 @test "dispatch: condition.eq returns false for unequal operands" {
-  run interpreter_dispatch condition.eq 'do' "main" "release"
+  run interpreter__dispatch condition.eq 'do' "main" "release"
   assert_success
   assert_output '{"result":false}'
 }
 
 @test "dispatch: git.current-branch returns a branch field" {
-  run interpreter_dispatch git.current-branch 'do'
+  run interpreter__dispatch git.current-branch 'do'
   assert_success
   assert_output --partial '"branch"'
 }
 
 @test "dispatch: log.info logs to stderr and returns void on stdout" {
-  run --separate-stderr interpreter_dispatch log.info 'do' "hello from the contract test"
+  run --separate-stderr interpreter__dispatch log.info 'do' "hello from the contract test"
   assert_success
   assert_output ""
   assert_equal "$stderr" "INFO: hello from the contract test"
@@ -108,7 +108,7 @@ setup() {
     @suite_defaults() { printf '{"runner":"demo"}\n'; }
     @strategies() { printf '["sibling"]\n'; }
   }
-  interpreter_load_runner demo @runner.demo
+  interpreter__load_runner demo @runner.demo
 
   local role
   for role in run_selected run_all suite_schema suite_defaults strategies; do
@@ -127,7 +127,7 @@ setup() {
     @suite_schema() { :; }
     @suite_defaults() { :; }
   }
-  interpreter_load_runner demo @runner.demo
+  interpreter__load_runner demo @runner.demo
 
   local fn
   for fn in @run_selected @run_all @suite_schema @suite_defaults; do
@@ -139,7 +139,7 @@ setup() {
   @runner.broken() {
     @run_selected() { :; }
   }
-  run interpreter_load_runner broken @runner.broken
+  run interpreter__load_runner broken @runner.broken
   assert_failure
   assert_output --partial "missing required role"
   assert_output --partial "run_all"
@@ -153,7 +153,7 @@ setup() {
     @run_status() { echo "{\"carried\":true,\"state\":\"success\",\"url\":\"\"}"; }
     @create_release() { echo "released $1"; }
   }
-  interpreter_load_forge demo @forge.demo
+  interpreter__load_forge demo @forge.demo
 
   local role
   for role in api_base run_status create_release; do
@@ -170,7 +170,7 @@ setup() {
     @api_base() { :; }
     @run_status() { :; }
   }
-  interpreter_load_forge demo @forge.demo
+  interpreter__load_forge demo @forge.demo
 
   refute declare -F @api_base
   refute declare -F @run_status
@@ -180,7 +180,7 @@ setup() {
   @forge.broken() {
     @create_release() { :; }
   }
-  run interpreter_load_forge broken @forge.broken
+  run interpreter__load_forge broken @forge.broken
   assert_failure
   assert_output --partial "missing required role"
   assert_output --partial "api_base"
@@ -193,7 +193,7 @@ setup() {
     @run_status() { :; }
     @not_a_role() { :; }
   }
-  interpreter_load_forge demo @forge.demo
+  interpreter__load_forge demo @forge.demo
 
   refute declare -F demo_not_a_role
   assert declare -F @not_a_role

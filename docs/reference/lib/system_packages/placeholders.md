@@ -9,5 +9,5 @@ become what detection found.
 
 ## Private functions
 
-`__system_packages__expand_placeholders`
+- `__system_packages__expand_placeholders`
 

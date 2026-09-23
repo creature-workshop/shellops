@@ -5,8 +5,8 @@ setup() {
   source "$SHELLOPS_DIR/lib/profile/api.sh"
 }
 
-@test "profile_names: every profiler plugin under lib, in sorted path order" {
-  run profile_names
+@test "profile__names: every profiler plugin under lib, in sorted path order" {
+  run profile__names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.profile.op.sh' | wc -l)"
   assert_equal "$(@get "$output" '.[0]')" forks
@@ -14,49 +14,49 @@ setup() {
 
 @test "every profiler answers each required role" {
   __missing=""
-  for __name in $(@join "$(profile_names)" ' '); do
+  for __name in $(@join "$(profile__names)" ' '); do
     for __role in summary run report; do
-      command -v "$(kinds_fn "$__name" "$__role")" > /dev/null 2>&1 \
+      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
   done
   assert_equal "$__missing" ""
 }
 
-@test "profile_load_profilers: a plugin under a root with a space in its path loads" {
+@test "profile__load_profilers: a plugin under a root with a space in its path loads" {
   __root="$BATS_TEST_TMPDIR/has space/lib"
   mkdir -p "$__root"
   cp "$TEST_DIR/fixtures/profile/demo.profile.op.sh" "$__root/"
 
-  profile_load_profilers "$BATS_TEST_TMPDIR/has space"
-  run kinds_registered profile demo
+  profile__load_profilers "$BATS_TEST_TMPDIR/has space"
+  run kinds__registered profile demo
   assert_output true
 }
 
-@test "profile_summary: what a profiler measures, in one line" {
-  run profile_summary forks
+@test "profile__summary: what a profiler measures, in one line" {
+  run profile__summary forks
   assert_output "Measures how many subprocesses a command spawns."
 }
 
 @test "forks declares strace as its need, and the kind holds it to that" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
-  run kinds_assert_needs profile forks
+  run kinds__assert_needs profile forks
   assert_success
   assert_equal "$(forks_needs)" '["strace"]'
 }
 
-@test "profile_run / profile_report: the roles run by name" {
+@test "profile__run / profile__report: the roles run by name" {
   cp "$TEST_DIR/fixtures/profile/demo.profile.op.sh" "$BATS_TEST_TMPDIR/"
-  profile_load_profilers "$BATS_TEST_TMPDIR"
+  profile__load_profilers "$BATS_TEST_TMPDIR"
 
   trace="$BATS_TEST_TMPDIR/trace"
-  run profile_run demo "$trace" true
+  run profile__run demo "$trace" true
   assert_success
-  run profile_report demo "$trace"
+  run profile__report demo "$trace"
   assert_output "ran"
 }
 
-@test "profile_describe: one line per profiler, name then summary" {
-  run profile_describe
+@test "profile__describe: one line per profiler, name then summary" {
+  run profile__describe
   assert_line --regexp '^forks +Measures how many subprocesses a command spawns\.$'
 }

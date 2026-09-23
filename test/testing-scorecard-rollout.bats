@@ -10,7 +10,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/scorecard/api.sh"
   import "$SHELLOPS_DIR/lib/testing/metrics/fixtures.sh"
 
-  @is_true "$(testing_adapter_registered shellspec)" || testing_register_adapter shellspec
+  @is_true "$(testing__adapter_registered shellspec)" || testing__register_adapter shellspec
 
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
@@ -78,7 +78,7 @@ stage_record() {
 }
 
 scorecard_field() {
-  testing_scorecard | jq -c "$1"
+  testing__scorecard__scorecard | jq -c "$1"
 }
 
 @test "scorecard: a repo with no recorded run carries no rollout block" {
@@ -104,7 +104,7 @@ scorecard_field() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
 
-  run testing_scorecard_render "$(testing_scorecard)"
+  run testing__scorecard__render "$(testing__scorecard__scorecard)"
   assert_success
   assert_output --partial "rollout (2 runs: 1 selected, 1 full suite):"
   assert_output --partial "selection ratio: 10.0%"
@@ -115,7 +115,7 @@ scorecard_field() {
 @test "scorecard render: with no records the rollout says so rather than zero" {
   make_mapped_proj
 
-  run testing_scorecard_render "$(testing_scorecard)"
+  run testing__scorecard__render "$(testing__scorecard__scorecard)"
   assert_success
   assert_output --partial "rollout: no runs recorded yet"
 }
@@ -123,10 +123,10 @@ scorecard_field() {
 @test "scorecard render: the confidence line reports the clean streak against the gate, and the runs without a verdict" {
   make_mapped_proj
   stage_record a-judged selected impacted_areas 4 40 30
-  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" a-judged "$(@arr)"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" a-judged "$(@arr)"
   stage_record b-open selected impacted_areas 4 40 30
 
-  run testing_scorecard_render "$(testing_scorecard)"
+  run testing__scorecard__render "$(testing__scorecard__scorecard)"
   assert_success
   assert_output --partial "confidence: 1 of 20 narrowed & inert runs in a row without missed failures, no escape recorded"
   assert_output --partial "narrowed & inert runs without a verdict: 1"
@@ -144,13 +144,13 @@ scorecard_field() {
 @test "scorecard: a caller's clean streak goal is the one the block carries and the report renders" {
   make_mapped_proj
   stage_record narrow selected impacted_areas 4 40 30
-  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" narrow "$(@arr)"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" narrow "$(@arr)"
 
-  run testing_scorecard "$(@obj '.clean_streak_goal' 5)"
+  run testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 5)"
   assert_success
   assert_equal "$(jq '.rollout.clean_streak_goal' <<< "$output")" '5'
 
-  run testing_scorecard_render "$(testing_scorecard "$(@obj '.clean_streak_goal' 5)")"
+  run testing__scorecard__render "$(testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 5)")"
   assert_success
   assert_output --partial "confidence: 1 of 5 narrowed & inert runs in a row without missed failures, no escape recorded"
 }

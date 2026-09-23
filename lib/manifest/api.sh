@@ -9,24 +9,24 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/labels/api.sh"
 
-__manifest_api_file="$PROJ/manifest.json"
-__manifest_api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
+__manifest__api_file="$PROJ/manifest.json"
+__manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 
-: <<'VAR'
+: <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always
 defined (the read path only caches after the null/missing guard), so a missing
 key is indistinguishable from an uncached one.
-VAR
-__manifest_api_cache="$(@obj)"
+CONST
+__manifest__API_CACHE="$(@obj)"
 
 : <<'FUN'
 Resolves a logical manifest key to its schema entry: either a jq path or the
 name of a function that computes the value. Returns non-zero for unknown keys.
 
-Usage: __manifest_api_schema_path <key>
+Usage: __manifest__api_schema_path <key>
 FUN
-__manifest_api_schema_path() {
+__manifest__api_schema_path() {
   case "$1" in
     command_name)    echo '."command-name"' ;;
     description)     echo '.description' ;;
@@ -34,8 +34,8 @@ __manifest_api_schema_path() {
     repo)            echo '.repo' ;;
     latest)          echo '.latest' ;;
     stable)          echo '.stable' ;;
-    default_channel) echo '."default-channel" // "dev"' ;;
-    auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
+    bump__default_channel) echo '."default-channel" // "dev"' ;;
+    bump__auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
     promotion)       echo '.promotion // "default"' ;;
     releases)        echo '.releases' ;;
     major_name)      echo '.naming.major' ;;
@@ -50,41 +50,41 @@ __manifest_api_schema_path() {
     cargo_path)      echo '.ecosystems.cargo.path // "Cargo.toml"' ;;
     cargo_workspace) echo '.ecosystems.cargo.workspace | if . == null then true else . end' ;;
     agents_providers) echo '.agents.providers // {}' ;;
-    labels)          echo 'merged_labels' ;;
+    labels)          echo 'labels__merged_labels' ;;
     *)               return 1 ;;
   esac
 }
 
 : <<'FUN'
-Loads a jq-path manifest value into __manifest_get__value. Expects
-__manifest_get__key and __manifest_get__path to be set by manifest_get.
+Loads a jq-path manifest value into __manifest__GET_VALUE. Expects
+__manifest__get__key and __manifest__get__path to be set by manifest__get.
 
-Usage: __manifest_get__read_jq_path
+Usage: __manifest__get__read_jq_path
 FUN
-__manifest_get__read_jq_path() {
-  if ! __manifest_get__manifest="$(@load "$__manifest_api_file" "$__manifest_api_schema_file")"; then
-    log "Failed to read manifest.json key '$__manifest_get__key'"
+__manifest__get__read_jq_path() {
+  if ! __manifest__get__read_jq_path__manifest_get__manifest="$(@load "$__manifest__api_file" "$__manifest__api_schema_file")"; then
+    log "Failed to read manifest.json key '$__manifest__get__key'"
     return 1
   fi
 
-  if ! __manifest_get__value="$(@get "$__manifest_get__manifest" "$__manifest_get__path")"; then
-    log "Failed to read manifest.json key '$__manifest_get__key'"
+  if ! __manifest__GET_VALUE="$(@get "$__manifest__get__read_jq_path__manifest_get__manifest" "$__manifest__get__path")"; then
+    log "Failed to read manifest.json key '$__manifest__get__key'"
     return 1
-  elif [ "$__manifest_get__value" = "null" ]; then
-    log "manifest.json key '$__manifest_get__key' is null or missing"
+  elif [ "$__manifest__GET_VALUE" = "null" ]; then
+    log "manifest.json key '$__manifest__get__key' is null or missing"
     return 1
   fi
 }
 
 : <<'FUN'
-Computes a function-valued manifest key into __manifest_get__value. Expects
-__manifest_get__key and __manifest_get__path to be set by manifest_get.
+Computes a function-valued manifest key into __manifest__GET_VALUE. Expects
+__manifest__get__key and __manifest__get__path to be set by manifest__get.
 
-Usage: __manifest_get__read_function
+Usage: __manifest__get__read_function
 FUN
-__manifest_get__read_function() {
-  if ! __manifest_get__value="$("$__manifest_get__path")"; then
-    log "Failed to compute manifest.json key '$__manifest_get__key'"
+__manifest__get__read_function() {
+  if ! __manifest__GET_VALUE="$("$__manifest__get__path")"; then
+    log "Failed to compute manifest.json key '$__manifest__get__key'"
     return 1
   fi
 }
@@ -95,71 +95,71 @@ does not. A reader that has a default for a silent manifest asks this before
 reading, since a missing file and an unreadable one are otherwise the same
 failure.
 
-Usage: if @is_true "$(manifest_present)"; then ... fi
+Usage: if @is_true "$(manifest__present)"; then ... fi
 PUB_FUN
-manifest_present() {
-  @succeeds [ -f "$__manifest_api_file" ]
+manifest__present() {
+  @succeeds [ -f "$__manifest__api_file" ]
 }
 
 : <<'PUB_FUN'
   Gets a particular key from the kaitos manifest.
 
-  Usage: manifest_get <key>
+  Usage: manifest__get <key>
 PUB_FUN
-manifest_get() {
-  __manifest_get__key="$1"
+manifest__get() {
+  __manifest__get__key="$1"
 
-  if ! __manifest_get__path="$(__manifest_api_schema_path "$__manifest_get__key")"; then
-    log "Unknown manifest.json key: '$__manifest_get__key'"
+  if ! __manifest__get__path="$(__manifest__api_schema_path "$__manifest__get__key")"; then
+    log "Unknown manifest.json key: '$__manifest__get__key'"
     return 1
   fi
 
-  __manifest_get__cached="$(@get "$__manifest_api_cache" "$__manifest_get__key" '')"
-  if @defined "$__manifest_get__cached"; then
-    echo "$__manifest_get__cached"
+  __manifest__get__cached="$(@get "$__manifest__API_CACHE" "$__manifest__get__key" '')"
+  if @defined "$__manifest__get__cached"; then
+    echo "$__manifest__get__cached"
     return 0
   fi
 
-  case "$__manifest_get__path" in
+  case "$__manifest__get__path" in
     .* | \[*)
-      __manifest_get__read_jq_path || return 1
+      __manifest__get__read_jq_path || return 1
       ;;
     *)
-      __manifest_get__read_function || return 1
+      __manifest__get__read_function || return 1
       ;;
   esac
 
-  __manifest_api_cache="$(@set "$__manifest_api_cache" "$__manifest_get__key" "$__manifest_get__value")"
+  __manifest__API_CACHE="$(@set "$__manifest__API_CACHE" "$__manifest__get__key" "$__manifest__GET_VALUE")"
 
-  echo "$__manifest_get__value"
+  echo "$__manifest__GET_VALUE"
 }
 
 : <<'PUB_FUN'
   Sets a particular key in the kaitos manifest.
 
-  Usage: manifest_set <key> <value>
+  Usage: manifest__set <key> <value>
 PUB_FUN
-manifest_set() {
-  __manifest_set__key="$1"
-  __manifest_set__value="$2"
+manifest__set() {
+  __manifest__set__key="$1"
+  __manifest__set__value="$2"
 
-  if ! __manifest_set__path="$(__manifest_api_schema_path "$__manifest_set__key")"; then
-    log "Unknown manifest.json key: '$__manifest_set__key'"
+  if ! __manifest__set__path="$(__manifest__api_schema_path "$__manifest__set__key")"; then
+    log "Unknown manifest.json key: '$__manifest__set__key'"
     return 1
   fi
 
-  if ! __manifest_set__manifest="$(@load "$__manifest_api_file" "$__manifest_api_schema_file")"; then
+  if ! __manifest__set__manifest="$(@load "$__manifest__api_file" "$__manifest__api_schema_file")"; then
     log "Failed to read manifest.json for update"
     return 1
   fi
 
-  __manifest_set__temp_file="$(mktemp)"
+  __manifest__set__temp_file="$(mktemp)"
 
   # @set's value typing mirrors `($v | tonumber? // $v)`: numeric strings are
   # injected as numbers (--argjson), everything else as a string (--arg).
-  @set "$__manifest_set__manifest" "$__manifest_set__path" "$__manifest_set__value" > "$__manifest_set__temp_file"
+  @set "$__manifest__set__manifest" "$__manifest__set__path" "$__manifest__set__value" > "$__manifest__set__temp_file"
 
-  mv "$__manifest_set__temp_file" "$__manifest_api_file"
+  mv "$__manifest__set__temp_file" "$__manifest__api_file"
 
-  __manifest_api_cache="$(@set "$__manifest_api_cache" "$__manifest_set__key" "$__manifest_set__value")"
+  __manifest__API_CACHE="$(@set "$__manifest__API_CACHE" "$__manifest__set__key" "$__manifest__set__value")"
 }

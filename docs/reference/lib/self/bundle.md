@@ -101,5 +101,15 @@ Usage: self__bundle__ensure
 
 ## Private functions
 
-`__self__bundle__entry`, `__self__bundle__dir_of`, `__self__bundle__close_line`, `__self__bundle__compress`, `__self__bundle__expand`, `__self__bundle__write`, `__self__bundle__extract`, `__self__bundle__place`, `__self__bundle__absolute`, `__self__bundle__ensure_owner`, `__self__bundle__current`
+- `__self__bundle__entry`
+- `__self__bundle__dir_of`
+- `__self__bundle__close_line`
+- `__self__bundle__compress`
+- `__self__bundle__expand`
+- `__self__bundle__write`
+- `__self__bundle__extract`
+- `__self__bundle__place`
+- `__self__bundle__absolute`
+- `__self__bundle__ensure_owner`
+- `__self__bundle__current`
 

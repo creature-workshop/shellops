@@ -5,11 +5,11 @@ Channel plugin for tools installed by the system package manager layer.
 
 Requirements:
   version   preferred package version when supported by the host manager
-  repo      per-manager third-party repo config (passed to system_packages_add_repo)
+  repo      per-manager third-party repo config (passed to system_packages__add_repo)
   needs     list of other system tools that must be installed first
 DOC
 
-function __system_channel__install() {
+function __system_packages__channel__install() {
   local tool="$1"
   local requirements="$2"
   local version repo_json
@@ -18,24 +18,24 @@ function __system_channel__install() {
   repo_json=$(@get "$requirements" '.repo' '')
 
   if @defined "$repo_json"; then
-    system_packages_add_repo "$tool" "$repo_json"
+    system_packages__add_repo "$tool" "$repo_json"
   fi
 
-  system_packages_install "$tool" "$version"
+  system_packages__install "$tool" "$version"
 }
 
-function __system_channel__uninstall() {
+function __system_packages__channel__uninstall() {
   local tool="$1"
-  system_packages_remove "$tool"
+  system_packages__remove "$tool"
 }
 
 : <<'FUN'
 Prints true when the host's package manager reports the package installed.
 
-  __system_channel__installed git  ->  true
+  __system_packages__channel__installed git  ->  true
 FUN
-__system_channel__installed() {
-  @succeeds system_packages_installed "$1"
+__system_packages__channel__installed() {
+  @succeeds system_packages__installed "$1"
 }
 
 :<<'DOC'
@@ -48,14 +48,14 @@ DOC
   }
 
   @install_tool() {
-    __system_channel__install "$@"
+    __system_packages__channel__install "$@"
   }
 
   @uninstall_tool() {
-    __system_channel__uninstall "$@"
+    __system_packages__channel__uninstall "$@"
   }
 
   @probe() {
-    __system_channel__installed "$@"
+    __system_packages__channel__installed "$@"
   }
 }

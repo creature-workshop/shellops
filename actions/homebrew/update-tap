@@ -45,14 +45,14 @@ main() {
 
   @let "$__main__args" __main__ asset_url asset_dir tap_repo name version dir
 
-  __main__formula_rb="$(homebrew_generate_formula \
+  __main__formula_rb="$(homebrew__generate_formula \
     "$__main__args" \
     "$__main__asset_url" \
     "$__main__asset_dir" \
   )"
 
   if @defined "$__main__tap_repo"; then
-    homebrew_update_tap "$__main__tap_repo" "$__main__formula_rb" "$__main__name" "$__main__version"
+    homebrew__update_tap "$__main__tap_repo" "$__main__formula_rb" "$__main__name" "$__main__version"
   else
     mkdir -p "${__main__dir}/Formula"
     echo "$__main__formula_rb" > "${__main__dir}/Formula/${__main__name}.rb"
@@ -67,21 +67,21 @@ apply_manifest_defaults() {
   __apply_manifest_defaults__args="$1"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.name')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.name' "$(manifest_get command_name 2>/dev/null || true)")"
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.name' "$(manifest__get command_name 2>/dev/null || true)")"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.version')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(manifest_get stable 2>/dev/null || true)")"
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(manifest__get stable 2>/dev/null || true)")"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.description')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.description' "$(manifest_get description 2>/dev/null || true)")"
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.description' "$(manifest__get description 2>/dev/null || true)")"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.bin')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.bin' "$(manifest_get command_name 2>/dev/null || true)")"
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.bin' "$(manifest__get command_name 2>/dev/null || true)")"
 
   if ! @defined "$(@get "$__apply_manifest_defaults__args" '.homepage')"; then
-    __apply_manifest_defaults__org="$(manifest_get org 2>/dev/null || true)"
-    __apply_manifest_defaults__repo="$(manifest_get repo 2>/dev/null || true)"
-    if [ -n "$__apply_manifest_defaults__org" ] && [ -n "$__apply_manifest_defaults__repo" ]; then
+    __apply_manifest_defaults__org="$(manifest__get org 2>/dev/null || true)"
+    __apply_manifest_defaults__repo="$(manifest__get repo 2>/dev/null || true)"
+    if @defined "$__apply_manifest_defaults__org" && @defined "$__apply_manifest_defaults__repo"; then
       __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.homepage' "https://github.com/${__apply_manifest_defaults__org}/${__apply_manifest_defaults__repo}")"
     fi
   fi

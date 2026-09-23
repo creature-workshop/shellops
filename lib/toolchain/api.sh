@@ -6,7 +6,7 @@ those tools means once its channel has been registered.
 
 Most functions here take the resolver, the object ops install keeps its
 state in: .registry holds one entry per tool and .channels holds what each
-channel plugin registered. toolchain_order takes the registry alone, because an
+channel plugin registered. toolchain__order takes the registry alone, because an
 order is a fact about the tools and what they need.
 
 A whole lock file, a whole directory of scripts and a whole dependency walk
@@ -28,7 +28,7 @@ args:
   $2  The lock, as a struct
   $3  The directory the lock was read from
 PUB_FUN
-toolchain_with_lock() {
+toolchain__with_lock() {
   @jq "$__toolchain__DIR/with_lock.jq" "$1" \
     --argjson lock "$2" \
     --arg origin_dir "$3"
@@ -39,9 +39,9 @@ The registry's tools in dependency order -- every tool after the tools it
 needs -- as {order}, or as {error} naming the first circular dependency or
 unregistered need the walk meets.
 
-  toolchain_order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
+  toolchain__order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
 PUB_FUN
-toolchain_order() {
+toolchain__order() {
   @jq "$__toolchain__DIR/order.jq" "$1"
 }
 
@@ -60,7 +60,7 @@ args:
   $4  The uninstaller script paths, one per line, the winning ones last
   $5  The directory a complaint names as the place a script belongs
 PUB_FUN
-toolchain_with_scripts() {
+toolchain__with_scripts() {
   @jq "$__toolchain__DIR/script_paths.jq" "$1" \
     --argjson plugins "$2" \
     --arg installers "$3" \
@@ -77,7 +77,7 @@ args:
   $2  The tool the need belongs to
   $3  The tool it needs
 PUB_FUN
-toolchain_with_need() {
+toolchain__with_need() {
   @jq "$__toolchain__DIR/with_need.jq" "$1" \
     --arg tool "$2" \
     --arg need "$3"
@@ -94,7 +94,7 @@ args:
   $1  The resolver
   $2  The tool
 PUB_FUN
-toolchain_row() {
+toolchain__row() {
   @jq "$__toolchain__DIR/row.jq" "$1" --arg tool "$2"
 }
 
@@ -102,9 +102,9 @@ toolchain_row() {
 Every tool of the resolver's registry whose channel names a dependency,
 paired with the tool that dependency is, in the registry's key order.
 
-  toolchain_channel_needs "$resolver"
+  toolchain__channel_needs "$resolver"
     ->  [{"tool":"eza","dependency":"cargo-binstall"}]
 PUB_FUN
-toolchain_channel_needs() {
+toolchain__channel_needs() {
   @jq "$__toolchain__DIR/channel_needs.jq" "$1"
 }

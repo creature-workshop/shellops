@@ -11,5 +11,8 @@ no tags at all answers every question with "free".
 
 ## Private functions
 
-`__bump_api__tag_exists`, `__bump_api__ensure_tag_available`, `__bump_api__next_dev_inc`, `__bump_api__next_dev_inc_for`
+- `__bump__tag_exists`
+- `__bump__ensure_tag_available`
+- `__bump__next_dev_inc`
+- `__bump__next_dev_inc_for`
 

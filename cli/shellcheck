@@ -40,7 +40,7 @@ main() {
     __main__files="$(discover_files)"
   fi
 
-  if [ -z "$__main__files" ]; then
+  if ! @defined "$__main__files"; then
     log "No files to lint."
     exit 0
   fi
@@ -118,7 +118,7 @@ discover_files() {
   __discover_files__excludes="$(read_config_array '.exclude')"
 
   {
-    git_tracked_files "$PROJ" | while IFS= read -r __discover_files__rel; do
+    git__tracked_files "$PROJ" | while IFS= read -r __discover_files__rel; do
       [ -n "$__discover_files__rel" ] || continue
       if rel_is_excluded "$__discover_files__rel" "$__discover_files__excludes"; then
         continue

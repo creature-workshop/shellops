@@ -35,51 +35,51 @@ __ecosystems__REQUIRED="sync_version version_files"
 
 : <<'PUB_FUN'
 Loads and registers the ecosystem <id>, whose plugin file has been imported.
-See kinds_load.
+See kinds__load.
 PUB_FUN
-ecosystems_load() {
-  kinds_load ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+ecosystems__load() {
+  kinds__load ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
 }
 
 : <<'PUB_FUN'
-Finds and loads every ecosystem under <root>. See kinds_scan.
+Finds and loads every ecosystem under <root>. See kinds__scan.
 PUB_FUN
-ecosystems_load_ecosystems() {
-  kinds_scan ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+ecosystems__load_ecosystems() {
+  kinds__scan ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Prints the ids of every registered ecosystem, as a struct array, in load
 order.
 PUB_FUN
-ecosystems_names() {
-  kinds_names ecosystem
+ecosystems__names() {
+  kinds__names ecosystem
 }
 
 : <<'PUB_FUN'
 Prints the ids the manifest declares, as a struct array sorted by id; empty
 for a manifest declaring none.
 
-  ecosystems_declared  ->  ["cargo"]
+  ecosystems__declared  ->  ["cargo"]
 PUB_FUN
-ecosystems_declared() {
-  @keys "$(manifest_get ecosystems)"
+ecosystems__declared() {
+  @keys "$(manifest__get ecosystems)"
 }
 
 : <<'PUB_FUN'
 Writes version $1 into every declared ecosystem's files. Non-zero when a
 declared ecosystem is not registered or its sync fails.
 PUB_FUN
-ecosystems_sync_version() {
+ecosystems__sync_version() {
   __ecosystems__require_registered || return 1
-  @foreach __ecosystems__sync_one "$(ecosystems_declared)" "$1"
+  @foreach __ecosystems__sync_one "$(ecosystems__declared)" "$1"
 }
 
 : <<'FUN'
 @foreach callback: writes version $2 through the wrapped ecosystem $1.
 FUN
 __ecosystems__sync_one() {
-  kinds_call ecosystem "$(@unwrap "$1")" sync_version "$2"
+  kinds__call ecosystem "$(@unwrap "$1")" sync_version "$2"
 }
 
 : <<'PUB_FUN'
@@ -87,11 +87,11 @@ Prints the files every declared ecosystem's sync writes, as one array, the
 ecosystems sorted by id; empty for a manifest declaring none. Non-zero when a
 declared ecosystem is not registered.
 
-  ecosystems_version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
+  ecosystems__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 PUB_FUN
-ecosystems_version_files() {
+ecosystems__version_files() {
   __ecosystems__require_registered || return 1
-  @reduce __ecosystems__append_files "$(ecosystems_declared)" "$(@arr)"
+  @reduce __ecosystems__append_files "$(ecosystems__declared)" "$(@arr)"
 }
 
 : <<'FUN'
@@ -99,7 +99,7 @@ ecosystems_version_files() {
 accumulator $1.
 FUN
 __ecosystems__append_files() {
-  @concat "$1" "$(kinds_call ecosystem "$(@unwrap "$2")" version_files)"
+  @concat "$1" "$(kinds__call ecosystem "$(@unwrap "$2")" version_files)"
 }
 
 : <<'FUN'
@@ -108,15 +108,15 @@ names the first that is not, and the ecosystems there are, and returns 1
 before any role runs.
 FUN
 __ecosystems__require_registered() {
-  @foreach __ecosystems__require_one "$(ecosystems_declared)"
+  @foreach __ecosystems__require_one "$(ecosystems__declared)"
 }
 
 : <<'FUN'
 @foreach callback: fails when the wrapped ecosystem $1 is not registered.
-See kinds_require_known.
+See kinds__require_known.
 FUN
 __ecosystems__require_one() {
-  kinds_require_known ecosystem "$(@unwrap "$1")"
+  kinds__require_known ecosystem "$(@unwrap "$1")"
 }
 
-ecosystems_load_ecosystems "$SHELLOPS_DIR/lib"
+ecosystems__load_ecosystems "$SHELLOPS_DIR/lib"

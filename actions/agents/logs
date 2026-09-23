@@ -35,14 +35,14 @@ main() {
     log "$USAGE"
     exit 1
   fi
-  __main__options="$(agents_new_run_options "$ARG_PROVIDER")"
-  __main__options="$(agents_with_key "$__main__options")" || exit 1
+  __main__options="$(agents__new_run_options "$ARG_PROVIDER")"
+  __main__options="$(agents__with_key "$__main__options")" || exit 1
   if ! @defined "$ARG_RUN"; then
-    agents_list_runs "$__main__options" "$ARG_AGENT"
+    agents__list_runs "$__main__options" "$ARG_AGENT"
   elif @is_true "$ARG_TEXT"; then
-    agents_result "$__main__options" "$ARG_AGENT" "$ARG_RUN"
+    agents__result "$__main__options" "$ARG_AGENT" "$ARG_RUN"
   else
-    agents_get_run "$__main__options" "$ARG_AGENT" "$ARG_RUN"
+    agents__get_run "$__main__options" "$ARG_AGENT" "$ARG_RUN"
   fi
 }
 

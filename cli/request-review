@@ -95,7 +95,7 @@ Usage: hand_back
 FUN
 hand_back() {
   __hand_back__options="$(review_options)" || return 1
-  __hand_back__handed="$(forge_hand_back_reviews "$__hand_back__options")" || return 1
+  __hand_back__handed="$(forge__hand_back_reviews "$__hand_back__options")" || return 1
 
   if [ "$(@len "$__hand_back__handed")" -eq 0 ]; then
     log "Nothing to hand back: no reviewer has unaddressed changes requested$(scope_suffix)."
@@ -121,7 +121,7 @@ Usage: waiting_reviews
 FUN
 waiting_reviews() {
   __waiting_reviews__options="$(review_options)" || return 1
-  forge_reviews_awaiting_author "$__waiting_reviews__options"
+  forge__reviews_awaiting_author "$__waiting_reviews__options"
 }
 
 : <<'FUN'
@@ -169,7 +169,7 @@ so the name is unwrapped before the forge spells it.
 Usage: mention '"jerrod"'   # -> @jerrod
 FUN
 mention() {
-  forge_mention "$(@unwrap "$1")"
+  forge__mention "$(@unwrap "$1")"
 }
 
 : <<'FUN'
@@ -179,9 +179,9 @@ and, in check mode only, the tightened request budget.
 Usage: review_options
 FUN
 review_options() {
-  __review_options__token="$(forge_require_token)" || return 1
+  __review_options__token="$(forge__require_token)" || return 1
 
-  __review_options__options="$(@set "$(forge_new_review_options)" \
+  __review_options__options="$(@set "$(forge__new_review_options)" \
     '.token'  "$__review_options__token" \
     '.branch' "$(target_branch)"
   )"
@@ -212,7 +212,7 @@ target_branch() {
     return 0
   fi
 
-  git_current_branch
+  git__current_branch
 }
 
 : <<'FUN'
@@ -224,7 +224,7 @@ Usage: scope_suffix   # -> " on feat/some-slug"
 FUN
 scope_suffix() {
   __scope_suffix__branch="$(target_branch)"
-  [ -n "$__scope_suffix__branch" ] || return 0
+  @defined "$__scope_suffix__branch" || return 0
   printf ' on %s' "$__scope_suffix__branch"
 }
 

@@ -79,7 +79,7 @@ ARG_TICKET_LABEL=""
 
 : <<'CONST'
 What a status says under its name, by the outcome the run reached: one
-entry per forge__OUTCOME word, since those are what forge_wait_for_run
+entry per forge__OUTCOME word, since those are what forge__wait_for_run
 answers with and so the outcomes there is a status to record at all.
 CONST
 __report_run__OUTCOMES="$(@obj \
@@ -98,7 +98,7 @@ main() {
   parse_args "$@"
   validate_args
 
-  __main__outcome="$(forge_wait_for_run "$(run_options)")" || return 1
+  __main__outcome="$(forge__wait_for_run "$(run_options)")" || return 1
   record_status "$__main__outcome"
   file_ticket "$__main__outcome"
 
@@ -126,10 +126,10 @@ validate_args() {
 
 :<<'FUN'
 The options the wait is made with, leaving every unset flag at the default
-forge_new_run_options gives it.
+forge__new_run_options gives it.
 FUN
 run_options() {
-  @patch "$(forge_new_run_options)" \
+  @patch "$(forge__new_run_options)" \
     '.forge'    "$ARG_FORGE" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
@@ -138,7 +138,7 @@ run_options() {
     '.timeout_seconds'  "$ARG_TIMEOUT" \
     '.interval_seconds' "$ARG_INTERVAL" \
     '.grace_seconds'    "$ARG_GRACE" \
-    '.token'    "$(forge_token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
+    '.token'    "$(forge__token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
 }
 
 :<<'FUN'
@@ -158,7 +158,7 @@ record_status() {
     return 0
   fi
 
-  __record_status__options="$(@patch "$(forge_new_commit_status_options)" \
+  __record_status__options="$(@patch "$(forge__new_commit_status_options)" \
     '.sha'         "$ARG_SHA" \
     '.name'        "$(status_name)" \
     '.state'       "$__record_status__state" \
@@ -168,7 +168,7 @@ record_status() {
   )"
 
   log "Recording $(status_name) as $__record_status__state on $ARG_SHA..."
-  forge_create_commit_status "$__record_status__options" >/dev/null
+  forge__create_commit_status "$__record_status__options" >/dev/null
 }
 
 :<<'FUN'
@@ -208,7 +208,7 @@ Prints the token the status is written with: the one the active forge, the
 forge this run is on, answers to.
 FUN
 status_token() {
-  forge_token_for "$(forge_selected)" ""
+  forge__token_for "$(forge__selected)" ""
 }
 
 :<<'FUN'
@@ -229,7 +229,7 @@ file_ticket() {
   fi
 
   __file_ticket__ticket="$(ticket "$1")" || return 1
-  __file_ticket__issue="$(agents_incident_open \
+  __file_ticket__issue="$(agents__incident_open \
     "$ARG_TICKET_TEAM" \
     "$(@get "$__file_ticket__ticket" '.title')" \
     "$(@get "$__file_ticket__ticket" '.body')" \
@@ -277,7 +277,7 @@ label_ticket() {
     return 0
   fi
 
-  linear_add_labels "$1" "$(@arr "$__label_ticket__id")" "$(linear_options)" >/dev/null
+  linear__add_labels "$1" "$(@arr "$__label_ticket__id")" "$(linear_options)" >/dev/null
 }
 
 :<<'FUN'
@@ -285,7 +285,7 @@ Prints the id of the workspace label named by --ticket-label, and nothing
 when the workspace has no such label.
 FUN
 ticket_label_id() {
-  __ticket_label_id__labels="$(linear_list_labels "$(linear_options)")" || return 1
+  __ticket_label_id__labels="$(linear__list_labels "$(linear_options)")" || return 1
   __ticket_label_id__match="$(@find label_is_named "$__ticket_label_id__labels" "$ARG_TICKET_LABEL")"
 
   if ! @defined "$__ticket_label_id__match"; then
@@ -308,7 +308,7 @@ label_is_named() {
 Prints the Linear options carrying LINEAR_API_KEY.
 FUN
 linear_options() {
-  @set "$(new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+  @set "$(linear__new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
 }
 
 parse_args() {

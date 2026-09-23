@@ -22,8 +22,8 @@ main() {
   parse_args "$@"
   cd "$__main__project_dir"
 
-  rust_fmt_check
-  rust_clippy_workspace
+  rust__fmt_check
+  rust__clippy_workspace
 }
 
 parse_args() {

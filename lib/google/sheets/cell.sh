@@ -24,12 +24,12 @@ FRAGMENT
 Prints the value of cell $2 in spreadsheet $1 as the account in options
 $3, typed, or nothing for an empty cell.
 
-    sheets_get_cell 1OtM "'Roles'!W3" "$opts"  ->  Applied
-    sheets_get_cell 1OtM "'Roles'!R3" "$opts"  ->  true
+    google__sheets__get_cell 1OtM "'Roles'!W3" "$opts"  ->  Applied
+    google__sheets__get_cell 1OtM "'Roles'!R3" "$opts"  ->  true
 PUB_FUN
-sheets_get_cell() {
-  __sheets_get_cell__rows="$(sheets_get_range "$1" "$2" "$3")" || return 1
-  @get "$__sheets_get_cell__rows" '.[0][0]' ''
+google__sheets__get_cell() {
+  __google__sheets__get_cell__rows="$(google__sheets__get_range "$1" "$2" "$3")" || return 1
+  @get "$__google__sheets__get_cell__rows" '.[0][0]' ''
 }
 
 : <<'PUB_FUN'
@@ -37,22 +37,22 @@ Writes value $3 into cell $2 of spreadsheet $1 as the account in options
 $3, typed as a person typing it would be unless the options say RAW.
 Prints nothing.
 
-    sheets_put_cell 1OtM "'Roles'!W3" Applied "$opts"
-    sheets_put_cell 1OtM "'Roles'!S3" "=COUNTIF(R:R, TRUE)" "$opts"
+    google__sheets__put_cell 1OtM "'Roles'!W3" Applied "$opts"
+    google__sheets__put_cell 1OtM "'Roles'!S3" "=COUNTIF(R:R, TRUE)" "$opts"
 PUB_FUN
-sheets_put_cell() {
-  __sheets_put_cell__value="$(@wrap "$3")"
-  __sheets_put_cell__row="$(@arr "$__sheets_put_cell__value")"
-  __sheets_put_cell__rows="$(@arr "$__sheets_put_cell__row")"
-  sheets_put_range "$1" "$2" "$__sheets_put_cell__rows" "$4" > /dev/null
+google__sheets__put_cell() {
+  __google__sheets__put_cell__value="$(@wrap "$3")"
+  __google__sheets__put_cell__row="$(@arr "$__google__sheets__put_cell__value")"
+  __google__sheets__put_cell__rows="$(@arr "$__google__sheets__put_cell__row")"
+  google__sheets__put_range "$1" "$2" "$__google__sheets__put_cell__rows" "$4" > /dev/null
 }
 
 : <<'PUB_FUN'
 Clears cell $2 of spreadsheet $1 as the account in options $3, leaving
 its formatting. Prints nothing.
 
-    sheets_clear_cell 1OtM "'Roles'!W3" "$opts"
+    google__sheets__clear_cell 1OtM "'Roles'!W3" "$opts"
 PUB_FUN
-sheets_clear_cell() {
-  sheets_clear_range "$1" "$2" "$3" > /dev/null
+google__sheets__clear_cell() {
+  google__sheets__clear_range "$1" "$2" "$3" > /dev/null
 }

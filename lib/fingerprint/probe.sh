@@ -23,7 +23,7 @@ __fingerprint__VALUE_WINDOW=32
 :<<'PUB_FUN'
 Prints whether <name> is set, an empty value included.
 PUB_FUN
-fingerprint_var_is_set() {
+fingerprint__var_is_set() {
   @succeeds __fingerprint__var_is_exported "$1"
 }
 
@@ -34,7 +34,7 @@ __fingerprint__var_is_exported() {
 :<<'PUB_FUN'
 Prints the value of <name>, or nothing when it is unset.
 PUB_FUN
-fingerprint_var_value() {
+fingerprint__var_value() {
   printenv "$1" || true
 }
 
@@ -42,7 +42,7 @@ fingerprint_var_value() {
 Prints the first twelve hex digits of the sha256 of <value> -- enough to match
 one copy of a secret against another, far too little to walk back.
 PUB_FUN
-fingerprint_digest() {
+fingerprint__digest() {
   printf '%s' "$1" | sha256sum | cut -c1-12
 }
 
@@ -52,7 +52,7 @@ characters, with each run of whitespace standing as one _ so that one input
 stays one line and one field. The line's length field is what says whether
 anything was left off.
 PUB_FUN
-fingerprint_value_shown() {
+fingerprint__value_shown() {
   printf '%s' "$1" \
     | tr -s '[:space:]' '_' \
     | cut -c"1-$__fingerprint__VALUE_WINDOW"
@@ -66,16 +66,16 @@ A token scheme is conventionally an unsecret prefix ending in a delimiter, so
 reading the delimiter off the value keeps this ignorant of which schemes exist
 and how each one is spelled.
 PUB_FUN
-fingerprint_scheme() {
-  __fingerprint_scheme__head="$(printf '%s' "$1" | cut -c"1-$__fingerprint__SCHEME_WINDOW")"
-  __fingerprint_scheme__prefix="$(__fingerprint__delimited_prefix "$__fingerprint_scheme__head")"
+fingerprint__scheme() {
+  __fingerprint__scheme__head="$(printf '%s' "$1" | cut -c"1-$__fingerprint__SCHEME_WINDOW")"
+  __fingerprint__scheme__prefix="$(__fingerprint__delimited_prefix "$__fingerprint__scheme__head")"
 
-  if ! @defined "$__fingerprint_scheme__prefix"; then
+  if ! @defined "$__fingerprint__scheme__prefix"; then
     printf 'none\n'
     return 0
   fi
 
-  printf '%s\n' "$__fingerprint_scheme__prefix"
+  printf '%s\n' "$__fingerprint__scheme__prefix"
 }
 
 :<<'FUN'
@@ -122,5 +122,5 @@ FUN
 __fingerprint__name_has_value() {
   __fingerprint__name_has_value__name="$(@unwrap "$1")"
 
-  @defined "$(fingerprint_var_value "$__fingerprint__name_has_value__name")"
+  @defined "$(fingerprint__var_value "$__fingerprint__name_has_value__name")"
 }

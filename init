@@ -7,6 +7,7 @@ export SHELLOPS_DIR
 
 PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-superproject-working-tree 2>/dev/null)"
 
+# structs-lint: allow -- init runs before the structs API is loaded
 if [[ -z "$PROJ" ]]; then
   PROJ="$(cd "$SHELLOPS_DIR" && git rev-parse --show-toplevel)"
 fi
@@ -18,7 +19,7 @@ source "$SHELLOPS_DIR/.envrc"
 if ! command -v jq >/dev/null 2>&1; then
   log "jq not found, bootstrapping..."
   source "$SHELLOPS_DIR/lib/system_packages.api.sh"
-  system_packages_install jq
+  system_packages__install jq
 fi
 
 USAGE="$(cat <<'HELP'

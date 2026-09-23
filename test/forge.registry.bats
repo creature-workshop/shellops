@@ -21,7 +21,7 @@ source "\$SHELLOPS_DIR/.envrc"
 import "\$SHELLOPS_DIR/lib/forge/api.sh"
 loaded() {
   for f in gitlab forgejo github; do
-    printf '%s=%s ' "\$f" "\$(forge_adaptor_loaded "\$f")"
+    printf '%s=%s ' "\$f" "\$(forge__adaptor_loaded "\$f")"
   done
   echo
 }
@@ -36,7 +36,7 @@ EOF
 }
 
 @test "forge facade: the first call loads the environment's adaptor and no other" {
-  run on_forge forgejo "forge_mention jerrod; loaded"
+  run on_forge forgejo "forge__mention jerrod; loaded"
   assert_success
   assert_line "@jerrod"
   assert_line "gitlab=false forgejo=true github=false "
@@ -47,11 +47,11 @@ EOF
   # the request log shows.
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run --separate-stderr on_forge gitlab '
-forge_load_adaptor forgejo
+forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue "{\"number\":7}"
-forge_get_review "{\"forge\":\"forgejo\",\"owner\":\"a\",\"repo\":\"b\",\"review_number\":\"7\",\"token\":\"x\"}" >/dev/null
+forge__get_review "{\"forge\":\"forgejo\",\"owner\":\"a\",\"repo\":\"b\",\"review_number\":\"7\",\"token\":\"x\"}" >/dev/null
 http_mock_request_log
 '
   assert_success
@@ -59,20 +59,20 @@ http_mock_request_log
 }
 
 @test "forge facade: a call whose first argument is not a struct takes the environment's forge" {
-  run on_forge forgejo 'forge_review_ref 12'
+  run on_forge forgejo 'forge__review_ref 12'
   assert_success
   assert_output "#12"
 }
 
 @test "forge facade: the forge name in the options is read case-insensitively" {
-  run on_forge gitlab 'forge_api_base "{\"forge\":\"GitHub\"}"; loaded'
+  run on_forge gitlab 'forge__api_base "{\"forge\":\"GitHub\"}"; loaded'
   assert_success
   assert_line "https://api.github.com"
   assert_line "gitlab=false forgejo=false github=true "
 }
 
 @test "forge facade: a forge the registry does not hold fails naming the ones it does" {
-  run on_forge gitlab 'forge_get_review "{\"forge\":\"bitbucket\"}"'
+  run on_forge gitlab 'forge__get_review "{\"forge\":\"bitbucket\"}"'
   assert_failure
   assert_output --partial "Unknown forge 'bitbucket'. Registered: gitlab, forgejo, github."
 }
@@ -80,13 +80,13 @@ http_mock_request_log
 @test "forge facade: an op the named adaptor lacks fails naming the op" {
   # Every shipped adaptor carries the whole contract, so the gap is staged: an
   # adaptor that is in the process (its api_base mark) without the op.
-  run on_forge gitlab 'github_api_base() { :; }; forge_get_review "{\"forge\":\"github\"}"'
+  run on_forge gitlab 'github_api_base() { :; }; forge__get_review "{\"forge\":\"github\"}"'
   assert_failure
   assert_output --partial "The github adaptor does not implement get_review."
 }
 
 @test "forge facade: an unknown SHELLOPS_FORGE fails at the call, not at import" {
-  run on_forge bitbucket 'echo imported; forge_mention jerrod'
+  run on_forge bitbucket 'echo imported; forge__mention jerrod'
   assert_failure
   assert_line "imported"
   assert_output --partial "Unknown forge 'bitbucket'"
@@ -99,21 +99,21 @@ http_mock_request_log
   assert_output "gitlab=false forgejo=false github=true "
 }
 
-@test "forge_load_adaptor: loads once and leaves a loaded adaptor alone" {
+@test "forge__load_adaptor: loads once and leaves a loaded adaptor alone" {
   # A function defined after the first load survives the second call: the
   # adaptor file is not sourced again over it.
   run on_forge gitlab '
-forge_load_adaptor gitlab
+forge__load_adaptor gitlab
 gitlab_mention() { echo "stubbed"; }
-forge_load_adaptor gitlab
-forge_mention jerrod
+forge__load_adaptor gitlab
+forge__mention jerrod
 '
   assert_success
   assert_output "stubbed"
 }
 
-@test "forge_adaptor_ids: names the three adaptors" {
-  run on_forge gitlab 'forge_adaptor_ids'
+@test "forge__adaptor_ids: names the three adaptors" {
+  run on_forge gitlab 'forge__adaptor_ids'
   assert_success
   assert_output $'gitlab\nforgejo\ngithub'
 }
@@ -122,7 +122,7 @@ forge_mention jerrod
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run on_forge gitlab '
 for f in github forgejo gitlab; do
-  forge_load_adaptor "$f"
+  forge__load_adaptor "$f"
   command -v "${f}_api_base" >/dev/null && echo "${f}_api_base: yes"
   command -v "@forge.$f" >/dev/null && echo "@forge.$f: declared"
 done

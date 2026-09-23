@@ -29,6 +29,6 @@ DOC
   }
 
   @run() {
-    __structs_lint__no_empty_literals "$@"
+    __structs__lint__no_empty_literals "$@"
   }
 }

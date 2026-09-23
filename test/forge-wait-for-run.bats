@@ -1,20 +1,20 @@
 #!/usr/bin/env bats
-# Covers `action forge wait-for-run`: the options it hands forge_wait_for_run,
+# Covers `action forge wait-for-run`: the options it hands forge__wait_for_run,
 # which token it picks for which forge, and what it refuses.
-# forge_wait_for_run is stubbed to print the options it is handed.
+# forge__wait_for_run is stubbed to print the options it is handed.
 
 setup() {
   load helpers/setup.bash
   source "$SHELLOPS_DIR/actions/forge/wait-for-run"
 
   # The repository identity the defaults come from.
-  function manifest_get() {
+  function manifest__get() {
     case "$1" in
       org) echo ksoft ;;
       repo) echo docs ;;
     esac
   }
-  export -f manifest_get
+  export -f manifest__get
 
   export SHELLOPS_FORGE=gitlab
   export FORGE_ADMIN_TOKEN=admin
@@ -22,10 +22,10 @@ setup() {
   export FORGEJO_TOKEN=fj
   unset GITLAB_TOKEN OTHER_TOKEN
 
-  function forge_wait_for_run() {
+  function forge__wait_for_run() {
     jq -c . <<< "$1"
   }
-  export -f forge_wait_for_run
+  export -f forge__wait_for_run
 }
 
 @test "wait-for-run: hands the commit and the manifest's repository to the active forge with its token" {

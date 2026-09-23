@@ -24,7 +24,7 @@ main() {
 
   parse_args "$@"
 
-  deployment_production "$__main__project_dir"
+  deployment__production "$__main__project_dir"
 }
 
 parse_args() {

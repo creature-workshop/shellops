@@ -16,11 +16,11 @@ Builds the tool $1 from the module its entry $2 names, at the pinned
 version. Fails, naming the tool, when the entry names no module or no go is
 on PATH.
 FUN
-__go_install__install() {
-  __go_install__install__version="$(@get "$2" '.version')"
-  __go_install__install__pkg="$(@get "$2" '.pkg')"
+__golang__install__install() {
+  __golang__install__install__version="$(@get "$2" '.version')"
+  __golang__install__install__pkg="$(@get "$2" '.pkg')"
 
-  if ! @defined "$__go_install__install__pkg"; then
+  if ! @defined "$__golang__install__install__pkg"; then
     error "go-install tool '$1' requires a 'pkg' field in manifest"
     return 1
   fi
@@ -30,18 +30,18 @@ __go_install__install() {
     return 1
   fi
 
-  golang__install_package "$__go_install__install__pkg" "$__go_install__install__version"
+  golang__install_package "$__golang__install__install__pkg" "$__golang__install__install__version"
 }
 
 : <<'FUN'
 Removes the tool $1's binary from wherever PATH resolves it, and nothing
 when PATH does not.
 FUN
-__go_install__uninstall() {
-  __go_install__uninstall__bin="$(command -v "$1" 2>/dev/null || true)"
+__golang__install__uninstall() {
+  __golang__install__uninstall__bin="$(command -v "$1" 2>/dev/null || true)"
 
-  if @defined "$__go_install__uninstall__bin"; then
-    rm -f "$__go_install__uninstall__bin"
+  if @defined "$__golang__install__uninstall__bin"; then
+    rm -f "$__golang__install__uninstall__bin"
   fi
 }
 
@@ -55,11 +55,11 @@ DOC
   }
 
   @install_tool() {
-    __go_install__install "$@"
+    __golang__install__install "$@"
   }
 
   @uninstall_tool() {
-    __go_install__uninstall "$@"
+    __golang__install__uninstall "$@"
   }
 
   @dependency() {

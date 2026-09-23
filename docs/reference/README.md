@@ -32,7 +32,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/bump/labels.sh`](lib/bump/labels.md) | fragment | What a merge's labels say, before any version arithmetic reads them: whether a |
 | [`lib/bump/level.sh`](lib/bump/level.md) | fragment | Which bump level a merge is owed: the level its labels ask for, capped at minor |
 | [`lib/bump/next_version.sh`](lib/bump/next_version.md) | fragment | The version a merge's labels plan, worked out from the current version alone: |
-| [`lib/bump/options.sh`](lib/bump/options.md) | fragment | The options struct ops git-bump hands plan_bump, read as the questions a plan |
+| [`lib/bump/options.sh`](lib/bump/options.md) | fragment | The options struct ops git-bump hands bump__plan_bump, read as the questions a plan |
 | [`lib/bump/plan.sh`](lib/bump/plan.md) | fragment | The version ops git-bump plans against the repository it runs in: |
 | [`lib/bump/prerelease.sh`](lib/bump/prerelease.md) | fragment | Prerelease planning: the prerelease a merge lands on, and the ladder it climbs. |
 | [`lib/bump/release.sh`](lib/bump/release.md) | fragment | Cutting a stable release: the clean version a promotion or the stable channel |
@@ -42,7 +42,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/cargo/ecosystem.sh`](lib/cargo/ecosystem.md) | fragment | What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside |
 | [`lib/cargo/fixtures.sh`](lib/cargo/fixtures.md) | fragment | The on-disk cargo shapes a test needs standing up before it can assert |
 | [`lib/chromedriver/api.sh`](lib/chromedriver/api.md) | module | ChromeDriver API: real Chrome on the GPU, driven over WebDriver with curl. |
-| [`lib/chromedriver/frame.sh`](lib/chromedriver/frame.md) | fragment | The frame driver: chromedriver_frame takes the frames an options struct |
+| [`lib/chromedriver/frame.sh`](lib/chromedriver/frame.md) | fragment | The frame driver: chromedriver__frame takes the frames an options struct |
 | [`lib/claude_code/api.sh`](lib/claude_code/api.md) | module | The Claude Code CLI, `claude`, as a pinned tool. |
 | [`lib/claude_code/fixtures.sh`](lib/claude_code/fixtures.md) | fragment | Fixtures for the claude-code domain: an npm that installs the package the way |
 | [`lib/compile/api.sh`](lib/compile/api.md) | module | The compile step: the type plugins git tracks under PROJ/lib, lowered to |
@@ -139,10 +139,14 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/labels/api.sh`](lib/labels/api.md) | module | API for label taxonomy: merging org-wide base labels with per-repo extensions. |
 | [`lib/labels/apply.sh`](lib/labels/apply.md) | module | Area-label reconciler -- area/* label management for merge requests. |
 | [`lib/language/api.sh`](lib/language/api.md) | module | What language a file is written in, judged from its name and, failing that, |
+| [`lib/likec4/api.sh`](lib/likec4/api.md) | module | Figures drawn as LikeC4 views, exported to images beside their sources. |
+| [`lib/likec4/fixtures.sh`](lib/likec4/fixtures.md) | fragment | The on-disk shapes a test of the LikeC4 module needs: a project directory |
+| [`lib/likec4/stand_in_cli.fixture.sh`](lib/likec4/stand_in_cli.fixture.md) | - | *Undocumented.* |
 | [`lib/linear/api.sh`](lib/linear/api.md) | module | Linear API client for issue queries, label management, and workflow operations. |
 | [`lib/linear/links.sh`](lib/linear/links.md) | module | Showing Linear references to a reader: the panel a bot posts listing them, and |
 | [`lib/linear/mentions.sh`](lib/linear/mentions.md) | module | Which Linear issues a code review names, and what Linear knows about them. |
 | [`lib/linear/refs.sh`](lib/linear/refs.md) | module | Reading Linear issue references out of author-written prose: which issues a |
+| [`lib/lint/_private_file.sh`](lib/lint/_private_file.md) | fragment | A file imported only by its own module is named with a leading _. |
 | [`lib/lint/api.sh`](lib/lint/api.md) | module | API for linting and formatting checks. |
 | [`lib/lint/banners/api.sh`](lib/lint/banners/api.md) | module | Enforcement for the banners-mean-split rule: a banner comment marks a section |
 | [`lib/lint/checks.sh`](lib/lint/checks.md) | fragment | Finds and loads every lint check. |
@@ -151,7 +155,10 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/config.sh`](lib/lint/config.md) | fragment | The repository's lint settings: $PROJ/lint.json. |
 | [`lib/lint/decisions/api.sh`](lib/lint/decisions/api.md) | module | Enforcement for a repository's decision records, the numbered markdown files |
 | [`lib/lint/decisions/fixtures.sh`](lib/lint/decisions/fixtures.md) | fragment | The on-disk shapes a test of the decision-record checks needs: a repository |
+| [`lib/lint/decisions/form.sh`](lib/lint/decisions/form.md) | fragment | The one-page form of a decision record, for a repository that asks for it. |
 | [`lib/lint/discovery.sh`](lib/lint/discovery.md) | fragment | Which files a lint run looks at. |
+| [`lib/lint/private_name.sh`](lib/lint/private_name.md) | module | A private name in a library file is fully qualified: a function or a |
+| [`lib/lint/public_name.sh`](lib/lint/public_name.md) | module | A public name in a library file begins with that file's module path. |
 | [`lib/lint/registry.sh`](lib/lint/registry.md) | fragment | The list of lint checks, and how a check gets onto it. |
 | [`lib/lint/run.sh`](lib/lint/run.md) | module | Running the checks over a listing of files. |
 | [`lib/log/api.sh`](lib/log/api.md) | module | API for logging output to stderr. |
@@ -164,6 +171,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/os/api.sh`](lib/os/api.md) | module | Operating-system path helpers: what exists on disk, and where. |
 | [`lib/pandoc/api.sh`](lib/pandoc/api.md) | module | Document conversion with pandoc. |
 | [`lib/pandoc/fixtures.sh`](lib/pandoc/fixtures.md) | fragment | Fixtures for the pandoc domain: a markdown document with front matter, and a |
+| [`lib/path/api.sh`](lib/path/api.md) | module | Questions about where a path sits, answered from its text alone: nothing here |
 | [`lib/process/api.sh`](lib/process/api.md) | module | Processes on this host: whether one is still there to be signalled. |
 | [`lib/process/memory_cap.sh`](lib/process/memory_cap.md) | module | A per-process memory cap for the commands the git hooks, the CI jobs and the |
 | [`lib/profile/api.sh`](lib/profile/api.md) | module | Profilers: what one command costs, measured by whichever profiler is named. |

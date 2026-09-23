@@ -6,6 +6,7 @@ order they were recorded, and the schema every map is held to on both
 sides.
 
   testing__trace__dir          the map directory
+  testing__trace__read         the map at a path, held to the schema
   testing__trace__map_emit     write a map there, held to the schema
   testing__trace__map_files    the map files, oldest first
   testing__trace__latest_map   the newest map that reads
@@ -20,6 +21,20 @@ somewhere else, a CI cache path or a scratch directory holding a map
 someone downloaded.
 
 Usage: testing__trace__dir
+
+### `testing__trace__read`
+
+Prints the map at <path>, and returns non-zero without printing when the
+file does not parse or the schema rejects it.
+
+args:
+  $1  The map file
+
+Usage: testing__trace__read <path>
+
+| Argument | Meaning |
+| --- | --- |
+| `$1` | The map file |
 
 ### `testing__trace__map_files`
 
@@ -54,7 +69,8 @@ Usage: testing__trace__map_emit "$map"
 
 ## Private functions
 
-`__testing__trace__valid`, `__testing__trace__read`, `__testing__trace__filename`
+- `__testing__trace__valid`
+- `__testing__trace__filename`
 
 ## Constants and variables
 

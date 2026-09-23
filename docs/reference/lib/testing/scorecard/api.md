@@ -33,7 +33,7 @@ answers "was it worth switching on?", summed from the per-run metrics records
 (lib/testing/metrics/api.sh). No records, no block: leaving it out entirely
 keeps "never measured" from reading as "measured zero".
 
-Consumers (testing_scorecard is the struct, testing_scorecard_render the
+Consumers (testing__scorecard__scorecard is the struct, testing__scorecard__render the
 human view):
 
   CI gate         a job runs `ops test scorecard --json`, then gates on
@@ -48,7 +48,7 @@ human view):
 
 ## Public functions
 
-### `testing_scorecard`
+### `testing__scorecard__scorecard`
 
 Builds the full scorecard for $PROJ as a JSON struct (see the constructors
 above for the shape). A repo with no `testing` block yields
@@ -63,14 +63,14 @@ args:
   $1  Options ({clean_streak_goal}), each optional; absent, the report is
       judged against the module's defaults
 
-Usage: testing_scorecard
-       testing_scorecard "$(@obj '.clean_streak_goal' 10)"
+Usage: testing__scorecard__scorecard
+       testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 10)"
 
 | Argument | Meaning |
 | --- | --- |
 | `$1` | Options ({clean_streak_goal}), each optional; absent, the report is judged against the module's defaults |
 
-### `testing_scorecard_is_well_formed`
+### `testing__scorecard__is_well_formed`
 
 Prints true when a report carries what a gate reads: an unconfigured report, or
 a configured one whose areas, gaps and summary each hold their own type.
@@ -78,13 +78,13 @@ a configured one whose areas, gaps and summary each hold their own type.
 args:
   $1  The scorecard report
 
-Usage: [ "$(testing_scorecard_is_well_formed "$report")" = true ] || exit 1
+Usage: [ "$(testing__scorecard__is_well_formed "$report")" = true ] || exit 1
 
 | Argument | Meaning |
 | --- | --- |
 | `$1` | The scorecard report |
 
-### `testing_scorecard_render`
+### `testing__scorecard__render`
 
 Renders a scorecard struct as a human report on stdout. The report text is
 one jq pass (render.jq); only the rollout's display figures are rendered
@@ -92,21 +92,43 @@ here first, through the same metrics display helpers every other consumer
 shows them through.
 
 args:
-  $1  The scorecard (from testing_scorecard)
+  $1  The scorecard (from testing__scorecard__scorecard)
 
-Usage: testing_scorecard_render "$scorecard"
+Usage: testing__scorecard__render "$scorecard"
 
 | Argument | Meaning |
 | --- | --- |
-| `$1` | The scorecard (from testing_scorecard) |
+| `$1` | The scorecard (from testing__scorecard__scorecard) |
 
 ## Private functions
 
-`__scorecard__report`, `__scorecard__unconfigured_report`, `__scorecard__gaps`, `__scorecard__missing_path_finding`, `__scorecard__summary_block`, `__scorecard__with_trace_gaps`, `__scorecard__gap_checks`, `__scorecard__untested_areas`, `__scorecard__undeclared_dirs`, `__scorecard__blocks_typed`, `__scorecard__with_rollout`, `__scorecard__tracked_files`, `__scorecard__unmapped`, `__scorecard__missing_paths`, `__scorecard__dead_tests`, `__scorecard__orphans`, `__scorecard__area_rows`, `__scorecard__add_len`, `__scorecard__gap_count`, `__scorecard__orphan_count`, `__scorecard__gap_counts`, `__scorecard__ready`, `__scorecard__summary`
+- `__testing__scorecard__report`
+- `__testing__scorecard__unconfigured_report`
+- `__testing__scorecard__gaps`
+- `__testing__scorecard__missing_path_finding`
+- `__testing__scorecard__summary_block`
+- `__testing__scorecard__with_trace_gaps`
+- `__testing__scorecard__gap_checks`
+- `__testing__scorecard__untested_areas`
+- `__testing__scorecard__undeclared_dirs`
+- `__testing__scorecard__blocks_typed`
+- `__testing__scorecard__with_rollout`
+- `__testing__scorecard__tracked_files`
+- `__testing__scorecard__unmapped`
+- `__testing__scorecard__missing_paths`
+- `__testing__scorecard__dead_tests`
+- `__testing__scorecard__orphans`
+- `__testing__scorecard__area_rows`
+- `__testing__scorecard__add_len`
+- `__testing__scorecard__gap_count`
+- `__testing__scorecard__orphan_count`
+- `__testing__scorecard__gap_counts`
+- `__testing__scorecard__ready`
+- `__testing__scorecard__summary`
 
 ## Constants and variables
 
-### `__scorecard__CLEAN_STREAK_GOAL` (private constant)
+### `__testing__scorecard__CLEAN_STREAK_GOAL` (private constant)
 
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
 many narrowed and inert runs in a row without missed failures since the last
@@ -114,11 +136,11 @@ would-be escape the phase-1 shadow must show before selection gates merge
 requests. The count a report is judged against when its entrypoint names
 none.
 
-### `__scorecard__TAB` (private constant)
+### `__testing__scorecard__TAB` (private constant)
 
 The field separator area_paths.jq emits, for the missing-path read loop.
 
-### `__scorecard__JQLIB` (private constant)
+### `__testing__scorecard__JQLIB` (private constant)
 
 The testing jq module library, handed to jq with -L so each gap filter can
 `include "testing"` -- the area-coverage and glob rules the resolver selects by

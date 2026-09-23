@@ -22,29 +22,29 @@ teardown() {
 
 # The fixtures, bound to this harness's metrics directory.
 write_record() {
-  testing_metrics_fixture_record "$TESTING_METRICS_DIR" "$@"
+  testing__metrics__fixture_record "$TESTING_METRICS_DIR" "$@"
 }
 
 stage_record() {
-  testing_metrics_fixture_staged_record "$TESTING_METRICS_DIR" "$@"
+  testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" "$@"
 }
 
 # jq over what the module read back, and over the rollup of it: both run in the
 # test's own shell, where the module is imported.
 records_field() {
-  testing_metrics_records | jq -c "$1"
+  testing__metrics__records | jq -c "$1"
 }
 
 rollup_field() {
-  testing_metrics_rollup "$(testing_metrics_records)" | jq -c "$1"
+  testing__metrics__rollup "$(testing__metrics__records)" | jq -c "$1"
 }
 
 rollup_no_records() {
-  testing_metrics_rollup "$(@arr)" | jq -c '{runs, selection_ratio, top_reason}'
+  testing__metrics__rollup "$(@arr)" | jq -c '{runs, selection_ratio, top_reason}'
 }
 
 @test "records: an absent directory yields no records" {
-  run testing_metrics_records
+  run testing__metrics__records
   assert_success
   assert_output '[]'
 }
@@ -194,7 +194,7 @@ mark_additive() {
 
 # The verdict fixture, bound to this harness's metrics directory.
 judge() {
-  testing_metrics_fixture_verdict "$TESTING_METRICS_DIR" "$@"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" "$@"
 }
 
 @test "rollup: the clean streak counts the narrowed runs judged clean since the last escape, in run order" {

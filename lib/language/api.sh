@@ -6,13 +6,13 @@ its first line. The linter picks the checks that read a file by this answer
 and the import scanner picks the provider that reads it, so both ask here and
 cannot disagree on what a shell file is.
 
-  language_of_path lib/string/api.sh       ->  shell
-  language_of_path lib/markdown/lines.awk  ->  awk
-  language_of_path cli/test                ->  shell   (by its shebang)
-  language_of_path engine/cache/src/lib.rs ->  rust
-  language_of_path engine/cache/Cargo.toml ->  cargo
-  language_of_path README.md               ->  markdown
-  language_of_path LICENSE                 ->  (nothing)
+  language__of_path lib/string/api.sh       ->  shell
+  language__of_path lib/markdown/lines.awk  ->  awk
+  language__of_path cli/test                ->  shell   (by its shebang)
+  language__of_path engine/cache/src/lib.rs ->  rust
+  language__of_path engine/cache/Cargo.toml ->  cargo
+  language__of_path README.md               ->  markdown
+  language__of_path LICENSE                 ->  (nothing)
 
 Nothing is the answer for a file written in none of these: the linter lists
 no checks for it and the scanner reads it with no provider. The languages
@@ -30,7 +30,7 @@ Cargo.toml manifest. Prints nothing for any other file.
 Answers without a subshell, so a caller can classify a whole tree at the cost
 of one function call per file.
 PUB_FUN
-language_of_path() {
+language__of_path() {
   case "$1" in
     *.sh|*.bats) printf 'shell\n' ;;
     *.awk) printf 'awk\n' ;;
@@ -63,14 +63,14 @@ Prints the language of every file named in <paths> (one per line, relative to
 <root>) as one "<language>TAB<path>" line per file, in the order given. The
 language is empty for a file that has none.
 
-  language_of_paths "$PROJ" 'lib/string/api.sh
+  language__of_paths "$PROJ" 'lib/string/api.sh
   README.md'
   ->  shell<TAB>lib/string/api.sh
       <TAB>README.md
 
-Usage: language_of_paths <root> <paths>
+Usage: language__of_paths <root> <paths>
 PUB_FUN
-language_of_paths() {
+language__of_paths() {
   printf '%s\n' "$2" \
     | __language__answer_lines "$1" \
     | awk -f "$__language__LINES"
@@ -79,14 +79,14 @@ language_of_paths() {
 : <<'FUN'
 Reads paths on stdin, relative to <root>, and prints for each its language on
 a line of its own when it has one, then the path on a line led by a tab.
-lines.awk pairs the two. Two lines rather than one because language_of_path
+lines.awk pairs the two. Two lines rather than one because language__of_path
 answers on stdout, and reading that answer into a variable would fork a
 subshell per file.
 FUN
 __language__answer_lines() {
   while IFS= read -r __language__answer_lines__path; do
     [ -n "$__language__answer_lines__path" ] || continue
-    language_of_path "$1/$__language__answer_lines__path"
+    language__of_path "$1/$__language__answer_lines__path"
     printf '\t%s\n' "$__language__answer_lines__path"
   done
 }

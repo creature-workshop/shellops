@@ -9,7 +9,7 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * bare empty `[]` / `{}` literals where `@obj` / `@arr` belong
   * a bare `true` / `false` printed by hand where `@true` / `@false` belong,
     or `@succeeds` when an if/else exists only to print one
-  * `-z` / `-n` asked of a value the API answered, where `@defined` belongs
+  * `-z` / `-n` asked of a value a command printed, where `@defined` belongs
   * `@let` / `@unlet` called inside `$(...)` or a pipe, where the bindings
     die with the subshell
   * a `@let` with no `@unlet` naming the same prefix and keys before its
@@ -33,15 +33,15 @@ import \
   "$SHELLOPS_DIR/lib/lint/api.sh"
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
-__structs_lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
+__structs__lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
 
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
-__structs_lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
+__structs__lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
 
 : <<'FUN'
 The structs module and *.jq scripts are the sanctioned backend surface.
 FUN
-__structs_lint__is_surface() {
+__structs__lint__is_surface() {
   case "$1" in
     *.jq) return 0 ;;
     */lib/structs/*|lib/structs/*) return 0 ;;
@@ -58,7 +58,7 @@ to the backend, not to consumer code. Their raw jq/opx calls stay reported --
 that is the OPS-236 backlog, and hiding it here would erase the only record of
 it.
 FUN
-__structs_lint__is_raw_backend_layer() {
+__structs__lint__is_raw_backend_layer() {
   case "$1" in
     */interpreter/*|interpreter/*) return 0 ;;
     */builtins/*|builtins/*) return 0 ;;
@@ -69,11 +69,11 @@ __structs_lint__is_raw_backend_layer() {
 : <<'FUN'
 True when <file> is out of scope for the check driven by <detector>.
 FUN
-__structs_lint__is_exempt() {
-  __structs_lint__is_surface "$2" && return 0
+__structs__lint__is_exempt() {
+  __structs__lint__is_surface "$2" && return 0
   [ "$1" = raw_backend.awk ] && return 1
-  [ "$1" = spelling_test.awk ] && __structs_lint__is_type_plugin "$2" && return 0
-  __structs_lint__is_raw_backend_layer "$2"
+  [ "$1" = spelling_test.awk ] && __structs__lint__is_type_plugin "$2" && return 0
+  __structs__lint__is_raw_backend_layer "$2"
 }
 
 : <<'FUN'
@@ -81,7 +81,7 @@ True when <file> is a type plugin, <name>.type.op.sh, or its lowered copy,
 <name>.type.sh: the is role is the one place a value is held to its
 spelling.
 FUN
-__structs_lint__is_type_plugin() {
+__structs__lint__is_type_plugin() {
   case "$1" in
     *.type.op.sh|*.type.sh) return 0 ;;
   esac
@@ -92,37 +92,37 @@ __structs_lint__is_type_plugin() {
 Prints "<file>:<lineno>:<line>" for each line of <file> that <detector> rejects
 and no '# structs-lint: allow' marker covers.
 FUN
-__structs_lint__scan_file() {
+__structs__lint__scan_file() {
   [ -f "$2" ] || return 0
 
   awk \
     -v fname="$2" \
-    -f "$__structs_lint__RUNTIME" \
-    -f "$__structs_lint__DIR/$1" \
-    -f "$__structs_lint__DIR/boundary_scan.awk" \
+    -f "$__structs__lint__RUNTIME" \
+    -f "$__structs__lint__DIR/$1" \
+    -f "$__structs__lint__DIR/boundary_scan.awk" \
     "$2"
 }
 
 : <<'FUN'
-Same as __structs_lint__scan_file, but reports only lines added in <file>'s
+Same as __structs__lint__scan_file, but reports only lines added in <file>'s
 staged diff.
 
 It scans the whole staged blob and filters by added line number rather than
 scanning the diff text, because a diff shows too little context to tell whether
 a hunk sits inside a heredoc -- and prose mentioning "{}" is not a violation.
 FUN
-__structs_lint__scan_staged() {
-  __structs_lint__scan_staged__added="$(git_staged_added_lines "$2" | tr '\n' ',')"
-  [ -n "$__structs_lint__scan_staged__added" ] || return 0
+__structs__lint__scan_staged() {
+  __structs__lint__scan_staged__added="$(git__staged_added_lines "$2" | tr '\n' ',')"
+  [ -n "$__structs__lint__scan_staged__added" ] || return 0
 
-  __structs_lint__scan_staged__indexed="$(git_index_path "$2")"
-  git -C "$PROJ" show ":$__structs_lint__scan_staged__indexed" \
+  __structs__lint__scan_staged__indexed="$(git__index_path "$2")"
+  git -C "$PROJ" show ":$__structs__lint__scan_staged__indexed" \
     | awk \
       -v fname="$2" \
-      -v added="$__structs_lint__scan_staged__added" \
-      -f "$__structs_lint__RUNTIME" \
-      -f "$__structs_lint__DIR/$1" \
-      -f "$__structs_lint__DIR/boundary_scan.awk" \
+      -v added="$__structs__lint__scan_staged__added" \
+      -f "$__structs__lint__RUNTIME" \
+      -f "$__structs__lint__DIR/$1" \
+      -f "$__structs__lint__DIR/boundary_scan.awk" \
       -
 }
 
@@ -130,58 +130,58 @@ __structs_lint__scan_staged() {
   Runs <detector> over <files...> via <scanner>, printing every offender it
   finds. Both scanners detect the same way -- one detector, the same heredoc
   and allow-marker handling -- and differ in which lines they report and how
-  many awks they run: __structs_lint__scan_file reports any line and runs
-  once over every file, __structs_lint__scan_staged reports only the lines
+  many awks they run: __structs__lint__scan_file reports any line and runs
+  once over every file, __structs__lint__scan_staged reports only the lines
   the staged diff added and reads one staged blob per awk.
 
-  Usage: __structs_lint__audit <scanner> <detector> <files...>
+  Usage: __structs__lint__audit <scanner> <detector> <files...>
 
   Returns 0 when every file is clean, 1 otherwise.
 FUN
-__structs_lint__audit() {
-  __structs_lint__audit__scanner="$1"
-  __structs_lint__audit__detector="$2"
+__structs__lint__audit() {
+  __structs__lint__audit__scanner="$1"
+  __structs__lint__audit__detector="$2"
   shift 2
 
-  if [ "$__structs_lint__audit__scanner" = __structs_lint__scan_file ]; then
-    __structs_lint__audit__hits="$(__structs_lint__scan_files_not_exempt "$@")"
+  if [ "$__structs__lint__audit__scanner" = __structs__lint__scan_file ]; then
+    __structs__lint__audit__hits="$(__structs__lint__scan_files_not_exempt "$@")"
   else
-    __structs_lint__audit__hits="$(__structs_lint__scan_each_staged "$@")"
+    __structs__lint__audit__hits="$(__structs__lint__scan_each_staged "$@")"
   fi
-  [ -n "$__structs_lint__audit__hits" ] || return 0
+  [ -n "$__structs__lint__audit__hits" ] || return 0
 
-  log "$__structs_lint__audit__hits"
+  log "$__structs__lint__audit__hits"
   return 1
 }
 
 : <<'FUN'
 Scans, in one awk, the files among <files...> that exist and that the
-detector __structs_lint__audit named does not exempt.
+detector __structs__lint__audit named does not exempt.
 FUN
-__structs_lint__scan_files_not_exempt() {
-  __structs_lint__scan_files_not_exempt__count=$#
-  __structs_lint__scan_files_not_exempt__i=0
-  while [ "$__structs_lint__scan_files_not_exempt__i" -lt "$__structs_lint__scan_files_not_exempt__count" ]; do
-    if ! __structs_lint__is_exempt "$__structs_lint__audit__detector" "$1"; then
+__structs__lint__scan_files_not_exempt() {
+  __structs__lint__scan_files_not_exempt__count=$#
+  __structs__lint__scan_files_not_exempt__i=0
+  while [ "$__structs__lint__scan_files_not_exempt__i" -lt "$__structs__lint__scan_files_not_exempt__count" ]; do
+    if ! __structs__lint__is_exempt "$__structs__lint__audit__detector" "$1"; then
       set -- "$@" "$1"
     fi
     shift
-    __structs_lint__scan_files_not_exempt__i=$((__structs_lint__scan_files_not_exempt__i + 1))
+    __structs__lint__scan_files_not_exempt__i=$((__structs__lint__scan_files_not_exempt__i + 1))
   done
 
-  lint_call_with_existing __structs_lint__scan_files "$@"
+  lint__call_with_existing __structs__lint__scan_files "$@"
 }
 
 : <<'FUN'
 Prints "<file>:<lineno>:<line>" for each line of <files...> that the
-detector __structs_lint__audit named rejects and no '# structs-lint: allow'
+detector __structs__lint__audit named rejects and no '# structs-lint: allow'
 marker covers, every file in one awk.
 FUN
-__structs_lint__scan_files() {
+__structs__lint__scan_files() {
   awk \
-    -f "$__structs_lint__RUNTIME" \
-    -f "$__structs_lint__DIR/$__structs_lint__audit__detector" \
-    -f "$__structs_lint__DIR/boundary_scan.awk" \
+    -f "$__structs__lint__RUNTIME" \
+    -f "$__structs__lint__DIR/$__structs__lint__audit__detector" \
+    -f "$__structs__lint__DIR/boundary_scan.awk" \
     "$@"
 }
 
@@ -189,12 +189,12 @@ __structs_lint__scan_files() {
 Prints the staged-diff findings of every file in <files...> the detector
 does not exempt, one staged blob per awk.
 FUN
-__structs_lint__scan_each_staged() {
-  for __structs_lint__scan_each_staged__file in "$@"; do
-    __structs_lint__is_exempt \
-      "$__structs_lint__audit__detector" "$__structs_lint__scan_each_staged__file" && continue
-    __structs_lint__scan_staged \
-      "$__structs_lint__audit__detector" "$__structs_lint__scan_each_staged__file"
+__structs__lint__scan_each_staged() {
+  for __structs__lint__scan_each_staged__file in "$@"; do
+    __structs__lint__is_exempt \
+      "$__structs__lint__audit__detector" "$__structs__lint__scan_each_staged__file" && continue
+    __structs__lint__scan_staged \
+      "$__structs__lint__audit__detector" "$__structs__lint__scan_each_staged__file"
   done
 }
 
@@ -203,11 +203,11 @@ Prints the scanner <opts> selects: the staged-blob scanner under
 `.added_only`, which reports only lines the staged diff added, and the
 whole-file scanner otherwise.
 FUN
-__structs_lint__scanner_for() {
+__structs__lint__scanner_for() {
   if @is_true "$(@option "$1" added_only false)"; then
-    printf '__structs_lint__scan_staged\n'
+    printf '__structs__lint__scan_staged\n'
   else
-    printf '__structs_lint__scan_file\n'
+    printf '__structs__lint__scan_file\n'
   fi
 }
 
@@ -225,16 +225,16 @@ __structs_lint__scanner_for() {
   marking it with a `# structs-lint: allow` comment on, or within three lines
   above, the offending line (and explaining why, per house style).
 
-  Usage: __structs_lint__no_raw_jq <opts> <files...>
+  Usage: __structs__lint__no_raw_jq <opts> <files...>
 
   Returns 0 if no unsanctioned calls are found, 1 otherwise (offenders printed
   to stderr).
 FUN
-__structs_lint__no_raw_jq() {
-  __structs_lint_no_raw_jq__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_raw_jq() {
+  __structs__lint__no_raw_jq__structs_lint_no_raw_jq__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_raw_jq__scanner" raw_backend.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_raw_jq__structs_lint_no_raw_jq__scanner" raw_backend.awk "$@"
 }
 
 : <<'FUN'
@@ -252,16 +252,16 @@ __structs_lint__no_raw_jq() {
   `# structs-lint: allow` comment on, or within three lines above, the offending
   line (and explaining why, per house style).
 
-  Usage: __structs_lint__no_empty_literals <opts> <files...>
+  Usage: __structs__lint__no_empty_literals <opts> <files...>
 
   Returns 0 if no bare empty literals are found, 1 otherwise (offenders printed
   to stderr).
 FUN
-__structs_lint__no_empty_literals() {
-  __structs_lint_no_empty_literals__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_empty_literals() {
+  __structs__lint__no_empty_literals__structs_lint_no_empty_literals__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_empty_literals__structs_lint_no_empty_literals__scanner" empty_literal.awk "$@"
 }
 
 : <<'FUN'
@@ -279,16 +279,16 @@ __structs_lint__no_empty_literals() {
   `# structs-lint: allow` comment on, or within three lines above, the offending
   line (and explaining why, per house style).
 
-  Usage: __structs_lint__no_argv_accumulation <opts> <files...>
+  Usage: __structs__lint__no_argv_accumulation <opts> <files...>
 
   Returns 0 if no hand-grown argument list is found, 1 otherwise (offenders
   printed to stderr).
 FUN
-__structs_lint__no_argv_accumulation() {
-  __structs_lint__no_argv_accumulation__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_argv_accumulation() {
+  __structs__lint__no_argv_accumulation__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint__no_argv_accumulation__scanner" argv_accumulation.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_argv_accumulation__scanner" argv_accumulation.awk "$@"
 }
 
 : <<'FUN'
@@ -305,24 +305,24 @@ __structs_lint__no_argv_accumulation() {
   true or false that is not a struct boolean may be kept by marking it with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: __structs_lint__no_boolean_literals <opts> <files...>
+  Usage: __structs__lint__no_boolean_literals <opts> <files...>
 
   Returns 0 if no hand-spelled booleans are found, 1 otherwise (offenders
   printed to stderr).
 FUN
-__structs_lint__no_boolean_literals() {
-  __structs_lint_no_boolean_literals__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_boolean_literals() {
+  __structs__lint__no_boolean_literals__structs_lint_no_boolean_literals__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_boolean_literals__structs_lint_no_boolean_literals__scanner" boolean_literal.awk "$@"
 }
 
 : <<'FUN'
-  Rejects a `-z` or `-n` test on a value the structs API answered, where
-  `@defined` is the question: `@get` prints the string null for a missing key,
-  and `-z` / `-n` read null as present. A value is the API's when the test
-  wraps a `$(@verb ...)` substitution, or names a variable the same function
-  last assigned from one; a later assignment from anything else releases it.
+  Rejects a `-z` or `-n` test on a value a command printed, where `@defined`
+  is the question. A structs answer is one: `@get` prints the string null for
+  a missing key, and `-z` / `-n` read null as present. The test wraps a
+  `$(...)` substitution, or names a variable the same function last assigned
+  from one; a later assignment from anything else releases it.
 
   Exempt: the structs module and `*.jq` scripts, and the pre-API
   interpreter/builtins layer slated for replacement under OPS-236. Under
@@ -330,16 +330,16 @@ __structs_lint__no_boolean_literals() {
   genuinely wants the string's length may be kept by marking it with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: __structs_lint__no_string_tests <opts> <files...>
+  Usage: __structs__lint__no_string_tests <opts> <files...>
 
   Returns 0 if no such tests are found, 1 otherwise (offenders printed to
   stderr).
 FUN
-__structs_lint__no_string_tests() {
-  __structs_lint_no_string_tests__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_string_tests() {
+  __structs__lint__no_string_tests__structs_lint_no_string_tests__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_string_tests__scanner" defined_test.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_string_tests__structs_lint_no_string_tests__scanner" defined_test.awk "$@"
 }
 
 : <<'FUN'
@@ -353,16 +353,16 @@ __structs_lint__no_string_tests() {
   subshell may be kept by marking it with a `# structs-lint: allow` comment
   on, or within three lines above, its line.
 
-  Usage: __structs_lint__no_subshell_let <opts> <files...>
+  Usage: __structs__lint__no_subshell_let <opts> <files...>
 
   Returns 0 if no such calls are found, 1 otherwise (offenders printed to
   stderr).
 FUN
-__structs_lint__no_subshell_let() {
-  __structs_lint_no_subshell_let__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_subshell_let() {
+  __structs__lint__no_subshell_let__structs_lint_no_subshell_let__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_subshell_let__structs_lint_no_subshell_let__scanner" subshell_let.awk "$@"
 }
 
 : <<'FUN'
@@ -379,16 +379,16 @@ __structs_lint__no_subshell_let() {
   outlives its function may be kept by marking its `@let` with a
   `# structs-lint: allow` comment on, or within three lines above, its line.
 
-  Usage: __structs_lint__let_pairs <opts> <files...>
+  Usage: __structs__lint__let_pairs <opts> <files...>
 
   Returns 0 if every @let is paired, 1 otherwise (offenders printed to
   stderr).
 FUN
-__structs_lint__let_pairs() {
-  __structs_lint_let_pairs__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__let_pairs() {
+  __structs__lint__let_pairs__structs_lint_let_pairs__scanner="$(__structs__lint__scanner_for "$1")"
   shift
 
-  __structs_lint__audit "$__structs_lint_let_pairs__scanner" let_pairing.awk "$@"
+  __structs__lint__audit "$__structs__lint__let_pairs__structs_lint_let_pairs__scanner" let_pairing.awk "$@"
 }
 
 : <<'FUN'
@@ -402,13 +402,13 @@ __structs_lint__let_pairs() {
   on added lines are flagged; a `# structs-lint: allow` marker on, or within
   three lines above, an arm exempts it.
 
-  Usage: __structs_lint__no_enum_arms <opts> <files...>
+  Usage: __structs__lint__no_enum_arms <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
 FUN
-__structs_lint__no_enum_arms() {
-  __structs_lint_no_enum_arms__scanner="$(__structs_lint__scanner_for "$1")"
+__structs__lint__no_enum_arms() {
+  __structs__lint__no_enum_arms__structs_lint_no_enum_arms__scanner="$(__structs__lint__scanner_for "$1")"
   shift
-  __structs_lint__audit "$__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_enum_arms__structs_lint_no_enum_arms__scanner" enum_arm.awk "$@"
 }
 
 : <<'PUB_FUN'
@@ -424,11 +424,11 @@ __structs_lint__no_enum_arms() {
   are flagged; a `# structs-lint: allow` marker on, or within three lines
   above, a line exempts it.
 
-  Usage: structs_lint_no_spelling_tests <opts> <files...>
+  Usage: structs__lint__no_spelling_tests <opts> <files...>
   Returns 0 when every file is clean, 1 otherwise (offenders on stderr).
 PUB_FUN
-structs_lint_no_spelling_tests() {
-  __structs_lint_no_spelling_tests__scanner="$(__structs_lint__scanner_for "$1")"
+structs__lint__no_spelling_tests() {
+  __structs__lint__no_spelling_tests__scanner="$(__structs__lint__scanner_for "$1")"
   shift
-  __structs_lint__audit "$__structs_lint_no_spelling_tests__scanner" spelling_test.awk "$@"
+  __structs__lint__audit "$__structs__lint__no_spelling_tests__scanner" spelling_test.awk "$@"
 }

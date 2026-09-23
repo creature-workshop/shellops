@@ -11,5 +11,7 @@ the move, named with its SHA (ADR 000021).
 
 ## Private functions
 
-`__forge_branch_target__reach`, `__forge_branch_target__move`, `__forge_branch_target__refuse_unless_vouched`
+- `__targets__forge_branch__reach`
+- `__targets__forge_branch__move`
+- `__targets__forge_branch__refuse_unless_vouched`
 

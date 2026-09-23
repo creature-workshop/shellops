@@ -16,7 +16,7 @@ engine has produced one (ADR 000013, ADR 000037, ADR 000038), and the module
 itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
 a path outside a library are sourced as given.
 PUB_FUN
-import() {
+import() {  # public-name-check: allow -- .envrc loads import into every process as the language keyword
   case "$-" in
     *T*) __import__untraced "$@" ;;
     *) __import__each "$@" ;;
@@ -41,27 +41,27 @@ import__compiled_root() {
 }
 
 : <<'PUB_FUN'
-Sets __import_compiled_path__path to the compiled copy of the library
+Sets __import__compiled_path__path to the compiled copy of the library
 module <path>: <owner>/.ops/__unp@cked__/<path relative to the owner>, the owner
 being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
 when the path is under neither owner's lib/. Sets a variable rather than
 printing, so a load forks nothing.
 
-  import_compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
+  import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
     ->  $SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh
 
-Usage: import_compiled_path <path>
+Usage: import__compiled_path <path>
 PUB_FUN
-import_compiled_path() {
-  __import_compiled_path__path=""
+import__compiled_path() {
+  __import__compiled_path__path=""
   case "$1" in
     "$SHELLOPS_DIR"/lib/*)
       import__compiled_root "$SHELLOPS_DIR"
-      __import_compiled_path__path="$__import__compiled_root__path/${1#"$SHELLOPS_DIR"/}"
+      __import__compiled_path__path="$__import__compiled_root__path/${1#"$SHELLOPS_DIR"/}"
       ;;
     "${PROJ:-/dev/null}"/lib/*)
       import__compiled_root "$PROJ"
-      __import_compiled_path__path="$__import__compiled_root__path/${1#"$PROJ"/}"
+      __import__compiled_path__path="$__import__compiled_root__path/${1#"$PROJ"/}"
       ;;
   esac
 }
@@ -71,24 +71,24 @@ Source each file in "$@" in order, each through what __import__resolve
 picks for it; fail on the first that resolves to nothing.
 FUN
 __import__each() {
-  for __import__script in "$@"; do
-    __import__resolve "$__import__script" || return 1
-    . "$__import__resolve__file"
+  for __import__SCRIPT in "$@"; do
+    __import__resolve "$__import__SCRIPT" || return 1
+    . "$__import__RESOLVE_FILE"
   done
 }
 
 : <<'FUN'
-Sets __import__resolve__file to the file import sources for <path>: a
+Sets __import__RESOLVE_FILE to the file import sources for <path>: a
 library module's compiled copy when one exists and the module itself
 otherwise, the file itself for a plugin (*.op.sh) or a path outside a
 library. Fails naming the path when what it resolves to does not exist.
 FUN
 __import__resolve() {
   case "$1" in
-    *.op.sh) __import__resolve__file="$1" ;;
+    *.op.sh) __import__RESOLVE_FILE="$1" ;;
     *) __import__placed "$1" ;;
   esac
-  if [ -f "$__import__resolve__file" ]; then
+  if [ -f "$__import__RESOLVE_FILE" ]; then
     return 0
   fi
   echo "import: not found: $1" >&2
@@ -96,15 +96,15 @@ __import__resolve() {
 }
 
 : <<'FUN'
-Sets __import__resolve__file to the compiled copy of the library module
+Sets __import__RESOLVE_FILE to the compiled copy of the library module
 <path> when the owner's tree holds one, and to <path> otherwise.
 FUN
 __import__placed() {
-  import_compiled_path "$1"
-  if [ -n "$__import_compiled_path__path" ] && [ -f "$__import_compiled_path__path" ]; then
-    __import__resolve__file="$__import_compiled_path__path"
+  import__compiled_path "$1"
+  if [ -n "$__import__compiled_path__path" ] && [ -f "$__import__compiled_path__path" ]; then
+    __import__RESOLVE_FILE="$__import__compiled_path__path"
   else
-    __import__resolve__file="$1"
+    __import__RESOLVE_FILE="$1"
   fi
 }
 
@@ -127,13 +127,13 @@ __import__untraced() {
   return "$__import__untraced__status"
 }
 
-import_glob() {
-  __import_glob__dir="$1"
-  __import_glob__pattern="$2"
+import__glob() {
+  __import__glob__dir="$1"
+  __import__glob__pattern="$2"
 
-  [ -d "$__import_glob__dir" ] || return 0
+  [ -d "$__import__glob__dir" ] || return 0
 
-  for __import_glob__file in $(find "$__import_glob__dir" -name "$__import_glob__pattern" 2>/dev/null); do
-    import "$__import_glob__file" || return $?
+  for __import__glob__file in $(find "$__import__glob__dir" -name "$__import__glob__pattern" 2>/dev/null); do
+    import "$__import__glob__file" || return $?
   done
 }

@@ -79,12 +79,12 @@ main() {
   fi
 
   if ! needs_version_bump; then
-    __main__current_version="$(latest_version)"
+    __main__current_version="$(versions__latest_version)"
     log "HEAD is already tagged with version '$__main__current_version'"
     exit 1
   fi
 
-  if ! __main__planned_version="$(plan_bump "$(bump_options)")"; then
+  if ! __main__planned_version="$(bump__plan_bump "$(bump_options)")"; then
     exit 1
   fi
 
@@ -112,12 +112,12 @@ from_plan_bump() {
     log "--from-plan requires --dry-run"
     exit 1
   fi
-  if ! is_valid_semver "$FLAG_FROM_PLAN"; then
+  if ! versions__is_valid_semver "$FLAG_FROM_PLAN"; then
     log "Invalid --from-plan version: $FLAG_FROM_PLAN"
     exit 1
   fi
 
-  __from_plan_bump__version="$(__bump_api__ensure_tag_available "$FLAG_FROM_PLAN" "$(bump_options)")" || exit 1
+  __from_plan_bump__version="$(__bump__ensure_tag_available "$FLAG_FROM_PLAN" "$(bump_options)")" || exit 1
   echo "$__from_plan_bump__version"
   return 1
 }

@@ -15,7 +15,7 @@ import \
 
 : <<'MODULE'
 Installs and removes system packages on whatever machine this runs on, across
-apt, brew, dnf and pacman. system_packages_install, _remove, _update, _exists,
+apt, brew, dnf and pacman. system_packages__install, _remove, _update, _exists,
 _installed, _add_repo and _distro are the whole surface a caller needs, and
 they stay in this file because putting the parts beside it in the right order
 is what this file is for: each one detects the machine before it acts, and an
@@ -48,21 +48,21 @@ __system_packages__normalize_build_tool() {
   esac
 }
 
-system_packages_exists() {
+system_packages__exists() {
   if [ "$1" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
   fi
 
   __system_packages__detect_distro || return 1
-  __system_packages_exists__normalized=$(__system_packages__normalize_build_tool "$1")
+  __system_packages__exists__normalized=$(__system_packages__normalize_build_tool "$1")
 
-  for __system_packages_exists__manager in $__system_packages__available; do
-    __system_packages_exists__carries="$(__system_packages__package_exists \
-      "$__system_packages_exists__manager" \
-      "$__system_packages_exists__normalized"
+  for __system_packages__exists__manager in $__system_packages__AVAILABLE; do
+    __system_packages__exists__carries="$(__system_packages__package_exists \
+      "$__system_packages__exists__manager" \
+      "$__system_packages__exists__normalized"
     )" || return 1
 
-    if @is_true "$__system_packages_exists__carries"; then
+    if @is_true "$__system_packages__exists__carries"; then
       return 0
     fi
   done
@@ -73,26 +73,26 @@ system_packages_exists() {
 : <<'PUB_FUN'
 Returns success when the package is actually installed on the system.
 
-This differs from system_packages_exists, which only reports whether a
+This differs from system_packages__exists, which only reports whether a
 package is *available* in a configured repo (e.g. apt-cache show). Install
 skip-logic must query the installed-package database (dpkg/rpm/pacman/brew),
 otherwise every repo-known package looks "installed" and is never installed.
 
-Usage: system_packages_installed git
+Usage: system_packages__installed git
 PUB_FUN
-system_packages_installed() {
+system_packages__installed() {
   if [ "$1" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
   fi
 
   __system_packages__detect_distro || return 1
-  __system_packages_installed__normalized=$(__system_packages__normalize_build_tool "$1")
+  __system_packages__installed__normalized=$(__system_packages__normalize_build_tool "$1")
 
-  for __system_packages_installed__manager in $__system_packages__available; do
-    __system_packages_installed__cmd=$(__system_packages__cfg "$__system_packages_installed__manager" "installed")
-    [ -z "$__system_packages_installed__cmd" ] && continue
+  for __system_packages__installed__manager in $__system_packages__AVAILABLE; do
+    __system_packages__installed__cmd=$(__system_packages__cfg "$__system_packages__installed__manager" "installed")
+    ! @defined "$__system_packages__installed__cmd" && continue
 
-    if $__system_packages_installed__cmd "$__system_packages_installed__normalized" >/dev/null 2>&1; then
+    if $__system_packages__installed__cmd "$__system_packages__installed__normalized" >/dev/null 2>&1; then
       return 0
     fi
   done
@@ -100,44 +100,44 @@ system_packages_installed() {
   return 1
 }
 
-system_packages_install() {
-  __system_packages_install__package="$1"
-  __system_packages_install__version="${2:-}"
+system_packages__install() {
+  __system_packages__install__package="$1"
+  __system_packages__install__version="${2:-}"
 
   # An explicit "latest" in the lockfile means "newest available", same
   # as leaving the version empty. Normalize it so we don't probe the host
   # manager for a literal version string of "latest".
-  [ "$__system_packages_install__version" = "latest" ] && __system_packages_install__version=""
+  [ "$__system_packages__install__version" = "latest" ] && __system_packages__install__version=""
 
-  if [ "$__system_packages_install__package" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
+  if [ "$__system_packages__install__package" = "build-essential" ] && command -v cc >/dev/null 2>&1; then
     return 0
   fi
 
   __system_packages__detect_distro || return 1
-  __system_packages_install__package=$(__system_packages__normalize_build_tool "$__system_packages_install__package")
+  __system_packages__install__package=$(__system_packages__normalize_build_tool "$__system_packages__install__package")
   __system_packages__refresh_indexes
 
-  __system_packages_install__manager=$(__system_packages__find_manager_for "$__system_packages_install__package") || return 1
+  __system_packages__install__manager=$(__system_packages__find_manager_for "$__system_packages__install__package") || return 1
 
-  __system_packages__run_install "$__system_packages_install__manager" "$__system_packages_install__package" "$__system_packages_install__version"
+  __system_packages__run_install "$__system_packages__install__manager" "$__system_packages__install__package" "$__system_packages__install__version"
 }
 
-system_packages_remove() {
+system_packages__remove() {
   __system_packages__detect_distro || return 1
 
-  __system_packages_remove__package=$(__system_packages__normalize_build_tool "$1")
+  __system_packages__remove__package=$(__system_packages__normalize_build_tool "$1")
 
-  __system_packages_remove__remove_cmd=$(__system_packages__cfg "$(__system_packages__primary)" "remove")
+  __system_packages__remove__remove_cmd=$(__system_packages__cfg "$(__system_packages__primary)" "remove")
 
-  $__system_packages_remove__remove_cmd "$__system_packages_remove__package"
+  $__system_packages__remove__remove_cmd "$__system_packages__remove__package"
 }
 
-system_packages_update() {
+system_packages__update() {
   __system_packages__detect_distro || return 1
 
-  __system_packages_update__update_cmd=$(__system_packages__cfg "$(__system_packages__primary)" "update")
+  __system_packages__update__update_cmd=$(__system_packages__cfg "$(__system_packages__primary)" "update")
 
-  $__system_packages_update__update_cmd
+  $__system_packages__update__update_cmd
 }
 
 : <<'PUB_FUN'
@@ -147,27 +147,27 @@ The repo_json argument is a JSON object keyed by manager name (apt, dnf,
 pacman). Only the entry matching the detected manager is used; others are
 ignored. If the detected manager has no entry, this is a no-op.
 
-Usage: system_packages_add_repo "$name" "$repo_json"
+Usage: system_packages__add_repo "$name" "$repo_json"
 PUB_FUN
-system_packages_add_repo() {
+system_packages__add_repo() {
   __system_packages__detect_distro || return 1
 
-  __system_packages_add_repo__manager="$(__system_packages__primary)"
-  __system_packages_add_repo__config=$(@get "$2" ".\"$__system_packages_add_repo__manager\"")
-  @defined "$__system_packages_add_repo__config" || return 0
+  __system_packages__add_repo__manager="$(__system_packages__primary)"
+  __system_packages__add_repo__config=$(@get "$2" ".\"$__system_packages__add_repo__manager\"")
+  @defined "$__system_packages__add_repo__config" || return 0
 
-  __system_packages_add_repo__handler=$(__system_packages__cfg "$__system_packages_add_repo__manager" "add_repo")
-  [ -n "$__system_packages_add_repo__handler" ] || return 0
+  __system_packages__add_repo__handler=$(__system_packages__cfg "$__system_packages__add_repo__manager" "add_repo")
+  @defined "$__system_packages__add_repo__handler" || return 0
 
-  "$__system_packages_add_repo__handler" "$1" "$__system_packages_add_repo__config"
+  "$__system_packages__add_repo__handler" "$1" "$__system_packages__add_repo__config"
 }
 
 : <<'PUB_FUN'
 Returns the detected distro ID (e.g. ubuntu, fedora, macos).
 
-Usage: system_packages_distro
+Usage: system_packages__distro
 PUB_FUN
-system_packages_distro() {
+system_packages__distro() {
   __system_packages__detect_distro || return 1
-  echo "$__system_packages__distro"
+  echo "$__system_packages__DISTRO"
 }

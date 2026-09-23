@@ -30,18 +30,18 @@ under the `hat` group, or under the `role` group. Usually one or none. A
 label named like a hat but outside either group is some other label and is
 not listed.
 
-  hats_of_issue "$issue"  ->  ["platform"]
+  hats__of_issue "$issue"  ->  ["platform"]
 
-Usage: hats_of_issue "$issue"
+Usage: hats__of_issue "$issue"
 PUB_FUN
-hats_of_issue() {
-  __hats_of_issue__labels="$(@get "$1" '.labels.nodes' "$(@arr)")"
-  __hats_of_issue__grouped="$(
-    @filter "$__hats_of_issue__labels" \
+hats__of_issue() {
+  __hats__of_issue__labels="$(@get "$1" '.labels.nodes' "$(@arr)")"
+  __hats__of_issue__grouped="$(
+    @filter "$__hats__of_issue__labels" \
       ".parent.name == \"$__hats__GROUP\" or .parent.name == \"$__hats__ROLE_GROUP\""
   )"
 
-  @pluck "$__hats_of_issue__grouped" '.name'
+  @pluck "$__hats__of_issue__grouped" '.name'
 }
 
 :<<'PUB_FUN'
@@ -50,23 +50,23 @@ hat: no issues, none of them carrying a hat, or two of them naming different
 hats. An issue with no hat does not vote, so a ticket mentioned in passing
 does not blank the hat the work's own ticket names.
 
-  hat_for_issues "$issues"  ->  platform
+  hats__hat_for_issues "$issues"  ->  platform
 
-Usage: hat_for_issues "$issues"
+Usage: hats__hat_for_issues "$issues"
 PUB_FUN
-hat_for_issues() {
-  __hat_for_issues__hats="$(
+hats__hat_for_issues() {
+  __hats__hat_for_issues__hats="$(
     @reduce __hats__add_issue_hats "$1" "$(@arr)"
   )"
-  __hat_for_issues__distinct="$(@unique "$__hat_for_issues__hats")"
-  if [ "$(@len "$__hat_for_issues__distinct")" -ne 1 ]; then
+  __hats__hat_for_issues__distinct="$(@unique "$__hats__hat_for_issues__hats")"
+  if [ "$(@len "$__hats__hat_for_issues__distinct")" -ne 1 ]; then
     printf '%s\n' "$__hats__UNKNOWN"
     return 0
   fi
 
-  __hat_for_issues__only="$(@first "$__hat_for_issues__distinct")"
+  __hats__hat_for_issues__only="$(@first "$__hats__hat_for_issues__distinct")"
 
-  @unwrap "$__hat_for_issues__only"
+  @unwrap "$__hats__hat_for_issues__only"
 }
 
 :<<'FUN'
@@ -75,7 +75,7 @@ hat_for_issues() {
   $1 hats so far   $2 the issue
 FUN
 __hats__add_issue_hats() {
-  __hats__add_issue_hats__hats="$(hats_of_issue "$2")"
+  __hats__add_issue_hats__hats="$(hats__of_issue "$2")"
 
   @concat "$1" "$__hats__add_issue_hats__hats"
 }
@@ -83,14 +83,14 @@ __hats__add_issue_hats() {
 :<<'PUB_FUN'
 Prints the hat/* label a code review referencing the issues should carry.
 
-  hat_label "$issues"  ->  hat/platform
+  hats__hat_label "$issues"  ->  hat/platform
 
-Usage: hat_label "$issues"
+Usage: hats__hat_label "$issues"
 PUB_FUN
-hat_label() {
-  __hat_label__hat="$(hat_for_issues "$1")"
+hats__hat_label() {
+  __hats__hat_label__hat="$(hats__hat_for_issues "$1")"
 
-  printf '%s%s\n' "$__hats__PREFIX" "$__hat_label__hat"
+  printf '%s%s\n' "$__hats__PREFIX" "$__hats__hat_label__hat"
 }
 
 :<<'PUB_FUN'
@@ -98,10 +98,10 @@ Prints the lane labels among a code review's label names, the hat/* and the
 role/* ones, as a struct array, so a caller can count them or take off the
 ones that no longer apply.
 
-  hat_labels_among '["area/cli","hat/ktlo","role/ktlo"]'  ->  ["hat/ktlo","role/ktlo"]
+  hats__hat_labels_among '["area/cli","hat/ktlo","role/ktlo"]'  ->  ["hat/ktlo","role/ktlo"]
 
-Usage: hat_labels_among "$labels"
+Usage: hats__hat_labels_among "$labels"
 PUB_FUN
-hat_labels_among() {
+hats__hat_labels_among() {
   @filter "$1" "startswith(\"$__hats__PREFIX\") or startswith(\"$__hats__ROLE_PREFIX\")"
 }

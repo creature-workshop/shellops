@@ -28,8 +28,8 @@ environment variable that carries its key into the child process. An adaptor
 names both once, in a context it builds at import, and passes that context to
 everything here:
 
-  __claude_cli__CONTEXT="$(headless__context claude-cli ANTHROPIC_API_KEY)"
-  headless__get_run "$__claude_cli__CONTEXT" "$options" "$agent" "$run"
+  __agents__claude_cli__CONTEXT="$(agents__headless__context claude-cli ANTHROPIC_API_KEY)"
+  agents__headless__get_run "$__agents__claude_cli__CONTEXT" "$options" "$agent" "$run"
 
 What is left for the adaptor is what only it can say: the variable it names,
 the command line its CLI takes, and the models it accepts. Six of the ten
@@ -38,6 +38,6 @@ base answers whole, in roles.sh.
 
 The options block an adaptor reads is shared the same way: the executable,
 the workspace and the state directory mean the same for any CLI, so
-headless__new_options holds their defaults and options.schema.json defines
+agents__headless__new_options holds their defaults and options.schema.json defines
 them for every adaptor's block; the adaptor adds what only its CLI takes.
 DOC

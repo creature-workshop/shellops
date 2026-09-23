@@ -5,28 +5,28 @@ setup() {
   source "$SHELLOPS_DIR/lib/xplat/api.sh"
 }
 
-@test "xplat_target_triple: 3-part triple without abi" {
-  run xplat_target_triple "aarch64" "apple" "darwin"
+@test "xplat__target_triple: 3-part triple without abi" {
+  run xplat__target_triple "aarch64" "apple" "darwin"
   assert_success
   assert_output "aarch64-apple-darwin"
 }
 
-@test "xplat_target_triple: 4-part triple with abi" {
-  run xplat_target_triple "x86_64" "unknown" "linux" "gnu"
+@test "xplat__target_triple: 4-part triple with abi" {
+  run xplat__target_triple "x86_64" "unknown" "linux" "gnu"
   assert_success
   assert_output "x86_64-unknown-linux-gnu"
 }
 
-@test "xplat_target_triple: empty abi treated as 3-part" {
-  run xplat_target_triple "x86_64" "apple" "darwin" ""
+@test "xplat__target_triple: empty abi treated as 3-part" {
+  run xplat__target_triple "x86_64" "apple" "darwin" ""
   assert_success
   assert_output "x86_64-apple-darwin"
 }
 
-@test "xplat_build_triples: default config produces 4 triples" {
+@test "xplat__build_triples: default config produces 4 triples" {
   PROJ="$(mktemp -d)"
 
-  run xplat_build_triples
+  run xplat__build_triples
   assert_success
 
   local count
@@ -36,10 +36,10 @@ setup() {
   rm -rf "$PROJ"
 }
 
-@test "xplat_build_triples: default config includes all expected triples" {
+@test "xplat__build_triples: default config includes all expected triples" {
   PROJ="$(mktemp -d)"
 
-  run xplat_build_triples
+  run xplat__build_triples
   assert_success
 
   [[ "$(@get "$output" '.[0]')" == "x86_64-apple-darwin" ]]
@@ -50,7 +50,7 @@ setup() {
   rm -rf "$PROJ"
 }
 
-@test "xplat_build_triples: manifest override replaces defaults" {
+@test "xplat__build_triples: manifest override replaces defaults" {
   PROJ="$(mktemp -d)"
   cat > "$PROJ/manifest.json" <<'JSON'
 {
@@ -65,7 +65,7 @@ setup() {
 }
 JSON
 
-  run xplat_build_triples
+  run xplat__build_triples
   assert_success
 
   local count
@@ -76,11 +76,11 @@ JSON
   rm -rf "$PROJ"
 }
 
-@test "xplat_build_triples: manifest without build-targets falls back to default" {
+@test "xplat__build_triples: manifest without build-targets falls back to default" {
   PROJ="$(mktemp -d)"
   echo '{"name": "test"}' > "$PROJ/manifest.json"
 
-  run xplat_build_triples
+  run xplat__build_triples
   assert_success
 
   local count

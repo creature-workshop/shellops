@@ -12,7 +12,7 @@ All functions echo the response body on success and return 1 on failure.
 
 ## Public functions
 
-### `http_last_body`
+### `http__last_body`
 
 Prints the response body of the last request that failed on a non-2xx status,
 for a caller that reads the server's own error out of it. The request must
@@ -20,81 +20,81 @@ have run in the caller's shell: a request inside command substitution keeps
 its failure detail in that subshell, so redirect its output to a file instead.
 
 Usage:
-  if ! http_post "$url" "$body" "$opts" > "$tmp"; then
-    error "token request refused: $(@get "$(http_last_body)" '.error_description' '')"
+  if ! http__post "$url" "$body" "$opts" > "$tmp"; then
+    error "token request refused: $(@get "$(http__last_body)" '.error_description' '')"
   fi
 
-### `http_last_status`
+### `http__last_status`
 
 Prints the status code of the last request that failed on a non-2xx status,
 empty when curl got no status at all, for a caller deciding whether the
 failure is worth another try. It lives in the caller's shell the way
-http_last_body does, so the request must have run there.
+http__last_body does, so the request must have run there.
 
-### `http_query_string`
+### `http__query_string`
 
 Prints query $1, an object of parameters, as the query string a URL
 carries: every value percent-encoded, the pairs joined with &.
 
-  http_query_string "$(@obj '.q' "name = 'a'" '.fields' 'id,name')"
+  http__query_string "$(@obj '.q' "name = 'a'" '.fields' 'id,name')"
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 
-### `http_encode`
+### `http__encode`
 
 Prints string $1 percent-encoded as one URL component, fit to stand as a
 path segment or a parameter value.
 
-  http_encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
+  http__encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
 
-### `http_query_decode`
+### `http__query_decode`
 
 Prints string $1 with its percent-escapes decoded, the inverse of the
-encoding http_query_string and http_encode apply. A reader of a recorded
+encoding http__query_string and http__encode apply. A reader of a recorded
 URL uses it to compare the parameters a request meant.
 
-  http_query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
+  http__query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
 
-### `http_get`
+### `http__get`
 
 Convenience wrapper for GET requests.
 
 Usage:
-  http_get "$url"
-  http_get "$url" '{"auth":"Bearer x"}'
+  http__get "$url"
+  http__get "$url" '{"auth":"Bearer x"}'
 
-### `http_post`
+### `http__post`
 
 Convenience wrapper for POST requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_post "$url" "$json_body"
-  http_post "$url" "$json_body" '{"auth":"Bearer x"}'
+  http__post "$url" "$json_body"
+  http__post "$url" "$json_body" '{"auth":"Bearer x"}'
 
-### `http_put`
+### `http__put`
 
 Convenience wrapper for PUT requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_put "$url" "$json_body" '{"auth":"Bearer x"}'
+  http__put "$url" "$json_body" '{"auth":"Bearer x"}'
 
-### `http_patch`
+### `http__patch`
 
 Convenience wrapper for PATCH requests. Sets Content-Type to
 application/json unless options.content_type overrides it.
 
 Usage:
-  http_patch "$url" "$json_body" '{"auth":"token x"}'
+  http__patch "$url" "$json_body" '{"auth":"token x"}'
 
-### `http_delete`
+### `http__delete`
 
 Convenience wrapper for DELETE requests.
 
 Usage:
-  http_delete "$url" '{"auth":"Bearer x"}'
+  http__delete "$url" '{"auth":"Bearer x"}'
 
-### `http_upload`
+### `http__upload`
 
 Uploads a file, via POST unless options.method names another verb. Supports
 two modes via options.upload_mode:
@@ -105,14 +105,14 @@ two modes via options.upload_mode:
            options.content_type (default "application/octet-stream").
 
 Usage:
-  http_upload "$url" "$filepath" '{"auth":"Bearer x","upload_mode":"binary"}'
-  http_upload "$url" "$filepath" '{"auth":"token x","form_field":"attachment"}'
+  http__upload "$url" "$filepath" '{"auth":"Bearer x","upload_mode":"binary"}'
+  http__upload "$url" "$filepath" '{"auth":"token x","form_field":"attachment"}'
 
-### `http_download`
+### `http__download`
 
 Downloads a file from a URL to a local path with retry on failure.
 
-Unlike http_get, this writes directly to disk via curl -o, making it
+Unlike http__get, this writes directly to disk via curl -o, making it
 safe for binary content (tarballs, images, etc.).
 
 Parameters:
@@ -124,15 +124,15 @@ Parameters:
               max_time - Fixed curl --max-time in seconds.
 
 Usage:
-  http_download "$url" "/tmp/archive.tar.xz"
-  http_download "$url" "$dest" '{"retries":5}'
+  http__download "$url" "/tmp/archive.tar.xz"
+  http__download "$url" "$dest" '{"retries":5}'
 
-### `http_request`
+### `http__request`
 
 Low-level HTTP request with automatic retry on server errors.
 
-Prefer the method wrappers (http_get, http_post, http_patch, http_delete)
-for standard usage. Call http_request directly only for methods that lack
+Prefer the method wrappers (http__get, http__post, http__patch, http__delete)
+for standard usage. Call http__request directly only for methods that lack
 a wrapper (PUT, etc.).
 
 Parameters:
@@ -142,7 +142,7 @@ Parameters:
   options  Optional JSON object with any of:
              auth         - Authorization header value (e.g. "token abc", "Bearer abc")
              accept       - Accept header value. Defaults to "application/json".
-             content_type - Content-Type header value. Set by http_post/http_patch; omitted if absent.
+             content_type - Content-Type header value. Set by http__post/http__patch; omitted if absent.
              headers      - Object of further headers, name to value, for an API
                             that carries its key or its version outside
                             Authorization (e.g. {"x-api-key":"k"}).
@@ -151,11 +151,18 @@ Parameters:
 
 ## Private functions
 
-`__http_api__reset_failure_detail`, `__http_api__format_failure_detail`, `__http_api__download_attempt`, `__http_api__header_flags`, `__http_api__send`, `__http_api__status_of`, `__http_api__request_attempt`, `__http_api__with_retry`
+- `__http__reset_failure_detail`
+- `__http__format_failure_detail`
+- `__http__download_attempt`
+- `__http__header_flags`
+- `__http__send`
+- `__http__status_of`
+- `__http__request_attempt`
+- `__http__with_retry`
 
 ## Constants and variables
 
-### `__http_api__DIR` (private constant)
+### `__http__DIR` (private constant)
 
 Structs and the log verbs arrive from .envrc, which sources them before any
 library; this file names no import so a test may source it on its own.
