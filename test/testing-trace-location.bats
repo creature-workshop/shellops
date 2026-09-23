@@ -62,3 +62,93 @@ stage_map() {
   run @validate "$(cat "$SHELLOPS_DIR/lib/testing/trace/map.fixture.json")" "$SHELLOPS_DIR/schema/testing-trace.schema.json"
   assert_success
 }
+
+# A repository at one commit, as PROJ, whose HEAD a note can be attached to.
+make_repo() {
+  TEST_PROJ="$TEST_TMP/repo"
+  git init -q -b main "$TEST_PROJ"
+  git -C "$TEST_PROJ" config user.email t@t
+  git -C "$TEST_PROJ" config user.name t
+  git -C "$TEST_PROJ" commit -q --allow-empty -m M
+  export PROJ="$TEST_PROJ"
+  M="$(git -C "$TEST_PROJ" rev-parse HEAD)"
+}
+
+a_map_at() {
+  printf '{"commit":%s,"recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{}}\n' "$1"
+}
+
+@test "note_emit: notes the map on the commit it was recorded at, and prints the commit" {
+  make_repo
+
+  run testing__trace__note_emit "$(a_map_at "\"$M\"")"
+  assert_success
+  assert_line "$M"
+  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M" | jq -r .commit)" "$M"
+}
+
+@test "note_emit: refuses a map that names no commit" {
+  make_repo
+
+  run testing__trace__note_emit "$(a_map_at null)"
+  assert_failure
+  assert_output --partial "names no commit"
+  run git -C "$TEST_PROJ" notes --ref testing-trace list
+  assert_output ""
+}
+
+@test "noted_map / latest_map: the map noted on the head's history comes before the directory" {
+  make_repo
+  stage_map 20260919T000000Z-dddddddd.json dddddddd
+  testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
+
+  run testing__trace__noted_map
+  assert_success
+  assert_equal "$(@get "$output" '.commit')" "$M"
+
+  run testing__trace__latest_map
+  assert_success
+  assert_equal "$(@get "$output" '.commit')" "$M"
+}
+
+@test "noted_map: nothing when no commit on the history carries a note, and the directory answers" {
+  make_repo
+  stage_map 20260919T000000Z-dddddddd.json dddddddd
+
+  run testing__trace__noted_map
+  assert_success
+  assert_output ""
+
+  run testing__trace__latest_map
+  assert_success
+  assert_equal "$(@get "$output" '.commit')" dddddddd
+}
+
+@test "noted_map: a note the schema rejects is skipped with a warning" {
+  make_repo
+  printf 'not a map\n' > "$TEST_TMP/bad"
+  git -C "$TEST_PROJ" notes --ref testing-trace add -F "$TEST_TMP/bad" "$M"
+
+  run testing__trace__noted_map
+  assert_success
+  assert_line --partial "does not read"
+}
+
+@test "notes_fetch: brings the remote's notes into the clone, and a remote without notes is nothing to fetch" {
+  make_repo
+  git init -q --bare -b main "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
+
+  run testing__trace__notes_fetch
+  assert_success
+
+  git -C "$TEST_PROJ" push -q origin main
+  testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
+  git -C "$TEST_PROJ" push -q origin "$(testing__trace__notes_ref)"
+  git -C "$TEST_PROJ" update-ref -d "$(testing__trace__notes_ref)"
+
+  run testing__trace__notes_fetch
+  assert_success
+  run testing__trace__noted_map
+  assert_equal "$(@get "$output" '.commit')" "$M"
+}

@@ -73,3 +73,153 @@ git__publish_empty_commit() {
   git -C "$(__git__repo)" push --quiet "$1" "${__git__publish_empty_commit__commit}:refs/heads/${3}" || return 1
   printf '%s\n' "$__git__publish_empty_commit__commit"
 }
+
+: <<'PUB_FUN'
+Prints the host the remote <name> points at, with the user and the port left
+off. Non-zero, printing nothing, when the clone has no remote by that name or
+its URL names no host.
+
+  git__remotes__host origin  ->  gitlab.example.com
+    (for ssh://git@gitlab.example.com:2223/group/repo.git
+     or git@gitlab.example.com:group/repo.git)
+
+Usage: git__remotes__host <name>
+PUB_FUN
+git__remotes__host() {
+  __git__remotes__host__url="$(__git__remote_url "$1")" || return 1
+  case "$__git__remotes__host__url" in
+    *://*) __git__remotes__host__host="$(__git__url_host "$__git__remotes__host__url")" ;;
+    *@*:*) __git__remotes__host__host="$(__git__scp_host "$__git__remotes__host__url")" ;;
+    *) return 1 ;;
+  esac
+  @defined "$__git__remotes__host__host" || return 1
+  printf '%s\n' "$__git__remotes__host__host"
+}
+
+: <<'PUB_FUN'
+Prints the repository path the remote <name> points at, every group included,
+without the leading slash or the trailing .git. Non-zero, printing nothing,
+when the clone has no remote by that name or its URL names no path.
+
+  git__remotes__path origin  ->  group/sub/repo
+    (for ssh://git@gitlab.example.com:2223/group/sub/repo.git
+     or git@gitlab.example.com:group/sub/repo.git)
+
+Usage: git__remotes__path <name>
+PUB_FUN
+git__remotes__path() {
+  __git__remotes__path__url="$(__git__remote_url "$1")" || return 1
+  case "$__git__remotes__path__url" in
+    *://*) __git__remotes__path__path="$(__git__url_path "$__git__remotes__path__url")" ;;
+    *@*:*) __git__remotes__path__path="$(__git__scp_path "$__git__remotes__path__url")" ;;
+    *) return 1 ;;
+  esac
+  @defined "$__git__remotes__path__path" || return 1
+  printf '%s\n' "$__git__remotes__path__path"
+}
+
+: <<'FUN'
+Prints the URL the remote <name> points at. Non-zero when the clone has none
+by that name.
+
+Usage: __git__remote_url <name>
+FUN
+__git__remote_url() {
+  git -C "$(__git__repo)" remote get-url "$1" 2>/dev/null
+}
+
+: <<'FUN'
+The host of a URL with a scheme: what follows the scheme and any user, up to
+the port or the path.
+
+  __git__url_host ssh://git@gitlab.example.com:2223/group/repo.git  ->  gitlab.example.com
+FUN
+__git__url_host() {
+  __git__url_host__rest="${1#*://}"
+  __git__url_host__rest="${__git__url_host__rest#*@}"
+  __git__url_host__rest="${__git__url_host__rest%%/*}"
+  printf '%s\n' "${__git__url_host__rest%%:*}"
+}
+
+: <<'FUN'
+The host of an scp-like URL: what sits between the user's @ and the colon.
+
+  __git__scp_host git@gitlab.example.com:group/repo.git  ->  gitlab.example.com
+FUN
+__git__scp_host() {
+  __git__scp_host__rest="${1#*@}"
+  printf '%s\n' "${__git__scp_host__rest%%:*}"
+}
+
+: <<'FUN'
+The repository path of a URL with a scheme: what follows the host and port,
+without the trailing .git. Nothing when the URL names a host alone.
+
+  __git__url_path ssh://git@gitlab.example.com:2223/group/repo.git  ->  group/repo
+FUN
+__git__url_path() {
+  __git__url_path__rest="${1#*://}"
+  __git__url_path__rest="${__git__url_path__rest#*@}"
+  case "$__git__url_path__rest" in
+    */*) __git__url_path__path="${__git__url_path__rest#*/}" ;;
+    *) __git__url_path__path="" ;;
+  esac
+  __git__trimmed_path "$__git__url_path__path"
+}
+
+: <<'FUN'
+The repository path of an scp-like URL: what follows the colon, without the
+trailing .git.
+
+  __git__scp_path git@gitlab.example.com:group/repo.git  ->  group/repo
+FUN
+__git__scp_path() {
+  __git__trimmed_path "${1#*:}"
+}
+
+: <<'FUN'
+A repository path with the trailing .git and slash taken off.
+
+  __git__trimmed_path group/repo.git/  ->  group/repo
+FUN
+__git__trimmed_path() {
+  __git__trimmed_path__path="${1%/}"
+  printf '%s\n' "${__git__trimmed_path__path%.git}"
+}
+
+: <<'PUB_FUN'
+Prints true when <remote> holds <ref>, false when it does not. Non-zero when
+the remote cannot be asked, so a missing ref and an unreachable remote never
+read the same.
+
+  git__remotes__has_ref origin refs/notes/testing-trace  ->  true
+
+Usage: git__remotes__has_ref <remote> <ref>
+PUB_FUN
+git__remotes__has_ref() {
+  __git__remotes__has_ref__status=0
+  git -C "$(__git__repo)" ls-remote --exit-code "$1" "$2" >/dev/null 2>&1 \
+    || __git__remotes__has_ref__status=$?
+  if [ "$__git__remotes__has_ref__status" -eq 0 ]; then
+    @true
+    return 0
+  fi
+  if [ "$__git__remotes__has_ref__status" -eq 2 ]; then
+    @false
+    return 0
+  fi
+  return "$__git__remotes__has_ref__status"
+}
+
+: <<'PUB_FUN'
+Fetches <ref> from <remote> into the same name here, replacing what the
+clone held under it. Non-zero when the remote does not hold the ref or
+cannot be asked; git__remotes__has_ref says which beforehand.
+
+  git__remotes__fetch_ref origin refs/notes/testing-trace
+
+Usage: git__remotes__fetch_ref <remote> <ref>
+PUB_FUN
+git__remotes__fetch_ref() {
+  git -C "$(__git__repo)" fetch -q "$1" "+$2:$2"
+}

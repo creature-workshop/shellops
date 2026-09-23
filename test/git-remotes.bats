@@ -120,3 +120,103 @@ remote_tag() {
   assert_failure
   assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/promote/1.1.0-rc.1)" "$first"
 }
+
+@test "git__remotes__host: the host of an ssh URL, without the user or the port" {
+  git_w remote add ssh ssh://git@gitlab.example.com:2223/group/sub/repo.git
+
+  run git__remotes__host ssh
+  assert_success
+  assert_output "gitlab.example.com"
+}
+
+@test "git__remotes__host: the host of an scp-like URL" {
+  git_w remote add scp git@gitlab.example.com:group/repo.git
+
+  run git__remotes__host scp
+  assert_success
+  assert_output "gitlab.example.com"
+}
+
+@test "git__remotes__host: the host of an https URL carrying credentials" {
+  git_w remote add https https://user:tok@gitlab.example.com/group/repo.git
+
+  run git__remotes__host https
+  assert_success
+  assert_output "gitlab.example.com"
+}
+
+@test "git__remotes__host: fails for a remote the clone lacks" {
+  run git__remotes__host nowhere
+  assert_failure
+  assert_output ""
+}
+
+@test "git__remotes__path: the path of an ssh URL, groups included, without .git" {
+  git_w remote add ssh ssh://git@gitlab.example.com:2223/group/sub/repo.git
+
+  run git__remotes__path ssh
+  assert_success
+  assert_output "group/sub/repo"
+}
+
+@test "git__remotes__path: the path of an scp-like URL" {
+  git_w remote add scp git@gitlab.example.com:group/repo.git
+
+  run git__remotes__path scp
+  assert_success
+  assert_output "group/repo"
+}
+
+@test "git__remotes__path: the path of an https URL carrying credentials" {
+  git_w remote add https https://user:tok@gitlab.example.com/group/sub/repo.git
+
+  run git__remotes__path https
+  assert_success
+  assert_output "group/sub/repo"
+}
+
+@test "git__remotes__path: fails for a URL that names a host alone" {
+  git_w remote add bare https://gitlab.example.com
+
+  run git__remotes__path bare
+  assert_failure
+  assert_output ""
+}
+
+@test "git__remotes__has_ref: true for a ref the remote holds, false for one it lacks" {
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+
+  run git__remotes__has_ref origin refs/heads/main
+  assert_success
+  assert_output "true"
+
+  run git__remotes__has_ref origin refs/notes/nowhere
+  assert_success
+  assert_output "false"
+}
+
+@test "git__remotes__has_ref: fails for a remote that cannot be asked" {
+  git_w remote add gone "$TMPROOT/nowhere.git"
+
+  run git__remotes__has_ref gone refs/heads/main
+  assert_failure
+}
+
+@test "git__remotes__fetch_ref: brings the remote's ref into the clone under the same name" {
+  git_w remote add origin "$REMOTE"
+  git -C "$WORK" -c user.email=t@t -c user.name=t notes --ref under-test add -m x HEAD
+  git_w push -q origin refs/notes/under-test
+  git_w update-ref -d refs/notes/under-test
+
+  run git__remotes__fetch_ref origin refs/notes/under-test
+  assert_success
+  assert_equal "$(git_w notes --ref under-test show HEAD)" x
+}
+
+@test "git__remotes__fetch_ref: fails for a ref the remote lacks" {
+  git_w remote add origin "$REMOTE"
+
+  run git__remotes__fetch_ref origin refs/notes/nowhere
+  assert_failure
+}

@@ -1,18 +1,17 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/notes.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh"
 
 : <<'MODULE'
-Where the trace map lives: the directory a traced run writes it to and the
-scorecard reads it from, the name that keeps a directory of maps in the
-order they were recorded, and the schema every map is held to on both
-sides.
-
-  testing__trace__dir          the map directory
-  testing__trace__read         the map at a path, held to the schema
-  testing__trace__map_emit     write a map there, held to the schema
-  testing__trace__map_files    the map files, oldest first
-  testing__trace__latest_map   the newest map that reads
+Where the trace map lives: in git, as a note on the commit it was recorded
+at, under a notes ref of its own that a traced run pushes and a review
+pipeline fetches; and in a directory under the tree, where a run writes it
+first and a map recorded off any commit stays. The newest map is the one
+noted on the head's own history, and the directory answers only when no
+note does. Every map is held to one schema on both sides.
 MODULE
 
 __testing__trace__SCHEMA="$SHELLOPS_DIR/schema/testing-trace.schema.json"
@@ -23,16 +22,30 @@ wherever a job's tree put that directory.
 CONST
 __testing__trace__DIR_NAME="testing-trace"
 
+: <<'CONST'
+The notes ref a map is kept under in git, one note per commit a map was
+recorded at.
+CONST
+__testing__trace__NOTES_REF="refs/notes/testing-trace"
+
 : <<'PUB_FUN'
 The directory maps are written to and read from. Defaults under .ops, the
 project-root home for what shellops generates; TESTING_TRACE_DIR points it
-somewhere else, a CI cache path or a scratch directory holding a map
-someone downloaded.
+somewhere else, a scratch directory holding a map someone downloaded.
 
 Usage: testing__trace__dir
 PUB_FUN
 testing__trace__dir() {
   printf '%s\n' "${TESTING_TRACE_DIR:-$PROJ/.ops/$__testing__trace__DIR_NAME}"
+}
+
+: <<'PUB_FUN'
+Prints the notes ref maps are kept under in git.
+
+Usage: testing__trace__notes_ref   # -> refs/notes/testing-trace
+PUB_FUN
+testing__trace__notes_ref() {
+  printf '%s\n' "$__testing__trace__NOTES_REF"
 }
 
 : <<'FUN'
@@ -44,6 +57,24 @@ args:
 FUN
 __testing__trace__valid() {
   @succeeds @validate "$1" "$__testing__trace__SCHEMA"
+}
+
+: <<'FUN'
+Fails, saying so, when <map> does not satisfy the map schema; the verb names
+what the caller was about to do with it.
+
+  __testing__trace__refuse_invalid "$map" note
+
+args:
+  $1  The map
+  $2  The verb: write or note
+FUN
+__testing__trace__refuse_invalid() {
+  if @is_true "$(__testing__trace__valid "$1")"; then
+    return 0
+  fi
+  error "testing/trace: refusing to $2 a map the schema rejects (errors above)."
+  return 1
 }
 
 : <<'PUB_FUN'
@@ -100,23 +131,60 @@ testing__trace__map_files() {
 }
 
 : <<'PUB_FUN'
-Prints the newest map the directory holds that the schema accepts, or
-nothing when it holds none. A map that does not read is skipped with a
-warning rather than taken as the newest.
+Prints the map noted on the newest commit of the checked-out head's history
+that carries one, or nothing: when no commit on that history carries a
+note, when the notes ref has not been fetched, or when $PROJ is not a
+repository. A note the schema rejects is nothing, with a warning.
+
+Usage: map="$(testing__trace__noted_map)"
+PUB_FUN
+testing__trace__noted_map() {
+  __testing__trace__noted_map__commit="$(git__notes__newest "$__testing__trace__NOTES_REF" HEAD)" || return 0
+  @defined "$__testing__trace__noted_map__commit" || return 0
+
+  __testing__trace__noted_map__file="$(mktemp)" || return 1
+  git__notes__read "$__testing__trace__NOTES_REF" "$__testing__trace__noted_map__commit" \
+    > "$__testing__trace__noted_map__file"
+  if ! testing__trace__read "$__testing__trace__noted_map__file"; then
+    warn "testing/trace: the map noted on $__testing__trace__noted_map__commit does not read; skipping it"
+  fi
+  rm -f "$__testing__trace__noted_map__file"
+}
+
+: <<'PUB_FUN'
+Prints the newest map there is: the one noted on the head's history, else
+the newest the directory holds that the schema accepts, else nothing. A
+directory map that does not read is skipped with a warning rather than
+taken as the newest.
 
 Usage: map="$(testing__trace__latest_map)"
 PUB_FUN
 testing__trace__latest_map() {
-  __testing__trace__latest_map__files="$(testing__trace__map_files | sort -r)"
-  @defined "$__testing__trace__latest_map__files" || return 0
+  __testing__trace__latest_map__noted="$(testing__trace__noted_map)" || return 1
+  if @defined "$__testing__trace__latest_map__noted"; then
+    printf '%s\n' "$__testing__trace__latest_map__noted"
+    return 0
+  fi
+  __testing__trace__latest_dir_map
+}
 
-  printf '%s\n' "$__testing__trace__latest_map__files" | {
-    while IFS= read -r __testing__trace__latest_map__file; do
-      @defined "$__testing__trace__latest_map__file" || continue
-      if testing__trace__read "$__testing__trace__latest_map__file"; then
+: <<'FUN'
+Prints the newest map the directory holds that the schema accepts, or
+nothing when it holds none, skipping one that does not read with a warning.
+
+Usage: __testing__trace__latest_dir_map
+FUN
+__testing__trace__latest_dir_map() {
+  __testing__trace__latest_dir_map__files="$(testing__trace__map_files | sort -r)"
+  @defined "$__testing__trace__latest_dir_map__files" || return 0
+
+  printf '%s\n' "$__testing__trace__latest_dir_map__files" | {
+    while IFS= read -r __testing__trace__latest_dir_map__file; do
+      @defined "$__testing__trace__latest_dir_map__file" || continue
+      if testing__trace__read "$__testing__trace__latest_dir_map__file"; then
         exit 0
       fi
-      warn "testing/trace: skipping unreadable map $__testing__trace__latest_map__file"
+      warn "testing/trace: skipping unreadable map $__testing__trace__latest_dir_map__file"
     done
     exit 0
   }
@@ -134,10 +202,7 @@ args:
 Usage: testing__trace__map_emit "$map"
 PUB_FUN
 testing__trace__map_emit() {
-  if ! @is_true "$(__testing__trace__valid "$1")"; then
-    error "testing/trace: refusing to write a map the schema rejects (errors above)."
-    return 1
-  fi
+  __testing__trace__refuse_invalid "$1" write || return 1
 
   __testing__trace__map_emit__dir="$(testing__trace__dir)"
   mkdir -p "$__testing__trace__map_emit__dir" || return 1
@@ -148,4 +213,89 @@ testing__trace__map_emit() {
   printf '%s\n' "$1" > "$__testing__trace__map_emit__file" || return 1
   log "testing/trace: wrote $__testing__trace__map_emit__file"
   printf '%s\n' "$__testing__trace__map_emit__file"
+}
+
+: <<'PUB_FUN'
+Attaches <map> to the commit it was recorded at as its note under the notes
+ref, replacing the note that commit carried, and prints the commit. Refuses
+a map the schema rejects and one that names no commit, since a note has
+nowhere to go. Pushing the ref is the caller's, so a run off CI keeps its
+note local.
+
+args:
+  $1  The map (from testing__trace__map)
+
+Usage: testing__trace__note_emit "$map"
+PUB_FUN
+testing__trace__note_emit() {
+  __testing__trace__refuse_invalid "$1" note || return 1
+  __testing__trace__note_emit__commit="$(__testing__trace__note_commit "$1")" || return 1
+  __testing__trace__write_note "$1" "$__testing__trace__note_emit__commit" || return 1
+  log "testing/trace: noted the map on $__testing__trace__note_emit__commit under $__testing__trace__NOTES_REF"
+  printf '%s\n' "$__testing__trace__note_emit__commit"
+}
+
+: <<'FUN'
+Prints the commit <map> was recorded at; fails, saying so, when the map
+names none.
+
+args:
+  $1  The map
+FUN
+__testing__trace__note_commit() {
+  __testing__trace__note_commit__commit="$(@get "$1" '.commit' '')"
+  if ! @defined "$__testing__trace__note_commit__commit"; then
+    error "testing/trace: refusing to note a map that names no commit."
+    return 1
+  fi
+  printf '%s\n' "$__testing__trace__note_commit__commit"
+}
+
+: <<'FUN'
+Writes <map> as the note on <commit> under the notes ref, through a file
+that lives only as long as the write. Fails, saying so, when git refuses.
+
+args:
+  $1  The map
+  $2  The commit
+FUN
+__testing__trace__write_note() {
+  __testing__trace__write_note__map="$1"
+  __testing__trace__write_note__commit="$2"
+
+  __testing__trace__write_note__file="$(mktemp)" || return 1
+  printf '%s\n' "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
+
+  __testing__trace__write_note__status=0
+  git__notes__write \
+    "$__testing__trace__NOTES_REF" \
+    "$__testing__trace__write_note__commit" \
+    "$__testing__trace__write_note__file" \
+    || __testing__trace__write_note__status=$?
+  rm -f "$__testing__trace__write_note__file"
+
+  if [ "$__testing__trace__write_note__status" -ne 0 ]; then
+    error "testing/trace: could not note the map on $__testing__trace__write_note__commit."
+    return 1
+  fi
+}
+
+: <<'PUB_FUN'
+Fetches the notes ref from the remote <remote> (origin by default) into
+this clone, so the maps recorded elsewhere are readable here. A remote that
+holds no notes yet is nothing to fetch; a remote that cannot be asked is a
+failure.
+
+Usage: testing__trace__notes_fetch [remote]
+PUB_FUN
+testing__trace__notes_fetch() {
+  __testing__trace__notes_fetch__remote="${1:-origin}"
+  __testing__trace__notes_fetch__held="$(git__remotes__has_ref \
+    "$__testing__trace__notes_fetch__remote" \
+    "$__testing__trace__NOTES_REF"
+  )" || return 1
+  if @is_false "$__testing__trace__notes_fetch__held"; then
+    return 0
+  fi
+  git__remotes__fetch_ref "$__testing__trace__notes_fetch__remote" "$__testing__trace__NOTES_REF"
 }

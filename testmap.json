@@ -266,7 +266,8 @@
               "test/git-commits.bats",
               "test/git-branches.bats",
               "test/git-provenance.bats",
-              "test/git-remotes.bats"
+              "test/git-remotes.bats",
+              "test/git-notes.bats"
             ]
           }
         },
@@ -276,6 +277,7 @@
           "tests": {
             "unit": [
               "test/gitlab.api.bats",
+              "test/gitlab.terraform-state.bats",
               "test/forge-report-run.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
@@ -663,6 +665,15 @@
             ]
           }
         },
+        "terraform": {
+          "source": "lib/terraform",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/terraform.api.bats"
+            ]
+          }
+        },
         "testing": {
           "source": "lib/testing",
           "full_suite": true,
@@ -918,6 +929,10 @@
         "resolver": "engine/resolver"
       }
     },
+    "infra": {
+      "source": "infra",
+      "tests": {}
+    },
     "cli": {
       "source": "cli",
       "tests": {
@@ -930,6 +945,7 @@
         "test/google-cli.bats",
         "test/git-bump.bats",
         "test/git-commit.bats",
+          "test/infra-cli.bats",
           "test/install.bats",
           "test/lint-cli.bats",
           "test/plan-version.bats",
