@@ -114,11 +114,8 @@ __lint__decisions__form__each() {
   __lint__decisions__form__each__program="$1"
   __lint__decisions__form__each__config="$(@get "$2" '.config' "$(@obj)")"
   __lint__decisions__form__each__folder="$(lint__decisions__folder "$2")"
+  [ "$(lint__decisions__form__is_named "$2")" = true ] || return 0
   shift 2
-
-  if [ "$(lint__config_decisions_form "$__lint__decisions__form__each__config")" != one-page ]; then
-    return 0
-  fi
 
   __lint__decisions__form__each__words="$(
     lint__config_decisions_page_words "$__lint__decisions__form__each__config"
@@ -146,11 +143,29 @@ __lint__decisions__form__each() {
 }
 
 : <<'PUB_FUN'
+Prints true when <opts>.config names the one-page form, false when the
+repository names no form.
+
+  lint__decisions__form__is_named "$(@obj '.config.decisions.form' one-page)"  ->  true
+  lint__decisions__form__is_named "$(@obj)"                                    ->  false
+
+Usage: lint__decisions__form__is_named <opts>
+PUB_FUN
+lint__decisions__form__is_named() {
+  __lint__decisions__form__is_named__config="$(@get "$1" '.config' "$(@obj)")"
+  __lint__decisions__form__is_named__form="$(
+    lint__config_decisions_form "$__lint__decisions__form__is_named__config"
+  )"
+  @succeeds test "$__lint__decisions__form__is_named__form" = one-page
+}
+
+: <<'PUB_FUN'
 Prints true when <path> names a decision record under <folder>, false
-otherwise.
+otherwise. A table file beside a record is not a record.
 
   lint__decisions__form__is_record adrs adrs/000007-fragments/adr.md  ->  true
   lint__decisions__form__is_record adrs adrs/template/adr.md        ->  false
+  lint__decisions__form__is_record adrs adrs/000007-fragments/tables/kinds.md  ->  false
   lint__decisions__form__is_record adrs README.md                   ->  false
 
 Usage: lint__decisions__form__is_record <folder> <path>

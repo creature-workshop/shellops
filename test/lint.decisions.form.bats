@@ -132,10 +132,16 @@ setup() {
   assert_output "$__record:1: 41 words of prose; a page is 20"
 }
 
+@test "lint__decisions__form__is_named: prints true when lint.json names the one-page form, false otherwise" {
+  assert_equal "$(lint__decisions__form__is_named "$ONE_PAGE")" true
+  assert_equal "$(lint__decisions__form__is_named "$(@obj '.config.decisions.folder' adrs)")" false
+}
+
 @test "lint__decisions__form__is_record: prints true for a numbered directory's adr.md and a numbered file, false for the rest" {
   assert_equal "$(lint__decisions__form__is_record adrs adrs/000007-fragments/adr.md)" true
   assert_equal "$(lint__decisions__form__is_record docs/decisions /repo/docs/decisions/000034-a-climb.md)" true
   assert_equal "$(lint__decisions__form__is_record adrs adrs/template/adr.md)" false
   assert_equal "$(lint__decisions__form__is_record adrs adrs/000007-fragments/figures/notes.md)" false
+  assert_equal "$(lint__decisions__form__is_record adrs adrs/000007-fragments/tables/000001-kinds.md)" false
   assert_equal "$(lint__decisions__form__is_record adrs README.md)" false
 }

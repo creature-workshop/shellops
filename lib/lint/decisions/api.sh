@@ -17,7 +17,8 @@ the second one lands; the check here says so on the branch, by reading the
 default branch as well as the working tree.
 
 lib/lint/decisions/form.sh holds a record to the one-page form, in a
-repository that asks for it.
+repository that asks for it, and lib/lint/decisions/_tables.sh holds the
+tables such a record keeps beside it.
 MODULE
 
 __lint__decisions__AWK_DIR="$SHELLOPS_DIR/lib/lint/decisions"
@@ -61,8 +62,9 @@ lint__decisions__folder() {
 
 : <<'PUB_FUN'
 Runs the decisions awk program <name> with the libraries it reads loaded
-ahead of it: lib/path/paths.awk, then what records.awk says about a record's
-name and number. The arguments after <name> go to awk as they are.
+ahead of it: lib/path/paths.awk, what records.awk says about a record's name
+and number, and what lines.awk says about a record's lines. The arguments
+after <name> go to awk as they are.
 
 Usage: lint__decisions__awk number_taken -v folder=docs/decisions
 PUB_FUN
@@ -73,6 +75,7 @@ lint__decisions__awk() {
   awk \
     -f "$SHELLOPS_DIR/lib/path/paths.awk" \
     -f "$__lint__decisions__AWK_DIR/records.awk" \
+    -f "$__lint__decisions__AWK_DIR/lines.awk" \
     -f "$__lint__decisions__AWK_DIR/$__lint__decisions__awk__program.awk" \
     "$@"
 }

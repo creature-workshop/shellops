@@ -406,6 +406,7 @@
               "test/lint.comments.bats",
               "test/lint.decisions.bats",
               "test/lint.decisions.form.bats",
+              "test/lint.decisions.tables.bats",
               "test/lint.doc-comment.bats",
               "test/lint.indent.bats",
               "test/lint.yaml-scan.bats",
@@ -516,7 +517,8 @@
             "unit": [
               "test/path.api.bats",
               "test/lint.decisions.bats",
-              "test/lint.decisions.form.bats"
+              "test/lint.decisions.form.bats",
+              "test/lint.decisions.tables.bats"
             ]
           }
         },

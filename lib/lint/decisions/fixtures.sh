@@ -9,7 +9,14 @@ given, never read from a harness variable.
 The one-page samples sit beside this file: one_page.fixture.md keeps the form,
 misshapen.fixture.md breaks its shape, loose_citations.fixture.md cites
 without linking, unapproved.fixture.md still says proposed, and
-superseded.fixture.md names the record that superseded it.
+superseded.fixture.md names the record that superseded it. with_table.fixture.md
+references the table beside it, fenced_table.fixture.md keeps a table in a
+fence instead, and mistitled_table.fixture.md links a table by another title
+and one that is not there.
+
+The table samples: table.fixture.md keeps the table shape, bare_table.fixture.md
+has no title, a short summary and no glossary, and two_tables.fixture.md has a
+second table after the first.
 FRAGMENT
 
 __lint__decisions__FIXTURES="$SHELLOPS_DIR/lib/lint/decisions"
@@ -86,4 +93,20 @@ lint__decisions__fixture_one_page() {
   mkdir -p "$1/$2/$3"
   cp "$__lint__decisions__FIXTURES/$4.fixture.md" "$1/$2/$3/adr.md"
   println "$1/$2/$3/adr.md"
+}
+
+: <<'PUB_FUN'
+Writes the sample <sample> into the working tree of the repository at <dir>
+as the table file <folder>/<name>/tables/<table>.md, uncommitted. Prints the
+table file's path.
+
+  lint__decisions__fixture_table "$repo" adrs 000007-fragments kinds table
+    ->  $repo/adrs/000007-fragments/tables/kinds.md
+
+Usage: lint__decisions__fixture_table <dir> <folder> <name> <table> <sample>
+PUB_FUN
+lint__decisions__fixture_table() {
+  mkdir -p "$1/$2/$3/tables"
+  cp "$__lint__decisions__FIXTURES/$5.fixture.md" "$1/$2/$3/tables/$4.md"
+  printf '%s\n' "$1/$2/$3/tables/$4.md"
 }
