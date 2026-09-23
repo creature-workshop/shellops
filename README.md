@@ -106,6 +106,7 @@ project/
     .ops/                     # submodule
     scripts/                  # project .installer.sh/.uninstaller.sh
     channels/                 # project @channel.<name> plugins (optional)
+    tools/                    # project @tool.<name> plugins (optional)
 ```
 
 ## Tool installation
@@ -134,12 +135,14 @@ tool is an object with at least a `version`:
 ```
 
 The `script` channel provisions a tool through its `<tool>.tool.op.sh`
-plugin when shellops ships one under `lib/`, beside the module that installs
-it (`lib/toolchain/tool.sh` says what the roles are), and otherwise through
-its `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair, searching
-shellops' `plugins/tools/` first and then `$TOOLS_SCRIPTS_DIR` (default
-`$PROJ/shell/scripts`), with the project's winning.
-Project-specific channels live beside them in `shell/channels/`.
+plugin when one answers `@install`: one shellops ships under `lib/`, beside
+the module that installs it, or one the project keeps under
+`$TOOLS_PLUGINS_DIR` (default `$PROJ/shell/tools`); `lib/toolchain/tool.sh`
+says what the roles are. Otherwise it runs the tool's `<tool>.installer.sh`
+/ `<tool>.uninstaller.sh` pair, searching shellops' `plugins/tools/` first
+and then `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`), with the
+project's winning. Project-specific channels live beside them in
+`shell/channels/`.
 `ops install tool@variant` selects a non-default variant (e.g.
 `rustup@nightly`).
 
@@ -179,5 +182,6 @@ code is brought up to them.
 - `PROJ` — project root (set by the consumer `.envrc` or CI)
 - `SHELLOPS_DIR` — path to the shellops checkout (set by `.envrc`)
 - `TOOLS_SCRIPTS_DIR` — script-channel installer search path (default `$PROJ/shell/scripts`)
+- `TOOLS_PLUGINS_DIR` — the project's own tool plugins (default `$PROJ/shell/tools`)
 - `SHELLOPS_FORGE` — forge backend for API operations: `gitlab` (default) or `forgejo`
 - `FORGE_ADMIN_TOKEN` — token for release creation and other admin forge operations

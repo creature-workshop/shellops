@@ -51,13 +51,38 @@ requirements() {
   assert_output true
 }
 
-@test "toolchain__tool__load: refuses a plugin missing a required role, naming it" {
+@test "toolchain__tool__load: refuses a plugin answering install without uninstall, naming what it lacks" {
   @tool.gappy() {
     @install() { :; }
   }
   run toolchain__tool__load gappy
   assert_failure
-  assert_output --partial "tool gappy missing required role(s): uninstall"
+  assert_output --partial "tool gappy answers install without uninstall"
+}
+
+@test "toolchain__tool__load: a plugin answering neither install nor uninstall loads, carrying roles of its own, and is no installer" {
+  @tool.measured() {
+    @summary() { printf 'measured\n'; }
+    @version() { printf '1.2.3\n'; }
+  }
+  run toolchain__tool__load measured
+  assert_success
+  toolchain__tool__load measured
+  assert_equal "$(toolchain__tool__registered measured)" true
+  assert_equal "$(toolchain__tool__answers measured install)" false
+}
+
+@test "toolchain__tool__installers: the plugins answering install, the shipped ones and the demo, never a measured one" {
+  load_fixture_tool
+  @tool.measured() {
+    @summary() { printf 'measured\n'; }
+  }
+  toolchain__tool__load measured
+  run toolchain__tool__installers
+  assert_success
+  assert_output --partial '"demo"'
+  assert_output --partial '"cursor-agent"'
+  refute_output --partial '"measured"'
 }
 
 @test "toolchain__tool__summary: what the tool is, in one line" {

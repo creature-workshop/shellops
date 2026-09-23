@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 : <<'DOC'
 Channel plugin for the tools shellops and a project provision themselves:
 through the tool's plugin (lib/toolchain/tool.sh) when one is registered
-under its name, and otherwise through its installer script pair from
+under its name and answers @install, and otherwise through its installer script pair from
 `plugins/tools` and the project's scripts directory, whose exit status is
 the tool's: an installer that ends in a failing command fails the install,
 and `ops install` reports the tool as failed.
@@ -18,10 +18,10 @@ DOC
 
 : <<'FUN'
 Provisions the tool $1 from its requirements $2: by its plugin when one is
-registered, by its installer script otherwise.
+registered and answers @install, by its installer script otherwise.
 FUN
 __toolchain__script_channel__install() {
-  if @is_true "$(toolchain__tool__registered "$1")"; then
+  if @is_true "$(toolchain__tool__answers "$1" install)"; then
     toolchain__tool__install "$1" "$2"
   else
     __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.installer_path')"
@@ -30,10 +30,10 @@ __toolchain__script_channel__install() {
 
 : <<'FUN'
 Removes the tool $1 from its requirements $2: by its plugin when one is
-registered, by its uninstaller script otherwise.
+registered and answers @uninstall, by its uninstaller script otherwise.
 FUN
 __toolchain__script_channel__uninstall() {
-  if @is_true "$(toolchain__tool__registered "$1")"; then
+  if @is_true "$(toolchain__tool__answers "$1" uninstall)"; then
     toolchain__tool__uninstall "$1" "$2"
   else
     __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.uninstaller_path')"

@@ -19,6 +19,12 @@ __tools_api__NL="
 "
 __tools_api__scripts_dir="${TOOLS_SCRIPTS_DIR:-$PROJ/shell/scripts}"
 
+: <<'VAR'
+Where a project's own tool plugins sit: <name>.tool.op.sh files beside the
+scripts directory, or wherever TOOLS_PLUGINS_DIR points.
+VAR
+__tools_api__plugins_dir="${TOOLS_PLUGINS_DIR:-$(dirname "$__tools_api__scripts_dir")/tools}"
+
 # CONST: The check table's status column width, shared by its header and its lines.
 __tools_api__COL_STATUS=10
 
@@ -43,6 +49,7 @@ main() {
   )"
 
   __tools_api__load_channels
+  __tools_api__load_tool_plugins
   __tools_api__parse_manifest
   __tools_api__inject_channel_dependencies
   __tools_api__register_script_paths
@@ -520,9 +527,10 @@ Channels:
   A channel is a <name>.channel.op.sh plugin defining @channel.<name>, taken
   from shellops' lib and then from the project's channels directory
   (lib/toolchain/channel.sh). The "script" channel provisions a tool through its
-  <tool>.tool.op.sh plugin under lib when shellops ships one, and otherwise runs
-  its .installer.sh and .uninstaller.sh pair from plugins/tools, project scripts
-  first.
+  <tool>.tool.op.sh plugin, one shellops ships under lib or one the project
+  keeps in its tools directory (TOOLS_PLUGINS_DIR, default shell/tools), when
+  the plugin answers @install, and otherwise runs its .installer.sh and
+  .uninstaller.sh pair from plugins/tools, project scripts first.
   The "npm" channel installs a package under a home of its own with Node's
   bundled npm and counts it installed by the version there, so a library with
   nothing on PATH is a tool like any other.
@@ -546,6 +554,18 @@ __tools_api__load_channels() {
   fi
 
   resolver=$(@set "$resolver" '.channels' "$(toolchain__channel__table)")
+}
+
+: <<'FUN'
+Loads the project's own tool plugins from its tools directory beside
+shellops' own, which loaded with the tool kind, so the script channel finds
+a project's installer by the tool's name. A project that is shellops itself
+has no tools directory of its own.
+FUN
+__tools_api__load_tool_plugins() {
+  if [ "$SHELLOPS_DIR" != "$PROJ" ]; then
+    toolchain__tool__load_all "$__tools_api__plugins_dir" || return 1
+  fi
 }
 
 __tools_api__parse_manifest() {
@@ -600,7 +620,7 @@ channel has neither a plugin nor its scripts or a script has no
 counterpart; the registry is left untouched then.
 FUN
 __tools_api__register_script_paths() {
-  __tools_api__register_script_paths__plugins=$(toolchain__tool__names)
+  __tools_api__register_script_paths__plugins=$(toolchain__tool__installers)
   __tools_api__register_script_paths__installers=$(__tools_api__script_files '*.installer.sh')
   __tools_api__register_script_paths__uninstallers=$(__tools_api__script_files '*.uninstaller.sh')
 
