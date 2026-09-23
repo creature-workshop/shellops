@@ -59,6 +59,7 @@ default:
     SHELLOPS_DIR: "$CI_PROJECT_DIR"
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
+    GIT_STRATEGY: clone
     # Tools install under this dir so the cache below can carry them.
     SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.ops/cache/tools"
   # Keeps installed tools between jobs. A changed ops.lock starts fresh;
