@@ -46,6 +46,6 @@
     - test/lib/bats-core/bin/bats --jobs 24 --report-formatter junit --output .ops/test-reports/unit . test/*.bats
   artifacts:
     when: always
-    expire_in: 1 week
+    expire_in: 90 days
     paths:
       - .ops/test-reports/
