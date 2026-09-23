@@ -1,7 +1,8 @@
-# What a path says about the decision record it names. Every program that
-# reads records loads this file first, so they agree on which file is a record
-# and which number it carries. Loaded after lib/path/paths.awk, which says
-# whether a path sits under a folder.
+# What a path says about the decision record it names: the markdown documents
+# a repository keeps as records, and the table files beside them. Every
+# program that reads records loads this file first, so they agree on which
+# file is a record and which number it carries. Loaded after
+# lib/path/paths.awk, which says whether a path sits under a folder.
 #
 # A record is either a file named <number>-<slug>.md, or the file adr.md in a
 # directory named <number>-<slug>:

@@ -46,21 +46,8 @@ Returns 0 when every record references its tables, 1 otherwise.
 
 Usage: lint__decisions__tables__reference <opts> <files...>
 
-### `lint__decisions__tables__is_table`
-
-Prints true when <path> names a table file of a decision record under
-<folder>, false otherwise.
-
-  lint__decisions__tables__is_table adrs adrs/000007-fragments/tables/kinds.md  ->  true
-  lint__decisions__tables__is_table adrs adrs/000007-fragments/adr.md           ->  false
-  lint__decisions__tables__is_table adrs adrs/template/tables/kinds.md          ->  false
-
-Usage: lint__decisions__tables__is_table <folder> <path>
-
 ## Private functions
 
-- `__lint__decisions__tables__shape_each`
-- `__lint__decisions__tables__shape_one`
 - `__lint__decisions__tables__records_of`
 - `__lint__decisions__tables__record_of`
 - `__lint__decisions__tables__reference_each`

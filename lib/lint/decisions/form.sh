@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/lint/api.sh" \
   "$SHELLOPS_DIR/lib/lint/decisions/api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'FRAGMENT'
@@ -125,9 +126,9 @@ __lint__decisions__form__each() {
   )"
   __lint__decisions__form__each__status=0
   for __lint__decisions__form__each__file in "$@"; do
-    __lint__decisions__form__each__record="$(lint__decisions__form__is_record \
-      "$__lint__decisions__form__each__folder" \
-      "$__lint__decisions__form__each__file"
+    __lint__decisions__form__each__record="$(markdown__is_record \
+      "$__lint__decisions__form__each__file" \
+      "$__lint__decisions__form__each__folder"
     )"
     @is_true "$__lint__decisions__form__each__record" || continue
 
@@ -157,19 +158,4 @@ lint__decisions__form__is_named() {
     lint__config_decisions_form "$__lint__decisions__form__is_named__config"
   )"
   @succeeds test "$__lint__decisions__form__is_named__form" = one-page
-}
-
-: <<'PUB_FUN'
-Prints true when <path> names a decision record under <folder>, false
-otherwise. A table file beside a record is not a record.
-
-  lint__decisions__form__is_record adrs adrs/000007-fragments/adr.md  ->  true
-  lint__decisions__form__is_record adrs adrs/template/adr.md        ->  false
-  lint__decisions__form__is_record adrs adrs/000007-fragments/tables/kinds.md  ->  false
-  lint__decisions__form__is_record adrs README.md                   ->  false
-
-Usage: lint__decisions__form__is_record <folder> <path>
-PUB_FUN
-lint__decisions__form__is_record() {
-  @succeeds lint__decisions__awk is_record -v folder="$1" -v path="$2"
 }

@@ -450,6 +450,7 @@
           "tests": {
             "unit": [
               "test/markdown-prose.bats",
+              "test/markdown-records.bats",
               "test/markdown.api.bats",
               "test/linear.links.bats",
               "test/linear.refs.bats",

@@ -4,7 +4,10 @@
 # A document is a struct string array of lines; the builder verbs append to it
 # and markdown__render joins it into a single string. The reader verbs go the
 # other direction over already-rendered markdown: dropping the parts that are
-# someone else's words, and measuring what is left.
+# someone else's words, measuring what is left, and saying what one line or
+# one link is. The record verbs say which markdown documents under a folder
+# are a repository's decision records and which are the table files beside
+# them, from the path alone.
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
@@ -138,8 +141,10 @@ markdown__link() {
 }
 
 :<<'FUN'
-Runs the named lib/markdown awk program over stdin, with lines.awk loaded ahead
-of it so its shared classifications are in scope.
+Runs the named lib/markdown awk program over stdin, with lib/path/paths.awk,
+lines.awk and records.awk loaded ahead of it so the shared classifications of
+a path, a line and a record are in scope. A program that reads no input, one
+answering a question about a value passed with -v, runs the same way.
 
 Repeating -f is how awk spells "load this library": there is no include in the
 language, and the one gawk added is an extension mawk rejects. Naming the
@@ -154,9 +159,173 @@ __markdown__awk() {
   __markdown__awk__program="$1"
   shift
   awk \
+    -f "$SHELLOPS_DIR/lib/path/paths.awk" \
     -f "$SHELLOPS_DIR/lib/markdown/lines.awk" \
+    -f "$SHELLOPS_DIR/lib/markdown/records.awk" \
     -f "$SHELLOPS_DIR/lib/markdown/$__markdown__awk__program.awk" \
     "$@"
+}
+
+:<<'PUB_FUN'
+Prints true when <line> is an ATX heading, false otherwise.
+
+  markdown__is_heading "## Glossary"  ->  true
+  markdown__is_heading "Glossary"     ->  false
+
+Usage: markdown__is_heading <line>
+PUB_FUN
+markdown__is_heading() {
+  @succeeds __markdown__awk is_heading -v line="$1"
+}
+
+:<<'PUB_FUN'
+Prints the level of the heading <line>, the count of its hashes; 0 for a
+line that is no heading.
+
+  markdown__heading_level "## Glossary"  ->  2
+
+Usage: markdown__heading_level <line>
+PUB_FUN
+markdown__heading_level() {
+  __markdown__awk heading_level -v line="$1"
+}
+
+:<<'PUB_FUN'
+Prints the text of the heading <line>, without its hashes.
+
+  markdown__heading_text "## Glossary ##"  ->  Glossary
+
+Usage: markdown__heading_text <line>
+PUB_FUN
+markdown__heading_text() {
+  __markdown__awk heading_text -v line="$1"
+}
+
+:<<'PUB_FUN'
+Prints true when <line> is a row of a pipe table, false otherwise.
+
+  markdown__is_table_row "| a | b |"  ->  true
+
+Usage: markdown__is_table_row <line>
+PUB_FUN
+markdown__is_table_row() {
+  @succeeds __markdown__awk is_table_row -v line="$1"
+}
+
+:<<'PUB_FUN'
+Prints true when <line> is a pipe table's alignment row, the one under its
+header, false otherwise.
+
+  markdown__is_table_separator "|---|:--:|"  ->  true
+  markdown__is_table_separator "| a | b |"   ->  false
+
+Usage: markdown__is_table_separator <line>
+PUB_FUN
+markdown__is_table_separator() {
+  @succeeds __markdown__awk is_table_separator -v line="$1"
+}
+
+:<<'PUB_FUN'
+Prints true when <text> holds an inline link, [text](target), false
+otherwise.
+
+  markdown__has_link "see [the form](docs/form.md)"  ->  true
+
+Usage: markdown__has_link <text>
+PUB_FUN
+markdown__has_link() {
+  @succeeds __markdown__awk has_link -v text="$1"
+}
+
+:<<'PUB_FUN'
+Prints the text of the inline link <link>.
+
+  markdown__link_text "[Table 1: Kinds](tables/kinds.md)"  ->  Table 1: Kinds
+
+Usage: markdown__link_text <link>
+PUB_FUN
+markdown__link_text() {
+  __markdown__awk link_text -v link="$1"
+}
+
+:<<'PUB_FUN'
+Prints the target of the inline link <link>.
+
+  markdown__link_target "[Table 1: Kinds](tables/kinds.md)"  ->  tables/kinds.md
+
+Usage: markdown__link_target <link>
+PUB_FUN
+markdown__link_target() {
+  __markdown__awk link_target -v link="$1"
+}
+
+:<<'PUB_FUN'
+Prints true when <path> names a decision record under <folder>, false
+otherwise. A record is a file named <number>-<slug>.md in the folder, or the
+file adr.md in a directory named <number>-<slug> there; a table file beside a
+record is not one.
+
+  markdown__is_record adrs/000007-fragments/adr.md adrs            ->  true
+  markdown__is_record docs/decisions/000034-a-climb.md docs/decisions  ->  true
+  markdown__is_record adrs/template/adr.md adrs                    ->  false
+  markdown__is_record adrs/000007-fragments/tables/kinds.md adrs   ->  false
+
+Usage: markdown__is_record <path> <folder>
+PUB_FUN
+markdown__is_record() {
+  @succeeds __markdown__awk is_record -v path="$1" -v folder="$2"
+}
+
+:<<'PUB_FUN'
+Prints true when <path> names a table file of a decision record under
+<folder>, the file <name>.md in the directory tables beside the record's
+adr.md, false otherwise.
+
+  markdown__is_table adrs/000007-fragments/tables/kinds.md adrs  ->  true
+  markdown__is_table adrs/000007-fragments/adr.md adrs           ->  false
+
+Usage: markdown__is_table <path> <folder>
+PUB_FUN
+markdown__is_table() {
+  @succeeds __markdown__awk is_table -v path="$1" -v folder="$2"
+}
+
+:<<'PUB_FUN'
+Prints the record name <path> carries: the file's name, or the directory's
+when the file is adr.md.
+
+  markdown__record_name adrs/000007-fragments/adr.md         ->  000007-fragments
+  markdown__record_name docs/decisions/000034-a-climb.md    ->  000034-a-climb.md
+
+Usage: markdown__record_name <path>
+PUB_FUN
+markdown__record_name() {
+  __markdown__awk record_name -v path="$1"
+}
+
+:<<'PUB_FUN'
+Prints the number the record name <name> carries, as written, or nothing
+when it carries none.
+
+  markdown__record_number 000007-fragments  ->  000007
+  markdown__record_number template          ->  (nothing)
+
+Usage: markdown__record_number <name>
+PUB_FUN
+markdown__record_number() {
+  __markdown__awk record_number -v name="$1"
+}
+
+:<<'PUB_FUN'
+Prints the name of the record whose table file <path> is, or nothing when
+<path> is no table file.
+
+  markdown__table_record adrs/000007-fragments/tables/kinds.md  ->  000007-fragments
+
+Usage: markdown__table_record <path>
+PUB_FUN
+markdown__table_record() {
+  __markdown__awk table_record -v path="$1"
 }
 
 :<<'PUB_FUN'

@@ -277,3 +277,25 @@ MD
   assert_success
   assert_output ""
 }
+
+@test "markdown__is_heading, markdown__heading_level, markdown__heading_text: read an ATX heading and refuse a plain line" {
+  assert_equal "$(markdown__is_heading "## Glossary")" true
+  assert_equal "$(markdown__is_heading "Glossary")" false
+  assert_equal "$(markdown__heading_level "### Deep")" 3
+  assert_equal "$(markdown__heading_level "not one")" 0
+  assert_equal "$(markdown__heading_text "## Glossary ##")" Glossary
+}
+
+@test "markdown__is_table_row, markdown__is_table_separator: tell a row, the alignment row and prose apart" {
+  assert_equal "$(markdown__is_table_row "| a | b |")" true
+  assert_equal "$(markdown__is_table_row "a | b")" false
+  assert_equal "$(markdown__is_table_separator "|---|:--:|")" true
+  assert_equal "$(markdown__is_table_separator "| a | b |")" false
+}
+
+@test "markdown__has_link, markdown__link_text, markdown__link_target: read an inline link" {
+  assert_equal "$(markdown__has_link "see [the form](docs/form.md)")" true
+  assert_equal "$(markdown__has_link "see the form")" false
+  assert_equal "$(markdown__link_text "[Table 1: Kinds](tables/kinds.md)")" "Table 1: Kinds"
+  assert_equal "$(markdown__link_target "[Table 1: Kinds](tables/kinds.md)")" tables/kinds.md
+}

@@ -121,12 +121,3 @@ setup() {
   assert_success
   assert_output ""
 }
-
-@test "lint__decisions__tables__is_table: prints true for a markdown file under a numbered record's tables directory, false for the rest" {
-  assert_equal "$(lint__decisions__tables__is_table adrs adrs/000007-fragments/tables/kinds.md)" true
-  assert_equal "$(lint__decisions__tables__is_table adrs /repo/adrs/000007-fragments/tables/kinds.md)" true
-  assert_equal "$(lint__decisions__tables__is_table adrs adrs/000007-fragments/adr.md)" false
-  assert_equal "$(lint__decisions__tables__is_table adrs adrs/000007-fragments/tables/kinds.c4)" false
-  assert_equal "$(lint__decisions__tables__is_table adrs adrs/template/tables/kinds.md)" false
-  assert_equal "$(lint__decisions__tables__is_table adrs notes/000007-fragments/tables/kinds.md)" false
-}
