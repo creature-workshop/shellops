@@ -237,6 +237,19 @@ markdown__prose_len() {
 }
 
 :<<'PUB_FUN'
+Prints the inline links in the markdown on stdin, one per line as written,
+[text](target), in order; links inside fenced code are left out.
+
+  printf '%s\n' 'See [the form](docs/form.md).' | markdown__links
+    ->  [the form](docs/form.md)
+
+Usage: ... | markdown__links
+PUB_FUN
+markdown__links() {
+  __markdown__awk links
+}
+
+:<<'PUB_FUN'
 Prints the first paragraph under the named heading, from the markdown on stdin,
 as one line with its line breaks turned into single spaces. The heading matches
 on its text at any level; the paragraph ends at a blank line, the next heading,

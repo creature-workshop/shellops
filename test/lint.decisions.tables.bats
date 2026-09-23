@@ -83,14 +83,16 @@ setup() {
   assert_line "$__record:1: the record references its table: [Table <k>: The kinds of change a label names](tables/kinds.md)"
 }
 
-@test "lint__decisions__tables__reference: flags a link whose text is not the table's title, and a link to no table" {
+@test "lint__decisions__tables__reference: flags a link whose text is not the table's title or not in the Table form, and a link to no table" {
   __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments mistitled_table)"
   lint__decisions__fixture_table "$PROJ" adrs 000007-fragments kinds table >/dev/null
 
   run lint__decisions__tables__reference "$ONE_PAGE" "$__record"
   assert_failure
-  assert_line "$__record:15: the link's text is the table's title: [Table 1: The kinds of change a label names](tables/kinds.md)"
+  assert_equal "${#lines[@]}" 3
+  assert_line "$__record:15: the link's text is \"Table <k>: \" and the table's title: [Table 1: The kinds of change a label names](tables/kinds.md)"
   assert_line "$__record:16: no table is at tables/counters.md"
+  assert_line "$__record:17: the link's text is \"Table <k>: \" and the table's title: [Table <k>: The kinds of change a label names](tables/kinds.md)"
 }
 
 @test "lint__decisions__tables__reference: checks the record beside a table file named on its own, once" {

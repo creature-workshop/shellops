@@ -107,7 +107,7 @@ function is_dropped_line(s) {
   if (match(s, /^[ \t]*(---+|===+|\*\*\*+|___+)[ \t]*$/)) {
     return 1
   }
-  if (match(s, /^[ \t|:-]+$/) && index(s, "|") > 0) {
+  if (is_table_separator(s)) {
     return 1
   }
   return 0

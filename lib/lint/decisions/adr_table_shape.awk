@@ -3,7 +3,8 @@
 # half of the page the variable `page_words` gives; a "## Glossary" section;
 # and one table after the glossary. Fenced blocks in the summary are free.
 # Reads one table file, named on the command line. Exits 1 when there is a
-# finding. Loaded after lines.awk.
+# finding. Loaded after lib/markdown/lines.awk, which says what a heading, a
+# fence and a table row are.
 #
 #     a file opening on prose, 15 words of summary and no glossary, page_words=450
 #       ->  <file>:1: the title is an H1: "# <the table's title>"
@@ -19,11 +20,7 @@ function main(line) {
   if (part == "table" && !is_table_row(line)) {
     part = "after"
   }
-  if (is_fence(line)) {
-    fenced = !fenced
-    return
-  }
-  if (fenced) {
+  if (is_code_fence(line) || in_fence) {
     return
   }
   if (opens_glossary(line)) {
@@ -54,12 +51,12 @@ function half() {
   return int(page_words / 2)
 }
 
-function is_table_row(line) {
-  return line ~ /^[[:space:]]*\|/
+function is_title(line) {
+  return heading_level(line) == 1 && heading_text(line) != ""
 }
 
 function opens_glossary(line) {
-  return line ~ /^## Glossary[[:space:]]*$/
+  return heading_level(line) == 2 && heading_text(line) == "Glossary"
 }
 
 function note_table_row() {
@@ -79,7 +76,7 @@ function report(line_number, why) {
 }
 
 function report_title(line) {
-  if (line !~ /^# ./) {
+  if (!is_title(line)) {
     report(1, "the title is an H1: \"# <the table's title>\"")
   }
 }

@@ -13,7 +13,8 @@ A merge request needs one label that says what kind of change it carries.
 
 Every merge request carries one of the labels in
 [Table 1: The kinds of change](tables/kinds.md), and the counters are in
-[Table 2: The counters a label moves](tables/counters.md).
+[Table 2: The counters a label moves](tables/counters.md); see also
+[the kinds](tables/kinds.md).
 
 ## Consequences
 

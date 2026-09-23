@@ -253,3 +253,27 @@ a line of code
   run markdown__prose_len "a&nbsp;b"
   assert_output "3"
 }
+
+@test "markdown__links: prints each inline link as written, in order, and none from a fence" {
+  run markdown__links <<'MD'
+See [the form](docs/form.md) and [ADR.1@global](../000001/adr.md), not
+![Figure 1a: a picture](figures/1a.png) alone.
+
+```
+[shown as syntax](nowhere.md)
+```
+MD
+  assert_success
+  assert_line --index 0 "[the form](docs/form.md)"
+  assert_line --index 1 "[ADR.1@global](../000001/adr.md)"
+  assert_line --index 2 "[Figure 1a: a picture](figures/1a.png)"
+  assert_equal "${#lines[@]}" 3
+}
+
+@test "markdown__links: prints nothing for markdown with no link" {
+  run markdown__links <<'MD'
+A line with [brackets] and (parentheses) apart.
+MD
+  assert_success
+  assert_output ""
+}

@@ -59,6 +59,8 @@ Usage: lint__decisions__tables__is_table <folder> <path>
 
 ## Private functions
 
+- `__lint__decisions__tables__shape_each`
+- `__lint__decisions__tables__shape_one`
 - `__lint__decisions__tables__records_of`
 - `__lint__decisions__tables__record_of`
 - `__lint__decisions__tables__reference_each`
