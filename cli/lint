@@ -7,11 +7,11 @@ import \
   "$SHELLOPS_DIR/lib/lint/run.sh"
 
 USAGE="$(cat <<HELP
-Runs the house-style lint checks over a repository's shell, awk, jq and
-markdown files.
+Runs the house-style lint checks over a repository's shell, awk, jq, markdown
+and yaml files.
 
 Every check runs over the files it reads. A file is shell by its .sh or .bats
-suffix or its shebang, awk, jq or markdown by suffix. Files under a test
+suffix or its shebang, awk, jq, markdown or yaml by suffix. Files under a test
 directory (test/ and tests/, or the names lint.json gives under "tests") go
 only to the checks that read tests. Every finding is printed before the
 verdict, as "<file>:<line>: <message>", followed by the check's rule and how
@@ -24,9 +24,11 @@ directories \$PROJ/lint.json excludes. With files (as lefthook passes staged
 files), checks only those, tracked or not; a file no check reads is skipped.
 
 \$PROJ/lint.json is optional. It sets the indent width, the test directory
-names, the directories no check looks in, and under "added_only" the checks
-that run only with --added-only: use that for a check the code does not pass
-yet, so new lines are held to it while a full sweep leaves it out.
+names, the directories no check looks in, under "added_only" the checks that
+run only with --added-only (use that for a check the code does not pass yet,
+so new lines are held to it while a full sweep leaves it out), and under
+"templates" which yaml files are CI component templates and what the template
+checks need to know about the catalog.
 
 Flags:
   --list          Print every check: its name, languages, scopes and rule.

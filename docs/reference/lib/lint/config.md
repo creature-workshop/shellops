@@ -65,6 +65,30 @@ default.
 Prints how many digits a one-page decision record's number is written with,
 6 by default.
 
+### `lint__config_templates_glob`
+
+Prints the pattern that names the CI component templates, relative to the
+repository root; templates/*/template.yml by default. A yaml file it does
+not match is not a template, and the template checks skip it.
+
+### `lint__config_templates_base`
+
+Prints the base template's path, relative to the repository root: the one
+template allowed to define before_script. Nothing by default, which holds
+every template to the rule.
+
+### `lint__config_templates_mark`
+
+Prints the landing mark as the templates' rules spell it: the text every
+rule that matches a merge-request pipeline must contain. Nothing by default,
+which turns the job-lands-once check off.
+
+### `lint__config_templates_every_push`
+
+Prints the templates that run on every push to a merge request, marked or
+not, as a struct array of paths relative to the repository root; empty by
+default. Governance checks and previews go here.
+
 ## Private functions
 
 

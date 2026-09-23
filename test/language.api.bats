@@ -51,6 +51,14 @@ fixture() {
   assert_output "markdown"
 }
 
+@test "language__of_path: yaml by the .yml or .yaml suffix" {
+  run language__of_path templates/shell--lint/template.yml
+  assert_output "yaml"
+
+  run language__of_path .github/workflows/release.yaml
+  assert_output "yaml"
+}
+
 @test "language__of_path: shell by shebang on an extensionless file, sh or bash" {
   __bash="$(fixture cli/publish <<'FIX'
 #!/usr/bin/env bash

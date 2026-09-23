@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/creature-workshop/shellops/lib/lint/lint.schema.json",
   "title": "Lint config",
-  "description": "Configuration for ops lint, read from $PROJ/lint.json: the indentation rules, the directories that mark a test tree, the paths no check visits, the checks held to new lines only, and where decision records live and the form they keep.",
+  "description": "Configuration for ops lint, read from $PROJ/lint.json: the indentation rules, the directories that mark a test tree, the paths no check visits, the checks held to new lines only, where decision records live and the form they keep, and which files are component templates and what the template checks need to know about them.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -38,6 +38,34 @@
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 },
       "description": "Names of registered checks that run only under --added-only. List a check here when its pre-existing findings are a tracked backlog: new lines are still held to it, while a full sweep leaves it out rather than failing on the backlog."
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The CI component templates in this repository, and what the template checks need to know about them.",
+      "properties": {
+        "glob": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Pattern naming the template files, relative to the repository root. A yaml file it does not match is not a template. Defaults to \"templates/*/template.yml\"."
+        },
+        "base": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The base template, relative to the repository root: the one template allowed to define before_script. When omitted, every template is held to the rule."
+        },
+        "mark": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The landing mark as the templates' rules spell it: the text every rule that matches a merge-request pipeline must contain. When omitted, the job-lands-once check is off."
+        },
+        "every_push": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Templates that run on every push to a merge request, marked or not, relative to the repository root: governance checks and previews. Empty when omitted."
+        }
+      }
     },
     "decisions": {
       "type": "object",

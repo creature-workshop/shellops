@@ -23,8 +23,8 @@ the ones it has checks or providers for.
 ### `language__of_path`
 
 Prints the language of the file at <path>: shell for .sh, .bats or a shell
-shebang, awk for .awk, jq for .jq, markdown for .md, rust for .rs, cargo for a
-Cargo.toml manifest. Prints nothing for any other file.
+shebang, awk for .awk, jq for .jq, markdown for .md, yaml for .yml or .yaml,
+rust for .rs, cargo for a Cargo.toml manifest. Prints nothing for any other file.
 
 Answers without a subshell, so a caller can classify a whole tree at the cost
 of one function call per file.
