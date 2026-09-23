@@ -163,6 +163,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/lint/public_name.sh`](lib/lint/public_name.md) | module | A public name in a library file begins with that file's module path. |
 | [`lib/lint/registry.sh`](lib/lint/registry.md) | fragment | The list of lint checks, and how a check gets onto it. |
 | [`lib/lint/run.sh`](lib/lint/run.md) | module | Running the checks over a listing of files. |
+| [`lib/lint/templates/api.sh`](lib/lint/templates/api.md) | module | Three lint checks on a catalog's CI component templates: |
 | [`lib/log/api.sh`](lib/log/api.md) | module | API for logging output to stderr. |
 | [`lib/manifest/api.sh`](lib/manifest/api.md) | module | API for getting and setting info in the project manifest. |
 | [`lib/markdown/api.sh`](lib/markdown/api.md) | - | *Undocumented.* |

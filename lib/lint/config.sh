@@ -102,3 +102,39 @@ PUB_FUN
 lint__config_decisions_number_digits() {
   @get "$1" '.decisions.number_digits' 6
 }
+
+: <<'PUB_FUN'
+Prints the pattern that names the CI component templates, relative to the
+repository root; templates/*/template.yml by default. A yaml file it does
+not match is not a template, and the template checks skip it.
+PUB_FUN
+lint__config_templates_glob() {
+  @get "$1" '.templates.glob' 'templates/*/template.yml'
+}
+
+: <<'PUB_FUN'
+Prints the base template's path, relative to the repository root: the one
+template allowed to define before_script. Nothing by default, which holds
+every template to the rule.
+PUB_FUN
+lint__config_templates_base() {
+  @get "$1" '.templates.base' ''
+}
+
+: <<'PUB_FUN'
+Prints the landing mark as the templates' rules spell it: the text every
+rule that matches a merge-request pipeline must contain. Nothing by default,
+which turns the job-lands-once check off.
+PUB_FUN
+lint__config_templates_mark() {
+  @get "$1" '.templates.mark' ''
+}
+
+: <<'PUB_FUN'
+Prints the templates that run on every push to a merge request, marked or
+not, as a struct array of paths relative to the repository root; empty by
+default. Governance checks and previews go here.
+PUB_FUN
+lint__config_templates_every_push() {
+  @get "$1" '.templates.every_push' "$(@arr)"
+}

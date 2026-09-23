@@ -79,23 +79,6 @@ Usage: lint__call_with_existing <fn> <paths...>
   Every finding in every file is reported before the non-zero return.
   Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
 
-### `lint__ci_templates`
-
-  Structural check for GitLab CI/CD component templates. Every template
-  declares a spec.inputs block, and no job defines its own before_script --
-  the bootstrap belongs to the hidden base job that every member extends, and
-  a job redefining the key drops it.
-
-  <base> names the one template allowed a before_script, spelled as a path;
-  every other file is held to the rule. Which template that is, and which
-  files make up the catalog, belong to the catalog rather than here, so both
-  arrive as arguments.
-
-  Usage: lint__ci_templates <base> <files...>
-
-  Every finding in every file is reported before the non-zero return.
-  Returns 0 when every file is clean, 1 otherwise (offenders printed to stderr).
-
 ### `lint__go`
 
   Checks Go files for formatting issues using gofmt.
@@ -125,9 +108,6 @@ Usage: lint__call_with_existing <fn> <paths...>
 - `__lint__awk_style_scan`
 - `__lint__awk_early_exit_scan`
 - `__lint__awk_flag`
-- `__lint__template_key`
-- `__lint__template_is_base`
-- `__lint__template_scan`
 
 ## Constants and variables
 
