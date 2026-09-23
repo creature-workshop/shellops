@@ -114,7 +114,7 @@ __lint__decisions__form__each() {
   __lint__decisions__form__each__program="$1"
   __lint__decisions__form__each__config="$(@get "$2" '.config' "$(@obj)")"
   __lint__decisions__form__each__folder="$(lint__decisions__folder "$2")"
-  [ "$(lint__decisions__form__is_named "$2")" = true ] || return 0
+  @is_true "$(lint__decisions__form__is_named "$2")" || return 0
   shift 2
 
   __lint__decisions__form__each__words="$(
@@ -129,7 +129,7 @@ __lint__decisions__form__each() {
       "$__lint__decisions__form__each__folder" \
       "$__lint__decisions__form__each__file"
     )"
-    [ "$__lint__decisions__form__each__record" = true ] || continue
+    @is_true "$__lint__decisions__form__each__record" || continue
 
     lint__decisions__awk "$__lint__decisions__form__each__program" \
       -v page_words="$__lint__decisions__form__each__words" \

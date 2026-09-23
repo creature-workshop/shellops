@@ -39,7 +39,7 @@ Returns 0 when every table file has the shape, 1 otherwise.
 Usage: lint__decisions__tables__shape <opts> <files...>
 PUB_FUN
 lint__decisions__tables__shape() {
-  [ "$(lint__decisions__form__is_named "$1")" = true ] || return 0
+  @is_true "$(lint__decisions__form__is_named "$1")" || return 0
   __lint__decisions__tables__shape__config="$(@get "$1" '.config' "$(@obj)")"
   __lint__decisions__tables__shape__folder="$(lint__decisions__folder "$1")"
   __lint__decisions__tables__shape__words="$(
@@ -53,7 +53,7 @@ lint__decisions__tables__shape() {
       "$__lint__decisions__tables__shape__folder" \
       "$__lint__decisions__tables__shape__file"
     )"
-    [ "$__lint__decisions__tables__shape__table" = true ] || continue
+    @is_true "$__lint__decisions__tables__shape__table" || continue
 
     lint__decisions__awk adr_table_shape \
       -v page_words="$__lint__decisions__tables__shape__words" \
@@ -80,7 +80,7 @@ Returns 0 when every record references its tables, 1 otherwise.
 Usage: lint__decisions__tables__reference <opts> <files...>
 PUB_FUN
 lint__decisions__tables__reference() {
-  [ "$(lint__decisions__form__is_named "$1")" = true ] || return 0
+  @is_true "$(lint__decisions__form__is_named "$1")" || return 0
   __lint__decisions__tables__reference__folder="$(lint__decisions__folder "$1")"
   shift
 
@@ -124,9 +124,9 @@ a record named adr.md, the adr.md beside its tables directory when it is a
 table file, nothing otherwise.
 FUN
 __lint__decisions__tables__record_of() {
-  if [ "$(lint__decisions__tables__is_table "$1" "$2")" = true ]; then
+  if @is_true "$(lint__decisions__tables__is_table "$1" "$2")"; then
     printf '%s/adr.md\n' "${2%/tables/*}"
-  elif [ "${2##*/}" = adr.md ] && [ "$(lint__decisions__form__is_record "$1" "$2")" = true ]; then
+  elif [ "${2##*/}" = adr.md ] && @is_true "$(lint__decisions__form__is_record "$1" "$2")"; then
     printf '%s\n' "$2"
   fi
 }

@@ -52,6 +52,12 @@ function is_separator_row(line) {
   return line ~ /^[[:space:]]*\|([[:space:]]*:?-+:?[[:space:]]*\|)+[[:space:]]*$/
 }
 
+# True when TEXT holds a link to a table file, [Table <k>: <title>](tables/<name>.md);
+# RSTART and RLENGTH then say where.
+function has_table_link(text) {
+  return match(text, /\[Table [0-9]+: [^]]+\]\(tables\/[^)]+\)/)
+}
+
 function link_target(link, __at) {
   __at = index(link, "](")
   return substr(link, __at + 2, length(link) - __at - 2)
@@ -75,7 +81,7 @@ function report(line_number, why) {
 
 function report_links(line, __rest, __link) {
   __rest = line
-  while (match(__rest, /\[Table [0-9]+: [^]]+\]\(tables\/[^)]+\)/)) {
+  while (has_table_link(__rest)) {
     __link = substr(__rest, RSTART, RLENGTH)
     report_link(__link)
     __rest = substr(__rest, RSTART + RLENGTH)

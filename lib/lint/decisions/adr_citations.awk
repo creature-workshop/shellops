@@ -24,9 +24,15 @@ function report(why) {
   found = 1
 }
 
+# True when TEXT holds a citation, ADR.<n>@<repository>; RSTART and RLENGTH
+# then say where.
+function has_citation(text) {
+  return match(text, /ADR\.[0-9]+@[a-z0-9-]+/)
+}
+
 function report_unlinked(line, __rest, __before, __after) {
   __rest = line
-  while (match(__rest, /ADR\.[0-9]+@[a-z0-9-]+/)) {
+  while (has_citation(__rest)) {
     __before = substr(__rest, RSTART - 1, 1)
     __after = substr(__rest, RSTART + RLENGTH, 2)
     if (__before != "[" || __after != "](") {
