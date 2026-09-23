@@ -14,9 +14,10 @@ meet a file the diff adds. Confidence ground_truth: the map is what the
 tests were seen to touch, so it may be the reason a test is left out.
 
 The map is the newest one recorded at an ancestor of the checked-out head
-within the age limit; the diff runs from that commit, not the merge base, so
-what landed between costs precision in the safe direction. With no such map
-the selector claims nothing.
+within the age limit, read off the notes ref a traced run pushes; the diff
+runs from that commit, not the merge base, so what landed between costs
+precision in the safe direction. With no such map the selector claims
+nothing.
 DOC
 
 # The age past which a map is too old to select by, in days: a map that old
@@ -74,16 +75,25 @@ __testing__selectors__trace__nothing() {
 }
 
 :<<'FUN'
-Prints the newest map in the map directory the selector may select by: one
-recorded at a commit that is an ancestor of the checked-out head, no older
-than the age limit. Prints nothing when none qualifies. A map that does not
-read, names no commit, or was recorded off the head's history is passed
-over with a note.
+Prints the newest map the selector may select by: one recorded at a commit
+that is an ancestor of the checked-out head, no older than the age limit.
+The map noted on the head's own history comes first; the map directory is
+read only when no note qualifies. Prints nothing when none qualifies. A map
+that does not read, names no commit, or was recorded off the head's history
+is passed over with a note.
 FUN
 __testing__selectors__trace__usable_map() {
+  __testing__selectors__trace__usable_map__cutoff="$(time__utc_timestamp_days_ago "$__testing__selectors__trace__MAX_AGE_DAYS")"
+  __testing__selectors__trace__usable_map__noted="$(__testing__selectors__trace__usable_noted_map \
+    "$__testing__selectors__trace__usable_map__cutoff"
+  )" || return 1
+  if @defined "$__testing__selectors__trace__usable_map__noted"; then
+    printf '%s\n' "$__testing__selectors__trace__usable_map__noted"
+    return 0
+  fi
+
   __testing__selectors__trace__usable_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__testing__selectors__trace__usable_map__files" || return 0
-  __testing__selectors__trace__usable_map__cutoff="$(time__utc_timestamp_days_ago "$__testing__selectors__trace__MAX_AGE_DAYS")"
 
   printf '%s\n' "$__testing__selectors__trace__usable_map__files" | {
     while IFS= read -r __testing__selectors__trace__usable_map__file; do
@@ -99,6 +109,21 @@ __testing__selectors__trace__usable_map() {
     done
     exit 0
   }
+}
+
+:<<'FUN'
+Prints the map noted on the head's history when the selector may select by
+it, nothing when no note qualifies.
+
+args:
+  $1  The cutoff timestamp (time__utc_timestamp form)
+FUN
+__testing__selectors__trace__usable_noted_map() {
+  __testing__selectors__trace__usable_noted_map__map="$(testing__trace__noted_map)" || return 1
+  @defined "$__testing__selectors__trace__usable_noted_map__map" || return 0
+  if @is_true "$(__testing__selectors__trace__usable "$__testing__selectors__trace__usable_noted_map__map" "$1")"; then
+    printf '%s\n' "$__testing__selectors__trace__usable_noted_map__map"
+  fi
 }
 
 :<<'FUN'

@@ -12,6 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/scorecard/gate.sh" \
   "$SHELLOPS_DIR/lib/areas/at_ref.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 
 USAGE="$(cat <<HELP
@@ -54,8 +55,11 @@ Verbs:
                        emits the short summary a comment carries; with
                        --findings, the findings behind its counts follow.
   trace                Run every file-keyed suite one test file at a time
-                       under strace and write the trace map the scorecard
-                       audits against. Needs a host that permits ptrace.
+                       under strace and record the trace map the scorecard
+                       audits against and the trace selector selects by: as a
+                       file in the map directory, and as a note on the commit
+                       it ran at under refs/notes/testing-trace, for the
+                       caller to push. Needs a host that permits ptrace.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -66,7 +70,8 @@ Environment:
   TESTING_FULL_SUITE   Set to force the full suite, bypassing selection
   TESTING_METRICS_DIR  Where per-run metrics records are read from and written
                        to (default .ops/testing-metrics under the project root).
-  TESTING_TRACE_DIR    Where trace maps are read from and written to (default
+  TESTING_TRACE_DIR    Where trace maps are written to, and read from when no
+                       note on the head's history holds one (default
                        .ops/testing-trace under the project root).
 HELP
 )"
@@ -128,6 +133,7 @@ cmd_context() {
     return
   fi
 
+  fetch_trace_notes_in_ci
   log "ops test: reading the review's labels from the forge..."
   __cmd_context__labels="$(testing__review_labels)" || return 1
   __cmd_context__options="$(options_for_review "$__cmd_context__labels")"
@@ -472,8 +478,10 @@ render_plan_file() {
 }
 
 :<<'DOC'
-Records the trace map for the testing config's suites and writes it to the
-map directory, printing the file. Each test file runs in a fresh process,
+Records the trace map for the testing config's suites: writes it to the map
+directory, printing the file, and notes it on the commit it ran at, so a
+push of the notes ref carries it to every clone. A map recorded off any
+commit is written and not noted. Each test file runs in a fresh process,
 `ops test suite <name> <file>`, from the project root, where every runner
 runs a suite from. Refuses a repo with no testing config, since there is no
 suite to trace.
@@ -506,9 +514,43 @@ cmd_trace() {
     suite
   )" || exit 1
   testing__trace__map_emit "$__cmd_trace__map" || exit 1
+  note_map "$__cmd_trace__map"
+}
+
+:<<'DOC'
+Notes the map on the commit it was recorded at; a map that names no commit
+is left as the file alone, and said so.
+
+  $1  The map
+DOC
+note_map() {
+  if ! @defined "$(@get "$1" '.commit' '')"; then
+    log "ops test trace: the map names no commit, so it is not noted in git; the file stands."
+    return 0
+  fi
+  testing__trace__note_emit "$1" > /dev/null || exit 1
+}
+
+:<<'DOC'
+In CI, fetches the notes ref the trace maps live under from origin, so the
+selection and the scorecard read the newest map main carries; off CI, or in
+a tree with no origin to fetch from, the clone's own notes stand. A fetch
+that fails is a run without the map, not a failed run.
+DOC
+fetch_trace_notes_in_ci() {
+  if ! @defined "${CI:-}"; then
+    return 0
+  fi
+  if ! git__remotes__host origin >/dev/null 2>&1; then
+    return 0
+  fi
+  if ! testing__trace__notes_fetch; then
+    warn "ops test: could not fetch $(testing__trace__notes_ref); selecting without the trace map."
+  fi
 }
 
 cmd_scorecard() {
+  fetch_trace_notes_in_ci
   __cmd_scorecard__mode=""
   __cmd_scorecard__findings="$(@false)"
   __cmd_scorecard__options="$(@obj)"

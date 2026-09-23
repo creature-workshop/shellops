@@ -3,11 +3,13 @@
 # what each test read, probed for, started and connected to. The scorecard
 # runs on the fresh map, so the log carries its findings too.
 #
-# The map goes to the per-branch cache the review scorecard pulls (this job
-# is its only writer) and to a one-year artifact. Tracing costs 1.6x
-# (OPS-1001), about eighty minutes here; a runner that refuses ptrace fails
-# on the first file. The forge and the merge request are taken out of the
-# environment, as the full bats job does, so no traced test reaches the forge.
+# The map is a git note on the commit it ran at, under refs/notes/testing-trace,
+# pushed as the bot; the review pipelines fetch that ref, so the map reaches
+# them through git rather than a cache. The map file and the scorecard are
+# kept as a one-year artifact beside it. Tracing costs 1.6x (OPS-1001),
+# about eighty minutes here; a runner that refuses ptrace fails on the first
+# file. The forge and the merge request are taken out of the environment, as
+# the full bats job does, so no traced test reaches the forge.
 
 "shellops/testing/trace":
   extends:
@@ -26,14 +28,13 @@
         prefix: ops-tools
       paths:
         - .ops/cache/
-    - key: testing-trace-$CI_COMMIT_BRANCH
-      paths:
-        - .ops/testing-trace/
-      policy: push
   script:
     - ./cli/install strace
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - cli/test trace
+    - git push origin refs/notes/testing-trace
     - cli/test scorecard --json > .ops/scorecard.json
     - cli/test scorecard --check || [ $? -eq 2 ]
   artifacts:

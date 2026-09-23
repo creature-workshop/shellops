@@ -78,6 +78,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/git/branches.sh`](lib/git/branches.md) | module | Branches on a remote: reading where one points, and moving one to a commit |
 | [`lib/git/commits.sh`](lib/git/commits.md) | module | Reading commits as git relates them: which ones a branch holds beyond |
 | [`lib/git/fixtures.sh`](lib/git/fixtures.md) | fragment | The on-disk git shapes a test needs standing up before it can assert anything. |
+| [`lib/git/notes.sh`](lib/git/notes.md) | module | Git notes as a store keyed by commit: writing one under a ref of its own, |
 | [`lib/git/provenance.sh`](lib/git/provenance.md) | module | Whether a branch can be replaced by a commit without losing work: every |
 | [`lib/git/remotes.sh`](lib/git/remotes.md) | module | Remotes beyond origin: naming one for a repository elsewhere, letting the |
 | [`lib/github/actions.sh`](lib/github/actions.md) | fragment | GitHub Actions: dispatching a workflow, listing and reading its runs, and waiting on one. |
@@ -99,6 +100,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/gitlab/project.sh`](lib/gitlab/project.md) | fragment | Which GitLab project a call addresses: the subgroup-aware project path and the encoded id REST wants, resolved from the options, CI, the origin remote or the manifest. |
 | [`lib/gitlab/request.sh`](lib/gitlab/request.md) | fragment | How a GitLab request is authorised and sent: the token check, the headers, the GraphQL documents and their variables, REST pagination, and the mutation error check. |
 | [`lib/gitlab/review_merge_command.sh`](lib/gitlab/review_merge_command.md) | - | *Undocumented.* |
+| [`lib/gitlab/terraform_state.sh`](lib/gitlab/terraform_state.md) | module | The Terraform state GitLab manages for a project: the address an http |
 | [`lib/golang/api.sh`](lib/golang/api.md) | module | The Go toolchain, and the tools built with it. |
 | [`lib/google/api.sh`](lib/google/api.md) | module | Requests to Google's REST services as the service account. |
 | [`lib/google/auth.sh`](lib/google/auth.md) | fragment | Bearer tokens for a Google service account. |
@@ -219,6 +221,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/targets/forge-branch.sh`](lib/targets/forge-branch.md) | fragment | What the forge-branch target does (forge-branch.target.op.sh beside this |
 | [`lib/tectonic/api.sh`](lib/tectonic/api.md) | module | LaTeX compiled to PDF with Tectonic. |
 | [`lib/tectonic/fixtures.sh`](lib/tectonic/fixtures.md) | fragment | Fixtures for the tectonic domain: a LaTeX document, a real file under |
+| [`lib/terraform/api.sh`](lib/terraform/api.md) | module | Running terraform over a directory of configuration: whether the binary is |
 | [`lib/testing/adapter.sh`](lib/testing/adapter.md) | module | Adapter registry and contract -- the only TIA layer allowed to know a framework, |
 | [`lib/testing/api.sh`](lib/testing/api.md) | module | Test Impact Analysis (TIA) facade -- the single entry point for the testing |
 | [`lib/testing/binary.sh`](lib/testing/binary.md) | module | Resolving the binary a test framework runner executes. |
@@ -257,7 +260,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/testing/trace/_tracer.sh`](lib/testing/trace/_tracer.md) | fragment | Recording which files a command touches by watching its processes: strace |
 | [`lib/testing/trace/api.sh`](lib/testing/trace/api.md) | module | The trace: which files a test touches, watched at the process level rather |
 | [`lib/testing/trace/audit.sh`](lib/testing/trace/audit.md) | module | Auditing the static selection against the trace map: every file a test was |
-| [`lib/testing/trace/location.sh`](lib/testing/trace/location.md) | module | Where the trace map lives: the directory a traced run writes it to and the |
+| [`lib/testing/trace/location.sh`](lib/testing/trace/location.md) | module | Where the trace map lives: in git, as a note on the commit it was recorded |
 | [`lib/testing/trace/map.sh`](lib/testing/trace/map.md) | fragment | The trace map: every test of every file-keyed suite run one file at a time |
 | [`lib/time/api.sh`](lib/time/api.md) | module | API for date/time values. |
 | [`lib/toml/api.sh`](lib/toml/api.md) | module | Section-aware TOML read/write primitives. |

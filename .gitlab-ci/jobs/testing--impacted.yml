@@ -27,9 +27,9 @@
 # year behind it (planning/docs/test-selection.md). Each record covers only its own
 # run, so a trend over that year is assembled by downloading a span of them.
 #
-# The trace map the scheduled traced run left for the target branch is read
-# from its cache, so the trace selector plans beside the area selector and
-# the record carries both; a cache with no map is a plan without it.
+# The trace map the scheduled traced run noted on main is fetched off its
+# notes ref, so the trace selector plans beside the area selector and the
+# record carries both; a ref with no map is a plan without it.
 #
 # A widened run executes the full bats suite, which takes about 50 minutes
 # beside shellops/shell/test on the same runner. The timeout leaves the run
@@ -63,12 +63,6 @@
         prefix: ops-tools
       paths:
         - .ops/cache/
-    # The trace map, pull-only: the scheduled traced run on the target branch
-    # is the one job that writes it.
-    - key: testing-trace-$CI_MERGE_REQUEST_TARGET_BRANCH_NAME
-      paths:
-        - .ops/testing-trace/
-      policy: pull
   script:
     - ./cli/install cargo-nextest
     - cli/test

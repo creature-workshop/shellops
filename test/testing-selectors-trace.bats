@@ -225,3 +225,37 @@ select_for() {
   [[ "$stderr" == *"names no commit"* ]]
   assert_equal "$(jq -c '.claimed' <<< "$output")" '[]'
 }
+
+# A map at M, recorded now, noted on M in git rather than staged in the
+# directory.
+note_current_map() {
+  stage_current_map
+  testing__trace__note_emit "$(cat "$TESTING_TRACE_DIR/20260918T200000Z-current.json")" > /dev/null
+  rm -rf "$TESTING_TRACE_DIR"
+}
+
+@test "trace: selects by the map noted on the head's history, with no map in the directory" {
+  make_repo
+  note_current_map
+  printf 'y\n' > lib/a.sh
+  commit_all "edit a"
+
+  run --separate-stderr select_for '["lib/a.sh"]'
+  assert_success
+  assert_equal "$(jq -c '{tests, claimed}' <<< "$output")" '{"tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"]}'
+}
+
+@test "trace: a noted map older than the age limit is passed over for the directory" {
+  make_repo
+  stage_map "\"$M\"" "2026-01-01T00:00:00Z" 20260101T000000Z-old.json
+  testing__trace__note_emit "$(cat "$TESTING_TRACE_DIR/20260101T000000Z-old.json")" > /dev/null
+  rm -rf "$TESTING_TRACE_DIR"
+  stage_current_map
+  printf 'y\n' > lib/a.sh
+  commit_all "edit a"
+
+  run --separate-stderr select_for '["lib/a.sh"]'
+  assert_success
+  [[ "$stderr" == *"older than 7 days"* ]]
+  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
+}
