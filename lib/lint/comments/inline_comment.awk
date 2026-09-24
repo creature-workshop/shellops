@@ -34,26 +34,17 @@
 # The file's key: its path under the repository root, or from its last lib/ or
 # interpreter/ component when it sits elsewhere. A path with neither keys to
 # nothing.
-function file_key(path, __rest, __found) {
+function file_key(path) {
   if (root != "" && index(path, root "/") == 1) {
-    return substr(path, length(root) + 2)
+    return repo_key(path)
   }
-  if (path ~ /^(lib|interpreter)\//) {
-    return path
-  }
-  __rest = path
-  __found = ""
-  while (match(__rest, /\/(lib|interpreter)\//)) {
-    __found = substr(__rest, RSTART + 1)
-    __rest = substr(__rest, RSTART + 1)
-  }
-  return __found
+  return library_key(path)
 }
 
-# True when KEY is a library file: under lib/ or interpreter/, and not a
-# template for an entrypoint.
+# True when KEY is a library file: under a library root (library_root.awk),
+# and not a template for an entrypoint.
 function is_library(key) {
-  return (key ~ /^(lib|interpreter)\// && key !~ /\.template\.sh$/)
+  return (under_library_root(key) && key !~ /\.template\.sh$/)
 }
 
 # True when the comment LINE is addressed to a tool: the shebang, a shellcheck

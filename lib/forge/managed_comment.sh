@@ -15,6 +15,10 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 
+# CONST: A newline, the boundary of a comment's first line.
+__forge__managed_comment__NL='
+'
+
 :<<'PUB_FUN'
 Returns 0 when COMMENT is the one MARKER identifies, which is to say the comment
 whose first line is MARKER and nothing else.
@@ -28,9 +32,7 @@ Usage: forge__is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
 PUB_FUN
 forge__is_managed_comment() {
   __forge__is_managed_comment__body="$(@get "$1" '.body' '')"
-  __forge__is_managed_comment__first_line="$(
-    printf '%s\n' "$__forge__is_managed_comment__body" | head -n 1
-  )"
+  __forge__is_managed_comment__first_line="${__forge__is_managed_comment__body%%"$__forge__managed_comment__NL"*}"
 
   [ "$__forge__is_managed_comment__first_line" = "$2" ]
 }

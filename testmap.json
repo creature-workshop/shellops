@@ -12,12 +12,18 @@
     "engine": {
       "runner": "nextest",
       "manifest": "engine/Cargo.toml",
-      "cargo_args": ["--no-default-features", "--locked"]
+      "cargo_args": [
+        "--no-default-features",
+        "--locked"
+      ]
     },
     "doctest": {
       "runner": "rust_doctest",
       "manifest": "engine/Cargo.toml",
-      "cargo_args": ["--no-default-features", "--locked"]
+      "cargo_args": [
+        "--no-default-features",
+        "--locked"
+      ]
     }
   },
   "areas": {
@@ -449,6 +455,33 @@
               "test/lint.public-name.bats",
               "test/lint.templates.bats"
             ]
+          },
+          "areas": {
+            "banners": {
+              "source": "lib/lint/banners",
+              "full_suite": false,
+              "tests": {}
+            },
+            "comments": {
+              "source": "lib/lint/comments",
+              "full_suite": false,
+              "tests": {}
+            },
+            "decisions": {
+              "source": "lib/lint/decisions",
+              "full_suite": false,
+              "tests": {}
+            },
+            "templates": {
+              "source": "lib/lint/templates",
+              "full_suite": false,
+              "tests": {}
+            },
+            "fixtures": {
+              "source": "test/fixtures/lint",
+              "full_suite": false,
+              "tests": {}
+            }
           }
         },
         "markdown": {
@@ -635,14 +668,14 @@
               "test/structs-awk-backend.bats",
               "test/structs-differential.bats",
               "test/structs-booleans.bats",
-      "test/structs-numbers.bats",
+              "test/structs-numbers.bats",
               "test/structs-lint.bats",
               "test/structs-lint-booleans.bats",
               "test/structs-lint-string-tests.bats",
-      "test/structs-enums.bats",
-      "test/structs-lint-enums.bats",
-      "test/structs-types.bats",
-      "test/structs-lint-spelling-tests.bats"
+              "test/structs-enums.bats",
+              "test/structs-lint-enums.bats",
+              "test/structs-types.bats",
+              "test/structs-lint-spelling-tests.bats"
             ]
           }
         },
@@ -941,9 +974,9 @@
           "test/docs-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
-        "test/google-cli.bats",
-        "test/git-bump.bats",
-        "test/git-commit.bats",
+          "test/google-cli.bats",
+          "test/git-bump.bats",
+          "test/git-commit.bats",
           "test/infra-cli.bats",
           "test/install.bats",
           "test/lint-cli.bats",

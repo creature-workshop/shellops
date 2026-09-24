@@ -26,3 +26,28 @@ setup() {
   refute_output --partial "other/api.sh:"
   refute_output --partial "consumer.sh:"
 }
+
+# A consumer's checkout: the fixtures copied outside shellops, so PROJ does
+# not stand in SHELLOPS_DIR and the consumer's default roots apply.
+consumer() {
+  cp -a "$ROOT" "$BATS_TEST_TMPDIR/consumer"
+  printf '%s\n' "$BATS_TEST_TMPDIR/consumer"
+}
+
+@test "lint__private_file: a consumer's module under its shell home is judged, its imports spelled from PROJ" {
+  __c="$(consumer)"
+
+  PROJ="$__c" run lint__private_file "$(@obj)" \
+    "$__c/shell/demo/api.sh" \
+    "$__c/shell/demo/location.sh"
+
+  assert_failure
+  assert_output --partial "location.sh:1: private file location.sh belongs to shell/demo; its name begins with _"
+
+  PROJ="$__c" run lint__private_file "$(@obj)" \
+    "$__c/src/demo/api.sh" \
+    "$__c/src/demo/location.sh"
+
+  assert_failure
+  assert_output --partial "location.sh:1: private file location.sh belongs to src/demo; its name begins with _"
+}

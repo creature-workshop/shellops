@@ -76,3 +76,24 @@ setup() {
   refute_output --partial "child.sh:3:"
   refute_output --partial "child.sh:7:"
 }
+
+# A consumer's checkout: the fixtures copied outside shellops, so PROJ does
+# not stand in SHELLOPS_DIR and the consumer's default roots apply.
+consumer() {
+  cp -a "$ROOT" "$BATS_TEST_TMPDIR/consumer"
+  printf '%s\n' "$BATS_TEST_TMPDIR/consumer"
+}
+
+@test "lint__private_name: a consumer's module under its shell home carries its path under that root" {
+  __c="$(consumer)"
+
+  PROJ="$__c" run lint__private_name "$(@obj)" "$__c/shell/demo/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: private name __areas__REACHING does not begin with __demo__"
+
+  PROJ="$__c" run lint__private_name "$(@obj)" "$__c/scripts/demo/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: private name __areas__REACHING does not begin with __demo__"
+}

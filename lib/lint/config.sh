@@ -62,6 +62,45 @@ lint__config_excludes() {
 }
 
 : <<'PUB_FUN'
+Prints the roots a library file sits under, relative to the repository root,
+as a struct array: the list lint.json's library_roots names; otherwise
+scripts, shell and src, the homes a consumer keeps its shell in, or lib and
+interpreter when the repository is shellops itself, PROJ standing in
+SHELLOPS_DIR (ADR 000045). A file under one is a module, its namespace the
+path under the root; a consumer's root lib/ is its product's until named.
+PUB_FUN
+lint__config_library_roots() {
+  @get "$1" '.library_roots' "$(__lint__config__default_library_roots)"
+}
+
+: <<'FUN'
+Prints the library roots a repository has when lint.json names none, as a
+struct array: shellops' own when PROJ stands in SHELLOPS_DIR, a consumer's
+otherwise.
+FUN
+__lint__config__default_library_roots() {
+  case "$PROJ/" in
+    "$SHELLOPS_DIR"/*) __lint__config__shellops_library_roots ;;
+    *) __lint__config__consumer_library_roots ;;
+  esac
+}
+
+: <<'FUN'
+Prints shellops' own library roots, lib and interpreter, as a struct array.
+FUN
+__lint__config__shellops_library_roots() {
+  @arr lib interpreter
+}
+
+: <<'FUN'
+Prints a consumer's library roots, the homes it keeps its shell in, as a
+struct array: scripts, shell and src.
+FUN
+__lint__config__consumer_library_roots() {
+  @arr scripts shell src
+}
+
+: <<'PUB_FUN'
 Prints the names of the checks that run only under --added-only, as a struct
 array; empty by default. A check goes here when the code already has findings
 the team is working off: new lines still have to pass it, and a full sweep

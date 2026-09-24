@@ -33,6 +33,12 @@
       "items": { "type": "string", "minLength": 1 },
       "description": "Repo-relative directory paths no check visits, beyond the always-pruned .git and submodules (e.g. \".coverage\", \"planning\", \"engine\"). Each is matched as a top-level prune path under $PROJ."
     },
+    "library_roots": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Repo-relative directories a library file sits under: a shell file under one is a module, its namespace the path under the root, and the label, name and reach checks hold it to that. Replaces the default list when given. Defaults to [\"scripts\", \"shell\", \"src\"], the homes a consumer keeps its shell in, when omitted; a root lib/ is the product's until named here (ADR 000045). shellops itself defaults to [\"lib\", \"interpreter\"]."
+    },
     "added_only": {
       "type": "array",
       "uniqueItems": true,

@@ -48,11 +48,16 @@ function is_judged(key) {
 # Records every library path LINE imports. One from another directory means
 # the target is not private. RSTART and RLENGTH are copied out before the
 # line advances: a match in a function called from here would reset them.
-function record_imports(line, __start, __length, __target) {
-  while (match(line, /\$SHELLOPS_DIR\/(lib|interpreter)\/[A-Za-z0-9_.\/-]+\.sh/)) {
+function record_imports(line, __start, __length, __target, __matched) {
+  while (match(line, /\$(SHELLOPS_DIR|PROJ)\/[A-Za-z0-9_.\/-]+\.sh/)) {
     __start = RSTART
     __length = RLENGTH
-    __target = substr(line, __start + 14, __length - 14)
+    __matched = substr(line, __start, __length)
+    __target = substr(__matched, index(__matched, "/") + 1)
+    if (!under_library_root(__target)) {
+      line = substr(line, __start + __length)
+      continue
+    }
     imported[__target] = 1
     if (dir_of(key) != dir_of(__target)) {
       outside[__target] = 1
