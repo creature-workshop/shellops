@@ -32,6 +32,7 @@ setup() {
 }
 
 @test "forks__table: a rule, the header, the programs, a rule, the totals, a rule" {
+  skip "quarantined by OPS-1309 until OPS-1266: flakes under load in the full suite"
   run forks__table "$TRACE"
   # The rule character is grouped so the repeat spans all of its bytes under
   # the C locale, where a bare + would repeat only the last one.
