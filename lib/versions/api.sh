@@ -845,6 +845,15 @@ __versions__extract_review_number() {
 }
 
 : <<'PUB_FUN'
+Finds the tag immediately before the given tag in git history.
+
+Usage: versions__previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
+PUB_FUN
+versions__previous_tag() {
+  git describe --tags --abbrev=0 "${1:-HEAD}^" 2>/dev/null
+}
+
+: <<'PUB_FUN'
 Finds the most recent tag in the same release channel as the given tag.
 
 Channels group tags by their release type:

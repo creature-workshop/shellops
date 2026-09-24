@@ -1161,6 +1161,7 @@
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
           "test/promote.bats",
+          "test/publish-release.bats",
           "test/push-trace-notes.bats",
           "test/releases.prepare.bats",
           "test/request-review.bats",

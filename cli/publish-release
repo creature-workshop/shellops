@@ -289,4 +289,10 @@ __print_dry_run_artifact() {
   log "  $(@unwrap "$1")"
 }
 
-main "$@"
+: <<'DOC'
+main runs only when the file is executed. Sourced, as bats does to reach
+the functions, the file defines them and stops.
+DOC
+case "$0" in
+  *publish-release) main "$@" ;;
+esac
