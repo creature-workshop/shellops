@@ -3,7 +3,6 @@
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/lint/api.sh" \
-  "$SHELLOPS_DIR/lib/lint/config.sh" \
   "$SHELLOPS_DIR/lib/lint/decisions/api.sh" \
   "$SHELLOPS_DIR/lib/lint/decisions/form.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
