@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
 # Covers the landing queue's tick logic (lib/scheduler/_landing.sh, reached
-# through lib/scheduler/api.sh): from one snapshot of the forge, which merge
-# requests are in the queue, which is the head, and the actions one tick
-# takes, each with the rule that fired and the facts it read. Every case is
-# a fixture snapshot (lib/scheduler/fixtures.sh), and the unchanged-forge
-# case yields nothing.
+# through lib/scheduler/api.sh): from one snapshot of the forge and the
+# queue's transitions, which merge requests are in the queue, which is the
+# head, and the actions one tick takes, each with the event that fired and
+# the facts it read; and the transitions table checked before it is walked.
+# Every case is a fixture snapshot (lib/scheduler/fixtures.sh), and the
+# unchanged-forge case yields nothing.
 # shellcheck disable=SC2030,SC2031
 
 setup() {
@@ -31,6 +32,38 @@ actions() {
   @pluck "$output" '.action' | tr -d ' \n'
 }
 
+# Points the tick at a transitions table written from <table>.
+transitions_from() {
+  printf '%s\n' "$1" > "$BATS_TEST_TMPDIR/transitions.json"
+  __scheduler__landing__TRANSITIONS="$BATS_TEST_TMPDIR/transitions.json"
+}
+
+@test "scheduler__landing__transitions: the shipped table names the priority discipline and holds one row per event" {
+  run scheduler__landing__transitions
+  assert_success
+  assert_equal "$(@get "$output" '.discipline')" priority
+  assert_equal "$(@len "$(@get "$output" '.transitions')")" "$(@len "$(@enum_values scheduler__landing__EVENT)")"
+}
+
+@test "scheduler__landing__transitions: a table with an event's row missing fails naming the event" {
+  table="$(scheduler__landing__transitions)"
+  transitions_from "$(@set "$table" '.transitions' "$(@filter "$(@get "$table" '.transitions')" '.event != "behind"')")"
+
+  run scheduler__landing__transitions
+  assert_failure
+  assert_output --partial "the event behind has 0 rows"
+}
+
+@test "scheduler__landing__transitions: a row going to a state the queue does not have, or an unknown discipline, fails naming each" {
+  table="$(scheduler__landing__transitions)"
+  transitions_from "$(@set "$table" '.discipline' random '.transitions[0].to' scheduler/landed)"
+
+  run scheduler__landing__transitions
+  assert_failure
+  assert_output --partial "the discipline is not one the queue kind knows: random"
+  assert_output --partial "a state the queue does not have: scheduler/landed"
+}
+
 @test "scheduler__landing__decide: no merge requests, no actions" {
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
@@ -47,7 +80,16 @@ actions() {
   assert_equal "$(@get "$output" '.[0].rule')" release-pending
 }
 
-@test "scheduler__landing__decide: one approved merge request on the base is marked as the head, the action carrying its rule and facts" {
+@test "scheduler__landing__decide: a table not fit to walk fails the tick" {
+  with "$(request 12 h1 600)"
+  transitions_from "$(@obj '.queue' landing '.discipline' priority '.transitions' "$(@arr)")"
+
+  run scheduler__landing__decide "$SNAPSHOT"
+  assert_failure
+  assert_output --partial "the event head has 0 rows"
+}
+
+@test "scheduler__landing__decide: one approved merge request on the base is marked as the head, the action carrying its event and facts" {
   with "$(request 12 h1 600)"
 
   run scheduler__landing__decide "$SNAPSHOT"
@@ -69,13 +111,14 @@ actions() {
   assert_equal "$(@len "$output")" 0
 }
 
-@test "scheduler__landing__decide: a head whose run is red leaves the queue with the reason, and is labelled reviewing" {
+@test "scheduler__landing__decide: a head whose run is red leaves the queue with the event as its reason, and is labelled reviewing" {
   with "$(@set "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 failed)")"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(actions)" '["label","leave"]'
   assert_equal "$(@get "$output" '.[0].label')" scheduler/reviewing
+  assert_equal "$(@get "$output" '.[0].rule')" red
   assert_equal "$(@get "$output" '.[1].reason')" red
   assert_equal "$(@get "$output" '.[1].facts.from')" scheduler/next-merge
 }
@@ -95,7 +138,7 @@ actions() {
   assert_success
   assert_equal "$(actions)" '["label"]'
   assert_equal "$(@get "$output" '.[0].label')" scheduler/reviewing
-  assert_equal "$(@get "$output" '.[0].rule')" out
+  assert_equal "$(@get "$output" '.[0].rule')" stacked
 }
 
 @test "scheduler__landing__decide: an approval withdrawn from the marked head reports it leaving" {
@@ -104,7 +147,7 @@ actions() {
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(actions)" '["label","leave"]'
-  assert_equal "$(@get "$output" '.[1].reason')" approval
+  assert_equal "$(@get "$output" '.[1].reason')" unapproved
 }
 
 @test "scheduler__landing__decide: a head that conflicts with the trunk leaves the queue and the next entry becomes the head" {
@@ -117,7 +160,7 @@ actions() {
   assert_equal "$(@get "$output" '.[0].iid')" 13
   assert_equal "$(@get "$output" '.[0].label')" scheduler/next-merge
   assert_equal "$(@get "$output" '.[1].iid')" 12
-  assert_equal "$(@get "$output" '.[2].reason')" conflict
+  assert_equal "$(@get "$output" '.[2].reason')" conflicts
 }
 
 @test "scheduler__landing__decide: a person's priority beats an older approval, which then awaits" {
@@ -131,6 +174,7 @@ actions() {
   assert_equal "$(@get "$output" '.[0].label')" scheduler/next-merge
   assert_equal "$(@get "$output" '.[1].iid')" 12
   assert_equal "$(@get "$output" '.[1].label')" scheduler/awaiting-merge
+  assert_equal "$(@get "$output" '.[1].rule')" behind
 }
 
 @test "scheduler__landing__decide: at equal priority the older approval is the head and the rest await" {

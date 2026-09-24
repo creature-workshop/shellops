@@ -1,0 +1,12 @@
+{
+  "queue": "landing",
+  "discipline": "priority",
+  "transitions": [
+    {"event": "stacked", "to": "scheduler/reviewing", "actions": []},
+    {"event": "unapproved", "to": "scheduler/reviewing", "actions": []},
+    {"event": "conflicts", "to": "scheduler/reviewing", "actions": []},
+    {"event": "red", "to": "scheduler/reviewing", "actions": []},
+    {"event": "behind", "to": "scheduler/awaiting-merge", "actions": []},
+    {"event": "head", "to": "scheduler/next-merge", "actions": []}
+  ]
+}
