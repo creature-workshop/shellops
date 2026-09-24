@@ -538,6 +538,15 @@
             ]
           }
         },
+        "queue": {
+          "source": "lib/queue",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/queue.api.bats"
+            ]
+          }
+        },
         "path": {
           "source": "lib/path",
           "full_suite": false,
