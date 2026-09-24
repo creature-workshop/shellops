@@ -25,21 +25,21 @@ The rules, in the order they are judged:
   out               carries reviewing, and leaving the queue is reported
                     once, when its label was in the queue
 
-A label is set only when the snapshot's differs, so a snapshot that already
-matches the decision yields no actions.
+The three labels are the states of a merge request in the queue, one enum
+(ADR.2@scheduler), and the four reasons another; an empty reason is a merge
+request in the queue. A label is set only when the snapshot's differs, so a
+snapshot that already matches the decision yields no actions.
 FRAGMENT
 
 # CONST: The discipline the landing queue is ordered by.
 __scheduler__landing__QUEUE=priority
 
-# CONST: The label of a merge request outside the queue.
-__scheduler__landing__REVIEWING="scheduler/reviewing"
+@enum scheduler__landing__STATE \
+  REVIEWING=scheduler/reviewing \
+  WAITING=scheduler/awaiting-merge \
+  HEAD=scheduler/next-merge
 
-# CONST: The label of a merge request in the queue behind the head.
-__scheduler__landing__WAITING="scheduler/awaiting-merge"
-
-# CONST: The label of the head, which is also the landing mark its run's rules read.
-__scheduler__landing__HEAD="scheduler/next-merge"
+@enum scheduler__landing__OUT STACK APPROVAL CONFLICT RED
 
 : <<'PUB_FUN'
 Prints the actions one tick takes on the landing queue, as a struct array in
@@ -99,19 +99,19 @@ when it is in.
 FUN
 __scheduler__landing__reason() {
   if [ "$(@get "$1" '.target' '')" != "$(@get "$2" '.trunk.branch' '')" ]; then
-    printf 'stack\n'
+    printf '%s\n' "$scheduler__landing__OUT_STACK"
     return 0
   fi
   if ! @is_true "$(@get "$1" '.approved' false)"; then
-    printf 'approval\n'
+    printf '%s\n' "$scheduler__landing__OUT_APPROVAL"
     return 0
   fi
   if ! @is_true "$(@get "$1" '.rebases_cleanly' false)"; then
-    printf 'conflict\n'
+    printf '%s\n' "$scheduler__landing__OUT_CONFLICT"
     return 0
   fi
   if @is_true "$(__scheduler__landing__red_on_head "$1")"; then
-    printf 'red\n'
+    printf '%s\n' "$scheduler__landing__OUT_RED"
     return 0
   fi
 
@@ -153,7 +153,7 @@ __scheduler__landing__head_actions() {
     return 0
   fi
 
-  __scheduler__landing__label_action "$(@arr)" "$__scheduler__landing__head_actions__head" "$__scheduler__landing__HEAD" head
+  __scheduler__landing__label_action "$(@arr)" "$__scheduler__landing__head_actions__head" "$scheduler__landing__STATE_HEAD" head
 }
 
 : <<'FUN'
@@ -161,7 +161,7 @@ __scheduler__landing__head_actions() {
 the queue behind the head: awaiting-merge.
 FUN
 __scheduler__landing__waiting_actions() {
-  __scheduler__landing__label_action "$1" "$2" "$__scheduler__landing__WAITING" waiting
+  __scheduler__landing__label_action "$1" "$2" "$scheduler__landing__STATE_WAITING" waiting
 }
 
 : <<'FUN'
@@ -170,7 +170,7 @@ of the queue: reviewing, and its leaving reported when its label had it in
 the queue.
 FUN
 __scheduler__landing__out_actions() {
-  __scheduler__landing__out_actions__acc="$(__scheduler__landing__label_action "$1" "$2" "$__scheduler__landing__REVIEWING" out)"
+  __scheduler__landing__out_actions__acc="$(__scheduler__landing__label_action "$1" "$2" "$scheduler__landing__STATE_REVIEWING" out)"
   __scheduler__landing__leave_action "$__scheduler__landing__out_actions__acc" "$2"
 }
 
@@ -197,8 +197,8 @@ when it was already out.
 FUN
 __scheduler__landing__leave_action() {
   __scheduler__landing__leave_action__from="$(@get "$2" '.label' '')"
-  if [ "$__scheduler__landing__leave_action__from" != "$__scheduler__landing__WAITING" ] \
-    && [ "$__scheduler__landing__leave_action__from" != "$__scheduler__landing__HEAD" ]; then
+  if [ "$__scheduler__landing__leave_action__from" != "$scheduler__landing__STATE_WAITING" ] \
+    && [ "$__scheduler__landing__leave_action__from" != "$scheduler__landing__STATE_HEAD" ]; then
     printf '%s\n' "$1"
     return 0
   fi
