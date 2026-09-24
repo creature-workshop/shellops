@@ -1,9 +1,9 @@
-# The pipeline schedules and the variables they carry, as Terraform against
-# the GitLab provider: applied by ops infra against the state GitLab manages
-# for this project, so a schedule changes in the same merge request as the job
-# it runs and nothing is clicked together. The provider reads GITLAB_TOKEN
-# from the environment; the backend's address and credentials come from ops
-# infra.
+# The project's merge gate, and the pipeline schedules and the variables they
+# carry, as Terraform against the GitLab provider: applied by ops infra
+# against the state GitLab manages for this project, so a schedule changes in
+# the same merge request as the job it runs and nothing is clicked together.
+# The provider reads GITLAB_TOKEN from the environment; the backend's address
+# and credentials come from ops infra.
 
 terraform {
   required_version = ">= 1.6"

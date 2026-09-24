@@ -56,7 +56,7 @@ shell/action rust test
 | Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
 | Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck` |
 | Profiling | `profile` (what one command costs, by the profiler named; `--list` names them; `forks` counts forks and program starts under strace) |
-| Schedules | `infra` (plans `infra/`, the pipeline schedules as Terraform, against the state GitLab manages for the project; `--apply` applies it) |
+| Infrastructure | `infra` (plans `infra/`, the project's GitLab settings and pipeline schedules as Terraform, against the state GitLab manages for the project; `--apply` applies it) |
 
 `actions/` holds the CI-facing pipelines: the release pipeline
 (`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge
@@ -86,7 +86,7 @@ schema/             # JSON schemas (ops.lock, manifest, testmap, labels, release
 test/               # bats suite, e2e smoke, fixtures
 .scripts/           # Self-hosting wrappers so shellops lints itself
 .gitlab-ci/         # CI contexts and presets consumers include from shell/.ops
-infra/              # The pipeline schedules as Terraform, applied by `ops infra`
+infra/              # The merge gate and pipeline schedules as Terraform, applied by `ops infra`
 ```
 
 Consumer project layout:
