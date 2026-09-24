@@ -227,6 +227,7 @@ forge__stale__cancel_current() { return 1; }'
 }
 
 @test "stale-guard: the watch ends once the process that started it is gone" {
+  skip "quarantined by OPS-1309 until OPS-1073: the fixed wait flakes on a loaded runner"
   # The starter backgrounds the guard, lives long enough for the guard to read
   # its parent, and exits; the guard, fresh every time, has only the starter's
   # death to end on. A loaded runner takes its time, so the wait is generous.

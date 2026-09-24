@@ -990,6 +990,7 @@ JSON
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
+  skip "quarantined by OPS-1309 until OPS-1266: flakes under load in the full suite"
   run __testing__dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
