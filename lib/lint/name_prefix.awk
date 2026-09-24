@@ -3,31 +3,13 @@
 #
 #   awk -v root=<repository root> -f scan.awk -f name_prefix.awk -f <check>.awk
 #
-# The path is the directories under lib/ joined by __; a file sitting in
-# lib/ itself takes its path from its own name, and interpreter/ is one
-# module.
+# The path is the directories under a library root joined by __; a file
+# sitting in the root itself takes its path from its own name, and
+# interpreter/ is one module. library_root.awk names the roots and keys a
+# path, and is loaded ahead of this file.
 # A private name begins with __ and then that path; a public name begins
 # with the path alone. The import barrel's stem is one constant here, and a
 # function's variables take the path and then the function's own name.
-
-# The path under lib/ or interpreter/ that PATH is, wherever a fixture has
-# nested it. A file outside both is nothing.
-function library_key(path, __stripped, __rest, __found) {
-  __stripped = path
-  if (root != "" && index(path, root "/") == 1) {
-    __stripped = substr(path, length(root) + 2)
-  }
-  if (__stripped ~ /^(lib|interpreter)\//) {
-    return __stripped
-  }
-  __rest = __stripped
-  __found = ""
-  while (match(__rest, /\/(lib|interpreter)\//)) {
-    __found = substr(__rest, RSTART + 1)
-    __rest = substr(__rest, RSTART + 1)
-  }
-  return __found
-}
 
 # The stem of a module's import barrel, the file that is the module and so
 # never a segment of a name.
@@ -40,7 +22,7 @@ function barrel_stem() {
 # module and a single-function .func.sh file, which is its one function, are
 # not library files.
 function module_prefix(key, __rest, __dir, __base) {
-  if (key !~ /^(lib|interpreter)\/.*\.sh$/) {
+  if (!under_library_root(key) || key !~ /\.sh$/) {
     return ""
   }
   if (key ~ /\.(template|fixture|func)\.sh$/) {
@@ -49,8 +31,7 @@ function module_prefix(key, __rest, __dir, __base) {
   if (key ~ /^interpreter\//) {
     return "__interpreter__"
   }
-  __rest = key
-  sub(/^lib\//, "", __rest)
+  __rest = without_library_root(key)
   if (__rest !~ /\//) {
     __base = __rest
     sub("\\." barrel_stem() "\\.sh$", "", __base)

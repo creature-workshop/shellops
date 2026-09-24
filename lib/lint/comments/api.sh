@@ -48,7 +48,9 @@ __lint__comments__scan_files() {
     -v func_cap="$__lint__comments__FUNC_DOC_CAP" \
     -v header_cap="$__lint__comments__MODULE_DOC_CAP" \
     -v root="$PROJ" \
+    -v library_roots="$__lint__comments__audit__roots" \
     -f "$__lint__comments__RUNTIME" \
+    -f "$SHELLOPS_DIR/lib/lint/library_root.awk" \
     -f "$__lint__comments__DIR/doc_block.awk" \
     -f "$__lint__comments__DIR/$__lint__comments__audit__detector" \
     "$@"
@@ -58,13 +60,17 @@ __lint__comments__scan_files() {
   Runs <detector> over <files...>, printing every offender it finds rather than
   stopping at the first.
 
-  Usage: __lint__comments__audit <detector> <files...>
+  Usage: __lint__comments__audit <detector> <opts> <files...>
+
+  The library roots a detector keys a file by come from the options' config,
+  or the defaults.
 
   Returns 0 when every file is clean, 1 otherwise.
 FUN
 __lint__comments__audit() {
   __lint__comments__audit__detector="$1"
-  shift
+  __lint__comments__audit__roots="$(@join "$(lint__config_library_roots "$(@get "$2" '.config' "$(@obj)")")" ' ')"
+  shift 2
 
   __lint__comments__audit__hits="$(lint__call_with_existing __lint__comments__scan_files "$@")"
   @defined "$__lint__comments__audit__hits" || return 0
@@ -93,7 +99,6 @@ __lint__comments__audit() {
   stderr).
 PUB_FUN
 lint__comments__comment_lint_no_duplicate_file_doc() {
-  shift
   __lint__comments__audit duplicate_file_doc.awk "$@"
 }
 
@@ -111,7 +116,6 @@ lint__comments__comment_lint_no_duplicate_file_doc() {
   stderr).
 PUB_FUN
 lint__comments__comment_lint_no_oversized_doc_block() {
-  shift
   __lint__comments__audit oversized_doc_block.awk "$@"
 }
 
@@ -129,7 +133,6 @@ lint__comments__comment_lint_no_oversized_doc_block() {
   stderr).
 PUB_FUN
 lint__comments__comment_lint_no_backward_reference() {
-  shift
   __lint__comments__audit backward_reference.awk "$@"
 }
 
@@ -147,7 +150,6 @@ lint__comments__comment_lint_no_backward_reference() {
   stderr).
 PUB_FUN
 lint__comments__comment_lint_no_doc_block_tracker() {
-  shift
   __lint__comments__audit doc_block_tracker.awk "$@"
 }
 
@@ -164,13 +166,13 @@ lint__comments__comment_lint_no_doc_block_tracker() {
 
   Usage: lint__comments__comment_lint_file_label <opts> <files...>
 
-  <opts> is the run's options object; this check reads nothing from it.
+  <opts> is the run's options object; this check reads the library roots
+  from its config, or the defaults.
 
   Returns 0 if every file doc carries its label and no fragment is reached from
   outside, 1 otherwise (offenders printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_file_label() {
-  shift
   __lint__comments__audit file_label.awk "$@"
 }
 
@@ -187,7 +189,6 @@ lint__comments__comment_lint_file_label() {
   (offenders printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_usage_label() {
-  shift
   __lint__comments__audit usage_label.awk "$@"
 }
 
@@ -201,13 +202,13 @@ lint__comments__comment_lint_usage_label() {
 
   Usage: lint__comments__comment_lint_function_label <opts> <files...>
 
-  <opts> is the run's options object; this check reads nothing from it.
+  <opts> is the run's options object; this check reads the library roots
+  from its config, or the defaults.
 
   Returns 0 if every function doc carries the label its name earns, 1
   otherwise (offenders printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_function_label() {
-  shift
   __lint__comments__audit function_label.awk "$@"
 }
 
@@ -221,13 +222,13 @@ lint__comments__comment_lint_function_label() {
 
   Usage: lint__comments__comment_lint_assignment_label <opts> <files...>
 
-  <opts> is the run's options object; this check reads nothing from it.
+  <opts> is the run's options object; this check reads the library roots
+  from its config, or the defaults.
 
   Returns 0 if every such doc carries the label its name earns, 1 otherwise
   (offenders printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_assignment_label() {
-  shift
   __lint__comments__audit assignment_label.awk "$@"
 }
 
@@ -240,13 +241,13 @@ lint__comments__comment_lint_assignment_label() {
 
   Usage: lint__comments__comment_lint_inline_comment <opts> <files...>
 
-  <opts> is the run's options object; this check reads nothing from it.
+  <opts> is the run's options object; this check reads the library roots
+  from its config, or the defaults.
 
   Returns 0 if every reader-facing comment sits where it may and leads as it
   must, 1 otherwise (offenders printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_inline_comment() {
-  shift
   __lint__comments__audit inline_comment.awk "$@"
 }
 
@@ -263,6 +264,5 @@ lint__comments__comment_lint_inline_comment() {
   printed to stderr).
 PUB_FUN
 lint__comments__comment_lint_doc_spacing() {
-  shift
   __lint__comments__audit doc_spacing.awk "$@"
 }

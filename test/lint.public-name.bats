@@ -42,3 +42,53 @@ setup() {
   refute_output --partial "held.sh:9:"
   refute_output --partial "held.sh:13:"
 }
+
+# A consumer's checkout: the fixtures copied outside shellops, so PROJ does
+# not stand in SHELLOPS_DIR and the consumer's default roots apply.
+consumer() {
+  cp -a "$ROOT" "$BATS_TEST_TMPDIR/consumer"
+  printf '%s\n' "$BATS_TEST_TMPDIR/consumer"
+}
+
+@test "lint__public_name: a consumer's module under its shell home carries its path under that root" {
+  __c="$(consumer)"
+
+  PROJ="$__c" run lint__public_name "$(@obj)" "$__c/shell/demo/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: public name demo_attach does not begin with demo__"
+
+  PROJ="$__c" run lint__public_name "$(@obj)" "$__c/src/demo/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: public name demo_attach does not begin with demo__"
+}
+
+@test "lint__public_name: a consumer's root lib/ is its product's, unjudged until library_roots names it" {
+  __c="$(consumer)"
+
+  PROJ="$__c" run lint__public_name "$(@obj)" "$__c/lib/testing/selectors/areas/short.sh"
+
+  assert_success
+  assert_output ""
+
+  PROJ="$__c" run lint__public_name "$(@obj '.config' "$(@obj '.library_roots' "$(@arr lib)")")" "$__c/lib/testing/selectors/areas/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: public name testing_selectors_areas_attach does not begin with testing__selectors__areas__"
+}
+
+@test "lint__public_name: lint.json's library_roots replace the defaults, so a configured root is judged and a default one is not" {
+  __c="$(consumer)"
+  __opts="$(@obj '.config' "$(@obj '.library_roots' "$(@arr tools)")")"
+
+  PROJ="$__c" run lint__public_name "$__opts" "$__c/tools/demo/short.sh"
+
+  assert_failure
+  assert_output --partial "short.sh:1: public name demo_attach does not begin with demo__"
+
+  PROJ="$__c" run lint__public_name "$__opts" "$__c/src/demo/short.sh"
+
+  assert_success
+  assert_output ""
+}

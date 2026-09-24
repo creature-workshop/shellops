@@ -1770,3 +1770,39 @@ FIX
   assert_success
   assert_output ""
 }
+
+@test "file label: a consumer's module under its shell home is a library file, its doc opening on MODULE" {
+  __f="$(fixture shell/thing/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+Reading things, for a consumer.
+DOC
+
+thing__read() {
+  printf 'thing\n'
+}
+FIX
+)"
+
+  PROJ="$BATS_TEST_TMPDIR" run lint__comments__comment_lint_file_label "$(@obj)" "$__f"
+  assert_failure
+  assert_output --partial "shell/thing/api.sh:3: file doc opens on DOC; a library file's opens on MODULE"
+
+  __g="$(fixture src/thing/api.sh <<'FIX'
+#!/bin/sh
+
+: <<'DOC'
+Reading things, for a consumer whose shell is its product.
+DOC
+
+thing__read() {
+  printf 'thing\n'
+}
+FIX
+)"
+
+  PROJ="$BATS_TEST_TMPDIR" run lint__comments__comment_lint_file_label "$(@obj)" "$__g"
+  assert_failure
+  assert_output --partial "src/thing/api.sh:3: file doc opens on DOC; a library file's opens on MODULE"
+}

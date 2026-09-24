@@ -39,20 +39,11 @@
 # path outside the root is keyed from its last lib/ or interpreter/
 # component, so a fixture written elsewhere is still a library file; a path
 # with neither keys to nothing.
-function file_key(path, __rest, __found) {
+function file_key(path) {
   if (root != "" && index(path, root "/") == 1) {
-    return substr(path, length(root) + 2)
+    return repo_key(path)
   }
-  if (path ~ /^(lib|interpreter)\//) {
-    return path
-  }
-  __rest = path
-  __found = ""
-  while (match(__rest, /\/(lib|interpreter)\//)) {
-    __found = substr(__rest, RSTART + 1)
-    __rest = substr(__rest, RSTART + 1)
-  }
-  return __found
+  return library_key(path)
 }
 
 # The directory a key sits in: `lib/git` for `lib/git/api.sh`.
@@ -66,10 +57,11 @@ function is_plugin(key) {
   return (key ~ /\.op\.sh$/)
 }
 
-# True when KEY is a library file: a .sh under lib/ or interpreter/ that is
-# not a plugin. An executable under lib/ with no suffix is an entrypoint.
+# True when KEY is a library file: a .sh under a library root
+# (library_root.awk) that is not a plugin. An executable under lib/ with no
+# suffix is an entrypoint.
 function is_library(key) {
-  return (key ~ /^(lib|interpreter)\/.*\.sh$/ && !is_plugin(key))
+  return (under_library_root(key) && key ~ /\.sh$/ && !is_plugin(key))
 }
 
 # True when LINE carries this check's own allow marker.
@@ -93,16 +85,21 @@ function is_file_label(term) {
 # RSTART and RLENGTH are copied out as soon as match sets them: any function
 # called before the loop advances may run a match of its own and reset them,
 # and a loop that then fails to advance never ends.
-function record_imports(line, __start, __length) {
-  while (match(line, /\$SHELLOPS_DIR\/(lib|interpreter)\/[A-Za-z0-9_.\/-]+\.sh/)) {
+function record_imports(line, __start, __length, __matched, __target) {
+  while (match(line, /\$(SHELLOPS_DIR|PROJ)\/[A-Za-z0-9_.\/-]+\.sh/)) {
     __start = RSTART
     __length = RLENGTH
+    __matched = substr(line, __start, __length)
+    __target = substr(__matched, index(__matched, "/") + 1)
+    line = substr(line, __start + __length)
+    if (!under_library_root(__target)) {
+      continue
+    }
     edges++
     edge_file[edges] = display_name()
     edge_line[edges] = FNR
     edge_dir[edges] = dir_of(key)
-    edge_target[edges] = substr(line, __start + 14, __length - 14)
-    line = substr(line, __start + __length)
+    edge_target[edges] = __target
   }
 }
 

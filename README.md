@@ -107,7 +107,12 @@ project/
     scripts/                  # project .installer.sh/.uninstaller.sh
     channels/                 # project @channel.<name> plugins (optional)
     tools/                    # project @tool.<name> plugins (optional)
+    <module>/                 # project modules of its own, a kind or a library, as lib/ lays them out (ADR 000045)
 ```
+
+A project whose shell lives under `scripts/` or `src/` instead keeps its
+modules there, and the lint reads each of the three homes as it reads
+`lib/`; `library_roots` in `lint.json` names a different list (ADR 000045).
 
 ## Tool installation
 
