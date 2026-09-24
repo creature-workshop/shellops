@@ -13,14 +13,14 @@ import \
 fingerprint__secret GITLAB_TOKEN
 
 USAGE="$(cat <<HELP
-Plans infra/, the pipeline schedules and their variables, against the
-Terraform state GitLab manages for this project; applies it with --apply.
+Plans infra/, the project's GitLab settings and pipeline schedules, against
+the Terraform state GitLab manages for this project; applies it with --apply.
 
 Usage: ops infra [--apply] [-h,--help]
 
-infra/ under the project root holds the schedules as Terraform against the
-GitLab provider, so a schedule changes in the same merge request as the job
-it runs and nothing is clicked together. The state lives on GitLab under the
+infra/ under the project root holds them as Terraform against the GitLab
+provider, so a schedule changes in the same merge request as the job it runs
+and nothing is clicked together. The state lives on GitLab under the
 project the origin remote names, as the state named after the repository,
 and this is the one way infra/ reaches it: terraform on PATH, GITLAB_TOKEN
 in the environment. GitLab is asked which user the token belongs to, and the
