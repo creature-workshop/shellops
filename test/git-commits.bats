@@ -2,8 +2,9 @@
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
 # cherry-pick trailer reader, the ancestor test, the patch ids of a range,
 # the parent readers a rewritten record is matched to its twin by, the
-# amend a climb rewrites its record with, and the trailer reader a record is
-# told by.
+# amend a climb rewrites its record with, the trailer reader a record is
+# told by, the empty commit a lease points at, and the committer date its
+# age is measured from.
 
 setup() {
   load helpers/setup.bash
@@ -152,5 +153,32 @@ Release-Record: 1.2.0-rc.1"
   assert_equal "$(git__commits__trailer HEAD~2 Release-Record)" ""
 
   run git__commits__trailer nothing-here Release-Record
+  assert_failure
+}
+
+@test "git__commits__empty: a root commit holding no files, then one on it carrying a trailer, and the checkout unmoved" {
+  head="$(git_w rev-parse HEAD)"
+
+  root="$(git__commits__empty "lease: root")"
+  assert_equal "$(git_w rev-list --parents -n 1 "$root")" "$root"
+  assert_equal "$(git_w log -1 --format=%s "$root")" "lease: root"
+  assert_equal "$(git_w show --name-only --format= "$root")" ""
+
+  child="$(git__commits__empty "lease: child
+
+Tick: 42" "$root")"
+  assert_equal "$(git_w rev-parse "$child^")" "$root"
+  assert_equal "$(git__commits__trailer "$child" Tick)" 42
+  assert_equal "$(git_w rev-parse HEAD)" "$head"
+}
+
+@test "git__commits__committed_at: the committer date as epoch seconds, and a failure for no commit" {
+  GIT_COMMITTER_DATE="@1790000000 +0000" git_w commit -q --allow-empty -m dated
+
+  run git__commits__committed_at HEAD
+  assert_success
+  assert_output 1790000000
+
+  run git__commits__committed_at nothing-here
   assert_failure
 }

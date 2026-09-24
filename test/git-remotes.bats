@@ -2,8 +2,9 @@
 # Covers lib/git/remotes.sh: a remote named for a repository elsewhere, added
 # or moved; a host authorized with a bot's credentials in a header and never
 # in a URL; and a tag pushed to a remote, which is quiet when the remote holds
-# it at the same commit and refused when it holds it at another; each against
-# a bare remote.
+# it at the same commit and refused when it holds it at another; the reads
+# of a remote's refs and the pushes conditioned on what it holds; each
+# against a bare remote.
 
 setup() {
   load helpers/setup.bash
@@ -219,4 +220,52 @@ remote_tag() {
 
   run git__remotes__fetch_ref origin refs/notes/nowhere
   assert_failure
+}
+
+@test "git__remotes__push_expecting: lands a ref the remote lacks when none is expected, refuses a second push expecting none, and lands one expecting the first" {
+  git_w remote add origin "$REMOTE"
+  first="$(git_w rev-parse HEAD~1)"
+  second="$(git_w rev-parse HEAD)"
+
+  run git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$first"
+  assert_success
+  assert_output true
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$first"
+
+  run git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$second"
+  assert_success
+  assert_output false
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$first"
+
+  run git__remotes__push_expecting origin refs/scheduler/lease/landing "$first" "$second"
+  assert_success
+  assert_output true
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$second"
+}
+
+@test "git__remotes__push_expecting: fails for a remote that cannot be asked" {
+  git_w remote add gone "$TMPROOT/nowhere.git"
+
+  run git__remotes__push_expecting gone refs/scheduler/lease/landing '' "$(git_w rev-parse HEAD)"
+  assert_failure
+}
+
+@test "git__remotes__push_atomic_expecting: lands every refspec while the remote holds the expected ref, and none once it does not" {
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+  lease="$(git_w rev-parse HEAD~1)"
+  git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$lease" >/dev/null
+  git_w commit -q --allow-empty -m work
+
+  run git__remotes__push_atomic_expecting origin refs/scheduler/lease/landing "$lease" HEAD:refs/heads/main
+  assert_success
+  assert_output true
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/main)" "$(git_w rev-parse HEAD)"
+
+  git_w commit -q --allow-empty -m more
+  run git__remotes__push_atomic_expecting origin refs/scheduler/lease/landing "$(git_w rev-parse HEAD)" HEAD:refs/heads/main
+  assert_success
+  assert_output false
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/main)" "$(git_w rev-parse HEAD~1)"
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$lease"
 }

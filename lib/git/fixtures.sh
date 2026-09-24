@@ -46,3 +46,47 @@ git__fixture_tagged_repo() {
 
   printf '%s\n' "$__git__fixture_tagged_repo__dir"
 }
+
+: <<'PUB_FUN'
+Builds a bare repository at <dir> standing in for a forge, its main holding
+one commit, and prints <dir>. A clone of it (git__fixture_clone) is what a
+tick works in, and two clones are two ticks.
+
+Usage: git__fixture_bare_remote "$BATS_TEST_TMPDIR/forge.git"
+PUB_FUN
+git__fixture_bare_remote() {
+  __git__fixture_bare_remote__seed="$1.seed"
+
+  git init -q --bare -b main "$1"
+  git init -q -b main "$__git__fixture_bare_remote__seed"
+  __git__fixture_identity "$__git__fixture_bare_remote__seed"
+  git -C "$__git__fixture_bare_remote__seed" commit -q --allow-empty -m seed
+  git -C "$__git__fixture_bare_remote__seed" push -q "$1" main
+  rm -rf "$__git__fixture_bare_remote__seed"
+
+  printf '%s\n' "$1"
+}
+
+: <<'PUB_FUN'
+Clones the repository at <remote> to <dir>, as origin, with an identity that
+lets the clone commit, and prints <dir>.
+
+Usage: git__fixture_clone "$forge" "$BATS_TEST_TMPDIR/tick-a"
+PUB_FUN
+git__fixture_clone() {
+  git clone -q "$1" "$2"
+  __git__fixture_identity "$2"
+
+  printf '%s\n' "$2"
+}
+
+: <<'FUN'
+Gives the repository at <dir> a test identity and no signing, so a commit or
+a tag needs no key and names no person.
+FUN
+__git__fixture_identity() {
+  git -C "$1" config user.name test
+  git -C "$1" config user.email test@example.com
+  git -C "$1" config commit.gpgSign false
+  git -C "$1" config tag.gpgSign false
+}

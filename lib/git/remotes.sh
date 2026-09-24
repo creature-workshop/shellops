@@ -223,3 +223,98 @@ PUB_FUN
 git__remotes__fetch_ref() {
   git -C "$(__git__repo)" fetch -q "$1" "+$2:$2"
 }
+
+: <<'PUB_FUN'
+Pushes <commit> to <ref> on <remote> only while the remote still holds <ref>
+at <expected>; an empty <expected> means the remote must not hold the ref at
+all. Prints true when the push landed or the remote already held it there,
+false when the remote refused it because the ref had moved, and fails when
+the remote could not be asked, so a lost race and a lost network never read
+the same.
+
+  git__remotes__push_expecting origin refs/scheduler/lease/landing '' 9a02...  ->  true
+
+args:
+  $1  The remote
+  $2  The ref on the remote
+  $3  The commit the remote is expected to hold under it, or empty for none
+  $4  The commit to push
+PUB_FUN
+git__remotes__push_expecting() {
+  __git__remotes__push_expecting__status=0
+  __git__remotes__push_expecting__report="$(git -C "$(__git__repo)" push \
+    --porcelain \
+    "--force-with-lease=$2:$3" \
+    "$1" \
+    "$4:$2" \
+    2>&1
+  )" || __git__remotes__push_expecting__status=$?
+
+  __git__remotes__push_outcome \
+    "$__git__remotes__push_expecting__status" \
+    "$__git__remotes__push_expecting__report"
+}
+
+: <<'PUB_FUN'
+Pushes every <refspec> to <remote> in one atomic push together with <ref>
+held at <expected>, so the writes land only while the remote still holds
+<ref> there and none of them lands otherwise: a tick's fence, its lease
+pushed with its work. Prints true when they all landed, false when the
+remote refused any of them, and fails when the remote could not be asked.
+
+  git__remotes__push_atomic_expecting origin refs/scheduler/lease/landing 9a02... HEAD:refs/heads/main  ->  true
+
+args:
+  $1     The remote
+  $2     The ref the push is conditioned on
+  $3     The commit the remote is expected to hold under it
+  $4...  The refspecs to push with it
+PUB_FUN
+git__remotes__push_atomic_expecting() {
+  __git__remotes__push_atomic_expecting__remote="$1"
+  __git__remotes__push_atomic_expecting__ref="$2"
+  __git__remotes__push_atomic_expecting__expected="$3"
+  shift 3
+
+  __git__remotes__push_atomic_expecting__status=0
+  __git__remotes__push_atomic_expecting__report="$(git -C "$(__git__repo)" push \
+    --porcelain \
+    --atomic \
+    "--force-with-lease=$__git__remotes__push_atomic_expecting__ref:$__git__remotes__push_atomic_expecting__expected" \
+    "$__git__remotes__push_atomic_expecting__remote" \
+    "$__git__remotes__push_atomic_expecting__expected:$__git__remotes__push_atomic_expecting__ref" \
+    "$@" \
+    2>&1
+  )" || __git__remotes__push_atomic_expecting__status=$?
+
+  __git__remotes__push_outcome \
+    "$__git__remotes__push_atomic_expecting__status" \
+    "$__git__remotes__push_atomic_expecting__report"
+}
+
+: <<'FUN'
+Prints true when a push's <status> is success, false when its porcelain
+<report> shows the remote refusing a ref, and otherwise logs the report and
+returns the status: the remote could not be asked.
+FUN
+__git__remotes__push_outcome() {
+  if [ "$1" -eq 0 ]; then
+    @true
+    return 0
+  fi
+  if @is_true "$(__git__remotes__refused "$2")"; then
+    @false
+    return 0
+  fi
+
+  log "$2"
+  return "$1"
+}
+
+: <<'FUN'
+Prints true when a push's porcelain <report> shows the remote refusing a
+ref, by its own check or a hook's, false otherwise.
+FUN
+__git__remotes__refused() {
+  printf '%s\n' "$1" | @succeeds grep -q '\[rejected\]\|\[remote rejected\]'
+}

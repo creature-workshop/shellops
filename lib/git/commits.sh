@@ -147,3 +147,36 @@ git__commits__trailer() {
     | git interpret-trailers --parse \
     | awk -v token="$2" -f "$SHELLOPS_DIR/lib/git/trailer_value.awk"
 }
+
+: <<'PUB_FUN'
+Writes a commit holding no files into the object database and prints it:
+<message> on top of <parent>, or a root commit when <parent> is empty. The
+checkout keeps the branch, index and working tree it had, and the commit is
+not signed, so a lease or a marker needs no key. Non-zero when git refuses.
+
+  git__commits__empty "lease landing: dispatcher-1 tick tick-42" 3f1c...  ->  9a02...
+
+args:
+  $1  The message
+  $2  The parent, or empty for none
+PUB_FUN
+git__commits__empty() {
+  __git__commits__empty__tree="$(git -C "$(__git__repo)" hash-object -w -t tree /dev/null)" || return 1
+
+  if @defined "$2"; then
+    git -C "$(__git__repo)" commit-tree --no-gpg-sign "$__git__commits__empty__tree" -p "$2" -m "$1"
+  else
+    git -C "$(__git__repo)" commit-tree --no-gpg-sign "$__git__commits__empty__tree" -m "$1"
+  fi
+}
+
+: <<'PUB_FUN'
+Prints the committer date of <sha> as whole seconds since the epoch, the
+clock a lease's age is measured from. Non-zero when <sha> resolves to no
+commit.
+
+  git__commits__committed_at 9a02...  ->  1790000000
+PUB_FUN
+git__commits__committed_at() {
+  git -C "$(__git__repo)" log -1 --format=%ct "$1"
+}
