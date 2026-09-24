@@ -1,41 +1,55 @@
 # Shellops
 
-Shell-based CI/CD toolkit and project automation framework for
-[ksoft](https://gitlab.creature-workshop.com/ksoft) projects.
+Shellops runs a software project's development lifecycle from the shell:
+installing its tools, linting, testing, versioning, releasing, and talking to
+the forge that hosts its code. A project vendors it as a git submodule, and
+the same commands run on a developer's machine and in CI.
 
 - Declarative tool installation from a layered, versioned lockfile
-- Test impact analysis: MRs labeled from the diff, only impacted suites run
+- Test selection, in shadow: each code review is labelled with the areas its
+  diff touches, and the suites those areas map to run and are recorded beside
+  the full suite, which still runs on every review
 - End-to-end release automation: version planning, tagging, forge releases, Homebrew
-- Forge-agnostic API layer (GitLab, Forgejo) with Linear integration
+- One forge API over GitLab and Forgejo, with GitHub for releases, uploads
+  and pipeline runs, and Linear integration
 - Structured data in POSIX sh via the structs `@`-API, with a lint suite that enforces the house style
 - A Rust engine that compiles `.ops` sources to POSIX sh
 
 ## Usage
 
-Add as a git submodule and bootstrap:
+The first command in a new project adds shellops as a submodule and
+bootstraps it:
 
 ```bash
-git submodule add https://gitlab.creature-workshop.com/ksoft/shellops.git shell/.ops
-shell/.ops/init
+git submodule add https://gitlab.creature-workshop.com/ksoft/shellops.git shell/.ops && shell/.ops/init
 ```
 
-On subsequent clones, initialize and install tools in one shot:
+On a fresh clone of a project that already has it:
 
 ```bash
 git submodule update --init shell/.ops && shell/.ops/init
 ```
 
-`init` is idempotent: it sets up the consumer `.envrc` and `.gitignore`, copies
-the `ops` and `action` dispatchers to `shell/`, and runs the tool installer
-when an `ops.lock` exists (`--no-install` skips that; `--install tool...`
-narrows it).
+`init` is idempotent: it sets up the project's `.envrc` and `.gitignore`,
+copies the `ops` and `action` dispatchers to `shell/`, and installs the tools
+locked in the project's `ops.lock` and in shellops' own, so a project with no
+lockfile still gets shellops' toolchain (`--no-install` skips installation;
+`--install tool...` narrows it).
+
+Load the `.envrc` that `init` writes before running anything else, with
+`direnv allow` or `source .envrc`. It sets `PROJ` to the project root;
+without it the dispatchers act on the shellops checkout instead of the
+project.
 
 ```bash
 shell/ops install --check
-shell/ops git-bump --dry-run
-shell/ops test scorecard --markdown
-shell/action rust test
+shell/ops lint --list
 ```
+
+`install --check` shows which locked tools are installed, and `lint --list`
+names the house-style checks `ops lint` runs. Versioning, release and test
+selection read the project's `manifest.json`, which
+`schema/manifest.schema.json` defines.
 
 ## Dispatchers
 
@@ -49,20 +63,33 @@ shell/action rust test
 
 | Group | Commands |
 |---|---|
-| Tooling | `install` |
+| Tooling | `install`, `fingerprint-env` (one line per job input the run declares: unset, empty, or set, with a digest for a secret) |
+| Compilation & reference | `compile` (keeps `.ops/@`, the compiled bundle of the project's `lib/`, current), `docs` (writes `docs/reference`, one page per library module, from that bundle) |
 | Versioning & release | `git-bump`, `plan-version`, `promote` (opens the merge request that moves the version one rung up the release ladder), `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
 | Runner hygiene | `stale-guard` (watches the pipeline a job belongs to and cancels it once nothing will merge its commit) |
-| Test selection | `test` (context-aware run, `all`/`area`/`files`/`plan`/`scorecard`) |
+| Test selection | `test` (context-aware run, `all`/`area`/`suite`/`files`/`plan`/`scorecard`/`trace`) |
 | Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck` |
 | Profiling | `profile` (what one command costs, by the profiler named; `--list` names them; `forks` counts forks and program starts under strace) |
 | Infrastructure | `infra` (plans `infra/`, the project's GitLab settings and pipeline schedules as Terraform, against the state GitLab manages for the project; `--apply` applies it) |
+| Shared drive | `google` (pushes files to Google Drive, reads and writes Sheets tabs as CSV, and reads and answers a file's comment threads) |
 
-`actions/` holds the CI-facing pipelines: the release pipeline
-(`action release`), cargo publish/sync, git auth/sign/tag maintenance, forge
-label sync, Linear sync, Homebrew tap updates, the Rust
-build/test/lint/coverage/fuzz actions, the Node install/lint/build and
-deployment actions, and `action browser frame`, which takes headless frames
+`actions/` holds what CI jobs run, and `shell/action` with no arguments lists
+all of it:
+
+- Release: `release`, `cargo publish`/`sync-version`, `homebrew update-tap`,
+  `govern suggest-version`, `github release-catchup`
+- Git and forge: `git auth`/`config`/`sign`/`tags`/`version-guard`, and
+  `forge` for label sync, artifacts, packages and a run's report
+- Tracker: `linear sync-refs` and `close-mentioned-issues`
+- Build and test: `rust build-release`/`test`/`lint`/`coverage`/`fuzz`/`security`,
+  `node install`/`lint`/`build`, `deployment preview`/`production`, and
+  `testing` for the selection records and the scorecard
+- Agents: `agents`, `claude-cli`, `cursor` and `cursor-cli` run and manage
+  headless coding agents
+- Rendering: `render`, `likec4 export`, and `browser frame`
+
+`action browser frame` takes headless frames
 of a web page in Chrome on the GPU (the page supplies how it is put in a
 state, how it says it is ready, and what a frame rate counts; it drives
 Chrome through chromedriver, which a project that wants frames names in its
@@ -76,17 +103,21 @@ ops                 # CLI dispatcher (copied to shell/ops by init)
 action              # Action dispatcher (copied to shell/action by init)
 cli/                # Subcommands (standalone executables)
 actions/            # CI actions, resolved recursively by `action`
-lib/                # Sourceable libraries, one module per lib/<name>/api.sh
+lib/                # Sourceable libraries: a module's api.sh, its concerns beside it, and its plugins (*.op.sh)
 plugins/
   tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter
 engine/             # Rust workspace: compiles .ops sources to POSIX sh
-schema/             # JSON schemas (ops.lock, manifest, testmap, labels, releases)
+schema/             # JSON schemas (ops.lock, manifest, testmap, labels, releases, test records)
 test/               # bats suite, e2e smoke, fixtures
 .scripts/           # Self-hosting wrappers so shellops lints itself
-.gitlab-ci/         # CI contexts and presets consumers include from shell/.ops
+.gitlab-ci/         # shellops' own pipeline
 infra/              # The merge gate and pipeline schedules as Terraform, applied by `ops infra`
+docs/
+  decisions/        # ADRs, one decision each
+  reference/        # One page per library module, written by `ops docs`
+.ops/@              # This checkout's compiled bundle, written by `ops compile`
 ```
 
 Consumer project layout:
@@ -98,8 +129,9 @@ project/
   manifest.json               # project manifest (identity, version, labels, testing)
   testmap.json                # optional test-impact map (or manifest .testing)
   .ops/cache/env.sh           # PATH activation, generated by `ops install`; gitignored
-  .ops/@                      # compiled bundle of the project's own type plugins, written by `ops compile`; tracked
-  .ops/__unp@cked__/          # what the bundle unpacks to, by the first shell to need it; gitignored
+  .ops/@                      # compiled bundle of the project's own lib/, written by `ops compile`; tracked
+  .ops/__unp@cked__/          # what the bundle unpacks to, by the first shell to need it; untracked
+  .ops/testing-metrics/       # one record per `ops test` run; untracked
   shell/
     ops                       # dispatcher (copied from .ops/)
     action                    # dispatcher (copied from .ops/)
@@ -113,6 +145,9 @@ project/
 A project whose shell lives under `scripts/` or `src/` instead keeps its
 modules there, and the lint reads each of the three homes as it reads
 `lib/`; `library_roots` in `lint.json` names a different list (ADR 000045).
+
+`init` adds `/.ops/cache` to `.gitignore`; list `/.ops/__unp@cked__*` and
+`/.ops/testing-metrics/` there too.
 
 ## Tool installation
 
@@ -156,31 +191,57 @@ Installed tools land on the PATH through `$PROJ/.ops/cache/env.sh`, which
 
 ## CI
 
-Consumers include exactly one context entrypoint from the vendored submodule:
-`.gitlab-ci/contexts/{code-review,main-build,scheduled,release}.yml`. The
-`pr-hygiene` job enforces MR description, labels, and assignee; `apply-labels`
-maps the MR diff to `area/*` labels; `ops test` reads those labels back and
-runs only the impacted suites (a repo without an area tree runs the full
-suite, never none); `ops test scorecard` reports the health of that mapping.
+A project's pipelines come from
+[creatures](https://gitlab.creature-workshop.com/ksoft/creatures), a catalog
+of GitLab CI components: the project includes the packages it wants, and each
+job runs a shellops command or action against the vendored submodule.
+`.gitlab-ci/` here is shellops' own pipeline.
+
+`apply-labels` maps a code review's diff to `area/*` labels, and `ops test`
+reads them back and runs the impacted suites. A repo without an area tree
+runs the full suite, never none. On shellops, selection is in shadow: the
+landing run still runs the full suite beside it, and `ops test scorecard`
+reports how the mapping and the recorded runs are holding up.
 
 ## Conventions
 
 Production shell targets POSIX sh — no `local`, `[[ ]]`, arrays, `declare`,
 process substitution, or the `function` keyword — with structured data going
-through the structs `@`-API (`lib/structs/api.sh`). Function docs are
-`: <<'DOC'` heredocs. Both are enforced by `ops lint`, which runs in CI and in
-the lefthook pre-commit hooks; shellops lints itself through the wrappers in
-`.scripts/`. A lint check is a plugin: a file named `<name>.check.op.sh`
-under `lib/`, next to the code it checks, holding one `@check.<name>()`
-function with five roles -- `@run <opts> <files...>`, `@languages`, `@scopes`,
-`@summary` and `@hint` (`lib/lint/registry.sh` explains each). `@run` prints
-findings only; the engine follows them with the summary and hint, and
-`ops lint --explain <name>` prints both on their own. The detection itself is
-an awk program over the shared scanner in `lib/lint/scan.awk`. Every such file
-is found and loaded automatically; to add a check, add the file. `lint.json`
-at the project root sets the indent width, the test directory names, the
-directories no check looks in, and the checks held to new lines only while the
-code is brought up to them.
+through the structs `@`-API (`lib/structs/api.sh`). `ops shellcheck` holds
+the first and `ops lint` the rest, in CI and in the lefthook pre-commit
+hooks; shellops lints itself through the wrappers in `.scripts/`.
+
+A library function's name carries its module path, `forge__selected` in
+`lib/forge`, with a leading `__` when only its module calls it.
+
+Docs are heredocs, and the label a doc opens on says what it documents:
+`MODULE` for a library file consumers import and `FRAGMENT` for one only its
+module does, `PUB_FUN` for a function in a module's public surface and `FUN`
+for any other, and `HELP` for an entrypoint's usage. A constant or variable
+at the root of a file takes `CONST` or `VAR`, as a heredoc or a one-line
+`# CONST:` comment, with `PUB_` in front when a library exports the name. A
+function body carries no comments; what one would explain belongs in the
+function's doc.
+
+```sh
+: <<'PUB_FUN'
+Prints the name of the forge the run is on.
+PUB_FUN
+forge__selected() {
+```
+
+A lint check is a plugin: a file named `<name>.check.op.sh` under `lib/`,
+next to the code it checks, holding one `@check.<name>()` function with five
+roles -- `@run <opts> <files...>`, `@languages`, `@scopes`, `@summary` and
+`@hint` (`lib/lint/registry.sh` explains each). `@run` prints findings only;
+the engine follows them with the summary and hint, and
+`ops lint --explain <name>` prints both on their own. A shell check's
+detection is usually an awk program over the shared scanner in
+`lib/lint/scan.awk`. Every such file is found and loaded automatically; to
+add a check, add the file. `lint.json` at the project root sets the indent
+width, the test directory names, the directories no check looks in, the
+checks held to new lines only while the code is brought up to them, and
+which yaml files are CI component templates.
 
 ## Environment
 
@@ -190,3 +251,4 @@ code is brought up to them.
 - `TOOLS_PLUGINS_DIR` — the project's own tool plugins (default `$PROJ/shell/tools`)
 - `SHELLOPS_FORGE` — forge backend for API operations: `gitlab` (default) or `forgejo`
 - `FORGE_ADMIN_TOKEN` — token for release creation and other admin forge operations
+- `FORGEJO_TOKEN`, `GITHUB_TOKEN` — tokens for Forgejo and GitHub when a run on another forge asks them by name
