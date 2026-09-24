@@ -41,4 +41,10 @@ log is written from the action and never reconstructed:
                 the head's run
   leave         the merge request left the queue, with .reason the event:
                 stacked, unapproved, conflicts or red
+  cancel_run    cancel the landing run .run, no longer on the head and the
+                trunk's base
+  rebase        rebase the head onto .onto, the trunk's base; the push a
+                marked head gets starts its landing run
+  start_run     create the landing run on the marked head
+  merge         merge the head at .sha, the approval rules read again first
 MODULE
