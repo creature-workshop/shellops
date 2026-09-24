@@ -552,7 +552,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/scheduler.fixtures.bats"
+              "test/scheduler.fixtures.bats",
+              "test/scheduler.landing.bats"
             ]
           }
         },

@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/queue/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/queue/api.sh" \
+  "$SHELLOPS_DIR/lib/scheduler/_landing.sh"
 
 : <<'MODULE'
 The scheduler's tick: a pure function from one reading of the forge to the
