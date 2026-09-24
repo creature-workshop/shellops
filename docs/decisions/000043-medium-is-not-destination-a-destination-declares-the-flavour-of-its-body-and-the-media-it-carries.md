@@ -1,6 +1,9 @@
-# 000043 — Medium is not destination: a destination declares the flavour of its body and the media it carries
+# ADR.43: Medium is not destination: a destination declares the flavour of its body and the media it carries
 
-2026-09-21
+- Status: approved
+- Date: 2026-09-21
+- Merge request: https://gitlab.creature-workshop.com/ksoft/shellops/-/merge_requests/530
+- Implementation: OPS-1218
 
 ## Context
 
@@ -16,7 +19,7 @@ which can be wrong.
 ## Decision
 
 Medium and destination are two things. The markdown flavours, csv, tty, png
-and pdf are media, each a render plugin (ADR 000042). A README in the
+and pdf are media, each a render plugin ([ADR.42@shellops](000042-rendering-is-a-kind-per-medium-and-a-markdown-plugin-is-one-flavour.md)). A README in the
 checkout, a managed comment on a merge request and a comment on a Linear
 ticket are destinations, places a rendering goes.
 

@@ -1,10 +1,13 @@
-# 000042 — Rendering is a kind per medium, and a markdown plugin is one flavour with its spec pinned
+# ADR.42: Rendering is a kind per medium, and a markdown plugin is one flavour with its spec pinned
 
-2026-09-21
+- Status: approved
+- Date: 2026-09-21
+- Merge request: https://gitlab.creature-workshop.com/ksoft/shellops/-/merge_requests/530
+- Implementation: OPS-1212
 
 ## Context
 
-A report (ADR 000041) hands over blocks and never prints. Three libraries
+A report ([ADR.41@shellops](000041-a-report-is-collect-and-rollup-over-a-store-and-never-prints.md)) hands over blocks and never prints. Three libraries
 render rows today, one place each: lib/tui's rows for a terminal, lib/markdown's tab and bullet for a comment,
 lib/csv's lines for a file. A `--format` on a report would be a `case`
 over them, an arm per medium.
@@ -20,7 +23,7 @@ wrong somewhere.
 
 A renderer is a plugin of kind render, `<medium>.render.op.sh` declaring
 `@render.<medium>()`, pure block methods with signatures on the kind
-(ADR 000014):
+([ADR.14@shellops](000014-role-signatures-declared-on-the-kind.md)):
 
 ```
 heading     a heading at a depth
@@ -55,7 +58,7 @@ blocks, a rollup or a document's prose read by lib/markdown, so
   lift it (OPS-1222), and lib/markdown's reader names the flavour it
   parses.
 - The report runner's `--format` takes a plugin's id, `tty` by
-  default, until a destination names the flavour (ADR 000043).
+  default, until a destination names the flavour ([ADR.43@shellops](000043-medium-is-not-destination-a-destination-declares-the-flavour-of-its-body-and-the-media-it-carries.md)).
 - A flavour test that reaches a host is a network step, yellow when the host
   is away
   ([ADR.10@global](https://gitlab.creature-workshop.com/ksoft/global-adrs/-/blob/main/adrs/000010-checks-report-failures/adr.md));

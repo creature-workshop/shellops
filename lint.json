@@ -15,6 +15,12 @@
     "argv-accumulation",
     "spelling-tests",
     "private-name",
-    "private-file"
-  ]
+    "private-file",
+    "adr-shape",
+    "adr-citations",
+    "adr-page"
+  ],
+  "decisions": {
+    "form": "one-page"
+  }
 }
