@@ -547,6 +547,15 @@
             ]
           }
         },
+        "scheduler": {
+          "source": "lib/scheduler",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/scheduler.fixtures.bats"
+            ]
+          }
+        },
         "path": {
           "source": "lib/path",
           "full_suite": false,
