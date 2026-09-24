@@ -355,6 +355,36 @@ load_demo_plugin() {
   assert_equal "$(@get "$resolver" '.registry."demo".installer_path')" null
 }
 
+@test "register_script_paths: a project's tool plugin answering no install still needs the script pair" {
+  reset_state
+  @tool.measured() {
+    @summary() { printf 'measured\n'; }
+  }
+  toolchain__tool__load measured
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "measured": { "version": "1.0.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+
+  run __tools_api__register_script_paths
+  assert_failure
+  assert_output --partial "script tool 'measured' is missing a .installer.sh"
+}
+
+@test "load_tool_plugins: the project's tool plugins join shellops' own from its tools directory" {
+  reset_state
+  __tools_api__plugins_dir="$FAKE_PROJ/plugins/tool-plugins"
+  mkdir -p "$__tools_api__plugins_dir"
+  cp "$TEST_DIR/fixtures/toolchain/demo.tool.op.sh" "$__tools_api__plugins_dir/"
+
+  __tools_api__load_tool_plugins
+
+  assert_equal "$(toolchain__tool__registered demo)" true
+  assert_equal "$(toolchain__tool__answers demo install)" true
+}
+
 @test "register_script_paths: a script channel tool with no scripts is named and refused" {
   reset_state
   write_lockfile "$FAKE_PROJ" '{
