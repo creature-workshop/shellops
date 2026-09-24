@@ -422,6 +422,15 @@
             ]
           }
         },
+        "lock": {
+          "source": "lib/lock",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/lock.mutex.bats"
+            ]
+          }
+        },
         "manifest": {
           "source": "lib/manifest",
           "full_suite": false,
