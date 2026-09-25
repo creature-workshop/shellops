@@ -45,8 +45,6 @@ HELP
 import \
   "$SHELLOPS_DIR/lib/bump/api.sh"
 
-REGEX_SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
-REGEX_SEMVER_GIT_TAG="^v${REGEX_SEMVER#^}"  # ^v[0-9]+...
 
 FLAG_MAJOR="$(@false)"
 FLAG_MINOR="$(@false)"
@@ -79,8 +77,7 @@ main() {
   fi
 
   if ! needs_version_bump; then
-    __main__current_version="$(versions__latest_version)"
-    log "HEAD is already tagged with version '$__main__current_version'"
+    log "HEAD is already tagged with version '$(versions__tag_at HEAD)'"
     exit 1
   fi
 
@@ -164,8 +161,7 @@ needs_version_bump() {
     return 0
   fi
 
-  # If there's already a valid version tag
-  if git tag --points-at HEAD | grep -qE "$REGEX_SEMVER_GIT_TAG"; then
+  if @defined "$(versions__tag_at HEAD)"; then
     return 1
   fi
 

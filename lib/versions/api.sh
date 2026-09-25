@@ -10,13 +10,24 @@ bash associative arrays, so the backend stays swappable.
 MODULE
 
 import \
-  "$SHELLOPS_DIR/lib/git/api.sh"
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/tags.sh"
 
 : <<'PUB_CONST'
 The level a version bump or a release is: which of the three numbers moves.
 Public: versions__get_release_type answers one, and bump ranks and infers them.
 PUB_CONST
 @enum versions__LEVEL PATCH MINOR MAJOR
+
+: <<'PUB_CONST'
+The tiers a prerelease is certified to, from the least confident up, each
+member's word being the one its tags carry. A version on a later tier
+outranks one on an earlier, whatever the increments, and a clean version
+outranks them all; every ranking in this module reads the order here.
+Public: the tag words and their order are this module's to declare, and a
+reader of tags takes them from here.
+PUB_CONST
+@enum versions__TIER DEV ALPHA BETA RC
 
 : <<'PUB_FUN'
 Parses a semver string into a version struct on stdout.
@@ -156,11 +167,18 @@ versions__get_release_type() {
 }
 
 : <<'FUN'
-Maps a prerelease channel to its precedence rank (higher means more confident).
-Unknown channels rank 0. Backed by a struct literal read through the structs API.
+Prints the rank of a tier: its place among the tiers, dev ranking 0. A word
+that names no tier ranks with dev.
+
+  __versions__precedence beta  ->  2
 FUN
 __versions__precedence() {
-  @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
+  if ! versions__TIER_is "$1"; then
+    printf '0\n'
+    return 0
+  fi
+
+  @enum_rank versions__TIER "$1"
 }
 
 : <<'PUB_FUN'
@@ -324,17 +342,90 @@ __versions__compare_prerelease() {
 }
 
 : <<'PUB_FUN'
-  Gets the latest tagged version from git. This can be either a pre-release or full release.
+Prints the newest version any tag in the repository records, prerelease or
+release, whichever form the tag takes; 0.0.0 when no tag records a version.
 
-  If there is no previous tag, this returns "0.0.0". Otherwise, it will get the current tag
-  with the leading 'v' stripped.
+Every tag counts, wherever its commit sits. A release above dev is recorded
+on a commit off the trunk (ADR 000044), so a reader that walked the trunk's
+ancestry would never see it and would plan the next dev of a version that
+already shipped stable. Two tags of one version rank as
+versions__compare_versions ranks them: by the three numbers, then the tier's
+place among the tiers, then the increment, so an alpha outranks every dev of
+its version and the clean version outranks them all.
+
+  versions__latest_version  ->  1.2.0-rc.1   (tags 1.2.0-dev.9 on the trunk, 1.2.0-rc.1 on a record)
 PUB_FUN
 versions__latest_version() {
-  # Only tags that look like versions, bare or v-prefixed: a repository may
-  # also carry tags naming a tool or a nightly, and those are not releases.
-  __versions__latest_version__tag="$(git describe --tags --abbrev=0 --match '[0-9]*' --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0")"
+  __versions__latest_version__bare="$(__versions__newest_tag '[0-9]*')"
+  __versions__latest_version__prefixed="$(__versions__newest_tag 'v[0-9]*')"
 
-  versions__bare_version "$__versions__latest_version__tag"
+  if ! @defined "$__versions__latest_version__bare" && ! @defined "$__versions__latest_version__prefixed"; then
+    printf '0.0.0\n'
+    return 0
+  fi
+
+  if ! @defined "$__versions__latest_version__prefixed"; then
+    printf '%s\n' "$__versions__latest_version__bare"
+    return 0
+  fi
+
+  __versions__latest_version__prefixed="$(versions__bare_version "$__versions__latest_version__prefixed")"
+  if ! @defined "$__versions__latest_version__bare"; then
+    printf '%s\n' "$__versions__latest_version__prefixed"
+    return 0
+  fi
+
+  if @is_true "$(versions__version_is_newer "$__versions__latest_version__prefixed" "$__versions__latest_version__bare")"; then
+    printf '%s\n' "$__versions__latest_version__prefixed"
+  else
+    printf '%s\n' "$__versions__latest_version__bare"
+  fi
+}
+
+: <<'FUN'
+Prints the newest version tag matching <glob>, by name, or nothing when no tag
+of that form records a version. Git ranks the tags: its version sort, told
+the tiers in order, puts every prerelease below its clean version and the
+tiers in their order, which is the order versions__compare_versions gives.
+
+The tags of one form are asked for at a time, since git's sort would rank a
+v-prefixed name above every bare one whatever their versions.
+
+  __versions__newest_tag '[0-9]*'   ->  1.2.0-rc.1
+  __versions__newest_tag 'v[0-9]*'  ->  v1.1.0
+FUN
+__versions__newest_tag() {
+  __versions__newest_tag__tiers="$(@enum_values versions__TIER)"
+
+  (
+    @foreachi __versions__newest_tag__suffix "$__versions__newest_tag__tiers"
+    GIT_CONFIG_COUNT="$(@len "$__versions__newest_tag__tiers")" \
+      git tag -l --sort=-v:refname "$1" 2>/dev/null
+  ) | __versions__first_version
+}
+
+: <<'FUN'
+@foreachi callback: tells git, through its environment, that tier $1 is the
+$2th suffix of its version sort, so a tag carrying it ranks below the clean
+version and above every tier before it.
+FUN
+__versions__newest_tag__suffix() {
+  export "GIT_CONFIG_KEY_$2=versionsort.suffix"
+  export "GIT_CONFIG_VALUE_$2=-$(@unwrap "$1")"
+}
+
+: <<'FUN'
+Prints the first line of stdin that is a version, in either tag form, and
+nothing when none is.
+FUN
+__versions__first_version() {
+  while IFS= read -r __versions__first_version__line; do
+    if versions__is_valid_semver "$__versions__first_version__line"; then
+      printf '%s\n' "$__versions__first_version__line"
+      return 0
+    fi
+  done
+  return 0
 }
 
 : <<'PUB_FUN'
@@ -367,10 +458,6 @@ versions__tag_for_version() {
   spelling is taken gets that answer rather than versions__tag_for_version's, which
   reports whichever spelling records a version.
 
-  A tag no branch reaches is invisible to versions__latest_version, which reads the
-  newest release with git describe, so a name already taken has to be asked
-  about in its own right.
-
   Usage: versions__tag_exists "v0.8.0"  # -> true
 PUB_FUN
 versions__tag_exists() {
@@ -378,24 +465,67 @@ versions__tag_exists() {
 }
 
 : <<'PUB_FUN'
-  ISO-8601 timestamp of the latest tag (the one versions__latest_version resolves to),
-  whether the repository wrote it bare or v-prefixed.
+Prints the first version tag on the commit <ref> names, in whichever form the
+repository wrote it, or nothing when that commit carries none. Asks the tags
+on the commit itself, not the newest in the repository: a release recorded
+off the trunk is newer and is not what <ref> is tagged with. Non-zero when
+<ref> resolves to no commit.
 
-  Echoes empty, and says so on stderr, when no tag records that version, which
-  is the case with no tags at all (versions__latest_version is then "0.0.0"), so a caller
-  bounding a "since the last release" window knows the window is open.
+  versions__tag_at HEAD  ->  1.2.0-dev.9
 
-  Usage: versions__latest_tag_date  # -> "2026-06-17T12:40:00+00:00"
+Usage: versions__tag_at <ref>
 PUB_FUN
-versions__latest_tag_date() {
-  __versions__latest_tag_date__version="$(versions__latest_version)"
-  __versions__latest_tag_date__tag="$(versions__tag_for_version "$__versions__latest_tag_date__version")"
-  if ! @defined "$__versions__latest_tag_date__tag"; then
-    log "no tag named ${__versions__latest_tag_date__version} or v${__versions__latest_tag_date__version}: no date to bound the window with"
+versions__tag_at() {
+  __versions__tag_at__tags="$(git__tags_at "$1")" || return 1
+  __versions__tag_at__found="$(@find __versions__tag_at__is_version "$__versions__tag_at__tags")"
+  if [ "$__versions__tag_at__found" = "$(@null)" ]; then
     return 0
   fi
 
-  git__tag_date "$__versions__latest_tag_date__tag"
+  @unwrap "$__versions__tag_at__found"
+}
+
+: <<'FUN'
+@find callback: whether the wrapped tag $1 names a version.
+FUN
+__versions__tag_at__is_version() {
+  versions__is_valid_semver "$(@unwrap "$1")"
+}
+
+: <<'PUB_FUN'
+Prints the nearest version tag HEAD reaches, in whichever form the repository
+wrote it, or nothing when HEAD reaches none.
+
+This walks ancestry on purpose. On the trunk the tags reachable are the dev
+tags on its landings, and a release above dev sits on a record off the trunk
+(ADR 000044); so from the trunk this is the last release cut from it, which is
+what bounds a "since the last release" window. For the newest version the
+repository holds, ask versions__latest_version.
+
+  versions__nearest_tag  ->  1.2.0-dev.9   (HEAD on the trunk, 1.2.0-rc.1 on a record off it)
+PUB_FUN
+versions__nearest_tag() {
+  git describe --tags --abbrev=0 --match '[0-9]*' --match 'v[0-9]*' 2>/dev/null || true
+}
+
+: <<'PUB_FUN'
+ISO-8601 timestamp of the nearest version tag HEAD reaches, whether the
+repository wrote it bare or v-prefixed.
+
+Echoes empty, and says so on stderr, when HEAD reaches no version tag, which
+is the case with no tags at all, so a caller bounding a "since the last
+release" window knows the window is open.
+
+  versions__nearest_tag_date  ->  2026-06-17T12:40:00+00:00
+PUB_FUN
+versions__nearest_tag_date() {
+  __versions__nearest_tag_date__tag="$(versions__nearest_tag)"
+  if ! @defined "$__versions__nearest_tag_date__tag"; then
+    log "HEAD reaches no version tag: no date to bound the window with"
+    return 0
+  fi
+
+  git__tag_date "$__versions__nearest_tag_date__tag"
 }
 
 : <<'FUN'
@@ -486,15 +616,6 @@ __versions__extract_review_number() {
   else
     printf 'null'
   fi
-}
-
-: <<'PUB_FUN'
-Finds the tag immediately before the given tag in git history.
-
-Usage: versions__previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
-PUB_FUN
-versions__previous_tag() {
-  git describe --tags --abbrev=0 "${1:-HEAD}^" 2>/dev/null
 }
 
 : <<'PUB_FUN'

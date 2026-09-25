@@ -81,6 +81,7 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/git/notes.sh`](lib/git/notes.md) | module | Git notes as a store keyed by commit: writing one under a ref of its own, |
 | [`lib/git/provenance.sh`](lib/git/provenance.md) | module | Whether a branch can be replaced by a commit without losing work: every |
 | [`lib/git/remotes.sh`](lib/git/remotes.md) | module | Remotes beyond origin: naming one for a repository elsewhere, letting the |
+| [`lib/git/tags.sh`](lib/git/tags.md) | module | Tags as refs: which ones the repository holds, which sit on a commit, whether |
 | [`lib/github/actions.sh`](lib/github/actions.md) | fragment | GitHub Actions: dispatching a workflow, listing and reading its runs, and waiting on one. |
 | [`lib/github/api.sh`](lib/github/api.md) | module | The github adaptor, importable on its own: a caller that means github reaches |
 | [`lib/github/endpoints.sh`](lib/github/endpoints.md) | fragment | The GitHub endpoints: the API bases, the route templates, and the builders that fill a template from an options struct. |
@@ -183,10 +184,12 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/releases/api.sh`](lib/releases/api.md) | module | API for generating release notes from git history and code-review metadata. |
 | [`lib/releases/candidate.sh`](lib/releases/candidate.md) | module | A rung is earned before its tag is minted (ADR 000025). Before a promotion |
 | [`lib/releases/files.sh`](lib/releases/files.md) | module | The files a release rewrites: the project manifest and every version file the |
+| [`lib/releases/fixtures.sh`](lib/releases/fixtures.md) | fragment | The on-disk release shapes a test needs standing up before it can assert |
 | [`lib/releases/github.sh`](lib/releases/github.md) | module | Publishing a tag's release to the GitHub mirror. The tag reaches GitHub |
 | [`lib/releases/github_assets.sh`](lib/releases/github_assets.md) | fragment | Uploading a build's files onto a GitHub release: only the ones the release |
 | [`lib/releases/hop.sh`](lib/releases/hop.md) | module | The climb a dev tag's own pipeline makes (ADRs 000033 and 000034). A merge's |
 | [`lib/releases/notes.sh`](lib/releases/notes.md) | module | The release notes for a span of history: every code review a commit in the |
+| [`lib/releases/orphans.sh`](lib/releases/orphans.md) | module | Telling an orphaned tag from a release. A release above dev is recorded on a |
 | [`lib/releases/prepare.sh`](lib/releases/prepare.md) | module | Preparing a release on the default branch, and publishing it: the version |
 | [`lib/releases/reach.sh`](lib/releases/reach.md) | module | On release, a deployment site is reached. Given a site and a version, this |
 | [`lib/releases/record.sh`](lib/releases/record.md) | fragment | The version record as a reader finds it on the line. The release job's commit |

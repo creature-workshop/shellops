@@ -91,3 +91,11 @@ git_bump() {
   assert_failure
   assert_output --partial "--from-plan requires --dry-run"
 }
+
+@test "main: HEAD carrying a bare version tag is refused, naming that tag" {
+  git -C "$WORK" -c tag.gpgSign=false tag 1.0.1-dev.1
+
+  git_bump
+  assert_failure
+  assert_output --partial "HEAD is already tagged with version '1.0.1-dev.1'"
+}

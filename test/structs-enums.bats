@@ -62,6 +62,32 @@ setup() {
   assert_output --partial "not a value of __t__TIP: taged (values: tagged recorded unreleased)"
 }
 
+@test "@enum_rank: a member's place in declaration order, and a word outside the set fails naming the values" {
+  @enum __t__TIER DEV ALPHA BETA RC
+  assert_equal "$(@enum_rank __t__TIER dev)" 0
+  assert_equal "$(@enum_rank __t__TIER rc)" 3
+
+  run @enum_rank __t__TIER stable
+  assert_failure
+  assert_output --partial "not a value of __t__TIER: stable (values: dev alpha beta rc)"
+
+  run @enum_rank __t__NOBODY dev
+  assert_failure
+  assert_output --partial "no enum declared as: __t__NOBODY"
+}
+
+@test "@enum_rank: a member's spelled word ranks by its place, digits, dashes and dots included" {
+  @enum __t__RUNNER FUZZ=fuzz-runner V2=v2 NIGHTLY=nightly.2026 PLUS=c++
+  assert_equal "$(@enum_rank __t__RUNNER fuzz-runner)" 0
+  assert_equal "$(@enum_rank __t__RUNNER v2)" 1
+  assert_equal "$(@enum_rank __t__RUNNER nightly.2026)" 2
+  assert_equal "$(@enum_rank __t__RUNNER c++)" 3
+
+  run @enum_rank __t__RUNNER v
+  assert_failure
+  assert_output --partial "not a value of __t__RUNNER: v"
+}
+
 @test "a case over an enum reads its arms through the constants" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
   arm_for() {

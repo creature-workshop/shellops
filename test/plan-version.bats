@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tests stub library functions (versions__latest_version, versions__latest_tag_date,
+# Tests stub library functions (versions__latest_version, versions__nearest_tag_date,
 # forge__merged_reviews_since, ...) so the planner runs in isolation.
 # Those overrides look unreachable to the linter, hence the next directive.
 # shellcheck disable=SC2317
@@ -13,7 +13,7 @@ setup() {
   # every code review merged since. Stub the git/forge edges so no real tag
   # lookup or network call happens.
   versions__latest_version() { echo "0.0.8"; }
-  versions__latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
+  versions__nearest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   __bump__tag_exists() { @false; }
 
   # Level with the last tag, so the manifest is not ahead and planning proceeds

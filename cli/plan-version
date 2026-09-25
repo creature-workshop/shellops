@@ -99,7 +99,7 @@ resolve_labels() {
     return
   fi
 
-  bump__aggregate_code_review_labels "$(forge__merged_reviews_since "$(versions__latest_tag_date)" "$(forge__default_branch)")"
+  bump__aggregate_code_review_labels "$(forge__merged_reviews_since "$(versions__nearest_tag_date)" "$(forge__default_branch)")"
 }
 
 format_conflict_message() {

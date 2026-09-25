@@ -610,8 +610,24 @@ manifest.json"
 Release-Record: 1.2.3"
 }
 
+@test "releases__release_refs: bounds the window at the tag the trunk reaches, not a record off it" {
+  import "$SHELLOPS_DIR/lib/releases/fixtures.sh"
+  releases__fixture_attempt_repo "$TMPROOT/attempt" 1.2.0-dev.9 1.2.0-rc.1 >/dev/null
+  cd "$TMPROOT/attempt" || return
+  export GIT_REPO="$TMPROOT/attempt"
+  forge__default_branch() { echo "main"; }
+  forge__merged_reviews_since() {
+    printf '%s\n' "$1" > "$TMPROOT/since"
+    @arr
+  }
+
+  run releases__release_refs
+  assert_success
+  assert_equal "$(cat "$TMPROOT/since")" "2026-01-01T00:01:00+00:00"
+}
+
 @test "releases__release_refs: spells each review merged since the last tag the forge's way" {
-  versions__latest_tag_date() { echo "2026-01-01T00:00:00Z"; }
+  versions__nearest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   forge__default_branch() { echo "main"; }
   forge__merged_reviews_since() {
     @arr "$(@obj '.iid' 12 '.merged_at' 'x')" "$(@obj '.iid' 15 '.merged_at' 'y')"

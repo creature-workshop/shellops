@@ -3,6 +3,8 @@
 setup() {
   load helpers/setup.bash
 
+  import "$SHELLOPS_DIR/lib/releases/fixtures.sh"
+
   export GIT_EDITOR=:
 
   TEST_REPO="$(mktemp -d)"
@@ -28,6 +30,14 @@ make_tagged_commit() {
   git add file.txt
   git commit -q -m "commit for $tag"
   git tag -a "$tag" -m "$tag"
+}
+
+# Stands the test in a repository at the end of an attempt: the dev tag on
+# the trunk, every record tag given off it, and the git module reading it.
+enter_attempt_repo() {
+  releases__fixture_attempt_repo "$BATS_TEST_TMPDIR/attempt" "$@" >/dev/null
+  cd "$BATS_TEST_TMPDIR/attempt" || return 1
+  export GIT_REPO="$BATS_TEST_TMPDIR/attempt"
 }
 
 @test "versions__previous_channel_tag: dev tag returns previous dev in same series" {
@@ -317,29 +327,102 @@ make_tagged_commit() {
   assert_output ""
 }
 
-@test "versions__latest_tag_date: a bare latest tag has a date" {
+@test "versions__nearest_tag_date: a bare nearest tag has a date" {
   make_tagged_commit "v1.0.0"
   make_tagged_commit "1.1.0"
 
-  run --separate-stderr versions__latest_tag_date
+  run --separate-stderr versions__nearest_tag_date
   assert_success
   assert_output --regexp '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T'
 }
 
-@test "versions__latest_tag_date: a v-prefixed latest tag has a date" {
+@test "versions__nearest_tag_date: a v-prefixed nearest tag has a date" {
   make_tagged_commit "1.0.0"
   make_tagged_commit "v1.1.0"
 
-  run --separate-stderr versions__latest_tag_date
+  run --separate-stderr versions__nearest_tag_date
   assert_success
   assert_output --regexp '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T'
 }
 
-@test "versions__latest_tag_date: prints nothing and says so when no tag records the version" {
-  run --separate-stderr versions__latest_tag_date
+@test "versions__nearest_tag_date: prints nothing and says so when HEAD reaches no version tag" {
+  run --separate-stderr versions__nearest_tag_date
   assert_success
   assert_output ""
-  [[ "$stderr" == *"no tag named 0.0.0 or v0.0.0"* ]]
+  [[ "$stderr" == *"HEAD reaches no version tag"* ]]
+}
+
+@test "versions__nearest_tag: the newest version tag HEAD reaches, in the form it was written" {
+  make_tagged_commit "v1.0.0"
+  make_tagged_commit "1.1.0-dev.1"
+  make_tagged_commit "nightly"
+
+  run versions__nearest_tag
+  assert_output "1.1.0-dev.1"
+}
+
+@test "versions__nearest_tag: nothing when HEAD reaches no version tag" {
+  make_tagged_commit "nightly"
+
+  run versions__nearest_tag
+  assert_success
+  assert_output ""
+}
+
+@test "versions__nearest_tag: at the end of an attempt, the trunk reaches its dev tag and not the records" {
+  enter_attempt_repo 1.2.0-dev.9 1.2.0-alpha.1 1.2.0-rc.1
+
+  run versions__nearest_tag
+  assert_output "1.2.0-dev.9"
+  run --separate-stderr versions__nearest_tag_date
+  assert_output "2026-01-01T00:01:00+00:00"
+}
+
+@test "versions__latest_version: at the end of an attempt, the release recorded off the trunk is the latest" {
+  enter_attempt_repo 1.2.0-dev.9 1.2.0-alpha.1 1.2.0-rc.1
+
+  run versions__latest_version
+  assert_output "1.2.0-rc.1"
+}
+
+@test "versions__latest_version: a stable recorded off the trunk outranks every dev the trunk reaches" {
+  enter_attempt_repo 1.2.0-dev.9 1.2.0
+  make_tagged_commit "1.2.0-dev.10"
+
+  run versions__latest_version
+  assert_output "1.2.0"
+}
+
+@test "versions__latest_version: tags of one version rank by the ladder, not by name or by history" {
+  make_tagged_commit "1.2.0-dev.9"
+  make_tagged_commit "1.2.0-alpha.1"
+  make_tagged_commit "1.2.0-dev.10"
+
+  run versions__latest_version
+  assert_output "1.2.0-alpha.1"
+}
+
+@test "versions__latest_version: a bare tag and a v-prefixed one rank by version, whichever is newer" {
+  make_tagged_commit "v1.1.0"
+  make_tagged_commit "1.0.0"
+
+  run versions__latest_version
+  assert_output "1.1.0"
+
+  make_tagged_commit "1.2.0-dev.1"
+
+  run versions__latest_version
+  assert_output "1.2.0-dev.1"
+}
+
+@test "versions__latest_version: 0.0.0 in a repository with no version tag" {
+  run versions__latest_version
+  assert_output "0.0.0"
+
+  make_tagged_commit "nightly"
+
+  run versions__latest_version
+  assert_output "0.0.0"
 }
 
 @test "versions__latest_release_version: bare and v-prefixed release tags rank by version" {
@@ -466,4 +549,32 @@ make_tagged_commit() {
 
   run versions__tag_exists "9.9.9"
   assert_output "false"
+}
+
+@test "versions__tag_at: the version tag on the commit itself, whichever form, and not a newer one elsewhere" {
+  make_tagged_commit "1.2.0-dev.9"
+  make_tagged_commit "nightly"
+  git -c tag.gpgSign=false tag "v1.3.0" HEAD~1
+
+  run versions__tag_at HEAD~1
+  assert_output --regexp '^(1\.2\.0-dev\.9|v1\.3\.0)$'
+  run versions__tag_at HEAD
+  assert_success
+  assert_output ""
+}
+
+@test "versions__tag_at: at the end of an attempt, the trunk's landing carries its dev tag and nothing newer" {
+  enter_attempt_repo 1.2.0-dev.9 1.2.0-rc.1
+
+  run versions__tag_at main~1
+  assert_output "1.2.0-dev.9"
+  run versions__tag_at main
+  assert_output ""
+}
+
+@test "versions__TIER: the tiers in certification order, dev first, each word the one a tag carries" {
+  assert_equal "$(@enum_values versions__TIER)" '["dev","alpha","beta","rc"]'
+  assert_equal "$versions__TIER_RC" rc
+  assert_equal "$(__versions__precedence "$versions__TIER_BETA")" 2
+  assert_equal "$(__versions__precedence nightly)" 0
 }

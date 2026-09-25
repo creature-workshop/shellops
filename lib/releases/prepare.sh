@@ -414,14 +414,16 @@ releases__sync_manifest() {
 : <<'PUB_FUN'
 Prints the references of the merge requests this release covers, in the
 forge's own spelling, comma-separated: every code review merged into the
-default branch since the last tag.
+default branch since the nearest tag the checkout reaches, which on the trunk
+is the last release cut from it. A release above dev sits on a record off the
+trunk (ADR 000044) and does not bound the window.
 
   releases__release_refs  ->  !12, !15
 
 Usage: releases__release_refs
 PUB_FUN
 releases__release_refs() {
-  __releases__release_refs__since="$(versions__latest_tag_date)"
+  __releases__release_refs__since="$(versions__nearest_tag_date)"
   __releases__release_refs__branch="$(forge__default_branch)"
   __releases__release_refs__reviews="$(forge__merged_reviews_since "$__releases__release_refs__since" "$__releases__release_refs__branch")"
   __releases__release_refs__numbers="$(@pluck "$__releases__release_refs__reviews" '.iid')"

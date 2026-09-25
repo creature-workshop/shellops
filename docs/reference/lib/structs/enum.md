@@ -4,8 +4,9 @@ Enums: a closed set of words declared once as constants. @enum binds one
 constant per member, PREFIX_MEMBER, to the member's word, so the function
 that answers one and the case that dispatches on it read the same name, a
 plain variable with no subshell behind it; a misspelt reference is unbound
-rather than unmatched. @enum_values lists the set and @enum_check holds a
-word from outside to it. A declaration runs at import in every process that
+rather than unmatched. @enum_values lists the set, @enum_check holds a word
+from outside to it, and @enum_rank says where a word stands in the order the
+members were declared in. A declaration runs at import in every process that
 loads its module, so it is shell alone and starts no subprocess: its private
 helpers hand a result back in a variable named for them, never on stdout.
 
@@ -50,6 +51,18 @@ outside the set fails naming the set.
   @enum_check __releases__TIP tagged  ->  tagged
 
 Usage: @enum_check <PREFIX> <word>
+
+### `@enum_rank`
+
+Prints the rank of <word> in the enum PREFIX: its place in the order the
+members were declared in, the first member ranking 0. An enum whose order
+means something, a ladder of tiers or of severities, is compared by rank. A
+word is matched whole, so a spelled word with digits or punctuation ranks
+like any other, and a word outside the set fails naming the set.
+
+  @enum_rank versions__TIER beta  ->  2
+
+Usage: @enum_rank <PREFIX> <word>
 
 ## Private functions
 
