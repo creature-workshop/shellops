@@ -186,6 +186,23 @@ make_proj() {
   assert_output '{"unit":["test/a.bats","test/adv.bats","test/wide.bats"]}'
 }
 
+@test "union: a settled run leaves out only the priors' tests the ground truth knows; a test it has no entry for stays as the prior selected it" {
+  prior='{"id":"areas","confidence":"prior","mode":"active","tests":{"unit":["test/a.bats","test/wide.bats"],"crate":["engine/x"]},"claimed":["lib/a.sh"],"unclaimed":[]}'
+  trace='{"id":"trace","confidence":"ground_truth","mode":"active","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":[],"known":{"unit":["test/a.bats","test/b.bats"]}}'
+  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  assert_output '{"unit":["test/a.bats","test/wide.bats"],"crate":["engine/x"]}'
+
+  # Once the map holds an entry for wide.bats, the ground truth's word on it is the last.
+  trace="$(@set "$trace" '.known.unit' '["test/a.bats","test/b.bats","test/wide.bats"]')"
+  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  assert_output '{"unit":["test/a.bats"],"crate":["engine/x"]}'
+
+  # A ground truth that names no known set speaks for every test.
+  trace="$(@set "$trace" '.known' '{}')"
+  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  assert_output '{"unit":["test/a.bats","test/wide.bats"],"crate":["engine/x"]}'
+}
+
 @test "attribution: each selector's id, confidence, mode, claims and tests, the unclaimed lists left off" {
   selections='[{"id":"areas","confidence":"prior","mode":"active","tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"],"unclaimed":["stray.sh"]}]'
   run testing__selectors__attribution "$selections"

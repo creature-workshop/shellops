@@ -90,6 +90,7 @@ select_for() {
   assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
   assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
   assert_equal "$(jq -c '.unclaimed' <<< "$output")" '[]'
+  assert_equal "$(jq -c '.known' <<< "$output")" '{"unit":["test/a.bats","test/b.bats","test/d.bats","test/e.bats"]}'
 }
 
 @test "trace: an added file a test probed for selects that test; one nothing probed for is unclaimed" {
@@ -181,7 +182,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"no usable map; claiming nothing"* ]]
-  assert_equal "$(jq -c '{tests, claimed, unclaimed}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"]}'
+  assert_equal "$(jq -c '{tests, claimed, unclaimed, known}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"],"known":{}}'
 }
 
 @test "trace: a map older than the age limit claims nothing" {

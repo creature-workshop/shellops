@@ -37,8 +37,10 @@ FUN
   :<<'FUN'
 Selects the tests the map's reads and probes meet along the diff from its
 commit to the head, and the test files the diff touches; claims the changed
-files the map holds a fact about and the changed test files. With no usable
-map, selects and claims nothing.
+files the map holds a fact about and the changed test files; and names the
+tests the map holds an entry for as the ones it speaks for, so a test the
+map has not seen is never left out on its word. With no usable map, selects
+and claims nothing, and speaks for no test.
 
 args:
   $1  The changed files (struct array)
@@ -65,13 +67,13 @@ FUN
 
 :<<'FUN'
 The answer of a selector with nothing to say: no tests, no claims, every
-changed file unclaimed.
+changed file unclaimed, and no test spoken for.
 
 args:
   $1  The changed files (struct array)
 FUN
 __testing__selectors__trace__nothing() {
-  @obj '.tests' "$(@obj)" '.claimed' "$(@arr)" '.unclaimed' "$1"
+  @obj '.tests' "$(@obj)" '.claimed' "$(@arr)" '.unclaimed' "$1" '.known' "$(@obj)"
 }
 
 :<<'FUN'
