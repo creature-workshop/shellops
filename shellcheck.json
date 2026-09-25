@@ -110,7 +110,8 @@
     "interpreter/registry_json.sh",
     "lib/envrc/api.sh",
     "lib/shell_rc/api.sh",
-    "lib/scheduler/_read.sh"
+    "lib/scheduler/_read.sh",
+    "lib/scheduler/_act.sh"
   ],
   "exclude": [
     "test/lib",

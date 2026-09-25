@@ -3,7 +3,8 @@
 import \
   "$SHELLOPS_DIR/lib/queue/api.sh" \
   "$SHELLOPS_DIR/lib/scheduler/_landing.sh" \
-  "$SHELLOPS_DIR/lib/scheduler/_read.sh"
+  "$SHELLOPS_DIR/lib/scheduler/_read.sh" \
+  "$SHELLOPS_DIR/lib/scheduler/_act.sh"
 
 : <<'MODULE'
 The scheduler's tick: a pure function from one reading of the forge to the
