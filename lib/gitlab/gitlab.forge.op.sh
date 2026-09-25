@@ -1134,7 +1134,7 @@ FUN
       '.ref'           "${CI_MERGE_REQUEST_REF_PATH:-${CI_COMMIT_REF_NAME:-}}" \
       '.review_number' "${CI_MERGE_REQUEST_IID:-}" \
       '.base_sha'      "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
-      '.landing'       "$(@any __gitlab_api__is_landing_label "$(gitlab_review_labels)")"
+      '.landing'       "$(@any __gitlab__is_landing_label "$(gitlab_review_labels)")"
   }
 
   :<<'FUN'
