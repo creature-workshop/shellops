@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/trace/_tracer.sh" \
@@ -17,7 +18,9 @@ commit it ran at. Each test file runs in a fresh process the caller names
 descendants count, so what it loads to start is not the test's dependency.
 
 The map is kept after every file, so a run cut short leaves the map it
-had.
+had; and a run starts from the map it is given, carrying forward every
+entry whose files are unchanged since the commit it was traced at, so the
+next run traces only the rest.
 
   testing__trace__map   the map for a set of suites, every test run traced
 FRAGMENT
@@ -29,8 +32,8 @@ CONST
 @enum __testing__trace__map__STATUS PASSED FAILED
 
 : <<'CONST'
-The program that plans a run: the map's suites as the run starts, and the
-files to trace in sorted order.
+The program that plans a run from the prior map: which entries carry
+forward, and which files are left to trace.
 CONST
 __testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.jq"
 
@@ -38,14 +41,16 @@ __testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.jq"
 Records the map for the effective <suites>: every test file of every
 traceable suite (one whose runner joins escapes by file path, with a root
 to enumerate under) run on its own under the tracer by the given command,
-in sorted order. Each entry names the commit it was traced at, the map's
-own. The map is kept, as file and note, after every file traced, so a run
-cut short leaves the map it had. Fails when the host cannot trace; stops,
-keeping what it has, when a test's run ends by a signal, since what that
-test read is incomplete. A failing test still records what it read, with
-its status.
+except the files <prior> holds an entry for that still holds: one naming
+the commit it was traced at, none of whose files, the test file among
+them, differ between that commit and this run's. A run recording no commit
+carries nothing forward. The map is kept, as file and note, after every
+file traced, so a run cut short leaves the map it had. Fails when the host
+cannot trace; stops, keeping what it has, when a test's run ends by a
+signal, since what that test read is incomplete. A failing test still
+records what it read, with its status.
 
-  testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
+  testing__trace__map "$suites" "$prior" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
        "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
          "test/string.api.bats": {"commit": "9fa43442...", "status": "passed",
@@ -53,12 +58,14 @@ its status.
 
 args:
   $1  The effective suites (from testing__effective_suites)
+  $2  The map to start from (from testing__trace__latest_map), or empty
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
 PUB_FUN
 testing__trace__map() {
   __testing__trace__map__all="$1"
-  shift
+  __testing__trace__map__prior="${2:-}"
+  shift 2 2>/dev/null || shift $#
   if @is_zero "$#"; then
     error "testing/trace: no command to run a test file with."
     return 1
@@ -74,9 +81,11 @@ testing__trace__map() {
     "$(@obj)"
   )" || return 1
   __testing__trace__map__plan="$(__testing__trace__map__plan \
-    "$__testing__trace__map__traceable"
+    "$__testing__trace__map__traceable" \
+    "$__testing__trace__map__prior" \
+    "$__testing__trace__map__at"
   )" || return 1
-  log "testing/trace: $(@len "$(@get "$__testing__trace__map__plan" '.work')") file(s) to trace."
+  log "testing/trace: $(@get "$__testing__trace__map__plan" '.carried') entry(ies) carried forward, $(@len "$(@get "$__testing__trace__map__plan" '.work')") file(s) to trace."
 
   __testing__trace__map__start="$(@obj \
     '.commit' "$__testing__trace__map__at" \
@@ -177,15 +186,76 @@ __testing__trace__map__files() {
 }
 
 : <<'FUN'
-Prints the plan a run starts from, {suites, work}: the map's suites, each
-traceable suite's runner with no entries yet, and the {suite, file} pairs
-to trace in sorted order.
+Prints the plan a run starts from, {suites, work, carried}: the map's
+suites with the prior's carried entries in place, the {suite, file} pairs
+left to trace in sorted order, and how many entries were carried. See
+plan.jq for what carries.
 
 args:
   $1  The traceable suites ({<name>: {runner, files}})
+  $2  The prior map, or empty
+  $3  The commit this run records (a struct string, or null)
 FUN
 __testing__trace__map__plan() {
-  @jq "$__testing__trace__map__PLAN" "$1"
+  __testing__trace__map__plan__diffs="$(__testing__trace__map__diffs "$2" "$3")" || return 1
+  __testing__trace__map__plan__prior="$2"
+  if ! @defined "$__testing__trace__map__plan__prior"; then
+    __testing__trace__map__plan__prior="$(@null)"
+  fi
+  @jq "$__testing__trace__map__PLAN" "$__testing__trace__map__plan__prior" \
+    --argjson suites "$1" \
+    --argjson diffs "$__testing__trace__map__plan__diffs"
+}
+
+: <<'FUN'
+Prints, per commit a prior entry was traced at, the files whose content
+differs between that commit and the one this run records, as
+{<commit>: [paths]}: the facts an entry is carried forward on. A commit
+this clone does not hold is left out, with a note, so its entries are
+traced again; a run that records no commit has nothing to compare and
+prints no commit at all.
+
+  __testing__trace__map__diffs "$prior" '"9fa43442..."'
+  ->  {"1a2b3c4d...": ["lib/string/api.sh"]}
+
+args:
+  $1  The prior map, or empty
+  $2  The commit this run records (a struct string, or null)
+FUN
+__testing__trace__map__diffs() {
+  if ! @defined "$1" || ! @defined "$2"; then
+    @obj
+    return 0
+  fi
+  __testing__trace__map__diffs__commits="$(@get "$1" '[.suites[].tests[].commit | strings] | unique')"
+  @reduce __testing__trace__map__diff \
+    "$__testing__trace__map__diffs__commits" \
+    "$(@obj)" \
+    "$(@unwrap "$2")"
+}
+
+: <<'FUN'
+@reduce callback: the files differing between one prior commit and this
+run's added to the diffs under that commit, or the diffs unchanged, with a
+note, when this clone does not hold the commit.
+
+args:
+  $1  The diffs so far
+  $2  The prior commit (wrapped)
+  $3  The commit this run records
+FUN
+__testing__trace__map__diff() {
+  __testing__trace__map__diff__commit="$(@unwrap "$2")"
+  __testing__trace__map__diff__files="$(git__differing_files \
+    "$__testing__trace__map__diff__commit" \
+    "$3" \
+    2>/dev/null
+  )" || {
+    log "testing/trace: the commit $(printf '%s' "$__testing__trace__map__diff__commit" | cut -c1-8) is not in this clone; the entries traced there are traced again."
+    printf '%s\n' "$1"
+    return 0
+  }
+  @set "$1" ".\"$__testing__trace__map__diff__commit\"" "$__testing__trace__map__diff__files"
 }
 
 : <<'FUN'

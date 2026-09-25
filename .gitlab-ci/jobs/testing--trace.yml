@@ -12,9 +12,13 @@
 #
 # Tracing costs about half a minute of fixed cost per file before its tests
 # run, so the full suite outlasts the job. The run keeps the map after every
-# file it traces, and the script is cut off short of the job's own timeout so
-# that the after_script still runs: it pushes the notes ref, so a run cut
-# short leaves what it traced, and the artifact keeps the same map.
+# file it traces, and starts from the newest map on the head's history,
+# tracing only the files whose entries no longer hold. The script is cut off
+# short of the job's own timeout so that the after_script still runs: it
+# pushes the notes ref, so a run cut short leaves what it traced for the next
+# to carry on from, and the artifact keeps the same map. GIT_DEPTH 0 keeps the
+# history the newest noted commit is found on, and the commits the carried
+# entries are diffed from.
 
 "shellops/testing/trace":
   extends:
@@ -28,6 +32,7 @@
   needs: []
   timeout: 3h
   variables:
+    GIT_DEPTH: "0"
     RUNNER_SCRIPT_TIMEOUT: 2h50m
     RUNNER_AFTER_SCRIPT_TIMEOUT: 5m
   cache:

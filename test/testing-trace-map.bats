@@ -79,6 +79,26 @@ commit_proj() {
   git -C "$TEST_PROJ" rev-parse HEAD
 }
 
+# An entry traced at <commit> for a spec that read <source>, as one line.
+entry_at() {
+  printf '{"commit":%s,"status":"passed","reads":["%s","%s"],"probes":[],"execs":["cat","head","sed"],"connects":[]}' "$1" "$2" "$3"
+}
+
+# A map recorded at <commit> holding the entries given as "<file>=<entry>".
+map_with() {
+  __map_with__commit="$1"
+  shift
+  __map_with__tests="$(@obj)"
+  for __map_with__pair in "$@"; do
+    __map_with__tests="$(@set "$__map_with__tests" ".\"${__map_with__pair%%=*}\"" "${__map_with__pair#*=}")"
+  done
+  @obj \
+    '.commit' "$__map_with__commit" \
+    '.recorded_at' '"2026-09-18T20:00:00Z"' \
+    '.tracer' '"strace"' \
+    '.suites' "$(@obj '.unit' "$(@obj '.runner' '"ttt"' '.tests' "$__map_with__tests")")"
+}
+
 @test "map: records every file of a file-keyed suite on its own, and leaves a package-keyed suite out" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
@@ -93,7 +113,7 @@ commit_proj() {
   cd "$TEST_PROJ"
 
   suites="$(testing__effective_suites '{"unit":{"runner":"ttt"},"crate":{"runner":"ppp"}}')"
-  run --separate-stderr testing__trace__map "$suites" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$suites" "" "$RUN_ONE"
   assert_success
   map="$output"
   assert_equal "$(array_at "$map" '.suites | keys')" '["unit"]'
@@ -106,7 +126,7 @@ commit_proj() {
   assert_equal "$(@get "$map" '.commit')" null
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
-  grep -q "2 file(s) to trace" <<< "$stderr"
+  grep -q "0 entry(ies) carried forward, 2 file(s) to trace" <<< "$stderr"
 }
 
 @test "map: each entry names the commit the run records" {
@@ -120,7 +140,7 @@ commit_proj() {
   head="$(commit_proj head)"
   cd "$TEST_PROJ"
 
-  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.commit')" "$head"
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
@@ -144,13 +164,13 @@ commit_proj() {
 cat "$(head -n 1 "$2")" >/dev/null
 SH
 
-  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
   assert_success
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
-  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')"
+  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" ""
   assert_failure
   assert_output --partial "no command to run a test file with"
 }
@@ -166,10 +186,89 @@ SH
   track_files lib spec
   cd "$TEST_PROJ"
 
-  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+}
+
+@test "map: starts from a prior map, carrying an entry whose files are unchanged since its commit, tracing one whose file changed, and dropping one for a file the suite no longer has" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'y\n' > "$TEST_PROJ/lib/b.sh"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  printf 'lib/b.sh\n0\n' > "$TEST_PROJ/spec/b.spec"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/gone.spec"
+  first="$(commit_proj first)"
+  printf 'yy\n' > "$TEST_PROJ/lib/b.sh"
+  rm "$TEST_PROJ/spec/gone.spec"
+  second="$(commit_proj second)"
+  prior="$(map_with "\"$first\"" \
+    "spec/a.spec=$(entry_at "\"$first\"" lib/a.sh spec/a.spec)" \
+    "spec/b.spec=$(entry_at "\"$first\"" lib/b.sh spec/b.spec)" \
+    "spec/gone.spec=$(entry_at "\"$first\"" lib/a.sh spec/gone.spec)"
+  )"
+  cd "$TEST_PROJ"
+
+  CI_COMMIT_SHA="$second" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  assert_success
+  map="$output"
+  assert_equal "$(@get "$map" '.commit')" "$second"
+  assert_equal "$(array_at "$map" '.suites.unit.tests | keys')" '["spec/a.spec","spec/b.spec"]'
+  assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" "$first"
+  assert_equal "$(@get "$map" '.suites.unit.tests["spec/b.spec"].commit')" "$second"
+  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
+  grep -q "1 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
+  grep -q "tracing spec/b.spec" <<< "$stderr"
+  [[ "$stderr" != *"tracing spec/a.spec"* ]]
+}
+
+@test "map: a prior entry traced at a commit this clone does not hold, or at none, is traced again" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'y\n' > "$TEST_PROJ/lib/b.sh"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  printf 'lib/b.sh\n0\n' > "$TEST_PROJ/spec/b.spec"
+  head="$(commit_proj head)"
+  prior="$(map_with "\"$head\"" \
+    "spec/a.spec=$(entry_at '"deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"' lib/a.sh spec/a.spec)" \
+    "spec/b.spec=$(entry_at null lib/b.sh spec/b.spec)"
+  )"
+  cd "$TEST_PROJ"
+
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  assert_success
+  assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
+  assert_equal "$(@get "$output" '.suites.unit.tests["spec/b.spec"].commit')" "$head"
+  grep -q "the commit deadbeef is not in this clone" <<< "$stderr"
+  grep -q "0 entry(ies) carried forward, 2 file(s) to trace" <<< "$stderr"
+}
+
+@test "map: a run that records no commit carries nothing forward" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  head="$(commit_proj head)"
+  prior="$(map_with "\"$head\"" "spec/a.spec=$(entry_at "\"$head\"" lib/a.sh spec/a.spec)")"
+  cd "$TEST_PROJ"
+
+  unset CI_COMMIT_SHA
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  assert_success
+  assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" null
+  grep -q "0 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
 }
 
 @test "map: keeps the map after every file, and a run whose test ends by a signal stops there with what it has" {
@@ -191,7 +290,7 @@ SH
 cat "$(head -n 1 "$2")" >/dev/null
 SH
 
-  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
   assert_failure
   grep -q "the run of spec/b.spec ended by signal 15; not recorded" <<< "$stderr"
   [[ "$stderr" != *"tracing spec/c.spec"* ]]
