@@ -3,9 +3,11 @@
 Where the trace map lives: in git, as a note on the commit it was recorded
 at, under a notes ref of its own that a traced run pushes and a review
 pipeline fetches; and in a directory under the tree, where a run writes it
-first and a map recorded off any commit stays. The newest map is the one
-noted on the head's own history, and the directory answers only when no
-note does. Every map is held to one schema on both sides.
+first and a map recorded off any commit stays. A run keeps the map in both
+places after every file it traces, so a run cut short leaves the map it
+had. The newest map is the one noted on the head's own history, and the
+directory answers only when no note does. Every map is held to one schema
+on both sides.
 
 ## Public functions
 
@@ -62,6 +64,23 @@ taken as the newest.
 
 Usage: map="$(testing__trace__latest_map)"
 
+### `testing__trace__map_path`
+
+Prints the file <map> is written as: under the map directory, named for
+when and where it was recorded, so every write of one run's map lands on
+one file.
+
+  testing__trace__map_path "$map"  ->  /p/.ops/testing-trace/20260918T200000Z-9fa43442.json
+
+args:
+  $1  The map (from testing__trace__map)
+
+Usage: testing__trace__map_path "$map"
+
+| Argument | Meaning |
+| --- | --- |
+| `$1` | The map (from testing__trace__map) |
+
 ### `testing__trace__map_emit`
 
 Writes <map> to the map directory and prints the file it wrote. Refuses a
@@ -73,6 +92,23 @@ args:
   $1  The map (from testing__trace__map)
 
 Usage: testing__trace__map_emit "$map"
+
+| Argument | Meaning |
+| --- | --- |
+| `$1` | The map (from testing__trace__map) |
+
+### `testing__trace__keep`
+
+Keeps <map> as the result of the run so far: written to the map directory,
+and noted on the commit it names when it names one. Quiet, since a run
+calls it after every file it traces. Refuses a map the schema rejects,
+leaving what was kept before it standing, and fails when either write
+does.
+
+args:
+  $1  The map (from testing__trace__map)
+
+Usage: testing__trace__keep "$map"
 
 | Argument | Meaning |
 | --- | --- |
@@ -110,6 +146,7 @@ Usage: testing__trace__notes_fetch [remote]
 - `__testing__trace__refuse_invalid`
 - `__testing__trace__filename`
 - `__testing__trace__latest_dir_map`
+- `__testing__trace__write_file`
 - `__testing__trace__note_commit`
 - `__testing__trace__write_note`
 

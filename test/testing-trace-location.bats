@@ -152,3 +152,39 @@ a_map_at() {
   run testing__trace__noted_map
   assert_equal "$(@get "$output" '.commit')" "$M"
 }
+
+@test "map_path: the file a map is written as, under the map directory" {
+  run testing__trace__map_path "$(a_map_at '"9fa43442abcdef"')"
+  assert_success
+  assert_output "$TESTING_TRACE_DIR/20260918T200000Z-9fa43442.json"
+}
+
+@test "keep: writes the map to its one file, quietly, each write replacing the last; a map naming no commit is not noted" {
+  run testing__trace__keep "$(a_map_at null)"
+  assert_success
+  assert_output ""
+  later='{"commit":null,"recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{"unit":{"runner":"bats","tests":{}}}}'
+  run testing__trace__keep "$later"
+  assert_success
+  assert_output ""
+  assert_equal "$(testing__trace__map_files | wc -l | tr -d ' ')" 1
+  assert_equal "$(@compact "$(@get "$(testing__trace__latest_map)" '.suites')")" '{"unit":{"runner":"bats","tests":{}}}'
+}
+
+@test "keep: notes the map on the commit it names" {
+  make_repo
+
+  run testing__trace__keep "$(a_map_at "\"$M\"")"
+  assert_success
+  assert_output ""
+  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M" | jq -r .commit)" "$M"
+}
+
+@test "keep: refuses a map the schema rejects, and the map kept before it stands" {
+  testing__trace__keep "$(a_map_at null)"
+
+  run testing__trace__keep '{"commit":null,"suites":"half"}'
+  assert_failure
+  assert_output --partial "refusing to keep a map"
+  assert_equal "$(@get "$(testing__trace__latest_map)" '.commit')" null
+}
