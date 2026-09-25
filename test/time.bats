@@ -28,3 +28,16 @@ seconds_since() {
   assert [ "$elapsed" -ge 0 ]
   assert [ "$elapsed" -le 5 ]
 }
+
+@test "time__epoch_of: the seconds since the epoch of a timestamp another system reported, fractions and all" {
+  assert_equal "$(time__epoch_of 2026-09-24T23:36:37Z)" "$(date -u -d 2026-09-24T23:36:37Z +%s)"
+  assert_equal "$(time__epoch_of 2026-09-24T23:36:37.454Z)" "$(date -u -d 2026-09-24T23:36:37Z +%s)"
+}
+
+@test "time__epoch_of: an empty or unreadable timestamp fails rather than reading as now" {
+  run time__epoch_of ""
+  assert_failure
+
+  run time__epoch_of "not a time"
+  assert_failure
+}

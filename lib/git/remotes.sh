@@ -332,3 +332,61 @@ FUN
 __git__remotes__refused() {
   printf '%s\n' "$1" | @succeeds grep -q '\[rejected\]\|\[remote rejected\]'
 }
+
+: <<'PUB_FUN'
+Pushes every write in <writes> to <remote> in one atomic push, each ref
+conditioned on the commit the caller last read there, so all of them land or
+none does. A tick's fence: its lease is one of the writes, at the commit it
+holds, and the rebased head is another, at the head the reviewer last pushed.
+Prints true when they landed, false when the remote refused any of them, and
+fails when the remote could not be asked.
+
+  git__remotes__push_leased origin '[{"ref":"refs/heads/feat","expected":"7d68","commit":"9a02"}]'
+  ->  true
+
+args:
+  $1  The remote
+  $2  The writes, a struct array of {ref, expected, commit}; an empty
+      expected is the lease that the remote holds the ref at nothing yet
+PUB_FUN
+git__remotes__push_leased() {
+  __git__remotes__push_leased__leases="$(@map __git__remotes__lease_flag "$2")"
+  __git__remotes__push_leased__refspecs="$(@map __git__remotes__lease_refspec "$2")"
+  __git__remotes__push_leased__argv="$(@concat \
+    "$(@concat "$__git__remotes__push_leased__leases" "$(@arr "$1")")" \
+    "$__git__remotes__push_leased__refspecs"
+  )"
+
+  __git__remotes__push_leased__status=0
+  __git__remotes__push_leased__report="$(@apply \
+    git -C "$(__git__repo)" push --porcelain --atomic \
+    "$__git__remotes__push_leased__argv" \
+    2>&1
+  )" || __git__remotes__push_leased__status=$?
+
+  __git__remotes__push_outcome \
+    "$__git__remotes__push_leased__status" \
+    "$__git__remotes__push_leased__report"
+}
+
+: <<'FUN'
+@map callback: the git flag holding the write <write>'s ref at the commit the
+caller last read there.
+
+  __git__remotes__lease_flag '{"ref":"refs/heads/feat","expected":"7d68"}'
+    ->  --force-with-lease=refs/heads/feat:7d68
+FUN
+__git__remotes__lease_flag() {
+  printf -- '--force-with-lease=%s:%s\n' "$(@get "$1" '.ref')" "$(@get "$1" '.expected' '')"
+}
+
+: <<'FUN'
+@map callback: the refspec the write <write> pushes. The refspec carries no
+force mark of its own, since one would override the lease beside it and let
+the push land on a ref that moved.
+
+  __git__remotes__lease_refspec '{"ref":"refs/heads/feat","commit":"9a02"}'  ->  9a02:refs/heads/feat
+FUN
+__git__remotes__lease_refspec() {
+  printf '%s:%s\n' "$(@get "$1" '.commit')" "$(@get "$1" '.ref')"
+}

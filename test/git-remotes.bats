@@ -269,3 +269,80 @@ remote_tag() {
   assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/main)" "$(git_w rev-parse HEAD~1)"
   assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$lease"
 }
+
+@test "git__remotes__push_leased: lands every write while the remote holds each ref where the caller read it" {
+  local lease head rebased
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+  git_w checkout -q -b feat
+  git_w commit -q --allow-empty -m feat
+  git_w push -q origin feat
+  head="$(git_w rev-parse feat)"
+  lease="$(git_w rev-parse main)"
+  git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$lease" >/dev/null
+  git_w commit -q --allow-empty --amend -m rebased
+  rebased="$(git_w rev-parse feat)"
+
+  run git__remotes__push_leased origin "$(@arr \
+    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
+    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$rebased")"
+  )"
+  assert_success
+  assert_output true
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$rebased"
+}
+
+@test "git__remotes__push_leased: a head that moved under the caller refuses the whole push" {
+  local lease head
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+  git_w checkout -q -b feat
+  git_w commit -q --allow-empty -m feat
+  git_w push -q origin feat
+  head="$(git_w rev-parse feat)"
+  lease="$(git_w rev-parse main)"
+  git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$lease" >/dev/null
+  git_w commit -q --allow-empty -m "the author pushed"
+  git_w push -q origin feat
+  git_w commit -q --allow-empty -m "the tick rebased"
+
+  run git__remotes__push_leased origin "$(@arr \
+    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
+    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)")"
+  )"
+  assert_success
+  assert_output false
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$(git_w rev-parse feat~1)"
+}
+
+@test "git__remotes__push_leased: a lease another tick took refuses the writes beside it" {
+  local lease taken head
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+  git_w checkout -q -b feat
+  git_w commit -q --allow-empty -m feat
+  git_w push -q origin feat
+  head="$(git_w rev-parse feat)"
+  lease="$(git_w rev-parse main)"
+  taken="$(git_w rev-parse main~1)"
+  git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$taken" >/dev/null
+  git_w commit -q --allow-empty --amend -m rebased
+
+  run git__remotes__push_leased origin "$(@arr \
+    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
+    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)")"
+  )"
+  assert_success
+  assert_output false
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$head"
+  assert_equal "$(git -C "$REMOTE" rev-parse refs/scheduler/lease/landing)" "$taken"
+}
+
+@test "git__remotes__push_leased: fails for a remote that cannot be asked" {
+  git_w remote add gone "$TMPROOT/nowhere.git"
+
+  run git__remotes__push_leased gone "$(@arr \
+    "$(@obj '.ref' refs/heads/feat '.expected' '' '.commit' "$(git_w rev-parse HEAD)")"
+  )"
+  assert_failure
+}

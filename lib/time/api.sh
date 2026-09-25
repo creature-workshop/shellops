@@ -56,6 +56,22 @@ time__epoch_seconds() {
 }
 
 :<<'PUB_FUN'
+Returns the whole seconds since the epoch of <stamp>, a timestamp another
+system reported, so a duration it bounds is arithmetic like any other.
+Non-zero when <stamp> is no timestamp, so an unreadable one is never read as
+the epoch itself.
+
+  time__epoch_of 2026-09-24T23:36:37Z  ->  1790293
+
+Usage: seconds="$(time__epoch_of "$stamp")"
+PUB_FUN
+time__epoch_of() {
+  @defined "$1" || return 1
+
+  date -u -d "$1" +%s 2>/dev/null
+}
+
+:<<'PUB_FUN'
 Returns the UTC time a number of days before now, as the timestamp
 time__utc_timestamp spells, for a window that ends at the present.
 
