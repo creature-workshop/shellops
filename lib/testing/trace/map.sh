@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/testing/trace/_tracer.sh" \
@@ -16,29 +17,55 @@ commit it ran at. Each test file runs in a fresh process the caller names
 (ops test suite <name> <file>, for the CLI), and only that process's
 descendants count, so what it loads to start is not the test's dependency.
 
+The map is kept after every file, so a run cut short leaves the map it
+had; and a run starts from the map it is given, carrying forward every
+entry whose files are unchanged since the commit it was traced at, so the
+next run traces only the rest.
+
   testing__trace__map   the map for a set of suites, every test run traced
 FRAGMENT
 
+: <<'CONST'
+How one test file's run under the tracer ended: the words an entry's status
+carries, the schema's status set.
+CONST
+@enum __testing__trace__map__STATUS PASSED FAILED
+
+: <<'CONST'
+The program that plans a run from the prior map: which entries carry
+forward, and which files are left to trace.
+CONST
+__testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.jq"
+
 : <<'PUB_FUN'
 Records the map for the effective <suites>: every test file of every
-traceable suite run on its own under the tracer by the given command. A
-suite is traceable when its runner joins escapes by file path and it has a
-root to enumerate under. Fails when the host cannot trace; a test that
-fails still records what it read, with its status.
+traceable suite (one whose runner joins escapes by file path, with a root
+to enumerate under) run on its own under the tracer by the given command,
+except the files <prior> holds an entry for that still holds: one naming
+the commit it was traced at, none of whose files, the test file among
+them, differ between that commit and this run's. A run recording no commit
+carries nothing forward. The map is kept, as file and note, after every
+file traced, so a run cut short leaves the map it had. Fails when the host
+cannot trace; stops, keeping what it has, when a test's run ends by a
+signal, since what that test read is incomplete. A failing test still
+records what it read, with its status.
 
-  testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
+  testing__trace__map "$suites" "$prior" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
        "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
-         "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
+         "test/string.api.bats": {"commit": "9fa43442...", "status": "passed",
+                                  "reads": [...], ...}}}}}
 
 args:
   $1  The effective suites (from testing__effective_suites)
+  $2  The map to start from (from testing__trace__latest_map), or empty
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
 PUB_FUN
 testing__trace__map() {
   __testing__trace__map__all="$1"
-  shift
+  __testing__trace__map__prior="${2:-}"
+  shift 2 2>/dev/null || shift $#
   if @is_zero "$#"; then
     error "testing/trace: no command to run a test file with."
     return 1
@@ -48,17 +75,28 @@ testing__trace__map() {
     return 1
   fi
 
-  __testing__trace__map__suites="$(@reduce __testing__trace__map__suite \
+  __testing__trace__map__at="$(__testing__trace__map__commit)"
+  __testing__trace__map__traceable="$(@reduce __testing__trace__map__suite \
     "$(@entries "$__testing__trace__map__all")" \
-    "$(@obj)" \
-    "$(@arr "$@")"
+    "$(@obj)"
   )" || return 1
+  __testing__trace__map__plan="$(__testing__trace__map__plan \
+    "$__testing__trace__map__traceable" \
+    "$__testing__trace__map__prior" \
+    "$__testing__trace__map__at"
+  )" || return 1
+  log "testing/trace: $(@get "$__testing__trace__map__plan" '.carried') entry(ies) carried forward, $(@len "$(@get "$__testing__trace__map__plan" '.work')") file(s) to trace."
 
-  @obj \
-    '.commit' "$(__testing__trace__map__commit)" \
+  __testing__trace__map__start="$(@obj \
+    '.commit' "$__testing__trace__map__at" \
     '.recorded_at' "$(@wrap "$(time__utc_timestamp)")" \
     '.tracer' "$(@wrap strace)" \
-    '.suites' "$__testing__trace__map__suites"
+    '.suites' "$(@get "$__testing__trace__map__plan" '.suites')"
+  )"
+  __testing__trace__map__trace_each \
+    "$__testing__trace__map__start" \
+    "$(@get "$__testing__trace__map__plan" '.work')" \
+    "$(@arr "$@")"
 }
 
 : <<'FUN'
@@ -73,13 +111,13 @@ __testing__trace__map__commit() {
 }
 
 : <<'FUN'
-@reduce callback: one suite's traced tests added to the map's suites, or the
-suites unchanged for a suite the trace cannot key.
+@reduce callback: one suite's runner and test files added to the traceable
+suites under its name, or the suites unchanged for a suite the trace
+cannot key.
 
 args:
-  $1  The suites so far
+  $1  The traceable suites so far ({<name>: {runner, files}})
   $2  The suite entry ({key, value})
-  $3  The command that runs one file of a suite (struct array)
 FUN
 __testing__trace__map__suite() {
   @let "$2" __testing__trace__map__suite__ key value
@@ -105,17 +143,10 @@ __testing__trace__map__suite() {
   __testing__trace__map__suite__files="$(__testing__trace__map__files \
     "$__testing__trace__map__suite__cfg"
   )" || return 1
-  log "testing/trace: tracing suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' ($(@len "$__testing__trace__map__suite__files") file(s))."
-  __testing__trace__map__suite__tests="$(@reduce __testing__trace__map__test \
-    "$__testing__trace__map__suite__files" \
-    "$(@obj)" \
-    "$__testing__trace__map__suite__name" \
-    "$3"
-  )" || return 1
-
+  log "testing/trace: suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' has $(@len "$__testing__trace__map__suite__files") file(s)."
   @set "$1" ".\"$__testing__trace__map__suite__name\"" "$(@obj \
     '.runner' "$(@wrap "$__testing__trace__map__suite__runner")" \
-    '.tests' "$__testing__trace__map__suite__tests"
+    '.files' "$__testing__trace__map__suite__files"
   )"
 }
 
@@ -155,42 +186,150 @@ __testing__trace__map__files() {
 }
 
 : <<'FUN'
-@reduce callback: one test file's entry added to the suite's tests under the
-file's path. The trace log lives only as long as the entry takes to read.
+Prints the plan a run starts from, {suites, work, carried}: the map's
+suites with the prior's carried entries in place, the {suite, file} pairs
+left to trace in sorted order, and how many entries were carried. See
+plan.jq for what carries.
 
 args:
-  $1  The tests so far
-  $2  The test file (wrapped)
-  $3  The suite name
-  $4  The command that runs one file of a suite (struct array)
+  $1  The traceable suites ({<name>: {runner, files}})
+  $2  The prior map, or empty
+  $3  The commit this run records (a struct string, or null)
+FUN
+__testing__trace__map__plan() {
+  __testing__trace__map__plan__diffs="$(__testing__trace__map__diffs "$2" "$3")" || return 1
+  __testing__trace__map__plan__prior="$2"
+  if ! @defined "$__testing__trace__map__plan__prior"; then
+    __testing__trace__map__plan__prior="$(@null)"
+  fi
+  @jq "$__testing__trace__map__PLAN" "$__testing__trace__map__plan__prior" \
+    --argjson suites "$1" \
+    --argjson diffs "$__testing__trace__map__plan__diffs"
+}
+
+: <<'FUN'
+Prints, per commit a prior entry was traced at, the files whose content
+differs between that commit and the one this run records, as
+{<commit>: [paths]}: the facts an entry is carried forward on. A commit
+this clone does not hold is left out, with a note, so its entries are
+traced again; a run that records no commit has nothing to compare and
+prints no commit at all.
+
+  __testing__trace__map__diffs "$prior" '"9fa43442..."'
+  ->  {"1a2b3c4d...": ["lib/string/api.sh"]}
+
+args:
+  $1  The prior map, or empty
+  $2  The commit this run records (a struct string, or null)
+FUN
+__testing__trace__map__diffs() {
+  if ! @defined "$1" || ! @defined "$2"; then
+    @obj
+    return 0
+  fi
+  __testing__trace__map__diffs__commits="$(@get "$1" '[.suites[].tests[].commit | strings] | unique')"
+  @reduce __testing__trace__map__diff \
+    "$__testing__trace__map__diffs__commits" \
+    "$(@obj)" \
+    "$(@unwrap "$2")"
+}
+
+: <<'FUN'
+@reduce callback: the files differing between one prior commit and this
+run's added to the diffs under that commit, or the diffs unchanged, with a
+note, when this clone does not hold the commit.
+
+args:
+  $1  The diffs so far
+  $2  The prior commit (wrapped)
+  $3  The commit this run records
+FUN
+__testing__trace__map__diff() {
+  __testing__trace__map__diff__commit="$(@unwrap "$2")"
+  __testing__trace__map__diff__files="$(git__differing_files \
+    "$__testing__trace__map__diff__commit" \
+    "$3" \
+    2>/dev/null
+  )" || {
+    log "testing/trace: the commit $(printf '%s' "$__testing__trace__map__diff__commit" | cut -c1-8) is not in this clone; the entries traced there are traced again."
+    printf '%s\n' "$1"
+    return 0
+  }
+  @set "$1" ".\"$__testing__trace__map__diff__commit\"" "$__testing__trace__map__diff__files"
+}
+
+: <<'FUN'
+Traces the work items in order, each added to the map and kept, and prints
+the map. Stops at the first file whose trace fails, so what was kept
+stands and nothing is recorded past the failure: the loop a fold cannot
+be, since a fold carries no failure out.
+
+args:
+  $1  The map to start from
+  $2  The work ([{suite, file}])
+  $3  The command that runs one file of a suite (struct array)
+FUN
+__testing__trace__map__trace_each() {
+  __testing__trace__map__trace_each__map="$1"
+  __testing__trace__map__trace_each__count="$(@len "$2")"
+  __testing__trace__map__trace_each__i=0
+  while [ "$__testing__trace__map__trace_each__i" -lt "$__testing__trace__map__trace_each__count" ]; do
+    __testing__trace__map__trace_each__item="$(@get "$2" ".[$__testing__trace__map__trace_each__i]")"
+    __testing__trace__map__trace_each__map="$(__testing__trace__map__test \
+      "$__testing__trace__map__trace_each__map" \
+      "$__testing__trace__map__trace_each__item" \
+      "$3"
+    )" || return 1
+    __testing__trace__map__trace_each__i=$((__testing__trace__map__trace_each__i + 1))
+  done
+  printf '%s\n' "$__testing__trace__map__trace_each__map"
+}
+
+: <<'FUN'
+One work item traced, its entry added to the map under its suite and
+file, the map kept, and printed. The trace log lives only as long as the
+entry takes to read.
+
+args:
+  $1  The map so far
+  $2  The work item ({suite, file})
+  $3  The command that runs one file of a suite (struct array)
 FUN
 __testing__trace__map__test() {
-  __testing__trace__map__test__file="$(@unwrap "$2")"
+  @let "$2" __testing__trace__map__test__ suite file
   __testing__trace__map__test__log="$(mktemp)" || return 1
 
   log "testing/trace: tracing $__testing__trace__map__test__file"
   __testing__trace__map__test__entry="$(__testing__trace__map__entry \
     "$__testing__trace__map__test__log" \
-    "$3" \
+    "$__testing__trace__map__test__suite" \
     "$__testing__trace__map__test__file" \
-    "$4"
+    "$3" \
+    "$(@get "$1" '.commit')"
   )"
   __testing__trace__map__test__code=$?
   rm -f "$__testing__trace__map__test__log"
   @is_zero "$__testing__trace__map__test__code" || return 1
 
-  @set "$1" ".\"$__testing__trace__map__test__file\"" "$__testing__trace__map__test__entry"
+  __testing__trace__map__test__map="$(@set "$1" \
+    ".suites.\"$__testing__trace__map__test__suite\".tests.\"$__testing__trace__map__test__file\"" \
+    "$__testing__trace__map__test__entry"
+  )"
+  @unlet __testing__trace__map__test__ suite file
+  testing__trace__keep "$__testing__trace__map__test__map" || return 1
+  printf '%s\n' "$__testing__trace__map__test__map"
 }
 
 : <<'FUN'
 One test file's entry in the map: its observation, with the status its run
-under the tracer ended in.
+under the tracer ended in and the commit it was traced at.
 
 args:
   $1  The trace log
   $2  The suite name
   $3  The test file
   $4  The command that runs one file of a suite (struct array)
+  $5  The commit this run records (a struct string, or null)
 FUN
 __testing__trace__map__entry() {
   __testing__trace__map__entry__status="$(__testing__trace__map__status \
@@ -198,19 +337,21 @@ __testing__trace__map__entry() {
     "$2" \
     "$3" \
     "$4"
-  )"
+  )" || return 1
   __testing__trace__map__entry__seen="$(__testing__trace__observation \
     "$1" \
     children
   )" || return 1
   @set "$__testing__trace__map__entry__seen" \
-    '.status' \
-    "$(@wrap "$__testing__trace__map__entry__status")"
+    '.status' "$(@wrap "$__testing__trace__map__entry__status")" \
+    '.commit' "$5"
 }
 
 : <<'FUN'
 Prints passed or failed: how one test file's run under the tracer ended.
-The command's output goes to stderr, so the map alone comes out on stdout.
+Fails, saying so, when the run ended by a signal: a test cut short read
+only part of what it reads, so no entry may stand on it. The command's
+output goes to stderr, so the map alone comes out on stdout.
 
 args:
   $1  The trace log
@@ -219,10 +360,17 @@ args:
   $4  The command that runs one file of a suite (struct array)
 FUN
 __testing__trace__map__status() {
-  if @apply __testing__trace__map__run "$1" "$2" "$3" "$4" >&2; then
-    printf 'passed\n'
+  __testing__trace__map__status__code=0
+  @apply __testing__trace__map__run "$1" "$2" "$3" "$4" >&2 \
+    || __testing__trace__map__status__code=$?
+  if [ "$__testing__trace__map__status__code" -gt 128 ]; then
+    error "testing/trace: the run of $3 ended by signal $((__testing__trace__map__status__code - 128)); not recorded."
+    return 1
+  fi
+  if @is_zero "$__testing__trace__map__status__code"; then
+    printf '%s\n' "$__testing__trace__map__STATUS_PASSED"
   else
-    printf 'failed\n'
+    printf '%s\n' "$__testing__trace__map__STATUS_FAILED"
   fi
 }
 

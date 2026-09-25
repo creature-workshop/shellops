@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/notes.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh"
 
@@ -9,9 +10,11 @@ import \
 Where the trace map lives: in git, as a note on the commit it was recorded
 at, under a notes ref of its own that a traced run pushes and a review
 pipeline fetches; and in a directory under the tree, where a run writes it
-first and a map recorded off any commit stays. The newest map is the one
-noted on the head's own history, and the directory answers only when no
-note does. Every map is held to one schema on both sides.
+first and a map recorded off any commit stays. A run keeps the map in both
+places after every file it traces, so a run cut short leaves the map it
+had. The newest map is the one noted on the head's own history, and the
+directory answers only when no note does. Every map is held to one schema
+on both sides.
 MODULE
 
 __testing__trace__SCHEMA="$SHELLOPS_DIR/schema/testing-trace.schema.json"
@@ -67,7 +70,7 @@ what the caller was about to do with it.
 
 args:
   $1  The map
-  $2  The verb: write or note
+  $2  The verb: write, note or keep
 FUN
 __testing__trace__refuse_invalid() {
   if @is_true "$(__testing__trace__valid "$1")"; then
@@ -191,6 +194,26 @@ __testing__trace__latest_dir_map() {
 }
 
 : <<'PUB_FUN'
+Prints the file <map> is written as: under the map directory, named for
+when and where it was recorded, so every write of one run's map lands on
+one file.
+
+  testing__trace__map_path "$map"  ->  /p/.ops/testing-trace/20260918T200000Z-9fa43442.json
+
+args:
+  $1  The map (from testing__trace__map)
+
+Usage: testing__trace__map_path "$map"
+PUB_FUN
+testing__trace__map_path() {
+  __testing__trace__map_path__name="$(__testing__trace__filename \
+    "$(@get "$1" '.recorded_at')" \
+    "$(@get "$1" '.commit' '')"
+  )"
+  printf '%s/%s\n' "$(testing__trace__dir)" "$__testing__trace__map_path__name"
+}
+
+: <<'PUB_FUN'
 Writes <map> to the map directory and prints the file it wrote. Refuses a
 map the schema rejects, and fails when the directory cannot be written:
 unlike a run's record, a map nobody can read is the whole result of the run
@@ -203,16 +226,51 @@ Usage: testing__trace__map_emit "$map"
 PUB_FUN
 testing__trace__map_emit() {
   __testing__trace__refuse_invalid "$1" write || return 1
-
-  __testing__trace__map_emit__dir="$(testing__trace__dir)"
-  mkdir -p "$__testing__trace__map_emit__dir" || return 1
-  __testing__trace__map_emit__file="$__testing__trace__map_emit__dir/$(__testing__trace__filename \
-    "$(@get "$1" '.recorded_at')" \
-    "$(@get "$1" '.commit' '')"
-  )"
-  printf '%s\n' "$1" > "$__testing__trace__map_emit__file" || return 1
+  __testing__trace__map_emit__file="$(__testing__trace__write_file "$1")" || return 1
   log "testing/trace: wrote $__testing__trace__map_emit__file"
   printf '%s\n' "$__testing__trace__map_emit__file"
+}
+
+: <<'PUB_FUN'
+Keeps <map> as the result of the run so far: written to the map directory,
+and noted on the commit it names when it names one. Quiet, since a run
+calls it after every file it traces. Refuses a map the schema rejects,
+leaving what was kept before it standing, and fails when either write
+does.
+
+args:
+  $1  The map (from testing__trace__map)
+
+Usage: testing__trace__keep "$map"
+PUB_FUN
+testing__trace__keep() {
+  __testing__trace__refuse_invalid "$1" keep || return 1
+  __testing__trace__write_file "$1" > /dev/null || return 1
+
+  __testing__trace__keep__commit="$(@get "$1" '.commit' '')"
+  if ! @defined "$__testing__trace__keep__commit"; then
+    return 0
+  fi
+  __testing__trace__write_note "$1" "$__testing__trace__keep__commit"
+}
+
+: <<'FUN'
+Writes <map> as its file under the map directory, whole or not at all: a
+reader never meets a half-written map. Prints the file. Fails when the
+directory cannot be written.
+
+args:
+  $1  The map
+FUN
+__testing__trace__write_file() {
+  __testing__trace__write_file__file="$(testing__trace__map_path "$1")"
+  __testing__trace__write_file__dir="$(dirname -- "$__testing__trace__write_file__file")"
+  mkdir -p "$__testing__trace__write_file__dir" || return 1
+
+  __testing__trace__write_file__part="$(mktemp "$__testing__trace__write_file__dir/.map.XXXXXX")" || return 1
+  printf '%s\n' "$1" > "$__testing__trace__write_file__part" || return 1
+  mv -f "$__testing__trace__write_file__part" "$__testing__trace__write_file__file" || return 1
+  printf '%s\n' "$__testing__trace__write_file__file"
 }
 
 : <<'PUB_FUN'
@@ -298,4 +356,19 @@ testing__trace__notes_fetch() {
     return 0
   fi
   git__remotes__fetch_ref "$__testing__trace__notes_fetch__remote" "$__testing__trace__NOTES_REF"
+}
+
+: <<'PUB_FUN'
+Pushes the notes ref to the remote <remote> (origin by default), so the maps
+this clone noted reach every clone. A clone that holds no notes has nothing
+to push, and that is not a failure; a remote that refuses the push is.
+
+Usage: testing__trace__notes_push [remote]
+PUB_FUN
+testing__trace__notes_push() {
+  __testing__trace__notes_push__remote="${1:-origin}"
+  if ! git__ref_exists "$__testing__trace__NOTES_REF"; then
+    return 0
+  fi
+  git__remotes__push_ref "$__testing__trace__notes_push__remote" "$__testing__trace__NOTES_REF"
 }

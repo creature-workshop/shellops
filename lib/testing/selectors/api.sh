@@ -15,12 +15,15 @@ reason a test is left out, prior is selected as it stands but is never the
 last word on a file, advisory adds tests and claims nothing. @select takes
 the changed files and a context ({names, added, areas, suites, attached})
 and prints {tests, claimed, unclaimed}: the tests it selects by suite, the
-changed files it can speak for, and the ones it cannot.
+changed files it can speak for, and the ones it cannot. A ground truth may
+add known, the tests it speaks for by suite; one that names no known set
+speaks for every test.
 
 Dispatch (lib/testing/dispatch.sh) unions every selector's tests, and a file
 no ground_truth or prior selector claims widens the run. When a ground truth
-claims every changed file, the priors' tests are left out: the ground truth
-is then the whole answer. A selector runs active, composed into the run, or
+claims every changed file, the priors' tests are left out where a ground
+truth knows them: a test no ground truth speaks for stays as the priors
+selected it. A selector runs active, composed into the run, or
 in shadow, recorded beside the run and composed into nothing, as the
 testing config's `selectors` block sets it (testing__selectors__MODE).
 Importing this module loads every selector under lib/testing/selectors.
@@ -234,7 +237,8 @@ __testing__selectors__claims() {
 Prints the tests the run selects: the union of every active selection's
 tests, per suite and de-duplicated, {} when none selected anything. When
 an active ground_truth selector claims every changed file, the priors'
-tests are left out: the ground truth is then the whole answer.
+tests are left out where a ground truth knows them, and a test no ground
+truth speaks for stays as the priors selected it.
 
   testing__selectors__union "$selections" '["lib/a.sh"]'  ->  {"unit": ["test/a.bats", "test/b.bats"]}
 

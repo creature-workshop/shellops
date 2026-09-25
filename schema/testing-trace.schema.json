@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft-2020-12/schema",
   "$id": "https://github.com/creature-workshop/shellops/schema/testing-trace.schema.json",
   "title": "Testing trace map",
-  "description": "What every test of a repository touched when run on its own under the tracer: per suite, per test file, the tracked files it read, the repository paths it probed for and missed, the programs it started and the internet addresses it reached for. Recorded by a traced full run and keyed by the commit it ran at; the scorecard audits the static selection against it.",
+  "description": "What every test of a repository touched when run on its own under the tracer: per suite, per test file, the tracked files it read, the repository paths it probed for and missed, the programs it started and the internet addresses it reached for. Recorded by a traced run on main, kept after every test file so a run cut short leaves what it traced, and keyed by the commit it ran at; the next run carries forward every entry whose files are unchanged since its own commit and traces the rest. The scorecard audits the static selection against it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["commit", "recorded_at", "tracer", "suites"],
@@ -15,9 +15,13 @@
     "observation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "reads", "probes", "execs", "connects"],
+      "required": ["commit", "status", "reads", "probes", "execs", "connects"],
       "description": "One test file's traced run.",
       "properties": {
+        "commit": {
+          "type": ["string", "null"],
+          "description": "The commit the test was traced at, or null when that run was not in CI. An entry a later run carries forward keeps it: none of the files the entry names differ between this commit and the later run's, so the entry holds there."
+        },
         "status": {
           "enum": ["passed", "failed"],
           "description": "Whether the test passed under the tracer. A failing test still read what it read."

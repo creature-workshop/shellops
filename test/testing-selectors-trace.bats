@@ -51,10 +51,10 @@ stage_map() {
   cat > "$TESTING_TRACE_DIR/$3" <<JSON
 { "commit": $1, "recorded_at": "$2", "tracer": "strace",
   "suites": { "unit": { "runner": "bats", "tests": {
-    "test/a.bats": { "status": "passed", "reads": ["lib/a.sh", "test/a.bats"], "probes": ["lib/new.sh"], "execs": [], "connects": [] },
-    "test/b.bats": { "status": "passed", "reads": ["lib/b.sh", "test/b.bats"], "probes": [], "execs": [], "connects": [] },
-    "test/d.bats": { "status": "passed", "reads": ["lib/d.sh", "test/d.bats"], "probes": [], "execs": [], "connects": [] },
-    "test/e.bats": { "status": "passed", "reads": ["lib/e.sh", "test/e.bats"], "probes": [], "execs": [], "connects": [] } } } } }
+    "test/a.bats": { "commit": $1, "status": "passed", "reads": ["lib/a.sh", "test/a.bats"], "probes": ["lib/new.sh"], "execs": [], "connects": [] },
+    "test/b.bats": { "commit": $1, "status": "passed", "reads": ["lib/b.sh", "test/b.bats"], "probes": [], "execs": [], "connects": [] },
+    "test/d.bats": { "commit": $1, "status": "passed", "reads": ["lib/d.sh", "test/d.bats"], "probes": [], "execs": [], "connects": [] },
+    "test/e.bats": { "commit": $1, "status": "passed", "reads": ["lib/e.sh", "test/e.bats"], "probes": [], "execs": [], "connects": [] } } } } }
 JSON
 }
 
@@ -90,6 +90,7 @@ select_for() {
   assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
   assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
   assert_equal "$(jq -c '.unclaimed' <<< "$output")" '[]'
+  assert_equal "$(jq -c '.known' <<< "$output")" '{"unit":["test/a.bats","test/b.bats","test/d.bats","test/e.bats"]}'
 }
 
 @test "trace: an added file a test probed for selects that test; one nothing probed for is unclaimed" {
@@ -181,7 +182,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"no usable map; claiming nothing"* ]]
-  assert_equal "$(jq -c '{tests, claimed, unclaimed}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"]}'
+  assert_equal "$(jq -c '{tests, claimed, unclaimed, known}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"],"known":{}}'
 }
 
 @test "trace: a map older than the age limit claims nothing" {

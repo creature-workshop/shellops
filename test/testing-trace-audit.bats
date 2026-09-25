@@ -20,7 +20,7 @@ finding_for() {
 
 # A map with one suite: alpha.bats stays on loopback and starts bash,
 # beta.bats connects out and starts curl, gamma.bats starts docker.
-REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{"unit":{"runner":"bats","tests":{"test/alpha.bats":{"status":"passed","reads":[],"probes":[],"execs":["bash"],"connects":["127.0.0.1","::1"]},"test/beta.bats":{"status":"passed","reads":[],"probes":[],"execs":["bash","curl"],"connects":["93.184.216.34"]},"test/gamma.bats":{"status":"passed","reads":[],"probes":[],"execs":["docker"],"connects":[]}}}}}'
+REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{"unit":{"runner":"bats","tests":{"test/alpha.bats":{"commit":"9fa43442","status":"passed","reads":[],"probes":[],"execs":["bash"],"connects":["127.0.0.1","::1"]},"test/beta.bats":{"commit":"9fa43442","status":"passed","reads":[],"probes":[],"execs":["bash","curl"],"connects":["93.184.216.34"]},"test/gamma.bats":{"commit":"9fa43442","status":"passed","reads":[],"probes":[],"execs":["docker"],"connects":[]}}}}}'
 
 @test "reach: a test that connected past loopback or started a reaching program names its suite; loopback and a plain program do not" {
   run testing__trace__reach "$REACHING_MAP" '{"unit":{"runner":"bats"}}'

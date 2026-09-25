@@ -1012,6 +1012,7 @@
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
           "test/promote.bats",
+          "test/push-trace-notes.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
           "test/stale-guard-cli.bats",
