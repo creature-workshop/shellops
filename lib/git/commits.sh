@@ -93,6 +93,19 @@ git__commits__parent_of() {
 }
 
 : <<'PUB_FUN'
+Prints the commit <a> and <b> last met at, the base a head that forked from a
+branch is rebased on. Non-zero, printing nothing, when either resolves to no
+commit the clone holds, or when they share no history at all.
+
+  git__commits__fork_point feat/lower origin/main  ->  7d681d79...
+
+Usage: git__commits__fork_point <a> <b>
+PUB_FUN
+git__commits__fork_point() {
+  git -C "$(__git__repo)" merge-base "$1" "$2" 2>/dev/null
+}
+
+: <<'PUB_FUN'
 Prints the commits in a revision range whose first parent is <parent>, as a
 struct array of SHAs; the empty array when none is. A version record a climb
 rewrote in place is found on the line this way: its twin shares its parent.

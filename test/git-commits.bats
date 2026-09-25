@@ -182,3 +182,19 @@ Tick: 42" "$root")"
   run git__commits__committed_at nothing-here
   assert_failure
 }
+
+@test "git__commits__fork_point: the commit two branches last met at" {
+  git_w checkout -q -b feat
+  git_w commit -q --allow-empty -m feat
+  git_w checkout -q main
+  git_w commit -q --allow-empty -m trunk
+
+  assert_equal "$(git__commits__fork_point feat main)" "$(git_w rev-parse main~1)"
+  assert_equal "$(git__commits__fork_point main feat)" "$(git_w rev-parse main~1)"
+}
+
+@test "git__commits__fork_point: a commit the clone does not hold fails and prints nothing" {
+  run git__commits__fork_point never-fetched main
+  assert_failure
+  assert_output ""
+}
