@@ -2,8 +2,8 @@
 # Covers the landing queue's reads and writes on GitLab (lib/gitlab/_landing.sh,
 # with its jq programs): the open merge requests targeting a branch, whether
 # one's approval rules are met and since when, which of its pipelines is its
-# landing run, and the run the tick starts. The forge is the http stub
-# throughout.
+# landing run, the run the tick starts, and the merge that lands it. The forge
+# is the http stub throughout.
 # shellcheck disable=SC2030,SC2031
 
 setup() {
@@ -187,6 +187,33 @@ marked_between() {
   assert_output --partial "/merge_requests/555/pipelines"
 }
 
+@test "gitlab_merge_review: takes squash off the merge request, then merges at the head that was tested" {
+  http_mock_enqueue '{"iid":555,"squash":false}'
+  http_mock_enqueue '{"iid":555,"state":"merged","merge_commit_sha":"7d681d79"}'
+
+  run gitlab_merge_review "$REVIEW" b3d27cf9
+  assert_success
+  assert_output 7d681d79
+
+  run http_mock_request_log
+  assert_line --index 0 --partial "PUT https://"
+  assert_line --index 0 --partial "/merge_requests/555"
+  assert_line --index 1 --partial "/merge_requests/555/merge"
+
+  run http_mock_body_log
+  assert_line --index 0 '{"squash":false}'
+  assert_line --index 1 '{"sha":"b3d27cf9","squash":false}'
+}
+
+@test "gitlab_merge_review: a forge that refuses the merge fails, and says nothing landed" {
+  http_mock_enqueue '{"iid":555,"squash":false}'
+  http_mock_enqueue_error 405 '{"message":"Method Not Allowed"}'
+
+  run gitlab_merge_review "$REVIEW" b3d27cf9
+  assert_failure
+  refute_output --partial "7d681d79"
+}
+
 @test "the landing reads and writes refuse a merge request the options do not name" {
   run gitlab_review_approval "$OPTIONS"
   assert_failure
@@ -197,6 +224,10 @@ marked_between() {
   assert_output --partial "missing review_number"
 
   run gitlab_start_landing_run "$OPTIONS"
+  assert_failure
+  assert_output --partial "missing review_number"
+
+  run gitlab_merge_review "$OPTIONS" b3d27cf9
   assert_failure
   assert_output --partial "missing review_number"
 }

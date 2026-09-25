@@ -3,8 +3,8 @@
 : <<'FRAGMENT'
 The landing roles of the forge contract, answered from GitLab: the open merge
 requests targeting a branch, whether one's approval rules are met and since
-when, which of its pipelines is its landing run, and the run started on a
-marked head.
+when, which of its pipelines is its landing run, the run started on a marked
+head, and the merge it ends with.
 
 Each is one question asked of the forge, answered as the forge states it. The
 approval is the rules' own verdict, never a count of names (ADR.6@global),
@@ -107,6 +107,40 @@ __gitlab__landing__start() {
   )" || return 1
 
   @jq "$__gitlab__GRAPHQL_DIR/started_run.jq" "$__gitlab__landing__start__pipeline" -L "$__gitlab__GRAPHQL_DIR"
+}
+
+: <<'FUN'
+Merges the merge request at <sha>, unsquashed, and prints the commit the
+merge left on the target branch. The merge carries the head that was tested,
+so a push between the tick's reading and this refuses the merge rather than
+landing an untested tree. Squash comes off first because it is the merge
+request's own attribute on GitLab and a merge call that says otherwise is
+ignored. Fails when the forge refuses either.
+
+  __gitlab__landing__merge "$options" b3d27cf9  ->  7d681d79...
+
+args:
+  $1  Forge options (.review_number, .token)
+  $2  The head the merge lands
+FUN
+__gitlab__landing__merge() {
+  __gitlab__landing__merge__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
+  __gitlab__landing__merge__review="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
+  __gitlab__landing__merge__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_MERGE_ENDPOINT")" || return 1
+
+  http__put \
+    "$__gitlab__landing__merge__review" \
+    "$(@obj '.squash' false)" \
+    "$__gitlab__landing__merge__http_opts" \
+    > /dev/null || return 1
+
+  __gitlab__landing__merge__merged="$(http__put \
+    "$__gitlab__landing__merge__endpoint" \
+    "$(@obj '.sha' "$2" '.squash' false)" \
+    "$__gitlab__landing__merge__http_opts"
+  )" || return 1
+
+  @get "$__gitlab__landing__merge__merged" '.merge_commit_sha' ''
 }
 
 : <<'FUN'

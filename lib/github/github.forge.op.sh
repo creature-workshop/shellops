@@ -684,9 +684,9 @@ FUN
 
   :<<'FUN'
 The open merge requests targeting a branch, one's approval as the rules
-state it, one merge request's landing run and the run started on a marked
-head: landing roles of the forge contract, which GitHub does not answer
-yet.
+state it, one merge request's landing run, the run started on a marked head,
+and the merge that lands it: landing roles of the forge contract, which
+GitHub does not answer yet.
 FUN
   @open_reviews() {
     error "github_open_reviews: not implemented on the GitHub backend."
@@ -705,6 +705,11 @@ FUN
 
   @start_landing_run() {
     error "github_start_landing_run: not implemented on the GitHub backend."
+    return 1
+  }
+
+  @merge_review() {
+    error "github_merge_review: not implemented on the GitHub backend."
     return 1
   }
 }

@@ -1254,4 +1254,15 @@ FUN
   @start_landing_run() {
     __gitlab__landing__start "$@"
   }
+
+  :<<'FUN'
+Merges a merge request at a commit, unsquashed, and prints the commit the
+merge left on the target branch. The commit is the head that was tested, so
+a push under the tick refuses the merge instead of landing an untested tree.
+
+Usage: gitlab_merge_review "$options" "$sha"   # .review_number, .token
+FUN
+  @merge_review() {
+    __gitlab__landing__merge "$@"
+  }
 }

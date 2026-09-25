@@ -313,6 +313,7 @@ forge__open_reviews()         { __forge__dispatch open_reviews "$@"; }
 forge__review_approval()      { __forge__dispatch review_approval "$@"; }
 forge__landing_run()          { __forge__dispatch landing_run "$@"; }
 forge__start_landing_run()    { __forge__dispatch start_landing_run "$@"; }
+forge__merge_review()         { __forge__dispatch merge_review "$@"; }
 
 :<<'PUB_FUN'
 Downloads the artifacts archive job $2 kept and unpacks it into directory $3,
