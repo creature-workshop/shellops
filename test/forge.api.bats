@@ -252,6 +252,18 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   assert_output "ABC-1"
 }
 
+@test "forge__comment_authored_body (gitlab): a reply on the diff that quotes the line's thread drops the quotation" {
+  # Threads on the diff are replies by construction, so the quotation is what
+  # the replier answered, not what they wrote.
+  run on_forge gitlab \
+    "forge__comment_authored_body '$(jq -cn --arg b '> OPS-412
+
+Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
+
+  assert_success
+  assert_output "Agreed, and OPS-415 is the wider one."
+}
+
 @test "forge__comment_authored_body (gitlab): a quotation outside a thread is left alone" {
   run on_forge gitlab "forge__comment_authored_body '$(comment '> which issues?' '' 'ABC-1')'"
 

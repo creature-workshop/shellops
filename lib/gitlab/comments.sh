@@ -1,8 +1,59 @@
 #!/bin/sh
 
 :<<'FRAGMENT'
-Comments on a GitLab merge request outside the forge contract.
+Comments on a GitLab merge request outside the forge contract, and the notes
+fetch the contract's two listings share.
 FRAGMENT
+
+:<<'FUN'
+Prints every note on a merge request, oldest first and flattened, the ones on
+the conversation and the ones in threads on the diff together: GitLab serves
+them as one list, and which kind each is comes back with it as .position. The
+two listing roles each keep their half.
+
+Usage: __gitlab__review_notes "$options"
+
+  options must include .review_number (MR iid) and .token.
+FUN
+__gitlab__review_notes() {
+  __gitlab__review_notes__options="$(__gitlab__normalize_review_options "$1")"
+  __gitlab__review_notes__token="$(__gitlab__validate_token "$__gitlab__review_notes__options")" || return 1
+  __gitlab__review_notes__project_path="$(__gitlab__project_path "$__gitlab__review_notes__options")" || return 1
+
+  __gitlab__review_notes__iid="$(@get "$__gitlab__review_notes__options" '.review_number')"
+  if ! @defined "$__gitlab__review_notes__iid"; then
+    error "__gitlab__review_notes: missing review_number (MR iid)"
+    return 1
+  fi
+
+  __gitlab__review_notes__query="$(__gitlab__load_graphql 'list-mr-notes')" || return 1
+  __gitlab__review_notes__variables="$(@obj \
+    '.projectPath' "$__gitlab__review_notes__project_path" \
+    '.iid'         "$(__gitlab__iid_var "$__gitlab__review_notes__iid")"
+  )"
+  __gitlab__review_notes__http_opts="$(__gitlab__http_opts "$__gitlab__review_notes__token")"
+
+  __gitlab__review_notes__notes="$(
+    graphql__paginate \
+      "$__gitlab__GRAPHQL_ENDPOINT" \
+      "$__gitlab__review_notes__http_opts" \
+      "$__gitlab__review_notes__query" \
+      "$__gitlab__review_notes__variables" \
+      '.project.mergeRequest.notes'
+  )" || return 1
+
+  @jq "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab__review_notes__notes"
+}
+
+:<<'FUN'
+Returns 0 when a note's type says it belongs to a thread: DiscussionNote on
+the conversation, DiffNote on the diff. A standalone note has no type.
+
+Usage: __gitlab__note_type_is_threaded "$type"
+FUN
+__gitlab__note_type_is_threaded() {
+  [ "$1" = "DiscussionNote" ] || [ "$1" = "DiffNote" ]
+}
 
 :<<'PUB_FUN'
 Creates a note on a GitLab merge request. Same workflow as the issue

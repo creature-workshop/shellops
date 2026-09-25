@@ -29,6 +29,7 @@ to as forge_<op>:
   <forge>_get_review      <forge>_create_review
   <forge>_list_comments         <forge>_create_comment
   <forge>_list_review_comments      <forge>_create_review_comment
+  <forge>_list_review_thread_comments
   <forge>_list_labels           <forge>_create_label        <forge>_edit_label
   <forge>_list_org_repos        <forge>_get_raw_file
   <forge>_merged_reviews_since  <forge>_default_branch
@@ -56,9 +57,15 @@ Returns:
       timestamp <since>, each shaped {iid, merged_at, labels:[title...]}. An
       empty <since> means "from genesis".
   <forge>_list_review_comments
-      A code review's comments oldest first. The forges disagree on default
-      order, so each adaptor asks for this one: which comment came first is a
-      question about the review, not the backend.
+      A code review's conversation oldest first: the comments on the review
+      itself, none of them anchored to its diff. The forges disagree on
+      default order, so each adaptor asks for this one: which comment came
+      first is a question about the review, not the backend.
+  <forge>_list_review_thread_comments
+      The comments in the threads on a code review's diff, oldest first, each
+      anchored to a line, in the same shape the conversation comes in. Kept
+      apart from the conversation because a reader weighs the two
+      differently, and a backend that files them together partitions.
   <forge>_current_review
       The iid of the code review the CI run is building, and nothing when it is
       building a branch instead.

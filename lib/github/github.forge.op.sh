@@ -211,6 +211,25 @@ FUN
     github_list_comments "$1"
   }
 
+  :<<'FUN'
+Lists the comments left on lines of a pull request's diff, oldest first,
+across pages. GitHub keeps these apart from the conversation, under the pull
+request rather than the issue, so github_list_review_comments never sees them.
+
+Usage: github_list_review_thread_comments "$options"
+  options must include .review_number and .token.
+FUN
+  @list_review_thread_comments() {
+    __github_list_review_thread_comments__options="$(__github__normalize_review_options "$1")"
+    __github_list_review_thread_comments__token="$(__github__validate_token "$__github_list_review_thread_comments__options")" || return 1
+    __github_list_review_thread_comments__endpoint="$(__github__endpoint "$__github_list_review_thread_comments__options" "$__github__PULL_COMMENTS_ENDPOINT" review_number)" || return 1
+
+    __github__paginate \
+      "$__github_list_review_thread_comments__endpoint" \
+      "$(__github__http_opts "$__github_list_review_thread_comments__token")" \
+      "sort=created&direction=asc"
+  }
+
   @create_review_comment() {
     github_create_comment "$1" "$2"
   }

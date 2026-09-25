@@ -12,10 +12,11 @@ import \
 Which Linear issues a code review names, and what Linear knows about them.
 
 A mention is a mention: every identifier in the title, the description, the
-head branch name, or a comment as its author wrote it counts, and nothing here
-weighs whether it deserves to. The one comment left out is the prompt
-linear/sync-refs maintains, which is a projection of this set and would pin an
-identifier the author had since removed.
+head branch name, or a comment as its author wrote it, on the conversation or
+on a line of the diff, counts, and nothing here weighs whether it deserves
+to. The one comment left out is the prompt linear/sync-refs maintains, which
+is a projection of this set and would pin an identifier the author had since
+removed.
 MODULE
 
 __linear__mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"

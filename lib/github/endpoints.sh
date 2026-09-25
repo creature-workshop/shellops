@@ -68,6 +68,9 @@ __github__ISSUE_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:"
 # CONST: The comments of an issue or pull request.
 __github__ISSUE_COMMENTS_ENDPOINT="/repos/:owner:/:repo:/issues/:issue_number:/comments"
 
+# CONST: The comments left on lines of a pull request's diff.
+__github__PULL_COMMENTS_ENDPOINT="/repos/:owner:/:repo:/pulls/:review_number:/comments"
+
 # CONST: One comment, by id, addressed repo-wide.
 __github__ISSUE_COMMENT_ENDPOINT="/repos/:owner:/:repo:/issues/comments/:comment_id:"
 

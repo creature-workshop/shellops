@@ -16,6 +16,11 @@ query($projectPath: ID!, $iid: String!, $cursor: String) {
           createdAt
           updatedAt
           system
+          position {
+            filePath
+            newLine
+            oldLine
+          }
         }
       }
     }

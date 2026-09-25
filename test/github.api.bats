@@ -153,6 +153,17 @@ page_of() {
   assert_line --index 1 "GET https://api.github.com/repos/a/b/issues/7/comments?per_page=100&page=2"
 }
 
+@test "github_list_review_thread_comments: pages through the pull request's line comments, oldest first" {
+  http_mock_enqueue "$(page_of 100)"
+  http_mock_enqueue "$(page_of 2)"
+  run --separate-stderr github_list_review_thread_comments "$REVIEW"
+  assert_success
+  assert_equal "$(jq length <<< "$output")" 102
+  run http_mock_request_log
+  assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls/7/comments?per_page=100&page=1&sort=created&direction=asc"
+  assert_line --index 1 "GET https://api.github.com/repos/a/b/pulls/7/comments?per_page=100&page=2&sort=created&direction=asc"
+}
+
 @test "github_create_comment: posts the body on the issue" {
   http_mock_enqueue '{"id":1}'
   run --separate-stderr github_create_comment "$REVIEW" "hello"

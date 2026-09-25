@@ -34,8 +34,14 @@ __forgejo__ISSUE_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/:issue_n
 # CONST: Comments are addressed repo-wide, not under their issue, once you have the id.
 __forgejo__ISSUE_COMMENT_ENDPOINT="/api/v1/repos/:owner:/:repo:/issues/comments/:comment_id:"
 
-# CONST: How many comments one page of the comments list carries.
+# CONST: How many records one page of a paged list carries.
 __forgejo__COMMENT_PAGE_LIMIT=50
+
+# CONST: The reviews of a pull request, each a pass a reviewer submitted.
+__forgejo__PULL_REVIEWS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review_number:/reviews"
+
+# CONST: The comments one review left on lines of the diff.
+__forgejo__PULL_REVIEW_COMMENTS_ENDPOINT="/api/v1/repos/:owner:/:repo:/pulls/:review_number:/reviews/:review_id:/comments"
 
 # CONST: The repositories of an organization.
 __forgejo__ORG_REPOS_ENDPOINT="/api/v1/orgs/:org:/repos"
@@ -157,6 +163,15 @@ __forgejo__pull_request_endpoint() {
   fi
 
   __forgejo__render_endpoint "$__forgejo__PULL_REQUEST_ENDPOINT" "$1"
+}
+
+__forgejo__pull_reviews_endpoint() {
+  if ! @defined "$(@get "$1" '.review_number')"; then
+    error "Cannot create pull reviews endpoint. Pull request number is undefined"
+    return 1
+  fi
+
+  __forgejo__render_endpoint "$__forgejo__PULL_REVIEWS_ENDPOINT" "$1"
 }
 
 __forgejo__comments_endpoint() {
