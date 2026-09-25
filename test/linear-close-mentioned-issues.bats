@@ -287,6 +287,73 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
+@test "close-mentioned-issues (gitlab): a thread on the diff is reported as mentioned and closes nothing" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="test-linear"
+export FORGE_ADMIN_TOKEN="test-gitlab"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+forge__load_adaptor gitlab
+source "$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+# GitLab serves the conversation and the threads as one notes list, so the
+# conversation read and the threads read each fetch it and keep their half.
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+# forge__get_review -> single GraphQL POST returning the MR.
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-body.json"
+
+# The commits are this test's own, so the description is the only thing
+# declaring anything.
+TMPGIT="\$(mktemp -d)"
+cd "\$TMPGIT"
+export GIT_REPO="\$TMPGIT"
+git init -q -b main
+git config user.email "test@test.local"
+git config user.name "Test"
+git commit --allow-empty -m "initial" -q
+export CI_COMMIT_BEFORE_SHA="\$(git rev-parse HEAD)"
+git commit --allow-empty -m "chore: a push that declares nothing" -q
+export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
+unset GITHUB_EVENT_BEFORE GITHUB_SHA
+
+forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
+reviews="\$(@arr 42)"
+comments="\$(review_comments "\$reviews" "\$forge_options")"
+threads="\$(review_thread_comments "\$reviews" "\$forge_options")"
+texts="\$(declaring_texts "\$reviews" "\$forge_options")"
+closing="\$(declared_closed "\$texts" "\$comments" "OPS")"
+mentioned="\$(linear__mentions_in_texts "\$(mention_texts "\$texts" "\$comments" "\$threads")" "OPS")"
+@join "\$closing" ","
+@join "\$mentioned" ","
+report_unclaimed "\$(@difference "\$mentioned" "\$closing")"
+rm -rf "\$TMPGIT"
+EOF
+  assert_success
+  # OPS-51 is declared by the description and answered by a bare note on the
+  # conversation. The threads on the diff name OPS-412 bare on a line, OPS-413
+  # in a sentence about a follow-up, and OPS-415 under a quoted OPS-412: every
+  # one is a mention, and none of them closes.
+  assert_line --index 0 "OPS-51"
+  assert_line --index 1 "OPS-412,OPS-413,OPS-415,OPS-51"
+  assert_line --index 2 "Mentioned without a closing keyword, left open: OPS-412, OPS-413, OPS-415"
+}
+
+@test "mention_texts: a thread comment counts toward the mentions, after the conversation" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+declaring="$(@arr 'Closes OPS-1')"
+comments="$(printf '%s' '["OPS-2"]' | jq -c 'map({body: .})')"
+threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})')"
+mention_texts "$declaring" "$comments" "$threads" | jq -c .
+EOF
+  assert_success
+  assert_output '["Closes OPS-1","OPS-2","Filed OPS-3 for this line."]'
+}
+
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
 # of strings, defaulting to none), as compact JSON: the union of the two
 # declaration forms. The spellings themselves live in test/linear.api.bats,

@@ -395,14 +395,37 @@ setup() {
   assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
 }
 
-@test "gitlab_list_review_comments: a DiffNote gid is preserved with type DiffNote" {
-  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/DiffNote/4582","body":"diff comment","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:00:00Z","updatedAt":"2026-08-16T22:00:00Z","system":false}]}}}}}'
+@test "gitlab_list_review_comments: a note anchored to the diff is not part of the conversation" {
+  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
 
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/DiffNote/4582"
+  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/2001"
+}
+
+@test "gitlab_list_review_thread_comments: keeps the notes anchored to the diff, with their position and type" {
+  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+
+  local notes
+  notes="$(gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" \
+    "gid://gitlab/DiffNote/2002,gid://gitlab/DiffNote/2003,gid://gitlab/DiffNote/2004"
   assert_equal "$(jq -r '.[0].type' <<< "$notes")" "DiffNote"
+  assert_equal "$(jq -c '.[0].position' <<< "$notes")" '{"filePath":"lib/linear/refs.sh","newLine":27,"oldLine":null}'
+}
+
+@test "gitlab_list_review_thread_comments: asks the same notes query as the conversation does" {
+  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+
+  run gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "/api/graphql"
+  run http_mock_body_log
+  assert_output --partial '"iid":"7"'
 }
 
 @test "gitlab_list_review_comments: a DiscussionNote gid is preserved with type DiscussionNote" {
@@ -426,6 +449,11 @@ setup() {
 
 @test "gitlab_comment_is_reply: a DiscussionNote is a reply" {
   run gitlab_comment_is_reply '{"type":"DiscussionNote","body":"threaded"}'
+  assert_output "true"
+}
+
+@test "gitlab_comment_is_reply: a DiffNote is a reply, since a note on the diff is always in a thread" {
+  run gitlab_comment_is_reply '{"type":"DiffNote","body":"on a line"}'
   assert_output "true"
 }
 

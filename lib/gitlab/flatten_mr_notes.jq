@@ -4,6 +4,9 @@
 # The id is the gid the API returned; the type segment is surfaced
 # separately for reply detection (DiscussionNote vs standalone).
 # REST stores the base class as null; the gid spells it "Note".
+#
+# The position is the line of the diff a note is anchored to, and null for
+# a note on the conversation, which is what tells the two kinds apart.
 
 [.[] | {
   id:         .id,
@@ -12,5 +15,6 @@
   author:     .author,
   created_at: .createdAt,
   updated_at: .updatedAt,
-  system:     .system
+  system:     .system,
+  position:   .position
 }]

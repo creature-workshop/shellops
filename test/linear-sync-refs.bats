@@ -125,6 +125,28 @@ EOF
   assert_output --partial "/api/graphql"
 }
 
+@test "sync-refs (gitlab): a thread on the diff counts toward the mentions" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
+    bash -euo pipefail <<EOF
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/sync-refs"
+forge__load_adaptor gitlab
+source "$TEST_DIR/helpers/http_mock.bash"
+unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+http_mock_reset
+http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+
+options="\$(@obj '.review_number' '42' '.token' 'test')"
+review="\$(@obj '.title' 'feat' '.body' 'Closes OPS-322')"
+mentioned_issues "\$options" "\$review" "\$(@arr)" "OPS" | jq -c .
+EOF
+  assert_success
+  # The conversation was handed in empty, so everything past OPS-322 came off
+  # the diff: OPS-51 sits on the conversation in the fixture and is not read
+  # here, since the conversation is the caller's to pass.
+  assert_output '["OPS-322","OPS-412","OPS-413","OPS-415"]'
+}
+
 @test "sync-refs (gitlab): no prompt when the MR notes carry no marker" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE=gitlab \
     bash -euo pipefail <<EOF

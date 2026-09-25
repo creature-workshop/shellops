@@ -14,6 +14,9 @@ whose URL is the code review; the same URL is idempotent, so a rerun
 does not duplicate. Bare identifiers in the description become markdown
 links.
 
+Every mention counts, wherever it appears: the title, the description, the
+head branch, the conversation, and the threads on the diff.
+
 The projection runs one way. An attachment is not removed if a mention
 disappears, and mentions that live only on the Linear issue are not
 copied onto the code review. Fenced blocks and backtick spans are not
@@ -68,7 +71,8 @@ main() {
   __main__review="$(read_review "$__main__forge_options")" || return 1
   __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
 
-  __main__mentioned="$(linear__review_mentions \
+  __main__mentioned="$(mentioned_issues \
+    "$__main__forge_options" \
     "$__main__review" \
     "$__main__comments" \
     "$__main__team_key"
@@ -95,6 +99,24 @@ the manifest names none -- in which case no text can name an issue.
 FUN
 team_key() {
   manifest__get linear_team || true
+}
+
+:<<'FUN'
+Prints the issues the code review names, as a struct array: in its title,
+description and branch, in its conversation, and in the threads on its diff.
+The threads are read here, beside the conversation the managed comment lives
+in, because a mention is a mention wherever it was made.
+
+Usage: mentioned_issues "$forge_options" "$review" "$comments" "$team_key"
+FUN
+mentioned_issues() {
+  __mentioned_issues__number="$(@get "$1" '.review_number')"
+  __mentioned_issues__threads="$(
+    forge__code_review_thread_comments "$1" "$__mentioned_issues__number"
+  )"
+  __mentioned_issues__spoken="$(@concat "$3" "$__mentioned_issues__threads")"
+
+  linear__review_mentions "$2" "$__mentioned_issues__spoken" "$4"
 }
 
 :<<'FUN'

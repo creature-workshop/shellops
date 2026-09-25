@@ -20,7 +20,8 @@ import \
   "$SHELLOPS_DIR/lib/forgejo/request.sh" \
   "$SHELLOPS_DIR/lib/forgejo/options.sh" \
   "$SHELLOPS_DIR/lib/forgejo/payloads.sh" \
-  "$SHELLOPS_DIR/lib/forgejo/packages.sh"
+  "$SHELLOPS_DIR/lib/forgejo/packages.sh" \
+  "$SHELLOPS_DIR/lib/forgejo/_review_threads.sh"
 
 :<<'DOC'
 The forgejo forge: the roles it implements are its inner @-functions, re-homed to
@@ -244,26 +245,11 @@ Usage: forgejo_list_comments "$comment_options"
   comment_options must include .issue_number and .token
 FUN
   @list_comments() {
-    __forgejo_list_comments__page=1
-    __forgejo_list_comments__limit="$__forgejo__COMMENT_PAGE_LIMIT"
-    __forgejo_list_comments__all_comments="$(@arr)"
-
     __forgejo_list_comments__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_list_comments__endpoint="$(__forgejo__comments_endpoint "$1")" || return 1
     __forgejo_list_comments__http_opts="$(__forgejo__http_opts "$__forgejo_list_comments__token")"
 
-    while true; do
-      __forgejo_list_comments__result="$(http__get "${__forgejo_list_comments__endpoint}?page=${__forgejo_list_comments__page}&limit=${__forgejo_list_comments__limit}" "$__forgejo_list_comments__http_opts")" || return 1
-      __forgejo_list_comments__count="$(@len "$__forgejo_list_comments__result")"
-      __forgejo_list_comments__all_comments="$(@concat "$__forgejo_list_comments__all_comments" "$__forgejo_list_comments__result")"
-
-      if [ "$__forgejo_list_comments__count" -lt "$__forgejo_list_comments__limit" ]; then
-        break
-      fi
-      __forgejo_list_comments__page=$((__forgejo_list_comments__page + 1))
-    done
-
-    echo "$__forgejo_list_comments__all_comments"
+    __forgejo__paginate "$__forgejo_list_comments__endpoint" "$__forgejo_list_comments__http_opts"
   }
 
   :<<'FUN'
@@ -284,6 +270,38 @@ FUN
 
   @list_review_comments() {
     forgejo_list_comments "$(__forgejo__normalize_review_options "$1")"
+  }
+
+  :<<'FUN'
+Lists the comments every review of a pull request left on lines of its diff,
+oldest first, each shaped as Forgejo's PullReviewComment: .body, .path and
+.position among its fields. The conversation on the pull request itself is
+forgejo_list_review_comments.
+
+Usage: forgejo_list_review_thread_comments "$options"
+
+  options must include .review_number and .token
+FUN
+  @list_review_thread_comments() {
+    __forgejo_list_review_thread_comments__options="$(__forgejo__normalize_review_options "$1")"
+    __forgejo_list_review_thread_comments__token="$(__forgejo__validate_token "$__forgejo_list_review_thread_comments__options")" || return 1
+    __forgejo_list_review_thread_comments__endpoint="$(__forgejo__pull_reviews_endpoint "$__forgejo_list_review_thread_comments__options")" || return 1
+    __forgejo_list_review_thread_comments__http_opts="$(__forgejo__http_opts "$__forgejo_list_review_thread_comments__token")"
+
+    __forgejo_list_review_thread_comments__reviews="$(
+      __forgejo__paginate \
+        "$__forgejo_list_review_thread_comments__endpoint" \
+        "$__forgejo_list_review_thread_comments__http_opts"
+    )" || return 1
+    __forgejo_list_review_thread_comments__comments="$(
+      @reduce __forgejo__add_review_comments \
+        "$__forgejo_list_review_thread_comments__reviews" \
+        "$(@arr)" \
+        "$__forgejo_list_review_thread_comments__options" \
+        "$__forgejo_list_review_thread_comments__http_opts"
+    )" || return 1
+
+    @jq "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
   }
 
   @create_review_comment() {

@@ -402,6 +402,13 @@
               "test/linear-close-mentioned-issues.bats",
               "test/agents-sync-hat.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/linear",
+              "full_suite": false,
+              "tests": {}
+            }
           }
         },
         "hats": {

@@ -275,6 +275,7 @@ forge__update_review()       { __forge__dispatch update_review "$@"; }
 forge__list_comments()       { __forge__dispatch list_comments "$@"; }
 forge__create_comment()      { __forge__dispatch create_comment "$@"; }
 forge__list_review_comments()    { __forge__dispatch list_review_comments "$@"; }
+forge__list_review_thread_comments() { __forge__dispatch list_review_thread_comments "$@"; }
 forge__create_review_comment()   { __forge__dispatch create_review_comment "$@"; }
 forge__update_review_comment()   { __forge__dispatch update_review_comment "$@"; }
 forge__delete_review_comment()   { __forge__dispatch delete_review_comment "$@"; }
@@ -422,6 +423,31 @@ forge__code_review_comments() {
   @defined "$__forge__code_review_comments__comments" || { @arr; return 0; }
 
   printf '%s\n' "$__forge__code_review_comments__comments"
+}
+
+:<<'PUB_FUN'
+Prints the comments in the threads on a code review's diff, as a struct array
+of comment objects, each anchored to the line it is about.
+
+Kept apart from forge__code_review_comments rather than folded in, because a
+reader weighs the two differently: a bare identifier at the top of a review
+answers what the change closes, while the same identifier on a line points at
+an issue the line relates to.
+
+A review that cannot be read prints an empty array, for the reason given in
+forge__code_review_description.
+
+Usage: forge__code_review_thread_comments "$options" "$number"
+PUB_FUN
+forge__code_review_thread_comments() {
+  __forge__code_review_thread_comments__options="$(@set "$1" '.review_number' "$2")"
+  __forge__code_review_thread_comments__comments="$(
+    forge__list_review_thread_comments "$__forge__code_review_thread_comments__options" 2>/dev/null
+  )" || true
+
+  @defined "$__forge__code_review_thread_comments__comments" || { @arr; return 0; }
+
+  printf '%s\n' "$__forge__code_review_thread_comments__comments"
 }
 
 :<<'PUB_FUN'

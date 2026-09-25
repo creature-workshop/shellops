@@ -68,6 +68,36 @@ setup() {
   assert_output --partial "missing comment_id"
 }
 
+@test "forgejo_list_review_thread_comments: gathers each review's line comments, oldest first" {
+  # The reviews list, one short page; then each review's own comments.
+  http_mock_enqueue '[{"id":11,"state":"REQUEST_CHANGES"},{"id":12,"state":"APPROVED"}]'
+  http_mock_enqueue '[{"id":101,"body":"OPS-412","path":"a.sh","position":3,"created_at":"2026-01-02T00:00:00Z"}]'
+  http_mock_enqueue '[{"id":102,"body":"earlier","path":"b.sh","position":9,"created_at":"2026-01-01T00:00:00Z"}]'
+
+  run --separate-stderr forgejo_list_review_thread_comments '{"owner":"a","repo":"b","review_number":"7","token":"x"}'
+  assert_success
+  assert_equal "$(jq -c '[.[].id]' <<< "$output")" '[102,101]'
+
+  run http_mock_request_log
+  assert_line --index 0 --partial "GET https://staging.creature-workshop.com/api/v1/repos/a/b/pulls/7/reviews?page=1"
+  assert_line --index 1 "GET https://staging.creature-workshop.com/api/v1/repos/a/b/pulls/7/reviews/11/comments"
+  assert_line --index 2 "GET https://staging.creature-workshop.com/api/v1/repos/a/b/pulls/7/reviews/12/comments"
+}
+
+@test "forgejo_list_review_thread_comments: a pull request nobody reviewed has no thread comments" {
+  http_mock_enqueue '[]'
+
+  run --separate-stderr forgejo_list_review_thread_comments '{"owner":"a","repo":"b","review_number":"7","token":"x"}'
+  assert_success
+  assert_output "[]"
+}
+
+@test "forgejo_list_review_thread_comments: refuses a missing review_number" {
+  run forgejo_list_review_thread_comments '{"owner":"a","repo":"b","token":"x"}'
+  assert_failure
+  assert_output --partial "Pull request number is undefined"
+}
+
 @test "forgejo_update_review: PATCHes the pull-request endpoint" {
   http_mock_enqueue '{"number":42}'
 

@@ -478,41 +478,34 @@ FUN
   }
 
   :<<'FUN'
-Lists the notes on a merge request, oldest first, with each note carrying the
-gid the API returned and a .type field for reply detection.
+Lists the notes on a merge request's conversation, oldest first, with each
+note carrying the gid the API returned and a .type field for reply detection.
+A note anchored to a line of the diff is not among them; those are
+gitlab_list_review_thread_comments.
 
 Usage: gitlab_list_review_comments "$options"
 
   options must include .review_number (MR iid) and .token.
 FUN
   @list_review_comments() {
-    __gitlab_list_review_comments__options="$(__gitlab__normalize_review_options "$1")"
-    __gitlab_list_review_comments__token="$(__gitlab__validate_token "$__gitlab_list_review_comments__options")" || return 1
-    __gitlab_list_review_comments__project_path="$(__gitlab__project_path "$__gitlab_list_review_comments__options")" || return 1
+    __gitlab_list_review_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    __gitlab_list_review_comments__iid="$(@get "$__gitlab_list_review_comments__options" '.review_number')"
-    if ! @defined "$__gitlab_list_review_comments__iid"; then
-      error "gitlab_list_review_comments: missing review_number (MR iid)"
-      return 1
-    fi
+    @jq "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.jq" "$__gitlab_list_review_comments__notes"
+  }
 
-    __gitlab_list_review_comments__query="$(__gitlab__load_graphql 'list-mr-notes')" || return 1
-    __gitlab_list_review_comments__variables="$(@obj \
-      '.projectPath' "$__gitlab_list_review_comments__project_path" \
-      '.iid'         "$(__gitlab__iid_var "$__gitlab_list_review_comments__iid")"
-    )"
-    __gitlab_list_review_comments__http_opts="$(__gitlab__http_opts "$__gitlab_list_review_comments__token")"
+  :<<'FUN'
+Lists the notes in the threads on a merge request's diff, oldest first, in the
+same shape as gitlab_list_review_comments plus the .position each is anchored
+to: {filePath, newLine, oldLine}.
 
-    __gitlab_list_review_comments__notes="$(
-      graphql__paginate \
-        "$__gitlab__GRAPHQL_ENDPOINT" \
-        "$__gitlab_list_review_comments__http_opts" \
-        "$__gitlab_list_review_comments__query" \
-        "$__gitlab_list_review_comments__variables" \
-        '.project.mergeRequest.notes'
-    )" || return 1
+Usage: gitlab_list_review_thread_comments "$options"
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab_list_review_comments__notes"
+  options must include .review_number (MR iid) and .token.
+FUN
+  @list_review_thread_comments() {
+    __gitlab_list_review_thread_comments__notes="$(__gitlab__review_notes "$1")" || return 1
+
+    @jq "$__gitlab__GRAPHQL_DIR/mr_thread_notes.jq" "$__gitlab_list_review_thread_comments__notes"
   }
 
   @create_review_comment() {
@@ -886,10 +879,11 @@ FUN
 Prints true when the comment is a reply to another, false otherwise.
 
 GitLab threads replies, so this is structural rather than a guess: a note
-carries type "DiscussionNote" exactly when it belongs to a thread, and a
-standalone note carries no type at all.
+carries type "DiscussionNote" exactly when it belongs to a thread on the
+conversation, "DiffNote" when it belongs to one on the diff, and a standalone
+note carries no type at all.
 
-The thread's opening note is a DiscussionNote too, so this reads nearer to
+The thread's opening note carries the type too, so this reads nearer to
 "belongs to a conversation" than "is not the first thing said in one". That is
 the useful sense for callers, who ask in order to tell whether a quotation in
 the body is the author's own or an echo of what they are answering.
@@ -897,7 +891,7 @@ the body is the author's own or an echo of what they are answering.
 Usage: gitlab_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    @succeeds [ "$(@get "$1" '.type' '')" = "DiscussionNote" ]
+    @succeeds __gitlab__note_type_is_threaded "$(@get "$1" '.type' '')"
   }
 
   :<<'FUN'

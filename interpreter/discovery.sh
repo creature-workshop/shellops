@@ -318,6 +318,7 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
   get_review create_review update_review \
   list_comments create_comment \
   list_review_comments create_review_comment update_review_comment delete_review_comment \
+  list_review_thread_comments \
   list_labels create_label edit_label reconcile_review_labels review_labels \
   list_org_repos get_raw_file default_branch \
   merged_reviews_since code_review_refs current_review comment_is_reply pushed_range \
