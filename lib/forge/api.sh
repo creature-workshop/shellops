@@ -309,6 +309,8 @@ forge__current_run()          { __forge__dispatch current_run "$@"; }
 forge__branch_head()          { __forge__dispatch branch_head "$@"; }
 forge__running_runs()         { __forge__dispatch running_runs "$@"; }
 forge__cancel_run()           { __forge__dispatch cancel_run "$@"; }
+forge__open_reviews()         { __forge__dispatch open_reviews "$@"; }
+forge__review_approval()      { __forge__dispatch review_approval "$@"; }
 
 :<<'PUB_FUN'
 Downloads the artifacts archive job $2 kept and unpacks it into directory $3,

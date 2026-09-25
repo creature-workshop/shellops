@@ -326,6 +326,7 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
   review_for_branch review_pipeline download_job_artifacts no_run_push_options \
   create_commit_status \
   current_run branch_head running_runs cancel_run \
+  open_reviews review_approval \
   current_user \
 )"
 __shellops_interpreter__FORGE_REQUIRED="$(@arr api_base run_status)"

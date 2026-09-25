@@ -55,7 +55,9 @@ import \
   "$SHELLOPS_DIR/lib/gitlab/options.sh" \
   "$SHELLOPS_DIR/lib/gitlab/payloads.sh" \
   "$SHELLOPS_DIR/lib/gitlab/comments.sh" \
-  "$SHELLOPS_DIR/lib/gitlab/assignees.sh"
+  "$SHELLOPS_DIR/lib/gitlab/assignees.sh" \
+  "$SHELLOPS_DIR/lib/gitlab/_landing.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
 
 :<<'DOC'
 The gitlab forge: the roles it implements are its inner @-functions, re-homed to
@@ -1210,5 +1212,27 @@ FUN
     __gitlab_cancel_run__http_opts="$(__gitlab__http_opts "$__gitlab_cancel_run__token")"
 
     http__post "$__gitlab_cancel_run__endpoint" "" "$__gitlab_cancel_run__http_opts" > /dev/null
+  }
+
+  :<<'FUN'
+The open merge requests targeting a branch, each as its iid, its head, its
+target and the labels it carries: the queue the landing tick reads, before it
+asks the rest of each one (lib/scheduler/api.sh).
+
+Usage: gitlab_open_reviews "$options" main   # .token, owner/repo optional
+FUN
+  @open_reviews() {
+    __gitlab__landing__open_reviews "$@"
+  }
+
+  :<<'FUN'
+Whether one merge request's approval rules are met, and when it became ready,
+as the seconds the queue orders by. The tick reads it again on the head
+immediately before it merges.
+
+Usage: gitlab_review_approval "$options"   # .review_number, .token
+FUN
+  @review_approval() {
+    __gitlab__landing__approval "$@"
   }
 }

@@ -673,4 +673,19 @@ FUN
     error "forgejo_cancel_run: not implemented on the Forgejo backend."
     return 1
   }
+
+  :<<'FUN'
+The open merge requests targeting a branch, and one's approval as the
+rules state it: the landing queue's tick reads them on the forge it is
+ticking, and Forgejo does not answer them yet.
+FUN
+  @open_reviews() {
+    error "forgejo_open_reviews: not implemented on the Forgejo backend."
+    return 1
+  }
+
+  @review_approval() {
+    error "forgejo_review_approval: not implemented on the Forgejo backend."
+    return 1
+  }
 }

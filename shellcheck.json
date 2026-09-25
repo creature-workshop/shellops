@@ -34,6 +34,7 @@
     "lib/git/remotes.sh",
     "lib/github/api.sh",
     "lib/gitlab/api.sh",
+    "lib/gitlab/_landing.sh",
     "lib/graphql/api.sh",
     "lib/homebrew/api.sh",
     "lib/import.api.sh",
