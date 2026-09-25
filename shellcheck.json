@@ -109,7 +109,8 @@
     "interpreter/dispatch.sh",
     "interpreter/registry_json.sh",
     "lib/envrc/api.sh",
-    "lib/shell_rc/api.sh"
+    "lib/shell_rc/api.sh",
+    "lib/scheduler/_read.sh"
   ],
   "exclude": [
     "test/lib",

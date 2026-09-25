@@ -512,7 +512,8 @@
           "tests": {
             "unit": [
               "test/scheduler.fixtures.bats",
-              "test/scheduler.landing.bats"
+              "test/scheduler.landing.bats",
+              "test/scheduler.read.bats"
             ]
           }
         },
