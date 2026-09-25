@@ -225,6 +225,20 @@ git__remotes__fetch_ref() {
 }
 
 : <<'PUB_FUN'
+Pushes <ref> to <remote> under the same name, so the remote holds what the
+clone does; a remote already holding it is nothing to do. Non-zero when the
+remote refuses it, as it does a ref moved past what the clone holds, or
+cannot be reached.
+
+  git__remotes__push_ref origin refs/notes/testing-trace
+
+Usage: git__remotes__push_ref <remote> <ref>
+PUB_FUN
+git__remotes__push_ref() {
+  git -C "$(__git__repo)" push -q "$1" "$2:$2"
+}
+
+: <<'PUB_FUN'
 Pushes <commit> to <ref> on <remote> only while the remote still holds <ref>
 at <expected>; an empty <expected> means the remote must not hold the ref at
 all. Prints true when the push landed or the remote already held it there,

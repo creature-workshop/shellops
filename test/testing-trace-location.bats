@@ -153,6 +153,32 @@ a_map_at() {
   assert_equal "$(@get "$output" '.commit')" "$M"
 }
 
+@test "notes_push: sends the clone's notes to the remote, and a clone holding no notes pushes nothing" {
+  make_repo
+  git init -q --bare -b main "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" push -q origin main
+
+  run testing__trace__notes_push
+  assert_success
+  run git -C "$TEST_TMP/elsewhere.git" rev-parse --verify --quiet "$(testing__trace__notes_ref)"
+  assert_failure
+
+  testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
+  run testing__trace__notes_push
+  assert_success
+  assert_equal "$(git -C "$TEST_TMP/elsewhere.git" rev-parse "$(testing__trace__notes_ref)")" "$(git -C "$TEST_PROJ" rev-parse "$(testing__trace__notes_ref)")"
+}
+
+@test "notes_push: a remote that cannot be reached fails" {
+  make_repo
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/nowhere.git"
+  testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
+
+  run testing__trace__notes_push
+  assert_failure
+}
+
 @test "map_path: the file a map is written as, under the map directory" {
   run testing__trace__map_path "$(a_map_at '"9fa43442abcdef"')"
   assert_success

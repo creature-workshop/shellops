@@ -140,6 +140,14 @@ failure.
 
 Usage: testing__trace__notes_fetch [remote]
 
+### `testing__trace__notes_push`
+
+Pushes the notes ref to the remote <remote> (origin by default), so the maps
+this clone noted reach every clone. A clone that holds no notes has nothing
+to push, and that is not a failure; a remote that refuses the push is.
+
+Usage: testing__trace__notes_push [remote]
+
 ## Private functions
 
 - `__testing__trace__valid`

@@ -45,7 +45,7 @@
     - cli/test scorecard --json > .ops/scorecard.json
     - cli/test scorecard --check || [ $? -eq 2 ]
   after_script:
-    - git rev-parse --verify --quiet refs/notes/testing-trace > /dev/null && git push origin refs/notes/testing-trace
+    - cli/push-trace-notes
   artifacts:
     when: always
     expire_in: 1 year

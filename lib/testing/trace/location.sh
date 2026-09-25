@@ -2,6 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/notes.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh"
 
@@ -355,4 +356,19 @@ testing__trace__notes_fetch() {
     return 0
   fi
   git__remotes__fetch_ref "$__testing__trace__notes_fetch__remote" "$__testing__trace__NOTES_REF"
+}
+
+: <<'PUB_FUN'
+Pushes the notes ref to the remote <remote> (origin by default), so the maps
+this clone noted reach every clone. A clone that holds no notes has nothing
+to push, and that is not a failure; a remote that refuses the push is.
+
+Usage: testing__trace__notes_push [remote]
+PUB_FUN
+testing__trace__notes_push() {
+  __testing__trace__notes_push__remote="${1:-origin}"
+  if ! git__ref_exists "$__testing__trace__NOTES_REF"; then
+    return 0
+  fi
+  git__remotes__push_ref "$__testing__trace__notes_push__remote" "$__testing__trace__NOTES_REF"
 }

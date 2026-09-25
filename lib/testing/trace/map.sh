@@ -23,6 +23,12 @@ had.
 FRAGMENT
 
 : <<'CONST'
+How one test file's run under the tracer ended: the words an entry's status
+carries, the schema's status set.
+CONST
+@enum __testing__trace__map__STATUS PASSED FAILED
+
+: <<'CONST'
 The program that plans a run: the map's suites as the run starts, and the
 files to trace in sorted order.
 CONST
@@ -292,9 +298,9 @@ __testing__trace__map__status() {
     return 1
   fi
   if @is_zero "$__testing__trace__map__status__code"; then
-    printf 'passed\n'
+    printf '%s\n' "$__testing__trace__map__STATUS_PASSED"
   else
-    printf 'failed\n'
+    printf '%s\n' "$__testing__trace__map__STATUS_FAILED"
   fi
 }
 

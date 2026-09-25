@@ -56,6 +56,11 @@ args:
 
 ## Constants and variables
 
+### `__testing__trace__map__STATUS` (private constant)
+
+How one test file's run under the tracer ended: the words an entry's status
+carries, the schema's status set.
+
 ### `__testing__trace__map__PLAN` (private constant)
 
 The program that plans a run: the map's suites as the run starts, and the
