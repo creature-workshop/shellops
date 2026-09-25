@@ -53,6 +53,46 @@ lint__decisions__tables__shape() {
     "$@"
 }
 
+: <<'FUN'
+Checks the shape of each table file among <files...> under <folder>, against
+a page of <words> words. A file that is not a table file is passed over.
+Returns 1 when any table file has a finding.
+
+Usage: __lint__decisions__tables__shape_each <folder> <words> <files...>
+FUN
+__lint__decisions__tables__shape_each() {
+  __lint__decisions__tables__shape_each__folder="$1"
+  __lint__decisions__tables__shape_each__words="$2"
+  shift 2
+
+  __lint__decisions__tables__shape_each__status=0
+  for __lint__decisions__tables__shape_each__file in "$@"; do
+    __lint__decisions__tables__shape_one \
+      "$__lint__decisions__tables__shape_each__folder" \
+      "$__lint__decisions__tables__shape_each__words" \
+      "$__lint__decisions__tables__shape_each__file" \
+      || __lint__decisions__tables__shape_each__status=1
+  done
+
+  return "$__lint__decisions__tables__shape_each__status"
+}
+
+: <<'FUN'
+Runs adr_table_shape.awk over <file> when it is a table file under <folder>,
+against a page of <words> words, and sends what it prints to stderr. Any
+other file passes.
+
+Usage: __lint__decisions__tables__shape_one <folder> <words> <file>
+FUN
+__lint__decisions__tables__shape_one() {
+  @is_true "$(markdown__is_table "$3" "$1")" || return 0
+
+  lint__decisions__awk adr_table_shape \
+    -v page_words="$2" \
+    "$3" \
+    >&2
+}
+
 : <<'PUB_FUN'
 Prints a finding for each table file beside a record among <files...> that
 the record does not reference as [Table <k>: <the table's title>](tables/<name>.md),
