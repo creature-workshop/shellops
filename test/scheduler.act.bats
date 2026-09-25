@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
 # Covers a tick performing what it decided (lib/scheduler/_act.sh, reached
-# through lib/scheduler/api.sh): each forge write's check read again before it,
-# the writes themselves, the ones skipped because the fact they rested on had
-# moved, and a --dry-run that resolves every check and writes nothing. The
-# forge's answers and writes are stubbed on the adaptor; the lease sits on a
-# real bare repository standing in for the forge.
+# through lib/scheduler/api.sh): each action's check read again before its
+# write, the writes themselves, the ones skipped because the fact they rested
+# on had moved, and a --dry-run that resolves every check and writes nothing.
+# The forge's answers and writes are stubbed on the adaptor; the rebase runs
+# in a real clone of a bare repository standing in for the forge.
 # shellcheck disable=SC2030,SC2031
 
 setup() {
@@ -69,12 +69,39 @@ cancel_action() {
   @obj '.action' cancel_run '.iid' 12 '.rule' behind '.facts' "$(@obj)" '.run' "${1:-h1}"
 }
 
+rebase_action() {
+  @obj '.action' rebase '.iid' 12 '.rule' off-base '.facts' "$(@obj '.head' "$1" '.base' t0)" '.onto' "$2"
+}
+
 start_action() {
   @obj '.action' start_run '.iid' 12 '.rule' unrun '.facts' "$(@obj)" '.head' "${1:-h1}"
 }
 
 merge_action() {
   @obj '.action' merge '.iid' 12 '.rule' green '.facts' "$(@obj)" '.sha' "${1:-h1}"
+}
+
+# Pushes the branch feat to the forge with one commit of its own, and prints
+# the commit it left there.
+push_feat() {
+  git_c checkout -q -B feat origin/main
+  echo feat > "$CLONE/feat"
+  git_c add feat
+  git_c commit -q -m "feat: a file of its own"
+  git_c push -q origin feat
+  git_c checkout -q --detach
+  git_c rev-parse feat
+}
+
+# Moves the forge's trunk on by one commit and prints it.
+move_trunk() {
+  git_c checkout -q -B main origin/main
+  echo more > "$CLONE/trunk"
+  git_c add trunk
+  git_c commit -q -m "trunk: more"
+  git_c push -q origin main
+  git_c checkout -q --detach
+  git_c rev-parse main
 }
 
 @test "scheduler__landing__act: the state goes on the merge request and the other two come off" {
@@ -131,6 +158,45 @@ merge_action() {
   assert_equal "$(@get "$output" '.[0].reason')" "its landing run is another commit now"
 }
 
+@test "scheduler__landing__act: the head is replayed onto the trunk and pushed with the tick's lease" {
+  local head onto
+  head="$(push_feat)"
+  onto="$(move_trunk)"
+  REVIEW="$(@set "$REVIEW" '.sha' "$head")"
+
+  run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(rebase_action "$head" "$onto")")"
+  assert_success
+  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(git -C "$FORGE" rev-parse "refs/heads/feat^")" "$onto"
+  assert_equal "$(git -C "$FORGE" show refs/heads/feat:feat)" feat
+}
+
+@test "scheduler__landing__act: a head that moved since the tick read it is not rebased" {
+  local head onto
+  head="$(push_feat)"
+  onto="$(move_trunk)"
+  REVIEW="$(@set "$REVIEW" '.sha' moved-on)"
+
+  run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(rebase_action "$head" "$onto")")"
+  assert_success
+  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(@get "$output" '.[0].reason')" "its head moved"
+  assert_equal "$(git -C "$FORGE" rev-parse refs/heads/feat)" "$head"
+}
+
+@test "scheduler__landing__act: a lease another tick took refuses the rebase, and the branch stays where it was" {
+  local head onto
+  head="$(push_feat)"
+  onto="$(move_trunk)"
+  REVIEW="$(@set "$REVIEW" '.sha' "$head")"
+  git_c push -q --force origin "$onto:refs/scheduler/lease/landing"
+
+  run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(rebase_action "$head" "$onto")")"
+  assert_failure
+  assert_regex "$stderr" "the remote refused the push"
+  assert_equal "$(git -C "$FORGE" rev-parse refs/heads/feat)" "$head"
+}
+
 @test "scheduler__landing__act: the landing run is started on the marked head" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(start_action h1)")"
   assert_success
@@ -181,6 +247,30 @@ merge_action() {
   assert_equal "$(outcomes "$output")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its head moved"
   assert_equal "$(writes)" ""
+}
+
+@test "scheduler__landing__act: under --dry-run every action is resolved and nothing is written" {
+  local head onto dry
+  head="$(push_feat)"
+  onto="$(move_trunk)"
+  REVIEW="$(@set "$REVIEW" '.sha' "$head")"
+  dry="$(@set "$OPTIONS" '.dry_run' true)"
+
+  run --separate-stderr scheduler__landing__act "$dry" "$(@arr \
+    "$(label_action)" \
+    "$(cancel_action h1)" \
+    "$(rebase_action "$head" "$onto")" \
+    "$(start_action "$head")" \
+    "$(merge_action "$head")"
+  )"
+  assert_success
+  assert_equal "$(outcomes "$output")" '["dry-run","dry-run","dry-run","dry-run","dry-run"]'
+  assert_regex "$stderr" "would label !12 scheduler/next-merge"
+  assert_regex "$stderr" "would cancel the landing run of !12 on h1"
+  assert_regex "$stderr" "would rebase !12 onto $onto"
+  assert_regex "$stderr" "would merge !12 at $head"
+  assert_equal "$(writes)" ""
+  assert_equal "$(git -C "$FORGE" rev-parse refs/heads/feat)" "$head"
 }
 
 @test "scheduler__landing__act: --dry-run still skips an action whose fact has moved" {

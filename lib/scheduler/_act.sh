@@ -3,6 +3,8 @@
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/git/rebase.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/scheduler/_landing.sh"
 
 : <<'FRAGMENT'
@@ -11,10 +13,13 @@ Performing what a tick decided, on the forge it read (ADR.16@global).
 Every write checks the fact it rests on, read again here rather than carried
 over from the snapshot, and a check that no longer holds writes nothing and
 leaves the action to the next tick (ADR.4@scheduler): the merge carries the
-head that was tested and the approval read again on it, and a run is
-cancelled only while it is still the run the tick decided about.
+head that was tested and the approval read again on it, the rebase is pushed
+on the head the reviewer last pushed, and a run is cancelled only while it is
+still the run the tick decided about. The rebase's push goes in one atomic
+push with the tick's lease, so a tick that lost its lease writes nothing to
+git, and a tick that writes at all holds one.
 
-Under --dry-run every action is resolved and nothing is written, so a week of
+Under --dry-run every check is resolved and nothing is written, so a week of
 ticks beside the shepherd says what the tick would have done without doing
 any of it.
 
@@ -109,6 +114,7 @@ __scheduler__landing__act__perform() {
     "$scheduler__landing__PERFORMS_LABEL") __scheduler__landing__act__label "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_LEAVE") __scheduler__landing__act__leave "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_CANCEL_RUN") __scheduler__landing__act__cancel_run "$1" "$2" ;;
+    "$scheduler__landing__PERFORMS_REBASE") __scheduler__landing__act__rebase "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_START_RUN") __scheduler__landing__act__start_run "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_MERGE") __scheduler__landing__act__merge "$1" "$2" ;;
     *) __scheduler__landing__act__unknown "$(@get "$2" '.action')" ;;
@@ -181,6 +187,74 @@ __scheduler__landing__act__cancel_run() {
     forge__cancel_run \
     "$__scheduler__landing__act__cancel_run__options" \
     "$(@get "$__scheduler__landing__act__cancel_run__run" '.id')"
+}
+
+: <<'FUN'
+Replays the merge request's head onto the commit the <action> names and
+pushes it, in one atomic push with the tick's lease and on the head the
+reviewer last pushed. The push is what starts the head's landing run, since
+the merge request is marked and the forge runs a push to a marked one as
+one (ADR.2@scheduler), so no run is started after it. A head that moved
+since the tick read it skips the action; a replay that conflicts fails it,
+since the tick judged that it would not.
+FUN
+__scheduler__landing__act__rebase() {
+  __scheduler__landing__act__rebase__review="$(__scheduler__landing__act__review "$1" "$2" "$(@get "$2" '.facts.head')")" || return 1
+  if ! @defined "$__scheduler__landing__act__rebase__review"; then
+    __scheduler__landing__skipped 'its head moved'
+    return 0
+  fi
+
+  __scheduler__landing__act__rebase__onto="$(@get "$2" '.onto')"
+  __scheduler__landing__act__rebase__commit="$(git__rebase__onto "$(@get "$2" '.facts.head')" "$__scheduler__landing__act__rebase__onto")" || return 1
+  __scheduler__landing__act__rebase__writes="$(__scheduler__landing__act__writes \
+    "$1" \
+    "refs/heads/$(@get "$__scheduler__landing__act__rebase__review" '.head')" \
+    "$(@get "$2" '.facts.head')" \
+    "$__scheduler__landing__act__rebase__commit"
+  )"
+
+  __scheduler__landing__performed "$1" \
+    "rebase !$(@get "$2" '.iid') onto $__scheduler__landing__act__rebase__onto as $__scheduler__landing__act__rebase__commit" \
+    __scheduler__landing__act__push \
+    "$1" \
+    "$__scheduler__landing__act__rebase__writes"
+}
+
+: <<'FUN'
+Pushes <writes> to the remote the options name. Fails when the remote refused
+them, which is the tick's lease or the head having moved under it: either way
+nothing landed and the next tick reads the forge afresh.
+FUN
+__scheduler__landing__act__push() {
+  __scheduler__landing__act__push__landed="$(git__remotes__push_leased "$(@get "$1" '.remote' origin)" "$2")" || return 1
+  if @is_true "$__scheduler__landing__act__push__landed"; then
+    return 0
+  fi
+
+  error "scheduler landing: the remote refused the push; the lease or the head moved under the tick"
+  return 1
+}
+
+: <<'FUN'
+Prints the writes a rebase pushes: the tick's lease at the commit it holds,
+and <ref> moved from <expected> to <commit>, so neither lands without the
+other (ADR.4@scheduler).
+
+args:
+  $1  The options
+  $2  The ref the rebased head is pushed to
+  $3  The commit the remote is expected to hold it at
+  $4  The rebased head
+FUN
+__scheduler__landing__act__writes() {
+  @arr \
+    "$(@obj \
+      '.ref' "$(@get "$1" '.lease.ref' '')" \
+      '.expected' "$(@get "$1" '.lease.sha' '')" \
+      '.commit' "$(@get "$1" '.lease.sha' '')"
+    )" \
+    "$(@obj '.ref' "$2" '.expected' "$3" '.commit' "$4")"
 }
 
 : <<'FUN'
