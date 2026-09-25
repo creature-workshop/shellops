@@ -22,6 +22,8 @@ __gitlab__USER_ENDPOINT="/api/v4/user"
 __gitlab__PIPELINE_CANCEL_ENDPOINT="/api/v4/projects/:project_id:/pipelines/:pipeline_id:/cancel"
 __gitlab__MERGE_REQUESTS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests"
 __gitlab__MERGE_REQUEST_APPROVALS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/approvals"
+__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/pipelines"
+__gitlab__MERGE_REQUEST_LABEL_EVENTS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/resource_label_events"
 
 :<<'FUN'
 The instance a request goes to: the .host the options name, or this run's own

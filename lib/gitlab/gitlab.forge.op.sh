@@ -1233,4 +1233,26 @@ FUN
   @review_approval() {
     __gitlab__landing__approval "$@"
   }
+
+  :<<'FUN'
+One merge request's landing run, as .id, .sha and .status, or null when it
+has none: the newest pipeline created while it carried the landing mark. The
+tick reads it again before it cancels or merges on one.
+
+Usage: gitlab_landing_run "$options"   # .review_number, .token
+FUN
+  @landing_run() {
+    __gitlab__landing__run "$@"
+  }
+
+  :<<'FUN'
+Creates the landing run on a marked merge request's head and prints it. The
+mark must already be on the merge request, since GitLab snapshots the labels
+as it creates the pipeline and the rules read them there.
+
+Usage: gitlab_start_landing_run "$options"   # .review_number, .token
+FUN
+  @start_landing_run() {
+    __gitlab__landing__start "$@"
+  }
 }

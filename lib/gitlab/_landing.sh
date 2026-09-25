@@ -2,12 +2,15 @@
 
 : <<'FRAGMENT'
 The landing roles of the forge contract, answered from GitLab: the open merge
-requests targeting a branch, and whether one's approval rules are met and
-since when.
+requests targeting a branch, whether one's approval rules are met and since
+when, which of its pipelines is its landing run, and the run started on a
+marked head.
 
 Each is one question asked of the forge, answered as the forge states it. The
-approval is the rules' own verdict, never a count of names (ADR.6@global), and
-nothing here reads a label to decide anything.
+approval is the rules' own verdict, never a count of names (ADR.6@global),
+which pipeline is a landing run is the mark's own history
+(lib/gitlab/landing_run.jq), and nothing here reads a label to decide
+anything.
 FRAGMENT
 
 : <<'FUN'
@@ -60,6 +63,53 @@ __gitlab__landing__approval() {
 }
 
 : <<'FUN'
+Prints the merge request's landing run, as .id, .sha and .status, and null
+when it has none: the newest pipeline created while it carried the landing
+mark (lib/gitlab/landing_run.jq). Fails when the forge could not be asked, or
+when a run carries a status the adaptor does not know.
+
+  __gitlab__landing__run "$options"  ->  {"id":"7012","sha":"b3d27cf9","status":"running"}
+
+args:
+  $1  Forge options (.review_number, .token)
+FUN
+__gitlab__landing__run() {
+  __gitlab__landing__run__pipelines="$(__gitlab__landing__list "$1" "$__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT")" || return 1
+  __gitlab__landing__run__events="$(__gitlab__landing__list "$1" "$__gitlab__MERGE_REQUEST_LABEL_EVENTS_ENDPOINT")" || return 1
+  __gitlab__landing__run__read="$(@obj \
+    '.pipelines' "$__gitlab__landing__run__pipelines" \
+    '.events' "$__gitlab__landing__run__events" \
+    '.label' "$__gitlab__LANDING_LABEL"
+  )"
+
+  @jq "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR"
+}
+
+: <<'FUN'
+Creates the landing run on the marked merge request's head and prints it, as
+.id, .sha and .status. The mark must already be on: GitLab snapshots the
+labels as it creates the pipeline, and the rules read them there, so a run
+created before the mark is a governance run for good. Fails when the forge
+refuses.
+
+  __gitlab__landing__start "$options"  ->  {"id":"7036","sha":"b3d27cf9","status":"running"}
+
+args:
+  $1  Forge options (.review_number, .token)
+FUN
+__gitlab__landing__start() {
+  __gitlab__landing__start__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT")" || return 1
+  __gitlab__landing__start__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
+  __gitlab__landing__start__pipeline="$(http__post \
+    "$__gitlab__landing__start__endpoint" \
+    "$(@obj)" \
+    "$__gitlab__landing__start__http_opts"
+  )" || return 1
+
+  @jq "$__gitlab__GRAPHQL_DIR/started_run.jq" "$__gitlab__landing__start__pipeline" -L "$__gitlab__GRAPHQL_DIR"
+}
+
+: <<'FUN'
 Prints the REST URL of <endpoint> for the merge request the options name.
 Fails when the options name no merge request, or the project cannot be
 resolved.
@@ -92,4 +142,15 @@ __gitlab__landing__get() {
   __gitlab__landing__get__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
 
   http__get "$__gitlab__landing__get__endpoint" "$__gitlab__landing__get__http_opts"
+}
+
+: <<'FUN'
+Prints every page of the merge request's <endpoint> as one array. Fails when
+the forge could not be asked.
+FUN
+__gitlab__landing__list() {
+  __gitlab__landing__list__endpoint="$(__gitlab__landing__endpoint "$1" "$2")" || return 1
+  __gitlab__landing__list__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
+
+  __gitlab__rest_paginate "$__gitlab__landing__list__endpoint" "$__gitlab__landing__list__http_opts" 100
 }

@@ -675,9 +675,10 @@ FUN
   }
 
   :<<'FUN'
-The open merge requests targeting a branch, and one's approval as the
-rules state it: landing roles of the forge contract, which Forgejo does not
-answer yet.
+The open merge requests targeting a branch, one's approval as the rules
+state it, one merge request's landing run and the run started on a marked
+head: landing roles of the forge contract, which Forgejo does not answer
+yet.
 FUN
   @open_reviews() {
     error "forgejo_open_reviews: not implemented on the Forgejo backend."
@@ -686,6 +687,16 @@ FUN
 
   @review_approval() {
     error "forgejo_review_approval: not implemented on the Forgejo backend."
+    return 1
+  }
+
+  @landing_run() {
+    error "forgejo_landing_run: not implemented on the Forgejo backend."
+    return 1
+  }
+
+  @start_landing_run() {
+    error "forgejo_start_landing_run: not implemented on the Forgejo backend."
     return 1
   }
 }
