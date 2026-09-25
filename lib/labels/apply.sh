@@ -259,27 +259,86 @@ __labels__apply__send_request() {
     "$__labels__apply__send_request__opts"
 }
 
+: <<'CONST'
+How many labels one page of the labels list carries. A page that comes back
+shorter is the last one.
+CONST
+__labels__apply__PAGE_SIZE=100
+
 :<<'FUN'
 Network seam: reads the project's defined area/* labels (the "established" set
 the plan gates the area/new fallback on). Isolated so the planner stays
 unit-testable without a live API.
 
-A failed or forbidden read returns an empty array rather than erroring, so a
-transient label read never blocks the reconcile: worst case every computed label
-reads as unestablished and the diff falls back to area/new (the safe direction).
-Reads the first page (per_page=100); a project with more than 100 labels would
-under-report, again only ever erring toward area/new.
+Reads every page of the labels list, so a project with more labels than one
+page holds still reports all of them. A failed or forbidden read of any page
+returns an empty array rather than erroring, so a transient label read never
+blocks the reconcile: worst case every computed label reads as unestablished
+and the diff falls back to area/new (the safe direction).
 
-  $1 api_base   $2 project_id   $3 token
+args:
+  $1  The REST base (CI_API_V4_URL)
+  $2  The project id
+  $3  The token
 FUN
 __labels__apply__fetch_established_labels() {
-  __labels__apply__fetch_established_labels__labels_apply__fetch__url="${1}/projects/${2}/labels?per_page=100"
-  __labels__apply__fetch_established_labels__labels_apply__fetch__opts="$(@obj '.auth' "Bearer $3")"
+  __labels__apply__fetch_established_labels__endpoint="${1}/projects/${2}/labels"
+  __labels__apply__fetch_established_labels__opts="$(@obj '.auth' "Bearer $3")"
 
-  if ! __labels__apply__fetch_established_labels__labels_apply__fetch__resp="$(http__request "GET" "$__labels__apply__fetch_established_labels__labels_apply__fetch__url" "" "$__labels__apply__fetch_established_labels__labels_apply__fetch__opts")"; then
+  if ! __labels__apply__fetch_established_labels__labels="$(__labels__apply__read_label_pages \
+    "$__labels__apply__fetch_established_labels__endpoint" \
+    "$__labels__apply__fetch_established_labels__opts"
+  )"; then
     @arr
     return 0
   fi
 
-  @jq "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels_apply__fetch__resp"
+  @jq "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels"
+}
+
+:<<'FUN'
+Prints every label of the labels list as one array, reading page after page
+until a page comes back shorter than __labels__apply__PAGE_SIZE. Fails on the
+first page the forge refuses, so the caller never sees a partial list.
+
+args:
+  $1  The labels endpoint, with no query string
+  $2  The http options ({auth})
+FUN
+__labels__apply__read_label_pages() {
+  __labels__apply__read_label_pages__page=1
+  __labels__apply__read_label_pages__all="$(@arr)"
+
+  while true; do
+    __labels__apply__read_label_pages__result="$(__labels__apply__read_label_page \
+      "$1" \
+      "$2" \
+      "$__labels__apply__read_label_pages__page"
+    )" || return 1
+    __labels__apply__read_label_pages__all="$(@concat \
+      "$__labels__apply__read_label_pages__all" \
+      "$__labels__apply__read_label_pages__result"
+    )"
+    if [ "$(@len "$__labels__apply__read_label_pages__result")" -lt "$__labels__apply__PAGE_SIZE" ]; then
+      break
+    fi
+    __labels__apply__read_label_pages__page=$((__labels__apply__read_label_pages__page + 1))
+  done
+
+  printf '%s\n' "$__labels__apply__read_label_pages__all"
+}
+
+:<<'FUN'
+Prints one page of the labels list, __labels__apply__PAGE_SIZE labels at most.
+
+args:
+  $1  The labels endpoint, with no query string
+  $2  The http options ({auth})
+  $3  The page number, counted from 1
+FUN
+__labels__apply__read_label_page() {
+  http__request "GET" \
+    "${1}?per_page=${__labels__apply__PAGE_SIZE}&page=${3}" \
+    "" \
+    "$2"
 }

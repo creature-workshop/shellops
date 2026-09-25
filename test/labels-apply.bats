@@ -68,6 +68,23 @@ stub_established_alpha_beta() {
   }
 }
 
+# Serve the labels list from files: page N of the read is page-N.json under
+# TEST_PROJ, and every URL read is appended to STUB_OUT.
+stub_label_pages() {
+  http__request() {
+    printf '%s\n' "$2" >> "$STUB_OUT"
+    cat "$TEST_PROJ/page-${2##*page=}.json"
+  }
+}
+
+# Write page $1 of the stubbed labels list, holding $2 labels named
+# area/p<page>-<i>.
+make_label_page() {
+  jq -n --arg p "$1" --argjson n "$2" \
+    '[range($n) | {name: ("area/p" + $p + "-" + tostring)}]' \
+    > "$TEST_PROJ/page-$1.json"
+}
+
 @test "labels__for_areas: maps area names to area/* labels, sorted and unique" {
   run labels__for_areas '["lib","cli"]'
   assert_success
@@ -84,6 +101,77 @@ stub_established_alpha_beta() {
   run labels__for_areas '["lib","lib"]'
   assert_success
   assert_output '["area/lib"]'
+}
+
+@test "fetch_established_labels: reads every page until one comes back short" {
+  setup_proj
+  use_stub_request_log
+  make_label_page 1 100
+  make_label_page 2 3
+  stub_label_pages
+
+  run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
+  assert_success
+  labels="$output"
+  run jq -r 'length' <<<"$labels"; assert_output "103"
+  run jq -r '.[102]' <<<"$labels"; assert_output "area/p2-2"
+  run wc -l < "$STUB_OUT"; assert_output "2"
+  run sed -n '2p' "$STUB_OUT"
+  assert_output "https://gitlab.example.com/api/v4/projects/3/labels?per_page=100&page=2"
+}
+
+@test "fetch_established_labels: a full page followed by an empty one reads exactly two pages" {
+  setup_proj
+  use_stub_request_log
+  make_label_page 1 100
+  make_label_page 2 0
+  stub_label_pages
+
+  run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
+  assert_success
+  run jq -r 'length' <<<"$output"; assert_output "100"
+  run wc -l < "$STUB_OUT"; assert_output "2"
+}
+
+@test "fetch_established_labels: a first page shorter than the page size is the only read" {
+  setup_proj
+  use_stub_request_log
+  make_label_page 1 5
+  stub_label_pages
+
+  run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
+  assert_success
+  run jq -r 'length' <<<"$output"; assert_output "5"
+  run wc -l < "$STUB_OUT"; assert_output "1"
+}
+
+@test "fetch_established_labels: keeps only area/* names off the pages" {
+  setup_proj
+  use_stub_request_log
+  echo '[{"name":"area/alpha"},{"name":"type/fix"},{"name":"area/beta"}]' > "$TEST_PROJ/page-1.json"
+  stub_label_pages
+
+  run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
+  assert_success
+  assert_output '["area/alpha","area/beta"]'
+}
+
+@test "fetch_established_labels: a refused page yields an empty array, never a partial list" {
+  setup_proj
+  use_stub_request_log
+  make_label_page 1 100
+  http__request() {
+    printf '%s\n' "$2" >> "$STUB_OUT"
+    case "$2" in
+      *page=1) cat "$TEST_PROJ/page-1.json" ;;
+      *) return 1 ;;
+    esac
+  }
+
+  run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
+  assert_success
+  assert_output '[]'
+  run wc -l < "$STUB_OUT"; assert_output "2"
 }
 
 # labels__plan takes changed, added, and the established area/* labels. `add`
