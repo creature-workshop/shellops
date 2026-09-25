@@ -15,13 +15,15 @@ descendants count, so what it loads to start is not the test's dependency.
 Records the map for the effective <suites>: every test file of every
 traceable suite run on its own under the tracer by the given command. A
 suite is traceable when its runner joins escapes by file path and it has a
-root to enumerate under. Fails when the host cannot trace; a test that
-fails still records what it read, with its status.
+root to enumerate under. Each entry names the commit it was traced at, the
+map's own. Fails when the host cannot trace; a test that fails still
+records what it read, with its status.
 
   testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
        "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
-         "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
+         "test/string.api.bats": {"commit": "9fa43442...", "status": "passed",
+                                  "reads": [...], ...}}}}}
 
 args:
   $1  The effective suites (from testing__effective_suites)

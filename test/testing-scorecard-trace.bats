@@ -52,8 +52,8 @@ stage_map() {
   cat > "$TESTING_TRACE_DIR/20260918T200000Z-9fa43442.json" <<'JSON'
 { "commit": "9fa43442", "recorded_at": "2026-09-18T20:00:00Z", "tracer": "strace",
   "suites": { "unit": { "runner": "bats", "tests": {
-    "test/alpha.bats": { "status": "passed", "reads": ["lib/alpha/a.sh"], "probes": [], "execs": ["bash"], "connects": [] },
-    "test/beta.bats": { "status": "passed", "reads": ["lib/beta/b.sh", "lib/alpha/a.sh", "manifest.json"], "probes": [], "execs": ["bash"], "connects": [] } } } } }
+    "test/alpha.bats": { "commit": "9fa43442", "status": "passed", "reads": ["lib/alpha/a.sh"], "probes": [], "execs": ["bash"], "connects": [] },
+    "test/beta.bats": { "commit": "9fa43442", "status": "passed", "reads": ["lib/beta/b.sh", "lib/alpha/a.sh", "manifest.json"], "probes": [], "execs": ["bash"], "connects": [] } } } } }
 JSON
 }
 
@@ -64,8 +64,8 @@ stage_reaching_map() {
   cat > "$TESTING_TRACE_DIR/20260918T200000Z-9fa43442.json" <<'JSON'
 { "commit": "9fa43442", "recorded_at": "2026-09-18T20:00:00Z", "tracer": "strace",
   "suites": { "unit": { "runner": "bats", "tests": {
-    "test/alpha.bats": { "status": "passed", "reads": ["lib/alpha/a.sh"], "probes": [], "execs": ["bash"], "connects": ["127.0.0.1"] },
-    "test/beta.bats": { "status": "passed", "reads": ["lib/beta/b.sh"], "probes": [], "execs": ["bash", "curl"], "connects": ["93.184.216.34"] } } } } }
+    "test/alpha.bats": { "commit": "9fa43442", "status": "passed", "reads": ["lib/alpha/a.sh"], "probes": [], "execs": ["bash"], "connects": ["127.0.0.1"] },
+    "test/beta.bats": { "commit": "9fa43442", "status": "passed", "reads": ["lib/beta/b.sh"], "probes": [], "execs": ["bash", "curl"], "connects": ["93.184.216.34"] } } } } }
 JSON
 }
 

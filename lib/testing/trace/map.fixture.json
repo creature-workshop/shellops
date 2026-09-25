@@ -7,6 +7,7 @@
       "runner": "bats",
       "tests": {
         "test/alpha.bats": {
+          "commit": "9fa43442000000000000000000000000000000000",
           "status": "passed",
           "reads": ["lib/alpha/a.sh", ".envrc", "lib/core/c.sh", "test/helpers/setup.bash", "test/beta.bats"],
           "probes": ["lib/alpha/missing.sh"],
@@ -14,6 +15,7 @@
           "connects": []
         },
         "test/beta.bats": {
+          "commit": "9fa43442000000000000000000000000000000000",
           "status": "failed",
           "reads": ["lib/beta/b.sh", "lib/alpha/a.sh", "docs/guide.md", "lib/gamma/g.sh"],
           "probes": [],

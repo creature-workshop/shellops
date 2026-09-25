@@ -15,9 +15,13 @@
     "observation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "reads", "probes", "execs", "connects"],
+      "required": ["commit", "status", "reads", "probes", "execs", "connects"],
       "description": "One test file's traced run.",
       "properties": {
+        "commit": {
+          "type": ["string", "null"],
+          "description": "The commit the test was traced at, or null when that run was not in CI."
+        },
         "status": {
           "enum": ["passed", "failed"],
           "description": "Whether the test passed under the tracer. A failing test still read what it read."

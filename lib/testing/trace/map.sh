@@ -23,13 +23,15 @@ FRAGMENT
 Records the map for the effective <suites>: every test file of every
 traceable suite run on its own under the tracer by the given command. A
 suite is traceable when its runner joins escapes by file path and it has a
-root to enumerate under. Fails when the host cannot trace; a test that
-fails still records what it read, with its status.
+root to enumerate under. Each entry names the commit it was traced at, the
+map's own. Fails when the host cannot trace; a test that fails still
+records what it read, with its status.
 
   testing__trace__map "$suites" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
        "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
-         "test/string.api.bats": {"status": "passed", "reads": [...], ...}}}}}
+         "test/string.api.bats": {"commit": "9fa43442...", "status": "passed",
+                                  "reads": [...], ...}}}}}
 
 args:
   $1  The effective suites (from testing__effective_suites)
@@ -48,14 +50,16 @@ testing__trace__map() {
     return 1
   fi
 
+  __testing__trace__map__at="$(__testing__trace__map__commit)"
   __testing__trace__map__suites="$(@reduce __testing__trace__map__suite \
     "$(@entries "$__testing__trace__map__all")" \
     "$(@obj)" \
-    "$(@arr "$@")"
+    "$(@arr "$@")" \
+    "$__testing__trace__map__at"
   )" || return 1
 
   @obj \
-    '.commit' "$(__testing__trace__map__commit)" \
+    '.commit' "$__testing__trace__map__at" \
     '.recorded_at' "$(@wrap "$(time__utc_timestamp)")" \
     '.tracer' "$(@wrap strace)" \
     '.suites' "$__testing__trace__map__suites"
@@ -80,6 +84,7 @@ args:
   $1  The suites so far
   $2  The suite entry ({key, value})
   $3  The command that runs one file of a suite (struct array)
+  $4  The commit this run records (a struct string, or null)
 FUN
 __testing__trace__map__suite() {
   @let "$2" __testing__trace__map__suite__ key value
@@ -110,7 +115,8 @@ __testing__trace__map__suite() {
     "$__testing__trace__map__suite__files" \
     "$(@obj)" \
     "$__testing__trace__map__suite__name" \
-    "$3"
+    "$3" \
+    "$4"
   )" || return 1
 
   @set "$1" ".\"$__testing__trace__map__suite__name\"" "$(@obj \
@@ -163,6 +169,7 @@ args:
   $2  The test file (wrapped)
   $3  The suite name
   $4  The command that runs one file of a suite (struct array)
+  $5  The commit this run records (a struct string, or null)
 FUN
 __testing__trace__map__test() {
   __testing__trace__map__test__file="$(@unwrap "$2")"
@@ -173,7 +180,8 @@ __testing__trace__map__test() {
     "$__testing__trace__map__test__log" \
     "$3" \
     "$__testing__trace__map__test__file" \
-    "$4"
+    "$4" \
+    "$5"
   )"
   __testing__trace__map__test__code=$?
   rm -f "$__testing__trace__map__test__log"
@@ -184,13 +192,14 @@ __testing__trace__map__test() {
 
 : <<'FUN'
 One test file's entry in the map: its observation, with the status its run
-under the tracer ended in.
+under the tracer ended in and the commit it was traced at.
 
 args:
   $1  The trace log
   $2  The suite name
   $3  The test file
   $4  The command that runs one file of a suite (struct array)
+  $5  The commit this run records (a struct string, or null)
 FUN
 __testing__trace__map__entry() {
   __testing__trace__map__entry__status="$(__testing__trace__map__status \
@@ -204,8 +213,8 @@ __testing__trace__map__entry() {
     children
   )" || return 1
   @set "$__testing__trace__map__entry__seen" \
-    '.status' \
-    "$(@wrap "$__testing__trace__map__entry__status")"
+    '.status' "$(@wrap "$__testing__trace__map__entry__status")" \
+    '.commit' "$5"
 }
 
 : <<'FUN'

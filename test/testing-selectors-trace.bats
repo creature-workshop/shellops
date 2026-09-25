@@ -51,10 +51,10 @@ stage_map() {
   cat > "$TESTING_TRACE_DIR/$3" <<JSON
 { "commit": $1, "recorded_at": "$2", "tracer": "strace",
   "suites": { "unit": { "runner": "bats", "tests": {
-    "test/a.bats": { "status": "passed", "reads": ["lib/a.sh", "test/a.bats"], "probes": ["lib/new.sh"], "execs": [], "connects": [] },
-    "test/b.bats": { "status": "passed", "reads": ["lib/b.sh", "test/b.bats"], "probes": [], "execs": [], "connects": [] },
-    "test/d.bats": { "status": "passed", "reads": ["lib/d.sh", "test/d.bats"], "probes": [], "execs": [], "connects": [] },
-    "test/e.bats": { "status": "passed", "reads": ["lib/e.sh", "test/e.bats"], "probes": [], "execs": [], "connects": [] } } } } }
+    "test/a.bats": { "commit": $1, "status": "passed", "reads": ["lib/a.sh", "test/a.bats"], "probes": ["lib/new.sh"], "execs": [], "connects": [] },
+    "test/b.bats": { "commit": $1, "status": "passed", "reads": ["lib/b.sh", "test/b.bats"], "probes": [], "execs": [], "connects": [] },
+    "test/d.bats": { "commit": $1, "status": "passed", "reads": ["lib/d.sh", "test/d.bats"], "probes": [], "execs": [], "connects": [] },
+    "test/e.bats": { "commit": $1, "status": "passed", "reads": ["lib/e.sh", "test/e.bats"], "probes": [], "execs": [], "connects": [] } } } } }
 JSON
 }
 

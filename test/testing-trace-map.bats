@@ -69,6 +69,16 @@ array_at() {
   @compact "$__array_at__value"
 }
 
+# Commits every file under lib and spec as one commit and prints its sha. The
+# repository is given an identity of its own, since a runner has none.
+commit_proj() {
+  git -C "$TEST_PROJ" config user.email t@t
+  git -C "$TEST_PROJ" config user.name t
+  git -C "$TEST_PROJ" add -A lib spec
+  git -C "$TEST_PROJ" commit -q -m "$1"
+  git -C "$TEST_PROJ" rev-parse HEAD
+}
+
 @test "map: records every file of a file-keyed suite on its own, and leaves a package-keyed suite out" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
@@ -94,7 +104,25 @@ array_at() {
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].status')" passed
   assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed"]'
   assert_equal "$(@get "$map" '.commit')" null
+  assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
+}
+
+@test "map: each entry names the commit the run records" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  head="$(commit_proj head)"
+  cd "$TEST_PROJ"
+
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  assert_success
+  assert_equal "$(@get "$output" '.commit')" "$head"
+  assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
 }
 
 @test "map: the harness's own reads are not the test's" {
