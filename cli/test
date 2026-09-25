@@ -59,7 +59,9 @@ Verbs:
                        audits against and the trace selector selects by: as a
                        file in the map directory, and as a note on the commit
                        it ran at under refs/notes/testing-trace, for the
-                       caller to push. Needs a host that permits ptrace.
+                       caller to push. Keeps the map after every file, so a
+                       run cut short leaves what it traced. Needs a host that
+                       permits ptrace.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -480,8 +482,10 @@ render_plan_file() {
 :<<'DOC'
 Records the trace map for the testing config's suites: writes it to the map
 directory, printing the file, and notes it on the commit it ran at, so a
-push of the notes ref carries it to every clone. A map recorded off any
-commit is written and not noted. Each test file runs in a fresh process,
+push of the notes ref carries it to every clone. The run keeps the map in
+both places after every file, so a run cut short leaves what it traced. A
+map recorded off any commit is written and not noted. Each test file runs
+in a fresh process,
 `ops test suite <name> <file>`, from the project root, where every runner
 runs a suite from. Refuses a repo with no testing config, since there is no
 suite to trace.

@@ -106,6 +106,7 @@ commit_proj() {
   assert_equal "$(@get "$map" '.commit')" null
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
+  grep -q "2 file(s) to trace" <<< "$stderr"
 }
 
 @test "map: each entry names the commit the run records" {
@@ -169,4 +170,34 @@ SH
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+}
+
+@test "map: keeps the map after every file, and a run whose test ends by a signal stops there with what it has" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  for spec in a b c; do
+    printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/$spec.spec"
+  done
+  head="$(commit_proj head)"
+  cd "$TEST_PROJ"
+  # The run of b.spec is cut short by a signal, as a timeout cuts a job.
+  cat > "$RUN_ONE" <<'SH'
+#!/bin/sh
+[ "$2" != spec/b.spec ] || kill -TERM $$
+cat "$(head -n 1 "$2")" >/dev/null
+SH
+
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$RUN_ONE"
+  assert_failure
+  grep -q "the run of spec/b.spec ended by signal 15; not recorded" <<< "$stderr"
+  [[ "$stderr" != *"tracing spec/c.spec"* ]]
+
+  kept="$(testing__trace__latest_map)"
+  assert_equal "$(@get "$kept" '.commit')" "$head"
+  assert_equal "$(array_at "$kept" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
 }
