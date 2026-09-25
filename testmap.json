@@ -538,6 +538,25 @@
             ]
           }
         },
+        "queue": {
+          "source": "lib/queue",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/queue.api.bats"
+            ]
+          }
+        },
+        "scheduler": {
+          "source": "lib/scheduler",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/scheduler.fixtures.bats",
+              "test/scheduler.landing.bats"
+            ]
+          }
+        },
         "path": {
           "source": "lib/path",
           "full_suite": false,
