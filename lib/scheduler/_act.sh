@@ -6,9 +6,13 @@ import \
   "$SHELLOPS_DIR/lib/scheduler/_landing.sh"
 
 : <<'FRAGMENT'
-Performing what a tick decided, on the forge it read (ADR.16@global): the
-queue's state rendered as the labels of ADR.2@scheduler, and a merge request
-leaving the queue reported.
+Performing what a tick decided, on the forge it read (ADR.16@global).
+
+Every write checks the fact it rests on, read again here rather than carried
+over from the snapshot, and a check that no longer holds writes nothing and
+leaves the action to the next tick (ADR.4@scheduler): the merge carries the
+head that was tested and the approval read again on it, and a run is
+cancelled only while it is still the run the tick decided about.
 
 Under --dry-run every action is resolved and nothing is written, so a week of
 ticks beside the shepherd says what the tick would have done without doing
@@ -104,6 +108,9 @@ __scheduler__landing__act__perform() {
     "$scheduler__landing__PERFORMS_SKIP") __scheduler__landing__act__skip "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_LABEL") __scheduler__landing__act__label "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_LEAVE") __scheduler__landing__act__leave "$1" "$2" ;;
+    "$scheduler__landing__PERFORMS_CANCEL_RUN") __scheduler__landing__act__cancel_run "$1" "$2" ;;
+    "$scheduler__landing__PERFORMS_START_RUN") __scheduler__landing__act__start_run "$1" "$2" ;;
+    "$scheduler__landing__PERFORMS_MERGE") __scheduler__landing__act__merge "$1" "$2" ;;
     *) __scheduler__landing__act__unknown "$(@get "$2" '.action')" ;;
   esac
 }
@@ -149,6 +156,130 @@ FUN
 __scheduler__landing__act__leave() {
   log "scheduler landing: !$(@get "$2" '.iid') leaves the queue: $(@get "$2" '.reason')"
   @obj '.outcome' "$scheduler__landing__OUTCOME_PERFORMED"
+}
+
+: <<'FUN'
+Cancels the landing run the <action> names, having read it again: a run that
+has finished, or one no longer the run of that commit, is left alone and the
+action skipped.
+FUN
+__scheduler__landing__act__cancel_run() {
+  __scheduler__landing__act__cancel_run__options="$(__scheduler__landing__act__for "$1" "$2")"
+  __scheduler__landing__act__cancel_run__run="$(forge__landing_run "$__scheduler__landing__act__cancel_run__options")" || return 1
+
+  if [ "$(@get "$__scheduler__landing__act__cancel_run__run" '.sha' '')" != "$(@get "$2" '.run')" ]; then
+    __scheduler__landing__skipped 'its landing run is another commit now'
+    return 0
+  fi
+  if [ "$(@get "$__scheduler__landing__act__cancel_run__run" '.status' '')" != running ]; then
+    __scheduler__landing__skipped 'its landing run has finished'
+    return 0
+  fi
+
+  __scheduler__landing__performed "$1" \
+    "cancel the landing run of !$(@get "$2" '.iid') on $(@get "$2" '.run')" \
+    forge__cancel_run \
+    "$__scheduler__landing__act__cancel_run__options" \
+    "$(@get "$__scheduler__landing__act__cancel_run__run" '.id')"
+}
+
+: <<'FUN'
+Creates the landing run on the marked head. A head that moved since the tick
+read it skips the action, since the run a push of it started is not the run
+the tick decided on.
+FUN
+__scheduler__landing__act__start_run() {
+  __scheduler__landing__act__start_run__review="$(__scheduler__landing__act__review "$1" "$2" "$(@get "$2" '.head')")" || return 1
+  if ! @defined "$__scheduler__landing__act__start_run__review"; then
+    __scheduler__landing__skipped 'its head moved'
+    return 0
+  fi
+
+  __scheduler__landing__performed "$1" \
+    "start the landing run of !$(@get "$2" '.iid') on $(@get "$2" '.head')" \
+    __scheduler__landing__act__start \
+    "$(__scheduler__landing__act__for "$1" "$2")" \
+    "$__scheduler__landing__act__start_run__review"
+}
+
+: <<'FUN'
+Starts the landing run of the merge request <options> name, once <review>
+shows the mark on it. A merge request the tick labelled and finds unmarked is
+a project that does not define the label, since GitLab drops a label it does
+not know without a word, and a run started on it would run the governance
+checks alone: that fails the tick, naming the label, rather than starting a
+run each tick that proves nothing.
+FUN
+__scheduler__landing__act__start() {
+  if ! @is_true "$(__scheduler__landing__act__marked "$2")"; then
+    error "scheduler landing: !$(@get "$1" '.review_number') does not carry $scheduler__landing__STATE_HEAD after it was set; does the project define the label?"
+    return 1
+  fi
+
+  forge__start_landing_run "$1"
+}
+
+: <<'FUN'
+Merges the merge request at the head the <action> names, unsquashed, having
+read both facts it rests on again: the head is still that commit, and the
+approval rules still hold on it. Either having moved skips the merge, which
+is how a withdrawn approval keeps its merge request on the forge
+(ADR.4@scheduler).
+FUN
+__scheduler__landing__act__merge() {
+  __scheduler__landing__act__merge__options="$(__scheduler__landing__act__for "$1" "$2")"
+  __scheduler__landing__act__merge__review="$(__scheduler__landing__act__review "$1" "$2" "$(@get "$2" '.sha')")" || return 1
+  if ! @defined "$__scheduler__landing__act__merge__review"; then
+    __scheduler__landing__skipped 'its head moved'
+    return 0
+  fi
+
+  __scheduler__landing__act__merge__approval="$(forge__review_approval "$__scheduler__landing__act__merge__options")" || return 1
+  if ! @is_true "$(@get "$__scheduler__landing__act__merge__approval" '.approved' false)"; then
+    __scheduler__landing__skipped 'its approval was withdrawn'
+    return 0
+  fi
+
+  __scheduler__landing__performed "$1" \
+    "merge !$(@get "$2" '.iid') at $(@get "$2" '.sha')" \
+    forge__merge_review \
+    "$__scheduler__landing__act__merge__options" \
+    "$(@get "$2" '.sha')"
+}
+
+: <<'FUN'
+Prints the merge request the <action> concerns, read again, and nothing when
+its head is no longer <head>, the commit the tick decided about. Fails when
+the forge could not be asked.
+
+args:
+  $1  The options
+  $2  The action
+  $3  The head the tick decided about
+FUN
+__scheduler__landing__act__review() {
+  __scheduler__landing__act__review__read="$(forge__get_review "$(__scheduler__landing__act__for "$1" "$2")")" || return 1
+
+  if [ "$(@get "$__scheduler__landing__act__review__read" '.sha' '')" != "$3" ]; then
+    printf '\n'
+    return 0
+  fi
+
+  printf '%s\n' "$__scheduler__landing__act__review__read"
+}
+
+: <<'FUN'
+Prints true when <review> carries the landing mark, false otherwise.
+FUN
+__scheduler__landing__act__marked() {
+  @any __scheduler__landing__act__is_mark "$(@get "$1" '.labels' "$(@arr)")"
+}
+
+: <<'FUN'
+@any predicate: returns 0 when the <label> is the queue's landing mark.
+FUN
+__scheduler__landing__act__is_mark() {
+  [ "$(@get "$1" '.name' '')" = "$scheduler__landing__STATE_HEAD" ]
 }
 
 : <<'FUN'
