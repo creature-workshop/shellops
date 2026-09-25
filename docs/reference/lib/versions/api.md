@@ -107,10 +107,18 @@ versions__compare_versions.
 
 ### `versions__latest_version`
 
-  Gets the latest tagged version from git. This can be either a pre-release or full release.
+Prints the newest version any tag in the repository records, prerelease or
+release, whichever form the tag takes; 0.0.0 when no tag records a version.
 
-  If there is no previous tag, this returns "0.0.0". Otherwise, it will get the current tag
-  with the leading 'v' stripped.
+Every tag counts, wherever its commit sits. A release above dev is recorded
+on a commit off the trunk (ADR 000044), so a reader that walked the trunk's
+ancestry would never see it and would plan the next dev of a version that
+already shipped stable. Two tags of one version rank as
+versions__compare_versions ranks them: by the three numbers, then the tier's
+place among the tiers, then the increment, so an alpha outranks every dev of
+its version and the clean version outranks them all.
+
+  versions__latest_version  ->  1.2.0-rc.1   (tags 1.2.0-dev.9 on the trunk, 1.2.0-rc.1 on a record)
 
 ### `versions__tag_for_version`
 
@@ -129,22 +137,43 @@ versions__compare_versions.
   spelling is taken gets that answer rather than versions__tag_for_version's, which
   reports whichever spelling records a version.
 
-  A tag no branch reaches is invisible to versions__latest_version, which reads the
-  newest release with git describe, so a name already taken has to be asked
-  about in its own right.
-
   Usage: versions__tag_exists "v0.8.0"  # -> true
 
-### `versions__latest_tag_date`
+### `versions__tag_at`
 
-  ISO-8601 timestamp of the latest tag (the one versions__latest_version resolves to),
-  whether the repository wrote it bare or v-prefixed.
+Prints the first version tag on the commit <ref> names, in whichever form the
+repository wrote it, or nothing when that commit carries none. Asks the tags
+on the commit itself, not the newest in the repository: a release recorded
+off the trunk is newer and is not what <ref> is tagged with. Non-zero when
+<ref> resolves to no commit.
 
-  Echoes empty, and says so on stderr, when no tag records that version, which
-  is the case with no tags at all (versions__latest_version is then "0.0.0"), so a caller
-  bounding a "since the last release" window knows the window is open.
+  versions__tag_at HEAD  ->  1.2.0-dev.9
 
-  Usage: versions__latest_tag_date  # -> "2026-06-17T12:40:00+00:00"
+Usage: versions__tag_at <ref>
+
+### `versions__nearest_tag`
+
+Prints the nearest version tag HEAD reaches, in whichever form the repository
+wrote it, or nothing when HEAD reaches none.
+
+This walks ancestry on purpose. On the trunk the tags reachable are the dev
+tags on its landings, and a release above dev sits on a record off the trunk
+(ADR 000044); so from the trunk this is the last release cut from it, which is
+what bounds a "since the last release" window. For the newest version the
+repository holds, ask versions__latest_version.
+
+  versions__nearest_tag  ->  1.2.0-dev.9   (HEAD on the trunk, 1.2.0-rc.1 on a record off it)
+
+### `versions__nearest_tag_date`
+
+ISO-8601 timestamp of the nearest version tag HEAD reaches, whether the
+repository wrote it bare or v-prefixed.
+
+Echoes empty, and says so on stderr, when HEAD reaches no version tag, which
+is the case with no tags at all, so a caller bounding a "since the last
+release" window knows the window is open.
+
+  versions__nearest_tag_date  ->  2026-06-17T12:40:00+00:00
 
 ### `versions__latest_release_version`
 
@@ -170,12 +199,6 @@ Returns a JSON array of commit objects between two tags.
 Each object contains {hash, message, review_number}.
 
 Usage: versions__list_commits "v0.0.1-dev.1" "v0.0.1-dev.2"
-
-### `versions__previous_tag`
-
-Finds the tag immediately before the given tag in git history.
-
-Usage: versions__previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
 
 ### `versions__previous_channel_tag`
 
@@ -226,6 +249,10 @@ Usage: versions__initial_commit  # -> "abc123..."
 - `__versions__compare_components`
 - `__versions__compare_prerelease_type`
 - `__versions__compare_prerelease`
+- `__versions__newest_tag`
+- `__versions__newest_tag__suffix`
+- `__versions__first_version`
+- `__versions__tag_at__is_version`
 - `__versions__versions_desc`
 - `__versions__extract_review_number`
 - `__versions__is_same_channel`
@@ -244,4 +271,13 @@ Usage: versions__initial_commit  # -> "abc123..."
 
 The level a version bump or a release is: which of the three numbers moves.
 Public: versions__get_release_type answers one, and bump ranks and infers them.
+
+### `versions__TIER` (public constant)
+
+The tiers a prerelease is certified to, from the least confident up, each
+member's word being the one its tags carry. A version on a later tier
+outranks one on an earlier, whatever the increments, and a clean version
+outranks them all; every ranking in this module reads the order here.
+Public: the tag words and their order are this module's to declare, and a
+reader of tags takes them from here.
 

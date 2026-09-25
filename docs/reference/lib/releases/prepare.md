@@ -197,7 +197,9 @@ failure.
 
 Prints the references of the merge requests this release covers, in the
 forge's own spelling, comma-separated: every code review merged into the
-default branch since the last tag.
+default branch since the nearest tag the checkout reaches, which on the trunk
+is the last release cut from it. A release above dev sits on a record off the
+trunk (ADR 000044) and does not bound the window.
 
   releases__release_refs  ->  !12, !15
 

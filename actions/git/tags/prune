@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/versions/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/git/tags.sh" \
+  "$SHELLOPS_DIR/lib/releases/orphans.sh"
 
 USAGE="$(cat <<HELP
-Remove orphaned tags whose commits are not reachable from any branch.
+Remove orphaned tags: tags on a commit no branch reaches that record no
+release.
 
 These typically result from force-pushes that rewrote the commits they
 pointed to. They clutter the tag namespace and can cause version conflicts
 in automated pipelines.
+
+A release above dev is recorded on a commit off the trunk that its tag alone
+reaches (ADR 000044). Such a tag is not an orphan and is kept: its commit
+carries the Release-Record trailer, which is how the two are told apart.
 
 Usage: action git tags prune [options]
 
@@ -24,31 +31,9 @@ main() {
   parse_args "$@"
 
   __main__pruned=0
+  @foreach prune_if_orphan "$(git__tags)"
 
-  for __main__tag in $(git tag); do
-    __main__commit=$(git rev-list -n 1 "$__main__tag" 2>/dev/null) || continue
-    __main__short_commit="$(printf '%.8s' "$__main__commit")"
-    if ! git branch -a --contains "$__main__commit" 2>/dev/null | grep -q .; then
-      if @is_true "$__main__dry_run"; then
-        log "Would prune: $__main__tag (commit $__main__short_commit not on any branch)"
-      else
-        log "Pruning orphaned tag: $__main__tag (commit $__main__short_commit)"
-        git push origin ":refs/tags/$__main__tag" 2>/dev/null || true
-        git tag -d "$__main__tag" 2>/dev/null || true
-      fi
-      __main__pruned=$((__main__pruned + 1))
-    fi
-  done
-
-  if [ "$__main__pruned" -eq 0 ]; then
-    log "No orphaned tags found."
-  else
-    __main__verb="Pruned"
-    if @is_true "$__main__dry_run"; then
-      __main__verb="Would prune"
-    fi
-    log "$__main__verb $__main__pruned orphaned tag(s)."
-  fi
+  report "$__main__pruned"
 }
 
 parse_args() {
@@ -64,6 +49,51 @@ parse_args() {
     esac
     shift
   done
+}
+
+: <<'FUN'
+@foreach callback: prunes the wrapped tag $1 when it is an orphan, and counts
+it.
+FUN
+prune_if_orphan() {
+  __prune_if_orphan__tag="$(@unwrap "$1")"
+
+  if @is_true "$(releases__tag_is_orphan "$__prune_if_orphan__tag")"; then
+    prune_tag "$__prune_if_orphan__tag"
+    __main__pruned=$((__main__pruned + 1))
+  fi
+}
+
+: <<'FUN'
+Deletes <tag> on origin and locally, or says it would under --dry-run.
+FUN
+prune_tag() {
+  __prune_tag__short_commit="$(printf '%.8s' "$(git__commit_of "$1")")"
+
+  if @is_true "$__main__dry_run"; then
+    log "Would prune: $1 (commit $__prune_tag__short_commit not on any branch)"
+    return 0
+  fi
+
+  log "Pruning orphaned tag: $1 (commit $__prune_tag__short_commit)"
+  git__tag_delete_remote origin "$1" || true
+  git__tag_delete "$1" || true
+}
+
+: <<'FUN'
+Says how many tags were pruned, or would have been under --dry-run.
+FUN
+report() {
+  if [ "$1" -eq 0 ]; then
+    log "No orphaned tags found."
+    return 0
+  fi
+
+  __report__verb="Pruned"
+  if @is_true "$__main__dry_run"; then
+    __report__verb="Would prune"
+  fi
+  log "$__report__verb $1 orphaned tag(s)."
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

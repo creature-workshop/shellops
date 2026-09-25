@@ -890,3 +890,15 @@ tagged_repo() {
   assert_output "4"
   rm -rf "$TAG_REPO"
 }
+
+@test "__bump__tag_exists and __bump__next_dev_inc: a record's tag off the trunk holds its slot" {
+  import "$SHELLOPS_DIR/lib/releases/fixtures.sh"
+  releases__fixture_attempt_repo "$BATS_TEST_TMPDIR/attempt" 1.2.0-dev.9 1.2.0-rc.1 >/dev/null
+  cd "$BATS_TEST_TMPDIR/attempt" || return
+
+  assert_equal "$(__bump__tag_exists "1.2.0-rc.1")" true
+  run --separate-stderr __bump__ensure_tag_available "1.2.0-rc.1" "$(@obj)"
+  assert_output "1.2.0-rc.2"
+  run __bump__next_dev_inc 1 2 0
+  assert_output "10"
+}

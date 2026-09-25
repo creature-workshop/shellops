@@ -273,7 +273,8 @@
               "test/git-branches.bats",
               "test/git-provenance.bats",
               "test/git-remotes.bats",
-              "test/git-notes.bats"
+              "test/git-notes.bats",
+              "test/git-tags.bats"
             ]
           }
         },
@@ -619,7 +620,9 @@
               "test/releases.candidate.bats",
               "test/releases.hop.bats",
               "test/releases.notes.bats",
-              "test/releases.record.bats"
+              "test/releases.record.bats",
+              "test/releases.orphans.bats",
+              "test/releases-fixtures.bats"
             ]
           }
         },
@@ -1027,6 +1030,7 @@
         "unit": [
           "test/git-auth.bats",
           "test/git-version-guard.bats",
+          "test/git-tags-prune.bats",
           "test/release-prepare.bats",
           "test/release-move-branch.bats",
           "test/release-publish-tap.bats",

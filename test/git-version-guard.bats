@@ -9,6 +9,7 @@ setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/git/fixtures.sh"
+  import "$SHELLOPS_DIR/lib/releases/fixtures.sh"
 
   REPO_DIR="$BATS_TEST_TMPDIR/repo"
 }
@@ -79,4 +80,19 @@ run_guard() {
   run_guard
   assert_failure
   assert_output --partial "usage"
+}
+
+@test "version-guard: refuses a dev of a version whose stable is recorded off the trunk" {
+  releases__fixture_attempt_repo "$REPO_DIR" 1.2.0-dev.9 1.2.0-rc.1 1.2.0 >/dev/null
+
+  run_guard 1.2.0-dev.10
+  assert_failure
+  assert_output --partial "does not advance past the latest release 1.2.0"
+}
+
+@test "version-guard: allows the next version after a stable recorded off the trunk" {
+  releases__fixture_attempt_repo "$REPO_DIR" 1.2.0-dev.9 1.2.0-rc.1 1.2.0 >/dev/null
+
+  run_guard 1.2.1-dev.1
+  assert_success
 }

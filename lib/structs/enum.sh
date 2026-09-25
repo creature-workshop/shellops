@@ -5,8 +5,9 @@ Enums: a closed set of words declared once as constants. @enum binds one
 constant per member, PREFIX_MEMBER, to the member's word, so the function
 that answers one and the case that dispatches on it read the same name, a
 plain variable with no subshell behind it; a misspelt reference is unbound
-rather than unmatched. @enum_values lists the set and @enum_check holds a
-word from outside to it. A declaration runs at import in every process that
+rather than unmatched. @enum_values lists the set, @enum_check holds a word
+from outside to it, and @enum_rank says where a word stands in the order the
+members were declared in. A declaration runs at import in every process that
 loads its module, so it is shell alone and starts no subprocess: its private
 helpers hand a result back in a variable named for them, never on stdout.
 
@@ -115,6 +116,35 @@ PUB_FUN
     return 1
   fi
   printf '%s\n' "$2"
+}
+
+:<<'PUB_FUN'
+Prints the rank of <word> in the enum PREFIX: its place in the order the
+members were declared in, the first member ranking 0. An enum whose order
+means something, a ladder of tiers or of severities, is compared by rank. A
+word is matched whole, so a spelled word with digits or punctuation ranks
+like any other, and a word outside the set fails naming the set.
+
+  @enum_rank versions__TIER beta  ->  2
+
+Usage: @enum_rank <PREFIX> <word>
+PUB_FUN
+@enum_rank() {
+  __structs__enum_declared "$1"
+  if [ -z "$__structs__enum_declared__words" ]; then
+    error "@enum_rank: no enum declared as: $1"
+    return 1
+  fi
+  __structs__enum_rank__rank=0
+  for __structs__enum_rank__word in $__structs__enum_declared__words; do
+    if [ "$__structs__enum_rank__word" = "$2" ]; then
+      printf '%s\n' "$__structs__enum_rank__rank"
+      return 0
+    fi
+    __structs__enum_rank__rank=$((__structs__enum_rank__rank + 1))
+  done
+  error "@enum_rank: not a value of $1: $2 (values: $__structs__enum_declared__words)"
+  return 1
 }
 
 :<<'FUN'

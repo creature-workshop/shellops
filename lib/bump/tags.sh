@@ -22,9 +22,10 @@ __bump__tag_exists() {
 }
 
 : <<'FUN'
-Advances past any existing tags to find an available version slot.
-Handles orphaned tags that git describe can't see but git tag -l can.
-Respects the requested bump level when incrementing.
+Advances past any existing tags to find an available version slot,
+incrementing at the requested bump level. A tag holds its slot wherever its
+commit sits: a release above dev is recorded off the trunk (ADR 000044), and
+git tag -l lists it where git describe from the trunk never reaches it.
 FUN
 __bump__ensure_tag_available() {
   __bump__ensure_tag_available__version="$1"
