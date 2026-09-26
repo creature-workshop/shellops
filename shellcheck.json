@@ -33,6 +33,7 @@
     "lib/forgejo/api.sh",
     "lib/git/api.sh",
     "lib/git/rebase.sh",
+    "lib/git/remotes.sh",
     "lib/github/api.sh",
     "lib/gitlab/api.sh",
     "lib/graphql/api.sh",
