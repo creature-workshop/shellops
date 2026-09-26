@@ -684,8 +684,8 @@ FUN
 
   :<<'FUN'
 The open merge requests targeting a branch, and one's approval as the
-rules state it: the landing queue's tick reads them on the forge it is
-ticking, and GitHub does not answer them yet.
+rules state it: landing roles of the forge contract, which GitHub does not
+answer yet.
 FUN
   @open_reviews() {
     error "github_open_reviews: not implemented on the GitHub backend."

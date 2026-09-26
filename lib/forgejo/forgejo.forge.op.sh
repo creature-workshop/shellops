@@ -676,8 +676,8 @@ FUN
 
   :<<'FUN'
 The open merge requests targeting a branch, and one's approval as the
-rules state it: the landing queue's tick reads them on the forge it is
-ticking, and Forgejo does not answer them yet.
+rules state it: landing roles of the forge contract, which Forgejo does not
+answer yet.
 FUN
   @open_reviews() {
     error "forgejo_open_reviews: not implemented on the Forgejo backend."

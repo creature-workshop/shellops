@@ -1,14 +1,13 @@
 #!/bin/sh
 
 : <<'FRAGMENT'
-What the landing queue's tick reads from GitLab: the open merge requests
-targeting a branch, and whether one's approval rules are met and since when.
+The landing roles of the forge contract, answered from GitLab: the open merge
+requests targeting a branch, and whether one's approval rules are met and
+since when.
 
 Each is one question asked of the forge, answered as the forge states it. The
-approval is the rules' own verdict, never a count of names (ADR.6@global).
-What the tick makes of the answers, which merge requests are in the queue and
-which is its head, is the tick's (lib/scheduler/api.sh), and nothing here
-reads a label to decide anything.
+approval is the rules' own verdict, never a count of names (ADR.6@global), and
+nothing here reads a label to decide anything.
 FRAGMENT
 
 : <<'FUN'
@@ -39,8 +38,8 @@ __gitlab__landing__open_reviews() {
 
 : <<'FUN'
 Prints whether the merge request's approval rules are met and when it became
-ready, as the seconds the queue orders by; the readiness is 0 for a merge
-request nobody has approved. Fails when the forge could not be asked.
+ready, as epoch seconds, 0 for a merge request nobody has approved. Fails
+when the forge could not be asked.
 
   __gitlab__landing__approval "$options"  ->  {"approved":true,"approved_at":1790292997}
 

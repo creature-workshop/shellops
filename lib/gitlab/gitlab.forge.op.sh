@@ -1216,8 +1216,7 @@ FUN
 
   :<<'FUN'
 The open merge requests targeting a branch, each as its iid, its head, its
-target and the labels it carries: the queue the landing tick reads, before it
-asks the rest of each one (lib/scheduler/api.sh).
+target and the labels it carries.
 
 Usage: gitlab_open_reviews "$options" main   # .token, owner/repo optional
 FUN
@@ -1227,8 +1226,7 @@ FUN
 
   :<<'FUN'
 Whether one merge request's approval rules are met, and when it became ready,
-as the seconds the queue orders by. The tick reads it again on the head
-immediately before it merges.
+as epoch seconds.
 
 Usage: gitlab_review_approval "$options"   # .review_number, .token
 FUN
