@@ -1258,7 +1258,8 @@ FUN
   :<<'FUN'
 Merges a merge request at a commit, unsquashed, and prints the commit the
 merge left on the target branch. The commit is the head that was tested, so
-a push under the tick refuses the merge instead of landing an untested tree.
+a push since it was read refuses the merge instead of landing an untested
+tree.
 
 Usage: gitlab_merge_review "$options" "$sha"   # .review_number, .token
 FUN

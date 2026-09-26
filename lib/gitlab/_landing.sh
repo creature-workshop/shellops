@@ -112,10 +112,10 @@ __gitlab__landing__start() {
 : <<'FUN'
 Merges the merge request at <sha>, unsquashed, and prints the commit the
 merge left on the target branch. The merge carries the head that was tested,
-so a push between the tick's reading and this refuses the merge rather than
-landing an untested tree. Squash comes off first because it is the merge
-request's own attribute on GitLab and a merge call that says otherwise is
-ignored. Fails when the forge refuses either.
+so a push since the head was read refuses the merge rather than landing an
+untested tree. Squash comes off first because it is the merge request's own
+attribute on GitLab and a merge call that says otherwise is ignored. Fails
+when the forge refuses either.
 
   __gitlab__landing__merge "$options" b3d27cf9  ->  7d681d79...
 
