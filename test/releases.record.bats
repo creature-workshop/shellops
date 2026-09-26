@@ -76,10 +76,8 @@ make_repo() {
 @test "releases__record__set: writes the field to the lock, and the manifest.json beside it is left alone" {
   printf '{"latest":"0.9.0"}\n' > "$WORK/manifest.json"
   releases__record__set latest 1.3.0
-  releases__record__set releases 4
 
   assert_equal "$(self__lock__record latest "$WORK")" "1.3.0"
-  assert_equal "$(self__lock__record releases "$WORK")" "4"
   assert_equal "$(releases__record__field latest)" "1.3.0"
   assert_equal "$(cat "$WORK/manifest.json")" '{"latest":"0.9.0"}'
 }

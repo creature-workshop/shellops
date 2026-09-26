@@ -780,3 +780,12 @@ enter_attempt_repo() {
   run versions__latest_prerelease_version
   assert_output "1.2.1-1.dev"
 }
+
+@test "versions__version_meets_confidence: a stable gate is met by a stable release alone" {
+  run versions__version_meets_confidence "1.0.0" "stable"
+  assert_success
+  run versions__version_meets_confidence "1.0.0-rc.1" "stable"
+  assert_failure
+  run versions__version_meets_confidence "1.0.0-6.rc" "stable"
+  assert_failure
+}

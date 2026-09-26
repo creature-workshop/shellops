@@ -30,7 +30,7 @@
     },
     "latest": {
       "type": "string",
-      "description": "The version the repository last recorded. A release writes it to the lock, .ops/lock; a repository that has not converted still carries it here.",
+      "description": "The release name the tree records: on the default branch the version and its certification with no count (0.67.0-dev), on a record off it the tag's name (0.67.0-6.rc), and a version alone on a stable record. A release writes it to the lock, .ops/lock; a repository that has not converted still carries it here.",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-.+)?$"
     },
     "stable": {
@@ -40,9 +40,6 @@
     },
     "command-name": {
       "$ref": "manifest.optional.schema.json#/properties/command-name"
-    },
-    "releases": {
-      "$ref": "manifest.optional.schema.json#/properties/releases"
     },
     "default-channel": {
       "$ref": "manifest.optional.schema.json#/properties/default-channel"

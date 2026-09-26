@@ -170,15 +170,31 @@ releases__release_publish() {
 }
 
 : <<'PUB_FUN'
-Prints the tag that records the manifest's latest version, in whichever form
-the repository wrote it, and fails naming the version when no tag does: a
-publish has nothing to release until the version is tagged.
+Prints the tag this run releases, in whichever form the repository wrote it:
+the tag the pipeline runs for when it names a version, else the version tag
+on HEAD, else the tag recording the lock's latest version. Fails naming
+that version when none of the three is a tag: a publish has nothing to
+release until the version is tagged. On the default branch the lock holds
+the version and its certification alone, which no tag records, so a tag's
+pipeline is read by its tag (ADR.17@global).
 
-  releases__release_recorded_tag  ->  v0.18.2
+  releases__release_recorded_tag  ->  0.67.0-4.dev   (the tag the pipeline runs for, or the one on HEAD)
+  releases__release_recorded_tag  ->  v0.18.2        (the lock's version, tagged)
 
 Usage: releases__release_recorded_tag
 PUB_FUN
 releases__release_recorded_tag() {
+  if versions__is_valid_semver "${CI_COMMIT_TAG:-}"; then
+    println "$CI_COMMIT_TAG"
+    return 0
+  fi
+
+  __releases__release_recorded_tag__at="$(versions__tag_at HEAD 2>/dev/null)"
+  if @defined "$__releases__release_recorded_tag__at"; then
+    println "$__releases__release_recorded_tag__at"
+    return 0
+  fi
+
   __releases__release_recorded_tag__latest="$(releases__record__field latest)"
   __releases__release_recorded_tag__tag="$(versions__tag_for_version "$__releases__release_recorded_tag__latest")"
   if ! @defined "$__releases__release_recorded_tag__tag"; then

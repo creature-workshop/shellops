@@ -9,11 +9,6 @@
       "type": "string",
       "description": "CLI binary name for projects that ship an executable."
     },
-    "releases": {
-      "type": "integer",
-      "minimum": 0,
-      "description": "Total number of releases published."
-    },
     "default-channel": {
       "type": "string",
       "enum": ["dev", "stable"],

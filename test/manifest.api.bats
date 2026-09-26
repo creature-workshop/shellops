@@ -25,7 +25,6 @@ write_test_manifest() {
   "repo": "test-repo",
   "latest": "1.2.3-dev.1",
   "stable": "1.2.0",
-  "releases": 5,
   "naming": {
     "major": "Big Release",
     "minor": "Small Update",

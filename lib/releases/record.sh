@@ -7,8 +7,8 @@ import \
   "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'MODULE'
-The release record: the fields the release job writes, latest, stable and
-releases, which live in the lock, .ops/lock (ADR 000049), and the version
+The release record: the fields the release job writes, latest and stable,
+which live in the lock, .ops/lock (ADR 000049), and the version
 record as a reader finds it on the line. The release job's commit carries
 a trailer naming the version it records, and a climb rewrites that commit
 in place (ADR 000034); so a line is history plus at most one record at its
@@ -20,15 +20,15 @@ release files alone as tested.
 MODULE
 
 : <<'PUB_FUN'
-Prints the field <field> of the release record, latest, stable or
-releases: from the lock, and from the manifest.json of a repository that
-has not converted and still carries the record there. Fails, saying so,
-when neither records it.
+Prints the field <field> of the release record, latest or stable: from
+the lock, and from the manifest.json of a repository that has not
+converted and still carries the record there. Fails, saying so, when
+neither records it.
 
   releases__record__field latest   ->  0.66.0-dev.122
 
 args:
-  $1  The field: latest, stable or releases
+  $1  The field: latest or stable
 PUB_FUN
 releases__record__field() {
   __releases__record__field__value="$(self__lock__record "$1")" || return 1
@@ -40,13 +40,13 @@ releases__record__field() {
 }
 
 : <<'PUB_FUN'
-Sets the field <field> of the release record, latest, stable or releases,
-to <value> in the lock.
+Sets the field <field> of the release record, latest or stable, to
+<value> in the lock.
 
   releases__record__set latest 0.66.0-dev.123
 
 args:
-  $1  The field: latest, stable or releases
+  $1  The field: latest or stable
   $2  The value
 PUB_FUN
 releases__record__set() {

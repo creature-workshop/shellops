@@ -48,10 +48,10 @@ opts() {
   @patch "$(releases__release_tap_options)" '.tag' "$1" '.tap' https://git.test/ksoft/homebrew-tap.git
 }
 
-@test "releases__release_publish_tap: a tag below the gate reaches nothing" {
-  run releases__release_publish_tap "$(opts 1.2.3-beta.2)"
+@test "releases__release_publish_tap: a prerelease reaches nothing, the tap receiving stable alone" {
+  run releases__release_publish_tap "$(opts 1.2.3-rc.1)"
   assert_success
-  assert_output --partial "1.2.3-beta.2 is below the rc gate: the tap is not reached"
+  assert_output --partial "1.2.3-rc.1 is below the stable gate: the tap is not reached"
   assert_equal "$(cat "$REACHES")" ""
 
   run releases__release_publish_tap "$(opts 1.2.3-dev.7)"
@@ -59,8 +59,8 @@ opts() {
   assert_equal "$(cat "$REACHES")" ""
 }
 
-@test "releases__release_publish_tap: an rc reaches the tap as a homebrew-tap target with the tag's commit" {
-  run releases__release_publish_tap "$(opts 1.2.3-rc.1)"
+@test "releases__release_publish_tap: a stable tag reaches the tap as a homebrew-tap target with the tag's commit" {
+  run releases__release_publish_tap "$(opts 1.2.3)"
   assert_success
   assert_equal "$(cat "$REACHES")" "$(git_w rev-parse HEAD)"
   assert_equal "$(cat "$TARGET")" "$(@obj '.kind' homebrew-tap '.tap' https://git.test/ksoft/homebrew-tap.git '.outdir' ./dist)"
@@ -72,14 +72,19 @@ opts() {
   assert_equal "$(@get "$(cat "$TARGET")" '.kind')" homebrew-tap
 }
 
-@test "releases__release_publish_tap: the gate is the caller's to set" {
+@test "releases__release_publish_tap: the gate is the caller's to lower" {
   run releases__release_publish_tap "$(@set "$(opts 1.2.3-beta.2)" '.gate' beta)"
   assert_success
   assert_equal "$(@get "$(cat "$TARGET")" '.tap')" https://git.test/ksoft/homebrew-tap.git
+
+  run releases__release_publish_tap "$(@set "$(opts 1.2.3-rc.1)" '.gate' rc)"
+  assert_success
+  assert_equal "$(cat "$REACHES")" "$(git_w rev-parse HEAD)
+$(git_w rev-parse HEAD)"
 }
 
 @test "releases__release_publish_tap: the download base and the artifact name travel on the target" {
-  run releases__release_publish_tap "$(@patch "$(opts 1.2.3-rc.1)" '.asset_url' https://pkgs.test/tool '.artifact' cli)"
+  run releases__release_publish_tap "$(@patch "$(opts 1.2.3)" '.asset_url' https://pkgs.test/tool '.artifact' cli)"
   assert_success
   assert_equal "$(@get "$(cat "$TARGET")" '.asset_url')" https://pkgs.test/tool
   assert_equal "$(@get "$(cat "$TARGET")" '.artifact')" cli
@@ -103,7 +108,7 @@ opts() {
   assert_success
   assert_equal "$(@get "$output" '.tag')" 1.2.3-rc.1
   assert_equal "$(@get "$output" '.outdir')" "$WORK/dist"
-  assert_equal "$(@get "$output" '.gate')" rc
+  assert_equal "$(@get "$output" '.gate')" stable
   assert_equal "$(@get "$output" '.tap')" ""
 }
 

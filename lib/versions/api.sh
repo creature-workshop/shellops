@@ -52,6 +52,9 @@ PUB_CONST
 # CONST: What a clean version's empty part sorts by where a format's key would be; the cleanness field before it already ranks the clean version above every prerelease.
 __versions__CLEAN_ORDER="0.0000000000.0000000000"
 
+# CONST: The word for a clean version where a tier is asked for, above every tier.
+__versions__STABLE="stable"
+
 : <<'PUB_FUN'
 Parses a release name into a version struct on stdout.
 
@@ -347,7 +350,8 @@ versions__get_release_type() {
 
 : <<'PUB_FUN'
 Returns 0 if the version's prerelease channel is at or above the given
-threshold, or if the version is a stable release. Returns 1 otherwise.
+threshold, or if the version is a stable release. Returns 1 otherwise. A
+threshold of stable is met by a stable release alone.
 
 Channels ordered: dev(0) < alpha(1) < beta(2) < rc(3) < stable.
 
@@ -355,6 +359,7 @@ Usage:
   versions__version_meets_confidence "1.0.0-beta.1" "beta"   # -> 0 (true)
   versions__version_meets_confidence "1.0.0-alpha.2" "beta"   # -> 1 (false)
   versions__version_meets_confidence "1.0.0" "beta"            # -> 0 (true, stable)
+  versions__version_meets_confidence "1.0.0-6.rc" "stable"     # -> 1 (false)
 PUB_FUN
 versions__version_meets_confidence() {
   __versions__version_meets_confidence__parsed="$(versions__parse_version "$1")" || return 1
@@ -362,6 +367,9 @@ versions__version_meets_confidence() {
   __versions__version_meets_confidence__pre_type="$(@get "$__versions__version_meets_confidence__parsed" '.pre_type' '')"
   if ! @defined "$__versions__version_meets_confidence__pre_type"; then
     return 0
+  fi
+  if [ "$2" = "$__versions__STABLE" ]; then
+    return 1
   fi
 
   [ "$(versions__tier_rank "$__versions__version_meets_confidence__pre_type")" \

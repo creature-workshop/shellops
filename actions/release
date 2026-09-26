@@ -49,8 +49,10 @@ Subcommands:
             a second run of the same tag does. An artifacts file that does
             not exist publishes the release with no assets: a build with
             nothing to ship writes none. With --tap, write the tag's Homebrew
-            formula to the tap at <url> instead: the plain formula at stable,
-            the -pre one at or above --confidence-gate (rc), nothing below.
+            formula to the tap at <url> instead: the formula at stable and
+            nothing below, since Homebrew orders versions by rules of its
+            own; --confidence-gate lowers the gate to a tier, whose -pre
+            formula is written from there up.
             The formula downloads the tarballs beside --artifacts from the
             tag's GitHub release unless --asset-url names another base, and
             names them by the manifest's command-name unless --artifact-name

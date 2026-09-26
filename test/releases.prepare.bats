@@ -20,10 +20,12 @@ setup() {
   TMPROOT="$(mktemp -d)"
 
   # releases__release_prepare runs as the default-branch job does, whatever the runner sets: in
-  # CI, on the default branch. A case off the branch overrides CI_COMMIT_BRANCH.
+  # CI, on the default branch, in no tag's pipeline. A case off the branch
+  # overrides CI_COMMIT_BRANCH; one in a tag's pipeline sets CI_COMMIT_TAG.
   export CI="true"
   export CI_DEFAULT_BRANCH="main"
   export CI_COMMIT_BRANCH="$CI_DEFAULT_BRANCH"
+  unset CI_COMMIT_TAG
 }
 
 teardown() {
@@ -97,31 +99,30 @@ stub_forge_reads() {
 # there.
 make_manifest_tree() {
   make_origin_and_clone
-  write_manifest_at 1.2.2 3
+  write_manifest_at 1.2.2
   git -C "$WORK" add manifest.json .ops/lock
   git -C "$WORK" commit -q -m "manifest"
   git -C "$WORK" push -q origin main
   export PROJ="$WORK"
 }
 
-# A manifest the schema accepts, declaring the crate at $3 (none when empty),
-# and a lock recording version $1 as the $2nd release: the manifest fixture
-# with those fields replaced. The repository releases per merge (ADR 000029),
+# A manifest the schema accepts, declaring the crate at $2 (none when empty),
+# and a lock recording version $1: the manifest fixture with those fields
+# replaced. The repository releases per merge (ADR 000029),
 # so the clean versions these cases plan are nobody's promotion and the rc
 # gate has no say in them; the gate's own cases build a dev-channel tree
 # instead.
 write_manifest_at() {
-  jq --arg crate "${3:-}" \
+  jq --arg crate "${2:-}" \
     '."default-channel" = "stable" | if $crate == "" then . else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
     "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
-  write_record_at "$1" "$2"
+  write_record_at "$1"
 }
 
-# A lock recording version $1 as the $2nd release, latest and stable alike.
+# A lock recording version $1 as latest and stable alike.
 write_record_at() {
   self__lock__set_record latest "$1" "$WORK"
   self__lock__set_record stable "$1" "$WORK"
-  self__lock__set_record releases "$2" "$WORK"
 }
 
 # A repository whose merges plan a dev prerelease (ADR 000029), so a clean
@@ -361,7 +362,7 @@ engine/Cargo.toml"
   run releases__tip_state 1.2.3
   assert_output "unreleased"
 
-  write_record_at 1.2.3 4
+  write_record_at 1.2.3
   git add .ops/lock
   git commit -q -m "chore: release 1.2.3"
   run releases__tip_state 1.2.3
@@ -428,7 +429,7 @@ EOF
 
 @test "releases__release_prepare: a crate at a non-default path is synced into the same commit" {
   make_manifest_tree
-  write_manifest_at 1.2.2 3 backend/Cargo.toml
+  write_manifest_at 1.2.2 backend/Cargo.toml
   mkdir -p "$WORK/backend"
   printf 'version = "1.2.2"\n' > "$WORK/backend/Cargo.toml"
   : > "$WORK/backend/Cargo.lock"
@@ -458,7 +459,7 @@ backend/Cargo.toml"
 
 @test "releases__release_prepare: a tip that already records the version is tagged without a new commit" {
   make_manifest_tree
-  write_record_at 1.2.3 4
+  write_record_at 1.2.3
   git -C "$WORK" add .ops/lock
   git -C "$WORK" commit -q -m "chore: release 1.2.3"
   git -C "$WORK" push -q origin main
@@ -706,4 +707,41 @@ Release-Record: 1.2.3"
   assert_failure
   run git ls-remote --heads "$ORIGIN" main
   assert_output --partial "$landed"
+}
+
+@test "releases__release_recorded_tag: the tag the pipeline runs for, when it names a version" {
+  make_manifest_tree
+  cd "$WORK"
+
+  CI_COMMIT_TAG=0.67.0-4.dev run releases__release_recorded_tag
+  assert_success
+  assert_output "0.67.0-4.dev"
+}
+
+@test "releases__release_recorded_tag: the version tag on HEAD, in no tag's pipeline, whatever the manifest holds" {
+  make_manifest_tree
+  cd "$WORK"
+  git -c tag.gpgSign=false tag 0.67.0-4.dev
+
+  run releases__release_recorded_tag
+  assert_success
+  assert_output "0.67.0-4.dev"
+
+  CI_COMMIT_TAG=nightly run releases__release_recorded_tag
+  assert_output "0.67.0-4.dev"
+}
+
+@test "releases__release_recorded_tag: the tag recording the manifest's version when HEAD carries none, and a refusal when no tag does" {
+  make_manifest_tree
+  cd "$WORK"
+  git -c tag.gpgSign=false tag v1.2.2 HEAD~1
+
+  run releases__release_recorded_tag
+  assert_success
+  assert_output "v1.2.2"
+
+  git -c tag.gpgSign=false tag -d v1.2.2
+  run releases__release_recorded_tag
+  assert_failure
+  assert_output --partial "no tag records manifest.json's latest version (1.2.2)"
 }
