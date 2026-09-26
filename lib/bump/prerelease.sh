@@ -7,10 +7,12 @@ rung up and off the ladder past rc, a label naming a level above the one the
 version targets retargets it to a fresh dev at the higher base, and an ops
 git-bump flag names its channel outright.
 
-A plan moves the count only in the increment form. In the counter and tier
-forms the count is the version's counter, handed out by the tags when a tag
-is cut (ADR.17@global), so a plan there names the version and the tier and
-nothing more: 0.67.0-3.alpha promotes to 0.67.0-beta.
+A plan writes the prerelease part in the format the repository's manifest
+declares (lib/versions/_format.sh). The increment format moves its own
+count; in the counter format the count is the version's counter, handed
+out by the tags when a tag is cut (ADR.17@global), so a plan there names
+the version and the tier and nothing more: 0.67.0-3.alpha promotes to
+0.67.0-beta.
 
   __bump__channel_order beta  ->  2
   __bump__channel_at 3        ->  rc
@@ -39,9 +41,9 @@ __bump__channel_at() {
 
 : <<'FUN'
 Takes a version struct + options; echoes the struct with the requested
-prerelease channel applied: the next increment when the version is already
-on that channel in the increment form, the channel's first increment or the
-channel alone otherwise, as __bump__with_tier puts it.
+prerelease channel applied: moved on along the channel when the version is
+already on it (__bump__move_on_tier), and opening the channel otherwise
+(__bump__with_tier).
 FUN
 __bump__plan_flag_prerelease() {
   __bump__plan_flag_prerelease__version="$1"
@@ -52,7 +54,7 @@ __bump__plan_flag_prerelease() {
   @defined "$__bump__plan_flag_prerelease__patch" || __bump__plan_flag_prerelease__patch=0
 
   if [ "$__bump__plan_flag_prerelease__target" = "$__bump__plan_flag_prerelease__pre_type" ]; then
-    __bump__next_increment "$__bump__plan_flag_prerelease__version"
+    __bump__move_on_tier "$__bump__plan_flag_prerelease__version"
     return
   fi
 
@@ -70,47 +72,6 @@ __bump__plan_flag_prerelease() {
   __bump__plan_flag_prerelease__status=$?
   @unlet __bump__plan_flag_prerelease__ pre_type patch
   return "$__bump__plan_flag_prerelease__status"
-}
-
-: <<'FUN'
-Takes a prerelease version struct; echoes the struct one increment on in the
-increment form, and unchanged in the counter and tier forms, where the tags
-hand out the next count.
-
-  __bump__next_increment <2.0.0-alpha.2>  ->  <2.0.0-alpha.3>
-  __bump__next_increment <2.0.0-alpha>    ->  <2.0.0-alpha>
-FUN
-__bump__next_increment() {
-  if [ "$(@get "$1" '.form' '')" != "$versions__FORM_INCREMENT" ]; then
-    printf '%s\n' "$1"
-    return 0
-  fi
-
-  @set "$1" '.pre_inc' "$(( $(@get "$1" '.pre_inc' 0) + 1 ))"
-}
-
-: <<'FUN'
-Takes a prerelease version struct; echoes the prerelease a merge on it lands
-on when no label moves it, dev gravity: in the increment form the next dev,
-the first dev no tag holds from any other tier; in the counter and tier
-forms dev alone.
-
-  __bump__gravitate_to_dev <2.0.0-dev.5>    ->  <2.0.0-dev.6>
-  __bump__gravitate_to_dev <2.0.0-alpha.1>  ->  <2.0.0-dev.N>, N the first free
-  __bump__gravitate_to_dev <2.0.0-3.alpha>  ->  <2.0.0-dev>
-FUN
-__bump__gravitate_to_dev() {
-  if [ "$(@get "$1" '.form' '')" != "$versions__FORM_INCREMENT" ]; then
-    __bump__with_tier "$1" dev
-    return
-  fi
-
-  if [ "$(@get "$1" '.pre_type' '')" != "dev" ]; then
-    @set "$1" '.pre_type' "dev" '.pre_inc' "$(__bump__next_dev_inc_for "$1")"
-    return
-  fi
-
-  __bump__next_increment "$1"
 }
 
 : <<'FUN'
@@ -182,11 +143,10 @@ __bump__needs_retarget() {
 
 : <<'FUN'
 Takes a version struct + bump level; echoes the struct retargeted to a fresh
-dev at the bumped base, in the struct's own form: dev.1 in the increment
-form, dev alone in the others.
+dev at the bumped base, opened as __bump__with_tier opens it.
 
-  __bump__retarget <1.2.1-dev.4> minor  ->  <1.3.0-dev.1>
-  __bump__retarget <1.2.1-dev> minor    ->  <1.3.0-dev>
+  __bump__retarget <1.2.1-dev.4> minor  ->  <1.3.0-dev.1>  (version-format: increment)
+  __bump__retarget <1.2.1-dev> minor    ->  <1.3.0-dev>    (version-format: counter)
 FUN
 __bump__retarget() {
   __bump__retarget__version="$(__bump__reset_to_base "$1")"

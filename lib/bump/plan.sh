@@ -24,7 +24,7 @@ bump__plan_bump() {
     __bump__plan_bump__version="$(versions__parse_version "$__bump__plan_bump__current")"
 
     if @is_true "$(__bump__is_prerelease_bump "$__bump__plan_bump__options")"; then
-      __bump__plan_bump__version="$(__bump__plan_flag_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"
+      __bump__plan_bump__version="$(__bump__plan_flag_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")" || return 1
     elif @is_true "$(__bump__is_release_bump "$__bump__plan_bump__options")" \
       || @is_true "$(__bump__is_releasing_prerelease "$__bump__plan_bump__version" "$__bump__plan_bump__options")"; then
       bump__check_release_safety "$__bump__plan_bump__current" "$__bump__plan_bump__options" || return 1
@@ -33,10 +33,10 @@ bump__plan_bump() {
       __bump__plan_bump__version="$(__bump__clear_prerelease "$__bump__plan_bump__version")"
     else
       __bump__plan_bump__channel="$(bump__default_channel)" || return 1
-      __bump__plan_bump__version="$(__bump__plan_auto_bump "$__bump__plan_bump__version" "$__bump__plan_bump__channel")"
+      __bump__plan_bump__version="$(__bump__plan_auto_bump "$__bump__plan_bump__version" "$__bump__plan_bump__channel")" || return 1
     fi
 
-    __bump__plan_bump__planned="$(__bump__format_version "$__bump__plan_bump__version")"
+    __bump__plan_bump__planned="$(versions__format_version "$__bump__plan_bump__version")"
   fi
 
   __bump__ensure_tag_available "$__bump__plan_bump__planned" "$__bump__plan_bump__options"
@@ -61,7 +61,8 @@ bump__use_project_manifest() {
 Takes a version struct and the default channel; echoes the struct after the
 flagless git-bump increment. A prerelease gravitates to dev
 (__bump__gravitate_to_dev). A clean version opens the next patch on the
-channel, 1.0.0 -> 1.0.1-dev.1 on dev and 1.0.1 on stable.
+channel, 1.0.0 -> 1.0.1-dev.1 on dev in the increment format and 1.0.1 on
+stable.
 FUN
 __bump__plan_auto_bump() {
   __bump__plan_auto_bump__version="$1"

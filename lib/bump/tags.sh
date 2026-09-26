@@ -1,9 +1,8 @@
 #!/bin/sh
 
 :<<'FRAGMENT'
-What the git tags leave free: whether a version is already tagged, the first
-slot at a bump level that no tag holds, and the next dev increment available
-for a target release.
+What the git tags leave free: whether a version is already tagged, and the
+first slot at a bump level that no tag holds.
 
 Its own module because this is the one place the planners leave the version
 struct and ask the repository a question. A tag counts in either form, bare or
@@ -23,9 +22,12 @@ __bump__tag_exists() {
 
 : <<'FUN'
 Advances past any existing tags to find an available version slot,
-incrementing at the requested bump level. A tag holds its slot wherever its
-commit sits: a release above dev is recorded off the trunk (ADR 000044), and
-git tag -l lists it where git describe from the trunk never reaches it.
+incrementing at the requested bump level, a prerelease moving on along its
+tier as the format the repository writes moves it (__bump__move_on_tier). A
+tag holds its slot wherever its commit sits: a release above dev is recorded
+off the trunk (ADR 000044), and git tag -l lists it where git describe from
+the trunk never reaches it. Fails when a move hands back the name it was
+given, since the tags then hold the next name and not the plan.
 FUN
 __bump__ensure_tag_available() {
   __bump__ensure_tag_available__version="$1"
@@ -53,8 +55,7 @@ __bump__ensure_tag_available() {
         __bump__ensure_tag_available__parsed="$(@set "$__bump__ensure_tag_available__parsed" '.minor' "$__bump__ensure_tag_available__next" '.patch' 0)"
         ;;
       pre)
-        __bump__ensure_tag_available__next="$(( $(@get "$__bump__ensure_tag_available__parsed" '.pre_inc' 0) + 1 ))"
-        __bump__ensure_tag_available__parsed="$(@set "$__bump__ensure_tag_available__parsed" '.pre_inc' "$__bump__ensure_tag_available__next")"
+        __bump__ensure_tag_available__parsed="$(__bump__move_on_tier "$__bump__ensure_tag_available__parsed")" || return 1
         ;;
       *)
         __bump__ensure_tag_available__next="$(( $(@get "$__bump__ensure_tag_available__parsed" '.patch' 0) + 1 ))"
@@ -62,39 +63,13 @@ __bump__ensure_tag_available() {
         ;;
     esac
 
-    __bump__ensure_tag_available__version="$(__bump__format_version "$__bump__ensure_tag_available__parsed")"
+    __bump__ensure_tag_available__next="$(versions__format_version "$__bump__ensure_tag_available__parsed")"
+    if [ "$__bump__ensure_tag_available__next" = "$__bump__ensure_tag_available__version" ]; then
+      error "no name past ${__bump__ensure_tag_available__version} to advance to: the tags hand out the next"
+      return 1
+    fi
+    __bump__ensure_tag_available__version="$__bump__ensure_tag_available__next"
   done
 
   echo "$__bump__ensure_tag_available__version"
-}
-
-: <<'FUN'
-Finds the next available dev increment for a given target release by
-scanning existing git tags. Falls back to 1 when no git repo is
-available or no prior dev tags exist.
-
-  __bump__next_dev_inc <major> <minor> <patch>
-FUN
-__bump__next_dev_inc() {
-  __bump__next_dev_inc__prefix="$1.$2.$3-dev."
-
-  # Both tag forms count, since a repository may carry either or be mid-move.
-  __bump__next_dev_inc__max="$(git tag -l "${__bump__next_dev_inc__prefix}*" "v${__bump__next_dev_inc__prefix}*" 2>/dev/null \
-    | sed "s|^v\{0,1\}${__bump__next_dev_inc__prefix}||" \
-    | sort -rn \
-    | head -1)"
-
-  echo "$(( ${__bump__next_dev_inc__max:-0} + 1 ))"
-}
-
-: <<'FUN'
-Convenience wrapper: computes __bump__next_dev_inc for the major.minor.patch
-target carried by a version struct.
-FUN
-__bump__next_dev_inc_for() {
-  @let "$1" __bump__next_dev_inc_for__ major minor patch
-  __bump__next_dev_inc "$__bump__next_dev_inc_for__major" "$__bump__next_dev_inc_for__minor" "$__bump__next_dev_inc_for__patch"
-  __bump__next_dev_inc_for__status=$?
-  @unlet __bump__next_dev_inc_for__ major minor patch
-  return "$__bump__next_dev_inc_for__status"
 }
