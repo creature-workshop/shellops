@@ -39,6 +39,12 @@
       "default": "default",
       "description": "The promotion ladder this repository climbs, by the name of a promotion plugin: what a tag at each rung points to at each site (ADR 000020). Absent means default, the five rungs dev to stable."
     },
+    "version-format": {
+      "type": "string",
+      "enum": ["increment", "counter"],
+      "default": "increment",
+      "description": "The format this repository's plans write a prerelease name in, by the name of a version format plugin (ADR.17@global): increment spells the tier then a count of its own, 1.2.0-rc.3; counter spells one counter per version then the tier, 1.2.0-3.rc, the tags handing out the counter and the trunk's manifest holding the tier alone, 1.2.0-dev. Every format's names are read whichever is declared. Absent means increment."
+    },
     "linear-team": {
       "oneOf": [
         {

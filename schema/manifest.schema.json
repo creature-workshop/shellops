@@ -53,6 +53,9 @@
     "promotion": {
       "$ref": "manifest.optional.schema.json#/properties/promotion"
     },
+    "version-format": {
+      "$ref": "manifest.optional.schema.json#/properties/version-format"
+    },
     "linear-team": {
       "$ref": "manifest.optional.schema.json#/properties/linear-team"
     },

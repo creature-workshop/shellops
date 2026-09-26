@@ -263,3 +263,24 @@ JSON
   run manifest__get promotion
   assert_output "short"
 }
+
+@test "manifest__get: version_format is increment when the manifest is silent, else as declared" {
+  run manifest__get version_format
+  assert_output "increment"
+
+  jq '."version-format" = "counter"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+  __manifest__API_CACHE='{}'
+
+  run manifest__get version_format
+  assert_output "counter"
+}
+
+@test "manifest__get: a version_format naming no format fails the schema" {
+  jq '."version-format" = "tier"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+  __manifest__API_CACHE='{}'
+
+  run manifest__get version_format
+  assert_failure
+}

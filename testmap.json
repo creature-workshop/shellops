@@ -909,7 +909,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/versions.api.bats"
+              "test/versions.api.bats",
+              "test/versions.format.bats"
             ]
           }
         },
