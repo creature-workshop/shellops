@@ -580,3 +580,168 @@ enter_attempt_repo() {
   assert_equal "$(__versions__precedence "$versions__TIER_BETA")" 2
   assert_equal "$(__versions__precedence nightly)" 0
 }
+
+@test "versions__FORM: clean, then the three prerelease forms the module doc names" {
+  assert_equal "$(@enum_values versions__FORM)" '["clean","increment","counter","tier"]'
+}
+
+@test "versions__parse_version: the tier and the number read the same in every form, and the form says which" {
+  parsed="$(versions__parse_version "1.2.3-alpha.4")"
+  assert_equal "$(@get "$parsed" '.pre_type')" alpha
+  assert_equal "$(@get "$parsed" '.pre_inc')" 4
+  assert_equal "$(@get "$parsed" '.form')" increment
+
+  parsed="$(versions__parse_version "v1.2.3-4.alpha")"
+  assert_equal "$(@get "$parsed" '.pre_type')" alpha
+  assert_equal "$(@get "$parsed" '.pre_inc')" 4
+  assert_equal "$(@get "$parsed" '.form')" counter
+
+  parsed="$(versions__parse_version "1.2.3-dev")"
+  assert_equal "$(@get "$parsed" '.pre_type')" dev
+  assert_equal "$(@get "$parsed" '.pre_inc')" ""
+  assert_equal "$(@get "$parsed" '.form')" tier
+
+  parsed="$(versions__parse_version "1.2.3")"
+  assert_equal "$(@get "$parsed" '.pre_type')" ""
+  assert_equal "$(@get "$parsed" '.form')" clean
+}
+
+@test "versions__is_valid_semver: a release name in any of the three forms, and nothing else" {
+  run versions__is_valid_semver "1.2.0-3.rc"
+  assert_success
+  run versions__is_valid_semver "v1.2.0-dev"
+  assert_success
+  run versions__is_valid_semver "1.2.0-rc.3"
+  assert_success
+
+  run versions__is_valid_semver "1.2.0-3"
+  assert_failure
+  run versions__is_valid_semver "1.2.0-rc."
+  assert_failure
+  run versions__is_valid_semver "1.2.0-3.rc.1"
+  assert_failure
+}
+
+@test "versions__compare_versions: the counter form ranks by the counter alone, whatever the tiers" {
+  assert_equal "$(versions__version_is_newer "1.2.0-4.dev" "1.2.0-3.alpha")" true
+  assert_equal "$(versions__version_is_newer "1.2.0-10.dev" "1.2.0-9.rc")" true
+  assert_equal "$(versions__version_is_newer "1.2.0-3.alpha" "1.2.0-4.dev")" false
+  assert_equal "$(versions__compare_versions "1.2.0-3.rc" "v1.2.0-3.rc")" 0
+}
+
+@test "versions__compare_versions: a tier alone ranks above every counter tag of its version and below its clean version" {
+  assert_equal "$(versions__version_is_newer "1.2.0-dev" "1.2.0-9.rc")" true
+  assert_equal "$(versions__version_is_newer "1.2.0" "1.2.0-dev")" true
+  assert_equal "$(versions__version_is_newer "1.2.0-dev" "1.1.0")" true
+  assert_equal "$(versions__version_is_newer "1.2.0-dev" "1.2.0-dev.1")" false
+  assert_equal "$(versions__version_is_newer "1.2.0-dev.1" "1.2.0-dev")" true
+}
+
+@test "versions__compare_versions: the increment form of a version ranks above its counter form, as semver ranks a word above a number" {
+  assert_equal "$(versions__version_is_newer "0.66.0-dev.86" "0.66.0-1.dev")" true
+  assert_equal "$(versions__version_is_newer "0.66.0-1.dev" "0.66.0-dev.86")" false
+}
+
+@test "versions__latest_version: counter tags rank in the order they were cut, and the clean version above them" {
+  make_tagged_commit "0.67.0-3.alpha"
+  make_tagged_commit "v0.67.0-4.dev"
+  make_tagged_commit "0.66.0-dev.102"
+
+  run versions__latest_version
+  assert_output "0.67.0-4.dev"
+
+  make_tagged_commit "0.67.0-6.rc"
+  make_tagged_commit "0.67.0"
+
+  run versions__latest_version
+  assert_output "0.67.0"
+}
+
+@test "versions__version_of: the three numbers of a release name in any form, and a refusal for what is not one" {
+  run versions__version_of "1.2.0-3.rc"
+  assert_output "1.2.0"
+  run versions__version_of "v1.2.0-dev"
+  assert_output "1.2.0"
+  run versions__version_of "1.2.0"
+  assert_output "1.2.0"
+
+  run versions__version_of "nightly"
+  assert_failure
+  assert_output --partial "not a version this project can compare"
+}
+
+@test "versions__prerelease_name: the counter form from its three pieces" {
+  run versions__prerelease_name 1.2.0 4 dev
+  assert_output "1.2.0-4.dev"
+}
+
+@test "versions__next_counter: one past the version's highest counter in either tag form, whatever the tiers" {
+  make_tagged_commit "1.2.0-1.dev"
+  make_tagged_commit "v1.2.0-3.alpha"
+  make_tagged_commit "1.2.0-2.dev"
+
+  run versions__next_counter 1.2.0
+  assert_output "4"
+  run versions__next_counter 1.2.0-dev
+  assert_output "4"
+}
+
+@test "versions__next_counter: 1 for a version with no counter tag, the increment form and other versions not counting" {
+  run versions__next_counter 1.3.0
+  assert_output "1"
+
+  make_tagged_commit "1.3.0-dev.9"
+  make_tagged_commit "1.2.0-7.dev"
+  make_tagged_commit "1.3.0"
+
+  run versions__next_counter 1.3.0
+  assert_output "1"
+
+  run versions__next_counter nightly
+  assert_failure
+}
+
+@test "versions__tag_for_version: finds a counter tag in either form" {
+  make_tagged_commit "1.2.0-3.rc"
+  make_tagged_commit "v1.2.0-4.dev"
+
+  run versions__tag_for_version "1.2.0-3.rc"
+  assert_output "1.2.0-3.rc"
+  run versions__tag_for_version "1.2.0-4.dev"
+  assert_output "v1.2.0-4.dev"
+}
+
+@test "versions__get_release_type: the tier of a name in the counter or tier form" {
+  run versions__get_release_type "1.2.0-3.rc"
+  assert_output "rc"
+  run versions__get_release_type "1.2.0-dev"
+  assert_output "dev"
+}
+
+@test "versions__get_relevant_baseline_tag: a counter tag looks back to the previous of its tier, else the newest older tag of its version" {
+  make_tagged_commit "1.1.0"
+  make_tagged_commit "1.2.0-1.dev"
+  make_tagged_commit "1.2.0-2.dev"
+  make_tagged_commit "1.2.0-3.alpha"
+  make_tagged_commit "1.2.0-4.dev"
+  make_tagged_commit "1.2.0-5.beta"
+  make_tagged_commit "1.2.0-6.rc"
+
+  run versions__get_relevant_baseline_tag "1.2.0-4.dev"
+  assert_output "1.2.0-2.dev"
+  run versions__get_relevant_baseline_tag "1.2.0-6.rc"
+  assert_output "1.2.0-5.beta"
+  run versions__get_relevant_baseline_tag "1.2.0-1.dev"
+  assert_output "1.1.0"
+}
+
+@test "versions__latest_release_version: a version's counter tags leave its clean tag the latest release" {
+  make_tagged_commit "1.2.0-6.rc"
+  make_tagged_commit "1.2.0"
+  make_tagged_commit "1.2.1-1.dev"
+
+  run versions__latest_release_version
+  assert_output "1.2.0"
+  run versions__latest_prerelease_version
+  assert_output "1.2.1-1.dev"
+}
