@@ -85,6 +85,14 @@ too.
 CONST
 __testing__scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
 
+: <<'CONST'
+The tracked tree grows with the repository, past what one jq argument may
+hold, so a gap filter reads it off stdin as a second document after the
+areas, the two joined by this newline.
+CONST
+__testing__scorecard__NL="
+"
+
 :<<'FUN'
 A full scorecard report.
 
@@ -461,9 +469,8 @@ args:
 FUN
 __testing__scorecard__unmapped() {
   @jq "$__testing__scorecard__UNMAPPED" \
-    "$1" \
+    "$1$__testing__scorecard__NL$3" \
     -L "$__testing__scorecard__JQLIB" \
-    --argjson files "$3" \
     --argjson suites "$2"
 }
 
@@ -510,9 +517,8 @@ args:
 FUN
 __testing__scorecard__dead_tests() {
   @jq "$__testing__scorecard__DEAD_TESTS" \
-    "$1" \
-    -L "$__testing__scorecard__JQLIB" \
-    --argjson files "$2"
+    "$1$__testing__scorecard__NL$2" \
+    -L "$__testing__scorecard__JQLIB"
 }
 
 :<<'FUN'
@@ -529,10 +535,9 @@ args:
 FUN
 __testing__scorecard__orphans() {
   @jq "$__testing__scorecard__ORPHANS" \
-    "$1" \
+    "$1$__testing__scorecard__NL$3" \
     -L "$__testing__scorecard__JQLIB" \
-    --argjson suites "$2" \
-    --argjson files "$3"
+    --argjson suites "$2"
 }
 
 :<<'FUN'

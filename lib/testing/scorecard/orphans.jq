@@ -3,9 +3,9 @@
 # Suites with no root (an unregistered or layout-less runner) and suites with
 # no orphans are absent.
 #
-# Input: the attached areas (every .tests filled in).
+# Input: two documents, one per line: the attached areas (every .tests filled
+#        in), then the tracked tree, repo-relative ([<file>, ...]).
 # Args:  --argjson suites {<suite>: {...}}    the effective suites
-#        --argjson files  [<file>, ...]       the tracked tree, repo-relative
 #
 # The universe is what glob_files.jq would find under the root; the attached
 # side resolves each entry the way dead_tests.jq judges liveness -- a glob to
@@ -38,7 +38,8 @@ def attached($areas; $files; $key):
       end
   ];
 
-. as $areas
+input as $files
+| . as $areas
 | reduce ($suites | to_entries[]) as $s ({};
     ($s.value.root // "") as $root
     | if $root == "" then .

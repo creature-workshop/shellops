@@ -1965,7 +1965,8 @@ Validates a struct value against a JSON Schema file. Cross-document $refs in
 the schema resolve against files relative to the schema file's directory.
 Returns 0 on success, 1 on failure with every validation error on stderr, one
 per line, so a malformed value can be fixed in one pass rather than one
-error at a time.
+error at a time. The value reaches the validator on stdin, so a document of
+any size validates; a jq argument stops at 128 KB.
 
 Usage: @validate "$struct" "$schema_file"
 PUB_FUN
@@ -1992,10 +1993,10 @@ PUB_FUN
       ;;
   esac
 
-  __structs__filter jsonschema.jq -n \
-    --argjson data "$__structs__validate__json" \
-    --argjson schema "$__structs__validate__schema" \
-    --argjson docs "$__structs__validate__docs" >/dev/null
+  printf '%s\n' "$__structs__validate__json" \
+    | __structs__filter jsonschema.jq \
+      --argjson schema "$__structs__validate__schema" \
+      --argjson docs "$__structs__validate__docs" >/dev/null
 }
 
 :<<'FUN'
