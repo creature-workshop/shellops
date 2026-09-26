@@ -649,7 +649,8 @@
               "test/releases.prepare.bats",
               "test/releases.reach.bats",
               "test/releases.record.bats",
-              "test/releases.tap.bats"
+              "test/releases.tap.bats",
+              "test/releases.tested.bats"
             ]
           }
         },

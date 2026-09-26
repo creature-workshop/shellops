@@ -1317,3 +1317,56 @@ gitlab_commit_with_pipeline() {
   assert_failure
   assert_output --partial "missing pipeline_id"
 }
+
+# A merge request as the merge requests endpoint returns one: <iid> merged
+# at <merge_commit_sha>, its head <sha>, and a head pipeline in <status>
+# (none when empty).
+gitlab_merged_review() {
+  if [ -z "$4" ]; then
+    printf '{"iid":%s,"sha":"%s","merge_commit_sha":"%s","head_pipeline":null}' "$1" "$3" "$2"
+  else
+    printf '{"iid":%s,"sha":"%s","merge_commit_sha":"%s","head_pipeline":{"id":7,"sha":"%s","status":"%s"}}' "$1" "$3" "$2" "$3" "$4"
+  fi
+}
+
+@test "gitlab_landing_at: the merge request whose merge commit the sha is, its head, GitLab's ref for it, and the run on it" {
+  http_mock_enqueue "[$(gitlab_merged_review 11 aaa h11 success),$(gitlab_merged_review 12 mmm h12 success)]"
+  http_mock_enqueue "$(gitlab_merged_review 12 mmm h12 success)"
+
+  run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c . <<< "$output")" '{"iid":12,"head":"h12","head_ref":"refs/merge-requests/12/head","run":{"sha":"h12","state":"success"}}'
+
+  run http_mock_request_log
+  assert_output --partial "/api/v4/projects/g%2Fr/repository/commits/mmm/merge_requests"
+  assert_output --partial "/api/v4/projects/g%2Fr/merge_requests/12"
+}
+
+@test "gitlab_landing_at: null when the sha is no merge request's merge commit, and nothing more is asked" {
+  http_mock_enqueue "[$(gitlab_merged_review 11 aaa h11 success)]"
+
+  run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
+  assert_success
+  assert_output "null"
+  assert_equal "$(http_mock_request_log | wc -l | tr -d ' ')" 1
+}
+
+@test "gitlab_landing_at: a head with no pipeline, or one that did not pass, reads as the run state the contract names" {
+  http_mock_enqueue "[$(gitlab_merged_review 12 mmm h12 "")]"
+  http_mock_enqueue "$(gitlab_merged_review 12 mmm h12 "")"
+  run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
+  assert_success
+  assert_equal "$(jq -c .run <<< "$output")" '{"sha":"","state":"none"}'
+
+  http_mock_enqueue "[$(gitlab_merged_review 12 mmm h12 canceled)]"
+  http_mock_enqueue "$(gitlab_merged_review 12 mmm h12 canceled)"
+  run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
+  assert_equal "$(jq -r .run.state <<< "$output")" failure
+}
+
+@test "gitlab_landing_at: a forge that cannot be asked fails" {
+  http_mock_enqueue_error 500 '{"message":"down"}'
+
+  run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
+  assert_failure
+}

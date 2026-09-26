@@ -31,6 +31,8 @@ setup() {
   REVIEWS='[]'
   forge__merged_reviews_since() { printf '%s\n' "$REVIEWS"; }
   forge__default_branch() { echo main; }
+  # Check C, covered by test/releases.tested.bats, passes unless a case says otherwise.
+  releases__tested__assert() { :; }
 }
 
 git_w() {
@@ -189,6 +191,16 @@ origin_tags() {
   assert_failure
   assert_output --partial "refused 2 times over"
   assert_equal "$(git_w tag -l '0.67.0-*')" ""
+  assert_equal "$(origin_tags)" ""
+}
+
+@test "releases__release_land: a landing check C refuses earns no tag" {
+  land one
+  releases__tested__assert() { error "check C: refused"; return 1; }
+
+  run releases__release_land
+  assert_failure
+  assert_output --partial "check C: refused"
   assert_equal "$(origin_tags)" ""
 }
 

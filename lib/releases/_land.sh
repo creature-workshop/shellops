@@ -7,15 +7,18 @@ import \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/_tested.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-The trunk's job after a landing: the merge commit at the tip is tagged dev
-directly, and nothing is committed (ADR.3@global, ADR.44@shellops). The
-version is the one the trunk's lock names or the one the reviews merged
-since the last stable earn, whichever is higher, and the tag's name is the
-next the format the repository writes gives that version on dev, read off
-the tags (versions__format__tag_name); the tag is pushed on its own, and a
+The trunk's job after a landing: check C, then the merge commit at the tip
+tagged dev directly, and nothing committed (ADR.3@global, ADR.44@shellops).
+Check C holds the landing to the tree its landing run validated
+(lib/releases/_tested.sh); a landing it refuses earns no tag. The version
+is the one the trunk's lock names or the one the reviews merged since
+the last stable earn, whichever is higher, and the tag's name is the next
+the format the repository writes gives that version on dev, read off the
+tags (versions__format__tag_name); the tag is pushed on its own, and a
 name another run took first is retried past, since a tag that exists
 cannot be pushed again (ADR.17@global). This is the job of a repository
 whose format names what the trunk holds (versions__format__has_trunk_name):
@@ -27,16 +30,19 @@ MODULE
 __releases__land__TIER="dev"
 
 : <<'PUB_FUN'
-Tags HEAD, the landing at the trunk's tip, as the next dev prerelease of the
-version the trunk is on, pushes the tag to origin, and prints it. Fails when
-the lock holds anything but a version and dev, when the version cannot
-be planned, or when the push is refused RELEASE_PUSH_ATTEMPTS times over.
+Holds HEAD, the landing at the trunk's tip, to check C, then tags it as the
+next dev prerelease of the version the trunk is on, pushes the tag to
+origin, and prints it. Fails when the landing is not the tree its run
+validated, when the lock holds anything but a version and dev, when the
+version cannot be planned, or when the push is refused RELEASE_PUSH_ATTEMPTS
+times over.
 
   releases__release_land  ->  0.67.0-4.dev
 
 Usage: releases__release_land
 PUB_FUN
 releases__release_land() {
+  releases__tested__assert HEAD || return 1
   __releases__release_land__version="$(releases__land__version)" || return 1
   log "Landing: the trunk is on ${__releases__release_land__version}."
 
