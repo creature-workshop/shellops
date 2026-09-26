@@ -9,16 +9,10 @@ import \
 Replaying a branch's commits onto another commit, and asking whether they go
 cleanly, in a clone that keeps the branch, index and working tree it had.
 
-The scheduler's tick asks both of one merge request: whether its head rebases
-onto the trunk at all, which decides whether it stays in the landing queue,
-and what commit the head becomes, which is what the tick pushes. Both are the
-same replay, so both run it, in a scratch worktree the caller never sees.
-
-The replay signs nothing. It is the author's commits being moved, not the
-tick's, so a tick needs no signing key and two ticks replaying the same head
-onto the same commit write the same commit.
-
-The git module reads the repository from PROJ.
+Both questions are one replay, run in a scratch worktree the caller never
+sees. The replay signs nothing: the commits are the author's, so the clone
+needs no signing key, and two replays of the same head onto the same commit
+write the same commit.
 MODULE
 
 : <<'PUB_FUN'
@@ -75,13 +69,59 @@ remove, and abandons a replay that conflicts so the worktree can go. Non-zero
 when a commit conflicts or git refuses.
 FUN
 __git__rebase__replay() {
-  git__worktree_checkout "$3" "$1" || return 1
-  __git__rebase__replay__fork="$(git__commits__fork_point "$1" "$2")" || return 1
+  __git__rebase__replay__head="$1"
+  __git__rebase__replay__onto="$2"
+  __git__rebase__replay__dir="$3"
 
-  if ! git -C "$3" -c commit.gpgSign=false rebase --onto "$2" "$__git__rebase__replay__fork" HEAD > /dev/null 2>&1; then
-    git -C "$3" rebase --abort > /dev/null 2>&1
+  git__worktree_checkout "$__git__rebase__replay__dir" "$__git__rebase__replay__head" || return 1
+  __git__rebase__replay__fork="$(git__commits__fork_point \
+    "$__git__rebase__replay__head" \
+    "$__git__rebase__replay__onto"
+  )" || return 1
+
+  __git__rebase__replay__clean="$(__git__rebase__replays \
+    "$__git__rebase__replay__dir" \
+    "$__git__rebase__replay__onto" \
+    "$__git__rebase__replay__fork"
+  )"
+  if ! @is_true "$__git__rebase__replay__clean"; then
+    __git__rebase__abandon "$__git__rebase__replay__dir"
     return 1
   fi
 
-  git -C "$3" rev-parse HEAD
+  __git__rebase__head_of "$__git__rebase__replay__dir"
+}
+
+: <<'FUN'
+Prints true when the commits above <fork> at the head of the worktree at
+<dir> replay onto <onto> with no conflict, false when one conflicts or git
+refuses the replay. A replay that conflicts is left in progress, for the
+caller to abandon.
+
+args:
+  $1  The worktree the replay runs in
+  $2  The commit to replay onto
+  $3  The fork point, below which nothing is replayed
+FUN
+__git__rebase__replays() {
+  if git -C "$1" -c commit.gpgSign=false rebase --onto "$2" "$3" HEAD > /dev/null 2>&1; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'FUN'
+Abandons the replay in progress in the worktree at <dir>, so its head is back
+where the replay started and the worktree can be removed.
+FUN
+__git__rebase__abandon() {
+  git -C "$1" rebase --abort > /dev/null 2>&1
+}
+
+: <<'FUN'
+Prints the commit the worktree at <dir> has checked out.
+FUN
+__git__rebase__head_of() {
+  git -C "$1" rev-parse HEAD
 }
