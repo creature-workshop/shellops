@@ -2,7 +2,7 @@
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
 # cherry-pick trailer reader, the ancestor test, the patch ids of a range,
 # the parent readers a rewritten record is matched to its twin by, the
-# amend a climb rewrites its record with, the trailer reader a record is
+# amend a climb rewrites its record with, the files a commit changes, the trailer reader a record is
 # told by, the empty commit a lease points at, and the committer date its
 # age is measured from.
 
@@ -205,4 +205,21 @@ Tick: 42" "$root")"
   run git__commits__fork_point never-fetched main
   assert_failure
   assert_output ""
+}
+
+@test "git__commit_files: a commit's files against its first parent, a root commit's adds, a merge's first-parent side, and a failure for no commit" {
+  run git__commit_files main
+  assert_success
+  assert_output '["b"]'
+
+  run git__commit_files "$(git_w rev-list --max-parents=0 main)"
+  assert_output '["file"]'
+
+  side_commit_without_trailer
+  git_w merge -q --no-ff released -m "merge released"
+  run git__commit_files main
+  assert_output '["side"]'
+
+  run git__commit_files nothing-here
+  assert_failure
 }

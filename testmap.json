@@ -640,6 +640,7 @@
               "test/releases-fixtures.bats",
               "test/releases.api.bats",
               "test/releases.candidate.bats",
+              "test/releases.files.bats",
               "test/releases.github.bats",
               "test/releases.hop.bats",
               "test/releases.notes.bats",

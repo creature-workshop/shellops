@@ -208,3 +208,23 @@ PUB_FUN
 git__commits__committed_at() {
   git -C "$(__git__repo)" log -1 --format=%ct "$1"
 }
+
+: <<'PUB_FUN'
+Prints the files <sha> changes against its first parent, as a struct array
+of repository-relative paths; the empty array for a commit that changes
+none. A root commit's files are everything it adds, and a merge's are what
+it brought onto its first parent. Non-zero when <sha> resolves to no commit.
+
+  git__commit_files 9a02...  ->  ["manifest.json", "engine/Cargo.lock"]
+
+Usage: git__commit_files <sha>
+PUB_FUN
+git__commit_files() {
+  __git__commit_files__listed="$(git -C "$(__git__repo)" show --format= --name-only --first-parent -m "$1")" || return 1
+  if ! @defined "$__git__commit_files__listed"; then
+    @arr
+    return 0
+  fi
+
+  @split "$__git__commit_files__listed"
+}

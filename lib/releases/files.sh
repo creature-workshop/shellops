@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/ecosystems/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
+  "$SHELLOPS_DIR/lib/git/commits.sh"
 
 : <<'MODULE'
 The files a release rewrites: the lock, which carries the release record
@@ -28,4 +30,57 @@ releases__release_files() {
   __releases__release_files__ecosystems="$(ecosystems__version_files)" || return 1
 
   @concat "$(@arr "$__releases__files__LOCK")" "$__releases__release_files__ecosystems"
+}
+
+: <<'PUB_FUN'
+Prints the commits after <base> up to <head> that mix a version file with a
+file outside the set, as a struct array of {commit, files}, files being the
+ones outside it; the empty array when every commit that touches a version
+file touches the version files alone. That is check B (ADR.17@global): the
+version moves through one commit on an approved merge request, and that
+commit carries nothing else, so the set stays the one place a version is
+written and a commit past it reads as any other.
+
+  releases__commits_mixing_version_files 7d681d79 HEAD  ->  [{"commit": "3f1c...", "files": ["README.md"]}]
+  releases__commits_mixing_version_files 7d681d79 HEAD  ->  []
+
+Usage: releases__commits_mixing_version_files <base> <head>
+PUB_FUN
+releases__commits_mixing_version_files() {
+  __releases__commits_mixing_version_files__files="$(releases__release_files)" || return 1
+  __releases__commits_mixing_version_files__relative="$(@map __releases__files__relative "$__releases__commits_mixing_version_files__files")"
+  __releases__commits_mixing_version_files__commits="$(git__side_commits "$2" "$1")" || return 1
+
+  @reduce __releases__files__mixing "$__releases__commits_mixing_version_files__commits" "$(@arr)" "$__releases__commits_mixing_version_files__relative"
+}
+
+: <<'FUN'
+@map callback: the wrapped version file <path> relative to the project, as
+git names it, whether the ecosystem named it from the project's root or
+from the filesystem's.
+
+  __releases__files__relative '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (PROJ=/p)
+FUN
+__releases__files__relative() {
+  __releases__files__relative__path="$(@unwrap "$1")"
+  println "${__releases__files__relative__path#"$PROJ"/}"
+}
+
+: <<'FUN'
+@reduce callback: prints <acc> with {commit, files} for the wrapped commit
+<sha> when it touches one of the version files <version_files> together
+with a file outside them, the files being those outside; <acc> unchanged
+otherwise.
+FUN
+__releases__files__mixing() {
+  __releases__files__mixing__commit="$(@unwrap "$2")"
+  __releases__files__mixing__touched="$(git__commit_files "$__releases__files__mixing__commit")" || return 1
+  __releases__files__mixing__outside="$(@difference "$__releases__files__mixing__touched" "$3")"
+
+  if @empty "$(@intersect "$__releases__files__mixing__touched" "$3")" || @empty "$__releases__files__mixing__outside"; then
+    println "$1"
+    return 0
+  fi
+
+  @push "$1" "$(@obj '.commit' "$__releases__files__mixing__commit" '.files' "$__releases__files__mixing__outside")"
 }
