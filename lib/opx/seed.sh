@@ -1,11 +1,16 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/self/boot.sh"
+
 : <<'MODULE'
-The seed an owner's OPX ids are drawn from. `ops compile` mints it once and
-carries it in the owner's bundle, .ops/@, with the rest of the compiled
-output, so it is tracked: every compile after the first draws the same ids,
-and a document written again keeps them. It speaks in paths and plain shell
-alone, since the compile step loads it.
+The seed an owner's OPX ids are drawn from: the doc seed of the two its
+boot, .ops/boot, carries as its corpus's identity (ADR.11@strata, ADR
+000047), which this interim writer draws from alone until Strata reads the
+header; the line seed rides the boot for it. Tracked, so a document written
+again draws the same ids; `ops compile` copies it into the compiled tree,
+and reads it back from there for an owner compiled before its boot carried
+one. It speaks in paths and plain shell alone, since the compile step loads
+it.
 MODULE
 
 # Where the seed stands in an owner's compiled tree.
@@ -38,12 +43,17 @@ opx__seed__mint() {
 }
 
 : <<'PUB_FUN'
-Prints the seed PROJ's compiled tree carries, or nothing when PROJ has not
-been compiled since seeds were carried.
+Prints PROJ's seed: the doc seed its boot carries, else the one its
+compiled tree carries, or nothing when it has neither.
 
   opx__seed__of_owner  ->  2931084477
 PUB_FUN
 opx__seed__of_owner() {
+  __opx__seed__of_owner__booted="$(self__boot__doc_seed "$PROJ")"
+  if @defined "$__opx__seed__of_owner__booted"; then
+    printf '%s\n' "$__opx__seed__of_owner__booted"
+    return 0
+  fi
   import__compiled_root "$PROJ"
   opx__seed__path "$__import__compiled_root__path"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
   [ -f "$__opx__seed__path__file" ] || return 0

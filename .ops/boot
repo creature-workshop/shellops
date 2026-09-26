@@ -1,0 +1,18 @@
+#!/bin/sh
+# shellcheck disable=SC2034  # the seeds are read by lib/opx/seed.sh, never here
+set -e
+
+: <<'CONST'
+shellops' own boot: the seeds its Strata LIDs are drawn from, the doc seed
+and the line seed that are its corpus's identity (ADR.11@strata), and the
+hand-off to its install, which compiles and puts the toolchain on the path
+(ADR 000047). A consumer's boot is written by init from
+lib/self/boot.template.sh; this one boots the checkout it sits in.
+CONST
+SHELLOPS_DOC_SEED=335499942
+
+# CONST: The line seed, the other half of the corpus's identity.
+SHELLOPS_LINE_SEED=2686094465
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+SHELLOPS_DIR="$here" PROJ="$here" exec "$here/cli/install" "$@"

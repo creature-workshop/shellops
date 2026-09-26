@@ -22,6 +22,10 @@ if ! command -v jq >/dev/null 2>&1; then
   system_packages__install jq
 fi
 
+import \
+  "$SHELLOPS_DIR/lib/self/boot.sh" \
+  "$SHELLOPS_DIR/lib/opx/seed.sh"
+
 USAGE="$(cat <<'HELP'
 Initializes a consumer repository for shellops.
 
@@ -32,6 +36,9 @@ Idempotent: safe to re-run on an already-initialized repo.
 Sets up:
   - An ops dispatcher at $PROJ/shell/ops
   - An action dispatcher at $PROJ/shell/action
+  - A boot at $PROJ/.ops/boot: the seeds this project's Strata LIDs are
+    drawn from and the hand-off to this init, which a fresh clone runs once
+    (ADR 000047); rewritten only when its shape changes, keeping the seeds
   - An .envrc that exports PROJ and sources shellops's .envrc, creating the
     file or appending to an existing one
   - .gitignore entries for the paths derived from the submodule (shell/ops,
@@ -78,6 +85,7 @@ function main() {
 
   install_dispatcher "ops"
   install_dispatcher "action"
+  install_boot
   ensure_envrc
   ensure_gitignore
   persist_env
@@ -110,6 +118,25 @@ function install_dispatcher() {
   cp "$SHELLOPS_DIR/$name" "$target"
   chmod +x "$target"
   log "  Installed dispatcher at shell/$name"
+}
+
+: <<'FUN'
+Writes the project's boot, .ops/boot, handing off to shellops where the
+submodule mounts it and carrying the seeds the project already has: its
+standing boot's, the doc seed else the one its compiled tree carries, else
+ones minted here and never again (ADR 000035, ADR 000047).
+FUN
+function install_boot() {
+  local shellops="${SHELLOPS_DIR#"$PROJ"/}"
+  local doc_seed line_seed
+  doc_seed="$(opx__seed__of_owner)"
+  line_seed="$(self__boot__line_seed "$PROJ")"
+  if ! @defined "$doc_seed" || ! @defined "$line_seed"; then
+    log "  Minted the seeds this project's Strata LIDs are drawn from"
+  fi
+  @defined "$doc_seed" || doc_seed="$(opx__seed__mint)"
+  @defined "$line_seed" || line_seed="$(opx__seed__mint)"
+  self__boot__write "$PROJ" "$shellops" "$doc_seed" "$line_seed"
 }
 
 function ensure_envrc() {

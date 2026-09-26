@@ -616,6 +616,7 @@
               "test/self.api.bats",
               "test/self.assert.bats",
               "test/self.bundle.bats",
+              "test/self.boot.bats",
               "test/install.bats"
             ]
           }

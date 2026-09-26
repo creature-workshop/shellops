@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/kinds/lower.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh" \
+  "$SHELLOPS_DIR/lib/self/boot.sh" \
   "$SHELLOPS_DIR/lib/self/bundle.sh" \
   "$SHELLOPS_DIR/lib/compile/tree.sh"
 
@@ -192,9 +193,10 @@ compile__stage() {
 }
 
 : <<'PUB_FUN'
-Puts the owner's seed in the work tree <tree>: the one the bundle carries,
-unpacked at <bundled>, or a fresh one when the bundle carries none. A seed
-once minted is never minted again, so the ids drawn from it last.
+Puts the owner's seed in the work tree <tree>: the one its boot carries
+(ADR 000047), else the one the bundle carries, unpacked at <bundled>, or a
+fresh one when neither carries any. A seed once minted is never minted
+again, so the ids drawn from it last.
 
 Usage: compile__seed <tree> <bundled>
 PUB_FUN
@@ -203,6 +205,11 @@ compile__seed() {
   __compile__seed__bundled="$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
   opx__seed__path "$1"
   mkdir -p "$1"
+  __compile__seed__booted="$(self__boot__doc_seed "$PROJ")"
+  if @defined "$__compile__seed__booted"; then
+    printf '%s\n' "$__compile__seed__booted" > "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
+    return
+  fi
   if [ -f "$__compile__seed__bundled" ]; then
     cp "$__compile__seed__bundled" "$__opx__seed__path__file"  # private-name-check: allow -- opx__seed__path answers in this variable so nothing forks
     return

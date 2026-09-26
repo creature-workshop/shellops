@@ -52,7 +52,7 @@ tree_file() {
   assert [ -f "$WORK/lib/greet.tree.json" ]
 }
 
-@test "compile__seed: mints a seed when the bundle carries none, and carries the bundle's when it does" {
+@test "compile__seed: mints a seed when neither the boot nor the bundle carries one, carries the bundle's, and the boot's over both" {
   mkdir -p "$BUNDLED"
   run compile__seed "$WORK" "$BUNDLED"
   assert_success
@@ -65,6 +65,13 @@ tree_file() {
   assert_success
   refute_output --partial "minted"
   assert_equal "$(cat "$WORK/opx.seed")" 42
+
+  mkdir -p "$PROJ/.ops"
+  printf 'SHELLOPS_DOC_SEED=7\n' > "$PROJ/.ops/boot"
+  run compile__seed "$WORK" "$BUNDLED"
+  assert_success
+  refute_output --partial "minted"
+  assert_equal "$(cat "$WORK/opx.seed")" 7
 }
 
 @test "compile__pack: a tree with nothing in it removes the bundle, saying so, and packs nothing" {

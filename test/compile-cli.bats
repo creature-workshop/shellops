@@ -145,7 +145,7 @@ opx.seed"
   assert_success
 }
 
-@test "compile: the first compile mints the owner's seed into the bundle, and every compile after carries it" {
+@test "compile: the first compile mints the owner's seed into the bundle, every compile after carries it, and a boot's seed is carried over it" {
   run compile
   assert_success
   assert_output --partial "minted the seed"
@@ -160,6 +160,11 @@ opx.seed"
 
   run compile --check
   assert_success
+
+  printf 'SHELLOPS_DOC_SEED=7\n' > "$PROJ_DIR/.ops/boot"
+  run compile
+  assert_success
+  assert_equal "$(bundled_seed)" 7
 }
 
 @test "compile: a named file is lowered into the bundle as it is, tracked or not, beside what the bundle already carries" {
