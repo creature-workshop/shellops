@@ -1,4 +1,0 @@
-# A mask with a parenthesis left open, for the test that google_fields
-# refuses one rather than letting Google answer 400.
-files(
-  id, name

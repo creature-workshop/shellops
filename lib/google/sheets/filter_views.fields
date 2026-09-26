@@ -1,6 +1,0 @@
-# The filter views a listing asks spreadsheets.get for, with the tab each
-# sits on: what filter_views.jq flattens into one row per view.
-sheets(
-  properties(sheetId, title),
-  filterViews(filterViewId, title, range)
-)
