@@ -1236,8 +1236,7 @@ FUN
 
   :<<'FUN'
 One merge request's landing run, as .id, .sha and .status, or null when it
-has none: the newest pipeline created while it carried the landing mark. The
-tick reads it again before it cancels or merges on one.
+has none: the newest pipeline created while it carried the landing mark.
 
 Usage: gitlab_landing_run "$options"   # .review_number, .token
 FUN

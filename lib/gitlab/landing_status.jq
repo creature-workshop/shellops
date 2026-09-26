@@ -1,10 +1,10 @@
-# GitLab's own word for how a run stands, as one of the four the landing
-# queue's tick knows (lib/scheduler/api.sh).
+# GitLab's own word for how a run stands, as one of the four words a landing
+# run's status is answered in (lib/scheduler/api.sh).
 #
 # Every word for a run that has started and not finished reads as running, and
-# a run that never ran is one the tick starts again. A run waiting on a person
-# is neither, so it is named rather than guessed at, and so is a word this
-# GitLab has that the adaptor has not met.
+# a run that never ran reads as canceled, one to start again. A run waiting on
+# a person is neither, so it is named rather than guessed at, and so is a word
+# this GitLab has that the adaptor has not met.
 #
 #   "pending" | landing_status  ->  "running"
 
