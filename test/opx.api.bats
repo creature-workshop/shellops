@@ -130,12 +130,9 @@ line_of() {
   [ "$first" != "$second" ]
 }
 
-@test "seed: the owner's seed is its boot's, and a tree compiled before the boot carried one still answers" {
+@test "seed: the owner's seed is its boot's, and an owner with no boot has none" {
   PROJ="$BATS_TEST_TMPDIR/owner"
-  import__compiled_root "$PROJ"
-  mkdir -p "$__import__compiled_root__path"
-  printf '11\n' > "$__import__compiled_root__path/opx.seed"
-  assert_equal "$(opx__seed__of_owner)" 11
+  assert_equal "$(opx__seed__of_owner)" ""
 
   owner_with_seed 22
   assert_equal "$(opx__seed__of_owner)" 22

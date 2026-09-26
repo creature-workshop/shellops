@@ -8,8 +8,9 @@ import \
 
 USAGE="$(cat <<HELP
 Writes the reference: one markdown page per library module and an index,
-rendered from the trees ops compile packs in .ops/@ and from nothing else
-(ADR 000039). Run ops compile first; a module with no tree has no page.
+rendered from the trees under .ops/__compiled__, which .envrc derives and
+ops compile writes, and from nothing else (ADR 000039). A module with no
+tree has no page.
 
 Usage: ops docs [-h,--help] [--out <dir>]
 

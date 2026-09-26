@@ -39,8 +39,6 @@ include:
     - job: "shellops/govern/plan-version"
       optional: false
       artifacts: true
-    - job: "shellops/shell/compile"
-      optional: false
     - job: "shellops/shell/lint"
       optional: false
     - job: "shellops/shell/lints"

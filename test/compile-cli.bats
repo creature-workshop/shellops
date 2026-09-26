@@ -1,22 +1,21 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2119,SC2120  # compile, the helper, runs with and without flags
+# shellcheck disable=SC2119,SC2120  # compile, the helper, runs with and without arguments
 # ops compile: every type plugin git tracks under PROJ/lib is lowered to its
-# plain functions, and every library module's tree, packed into PROJ's
-# bundle, .ops/@, which the first shell unpacks to where @load_types reads
-# it; --check compiles again and fails naming a path the bundle and the
-# fresh compile disagree on; a named file is compiled into the bundle
-# tracked or not; a plugin of another kind, or a type that does not lower,
-# is refused and nothing is written for it; a run that changes nothing
-# writes nothing; --unpacked and SHELLOPS_COMPILE_UNPACKED write the tree
-# and leave the bundle, and the hook's cleared variable wins.
+# plain functions, and every library module's tree, into PROJ's compiled
+# tree, .ops/__compiled__, linked into the cache under the sources' key,
+# where @load_types reads it; a second run compiles afresh into the same
+# key's entry and the cache keeps one; a named file is compiled into the
+# tree tracked or not; a plugin of another kind, or a type that does not
+# lower, is refused and no tree is written for it; a fixture under test is
+# left to its suite; and a module that is gone leaves no tree behind.
 
 setup() {
   load helpers/setup.bash
   PROJ_DIR="$BATS_RUN_TMPDIR/compile-cli/$BATS_TEST_NUMBER"
   mkdir -p "$PROJ_DIR"
   git -C "$PROJ_DIR" init --quiet
-  BUNDLE="$PROJ_DIR/.ops/@"
-  TREE="$PROJ_DIR/.ops/__unp@cked__"
+  TREE="$PROJ_DIR/.ops/__compiled__"
+  CACHE="$PROJ_DIR/.ops/cache/compiled"
 }
 
 # Writes stdin to <name> under PROJ_DIR, tracked, and prints the path.
@@ -33,18 +32,9 @@ compile() {
   cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile" "$@"
 }
 
-# Prints the paths the fixture project's bundle carries.
-bundled_paths() {
-  self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/bundled"
-  self__bundle__files "$BATS_TEST_TMPDIR/bundled"
-}
-
-# The seed the project's bundle carries.
-bundled_seed() {
-  (
-    import "$SHELLOPS_DIR/lib/self/bundle.sh"
-    self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/unpacked" && cat "$BATS_TEST_TMPDIR/unpacked/opx.seed"
-  )
+# Prints the paths the fixture project's tree carries, in LC_ALL=C order.
+tree_paths() {
+  (cd "$TREE" && find . -type f) | sed 's|^\./||' | LC_ALL=C sort
 }
 
 greet_module() {
@@ -74,100 +64,38 @@ seconds_plugin() {
 FIX
 }
 
-@test "compile: lowers every tracked type plugin under PROJ into the bundle, writes no tree, and the lowered type loads once the tree is laid down" {
+@test "compile: lowers every tracked type plugin under PROJ into the tree, linked into the cache by the sources' key, and the lowered type loads" {
   seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
 
   run compile
   assert_success
   assert_output --partial "compiled lib/types/seconds.type.op.sh -> lib/types/seconds.type.sh"
-  assert_output --partial "packed .ops/@"
-  assert [ -f "$BUNDLE" ]
-  assert [ ! -e "$TREE" ]
-  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh
-opx.seed"
+  assert_output --partial "wrote .ops/__compiled__"
+  assert [ -L "$TREE" ]
+  assert_equal "$(tree_paths)" "lib/types/seconds.type.sh"
+  assert_equal "$(find "$CACHE" -mindepth 1 -maxdepth 1 | wc -l)" 1
 
-  PROJ="$PROJ_DIR" self__bundle__ensure
   PROJ="$PROJ_DIR" @load_types "$PROJ_DIR/lib/types"
   assert_equal "$(@seconds 30)" '30'
   run @seconds 1.5
   assert_failure
 }
 
-@test "compile: a second run over the same plugins writes nothing, and says the bundle is current" {
+@test "compile: a second run over the same plugins compiles afresh into the same entry, and the cache still holds one" {
   seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
   compile >/dev/null
-  cp "$BUNDLE" "$BATS_TEST_TMPDIR/first"
-  touch -t 200001010000 "$BUNDLE"
+  __entry="$(readlink "$TREE")"
+  touch "$TREE/stale"
 
   run compile
   assert_success
-  assert_output --partial "the bundle is current"
-  refute_output --partial "packed"
-  run cmp "$BUNDLE" "$BATS_TEST_TMPDIR/first"
-  assert_success
-  assert [ ! "$BUNDLE" -nt "$BATS_TEST_TMPDIR/first" ]
-  run __self__bundle__expand < "$BUNDLE"
-  assert_success
-  assert_line --index 0 "mkdir -p 'lib/types'"
+  assert_output --partial "compiled lib/types/seconds.type.op.sh"
+  assert_equal "$(readlink "$TREE")" "$__entry"
+  assert [ ! -e "$TREE/stale" ]
+  assert_equal "$(find "$CACHE" -mindepth 1 -maxdepth 1 | wc -l)" 1
 }
 
-@test "compile --check: passes when the bundle carries every plugin as it lowers now, and fails naming a stale, a missing and a left-behind path" {
-  __src="$(seconds_plugin | tracked_file lib/types/seconds.type.op.sh)"
-  compile >/dev/null
-
-  run compile --check
-  assert_success
-  assert_output --partial "the bundle is current"
-
-  printf '\n# a change\n' >> "$__src"
-  run compile --check
-  assert_failure
-  assert_output --partial "stale: lib/types/seconds.type.sh differs from what lib/types/seconds.type.op.sh compiles to"
-
-  rm "$BUNDLE"
-  run compile --check
-  assert_failure
-  assert_output --partial "not compiled: .ops/@ is missing"
-  assert_output --partial "git checkout -- .ops/@"
-
-  compile >/dev/null
-  rm "$__src"
-  git -C "$PROJ_DIR" rm -q --cached lib/types/seconds.type.op.sh
-  run compile --check
-  assert_failure
-  assert_output --partial "left behind, its source gone: lib/types/seconds.type.sh"
-
-  run compile
-  assert_success
-  assert_output --partial "packed .ops/@"
-  assert [ -e "$BUNDLE" ]
-  run compile --check
-  assert_success
-}
-
-@test "compile: the first compile mints the owner's seed into the bundle, every compile after carries it, and a boot's seed is carried over it" {
-  run compile
-  assert_success
-  assert_output --partial "minted the seed"
-  __seed="$(bundled_seed)"
-  assert [ -n "$__seed" ]
-
-  seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
-  run compile
-  assert_success
-  refute_output --partial "minted the seed"
-  assert_equal "$(bundled_seed)" "$__seed"
-
-  run compile --check
-  assert_success
-
-  printf 'SHELLOPS_DOC_SEED=7\n' > "$PROJ_DIR/.ops/boot"
-  run compile
-  assert_success
-  assert_equal "$(bundled_seed)" 7
-}
-
-@test "compile: a named file is lowered into the bundle as it is, tracked or not, beside what the bundle already carries" {
+@test "compile: a named file is lowered into the tree as it stands, tracked or not, beside what the tree already carries" {
   seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
   compile >/dev/null
   mkdir -p "$PROJ_DIR/lib/types"
@@ -175,12 +103,12 @@ opx.seed"
 
   run compile lib/types/minutes.type.op.sh
   assert_success
-  assert_equal "$(bundled_paths)" "lib/types/minutes.type.sh
-lib/types/seconds.type.sh
-opx.seed"
+  assert_output --partial "compiled lib/types/minutes.type.op.sh -> lib/types/minutes.type.sh"
+  assert_equal "$(tree_paths)" "lib/types/minutes.type.sh
+lib/types/seconds.type.sh"
 }
 
-@test "compile: a plugin of another kind is refused, and a library module writes its tree into the bundle" {
+@test "compile: a plugin of another kind is refused, and a library module writes its tree" {
   run compile lib/bats.runner.op.sh
   assert_failure
   assert_output --partial "ops compile lowers the type kind only: lib/bats.runner.op.sh"
@@ -190,11 +118,10 @@ opx.seed"
   run compile lib/greet.sh
   assert_success
   assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
-  assert_equal "$(bundled_paths)" "lib/greet.tree.json
-opx.seed"
+  assert_equal "$(tree_paths)" "lib/greet.tree.json"
 }
 
-@test "compile: a plugin that does not lower is refused naming the role, and the bundle is not written" {
+@test "compile: a plugin that does not lower is refused naming the role, and no tree is written" {
   tracked_file lib/types/half.type.op.sh >/dev/null <<'FIX'
 #!/bin/sh
 
@@ -208,7 +135,8 @@ FIX
   run compile
   assert_failure
   assert_output --partial "kind type, plugin half: does not define @from"
-  assert [ ! -e "$BUNDLE" ]
+  assert [ ! -e "$TREE" ]
+  assert [ ! -e "$CACHE" ]
 }
 
 @test "compile: only the library's plugins are compiled with no files named; a tracked fixture under test is left to its suite" {
@@ -217,77 +145,22 @@ FIX
 
   run compile
   assert_success
-  assert_equal "$(bundled_paths)" "lib/types/seconds.type.sh
-opx.seed"
+  assert_equal "$(tree_paths)" "lib/types/seconds.type.sh"
 }
 
-@test "compile --unpacked and SHELLOPS_COMPILE_UNPACKED: write the tree and leave the bundle as it is; the variable cleared, the bundle is written" {
-  seconds_plugin | tracked_file lib/types/seconds.type.op.sh >/dev/null
-
-  run compile --unpacked
-  assert_success
-  assert_output --partial "wrote .ops/__unp@cked__; the bundle is as it was"
-  assert [ -f "$TREE/lib/types/seconds.type.sh" ]
-  assert [ ! -e "$BUNDLE" ]
-
-  rm -rf "$TREE"
-  SHELLOPS_COMPILE_UNPACKED=1 run compile
-  assert_success
-  assert [ -f "$TREE/lib/types/seconds.type.sh" ]
-  assert [ ! -e "$BUNDLE" ]
-
-  cd "$PROJ_DIR" || exit 1
-  SHELLOPS_COMPILE_UNPACKED=1 run env SHELLOPS_COMPILE_UNPACKED= PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile"
-  assert_success
-  assert [ -f "$BUNDLE" ]
-}
-
-@test "compile: a module's tree rides the bundle, --check names a stale or missing tree, and a tree whose module is gone leaves the bundle to its seed" {
+@test "compile: a module's tree rides the tree, and a module that is gone leaves PROJ with no tree" {
   greet_module | tracked_file lib/greet.sh >/dev/null
 
   run compile
   assert_success
   assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
-  assert_equal "$(bundled_paths)" "lib/greet.tree.json
-opx.seed"
-  self__bundle__unpack "$BUNDLE" "$BATS_TEST_TMPDIR/greet-tree"
-  assert_equal "$(jq -r '.payload[] | select(.role=="function") | .name' "$BATS_TEST_TMPDIR/greet-tree/lib/greet.tree.json")" hello
+  assert_equal "$(tree_paths)" "lib/greet.tree.json"
+  assert_equal "$(jq -r '.payload[] | select(.role=="function") | .name' "$TREE/lib/greet.tree.json")" hello
 
-  printf '\nbye() {\n  :\n}\n' >> "$PROJ_DIR/lib/greet.sh"
-  run compile --check
-  assert_failure
-  assert_output --partial "stale: lib/greet.tree.json"
-
-  greet_module | tracked_file lib/later.sh >/dev/null
-  run compile --check
-  assert_failure
-  assert_output --partial "not compiled: lib/later.tree.json"
-
-  compile >/dev/null
-  rm "$PROJ_DIR/lib/greet.sh" "$PROJ_DIR/lib/later.sh"
-  git -C "$PROJ_DIR" rm -q --cached lib/greet.sh lib/later.sh
-  run compile --check
-  assert_failure
-  assert_output --partial "left behind, its source gone: lib/greet.tree.json"
-
+  rm "$PROJ_DIR/lib/greet.sh"
+  git -C "$PROJ_DIR" rm -q --cached lib/greet.sh
   run compile
   assert_success
-  assert_equal "$(bundled_paths)" "opx.seed"
-}
-
-@test "compile --check: the tree's own bundle is current" {
-  cd "$SHELLOPS_DIR" || exit 1
-  run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/compile" --check
-  assert_success
-}
-
-@test "the tree's lowered types are POSIX: each parses under sh and every function name is a plain identifier" {
-  command -v dash >/dev/null 2>&1 || skip "dash is not installed"
-  self__bundle__ensure
-  for __f in "$SHELLOPS_DIR"/.ops/__unp@cked__/lib/structs/types/*.type.sh; do
-    run dash -n "$__f"
-    assert_success
-    run grep -E '^@[A-Za-z_]+\(\)' "$__f"
-    assert_failure
-  done
+  assert_output --partial "nothing under lib/ to compile"
+  assert [ ! -e "$TREE" ]
 }

@@ -1,10 +1,3 @@
-# What ops compile writes (ADR 000010, ADR 000038): one compressed file,
-# reviewed as generated so a diff collapses it, and binary so a conflict
-# on it is settled by running the compile, never by hand.
-.ops/@ gitlab-generated=true
-.ops/@ linguist-generated=true
-.ops/@ binary
-
 # What ops docs writes from the compiled trees (ADR 000039): reviewed as
 # generated, so a diff collapses it.
 docs/reference/** gitlab-generated=true

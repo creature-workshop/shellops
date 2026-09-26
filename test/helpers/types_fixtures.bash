@@ -9,13 +9,13 @@ DOC
 
 : <<'DOC'
 Lowers every <name>.type.op.sh under fixtures/types into
-<proj>/.ops/__unp@cked__/lib/types, so that with PROJ=<proj>,
+<proj>/.ops/__compiled__/lib/types, so that with PROJ=<proj>,
 @load_types "$PROJ/lib/types" reads them. Prints the directory written.
 
 Usage: lowered_fixture_types <proj>
 DOC
 lowered_fixture_types() {
-  __lowered_fixture_types__out="$1/.ops/__unp@cked__/lib/types"
+  __lowered_fixture_types__out="$1/.ops/__compiled__/lib/types"
   mkdir -p "$__lowered_fixture_types__out"
   for __lowered_fixture_types__src in "$TEST_DIR"/fixtures/types/*.type.op.sh; do
     __lowered_fixture_types__name="${__lowered_fixture_types__src##*/}"

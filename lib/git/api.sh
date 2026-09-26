@@ -2,6 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/os/api.sh"
+import "$SHELLOPS_DIR/lib/git/index.sh"
 
 :<<'MODULE'
 Local git repository helpers: shallow fetch and diff operations, worktree

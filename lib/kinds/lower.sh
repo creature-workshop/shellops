@@ -8,8 +8,8 @@ as <name>_<role>() and each call to a role as a call to that name, and
 carries everything else in the file through as it is. That is the shape the
 engine emits once it compiles the contracts (ADR 000009); until then it is
 written here, so a plugin spells its roles without the prefix and the
-lowered copy is what loads, carried by the owner's bundle and unpacked
-under .ops/__unp@cked__/ (ADR 000037, ADR 000038).
+lowered copy is what loads, derived under the owner's .ops/__compiled__/
+(ADR 000037, ADR 000047).
 
   kinds__lower type int "is from default" "is from" lib/structs/types/int.type.op.sh
     ->  int_is() { ... }

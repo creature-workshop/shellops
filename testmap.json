@@ -228,6 +228,7 @@
           "tests": {
             "unit": [
               "test/git.api.bats",
+              "test/git.index.bats",
               "test/git-push-class.bats",
               "test/git-invocations.bats",
               "test/git-worktree.bats",
@@ -615,8 +616,8 @@
             "unit": [
               "test/self.api.bats",
               "test/self.assert.bats",
-              "test/self.bundle.bats",
               "test/self.boot.bats",
+              "test/self.compiled.bats",
               "test/install.bats"
             ]
           }
@@ -1082,7 +1083,7 @@
           "tests": {
             "unit": [
               "test/compile-cli.bats",
-              "test/self.bundle.bats",
+              "test/self.compiled.bats",
               "test/import.api.bats",
               "test/structs-types.bats"
             ]

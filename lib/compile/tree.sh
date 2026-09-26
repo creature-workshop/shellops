@@ -1,11 +1,14 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/compile/sources.sh"
+
 : <<'FRAGMENT'
 A library module's tree: the compiled document help and the reference render
-from (ADR 000039), written into the compiled tree the bundle packs as
-<path>.tree.json. The tree is produced by lib/compile/tree.awk, the shell-side
-lowering that stands in until the engine lowers library modules; the engine
-takes it over by shadow, one producer of record at a time.
+from (ADR 000039), written into the compiled tree as <path>.tree.json. The
+tree is produced by lib/compile/tree.awk, the shell-side lowering that stands
+in until the engine lowers library modules; the engine takes it over by
+shadow, one producer of record at a time. Plain shell over awk, so the tree
+can be derived before the structs library loads (ADR 000047).
 
   compile__tree_path lib/git/api.sh  ->  lib/git/api.tree.json
 FRAGMENT
@@ -20,9 +23,10 @@ compile__tree_path() {
 }
 
 : <<'PUB_FUN'
-Prints the tree of the module <file>: one JSON document, the module node
-with a node per root function and per documented root constant or variable,
-each carrying its doc leaf and its contract.
+Prints the tree of the module <file>, a path relative to the current
+directory: one JSON document, the module node with a node per root function
+and per documented root constant or variable, each carrying its doc leaf and
+its contract.
 PUB_FUN
 compile__tree_text() {
   awk \
@@ -41,12 +45,12 @@ PUB_FUN
 compile__has_tree() {
   case "$1" in
     *.template.sh)
-      @false
+      printf 'false\n'  # structs-lint: allow -- plain shell, loaded before structs
       return 0
       ;;
   esac
   case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_MODULE") @true ;;
-    *) @false ;;
+    "$__compile__sources__KIND_MODULE") printf 'true\n' ;;  # structs-lint: allow -- plain shell, loaded before structs
+    *) printf 'false\n' ;;  # structs-lint: allow -- plain shell, loaded before structs
   esac
 }

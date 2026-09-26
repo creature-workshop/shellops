@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/kinds/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/kinds/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/roles.sh"
 
 :<<'FRAGMENT'
 Types: a struct scalar is a plugin of kind type (lib/kinds/api.sh says how a
@@ -27,8 +29,8 @@ inner functions are its roles:
 
 A role calls a sibling by its @ name and another type's role by its plain
 name, int_is. What loads is the lowered form under the owner's
-.ops/__unp@cked__/, unpacked from the bundle ops compile writes
-(lib/kinds/lower.sh says how; ADR 000037 and ADR 000038 say where): the
+.ops/__compiled__/, the tree .envrc derives from the sources
+(lib/kinds/lower.sh says how; ADR 000037 and ADR 000047 say where): the
 plain functions <name>_<role>, which @load_types reads for a library
 directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
 and @<name>, the constructor. With a value the constructor prints what
@@ -48,31 +50,13 @@ constructing or checking a bool, an int or a number.
   @types         ->  ["bool","int","number","string"]
 FRAGMENT
 
-__structs__type__ROLES="is from default values new"
-__structs__type__REQUIRED="is from"
-
-:<<'PUB_FUN'
-Prints the space-separated roles the type kind declares, what ops compile
-holds a plugin to.
-PUB_FUN
-@type_roles() {
-  printf '%s\n' "$__structs__type__ROLES"
-}
-
-:<<'PUB_FUN'
-Prints the space-separated roles every type must define.
-PUB_FUN
-@type_required() {
-  printf '%s\n' "$__structs__type__REQUIRED"
-}
-
 :<<'PUB_FUN'
 Loads the type <name>, whose lowered file has been sourced, and binds
 @is_<name> and @<name>. A plugin that still spells its outer @type.<name>()
 with the plain functions inside is loaded through it. Loading a type twice
 is harmless. Fails, saying which, when the type leaves a required role out.
 
-  . "$PROJ/.ops/__unp@cked__/lib/seconds.type.sh"
+  . "$PROJ/.ops/__compiled__/lib/seconds.type.sh"
   @load_type seconds
   @seconds 30  ->  30
 
@@ -80,9 +64,9 @@ Usage: @load_type <name>
 PUB_FUN
 @load_type() {
   if command -v "@type.$1" >/dev/null 2>&1; then
-    kinds__load_flat type "$1" "$__structs__type__REQUIRED" || return 1
+    kinds__load_flat type "$1" "$__structs__roles__REQUIRED" || return 1
   else
-    kinds__register type "$1" "$__structs__type__REQUIRED" || return 1
+    kinds__register type "$1" "$__structs__roles__REQUIRED" || return 1
   fi
   __structs__type_bind "$1"
 }
@@ -158,7 +142,7 @@ __structs__type_new() {
 
 :<<'PUB_FUN'
 Loads every type under the library directory <dir>, named as an import names
-a module and read from the owner's compiled tree: <owner>/.ops/__unp@cked__/<dir
+a module and read from the owner's compiled tree: <owner>/.ops/__compiled__/<dir
 relative to the owner>, the owner being whichever of SHELLOPS_DIR and PROJ
 the path sits under (ADR 000037). The lowered files there, <name>.type.sh,
 load in name order and bind each: a directory of types is discovered, never

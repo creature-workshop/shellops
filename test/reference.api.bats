@@ -8,31 +8,31 @@ setup() {
   load helpers/setup.bash
   import "$SHELLOPS_DIR/lib/reference/api.sh"
   PROJ="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$PROJ/lib" "$PROJ/.ops/__unp@cked__/lib"
+  mkdir -p "$PROJ/lib" "$PROJ/.ops/__compiled__/lib"
   cd "$PROJ" || exit 1
-  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.json" .ops/__unp@cked__/lib/greet.tree.json
+  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.json" .ops/__compiled__/lib/greet.tree.json
 }
 
 @test "reference__page: renders the module's doc, each public function with its doc and args, the private functions by name, and the documented constant" {
-  run reference__page .ops/__unp@cked__/lib/greet.tree.json
+  run reference__page .ops/__compiled__/lib/greet.tree.json
   assert_success
   assert_output "$(cat "$SHELLOPS_DIR/test/fixtures/reference/greet.page.fixture.md")"
 }
 
 @test "reference__page_path and reference__trees: a tree renders to lib/<path>.md, and the trees list in byte order" {
-  assert_equal "$(reference__page_path .ops/__unp@cked__/lib/greet.tree.json)" "lib/greet.md"
+  assert_equal "$(reference__page_path .ops/__compiled__/lib/greet.tree.json)" "lib/greet.md"
 
-  mkdir -p .ops/__unp@cked__/lib/b .ops/__unp@cked__/lib/a
-  cp .ops/__unp@cked__/lib/greet.tree.json .ops/__unp@cked__/lib/b/api.tree.json
-  cp .ops/__unp@cked__/lib/greet.tree.json .ops/__unp@cked__/lib/a/api.tree.json
+  mkdir -p .ops/__compiled__/lib/b .ops/__compiled__/lib/a
+  cp .ops/__compiled__/lib/greet.tree.json .ops/__compiled__/lib/b/api.tree.json
+  cp .ops/__compiled__/lib/greet.tree.json .ops/__compiled__/lib/a/api.tree.json
   run reference__trees
-  assert_line --index 0 ".ops/__unp@cked__/lib/a/api.tree.json"
-  assert_line --index 1 ".ops/__unp@cked__/lib/b/api.tree.json"
-  assert_line --index 2 ".ops/__unp@cked__/lib/greet.tree.json"
+  assert_line --index 0 ".ops/__compiled__/lib/a/api.tree.json"
+  assert_line --index 1 ".ops/__compiled__/lib/b/api.tree.json"
+  assert_line --index 2 ".ops/__compiled__/lib/greet.tree.json"
 }
 
 @test "reference__index: one row per module, linking its page with its reach and its doc's first line" {
-  run reference__index ".ops/__unp@cked__/lib/greet.tree.json"
+  run reference__index ".ops/__compiled__/lib/greet.tree.json"
   assert_success
   assert_line --index 0 "# Reference"
   assert_line "| [\`lib/greet.sh\`](lib/greet.md) | module | Greetings, for the tree's own test. |"
