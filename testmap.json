@@ -274,7 +274,8 @@
               "test/git-provenance.bats",
               "test/git-remotes.bats",
               "test/git-notes.bats",
-              "test/git-tags.bats"
+              "test/git-tags.bats",
+              "test/git-rebase.bats"
             ]
           }
         },
