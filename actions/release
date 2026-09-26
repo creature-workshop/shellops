@@ -4,18 +4,16 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
   "$SHELLOPS_DIR/lib/releases/github.sh" \
-  "$SHELLOPS_DIR/lib/releases/hop.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/releases/tap.sh" \
   "$SHELLOPS_DIR/lib/targets/api.sh"
 
 USAGE="$(cat <<HELP
-Runs the release pipeline: the candidate proven on the forges its rung
-reaches, the version record and its tag on the default branch, then the
-forge release for the tag and the tag promoted to every deployment site its
-rung reaches, and the ladder climbed from a dev tag as far as the pipeline
-owns it.
+Runs the release pipeline: the landing tagged on the default branch, or the
+candidate proven on the forges its rung reaches and the version record and
+its tag cut there, then the forge release for the tag and the tag promoted
+to every deployment site its rung reaches.
 
 Usage: action release [prepare|publish] [-h,--help]
        action release publish [--artifacts <file>]
@@ -27,7 +25,6 @@ Usage: action release [prepare|publish] [-h,--help]
        action release move-branch <remote> <branch> <target>
        action release move-branches <site> <version>
        action release promote <version>
-       action release hop <version>
 
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
@@ -93,16 +90,6 @@ Subcommands:
             one: on shellops's own ladder the internal and staging duos
             from beta and the public duo from rc carry the tag and the
             branches that follow it (ADRs 000026, 000027).
-  hop       Climb the ladder from the dev tag recording <version>, with no
-            merge request (ADRs 000033, 000034). Each rung up to the one
-            manifest.json's auto-promote-until names is this pipeline's: the
-            record is proven as that rung's candidate and, on green, rewritten
-            in place to the next version and tagged, under a lease on the
-            commit the release line stood at, then proven as the rung above.
-            At the key, on a line that has moved, on a rung another run
-            already minted, or on a lease a merge broke, the log says which
-            and the climb ends at the rung it had. A tag above dev climbs
-            nothing. lib/releases/hop.sh says what each outcome means.
 
 Environment:
   RELEASE_BUMP           Bump type ("auto" by default; or major/minor/patch/...).
@@ -111,7 +98,7 @@ Environment:
                          version is planned here.
   FORGE_ADMIN_TOKEN      Required. Bot token for label sync, push, and publish.
   GITHUB_TOKEN           Required with --github. Token for the GitHub release.
-  <token_env>            Required by candidate, promote and hop for each forge
+  <token_env>            Required by candidate and promote for each forge
                          with a host at a forges site: the variable that
                          forge names on the ladder holds the token pushes
                          and asks carry.
@@ -137,7 +124,6 @@ main() {
     move-branch) shift; run_move_branch "$@" ;;
     move-branches) shift; run_move_branches "$@" ;;
     promote) shift; run_promote "$@" ;;
-    hop) shift; run_hop "$@" ;;
     "") run_prepare_then_publish ;;
     *) refuse_usage "Unknown subcommand: $1" ;;
   esac
@@ -242,19 +228,6 @@ parse_promote_args() {
 }
 
 : <<'FUN'
-Parses hop's arguments, exactly the version the tag records.
-FUN
-parse_hop_args() {
-  case "${1:-}" in
-    -h|--help) print_usage ;;
-  esac
-
-  if [ "$#" -ne 1 ]; then
-    refuse_usage "release hop: expected <version>, got $# argument(s)."
-  fi
-}
-
-: <<'FUN'
 Parses move-branch's arguments, exactly a remote, a branch and a target.
 FUN
 parse_move_branch_args() {
@@ -353,14 +326,6 @@ FUN
 run_promote() {
   parse_promote_args "$@"
   releases__release_promote "$@"
-}
-
-: <<'FUN'
-The hop arm: the arguments checked, then one rung climbed from the tag.
-FUN
-run_hop() {
-  parse_hop_args "$@"
-  releases__release_hop "$@"
 }
 
 : <<'FUN'

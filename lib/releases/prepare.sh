@@ -5,8 +5,6 @@ import \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/git/branches.sh" \
-  "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/releases/_land.sh" \
@@ -336,20 +334,6 @@ releases__cut_fresh_release() {
 }
 
 : <<'PUB_FUN'
-The rewritten arm: the record at the tip is rewritten in place to hold
-version $1, the same parent and the same tree outside the release files, and
-the tag lands on it (ADR 000034). A climb takes this arm for every rung it
-earns above dev, so the line gains no commit per rung.
-PUB_FUN
-releases__prepare__rewrite() {
-  log "Rewriting the record at the tip to ${1}."
-  releases__sync_manifest "$1"
-  ecosystems__sync_version "$1"
-  releases__prepare__amend "$1"
-  releases__tag_tip "$1"
-}
-
-: <<'PUB_FUN'
 Prints what the default branch's tip already holds for version $1:
 
   tagged      a tag records it, in either form; the release is done
@@ -546,19 +530,6 @@ releases__commit_if_changed() {
 }
 
 : <<'PUB_FUN'
-Rewrites the record at the tip as the release of version $1: the same
-parent, the release files as the sync left them, and a message naming $1 and
-the merge requests it covers. Exactly the release files, as releases__commit_release
-commits them, so whatever the job left untracked in the tree stays out.
-PUB_FUN
-releases__prepare__amend() {
-  __releases__prepare__amend__files="$(releases__release_files)"
-  __releases__prepare__amend__message="$(releases__release_commit_message "$1")"
-
-  git__commits__amend "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
-}
-
-: <<'PUB_FUN'
 Tags the tip with version $1 itself: bare, the same string manifest.json
 holds. Readers accept either form (versions__tag_for_version), so a repository with
 v-prefixed history keeps resolving.
@@ -603,22 +574,6 @@ releases__push_release_commit() {
   __releases__push_release_commit__flags="$(@map __releases__push_option_flag "$__releases__push_release_commit__options")"
 
   @apply git push origin "HEAD:$(releases__release_line)" "$__releases__push_release_commit__flags"
-}
-
-: <<'PUB_FUN'
-Pushes the rewritten record over the release line under a lease on
-<previous>, the commit the line stood at when the record was read, asking
-the forge to run nothing for it as releases__push_release_commit does. The lease fails
-when a merge landed on the line since: non-zero then, the line left as that
-merge made it, and nothing of the rewrite reaches the forge.
-
-Usage: releases__prepare__push_rewrite <previous>
-PUB_FUN
-releases__prepare__push_rewrite() {
-  __releases__prepare__push_rewrite__line="$(releases__release_line)"
-  __releases__prepare__push_rewrite__options="$(forge__no_run_push_options)"
-
-  git__force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
 }
 
 : <<'FUN'

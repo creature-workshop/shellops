@@ -28,10 +28,8 @@ A snapshot carries:
 
   now              seconds since the epoch, the tick's clock
   trunk            .branch; .head, its tip; .base, the commit a head is
-                   rebased onto, the tip or the record commit's parent when
-                   the tip is one; .release_pending, whether a release
-                   commit is about to land, when the tick leaves the
-                   repository alone
+                   rebased onto, the tip, since nothing sits on the trunk
+                   but landings (ADR 000044)
   merge_requests   one per open merge request: .iid; .head; .target; .base,
                    the trunk commit the head is rebased on; .approved,
                    whether the approval rules hold on this head;
@@ -45,7 +43,6 @@ An action carries .action, the .iid it concerns where one does, .rule, the
 event whose row fired, and .facts, the fields the rule read, so the event
 log is written from the action and never reconstructed:
 
-  skip          leave the repository alone: a release commit is about to land
   label         set the scheduler's label on the merge request, the other
                 two coming off; next-merge is the landing mark and precedes
                 the head's run

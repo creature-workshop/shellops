@@ -35,8 +35,7 @@ actions follow, each carrying the event as its rule: a stale run of the
 head is cancelled, a run a merge request off the head still has is
 cancelled, the head is rebased, its run started, or it is merged. A table
 with a row missing, or a row naming an action the tick cannot build, fails
-the tick rather than guessing. A release commit about to land skips the
-repository before anything is judged.
+the tick rather than guessing.
 
 A label is set only when the snapshot's differs, and a run is cancelled only
 while it runs, so a snapshot that already matches the decision yields no
@@ -106,10 +105,6 @@ args:
   $1  The snapshot (lib/scheduler/api.sh)
 PUB_FUN
 scheduler__landing__decide() {
-  if @is_true "$(@get "$1" '.trunk.release_pending' false)"; then
-    __scheduler__landing__skip
-    return 0
-  fi
   __scheduler__landing__decide__table="$(scheduler__landing__transitions)" || return 1
   __scheduler__landing__decide__requests="$(@get "$1" '.merge_requests' "$(@arr)")"
   __scheduler__landing__decide__problems="$(@reduce __scheduler__landing__status_problem "$__scheduler__landing__decide__requests" "$(@arr)")"
@@ -127,15 +122,6 @@ scheduler__landing__decide() {
   __scheduler__landing__decide__walk="$(@concat "$__scheduler__landing__decide__placed" "$__scheduler__landing__decide__out")"
 
   @reduce __scheduler__landing__step "$__scheduler__landing__decide__walk" "$(@arr)" "$__scheduler__landing__decide__table" "$1"
-}
-
-: <<'FUN'
-Prints the one action of a tick that finds a release commit about to land:
-the repository is skipped.
-FUN
-__scheduler__landing__skip() {
-  __scheduler__landing__skip__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_SKIP" null release-pending "$(@obj)")"
-  @arr "$__scheduler__landing__skip__action"
 }
 
 : <<'FUN'

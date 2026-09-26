@@ -122,8 +122,8 @@ git__commits__fork_point() {
 
 : <<'PUB_FUN'
 Prints the commits in a revision range whose first parent is <parent>, as a
-struct array of SHAs; the empty array when none is. A version record a climb
-rewrote in place is found on the line this way: its twin shares its parent.
+struct array of SHAs; the empty array when none is. A version record's twin
+on a branch is found this way: the two share a parent.
 
   git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
 
@@ -142,21 +142,6 @@ git__commits__with_parent() {
   fi
 
   @split "$__git__commits__with_parent__listed"
-}
-
-: <<'PUB_FUN'
-Rewrites the commit at HEAD in place: the same parent, the message <message>,
-and exactly <paths> as the working tree holds them, whatever else the index
-or the tree carries. Non-zero when git refuses.
-
-Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
-PUB_FUN
-git__commits__amend() {
-  @apply \
-    git -C "$(__git__repo)" commit --quiet --amend \
-    -m "$1" \
-    -- \
-    "$2"
 }
 
 : <<'PUB_FUN'

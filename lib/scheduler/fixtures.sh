@@ -13,14 +13,14 @@ FRAGMENT
 
 : <<'PUB_FUN'
 Builds a snapshot taken at <now> of a forge whose trunk main stands at
-<head>, that commit also the base a head rebases onto, no release pending,
-and no merge requests. A case adds merge requests with
+<head>, that commit also the base a head rebases onto, and no merge
+requests. A case adds merge requests with
 scheduler__fixture_with.
 
   scheduler__fixture_snapshot 1790000000 t1
 PUB_FUN
 scheduler__fixture_snapshot() {
-  __scheduler__fixture_snapshot__trunk="$(@obj '.branch' main '.head' "$2" '.base' "$2" '.release_pending' false)"
+  __scheduler__fixture_snapshot__trunk="$(@obj '.branch' main '.head' "$2" '.base' "$2")"
   @obj '.now' "$1" '.trunk' "$__scheduler__fixture_snapshot__trunk" '.merge_requests' "$(@arr)"
 }
 

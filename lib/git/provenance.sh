@@ -9,8 +9,8 @@ trailer `cherry-pick -x` writes naming a source the commit descends from;
 failing a trailer, by carrying the same patch as a commit the target has and
 the branch does not; failing both, by being an earlier draft of such a
 commit, one that shares its parent and differs from it in the version files
-alone, which is what a climb leaves behind when it rewrites its record (ADR
-000034). A forced branch move reads this verdict before it runs (ADR 000021).
+alone, an earlier draft of a version record (ADR 000044). A forced branch
+move reads this verdict before it runs (ADR 000021).
 MODULE
 
 # Why a side commit fails provenance, the two ways a move is refused.

@@ -3,9 +3,9 @@
 # default branch: the branch push then the tag push, the bounded retry loop, the
 # resync-and-re-plan recovery, releases__plan_version's cached-vs-fresh resolution, the
 # release commit naming the lock and the ecosystems' version files alone,
-# the refusal to run off the default branch in CI, the record rewritten in
-# place and pushed under a lease for a climb (ADR 000034), and the refusal to cut a
-# promoted stable from a tip that no longer stands at the rc's tag.
+# the refusal to run off the default branch in CI, the refusal to cut a
+# promoted stable from a tip that no longer stands at the rc's tag, and the
+# tag a run releases.
 #
 # The loop tests stub the side-effecting helpers (releases__tip_state, the three arms,
 # releases__push_release, resync_...) so the control flow runs in isolation; those
@@ -647,67 +647,6 @@ Release-Record: 1.2.3"
   assert_output "!12, !15"
 }
 
-
-@test "releases__prepare__amend: rewrites the record in place with the synced files alone, on the same parent" {
-  make_release_tree
-  cd "$WORK"
-  stub_crate_ecosystem
-  stub_forge_reads
-  self__lock__set_record latest 1.2.3 "$WORK"
-  run releases__commit_release 1.2.3
-  assert_success
-  local parent
-  parent="$(git rev-parse HEAD~1)"
-  # What the next rung's sync wrote, and what the job left behind.
-  self__lock__set_record latest 1.2.3-rc.1 "$WORK"
-  : > stray.log
-
-  run releases__prepare__amend 1.2.3-rc.1
-  assert_success
-  assert_equal "$(git rev-parse HEAD~1)" "$parent"
-  assert_equal "$(git log -1 --format=%s)" "chore: release 1.2.3-rc.1 (!12, !15)"
-  run git show --name-only --format= HEAD
-  assert_output ".ops/lock"
-  run git status --porcelain --untracked-files=all
-  assert_output "?? stray.log"
-}
-
-@test "releases__prepare__push_rewrite: a leased push moves origin's tip over the record it stood at" {
-  make_origin_and_clone
-  cd "$WORK"
-  stage_bump 1.2.3
-  run releases__push_release 1.2.3
-  assert_success
-  local previous
-  previous="$(git rev-parse HEAD)"
-  git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
-
-  run releases__prepare__push_rewrite "$previous"
-  assert_success
-  run git ls-remote --heads "$ORIGIN" main
-  assert_output --partial "$(git rev-parse HEAD)"
-  run cat "$ORIGIN/push-options.log"
-  assert_line "refs/heads/main ci.skip"
-}
-
-@test "releases__prepare__push_rewrite: a lease a merge broke is refused, and the merge stays on origin" {
-  make_origin_and_clone
-  cd "$WORK"
-  stage_bump 1.2.3
-  run releases__push_release 1.2.3
-  assert_success
-  local previous
-  previous="$(git rev-parse HEAD)"
-  advance_origin
-  local landed
-  landed="$(git -C "$ORIGIN" rev-parse main)"
-  git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
-
-  run releases__prepare__push_rewrite "$previous"
-  assert_failure
-  run git ls-remote --heads "$ORIGIN" main
-  assert_output --partial "$landed"
-}
 
 @test "releases__release_recorded_tag: the tag the pipeline runs for, when it names a version" {
   make_manifest_tree
