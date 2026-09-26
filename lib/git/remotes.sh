@@ -336,10 +336,8 @@ __git__remotes__refused() {
 : <<'PUB_FUN'
 Pushes every write in <writes> to <remote> in one atomic push, each ref
 conditioned on the commit the caller last read there, so all of them land or
-none does. A tick's fence: its lease is one of the writes, at the commit it
-holds, and the rebased head is another, at the head the reviewer last pushed.
-Prints true when they landed, false when the remote refused any of them, and
-fails when the remote could not be asked.
+none does. Prints true when they landed, false when the remote refused any of
+them, and fails when the remote could not be asked.
 
   git__remotes__push_leased origin '[{"ref":"refs/heads/feat","expected":"7d68","commit":"9a02"}]'
   ->  true
