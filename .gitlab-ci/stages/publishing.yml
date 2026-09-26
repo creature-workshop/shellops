@@ -8,3 +8,4 @@ include:
   - local: /.gitlab-ci/jobs/govern--promote.yml
   - local: /.gitlab-ci/jobs/linear--close-issues.yml
   - local: /.gitlab-ci/jobs/forge--cross-report.yml
+  - local: /.gitlab-ci/jobs/docs--reference.yml

@@ -16,5 +16,8 @@ tracked, and it is generated: do not edit it by hand.
   key over the sources' index entries; `.envrc` lays it down when the key
   changes, about three seconds, and `ops compile` writes it by hand. It is
   ignored; delete it freely.
+- `reference/` is what `ops docs` renders from the tree: one page per
+  library module, not tracked; the trunk's pipeline renders and keeps it
+  after every landing (ADR 000047).
 - `cache/` and `testing-metrics/` are the tooling cache, the compiled trees
   beside it, and the per-run test records. All are ignored.

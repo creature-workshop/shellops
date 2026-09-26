@@ -14,8 +14,11 @@ tree has no page.
 
 Usage: ops docs [-h,--help] [--out <dir>]
 
+The pages are not tracked: the trunk's pipeline renders them after a
+landing and keeps them as the artifact the README links (ADR 000047).
+
 Flags:
-  --out <dir>  Where the pages go, docs/reference under \$PROJ by default.
+  --out <dir>  Where the pages go, .ops/reference under \$PROJ by default.
                The directory is emptied first, so a module that is gone
                leaves no page behind.
   -h, --help   Show this help text
@@ -36,7 +39,7 @@ main() {
 Collects the flags: OUT is where the pages go.
 FUN
 parse_args() {
-  OUT="docs/reference"
+  OUT=".ops/reference"
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
