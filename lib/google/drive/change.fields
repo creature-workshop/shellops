@@ -1,6 +1,0 @@
-# The fields a change carries in a listing: what changed, when, whether
-# it left the account's view, and the file as it is now.
-fileId,
-time,
-removed,
-file(name, mimeType, modifiedTime, parents, trashed)

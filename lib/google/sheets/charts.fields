@@ -1,6 +1,0 @@
-# The charts a listing asks spreadsheets.get for, with the tab each is
-# embedded in: what charts.jq picks one tab's from.
-sheets(
-  properties(sheetId, title),
-  charts(chartId, spec(title), position)
-)

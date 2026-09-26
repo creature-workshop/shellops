@@ -1,7 +1,0 @@
-# A mask with a comment, blank lines and layout, all of which the loader drops.
-
-files(
-  id, name,
-  parents
-),
-nextPageToken

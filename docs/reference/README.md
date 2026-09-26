@@ -41,14 +41,11 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/cargo/api.sh`](lib/cargo/api.md) | module | Cargo workspace and manifest management. |
 | [`lib/cargo/ecosystem.sh`](lib/cargo/ecosystem.md) | fragment | What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside |
 | [`lib/cargo/fixtures.sh`](lib/cargo/fixtures.md) | fragment | The on-disk cargo shapes a test needs standing up before it can assert |
-| [`lib/chromedriver/api.sh`](lib/chromedriver/api.md) | module | ChromeDriver API: real Chrome on the GPU, driven over WebDriver with curl. |
-| [`lib/chromedriver/frame.sh`](lib/chromedriver/frame.md) | fragment | The frame driver: chromedriver__frame takes the frames an options struct |
 | [`lib/claude_code/api.sh`](lib/claude_code/api.md) | module | The Claude Code CLI, `claude`, as a pinned tool. |
 | [`lib/claude_code/fixtures.sh`](lib/claude_code/fixtures.md) | fragment | Fixtures for the claude-code domain: an npm that installs the package the way |
 | [`lib/compile/api.sh`](lib/compile/api.md) | module | The compile step: the type plugins git tracks under PROJ/lib, lowered to |
 | [`lib/compile/tree.sh`](lib/compile/tree.md) | fragment | A library module's tree: the compiled document help and the reference render |
 | [`lib/coverage/api.sh`](lib/coverage/api.md) | module | Coverage reports and gates, independent of any language or tool. |
-| [`lib/csv/api.sh`](lib/csv/api.md) | module | CSV files as tables: a file read into rows, and rows written out as a file. |
 | [`lib/cursor_agent/api.sh`](lib/cursor_agent/api.md) | module | The Cursor CLI, `agent`, as a pinned tool. |
 | [`lib/cursor_agent/fixtures.sh`](lib/cursor_agent/fixtures.md) | fragment | Fixtures for the cursor-agent domain: a package shaped the way Cursor ships |
 | [`lib/deployment/api.sh`](lib/deployment/api.md) | module | Deployment facade, shaped like the forge one (lib/forge/api.sh): |
@@ -103,34 +100,6 @@ One page per library module, rendered from the tree `ops compile` writes; `ops d
 | [`lib/gitlab/review_merge_command.sh`](lib/gitlab/review_merge_command.md) | - | *Undocumented.* |
 | [`lib/gitlab/terraform_state.sh`](lib/gitlab/terraform_state.md) | module | The Terraform state GitLab manages for a project: the address an http |
 | [`lib/golang/api.sh`](lib/golang/api.md) | module | The Go toolchain, and the tools built with it. |
-| [`lib/google/api.sh`](lib/google/api.md) | module | Requests to Google's REST services as the service account. |
-| [`lib/google/auth.sh`](lib/google/auth.md) | fragment | Bearer tokens for a Google service account. |
-| [`lib/google/drive/api.sh`](lib/google/drive/api.md) | module | Drive files: create, read, update in place, update metadata, trash. |
-| [`lib/google/drive/changes.sh`](lib/google/drive/changes.md) | fragment | Drive changes: what happened in a shared drive since a token was taken, |
-| [`lib/google/drive/comments.sh`](lib/google/drive/comments.md) | module | Drive comments: the threads on a file, listed, read, opened, edited, |
-| [`lib/google/drive/drives.sh`](lib/google/drive/drives.md) | fragment | Shared drives: the ones the account can see, listed and read, and the |
-| [`lib/google/drive/export.sh`](lib/google/drive/export.md) | fragment | Drive export: a Google-type file (a Doc, a Sheet, Slides) rendered as a |
-| [`lib/google/drive/folders.sh`](lib/google/drive/folders.md) | fragment | Drive folders: created, listed, renamed, moved and trashed, found or made |
-| [`lib/google/drive/permissions.sh`](lib/google/drive/permissions.md) | fragment | Drive permissions: who can see or work on a file, listed, granted, |
-| [`lib/google/drive/replies.sh`](lib/google/drive/replies.md) | module | Drive replies: the answers under a comment thread, listed, read, posted |
-| [`lib/google/drive/revisions.sh`](lib/google/drive/revisions.md) | fragment | Drive revisions: the history a file keeps once it is updated in place, |
-| [`lib/google/drive/search.sh`](lib/google/drive/search.md) | fragment | Drive search: the files that match criteria named one by one, rather than |
-| [`lib/google/sheets/api.sh`](lib/google/sheets/api.md) | module | Sheets tabs: list, get, add, rename, move, hide and show, duplicate, |
-| [`lib/google/sheets/cell.sh`](lib/google/sheets/cell.md) | fragment | Sheets cells: one value at one address, read, written and cleared. |
-| [`lib/google/sheets/charts.sh`](lib/google/sheets/charts.md) | fragment | Sheets charts: a derived view of a range, embedded in a tab. A chart's |
-| [`lib/google/sheets/conditional.sh`](lib/google/sheets/conditional.md) | fragment | Sheets conditional formats: a rule that colours cells by their value. |
-| [`lib/google/sheets/csv.sh`](lib/google/sheets/csv.md) | module | Sheets tables as CSV: a whole tab replaced from a file on disk, and a tab |
-| [`lib/google/sheets/dimensions.sh`](lib/google/sheets/dimensions.md) | fragment | Sheets rows and columns: things with a position and a size, inserted, |
-| [`lib/google/sheets/filters.sh`](lib/google/sheets/filters.md) | fragment | Sheets filters: the view a person gets when they open a tab. |
-| [`lib/google/sheets/formatting.sh`](lib/google/sheets/formatting.md) | fragment | Sheets cell formatting: how a range looks, set from named options and |
-| [`lib/google/sheets/named.sh`](lib/google/sheets/named.md) | fragment | Sheets named ranges: a range with a name, so a caller addresses Targets |
-| [`lib/google/sheets/pivots.sh`](lib/google/sheets/pivots.md) | fragment | Sheets pivot tables: a summary of a range, written into the cell it |
-| [`lib/google/sheets/protected.sh`](lib/google/sheets/protected.md) | fragment | Sheets protected ranges: a range with a lock, listed, set and lifted. |
-| [`lib/google/sheets/ranges.sh`](lib/google/sheets/ranges.md) | fragment | Sheets ranges: the cells an A1 range names, read, written, appended to |
-| [`lib/google/sheets/sort.sh`](lib/google/sheets/sort.md) | fragment | Sheets sorting: the rows of a range put in order once, by one column or |
-| [`lib/google/sheets/spec.sh`](lib/google/sheets/spec.md) | - | *Undocumented.* |
-| [`lib/google/sheets/spreadsheet.sh`](lib/google/sheets/spreadsheet.md) | fragment | Sheets spreadsheets: the file as the Sheets API sees it, created with |
-| [`lib/google/sheets/validation.sh`](lib/google/sheets/validation.md) | fragment | Sheets data validation: what the cells of a range accept, and the |
 | [`lib/graphql/api.sh`](lib/graphql/api.md) | module | GraphQL request primitives with error handling and cursor-based pagination. |
 | [`lib/hats/api.sh`](lib/hats/api.md) | module | Hats: which lane owns a piece of work. A hat is a creature-workshop concept, not |
 | [`lib/homebrew/api.sh`](lib/homebrew/api.md) | module | Homebrew formula generation and tap management. |

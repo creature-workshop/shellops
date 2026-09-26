@@ -72,7 +72,6 @@ selection read the project's `manifest.json`, which
 | Lint suite | `lint` (every registered house-style check; `--list` names them), `shellcheck` |
 | Profiling | `profile` (what one command costs, by the profiler named; `--list` names them; `forks` counts forks and program starts under strace) |
 | Infrastructure | `infra` (plans `infra/`, the project's GitLab settings and pipeline schedules as Terraform, against the state GitLab manages for the project; `--apply` applies it) |
-| Shared drive | `google` (pushes files to Google Drive, reads and writes Sheets tabs as CSV, and reads and answers a file's comment threads) |
 
 `actions/` holds what CI jobs run, and `shell/action` with no arguments lists
 all of it:
@@ -87,13 +86,7 @@ all of it:
   `testing` for the selection records and the scorecard
 - Agents: `agents`, `claude-cli`, `cursor` and `cursor-cli` run and manage
   headless coding agents
-- Rendering: `render`, `likec4 export`, and `browser frame`
-
-`action browser frame` takes headless frames
-of a web page in Chrome on the GPU (the page supplies how it is put in a
-state, how it says it is ready, and what a frame rate counts; it drives
-Chrome through chromedriver, which a project that wants frames names in its
-`ops.lock` and `ops install chromedriver` matches to the installed Chrome).
+- Rendering: `render` and `likec4 export`
 
 ## Structure
 
