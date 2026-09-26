@@ -104,11 +104,16 @@ args:
   $3  The fork point, below which nothing is replayed
 FUN
 __git__rebase__replays() {
-  if git -C "$1" -c commit.gpgSign=false rebase --onto "$2" "$3" HEAD > /dev/null 2>&1; then
-    @true
-  else
-    @false
-  fi
+  __git__rebase__replays__status=0
+  git -C "$1" -c commit.gpgSign=false rebase \
+    --onto "$2" \
+    "$3" \
+    HEAD \
+    > /dev/null \
+    2>&1 \
+    || __git__rebase__replays__status=$?
+
+  @succeeds [ "$__git__rebase__replays__status" -eq 0 ]
 }
 
 : <<'FUN'
