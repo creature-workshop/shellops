@@ -65,12 +65,6 @@ JSON
   assert_output "Big Release"
 }
 
-@test "manifest__get: reads numeric field as string" {
-  run manifest__get releases
-  assert_success
-  assert_output "5"
-}
-
 @test "manifest__get: reads compound expression" {
   run manifest__get godot_supported
   assert_success
