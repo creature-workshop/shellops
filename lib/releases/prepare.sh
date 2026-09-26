@@ -14,11 +14,12 @@ import \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-Preparing a release on the default branch, and publishing it. A trunk whose
-manifest holds the version and its certification alone is tagged at its tip
-and nothing is committed, the landing job of lib/releases/_land.sh
-(ADR.44@shellops). A repository whose manifest holds a tag's name releases
-as a record on the branch: the version planned from the labels of the
+Preparing a release on the default branch, and publishing it. A repository
+whose version format names what the trunk holds, the version and its
+certification alone (versions__format__has_trunk_name), is tagged at its
+tip and nothing is committed, the landing job of lib/releases/_land.sh
+(ADR.44@shellops). A repository whose trunk holds a tag's name releases as
+a record on the branch: the version planned from the labels of the
 reviews merged since the last tag, the manifest and every ecosystem's
 version files synced, one commit naming those reviews, the tag on that
 commit, the commit pushed with the forge asked to run nothing for it and the
@@ -58,10 +59,11 @@ tags the landing when the manifest holds the trunk's name, and otherwise
 plans the version and cuts the release for it. Outcomes, and what brings
 each about:
 
-  landed              the manifest holds the version and dev alone, the
-                      trunk's name (ADR.44@shellops): the tip is tagged the
-                      version's next dev and nothing is committed.
-                      lib/releases/_land.sh says what each outcome means.
+  landed              the version format names what the trunk holds, the
+                      version and dev alone (ADR.44@shellops): the tip is
+                      tagged the version's next dev and nothing is
+                      committed. lib/releases/_land.sh says what each
+                      outcome means.
   nothing to plan     no merge request landed since the last tag: a re-run,
                       or a push with no reviews behind it. Returns 0.
   already tagged      the planned version has a tag, either form: the
@@ -88,7 +90,7 @@ releases__release_prepare() {
 
   releases__sync_forge_labels
 
-  if @is_true "$(releases__land__trunk_holds_tier)"; then
+  if @is_true "$(versions__format__has_trunk_name)"; then
     releases__release_land || exit 1
     __releases__PREPARED="$(@true)"
     return 0

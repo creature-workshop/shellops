@@ -32,11 +32,11 @@ Usage: action release [prepare|publish] [-h,--help]
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
             was actually cut). Preserves local/manual behavior.
-  prepare   Sync labels, then release the default branch's tip. On a trunk
-            whose manifest holds the version and dev alone (ADR 000044), tag
-            the landing at the tip the version's next dev, pushed on its own,
-            and commit nothing; lib/releases/_land.sh says what each outcome
-            means. Otherwise plan the version, sync the manifest (and the
+  prepare   Sync labels, then release the default branch's tip. Where the
+            version format names what the trunk holds, the version and dev
+            alone (ADR 000044), tag the landing at the tip the version's next
+            dev, pushed on its own, and commit nothing; lib/releases/_land.sh
+            says what each outcome means. Otherwise plan the version, sync the manifest (and the
             crate, when the repository has one), commit, tag, push. Retries
             the push onto a moved default branch; exits 0 when no bump is
             due or the version is already tagged. lib/releases/prepare.sh

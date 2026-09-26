@@ -13,12 +13,14 @@ import \
 The trunk's job after a landing: the merge commit at the tip is tagged dev
 directly, and nothing is committed (ADR.3@global, ADR.44@shellops). The
 version is the one the trunk's lock names or the one the reviews merged
-since the last stable earn, whichever is higher, and the counter is that
-version's next, read off the tags; the tag is pushed on its own, and a
-counter another run took first is retried past, since a tag that exists
-cannot be pushed again (ADR.17@global). On the trunk the lock holds the
-version and dev alone, a name no tag ever carries, so the tags alone carry
-the count.
+since the last stable earn, whichever is higher, and the tag's name is the
+next the format the repository writes gives that version on dev, read off
+the tags (versions__format__tag_name); the tag is pushed on its own, and a
+name another run took first is retried past, since a tag that exists
+cannot be pushed again (ADR.17@global). This is the job of a repository
+whose format names what the trunk holds (versions__format__has_trunk_name):
+the version and dev alone in the counter format, a name no tag ever
+carries, so the tags alone carry the count.
 MODULE
 
 # CONST: The tier a landing earns, the one the trunk's lock names.
@@ -39,22 +41,6 @@ releases__release_land() {
   log "Landing: the trunk is on ${__releases__release_land__version}."
 
   releases__land__tag "$__releases__release_land__version"
-}
-
-: <<'PUB_FUN'
-Prints true when the lock at HEAD holds a version and a tier alone, the
-name the trunk holds under ADR.44@shellops, and false when it holds a tag's
-name or a version alone. Fails when the lock cannot be read.
-
-  releases__land__trunk_holds_tier  ->  true    (latest 0.67.0-dev)
-  releases__land__trunk_holds_tier  ->  false   (latest 0.66.0-dev.102)
-
-Usage: releases__land__trunk_holds_tier
-PUB_FUN
-releases__land__trunk_holds_tier() {
-  __releases__land__trunk_holds_tier__parsed="$(versions__parse_version "$(releases__record__field latest)")" || return 1
-
-  @succeeds [ "$(@get "$__releases__land__trunk_holds_tier__parsed" '.form' '')" = "$versions__FORM_TIER" ]
 }
 
 : <<'PUB_FUN'
@@ -86,24 +72,25 @@ releases__land__version() {
 
 : <<'PUB_FUN'
 Prints the version the trunk's lock names, and fails naming what it
-holds when that is not a version and dev alone: on the trunk the lock
-carries no counter and no other tier (ADR.44@shellops).
+holds when that is not what the format the repository writes has the trunk
+hold for the version on dev (versions__format__trunk_name): on the trunk
+the lock carries no count and no other tier (ADR.44@shellops).
 
-  releases__land__manifest_version  ->  0.67.0   (latest 0.67.0-dev)
+  releases__land__manifest_version  ->  0.67.0   (latest 0.67.0-dev, version-format: counter)
 
 Usage: releases__land__manifest_version
 PUB_FUN
 releases__land__manifest_version() {
   __releases__land__manifest_version__latest="$(releases__record__field latest)" || return 1
-  __releases__land__manifest_version__parsed="$(versions__parse_version "$__releases__land__manifest_version__latest")" || return 1
+  __releases__land__manifest_version__version="$(versions__version_of "$__releases__land__manifest_version__latest")" || return 1
+  __releases__land__manifest_version__trunk="$(versions__format__trunk_name "$__releases__land__manifest_version__version" "$__releases__land__TIER")" || return 1
 
-  if [ "$(@get "$__releases__land__manifest_version__parsed" '.form' '')" != "$versions__FORM_TIER" ] \
-    || [ "$(@get "$__releases__land__manifest_version__parsed" '.pre_type' '')" != "$__releases__land__TIER" ]; then
-    error "release land: the trunk's lock holds ${__releases__land__manifest_version__latest}; on the trunk it holds the version and dev alone, 0.67.0-dev, and a tag's name only on a record off it (ADR.44@shellops)."
+  if [ "$__releases__land__manifest_version__latest" != "$__releases__land__manifest_version__trunk" ]; then
+    error "release land: the trunk's lock holds ${__releases__land__manifest_version__latest}; on the trunk it holds the version and dev alone, ${__releases__land__manifest_version__trunk}, and a tag's name only on a record off it (ADR.44@shellops)."
     return 1
   fi
 
-  versions__version_of "$__releases__land__manifest_version__latest"
+  println "$__releases__land__manifest_version__version"
 }
 
 : <<'PUB_FUN'
@@ -140,13 +127,13 @@ __releases__land__stable_date() {
 
 : <<'PUB_FUN'
 Tags HEAD as the next dev prerelease of <version> and pushes the tag on its
-own, printing it. The counter is read off origin's tags fresh before each
-attempt, so a run racing this one for the same counter loses the push and
-not the landing: the tag it took is dropped here and the next counter
-tried, up to RELEASE_PUSH_ATTEMPTS times. Fails when every attempt is
-refused.
+own, printing it. The name is read off origin's tags fresh before each
+attempt (versions__format__tag_name), so a run racing this one for the same
+name loses the push and not the landing: the tag it took is dropped here
+and the next name tried, up to RELEASE_PUSH_ATTEMPTS times. Fails when
+every attempt is refused.
 
-  releases__land__tag 0.67.0  ->  0.67.0-4.dev
+  releases__land__tag 0.67.0  ->  0.67.0-4.dev   (version-format: counter)
 
 Usage: releases__land__tag <version>
 PUB_FUN
@@ -155,7 +142,7 @@ releases__land__tag() {
 
   while : ; do
     git__remotes__fetch_tags origin || return 1
-    __releases__land__tag__name="$(releases__land__next_name "$1")" || return 1
+    __releases__land__tag__name="$(versions__format__tag_name "$1" "$__releases__land__TIER")" || return 1
     git__tag_annotate "$__releases__land__tag__name" || return 1
 
     if git__push_tag origin "$__releases__land__tag__name"; then
@@ -166,25 +153,11 @@ releases__land__tag() {
 
     git__tag_delete "$__releases__land__tag__name"
     if [ "$__releases__land__tag__attempt" -ge "$RELEASE_PUSH_ATTEMPTS" ]; then
-      fatal "release land: the tag was refused ${RELEASE_PUSH_ATTEMPTS} times over; the counter of ${1} kept being taken."
+      fatal "release land: the tag was refused ${RELEASE_PUSH_ATTEMPTS} times over; the next name of ${1} kept being taken."
       return 1
     fi
 
     __releases__land__tag__attempt=$((__releases__land__tag__attempt + 1))
-    log "The push of ${__releases__land__tag__name} was refused: another run took the counter. Trying the next (attempt ${__releases__land__tag__attempt}/${RELEASE_PUSH_ATTEMPTS})."
+    log "The push of ${__releases__land__tag__name} was refused: another run took the name. Trying the next (attempt ${__releases__land__tag__attempt}/${RELEASE_PUSH_ATTEMPTS})."
   done
-}
-
-: <<'PUB_FUN'
-Prints the name the next dev tag of <version> takes: the version, its next
-counter as the tags the clone holds leave it, and dev.
-
-  releases__land__next_name 0.67.0  ->  0.67.0-4.dev
-
-Usage: releases__land__next_name <version>
-PUB_FUN
-releases__land__next_name() {
-  __releases__land__next_name__counter="$(versions__next_counter "$1")" || return 1
-
-  versions__prerelease_name "$1" "$__releases__land__next_name__counter" "$__releases__land__TIER"
 }

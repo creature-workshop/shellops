@@ -731,7 +731,7 @@ Release-Record: 1.2.3"
   assert_output "0.67.0-4.dev"
 }
 
-@test "releases__release_recorded_tag: the tag recording the manifest's version when HEAD carries none, and a refusal when no tag does" {
+@test "releases__release_recorded_tag: the tag recording the lock's version when HEAD carries none, and a refusal when no tag does" {
   make_manifest_tree
   cd "$WORK"
   git -c tag.gpgSign=false tag v1.2.2 HEAD~1
@@ -743,13 +743,13 @@ Release-Record: 1.2.3"
   git -c tag.gpgSign=false tag -d v1.2.2
   run releases__release_recorded_tag
   assert_failure
-  assert_output --partial "no tag records manifest.json's latest version (1.2.2)"
+  assert_output --partial "no tag records the lock's latest version (1.2.2)"
 }
 
-@test "releases__release_prepare: a trunk whose lock holds the version and dev alone is tagged by the landing job, nothing planned or committed" {
+@test "releases__release_prepare: a trunk writing the counter format is tagged by the landing job, nothing planned or committed" {
   make_manifest_tree
   cd "$WORK"
-  jq 'del(."default-channel")' manifest.json > manifest.next
+  jq '."version-format" = "counter" | del(."default-channel")' manifest.json > manifest.next
   mv manifest.next manifest.json
   self__lock__set_record latest 0.67.0-dev "$WORK"
   git commit -q -am "the trunk's name"

@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
-# Covers lib/releases/_land.sh, the trunk's job after a landing: the name the
-# trunk's lock holds, the version a landing is on (the lock's or the
-# one the reviews since the last stable earn, whichever is higher), the dev
-# tag on the merge commit with the version's next counter, the tag retried
-# past a counter another run took, and two landings in a row leaving the
-# trunk with no commit between them.
+# Covers lib/releases/_land.sh, the trunk's job after a landing in a
+# repository writing the counter format: the name the trunk's lock
+# holds, the version a landing is on (the lock's or the one the reviews
+# since the last stable earn, whichever is higher), the dev tag on the merge
+# commit with the version's next counter, the tag retried past a counter
+# another run took, and two landings in a row leaving the trunk with no
+# commit between them.
 # shellcheck disable=SC2317,SC2030,SC2031
 
 setup() {
@@ -15,9 +16,10 @@ setup() {
 
   ORIGIN="$(git__fixture_bare_remote "$BATS_TEST_TMPDIR/origin.git")"
   WORK="$(git__fixture_clone "$ORIGIN" "$BATS_TEST_TMPDIR/work")"
+  write_manifest
   write_record 0.67.0-dev
-  git_w add .ops/lock
-  git_w commit -q -m "record"
+  git_w add manifest.json .ops/lock
+  git_w commit -q -m "manifest and record"
   git_w push -q origin main
   cd "$WORK" || return 1
   export PROJ="$WORK"
@@ -33,6 +35,13 @@ setup() {
 
 git_w() {
   git -C "$WORK" -c user.email=t@t -c user.name=t -c tag.gpgSign=false -c commit.gpgSign=false "$@"
+}
+
+# A manifest the schema accepts, declaring the counter format and no
+# ecosystem: the manifest fixture with the format added.
+write_manifest() {
+  jq '."version-format" = "counter"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  __manifest__API_CACHE="$(@obj)"
 }
 
 # The lock recording <latest>, with the stable at 0.65.0.
@@ -62,16 +71,6 @@ origin_tags() {
   git ls-remote --tags "$ORIGIN" | sed 's|.*refs/tags/||' | grep -v '\^{}$' | sort
 }
 
-@test "releases__land__trunk_holds_tier: true for a version and its tier alone, false for a tag's name or a version alone" {
-  assert_equal "$(releases__land__trunk_holds_tier)" true
-
-  write_record 0.66.0-dev.102
-  assert_equal "$(releases__land__trunk_holds_tier)" false
-
-  write_record 0.67.0
-  assert_equal "$(releases__land__trunk_holds_tier)" false
-}
-
 @test "releases__land__manifest_version: the version the lock names, and a refusal naming anything but a version and dev" {
   run releases__land__manifest_version
   assert_success
@@ -85,7 +84,22 @@ origin_tags() {
   write_record 0.67.0-alpha
   run releases__land__manifest_version
   assert_failure
-  assert_output --partial "the version and dev alone"
+  assert_output --partial "the version and dev alone, 0.67.0-dev"
+
+  write_record 0.67.0
+  run releases__land__manifest_version
+  assert_failure
+  assert_output --partial "the trunk's lock holds 0.67.0;"
+}
+
+@test "releases__land__manifest_version: a repository writing the increment format has no trunk name to hold" {
+  jq 'del(."version-format")' "$WORK/manifest.json" > "$WORK/m.json"
+  mv "$WORK/m.json" "$WORK/manifest.json"
+  __manifest__API_CACHE="$(@obj)"
+
+  run releases__land__manifest_version
+  assert_failure
+  assert_output --partial "increment does not answer trunk"
 }
 
 @test "releases__land__earned_version: the last stable moved at the reviews' level, from 0.0.0 when no stable was cut" {
@@ -130,16 +144,6 @@ origin_tags() {
   assert_equal "$(printf '%s' "$stderr" | grep -c 'earn 0.66.0, past the 0.65.1')" 1
 }
 
-@test "releases__land__next_name: the version's next counter and dev" {
-  run releases__land__next_name 0.67.0
-  assert_output "0.67.0-1.dev"
-
-  git_w tag 0.67.0-1.dev
-  git_w tag 0.67.0-2.alpha
-  run releases__land__next_name 0.67.0
-  assert_output "0.67.0-3.dev"
-}
-
 @test "releases__release_land: two landings in a row tag dev.N and dev.N+1 on their merge commits, with no commit between them" {
   land one
   run --separate-stderr releases__release_land
@@ -171,7 +175,7 @@ origin_tags() {
   run --separate-stderr releases__release_land
   assert_success
   assert_output "0.67.0-2.dev"
-  assert_equal "$(printf '%s' "$stderr" | grep -c 'another run took the counter')" 1
+  assert_equal "$(printf '%s' "$stderr" | grep -c 'another run took the name')" 1
   assert_equal "$(origin_tags)" "0.67.0-1.dev
 0.67.0-2.dev"
 }

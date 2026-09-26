@@ -79,5 +79,5 @@ bump__version_at_level() {
   __bump__version_at_level__version="$(__bump__clear_prerelease "$__bump__version_at_level__version")"
   __bump__version_at_level__level="$(__bump__infer_bump_level "$2" "$__bump__version_at_level__version")"
 
-  __bump__format_version "$(__bump__apply_bump "$__bump__version_at_level__version" "$__bump__version_at_level__level")"
+  versions__format_version "$(__bump__apply_bump "$__bump__version_at_level__version" "$__bump__version_at_level__level")"
 }
