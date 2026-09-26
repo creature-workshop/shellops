@@ -1,4 +1,6 @@
-# Fuzz regression: check + replay committed corpus (push + automation/fuzz-* MRs).
+# Fuzz regression: check + replay the committed corpus. A validation, so it
+# runs where every check does, on a landing run and by hand, and on the
+# merge requests the fuzz automation opens; never on the trunk (ADR.3@global).
 
 include:
   - local: /.gitlab-ci/presets/fuzz.yml
@@ -18,7 +20,7 @@ include:
   variables:
     FUZZ_TARGET: lexer
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
+    - !reference [.rules--check, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lexer-/
 
 "shellops/parser-regression":
@@ -26,7 +28,7 @@ include:
   variables:
     FUZZ_TARGET: parser
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
+    - !reference [.rules--check, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-parser-/
 
 "shellops/lowering-regression":
@@ -52,5 +54,5 @@ include:
         - .cargo/git
         - engine/lowering/fuzz/target
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
+    - !reference [.rules--check, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^automation\/fuzz-lowering-/

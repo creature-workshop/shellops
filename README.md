@@ -199,6 +199,13 @@ of GitLab CI components: the project includes the packages it wants, and each
 job runs a shellops command or action against the vendored submodule.
 `.gitlab-ci/` here is shellops' own pipeline.
 
+The trunk validates nothing (ADR.3@global, ADR 000044): a change is
+validated by its landing run against the trunk's head before it merges, so
+main promises green on the suites each change touched. The full suite is the
+alpha tier's condition, earned off the trunk by certification, and the job
+after a landing does only cheap things: check C, tested is merged, and the
+dev tag on the merge commit.
+
 `apply-labels` maps a code review's diff to `area/*` labels, and `ops test`
 reads them back and runs the impacted suites. A repo without an area tree
 runs the full suite, never none. On shellops, selection is in shadow: the

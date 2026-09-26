@@ -34,6 +34,20 @@ stage_job_files() {
   assert_output --partial "$MARK"
 }
 
+@test "rules--check: the default branch's push runs no check, and a person may still start one by hand" {
+  run preset_ifs rules--check
+  assert_success
+  refute_output --partial '"push"'
+  assert_output --partial '"web"'
+}
+
+@test "fuzz regressions: run where every check does, and on the fuzz automation's merge requests" {
+  run grep -c -- '!reference \[.rules--check, rules\]' "$SHELLOPS_DIR/.gitlab-ci/jobs/fuzz-regression.yml"
+  assert_output "3"
+  run grep -c -- 'CI_PIPELINE_SOURCE == "push"' "$SHELLOPS_DIR/.gitlab-ci/jobs/fuzz-regression.yml"
+  assert_output "0"
+}
+
 @test "rules--mr: a merge-request pipeline runs governance marked or not" {
   run preset_merge_request_arm rules--mr
   assert_success
