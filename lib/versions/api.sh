@@ -4,11 +4,18 @@
 Release names, and the git tags that carry them.
 
 A release name is a version, the three numbers, followed for a prerelease
-by a certification and a count in one of three forms (ADR.17@global):
+by a certification and a count in one of three forms:
 
   increment   1.2.0-rc.3    the tier, then its own count
   counter     1.2.0-3.rc    one counter per version, then the tier
-  tier        1.2.0-dev     the tier alone, as the trunk's manifest holds it
+  tier        1.2.0-dev     the tier alone
+
+The increment form is the one every tag carries before a repository takes
+ADR.17@global's names, and the one such a repository plans in. The counter
+form is what its tags carry from its next version on, and the tier form
+what its trunk's manifest holds from then. All three are read, since a
+repository's history keeps its older tags for good; a plan moves the count
+in the increment form alone, the counter being the tags' to hand out.
 
 Two names of one version rank, here and in every reader of tags: a clean
 version above every prerelease; the increment and tier forms above the
@@ -46,9 +53,11 @@ PUB_CONST
 
 : <<'PUB_CONST'
 The form a release name takes after its version: clean for a version alone,
-and for a prerelease the three the module doc names. A parsed version
-carries its form, so a planner knows whether a count is the name's to move
-or the tags' to hand out.
+and for a prerelease the three the module doc names. increment is every
+tag's before a repository takes ADR.17@global's names, and readable for
+good; counter and tier are the repository's from its next version on. A
+parsed version carries its form, so a planner knows whether a count is the
+name's to move or the tags' to hand out.
 PUB_CONST
 @enum versions__FORM CLEAN INCREMENT COUNTER TIER
 
