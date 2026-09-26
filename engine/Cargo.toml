@@ -12,7 +12,7 @@ members = [
 ]
 
 resolver = "2"
-package.version = "0.66.0-dev.104"
+package.version = "0.66.0-dev.105"
 package.edition = "2024"
 
 [workspace.dependencies]
@@ -21,7 +21,7 @@ clap = "4.6.1"
 thiserror = "2.0.18"
 serde = "1.0.228"
 serde_json = "1.0.149"
-ast = { path = "ast", version = "=0.66.0-dev.104" }
-errors = { path = "errors", version = "=0.66.0-dev.104" }
-lowering = { path = "lowering", version = "=0.66.0-dev.104" }
-parser = { path = "parser", version = "=0.66.0-dev.104" }
+ast = { path = "ast", version = "=0.66.0-dev.105" }
+errors = { path = "errors", version = "=0.66.0-dev.105" }
+lowering = { path = "lowering", version = "=0.66.0-dev.105" }
+parser = { path = "parser", version = "=0.66.0-dev.105" }
