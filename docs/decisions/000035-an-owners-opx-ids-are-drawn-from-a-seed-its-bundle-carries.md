@@ -2,6 +2,8 @@
 
 2026-09-19
 
+- Status: superseded by [ADR.47@shellops](000047-the-compiled-tree-is-derived-on-demand-and-never-tracked.md)
+
 ## Context
 
 An OPX document names every node with an id, five characters of a
