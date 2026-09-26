@@ -1027,3 +1027,19 @@ tagged_repo() {
   assert_output "0.67.1-alpha"
   rm -rf "$TAG_REPO"
 }
+
+@test "bump__version_at_level: the clean version the labels earn over a stable, capped at minor below 1.0.0" {
+  run bump__version_at_level 0.65.0 '["type/feature","type/fix"]'
+  assert_output "0.66.0"
+  run bump__version_at_level 0.65.0 '["crit/breaking"]'
+  assert_output "0.66.0"
+  run bump__version_at_level 1.2.3 '["crit/breaking"]'
+  assert_output "2.0.0"
+  run bump__version_at_level 0.65.0 '[]'
+  assert_output "0.65.1"
+  run bump__version_at_level 0.65.0-6.rc '["type/fix"]'
+  assert_output "0.65.1"
+
+  run bump__version_at_level nightly '[]'
+  assert_failure
+}

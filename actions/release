@@ -32,11 +32,15 @@ Usage: action release [prepare|publish] [-h,--help]
 Subcommands:
   (none)    Run prepare then publish (single-shot; publishes only if a release
             was actually cut). Preserves local/manual behavior.
-  prepare   Sync labels, plan the version, sync the manifest (and the crate,
-            when the repository has one), commit, tag, push. Retries the push
-            onto a moved default branch; exits 0 when no bump is due or the
-            version is already tagged. lib/releases/prepare.sh says what each
-            outcome means and what brings it about.
+  prepare   Sync labels, then release the default branch's tip. On a trunk
+            whose manifest holds the version and dev alone (ADR 000044), tag
+            the landing at the tip the version's next dev, pushed on its own,
+            and commit nothing; lib/releases/_land.sh says what each outcome
+            means. Otherwise plan the version, sync the manifest (and the
+            crate, when the repository has one), commit, tag, push. Retries
+            the push onto a moved default branch; exits 0 when no bump is
+            due or the version is already tagged. lib/releases/prepare.sh
+            says what each outcome means and what brings it about.
   publish   Create the forge release for the tag recorded in the manifest,
             attaching the files --artifacts names, the artifacts.json a build
             wrote beside its outputs. With --github, publish that tag to the

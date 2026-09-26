@@ -9,16 +9,21 @@ import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
+  "$SHELLOPS_DIR/lib/releases/_land.sh" \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-Preparing a release on the default branch, and publishing it: the version
-planned from the labels of the reviews merged since the last tag, the
-manifest and every ecosystem's version files synced, one commit naming those
-reviews, the tag on that commit, the commit pushed with the forge asked to
-run nothing for it and the tag pushed on its own so its run happens, and
-then the forge release for the tag.
+Preparing a release on the default branch, and publishing it. A trunk whose
+manifest holds the version and its certification alone is tagged at its tip
+and nothing is committed, the landing job of lib/releases/_land.sh
+(ADR.44@shellops). A repository whose manifest holds a tag's name releases
+as a record on the branch: the version planned from the labels of the
+reviews merged since the last tag, the manifest and every ecosystem's
+version files synced, one commit naming those reviews, the tag on that
+commit, the commit pushed with the forge asked to run nothing for it and the
+tag pushed on its own so its run happens, and then the forge release for
+the tag.
 
 What a release writes is the repository's own declaration: manifest.json
 always, and every version file the ecosystems the manifest declares name
@@ -48,9 +53,15 @@ CONST
 __releases__PREPARED="$(@false)"
 
 : <<'PUB_FUN'
-Prepares the release on the default branch: syncs the forge labels, plans the
-version, and cuts the release for it. Outcomes, and what brings each about:
+Prepares the release on the default branch: syncs the forge labels, then
+tags the landing when the manifest holds the trunk's name, and otherwise
+plans the version and cuts the release for it. Outcomes, and what brings
+each about:
 
+  landed              the manifest holds the version and dev alone, the
+                      trunk's name (ADR.44@shellops): the tip is tagged the
+                      version's next dev and nothing is committed.
+                      lib/releases/_land.sh says what each outcome means.
   nothing to plan     no merge request landed since the last tag: a re-run,
                       or a push with no reviews behind it. Returns 0.
   already tagged      the planned version has a tag, either form: the
@@ -76,6 +87,12 @@ releases__release_prepare() {
   releases__assert_default_branch_ci
 
   releases__sync_forge_labels
+
+  if @is_true "$(releases__land__trunk_holds_tier)"; then
+    releases__release_land || exit 1
+    __releases__PREPARED="$(@true)"
+    return 0
+  fi
 
   if ! __releases__release_prepare__version="$(releases__plan_version)"; then
     error "Version planning failed (see log above)."

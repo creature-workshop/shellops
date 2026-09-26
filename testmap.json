@@ -643,6 +643,7 @@
               "test/releases.files.bats",
               "test/releases.github.bats",
               "test/releases.hop.bats",
+              "test/releases.land.bats",
               "test/releases.notes.bats",
               "test/releases.orphans.bats",
               "test/releases.prepare.bats",

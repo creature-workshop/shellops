@@ -110,3 +110,15 @@ PUB_FUN
 git__tag_delete_remote() {
   git -C "$(__git__repo)" push --quiet "$1" ":refs/tags/$2"
 }
+
+: <<'PUB_FUN'
+Tags the commit <ref> names, HEAD when none is given, with the annotated
+tag <tag>, its message the tag's name; signed when the repository is
+configured to sign tags. Non-zero when git refuses, a tag of that name
+already held included.
+
+Usage: git__tag_annotate 1.2.0-4.dev
+PUB_FUN
+git__tag_annotate() {
+  git -C "$(__git__repo)" tag -a "$1" -m "$1" "${2:-HEAD}"
+}

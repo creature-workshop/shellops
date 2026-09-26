@@ -745,3 +745,23 @@ Release-Record: 1.2.3"
   assert_failure
   assert_output --partial "no tag records manifest.json's latest version (1.2.2)"
 }
+
+@test "releases__release_prepare: a trunk whose lock holds the version and dev alone is tagged by the landing job, nothing planned or committed" {
+  make_manifest_tree
+  cd "$WORK"
+  jq 'del(."default-channel")' manifest.json > manifest.next
+  mv manifest.next manifest.json
+  self__lock__set_record latest 0.67.0-dev "$WORK"
+  git commit -q -am "the trunk's name"
+  git push -q origin main
+  __manifest__API_CACHE="$(@obj)"
+  releases__sync_forge_labels() { :; }
+  releases__plan_version() { echo "PLANNED" >&2; echo 1.2.3; }
+  releases__release_land() { echo "LANDED" >&2; echo 0.67.0-1.dev; }
+
+  run releases__release_prepare
+  assert_success
+  assert_output --partial "LANDED"
+  refute_output --partial "PLANNED"
+  assert_equal "$(git rev-list --count origin/main)" "$(git rev-list --count main)"
+}

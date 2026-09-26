@@ -62,3 +62,22 @@ __bump__level_rank() {
     *) echo 0 ;;
   esac
 }
+
+: <<'PUB_FUN'
+Prints the clean version <version> moves to at the level the labels
+<labels> declare: crit/* moves the major, type/feature or area/new the
+minor, anything else the patch, capped at minor while the major is 0.
+A prerelease part on <version> is dropped first, so the answer is the
+version the labels earn over a stable.
+
+  bump__version_at_level 0.65.0 '["type/feature"]'   ->  0.66.0
+  bump__version_at_level 0.65.0 '["crit/breaking"]'  ->  0.66.0
+  bump__version_at_level 0.65.0 '[]'                 ->  0.65.1
+PUB_FUN
+bump__version_at_level() {
+  __bump__version_at_level__version="$(versions__parse_version "$1")" || return 1
+  __bump__version_at_level__version="$(__bump__clear_prerelease "$__bump__version_at_level__version")"
+  __bump__version_at_level__level="$(__bump__infer_bump_level "$2" "$__bump__version_at_level__version")"
+
+  __bump__format_version "$(__bump__apply_bump "$__bump__version_at_level__version" "$__bump__version_at_level__level")"
+}
