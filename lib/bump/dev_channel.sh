@@ -79,11 +79,10 @@ __bump__opens_dev_series() {
 
 : <<'FUN'
 Takes a clean version struct and the bump level; echoes the struct bumped at
-the level with the dev series opened.
+the level with the dev series opened, at its first increment.
 
   __bump__plan_dev <0.63.3> patch  ->  <0.63.4-dev.1>
 FUN
 __bump__plan_dev() {
-  __bump__plan_dev__version="$(__bump__apply_bump "$1" "$2")"
-  @set "$__bump__plan_dev__version" '.pre_type' "dev" '.pre_inc' 1
+  __bump__with_tier "$(__bump__apply_bump "$1" "$2")" dev
 }

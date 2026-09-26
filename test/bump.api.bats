@@ -902,3 +902,88 @@ tagged_repo() {
   run __bump__next_dev_inc 1 2 0
   assert_output "10"
 }
+
+@test "bump__compute_next_version: a version on a tier alone keeps the tier, the count being the tags' to hand out" {
+  run bump__compute_next_version "0.67.0-dev" '["type/fix"]' dev
+  assert_success
+  assert_output "0.67.0-dev"
+
+  run bump__compute_next_version "0.67.0-dev" '["ops/chore"]' stable
+  assert_output "0.67.0-dev"
+}
+
+@test "bump__compute_next_version: a level above a tier name's target retargets it, a tier alone at the new base" {
+  run bump__compute_next_version "0.67.1-dev" '["type/feature"]' dev
+  assert_output "0.68.0-dev"
+
+  run bump__compute_next_version "1.2.1-3.alpha" '["crit/breaking"]' dev
+  assert_output "2.0.0-dev"
+}
+
+@test "bump__compute_next_version: meta/promote moves a counter or tier name one tier up, as the tier alone" {
+  run bump__compute_next_version "0.67.0-dev" '["meta/promote"]' dev
+  assert_output "0.67.0-alpha"
+
+  run bump__compute_next_version "0.67.0-3.alpha" '["meta/promote"]' dev
+  assert_output "0.67.0-beta"
+
+  run bump__compute_next_version "0.67.0-6.rc" '["meta/promote"]' dev
+  assert_output "0.67.0"
+}
+
+@test "bump__compute_next_version: meta/release on a counter or tier name plans the clean version" {
+  run bump__compute_next_version "0.67.0-dev" '["meta/release"]' dev
+  assert_output "0.67.0"
+
+  run bump__compute_next_version "0.67.0-6.rc" '["meta/release"]' dev
+  assert_output "0.67.0"
+}
+
+@test "bump__compute_next_version: dev gravity on a counter name is dev alone" {
+  run bump__compute_next_version "0.67.0-3.alpha" '["type/fix"]' dev
+  assert_output "0.67.0-dev"
+}
+
+@test "bump__compute_next_version: a name in the increment form still moves its own count" {
+  run bump__compute_next_version "0.67.0-dev.3" '["type/fix"]' dev
+  assert_output "0.67.0-dev.4"
+
+  run bump__compute_next_version "0.67.0-dev.3" '["meta/promote"]' dev
+  assert_output "0.67.0-alpha.1"
+}
+
+@test "__bump__with_tier: the first increment in the increment form and from a clean version, the tier alone in the other forms" {
+  assert_equal "$(__bump__format_version "$(__bump__with_tier "$(versions__parse_version 0.63.4)" dev)")" "0.63.4-dev.1"
+  assert_equal "$(__bump__format_version "$(__bump__with_tier "$(versions__parse_version 0.63.4-dev.3)" alpha)")" "0.63.4-alpha.1"
+  assert_equal "$(__bump__format_version "$(__bump__with_tier "$(versions__parse_version 0.63.4-3.dev)" alpha)")" "0.63.4-alpha"
+  assert_equal "$(__bump__format_version "$(__bump__with_tier "$(versions__parse_version 0.63.4-dev)" alpha)")" "0.63.4-alpha"
+}
+
+@test "__bump__format_version: a name in each form comes back as it was parsed" {
+  for name in 0.64.0 0.64.0-dev.1 0.64.0-3.rc 0.64.0-dev; do
+    assert_equal "$(__bump__format_version "$(versions__parse_version "$name")")" "$name"
+  done
+}
+
+@test "bump__plan_bump: a manifest on a tier alone outranks the version's counter tags and is kept as it is" {
+  tagged_repo "0.67.0-1.dev" "0.67.0-2.dev"
+  stub_manifest "0.67.0-dev"
+
+  run --separate-stderr bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_success
+  assert_output "0.67.0-dev"
+  rm -rf "$TAG_REPO"
+}
+
+@test "bump__plan_bump: a flagless bump from a counter tag ahead of the manifest is dev alone" {
+  tagged_repo "0.67.1-1.dev"
+  stub_manifest "0.67.0-dev"
+
+  run --separate-stderr bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
+  assert_success
+  assert_output "0.67.1-dev"
+
+  run --separate-stderr bump__plan_bump '{"release_type":"","prerelease_type":"alpha","release":false}'
+  assert_output "0.67.1-alpha"
+  rm -rf "$TAG_REPO"
+}
