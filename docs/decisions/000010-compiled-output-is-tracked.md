@@ -2,6 +2,8 @@
 
 2026-09-09
 
+- Status: superseded by [ADR.47@shellops](000047-the-compiled-tree-is-derived-on-demand-and-never-tracked.md)
+
 ## Context
 
 Once the engine compiles the structural contracts (ADR 000009), something has

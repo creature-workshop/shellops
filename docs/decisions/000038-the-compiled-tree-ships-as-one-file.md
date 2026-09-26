@@ -2,6 +2,8 @@
 
 2026-09-18
 
+- Status: superseded by [ADR.47@shellops](000047-the-compiled-tree-is-derived-on-demand-and-never-tracked.md)
+
 ## Context
 
 ADR 000010 tracks compiled output so a consumer pipeline compiles nothing,
