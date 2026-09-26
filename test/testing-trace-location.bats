@@ -12,6 +12,7 @@ setup() {
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
   export TESTING_TRACE_DIR="$TEST_TMP/trace"
+  make_repo
 }
 
 teardown() {
@@ -64,6 +65,8 @@ stage_map() {
 }
 
 # A repository at one commit, as PROJ, whose HEAD a note can be attached to.
+# Every case gets one in setup, so the newest map is the case's own and never
+# a note the checkout running the suite happens to carry.
 make_repo() {
   TEST_PROJ="$TEST_TMP/repo"
   git init -q -b main "$TEST_PROJ"
@@ -79,8 +82,6 @@ a_map_at() {
 }
 
 @test "note_emit: notes the map on the commit it was recorded at, and prints the commit" {
-  make_repo
-
   run testing__trace__note_emit "$(a_map_at "\"$M\"")"
   assert_success
   assert_line "$M"
@@ -88,8 +89,6 @@ a_map_at() {
 }
 
 @test "note_emit: refuses a map that names no commit" {
-  make_repo
-
   run testing__trace__note_emit "$(a_map_at null)"
   assert_failure
   assert_output --partial "names no commit"
@@ -98,7 +97,6 @@ a_map_at() {
 }
 
 @test "noted_map / latest_map: the map noted on the head's history comes before the directory" {
-  make_repo
   stage_map 20260919T000000Z-dddddddd.json dddddddd
   testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
 
@@ -112,7 +110,6 @@ a_map_at() {
 }
 
 @test "noted_map: nothing when no commit on the history carries a note, and the directory answers" {
-  make_repo
   stage_map 20260919T000000Z-dddddddd.json dddddddd
 
   run testing__trace__noted_map
@@ -125,7 +122,6 @@ a_map_at() {
 }
 
 @test "noted_map: a note the schema rejects is skipped with a warning" {
-  make_repo
   printf 'not a map\n' > "$TEST_TMP/bad"
   git -C "$TEST_PROJ" notes --ref testing-trace add -F "$TEST_TMP/bad" "$M"
 
@@ -135,7 +131,6 @@ a_map_at() {
 }
 
 @test "notes_fetch: brings the remote's notes into the clone, and a remote without notes is nothing to fetch" {
-  make_repo
   git init -q --bare -b main "$TEST_TMP/elsewhere.git"
   git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
 
@@ -154,7 +149,6 @@ a_map_at() {
 }
 
 @test "notes_push: sends the clone's notes to the remote, and a clone holding no notes pushes nothing" {
-  make_repo
   git init -q --bare -b main "$TEST_TMP/elsewhere.git"
   git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
   git -C "$TEST_PROJ" push -q origin main
@@ -171,7 +165,6 @@ a_map_at() {
 }
 
 @test "notes_push: a remote that cannot be reached fails" {
-  make_repo
   git -C "$TEST_PROJ" remote add origin "$TEST_TMP/nowhere.git"
   testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
 
@@ -198,8 +191,6 @@ a_map_at() {
 }
 
 @test "keep: notes the map on the commit it names" {
-  make_repo
-
   run testing__trace__keep "$(a_map_at "\"$M\"")"
   assert_success
   assert_output ""

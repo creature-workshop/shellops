@@ -2,9 +2,10 @@
 # (test, file) pair in the trace map where a change to the file would not
 # select the test, grouped by file and naming the area the file falls under.
 #
-#   input:   the trace map (schema/testing-trace.schema.json)
-#   $areas:  the attached areas, every area's tests filled the way selection
-#            fills them, importers included
+#   input:   two documents, one per line: the trace map
+#            (schema/testing-trace.schema.json), then the attached areas,
+#            every area's tests filled the way selection fills them,
+#            importers included
 #
 # A pair is answered for when one of the file's areas runs the full suite or
 # is untested and so widens the run, or when no area covers the file, since
@@ -48,7 +49,7 @@ def gap($areas; $suite; $test; $file):
   | { file: $file, area: $names[0], test: $test };
 
 # Every (suite, test, file) triple the map holds, as a gap or nothing.
-def gaps:
+def gaps($areas):
   [ .suites | to_entries[]
     | .key as $suite
     | .value.tests | to_entries[]
@@ -62,4 +63,6 @@ def by_file:
   | map({ file: .[0].file, area: .[0].area, tests: (map(.test) | unique) })
   | sort_by(.file);
 
-gaps | by_file
+input as $areas
+| gaps($areas)
+| by_file

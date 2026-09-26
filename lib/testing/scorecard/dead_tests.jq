@@ -1,9 +1,9 @@
 # Explicit test entries (the manifest's per-area .tests overrides) that name
 # nothing in the tracked tree, as an array of {area, suite, entry} findings.
 #
-# Input: the areas object (pre-attach, so .tests is exactly what the manifest
-#        declared).
-# Args:  --argjson files [<file>, ...]  the tracked tree, repo-relative
+# Input: two documents, one per line: the areas object (pre-attach, so .tests
+#        is exactly what the manifest declared), then the tracked tree,
+#        repo-relative ([<file>, ...]).
 #
 # An entry with a glob metacharacter lives when any tracked file matches it
 # component-wise (the shell's expansion rule); a literal lives when a tracked
@@ -20,7 +20,8 @@ def alive($files):
     else any($files[]; . as $file | covers($entry; $file))
     end;
 
-[ to_entries[]
+input as $files
+| [ to_entries[]
   | .key as $area
   | (.value | normalized_tests)
   | to_entries[]

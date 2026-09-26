@@ -1,8 +1,6 @@
 #!/bin/sh
 
-import \
-  "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/testing/resolver.sh"
+import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 Auditing the static selection against the trace map: every file a test was
@@ -15,11 +13,16 @@ MODULE
 
 __testing__trace__AUDIT="$SHELLOPS_DIR/lib/testing/trace/audit.jq"
 __testing__trace__REACH="$SHELLOPS_DIR/lib/testing/trace/reach.jq"
+__testing__trace__NL="
+"
 
 : <<'PUB_FUN'
 The findings of a map against the attached areas: per file, the area it
 falls under and the tests that read it and that a change to it would not
 select. Empty when the static selection answers for every read.
+
+The attached areas grow with the repository, past what one jq argument may
+hold, so they follow the map on the filter's stdin as a second document.
 
   testing__trace__audit "$map" "$attached"
   ->  [{"file": ".envrc", "area": "repo.envrc", "tests": ["test/a.bats"]}]
@@ -29,10 +32,8 @@ args:
   $2  The attached areas (from testing__attach_tests)
 PUB_FUN
 testing__trace__audit() {
-  testing__resolver__fits_argv "the attached areas" "$2" || return 1
-  @jq "$__testing__trace__AUDIT" "$1" \
-    -L "$SHELLOPS_DIR/lib/testing/jq" \
-    --argjson areas "$2"
+  @jq "$__testing__trace__AUDIT" "$1$__testing__trace__NL$2" \
+    -L "$SHELLOPS_DIR/lib/testing/jq"
 }
 
 : <<'PUB_FUN'

@@ -24,8 +24,12 @@
 # few minutes on the forge, not a failure.
 #
 # An advisory finding (a directory under a grouping area that no child area
-# declares) exits 2 as well: the mapping is complete and the files still run, so
-# the job passes, but with a warning rather than a silent green.
+# declares, or a file the trace map reads that selection would not answer for)
+# exits 2 as well: the mapping is complete and the files still run, so the job
+# passes, but with a warning rather than a silent green. The script captures
+# each action's status and hands it to `exit` itself: a step that ends the
+# script through errexit is recorded by the runner as exit 1 whatever the step
+# returned, and only an explicit exit carries the code allow_failure reads.
 #
 # The trace map the scheduled traced run noted on main is fetched off its
 # notes ref, so the report audits selection against it; a ref with no map is
@@ -58,13 +62,14 @@
   stage: validation
   needs: []
   allow_failure:
-    exit_codes: 2
+    exit_codes:
+      - 2
   script:
     - ./cli/install unzip
     - ./action testing collect-records || rollout=$?
     - cli/test scorecard --json > .ops/scorecard.json
-    - ./action testing report-scorecard
-    - exit "${rollout:-0}"
+    - ./action testing report-scorecard || verdict=$?
+    - exit "${verdict:-${rollout:-0}}"
   artifacts:
     when: always
     expire_in: 1 year

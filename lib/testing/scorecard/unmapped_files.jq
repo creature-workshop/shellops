@@ -1,8 +1,9 @@
 # Tracked source files no area covers, plus a top-level rollup.
 #
-# Input: the manifest `areas` object (see schema/testmap.schema.json).
-# Args:  --argjson files  [<file>, ...]    the tracked tree, repo-relative
-#        --argjson suites {<suite>: {...}}  the effective suites
+# Input: two documents, one per line: the manifest `areas` object (see
+#        schema/testmap.schema.json), then the tracked tree, repo-relative
+#        ([<file>, ...]).
+# Args:  --argjson suites {<suite>: {...}}  the effective suites
 #
 # A file is unmapped when no area's source path covers it AND it does not live
 # under a suite root. Test trees are deliberately excluded from the universe:
@@ -28,7 +29,8 @@ def suite_roots($suites):
 # The first path segment: "test/foo.bats" -> "test", "README.md" -> "README.md".
 def top_segment: split("/")[0];
 
-suite_roots($suites) as $roots
+input as $files
+| suite_roots($suites) as $roots
 | . as $areas
 | [ $files[]
     | select(covered_by($roots) | not)
