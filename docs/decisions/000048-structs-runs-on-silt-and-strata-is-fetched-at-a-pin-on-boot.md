@@ -63,7 +63,5 @@ SILT loaded from the fetched tree             sh, dash and bash
 - The binary, when strata releases one, arrives by the same path.
 - The cycle is held open by the pins: the shellops that checks strata runs
   on an earlier strata.
-- `@jq` stays until its callers are swept, at one translation a call, and
-  the awk JSON backend retires with jq.
 - The differential suite is what holds the tiers to one answer, so it
   gates.
