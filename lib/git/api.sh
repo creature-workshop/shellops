@@ -143,6 +143,25 @@ git__file_at() {
 }
 
 :<<'PUB_FUN'
+Prints the paths the tree of <ref> holds, as a struct array of paths from
+the repository root in the order git lists them; the empty array when the
+ref holds no file. Non-zero when the ref resolves to none.
+
+  git__files_at store  ->  [".gitattributes", "kubernetes/guestbook/small/fe75...b0a5.yaml"]
+
+Usage: git__files_at <ref>
+PUB_FUN
+git__files_at() {
+  __git__files_at__listed="$(git -C "$(__git__repo)" ls-tree -r --name-only "$1")" || return 1
+  if ! @defined "$__git__files_at__listed"; then
+    @arr
+    return 0
+  fi
+
+  @split "$__git__files_at__listed"
+}
+
+:<<'PUB_FUN'
 ISO-8601 creation date of a tag (creatordate), or empty when the tag does not
 exist.
 

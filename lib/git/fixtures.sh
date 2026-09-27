@@ -80,6 +80,24 @@ git__fixture_clone() {
   printf '%s\n' "$2"
 }
 
+: <<'PUB_FUN'
+Publishes the files the clone at <dir> holds in its working tree as the
+branch <branch> on its origin: one commit with no parent, holding those
+files and nothing else. Prints the commit and leaves the clone on the
+branch. With git__fixture_bare_remote and git__fixture_clone, this stands
+up a remote whose branch holds exactly a given set of files.
+
+Usage: git__fixture_orphan_branch "$clone" store
+PUB_FUN
+git__fixture_orphan_branch() {
+  git -C "$1" checkout -q --orphan "$2"
+  git -C "$1" add -A
+  git -C "$1" commit -q --allow-empty -m "$2"
+  git -C "$1" push -q origin "$2"
+
+  git -C "$1" rev-parse HEAD
+}
+
 : <<'FUN'
 Gives the repository at <dir> a test identity and no signing, so a commit or
 a tag needs no key and names no person.

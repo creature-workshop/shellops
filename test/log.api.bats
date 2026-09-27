@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers lib/log: every level writes one line to stderr with its prefix and
-# leaves stdout alone, since stdout is the return channel; log__banner boxes a
+# leaves stdout alone, since stdout is the return channel; banner boxes a
 # message in a rule at least forty columns wide.
 
 setup() {
@@ -47,19 +47,23 @@ stderr_of() {
   assert_equal "$result" "answer? |"
 }
 
-@test "log__banner: boxes a short message in a forty-column rule, centered" {
-  run stderr_of log__banner "hi"
+@test "banner: boxes a short message in a forty-column rule, centered" {
+  run stderr_of banner "hi"
   assert_success
   assert_line --index 0 "$(printf '%40s' '' | tr ' ' '-')"
   assert_line --index 1 "$(printf '%19s%s%19s' '' 'hi' '')"
   assert_line --index 2 "$(printf '%40s' '' | tr ' ' '-')"
 }
 
-@test "log__banner: a long message widens the rule to the message plus four each side" {
+@test "banner: a long message widens the rule to the message plus four each side" {
   message="a message wider than the minimum banner width"
-  run stderr_of log__banner "$message"
+  run stderr_of banner "$message"
   assert_success
   width=$(( ${#message} + 8 ))
   assert_line --index 0 "$(printf "%${width}s" '' | tr ' ' '-')"
   assert_line --index 1 "    $message    "
+}
+
+@test "tab: prints one tab and nothing else" {
+  assert_equal "$(tab | od -An -c | tr -d ' ')" '\t'
 }

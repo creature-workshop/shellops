@@ -342,3 +342,21 @@ record() {
   run git__trees_match_outside r1 nothing-here "$(@arr)"
   assert_failure
 }
+
+@test "git__files_at: every path the ref's tree holds from the root, the empty array for a tree holding none, and a failure for no ref" {
+  commit "initial"
+  assert_equal "$(git__files_at HEAD)" "$(@arr)"
+
+  mkdir -p "$REPO/d"
+  printf 'a\n' > "$REPO/a.txt"
+  printf 'b\n' > "$REPO/d/b.txt"
+  git -C "$REPO" add -A
+  commit "files"
+  files="$(git__files_at HEAD)"
+  assert_equal "$(@get "$files" '.[0]')" a.txt
+  assert_equal "$(@get "$files" '.[1]')" d/b.txt
+  assert_equal "$(@get "$files" '.[2]')" null
+
+  run git__files_at nope
+  assert_failure
+}
