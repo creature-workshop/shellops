@@ -26,6 +26,27 @@ __git__repo() {
   printf '%s\n' "${GIT_REPO:-${PROJ:-.}}"
 }
 
+: <<'PUB_FUN'
+Prints true when git can read the repository, false otherwise. Git cannot
+read it when git is not installed, when the directory is not a repository,
+and when git refuses the repository because another user owns its files.
+
+  git__repository_readable  ->  true
+
+Usage: git__repository_readable
+PUB_FUN
+git__repository_readable() {
+  @succeeds __git__read_git_dir
+}
+
+: <<'FUN'
+Asks git for the repository's git directory and discards the answer. Fails
+when git cannot be run or cannot read the repository.
+FUN
+__git__read_git_dir() {
+  git -C "$(__git__repo)" rev-parse --git-dir >/dev/null 2>&1
+}
+
 :<<'PUB_FUN'
 Returns 0 when ref resolves to a commit object.
 

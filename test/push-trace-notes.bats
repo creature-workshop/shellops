@@ -59,6 +59,19 @@ note_head() {
   assert_equal "$(git -C "$TEST_TMP/mirror.git" rev-parse refs/notes/testing-trace)" "$noted"
 }
 
+@test "push-trace-notes: a clone that git cannot read fails, and says so" {
+  mkdir -p "$TEST_TMP/bin"
+  printf '#!/bin/sh\nexit 127\n' > "$TEST_TMP/bin/git"
+  chmod +x "$TEST_TMP/bin/git"
+  note_head
+
+  PATH="$TEST_TMP/bin:$PATH" run push_trace_notes
+  assert_failure
+  assert_output --partial "git cannot read this clone"
+  run git -C "$TEST_TMP/elsewhere.git" rev-parse --verify --quiet refs/notes/testing-trace
+  assert_failure
+}
+
 @test "push-trace-notes: a remote that refuses the push fails" {
   note_head
   git -C "$PROJ_DIR" remote set-url origin "$TEST_TMP/nowhere.git"

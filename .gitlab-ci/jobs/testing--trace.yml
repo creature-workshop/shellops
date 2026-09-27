@@ -19,6 +19,10 @@
 # to carry on from, and the artifact keeps the same map. GIT_DEPTH 0 keeps the
 # history the newest noted commit is found on, and the commits the carried
 # entries are diffed from.
+#
+# The runner starts a new container for the after_script of a script it cut
+# off, and the before_script does not run there. So the after_script installs
+# git and signs in before it pushes.
 
 "shellops/testing/trace":
   extends:
@@ -50,6 +54,10 @@
     - cli/test scorecard --json > .ops/scorecard.json
     - cli/test scorecard --check || [ $? -eq 2 ]
   after_script:
+    - ./cli/install jq git ca-certificates
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - cli/push-trace-notes
   artifacts:
     when: always

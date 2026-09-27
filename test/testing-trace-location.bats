@@ -164,6 +164,14 @@ a_map_at() {
   assert_equal "$(git -C "$TEST_TMP/elsewhere.git" rev-parse "$(testing__trace__notes_ref)")" "$(git -C "$TEST_PROJ" rev-parse "$(testing__trace__notes_ref)")"
 }
 
+@test "notes_push: a clone that git cannot read fails, and says so" {
+  mkdir -p "$TEST_TMP/outside"
+
+  PROJ="$TEST_TMP/outside" run testing__trace__notes_push
+  assert_failure
+  assert_output --partial "git cannot read this clone"
+}
+
 @test "notes_push: a remote that cannot be reached fails" {
   git -C "$TEST_PROJ" remote add origin "$TEST_TMP/nowhere.git"
   testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null

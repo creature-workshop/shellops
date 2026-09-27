@@ -230,6 +230,30 @@ lay_tree() {
   assert_output ""
 }
 
+@test "git__repository_readable: true for a repository" {
+  run git__repository_readable
+  assert_success
+  assert_output true
+}
+
+@test "git__repository_readable: false for a directory that is not a repository" {
+  mkdir -p "$BATS_TEST_TMPDIR/outside"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/outside" run git__repository_readable
+  assert_success
+  assert_output false
+}
+
+@test "git__repository_readable: false when git cannot be run" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nexit 127\n' > "$BATS_TEST_TMPDIR/bin/git"
+  chmod +x "$BATS_TEST_TMPDIR/bin/git"
+
+  PATH="$BATS_TEST_TMPDIR/bin:$PATH" run git__repository_readable
+  assert_success
+  assert_output false
+}
+
 @test "git__commit_of and git__tree_of: the commit and tree a ref resolves to, and nothing for a ref that is none" {
   commit "initial"
   git -C "$REPO" -c tag.gpgSign=false tag t1
