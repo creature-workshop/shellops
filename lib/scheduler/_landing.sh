@@ -61,7 +61,7 @@ is rendered into this one: a stale run and a run off the head are both a
 cancel_run to the adaptor.
 PUB_CONST
 @enum scheduler__landing__PERFORMS \
-  SKIP LABEL LEAVE CANCEL_RUN=cancel_run REBASE START_RUN=start_run MERGE
+  LABEL LEAVE CANCEL_RUN=cancel_run REBASE START_RUN=start_run MERGE
 
 @enum scheduler__landing__STATUS RUNNING SUCCESS FAILED CANCELED
 

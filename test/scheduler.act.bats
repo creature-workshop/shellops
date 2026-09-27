@@ -122,16 +122,6 @@ move_trunk() {
   assert_equal "$(writes)" ""
 }
 
-@test "scheduler__landing__act: a release about to land leaves the repository alone" {
-  local skipping
-  skipping="$(@obj '.action' skip '.iid' null '.rule' release-pending '.facts' "$(@obj)")"
-
-  run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$skipping")"
-  assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
-  assert_equal "$(writes)" ""
-}
-
 @test "scheduler__landing__act: a landing run still running on the commit the tick decided about is cancelled by its id" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(cancel_action h1)")"
   assert_success

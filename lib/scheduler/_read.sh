@@ -6,7 +6,6 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/git/rebase.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/scheduler/_landing.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
@@ -87,14 +86,12 @@ __scheduler__landing__branch() {
 
 : <<'PUB_FUN'
 Prints the trunk as the tick lands on it, the .trunk of a snapshot: <branch>,
-the commit the clone's remote holds it at, the commit a head rebases onto,
-which is the record's parent when the tip is a record, and whether a release
-commit is about to land. Reads the clone as it stands, so a caller fetches
-first. Fails when the clone does not hold the branch, or the forge could not
-be asked.
+the commit the clone's remote holds it at, and the commit a head rebases
+onto, which is that same commit. Reads the clone as it stands, so a caller
+fetches first. Fails when the clone does not hold the branch.
 
   scheduler__landing__trunk "$options" main
-  -> {"branch":"main","head":"7d68...","base":"3f1c...","release_pending":false}
+  -> {"branch":"main","head":"7d68...","base":"7d68..."}
 
 args:
   $1  The options (scheduler__landing__options)
@@ -103,38 +100,11 @@ PUB_FUN
 scheduler__landing__trunk() {
   __scheduler__landing__trunk__ref="$(@get "$1" '.remote' origin)/$2"
   __scheduler__landing__trunk__head="$(git__commit_of "$__scheduler__landing__trunk__ref")" || return 1
-  __scheduler__landing__trunk__base="$(releases__record__base_of "$__scheduler__landing__trunk__ref")" || return 1
-  __scheduler__landing__trunk__pending="$(__scheduler__landing__release_pending "$1" "$__scheduler__landing__trunk__ref")" || return 1
 
   @obj \
     '.branch' "$2" \
     '.head' "$__scheduler__landing__trunk__head" \
-    '.base' "$__scheduler__landing__trunk__base" \
-    '.release_pending' "$__scheduler__landing__trunk__pending"
-}
-
-: <<'FUN'
-Prints true when a release commit is about to land on the trunk at <ref>, so
-the tick leaves the repository alone until it has: the trunk's own run is
-still going and has left no record at the tip yet, which is the window the
-release job writes that commit in (ADR.3@global). False once the record is
-there or the run has finished. Fails when the forge could not be asked.
-
-args:
-  $1  The options
-  $2  The trunk's ref in the clone
-FUN
-__scheduler__landing__release_pending() {
-  __scheduler__landing__release_pending__record="$(releases__record__at "$2")" || return 1
-  if @defined "$__scheduler__landing__release_pending__record"; then
-    @false
-    return 0
-  fi
-
-  __scheduler__landing__release_pending__head="$(git__commit_of "$2")" || return 1
-  __scheduler__landing__release_pending__run="$(forge__run_status "$(@set "$1" '.sha' "$__scheduler__landing__release_pending__head")")" || return 1
-
-  @succeeds [ "$(@get "$__scheduler__landing__release_pending__run" '.state' '')" = pending ]
+    '.base' "$__scheduler__landing__trunk__head"
 }
 
 : <<'FUN'

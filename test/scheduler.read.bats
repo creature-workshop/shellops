@@ -65,17 +65,6 @@ move_trunk() {
   git_c rev-parse main
 }
 
-# Puts a release record at the trunk's tip, as the release job leaves one.
-record_the_trunk() {
-  git_c checkout -q -B main origin/main
-  git_c commit -q --allow-empty -m "chore: release 1.2.3
-
-$(releases__record__trailer 1.2.3)"
-  git_c push -q origin main
-  git_c checkout -q --detach
-  git_c rev-parse main
-}
-
 # One open merge request as the forge lists it; the stubs above answer its
 # approval, given a while ago, and its landing run, none unless running_on
 # gives it one.
@@ -97,7 +86,6 @@ running_on() {
   assert_equal "$(@get "$output" '.trunk.branch')" main
   assert_equal "$(@get "$output" '.trunk.head')" "$(git -C "$FORGE" rev-parse main)"
   assert_equal "$(@get "$output" '.trunk.base')" "$(git -C "$FORGE" rev-parse main)"
-  assert_equal "$(@get "$output" '.trunk.release_pending')" false
   assert_equal "$(@len "$(@get "$output" '.merge_requests')")" 0
   assert_equal "$(@get "$output" '.now')" "$NOW"
 }
@@ -149,7 +137,7 @@ running_on() {
   assert_equal "$(@get "$output" '.merge_requests[0].rebases_cleanly')" false
 }
 
-@test "scheduler__landing__trunk: the branch, its tip, the commit a head rebases onto, and no release pending" {
+@test "scheduler__landing__trunk: the branch, its tip, and the tip as the commit a head rebases onto" {
   git_c fetch -q origin
 
   run scheduler__landing__trunk "$OPTIONS" main
@@ -157,41 +145,11 @@ running_on() {
   assert_equal "$(@get "$output" '.branch')" main
   assert_equal "$(@get "$output" '.head')" "$(git -C "$FORGE" rev-parse main)"
   assert_equal "$(@get "$output" '.base')" "$(git -C "$FORGE" rev-parse main)"
-  assert_equal "$(@get "$output" '.release_pending')" false
-}
-
-@test "scheduler__landing__trunk: the base is the commit under a record at the tip" {
-  record_the_trunk > /dev/null
-  git_c fetch -q origin
-
-  run scheduler__landing__trunk "$OPTIONS" main
-  assert_success
-  assert_equal "$(@get "$output" '.head')" "$(git -C "$FORGE" rev-parse main)"
-  assert_equal "$(@get "$output" '.base')" "$(git -C "$FORGE" rev-parse main~1)"
-  assert_equal "$(@get "$output" '.release_pending')" false
 }
 
 @test "scheduler__landing__trunk: a branch the clone does not hold fails" {
   run scheduler__landing__trunk "$OPTIONS" never-fetched
   assert_failure
-}
-
-@test "scheduler__landing__trunk: a run still going on a trunk carrying no record yet is a release about to land" {
-  gitlab_run_status() { printf '%s\n' '{"carried":true,"state":"pending","url":""}'; }
-
-  run scheduler__landing__trunk "$OPTIONS" main
-  assert_success
-  assert_equal "$(@get "$output" '.release_pending')" true
-}
-
-@test "scheduler__landing__trunk: a run still going once the record is at the tip is no longer a release about to land" {
-  gitlab_run_status() { printf '%s\n' '{"carried":true,"state":"pending","url":""}'; }
-  record_the_trunk > /dev/null
-  git_c fetch -q origin
-
-  run scheduler__landing__trunk "$OPTIONS" main
-  assert_success
-  assert_equal "$(@get "$output" '.release_pending')" false
 }
 
 @test "scheduler__landing__marks: the state the labels show and the priority a person set" {
