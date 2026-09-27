@@ -19,14 +19,15 @@ setup() {
   @is_true "$(testing__adapter_registered ppp)" || testing__register_adapter ppp
 
   # The command the map runs one test file with, standing in for `ops test
-  # suite <name> <file>`: it reads the source file the spec names on its
-  # first line, through a child so the read is the test's and not the
-  # harness's, and exits as the spec's second line says.
+  # suite <name> <file>`: it hands the spec to the stand-in framework, the
+  # runner whose reads are the test's, and exits as that does.
+  RUNNER="$SHELLOPS_DIR/lib/testing/trace/runner.fixture.sh"
+  export RUNNER
   RUN_ONE="$TEST_TMP/run-one"
   cat > "$RUN_ONE" <<'SH'
 #!/bin/sh
-cat "$(head -n 1 "$2")" >/dev/null
-exit "$(sed -n 2p "$2")"
+sh "$RUNNER" "$2"
+exit $?
 SH
   chmod +x "$RUN_ONE"
 }
@@ -122,7 +123,7 @@ map_with() {
   assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
   assert_equal "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].status')" passed
-  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed"]'
+  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed","sh"]'
   assert_equal "$(@get "$map" '.commit')" null
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
@@ -146,27 +147,32 @@ map_with() {
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
 }
 
-@test "map: the harness's own reads are not the test's" {
+@test "map: the harness's own reads, its config among them, are not the test's" {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
 
   setup_git_proj
   mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
-  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
-  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  printf '/dev/null\n0\n' > "$TEST_PROJ/spec/a.spec"
   printf 'harness\n' > "$TEST_PROJ/lib/loaded.sh"
-  track_files lib spec
+  printf '{}\n' > "$TEST_PROJ/manifest.json"
+  printf '{}\n' > "$TEST_PROJ/testmap.json"
+  track_files lib spec manifest.json testmap.json
   cd "$TEST_PROJ"
-  # A harness that sources a tracked file itself before running the test.
+  # A harness that sources a tracked file itself, and reads its config in
+  # children, as `ops test suite` does, before handing the spec on.
   cat > "$RUN_ONE" <<'SH'
 #!/bin/sh
 . ./lib/loaded.sh
-cat "$(head -n 1 "$2")" >/dev/null
+config="$(cat testmap.json manifest.json)"
+[ -f manifest.json ] && jq . testmap.json >/dev/null
+sh "$RUNNER" "$2"
+exit $?
 SH
 
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
   assert_success
-  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
@@ -287,7 +293,8 @@ SH
   cat > "$RUN_ONE" <<'SH'
 #!/bin/sh
 [ "$2" != spec/b.spec ] || kill -TERM $$
-cat "$(head -n 1 "$2")" >/dev/null
+sh "$RUNNER" "$2"
+exit $?
 SH
 
   CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"

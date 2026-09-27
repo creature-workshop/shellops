@@ -14,8 +14,10 @@ import \
 The trace map: every test of every file-keyed suite run one file at a time
 under the tracer, and what each one touched, as one struct keyed by the
 commit it ran at. Each test file runs in a fresh process the caller names
-(ops test suite <name> <file>, for the CLI), and only that process's
-descendants count, so what it loads to start is not the test's dependency.
+(ops test suite <name> <file>, for the CLI), and only the runner it hands
+the file to counts: the process that starts a program with the file among
+its arguments, and what that starts. What the caller loads and reads to get
+there, its config and schemas among them, is not the test's dependency.
 
 The map is kept after every file, so a run cut short leaves the map it
 had; and a run starts from the map it is given, carrying forward every
@@ -340,7 +342,7 @@ __testing__trace__map__entry() {
   )" || return 1
   __testing__trace__map__entry__seen="$(__testing__trace__observation \
     "$1" \
-    children
+    "$3"
   )" || return 1
   @set "$__testing__trace__map__entry__seen" \
     '.status' "$(@wrap "$__testing__trace__map__entry__status")" \

@@ -5,5 +5,7 @@ lib/a.sh
 lib/b/c.sh
 lib/b/d.sh
 lib/e.sh
+manifest.json
 rel.sh
 test/x.bats
+testmap.json

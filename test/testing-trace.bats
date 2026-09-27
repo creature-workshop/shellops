@@ -111,16 +111,45 @@ field() {
   refute_line --partial "wait4"
 }
 
-@test "facts: the children scope leaves the traced process's own facts out and keeps its descendants'" {
-  # pid 1000 started the trace; pids 1001 and 1002 are its descendants.
-  run __testing__trace__facts \
-    "$FIXTURES/trace.fixture.txt" \
+# The hand-off fixture trace's facts for test/x.bats's runner.
+runner_facts() {
+  __testing__trace__facts \
+    "$FIXTURES/handoff.fixture.txt" \
     /proj \
     /proj \
     "$FIXTURES/tracked.fixture.txt" \
-    children
+    test/x.bats
+}
+
+@test "facts: given a test file, only its runner counts: the process that started a program naming it, and what that started after" {
+  # pid 2002 started bats with test/x.bats and cloned 2004 after.
+  run runner_facts
   assert_success
-  assert_output "$(printf 'read\tlib/a.sh\nread\tlib/b/d.sh')"
+  assert_output "$(printf 'exec\tbats\nexec\ttool\nread\tbin/tool\nread\tlib/b/c.sh\nread\trel.sh\nread\ttest/x.bats')"
+}
+
+@test "facts: a runner's child counts from its first call, even one written before the clone that started it returned" {
+  # pid 2005 read rel.sh before 2002's interrupted clone returned it.
+  run runner_facts
+  assert_line "$(printf 'read\trel.sh')"
+}
+
+@test "facts: the harness's config reads before the hand-off are not the runner's" {
+  # pid 2000 is the traced harness, which names the file too; 2001 read
+  # testmap.json; 2003 was cloned by 2002 before 2002 started bats.
+  run runner_facts
+  refute_line --partial "testmap.json"
+  refute_line --partial "manifest.json"
+  refute_line --partial "lib/a.sh"
+  refute_line --partial "lib/b/d.sh"
+  refute_line --partial ".envrc"
+}
+
+@test "facts: an argument that only contains the test file's path does not make a runner" {
+  # pid 2001's jq took test/x.bats.bak and read lib/e.sh.
+  run runner_facts
+  refute_line --partial "lib/e.sh"
+  refute_line "$(printf 'exec\tjq')"
 }
 
 @test "observation.jq: the facts as one struct of sorted arrays" {
