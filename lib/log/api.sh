@@ -32,7 +32,17 @@ prompt() {  # public-name-check: allow -- .envrc loads the logging verbs into ev
   printf '%s' "${1:-}" >&2
 }
 
-log__banner() {
+: <<'PUB_FUN'
+Prints a tab. POSIX shell has no escape for one inside a string, so a caller
+that needs the character asks here rather than spelling printf '\t' itself.
+
+Usage: tab="$(tab)"
+PUB_FUN
+tab() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
+  printf '\t'
+}
+
+banner() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   __log__banner__msg="${1:-}"
   __log__banner__min_width=40
   __log__banner__msg_len="${#__log__banner__msg}"
