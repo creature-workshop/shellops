@@ -2,6 +2,7 @@
 
 setup() {
   load helpers/setup.bash
+  load helpers/releases.bash
 }
 
 @test "releases__load_release_config: returns consumer config when file exists" {

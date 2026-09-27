@@ -3,7 +3,9 @@
 setup() {
   load helpers/setup.bash
 
-  import "$SHELLOPS_DIR/lib/releases/fixtures.sh"
+  import \
+    "$SHELLOPS_DIR/lib/versions/api.sh" \
+    "$SHELLOPS_DIR/lib/releases/fixtures.sh"
 
   export GIT_EDITOR=:
 
