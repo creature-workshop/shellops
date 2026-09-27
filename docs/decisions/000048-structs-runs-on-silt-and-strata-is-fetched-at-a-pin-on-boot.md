@@ -41,15 +41,16 @@ SILT loaded from the fetched tree             sh, dash and bash
   one from a file.
 - A verb answers in a variable the caller names. `x=$(@verb ...)` stays,
   as sugar over it.
-- shellops names the strata commit it runs on in one plain file,
-  `lib/structs/strata.pin`, read with no structs verb.
-- The first step of boot
-  ([ADR.47@shellops](000047-the-compiled-tree-is-derived-on-demand-and-never-tracked.md))
-  fetches that commit, and the shell-logs commit it pins, by git into
-  `.ops/cache/strata/<commit>/`. It is POSIX sh and calls no structs verb,
-  since install itself runs on structs.
-- `.envrc` sets `SILT_DIR` to the fetched tree. A tree present at the
-  pinned commit is not fetched again.
+- shellops names the strata commit it runs on as a constant in its own
+  `.envrc`, which every entry point and every consumer's `.envrc` sources.
+  A consumer's `.ops/boot` names none, so a consumer runs the strata its
+  shellops names.
+- `.envrc` makes the tree present before it loads structs, as it does the
+  compiled tree
+  ([ADR.47@shellops](000047-the-compiled-tree-is-derived-on-demand-and-never-tracked.md)):
+  absent, it fetches that commit, and the shell-logs commit it pins, by
+  git into `.ops/cache/strata/<commit>/`, and sets `SILT_DIR`. The fetch
+  calls no structs verb. A first boot is where it first runs.
 - Nothing of strata is tracked, in shellops or in a consumer. strata MUST
   NOT be a submodule of shellops, nor copied into it.
 - The pin moves in a merge request of its own.
