@@ -81,7 +81,7 @@ EOF
   assert_output --partial "POSTED: ## Test selection"
   assert_output --partial "**Mapping:** 2 areas, incomplete"
   assert_output --partial "**Verdict:** mapping incomplete, this review is blocked"
-  assert_output --partial "**Findings**"
+  assert_output --partial "**Findings:**"
   assert_output --partial "- unmapped files: \`stray.sh\` (1)"
   assert_output --partial "Full report in the \`shellops/testing/scorecard\` job of pipeline 9."
   assert_output --partial "Posted the scorecard verdict on review 42."
