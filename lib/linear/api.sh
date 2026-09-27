@@ -233,19 +233,19 @@ linear__add_comment() {
 
 :<<'PUB_FUN'
 Creates an issue on a Linear team and prints what was created
-({id, identifier, url, title}).
+({id, identifier, url, title}). The issue lands inside a project when the
+options carry one as .project, the project's id; with none it lands on the
+team alone.
 
-Usage: linear__create_issue "$team_id" "$title" "$description" "$options"
+Usage:
+  linear__create_issue "$team_id" "$title" "$description" "$options"
+  options="$(@set "$(linear__new_linear_options)" '.token' "$key" '.project' "$project_id")"
 PUB_FUN
 linear__create_issue() {
   __linear__create_issue__token="$(__linear__validate_token "$4")" || return 1
   __linear__create_issue__http_opts="$(__linear__http_opts "$__linear__create_issue__token")"
   __linear__create_issue__query="$(graphql__load "$__linear__SERVICE" "issue-create")" || return 1
-  __linear__create_issue__variables="$(@obj \
-    '.teamId' "$1" \
-    '.title' "$2" \
-    '.description' "$3"
-  )"
+  __linear__create_issue__variables="$(__linear__create_issue_variables "$1" "$2" "$3" "$4")"
 
   __linear__create_issue__result="$(
     graphql__request \
@@ -257,6 +257,27 @@ linear__create_issue() {
 
   __linear__check_success "$__linear__create_issue__result" "issueCreate" || return 1
   @get "$__linear__create_issue__result" '.issueCreate.issue'
+}
+
+:<<'FUN'
+The variables of an issue-create: the team, the title and the description,
+and the project when the options name one.
+
+Usage: __linear__create_issue_variables "$team_id" "$title" "$description" "$options"
+FUN
+__linear__create_issue_variables() {
+  __linear__create_issue_variables__variables="$(@obj \
+    '.teamId' "$1" \
+    '.title' "$2" \
+    '.description' "$3"
+  )"
+  __linear__create_issue_variables__project="$(@get "$4" '.project' '')"
+
+  if @defined "$__linear__create_issue_variables__project"; then
+    __linear__create_issue_variables__variables="$(@set "$__linear__create_issue_variables__variables" '.projectId' "$__linear__create_issue_variables__project")"
+  fi
+
+  printf '%s\n' "$__linear__create_issue_variables__variables"
 }
 
 :<<'PUB_FUN'
