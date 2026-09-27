@@ -21,12 +21,11 @@ awkward_nodes() {
   opx__from_json "$@" < "$FIXTURES/awkward.fixture.json" | without_ids
 }
 
-# Makes PROJ an owner whose compiled tree carries <seed>.
+# Makes PROJ an owner whose boot carries <seed> as its doc seed.
 owner_with_seed() {
   PROJ="$BATS_TEST_TMPDIR/owner"
-  import__compiled_root "$PROJ"
-  mkdir -p "$__import__compiled_root__path"
-  printf '%s\n' "$1" > "$__import__compiled_root__path/opx.seed"
+  mkdir -p "$PROJ/.ops"
+  printf 'SHELLOPS_DOC_SEED=%s\n' "$1" > "$PROJ/.ops/boot"
 }
 
 # The driver's line for the node <id> of the awkward document.
@@ -129,6 +128,14 @@ line_of() {
   first="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   second="$(opx__from_json < "$FIXTURES/awkward.fixture.json")"
   [ "$first" != "$second" ]
+}
+
+@test "seed: the owner's seed is its boot's, and an owner with no boot has none" {
+  PROJ="$BATS_TEST_TMPDIR/owner"
+  assert_equal "$(opx__seed__of_owner)" ""
+
+  owner_with_seed 22
+  assert_equal "$(opx__seed__of_owner)" 22
 }
 
 @test "seed: a minted seed is a number, and two are not the same" {

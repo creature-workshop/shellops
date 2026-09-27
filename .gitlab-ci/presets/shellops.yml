@@ -62,8 +62,10 @@ default:
     GIT_STRATEGY: clone
     # Tools install under this dir so the cache below can carry them.
     SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.ops/cache/tools"
-  # Keeps installed tools between jobs. A changed ops.lock starts fresh;
-  # apt packages are not cached.
+  # Keeps installed tools between jobs, and the compiled tree .envrc derives
+  # beside them under .ops/cache/compiled (ADR 000047), so a job compiles
+  # only when the sources changed since the cache was written. A changed
+  # ops.lock starts fresh; apt packages are not cached.
   cache:
     key:
       files: [ops.lock]

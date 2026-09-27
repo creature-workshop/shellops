@@ -11,7 +11,7 @@ lists every page. The renderer is lib/reference/page.jq for a page and
 index.jq for the index; the shell here only finds the trees and writes what
 the renderers print.
 
-  reference__page .ops/__unp@cked__/lib/time/api.tree.json  ->  the page for lib/time/api.sh
+  reference__page .ops/__compiled__/lib/time/api.tree.json  ->  the page for lib/time/api.sh
 MODULE
 
 # CONST: The page renderer, a jq program over one module node.
@@ -26,7 +26,7 @@ order, so the pages and the index list modules the same way on every
 machine.
 PUB_FUN
 reference__trees() {
-  self__bundle__ensure || true
+  self__compiled__ensure || true
   __reference__trees__root="$(compile__compiled_lib)"
   [ -d "$__reference__trees__root" ] || return 0
   find "$__reference__trees__root" -type f -name '*.tree.json' | LC_ALL=C sort
@@ -66,7 +66,7 @@ EOF
 Prints the page path, relative to the reference's root, the tree at <tree>
 renders to: the module's path under lib/ with .sh as .md.
 
-  reference__page_path .ops/__unp@cked__/lib/time/api.tree.json  ->  lib/time/api.md
+  reference__page_path .ops/__compiled__/lib/time/api.tree.json  ->  lib/time/api.md
 PUB_FUN
 reference__page_path() {
   __reference__page_path__rel="${1#"$(compile__compiled_lib)"/}"

@@ -4,44 +4,32 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
-  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/compile/api.sh"
 
 USAGE="$(cat <<HELP
-Keeps .ops/@, the compiled bundle, current: every type plugin git tracks
-under \$PROJ/lib, lowered to its plain functions, and every library
-module's tree, packed, compressed, into the one file the tree import
-resolves through is unpacked from (ADR 000038). The bundle is rewritten
-only when what it carries changes, so a compile that changes nothing
-touches nothing. It also carries the seed the owner's OPX ids are drawn
-from, minted by the first compile and kept by every one after (ADR 000035).
+Writes .ops/__compiled__, the compiled tree, by hand: every type plugin git
+tracks under \$PROJ/lib lowered to its plain functions, and every library
+module's tree, compiled afresh and linked as the tree for the sources' key
+(ADR 000047). .envrc derives the same tree on its own whenever the sources'
+index entries change; this command is for a change the index does not see,
+an edit not yet staged, and for a file named by hand.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
 inner @<role>() functions, and lowers to <name>_<role>() at its own path
 with .op.sh as .sh. A library module lowers to its tree at the same path
 with .sh as .tree.json, and is still imported from its source until the
 engine compiles it. A plugin of another kind is loaded by its kind, so it
-is not compiled (OPS-621). The bundle is tracked; the tree it unpacks to,
-.ops/__unp@cked__/, is not, and the first shell after the bundle changes
-lays it down again.
+is not compiled (OPS-621). The tree is derived and never tracked; the cache
+it links into, .ops/cache/compiled/, holds one entry per owner.
 
-Usage: ops compile [-h,--help] [--check] [-u,--unpacked] [files...]
+Usage: ops compile [-h,--help] [files...]
 
-With no files, the bundle is rebuilt from every module and type plugin git
+With no files, the tree is rebuilt from every module and type plugin git
 tracks under \$PROJ/lib, so a source whose file is gone leaves it. With
-files, those are compiled into the bundle as it is; a plugin of another
-kind is refused.
+files, those are compiled into the tree as it stands, tracked or not, and
+stand until the sources' key changes; a plugin of another kind is refused.
 
 Flags:
-  --check     Write nothing; fail naming each path the bundle and a fresh
-              compile disagree on: not compiled, stale, or left behind by a
-              source that is gone. CI's drift check.
-  -u, --unpacked
-              Write the compiled tree to .ops/__unp@cked__/ and leave the
-              bundle as it is, to read what a compile produces before it is
-              packed. SHELLOPS_COMPILE_UNPACKED, set to anything, does the
-              same for every compile in a shell; the pre-commit hook clears
-              it, so a commit always carries the bundle.
   -h, --help  Show this help text
 HELP
 )"
@@ -52,46 +40,28 @@ __cli__NL="
 main() {
   parse_args "$@"
   cd "$PROJ"
-  scratch_trees
-
-  compile__stage "$WORK" "$INPUT_FILES" || exit 1
-  compile__unpack_bundle "$BUNDLED"
-  compile__seed "$WORK" "$BUNDLED"
-  if @is_true "$CHECK"; then
-    compile__check "$BUNDLED" "$WORK" || exit 1
-    log "ops compile: the bundle is current."
-  elif @is_true "$UNPACKED"; then
-    compile__place "$WORK"
+  if @defined "$INPUT_FILES"; then
+    compile__named "$INPUT_FILES" || exit 1
+    report_compiled "$INPUT_FILES"
   else
-    compile__pack "$WORK" "$BUNDLED" || exit 1
+    compile__rebuild || exit 1
+    report_compiled "$(compile__sources "$PROJ")"
   fi
+  report_tree
 }
 
 : <<'FUN'
 Collects the flags, and the file arguments into the INPUT_FILES
-newline-separated global, as paths relative to PROJ. UNPACKED starts from
-SHELLOPS_COMPILE_UNPACKED, so a shell that sets it compiles unpacked
-without the flag.
+newline-separated global, as paths relative to PROJ.
 FUN
 parse_args() {
   INPUT_FILES=""
-  CHECK="$(@false)"
-  UNPACKED="$(@false)"
-  if [ -n "${SHELLOPS_COMPILE_UNPACKED:-}" ]; then
-    UNPACKED="$(@true)"
-  fi
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help)
         log "$USAGE"
         exit 0
-        ;;
-      --check)
-        CHECK="$(@true)"
-        ;;
-      -u|--unpacked)
-        UNPACKED="$(@true)"
         ;;
       -*)
         error "Unknown option: $1"
@@ -107,15 +77,48 @@ parse_args() {
 }
 
 : <<'FUN'
-Makes the two scratch trees a compile works in, removed when it exits:
-WORK, the tree a fresh compile lowers into, and BUNDLED, the tree the
-committed bundle unpacks to, which a compile writes over only when WORK
-differs from it and --check reports against.
+Names each source of <files>, one per line, with the path it compiled to,
+for a type plugin and for a module with a tree.
 FUN
-scratch_trees() {
-  WORK="$(mktemp -d)"
-  BUNDLED="$(mktemp -d)"
-  trap 'rm -rf "$WORK" "$BUNDLED"' EXIT
+report_compiled() {
+  while IFS= read -r __report_compiled__file; do
+    @defined "$__report_compiled__file" || continue
+    report_source "$__report_compiled__file"
+  done <<EOF_FILES
+$1
+EOF_FILES
+}
+
+: <<'FUN'
+Names the source <file> with the path it compiled to, when it compiles to
+one.
+FUN
+report_source() {
+  case "$(compile__source_kind "$1")" in
+    "$__compile__sources__KIND_TYPE") log "compiled $1 -> $(compile__compiled_path "$1")" ;;
+    "$__compile__sources__KIND_MODULE") report_module "$1" ;;
+  esac
+}
+
+: <<'FUN'
+Names the module <file> with its tree's path when it has a tree.
+FUN
+report_module() {
+  if @is_true "$(compile__has_tree "$1")"; then
+    log "compiled $1 -> $(compile__tree_path "$1")"
+  fi
+}
+
+: <<'FUN'
+Says where the tree stands, or that PROJ has none to stand.
+FUN
+report_tree() {
+  import__compiled_root "$PROJ"
+  if [ -d "$__import__compiled_root__path" ]; then  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+    log "wrote ${__import__compiled_root__path#"$PROJ"/}"  # private-name-check: allow -- import__compiled_root answers in this variable so nothing forks
+  else
+    log "ops compile: nothing under lib/ to compile; PROJ has no tree"
+  fi
 }
 
 : <<'FUN'
@@ -124,7 +127,7 @@ engine compiles it. A module and a type plugin compile.
 FUN
 require_compilable() {
   case "$(compile__source_kind "$1")" in
-    "$__compile__KIND_PLUGIN") refuse_plugin "$1" ;;
+    "$__compile__sources__KIND_PLUGIN") refuse_plugin "$1" ;;
   esac
 }
 

@@ -36,6 +36,14 @@ verify_artifacts() {
   # shellcheck disable=SC2016  # matching the literal "$PROJ" text in .envrc
   grep -qF 'source "$PROJ/shell/.ops/.envrc"' .envrc
   grep -qxF 'shell/ops' .gitignore
+  test -x .ops/boot
+  grep -q '^SHELLOPS_DOC_SEED=[0-9]' .ops/boot
+  grep -q '^SHELLOPS_LINE_SEED=[0-9]' .ops/boot
+}
+
+# The boot init wrote fetches the submodule and runs init again.
+verify_boot() {
+  ./.ops/boot --no-install
 }
 
 # The dispatcher should list commands and surface per-command help.
@@ -49,7 +57,10 @@ verify_dispatcher() {
 
 # Re-running init must not duplicate the .envrc/.gitignore lines it manages.
 verify_idempotency() {
+  local seed_before
+  seed_before="$(grep '^SHELLOPS_[A-Z]*_SEED=' .ops/boot)"
   shell/.ops/init
+  test "$(grep '^SHELLOPS_[A-Z]*_SEED=' .ops/boot)" = "$seed_before"
   # shellcheck disable=SC2016  # matching the literal "$PROJ" text in .envrc
   test "$(grep -c 'source "$PROJ/shell/.ops/.envrc"' .envrc)" -eq 1
   test "$(grep -cx 'shell/ops' .gitignore)" -eq 1
@@ -65,6 +76,7 @@ main() {
   run_init
   verify_artifacts
   verify_dispatcher
+  verify_boot
   verify_idempotency
 
   echo "smoke test passed"

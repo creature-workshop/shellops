@@ -1,0 +1,24 @@
+# The reference, rendered after a landing (ADR 000047).
+#
+# Runs `ops docs` on the trunk, so the pages a stranger reads are the trunk's
+# and no merge request carries them, and keeps them as this job's artifact:
+# the README links the trunk's latest by ref. It needs awk for the trees the
+# pages render from, and jq for the renderer.
+
+"shellops/docs/reference":
+  extends:
+    - .shellops
+    - .rules--main-build
+  stage: publishing
+  needs: []
+  allow_failure: true
+  before_script:
+    - !reference [.memory-cap, before_script]
+    - ./cli/install jq sudo git ca-certificates curl
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - ./cli/docs
+  artifacts:
+    expire_in: 1 year
+    paths:
+      - .ops/reference/

@@ -5,13 +5,6 @@ rc: ./.lefthookrc
 pre-commit:
   parallel: true
   commands:
-    # Commit compiles (ADR 000010): the bundle, .ops/@, is staged with the type
-    # plugin that changed, so the tracked bundle never lags its source. The
-    # compile runs whole, so a deleted plugin leaves the bundle in the same
-    # commit, and with SHELLOPS_COMPILE_UNPACKED cleared, so a commit always
-    # carries the bundle (ADR 000038).
-    compile:
-      run: SHELLOPS_DIR="$PWD" PROJ="$PWD" SHELLOPS_COMPILE_UNPACKED= cli/compile && git add .ops/@
     shellcheck:
       run: .scripts/shellcheck {staged_files}
     lint:

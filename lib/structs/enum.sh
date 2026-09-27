@@ -66,7 +66,7 @@ __structs__enum_declare_type() {
   eval "${1}_is() { __structs__enum_is $1 \"\$1\"; }
 ${1}_from() { @enum_check $1 \"\$1\"; }
 ${1}_values() { @enum_values $1; }"
-  kinds__register type "$1" "$__structs__type__REQUIRED"
+  kinds__register type "$1" "$__structs__roles__REQUIRED"
 }
 
 :<<'FUN'

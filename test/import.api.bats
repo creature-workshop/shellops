@@ -69,14 +69,14 @@ setup() {
 
 @test "import: a library module loads through its compiled copy when the owner's tree holds one, from its source otherwise, and a path with neither fails naming it" {
   __proj="$BATS_TEST_TMPDIR/proj"
-  mkdir -p "$__proj/lib" "$__proj/.ops/__unp@cked__/lib"
+  mkdir -p "$__proj/lib" "$__proj/.ops/__compiled__/lib"
   printf 'hello() { printf "source\\n"; }\n' > "$__proj/lib/greet.sh"
-  printf 'hello() { printf "compiled\\n"; }\n' > "$__proj/.ops/__unp@cked__/lib/greet.sh"
+  printf 'hello() { printf "compiled\\n"; }\n' > "$__proj/.ops/__compiled__/lib/greet.sh"
 
   PROJ="$__proj" import "$__proj/lib/greet.sh"
   assert_equal "$(hello)" 'compiled'
 
-  rm "$__proj/.ops/__unp@cked__/lib/greet.sh"
+  rm "$__proj/.ops/__compiled__/lib/greet.sh"
   PROJ="$__proj" import "$__proj/lib/greet.sh"
   assert_equal "$(hello)" 'source'
 
@@ -99,15 +99,15 @@ setup() {
   assert_success
 }
 
-@test "import__compiled_root and import__compiled_path: an owner's tree is .ops/__unp@cked__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
+@test "import__compiled_root and import__compiled_path: an owner's tree is .ops/__compiled__ under it, and a library path is placed there, SHELLOPS_DIR before PROJ, and nothing else" {
   import__compiled_root "$SHELLOPS_DIR"
-  assert_equal "$__import__compiled_root__path" "$SHELLOPS_DIR/.ops/__unp@cked__"
+  assert_equal "$__import__compiled_root__path" "$SHELLOPS_DIR/.ops/__compiled__"
 
   import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
-  assert_equal "$__import__compiled_path__path" "$SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh"
+  assert_equal "$__import__compiled_path__path" "$SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh"
 
   PROJ="$BATS_TEST_TMPDIR" import__compiled_path "$BATS_TEST_TMPDIR/lib/x.sh"
-  assert_equal "$__import__compiled_path__path" "$BATS_TEST_TMPDIR/.ops/__unp@cked__/lib/x.sh"
+  assert_equal "$__import__compiled_path__path" "$BATS_TEST_TMPDIR/.ops/__compiled__/lib/x.sh"
 
   import__compiled_path "$SHELLOPS_DIR/test/helpers/setup.bash"
   assert_equal "$__import__compiled_path__path" ""

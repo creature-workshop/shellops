@@ -11,8 +11,8 @@ report a stack trace) import lifts the trap for the duration of the load and
 puts both back before returning; without functrace it touches nothing.
 
 A library module is named by its path under an owner's lib/, and what is
-sourced is its compiled copy under that owner's .ops/__unp@cked__/ when the
-engine has produced one (ADR 000013, ADR 000037, ADR 000038), and the module
+sourced is its compiled copy under that owner's .ops/__compiled__/ when the
+engine has produced one (ADR 000013, ADR 000037, ADR 000047), and the module
 itself otherwise: one builtin test per import, no fork. A plugin, *.op.sh, and
 a path outside a library are sourced as given.
 PUB_FUN
@@ -23,16 +23,15 @@ import() {  # public-name-check: allow -- .envrc loads import into every process
   esac
 }
 
-# Where an owner's compiled tree stands, under the folder shellops manages
-# (ADR 000011): what the owner's bundle unpacks to (ADR 000038).
-__import__COMPILED=".ops/__unp@cked__"
+# CONST: Where an owner's compiled tree stands, under the folder shellops manages (ADR 000011), derived from its sources (ADR 000047).
+__import__COMPILED=".ops/__compiled__"  # private-name-check: allow -- .ops/__compiled__ is the tree's path, no name (ADR 000047)
 
 : <<'PUB_FUN'
 Sets __import__compiled_root__path to the compiled tree of the owner <dir>:
-<dir>/.ops/__unp@cked__. Sets a variable rather than printing, so a load
+<dir>/.ops/__compiled__. Sets a variable rather than printing, so a load
 forks nothing.
 
-  import__compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__unp@cked__
+  import__compiled_root "$SHELLOPS_DIR"  ->  $SHELLOPS_DIR/.ops/__compiled__
 
 Usage: import__compiled_root <owner>
 PUB_FUN
@@ -42,13 +41,13 @@ import__compiled_root() {
 
 : <<'PUB_FUN'
 Sets __import__compiled_path__path to the compiled copy of the library
-module <path>: <owner>/.ops/__unp@cked__/<path relative to the owner>, the owner
+module <path>: <owner>/.ops/__compiled__/<path relative to the owner>, the owner
 being SHELLOPS_DIR when the path sits under it and PROJ otherwise. Empty
 when the path is under neither owner's lib/. Sets a variable rather than
 printing, so a load forks nothing.
 
   import__compiled_path "$SHELLOPS_DIR/lib/git/api.sh"
-    ->  $SHELLOPS_DIR/.ops/__unp@cked__/lib/git/api.sh
+    ->  $SHELLOPS_DIR/.ops/__compiled__/lib/git/api.sh
 
 Usage: import__compiled_path <path>
 PUB_FUN
