@@ -17,6 +17,14 @@ CONST
 __testing__trace__SYSCALLS="%file,connect,clone,clone3,fork,vfork"
 
 : <<'CONST'
+The longest string argument the tracer writes before cutting it, raised
+from strace's 32 characters to a path's length so no test file is cut in an
+execve's arguments and its runner can be told by it. A filename strace
+writes whole regardless.
+CONST
+__testing__trace__STRING_LIMIT=4096
+
+: <<'CONST'
 The flag that filters the untraced calls in the kernel; strace refuses it
 where the kernel does.
 CONST
@@ -127,6 +135,7 @@ __testing__trace__strace() {
     -qq \
     -e "trace=$__testing__trace__SYSCALLS" \
     -e signal=none \
+    -s "$__testing__trace__STRING_LIMIT" \
     -o "$__testing__trace__strace__out" \
     "$@"
 }

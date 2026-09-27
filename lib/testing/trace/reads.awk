@@ -3,11 +3,11 @@
 # it asked for and did not find; exec <program>, a program it started, by
 # basename; connect <address>, an internet address it connected to.
 #
-# Input: the tracked file list, then the strace -f trace. -v root is the
+# Input: the tracked file list, then the strace -f trace twice. -v root is the
 # repository's absolute path and -v cwd where the command started; a relative
 # path is placed by its process's working directory, chdir by chdir. With
-# -v scope=children the traced process's own facts are left out and only its
-# descendants' count. Loaded after lines.awk and paths.awk.
+# -v runner=<file> only that test file's runner counts (see runner.awk).
+# Loaded after lines.awk, paths.awk and runner.awk.
 
 # The working directory of a process: where it moved to, else where its
 # parent was when it started, else where the traced command started.
@@ -43,10 +43,10 @@ function note(kind, value, __key) {
   print __key
 }
 
-# Whether a process's facts count: every process's, or only a descendant's
-# of the one the trace started with.
+# Whether the current call of a process counts: every process's, or only
+# the runner's.
 function counted(pid) {
-  return scope != "children" || pid != root_pid
+  return runner == "" || runner_at(pid, calls[pid])
 }
 
 # Records a file call: the tracked file it read, or the repository path it
@@ -114,9 +114,9 @@ function on_connect(pid, args, __addr) {
   }
 }
 
-# Reads one whole trace line. The first line's process is the one the trace
-# started with.
-function read_line(line, __syscall, __pid) {
+# Learns from one whole trace line on the first read, for the runner. The
+# first line's process is the one the trace started with.
+function learn_line(line, __syscall, __pid) {
   __syscall = line_syscall(line)
   if (__syscall == "") {
     return
@@ -125,7 +125,24 @@ function read_line(line, __syscall, __pid) {
   if (root_pid == "") {
     root_pid = __pid
   }
+  learn_call(__pid, ++calls[__pid], __syscall, line_args(line), line_result(line))
+}
+
+# Reads one whole trace line on the second read.
+function read_line(line, __syscall, __pid) {
+  __syscall = line_syscall(line)
+  if (__syscall == "") {
+    return
+  }
+  __pid = line_pid(line)
+  calls[__pid]++
   on_call(__pid, __syscall, line_args(line), line_result(line))
+}
+
+# Starts a read of the trace afresh: no call half-joined, none counted.
+function restart_read() {
+  split("", pending)
+  split("", calls)
 }
 
 # Hands one call to the handler its syscall names: a file call unless it
@@ -148,14 +165,27 @@ BEGIN {
   cwd_start = normalize(cwd)
   root = normalize(root)
   root_pid = ""
+  part = 0
 }
 
-# The first input file: the tracked list.
-FNR == NR {
+FNR == 1 {
+  part++
+  restart_read()
+}
+
+# The first input: the tracked list.
+part == 1 {
   tracked[$0] = 1
   next
 }
 
+# The second: the trace, read to learn which processes are the runner.
+part == 2 {
+  learn_line(whole_line($0))
+  next
+}
+
+# The third: the same trace, read for its facts.
 {
   read_line(whole_line($0))
 }
