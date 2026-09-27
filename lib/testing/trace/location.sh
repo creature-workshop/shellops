@@ -361,12 +361,18 @@ testing__trace__notes_fetch() {
 : <<'PUB_FUN'
 Pushes the notes ref to the remote <remote> (origin by default), so the maps
 this clone noted reach every clone. A clone that holds no notes has nothing
-to push, and that is not a failure; a remote that refuses the push is.
+to push, and that is not a failure. The push fails when the remote refuses
+it, and when git cannot read the clone, since the clone may hold notes that
+git cannot show.
 
 Usage: testing__trace__notes_push [remote]
 PUB_FUN
 testing__trace__notes_push() {
   __testing__trace__notes_push__remote="${1:-origin}"
+  if @is_false "$(git__repository_readable)"; then
+    error "testing/trace: git cannot read this clone, so its notes cannot be pushed."
+    return 1
+  fi
   if ! git__ref_exists "$__testing__trace__NOTES_REF"; then
     return 0
   fi
