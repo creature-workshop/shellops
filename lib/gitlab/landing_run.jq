@@ -21,17 +21,17 @@
 include "landing_status";
 
 # The events about the mark, whatever else the merge request was labelled.
-def marks($label): [ (.events // [])[] | select((.label.name // "") == $label) ];
+def marks($mark): [ (.events // [])[] | select((.label.name // "") == $mark) ];
 
 # When the mark last went on, and null for a merge request that never carried it.
-def marked_at($label):
-  marks($label)
+def marked_at($mark):
+  marks($mark)
   | map(select(.action == "add") | .created_at)
   | max;
 
 # When the mark came off after it last went on, and null while it is still on.
-def unmarked_at($label; $from):
-  marks($label)
+def unmarked_at($mark; $from):
+  marks($mark)
   | map(select(.action == "remove" and .created_at > $from) | .created_at)
   | min;
 
