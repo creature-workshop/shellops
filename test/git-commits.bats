@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
 # cherry-pick trailer reader, the ancestor test, the patch ids of a range,
-# the parent readers a record is matched to its twin by, the files a commit
-# changes, the trailer reader a record is told by, the empty commit a lease points at, and the committer date its
+# the parent readers a record is matched to its twin by, the amend that
+# rewrites the commit at HEAD, the files a commit changes, the trailer reader a record is told by, the empty commit a lease points at, and the committer date its
 # age is measured from.
 
 setup() {
@@ -129,6 +129,26 @@ side_commit_without_trailer() {
 
   run git__commits__with_parent "$(git_w rev-parse main)" main ^released
   assert_output "[]"
+}
+
+@test "git__commits__amend: rewrites HEAD in place with the message and the paths given, and nothing else" {
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  git_w commit -q -m "record 1"
+  local parent
+  parent="$(git_w rev-parse HEAD~1)"
+  printf '{"version":"2"}\n' > "$WORK/manifest.json"
+  echo x > "$WORK/x"
+  git_w add x
+
+  run git__commits__amend "record 2" "$(@arr manifest.json)"
+  assert_success
+  assert_equal "$(git_w rev-parse HEAD~1)" "$parent"
+  assert_equal "$(git_w log -1 --format=%s)" "record 2"
+  run git_w show --name-only --format= HEAD
+  assert_output "manifest.json"
+  run git_w status --porcelain
+  assert_output "A  x"
 }
 
 @test "git__commits__trailer: the trailer's value, the last of several, nothing without one, and a failure for no commit" {

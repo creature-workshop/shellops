@@ -145,6 +145,21 @@ git__commits__with_parent() {
 }
 
 : <<'PUB_FUN'
+Rewrites the commit at HEAD in place: the same parent, the message <message>,
+and exactly <paths> as the working tree holds them, whatever else the index
+or the tree carries. Non-zero when git refuses.
+
+Usage: git__commits__amend "chore: release 1.2.0-rc.1" '["manifest.json"]'
+PUB_FUN
+git__commits__amend() {
+  @apply \
+    git -C "$(__git__repo)" commit --quiet --amend \
+    -m "$1" \
+    -- \
+    "$2"
+}
+
+: <<'PUB_FUN'
 Prints the value of the trailer <token> in <sha>'s message, the last one when
 the message carries several; nothing when it carries none. Non-zero when
 <sha> resolves to no commit.
