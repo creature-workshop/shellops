@@ -12,7 +12,9 @@ what it is buying. Everything else stays in the report the summary points at.
 
   testing__scorecard__summary           the scorecard as markdown
   testing__scorecard__findings          the findings behind its counts, as list lines
-  testing__scorecard__findings_section  those lines under a heading, or nothing
+  testing__scorecard__findings_section  the first of those lines under a heading
+                                        that gives their number, and how
+                                        many are left out, or nothing
 
 Usage:
   import "$SHELLOPS_DIR/lib/testing/scorecard/summary.sh"
@@ -21,6 +23,9 @@ Usage:
 MODULE
 
 __testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
+
+# CONST: The most findings the findings section lists.
+__testing__scorecard__summary__FINDINGS_LISTED=10
 
 :<<'PUB_FUN'
 Renders a scorecard struct as markdown on stdout.
@@ -198,10 +203,20 @@ testing__scorecard__findings() {
   @jq "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
 }
 
-:<<'PUB_FUN'
-The findings under a **Findings** heading, preceded by a blank line, or
-nothing at all when there are none, so a caller appends it to the summary
-without checking first.
+: <<'PUB_FUN'
+Prints the findings section of a comment, preceded by a blank line: a
+heading that gives the number of findings, the first 10 findings, and a
+last line that says how many are left out. Prints nothing when there are no
+findings, so a caller appends the section to the summary without checking
+first. The scorecard's JSON report lists every finding.
+
+  testing__scorecard__findings_section "$scorecard"
+  ->
+     **Findings:** 680
+
+     - trace gap (advisory): `.envrc` falls to `repo.envrc`; 16 test(s) ...
+     (nine more findings)
+     - and 670 others...
 
 args:
   $1  The scorecard (from testing__scorecard__scorecard)
@@ -209,5 +224,35 @@ PUB_FUN
 testing__scorecard__findings_section() {
   __testing__scorecard__findings_section__lines="$(testing__scorecard__findings "$1")" || return 1
   @defined "$__testing__scorecard__findings_section__lines" || return 0
-  printf '\n%s\n\n%s\n' "**Findings**" "$__testing__scorecard__findings_section__lines"
+
+  __testing__scorecard__findings_section__total="$(printf '%s\n' "$__testing__scorecard__findings_section__lines" \
+    | grep -c ''
+  )"
+  printf '\n**Findings:** %s\n\n' "$__testing__scorecard__findings_section__total"
+  printf '%s\n' "$__testing__scorecard__findings_section__lines" \
+    | head -n "$__testing__scorecard__summary__FINDINGS_LISTED"
+  __testing__scorecard__findings_left_out "$__testing__scorecard__findings_section__total"
+}
+
+: <<'FUN'
+Prints the last line of the findings section, which says how many findings
+the section leaves out. Prints nothing when the section lists them all.
+
+  __testing__scorecard__findings_left_out 680  ->  - and 670 others...
+  __testing__scorecard__findings_left_out 11   ->  - and 1 other...
+  __testing__scorecard__findings_left_out 10   ->  (nothing)
+
+args:
+  $1  The number of findings
+FUN
+__testing__scorecard__findings_left_out() {
+  __testing__scorecard__findings_left_out__count=$(($1 - __testing__scorecard__summary__FINDINGS_LISTED))
+  if [ "$__testing__scorecard__findings_left_out__count" -le 0 ]; then
+    return 0
+  fi
+  if [ "$__testing__scorecard__findings_left_out__count" -eq 1 ]; then
+    printf -- '- and 1 other...\n'
+  else
+    printf -- '- and %s others...\n' "$__testing__scorecard__findings_left_out__count"
+  fi
 }

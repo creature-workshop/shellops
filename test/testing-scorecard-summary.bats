@@ -208,7 +208,7 @@ make_stray_proj() {
 
   run testing__scorecard__findings_section "$(testing__scorecard__scorecard)"
   assert_success
-  assert_line --index 0 "**Findings**"
+  assert_line --index 0 "**Findings:** 1"
   assert_line --index 1 "- unmapped files: \`stray.sh\` (1)"
   rm -rf "$TEST_PROJ"
 
@@ -218,6 +218,44 @@ make_stray_proj() {
   assert_output ""
 }
 
+# A scorecard with <count> trace gaps. Gap N is the file lib/N.sh, which N
+# tests read, so the file that the most tests read has the highest number.
+scorecard_with_trace_gaps() {
+  jq -n --argjson count "$1" \
+    '{configured: true, gaps: {trace_gaps: [range(1; $count + 1) | {file: "lib/\(.).sh", area: "lib", tests: [range(0; .)]}]}}'
+}
+
+@test "findings_section: gives the total, lists 10 findings of 12 with the file that the most tests read first, and says 2 are left out" {
+  run testing__scorecard__findings_section "$(scorecard_with_trace_gaps 12)"
+  assert_success
+  assert_line --index 0 "**Findings:** 12"
+  assert_line --index 1 --partial "\`lib/12.sh\` falls to \`lib\`; 12 test(s)"
+  assert_line --index 10 --partial "\`lib/3.sh\` falls to \`lib\`; 3 test(s)"
+  assert_line --index 11 "- and 2 others..."
+  [ "${#lines[@]}" -eq 12 ]
+}
+
+@test "findings_section: says 1 other is left out of 11" {
+  run testing__scorecard__findings_section "$(scorecard_with_trace_gaps 11)"
+  assert_success
+  assert_line --index 0 "**Findings:** 11"
+  assert_line --index 11 "- and 1 other..."
+}
+
+@test "findings_section: lists all 10 findings of 10, and leaves none out" {
+  run testing__scorecard__findings_section "$(scorecard_with_trace_gaps 10)"
+  assert_success
+  assert_line --index 0 "**Findings:** 10"
+  refute_line --partial "and "
+  [ "${#lines[@]}" -eq 11 ]
+}
+
+@test "findings: lists every finding, however many there are" {
+  run testing__scorecard__findings "$(scorecard_with_trace_gaps 12)"
+  assert_success
+  [ "${#lines[@]}" -eq 12 ]
+}
+
 @test "cli: scorecard --markdown --findings appends the findings to the summary" {
   make_bats_proj
   touch "$TEST_PROJ/stray.sh"
@@ -225,7 +263,7 @@ make_stray_proj() {
   run "$SHELLOPS_DIR/cli/test" scorecard --markdown --findings
   assert_success
   assert_output --partial "**Mapping:**"
-  assert_output --partial "**Findings**"
+  assert_output --partial "**Findings:** 1"
   assert_output --partial "- unmapped files: \`stray.sh\` (1)"
 }
 
@@ -253,7 +291,7 @@ make_stray_proj() {
   run "$SHELLOPS_DIR/cli/test" scorecard --findings
   assert_success
   assert_output --partial "## Test selection"
-  assert_output --partial "**Findings**"
+  assert_output --partial "**Findings:** 1"
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json --findings
   assert_failure

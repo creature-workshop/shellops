@@ -1,6 +1,7 @@
 # findings.jq -- the findings behind a scorecard's gap counts, as markdown list
 # lines: one per finding, in the report's order, nothing for a category that
-# has none. Run with -r. Empty output means a clean mapping.
+# has none. Trace gaps are listed with the file that the most tests read
+# first. Run with -r. Empty output means a clean mapping.
 #
 # Input: the scorecard (configured true).
 
@@ -39,6 +40,10 @@ def suggested_area:
 def undeclared_line:
   "- undeclared directory (advisory): \(.path | code) falls to \(.area | code); declare \(suggested_area | code) with source \(.path | code)";
 
+# The trace gaps with the file that the most tests read first, and files
+# that equally many tests read in the order of their paths.
+def by_tests_reading: sort_by(-(.tests | length), .file);
+
 # A trace gap: the file, the area it falls to, and how many tests read it
 # that a change there would not select. The tests themselves stay in the
 # report's JSON; a comment names the file to fix, not the suite.
@@ -58,7 +63,7 @@ def lines:
   (.orphans // {} | to_entries[] | orphans_line),
   (.untested_areas // [] | untested_line),
   (.undeclared_dirs[]? | undeclared_line),
-  (.trace_gaps[]? | trace_gap_line),
+  (.trace_gaps // [] | by_tests_reading[] | trace_gap_line),
   (.reach_gaps[]? | reach_gap_line);
 
 [ .gaps | lines ] | join("\n")
