@@ -96,6 +96,8 @@ tag_dropped_commit() {
 
 @test "git__tag_annotate: an annotated tag on HEAD, or on the commit named, and a refusal for a name already held" {
   git_w config tag.gpgSign false
+  git_w config user.email t@t
+  git_w config user.name t
 
   run git__tag_annotate 1.2.0-1.dev
   assert_success

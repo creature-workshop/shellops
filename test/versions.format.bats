@@ -8,6 +8,8 @@
 setup() {
   load helpers/setup.bash
 
+  import "$SHELLOPS_DIR/lib/versions/api.sh"
+
   TEST_REPO="$(mktemp -d)"
   export GIT_REPO="$TEST_REPO"
   cd "$TEST_REPO" || return

@@ -12,6 +12,7 @@ setup() {
   load helpers/setup.bash
 
   untraced import "$SHELLOPS_DIR/lib/releases/notes.sh"
+  load helpers/releases.bash
 
   forge__review_ref() { printf '!%s\n' "$1"; }
 }

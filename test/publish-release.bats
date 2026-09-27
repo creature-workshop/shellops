@@ -17,6 +17,7 @@ setup() {
   export FORGE_ADMIN_TOKEN="t"
 
   source "$SHELLOPS_DIR/cli/publish-release"
+  load helpers/releases.bash
 
   CALLS="$BATS_TEST_TMPDIR/calls"
   : > "$CALLS"
