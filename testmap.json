@@ -624,6 +624,7 @@
               "test/self.assert.bats",
               "test/self.boot.bats",
               "test/self.compiled.bats",
+              "test/self.strata.bats",
               "test/install.bats"
             ]
           }

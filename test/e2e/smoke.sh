@@ -23,6 +23,15 @@ build_consumer_project() {
   git add -A && git commit -q -m "add shellops submodule"
 }
 
+# The consumer's shellops is cloned from a local path, so no strata sits
+# beside its origin. Names the strata beside the checkout's own origin, which
+# is where a consumer on the forge finds it.
+name_strata() {
+  local origin
+  origin="$(git -C "$1" remote get-url origin)"
+  export STRATA_URL="${origin%/*}/strata.git"
+}
+
 # Run init, skipping tool installation -- CI validates the dispatcher only.
 run_init() {
   shell/.ops/init --no-install
@@ -73,6 +82,7 @@ main() {
   cd "$workdir"
 
   build_consumer_project "$shellops_checkout"
+  name_strata "$shellops_checkout"
   run_init
   verify_artifacts
   verify_dispatcher
