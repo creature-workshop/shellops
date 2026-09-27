@@ -14,9 +14,6 @@ FRAGMENT
 # CONST: Where the format's names rank against another format's: below the increment form, as semver ranks a number below a word.
 __versions__counter__PRECEDENCE=0
 
-# CONST: What a tier alone ranks at within the format, above every counted name of its version.
-__versions__counter__ABOVE_COUNTED=9999999999
-
 # CONST: The tier a plan with no label gravitates to.
 __versions__counter__DEV="dev"
 
@@ -85,7 +82,6 @@ versions__counter__order() {
   awk \
     -v tiers="$(versions__tier_words)" \
     -v precedence="$__versions__counter__PRECEDENCE" \
-    -v above_counted="$__versions__counter__ABOVE_COUNTED" \
     -f "$SHELLOPS_DIR/lib/versions/tier_rank.awk" \
     -f "$SHELLOPS_DIR/lib/versions/counter_order.awk"
 }
