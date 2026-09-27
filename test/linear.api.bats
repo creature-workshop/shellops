@@ -57,3 +57,27 @@ linear__get_issues "$(@arr)" "$(@obj ".token" "test")" | jq -c .
   assert_success
   assert_output "[]"
 }
+
+# Each case stubs graphql__request to print the variables it was handed, so
+# what is under test is what linear__create_issue sends.
+@test "linear__create_issue: sends the team, the title and the description, and no project when the options name none" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+
+linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test")" > /dev/null
+jq -c "." "$BATS_TEST_TMPDIR/variables"
+'
+  assert_success
+  assert_output '{"teamId":"team-1","title":"a title","description":"a description"}'
+}
+
+@test "linear__create_issue: sends the project when the options name one" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+
+linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test" ".project" "project-9")" > /dev/null
+jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
+'
+  assert_success
+  assert_output 'project-9'
+}
