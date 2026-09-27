@@ -2,7 +2,7 @@
 
 - Status: approved
 - Date: 2026-09-27
-- Merge request: https://gitlab.creature-workshop.com/ksoft/shellops/-/merge_requests/@@MR@@
+- Merge request: https://gitlab.creature-workshop.com/ksoft/shellops/-/merge_requests/596
 - Argued from: https://app.notion.com/p/3e764bb41da6811cb429f6e67320f7fd
 - Implementation: OPS-1399, the project "shellops: structs runs on SILT, and jq leaves"
 
