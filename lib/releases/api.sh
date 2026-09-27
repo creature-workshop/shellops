@@ -1,5 +1,7 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/markdown/api.sh"
+
 :<<'MODULE'
 API for generating release notes from git history and code-review metadata.
 Reads .forgejo/releases.json to determine grouping and formatting.

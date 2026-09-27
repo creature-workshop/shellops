@@ -927,6 +927,7 @@
       "source": "actions",
       "tests": {
         "unit": [
+          "test/action-bootstrap.bats",
           "test/git-auth.bats",
           "test/git-version-guard.bats",
           "test/git-tags-prune.bats",

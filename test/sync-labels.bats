@@ -3,6 +3,8 @@
 setup() {
   load helpers/setup.bash
 
+  untraced import "$SHELLOPS_DIR/lib/labels/api.sh"
+
   TEST_PROJ="$(mktemp -d)"
   export PROJ="$TEST_PROJ"
 }

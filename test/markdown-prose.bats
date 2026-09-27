@@ -2,6 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+
+  untraced import "$SHELLOPS_DIR/lib/markdown/api.sh"
 }
 
 @test "markdown__prose_text: passes plain prose through unchanged" {
