@@ -20,6 +20,12 @@ __gitlab__BRANCH_ENDPOINT="/api/v4/projects/:project_id:/repository/branches/:br
 __gitlab__PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/pipelines"
 __gitlab__USER_ENDPOINT="/api/v4/user"
 __gitlab__PIPELINE_CANCEL_ENDPOINT="/api/v4/projects/:project_id:/pipelines/:pipeline_id:/cancel"
+__gitlab__MERGE_REQUESTS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests"
+__gitlab__MERGE_REQUEST_APPROVALS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/approvals"
+__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/pipelines"
+__gitlab__MERGE_REQUEST_LABEL_EVENTS_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/resource_label_events"
+__gitlab__MERGE_REQUEST_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:"
+__gitlab__MERGE_REQUEST_MERGE_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/merge"
 
 :<<'FUN'
 The instance a request goes to: the .host the options name, or this run's own
@@ -51,7 +57,7 @@ __gitlab__rest_url() {
   __gitlab__rest_url__url="${__gitlab__rest_url__base}${2}"
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":project_id:" "$__gitlab__rest_url__project_id")"
 
-  @let "$1" __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
+  @let "$1" __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id review_number
 
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":tag_name:" "$__gitlab__rest_url__tag_name")"
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":release_id:" "$__gitlab__rest_url__release_id")"
@@ -61,9 +67,10 @@ __gitlab__rest_url() {
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":job_id:" "$__gitlab__rest_url__job_id")"
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":branch:" "$__gitlab__rest_url__branch_encoded")"
   __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":pipeline_id:" "$__gitlab__rest_url__pipeline_id")"
+  __gitlab__rest_url__url="$(string__replace "$__gitlab__rest_url__url" ":iid:" "$__gitlab__rest_url__review_number")"
 
   echo "$__gitlab__rest_url__url"
-  @unlet __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id
+  @unlet __gitlab__rest_url__ tag_name release_id label_id filepath_encoded sha job_id branch_encoded pipeline_id review_number
 }
 
 :<<'FUN'

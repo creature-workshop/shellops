@@ -262,6 +262,7 @@
             "unit": [
               "test/gitlab.api.bats",
               "test/gitlab.terraform-state.bats",
+              "test/gitlab.landing.bats",
               "test/forge-report-run.bats",
               "test/forge.api.bats",
               "test/review-handback.bats",
@@ -511,7 +512,9 @@
           "tests": {
             "unit": [
               "test/scheduler.fixtures.bats",
-              "test/scheduler.landing.bats"
+              "test/scheduler.landing.bats",
+              "test/scheduler.read.bats",
+              "test/scheduler.act.bats"
             ]
           }
         },

@@ -55,7 +55,9 @@ import \
   "$SHELLOPS_DIR/lib/gitlab/options.sh" \
   "$SHELLOPS_DIR/lib/gitlab/payloads.sh" \
   "$SHELLOPS_DIR/lib/gitlab/comments.sh" \
-  "$SHELLOPS_DIR/lib/gitlab/assignees.sh"
+  "$SHELLOPS_DIR/lib/gitlab/assignees.sh" \
+  "$SHELLOPS_DIR/lib/gitlab/_landing.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
 
 :<<'DOC'
 The gitlab forge: the roles it implements are its inner @-functions, re-homed to
@@ -1132,7 +1134,7 @@ FUN
       '.ref'           "${CI_MERGE_REQUEST_REF_PATH:-${CI_COMMIT_REF_NAME:-}}" \
       '.review_number' "${CI_MERGE_REQUEST_IID:-}" \
       '.base_sha'      "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
-      '.landing'       "$(@any __gitlab_api__is_landing_label "$(gitlab_review_labels)")"
+      '.landing'       "$(@any __gitlab__is_landing_label "$(gitlab_review_labels)")"
   }
 
   :<<'FUN'
@@ -1210,5 +1212,58 @@ FUN
     __gitlab_cancel_run__http_opts="$(__gitlab__http_opts "$__gitlab_cancel_run__token")"
 
     http__post "$__gitlab_cancel_run__endpoint" "" "$__gitlab_cancel_run__http_opts" > /dev/null
+  }
+
+  :<<'FUN'
+The open merge requests targeting a branch, each as its iid, its head, its
+target and the labels it carries.
+
+Usage: gitlab_open_reviews "$options" main   # .token, owner/repo optional
+FUN
+  @open_reviews() {
+    __gitlab__landing__open_reviews "$@"
+  }
+
+  :<<'FUN'
+Whether one merge request's approval rules are met, and when it became ready,
+as epoch seconds.
+
+Usage: gitlab_review_approval "$options"   # .review_number, .token
+FUN
+  @review_approval() {
+    __gitlab__landing__approval "$@"
+  }
+
+  :<<'FUN'
+One merge request's landing run, as .id, .sha and .status, or null when it
+has none: the newest pipeline created while it carried the landing mark.
+
+Usage: gitlab_landing_run "$options"   # .review_number, .token
+FUN
+  @landing_run() {
+    __gitlab__landing__run "$@"
+  }
+
+  :<<'FUN'
+Creates the landing run on a marked merge request's head and prints it. The
+mark must already be on the merge request, since GitLab snapshots the labels
+as it creates the pipeline and the rules read them there.
+
+Usage: gitlab_start_landing_run "$options"   # .review_number, .token
+FUN
+  @start_landing_run() {
+    __gitlab__landing__start "$@"
+  }
+
+  :<<'FUN'
+Merges a merge request at a commit, unsquashed, and prints the commit the
+merge left on the target branch. The commit is the head that was tested, so
+a push since it was read refuses the merge instead of landing an untested
+tree.
+
+Usage: gitlab_merge_review "$options" "$sha"   # .review_number, .token
+FUN
+  @merge_review() {
+    __gitlab__landing__merge "$@"
   }
 }

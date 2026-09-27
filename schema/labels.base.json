@@ -6,6 +6,14 @@
       "removal": "Removes existing functionality"
     }
   },
+  "priority": {
+    "color": "#aa5522",
+    "items": {
+      "low": "Lands behind the merge requests approved before it",
+      "high": "Lands ahead of the merge requests approved before it",
+      "urgent": "Lands ahead of everything else approved"
+    }
+  },
   "type": {
     "color": "#447755",
     "items": {

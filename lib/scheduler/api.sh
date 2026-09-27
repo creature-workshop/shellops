@@ -2,7 +2,9 @@
 
 import \
   "$SHELLOPS_DIR/lib/queue/api.sh" \
-  "$SHELLOPS_DIR/lib/scheduler/_landing.sh"
+  "$SHELLOPS_DIR/lib/scheduler/_landing.sh" \
+  "$SHELLOPS_DIR/lib/scheduler/_read.sh" \
+  "$SHELLOPS_DIR/lib/scheduler/_act.sh"
 
 : <<'MODULE'
 The scheduler's tick: a pure function from one reading of the forge to the
@@ -13,6 +15,14 @@ performs, and nothing here touches the forge, so every case is a fixture
 What a tick does about each merge request is a queue's transitions, a table
 of data beside the queue, so a queue's topology is declared and never a
 hand edit; lib/scheduler/_landing.sh says how the landing queue's is walked.
+
+A tick is the four public functions in order, over one options struct
+(scheduler__landing__options): scheduler__landing__read takes the snapshot
+from the forge and the clone the tick keeps, scheduler__landing__decide
+turns it into actions, and scheduler__landing__act performs them, every
+write checking the fact it rests on (ADR.4@scheduler). The forge is reached
+through its adaptor alone (ADR.16@global), so a tick on another forge is
+another adaptor.
 
 A snapshot carries:
 
@@ -48,3 +58,25 @@ log is written from the action and never reconstructed:
   start_run     create the landing run on the marked head
   merge         merge the head at .sha, the approval rules read again first
 MODULE
+
+: <<'PUB_FUN'
+Prints the options a tick reads and acts on a repository with: the token it
+speaks to the forge with, the remote its clone reads and writes, the trunk
+(empty for the branch the forge calls its default), whether it writes at all,
+and the lease it holds, empty until it takes one. A caller changes a field
+with @set.
+
+  scheduler__landing__options "$FORGE_PR_TOKEN"
+  -> {"token":"glpat-...","remote":"origin","branch":"","dry_run":false,"lease":{}}
+
+args:
+  $1  The forge token
+PUB_FUN
+scheduler__landing__options() {
+  @obj \
+    '.token' "$1" \
+    '.remote' origin \
+    '.branch' '' \
+    '.dry_run' "$(@false)" \
+    '.lease' "$(@obj)"
+}

@@ -34,6 +34,7 @@
     "lib/git/remotes.sh",
     "lib/github/api.sh",
     "lib/gitlab/api.sh",
+    "lib/gitlab/_landing.sh",
     "lib/graphql/api.sh",
     "lib/homebrew/api.sh",
     "lib/import.api.sh",
@@ -108,7 +109,9 @@
     "interpreter/dispatch.sh",
     "interpreter/registry_json.sh",
     "lib/envrc/api.sh",
-    "lib/shell_rc/api.sh"
+    "lib/shell_rc/api.sh",
+    "lib/scheduler/_read.sh",
+    "lib/scheduler/_act.sh"
   ],
   "exclude": [
     "test/lib",

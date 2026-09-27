@@ -4,14 +4,14 @@ import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh"
 
-: <<'FRAGMENT'
+: <<'MODULE'
 The version record as a reader finds it on the line. The release job's commit
 carries a trailer naming the version it records, and a climb rewrites that
 commit in place (ADR 000034); so a line is history plus at most one record
-at its tip, and a reader that has to rebase onto the line, the queue's tick
-above all, rebases onto the record's parent and treats a tip that differs
-from a tested base in the release files alone as tested.
-FRAGMENT
+at its tip, and a reader that has to rebase onto the line rebases onto the
+record's parent and treats a tip that differs from a tested base in the
+release files alone as tested.
+MODULE
 
 # The trailer the release job writes on a record, naming the version.
 __releases__record__TRAILER="Release-Record"

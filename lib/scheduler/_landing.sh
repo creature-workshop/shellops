@@ -55,6 +55,15 @@ FRAGMENT
 @enum scheduler__landing__ACTION \
   CANCEL_STALE_RUN=cancel_stale_run CANCEL_RUN=cancel_run REBASE START_RUN=start_run MERGE
 
+: <<'PUB_CONST'
+What an action asks the adaptor to perform, the .action a tick emits
+(lib/scheduler/api.sh). A row's own vocabulary, scheduler__landing__ACTION,
+is rendered into this one: a stale run and a run off the head are both a
+cancel_run to the adaptor.
+PUB_CONST
+@enum scheduler__landing__PERFORMS \
+  SKIP LABEL LEAVE CANCEL_RUN=cancel_run REBASE START_RUN=start_run MERGE
+
 @enum scheduler__landing__STATUS RUNNING SUCCESS FAILED CANCELED
 
 # CONST: The transitions the landing queue ships with.
@@ -125,7 +134,7 @@ Prints the one action of a tick that finds a release commit about to land:
 the repository is skipped.
 FUN
 __scheduler__landing__skip() {
-  __scheduler__landing__skip__action="$(__scheduler__landing__action skip null release-pending "$(@obj)")"
+  __scheduler__landing__skip__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_SKIP" null release-pending "$(@obj)")"
   @arr "$__scheduler__landing__skip__action"
 }
 
@@ -317,11 +326,11 @@ FUN
 __scheduler__landing__perform() {
   __scheduler__landing__perform__name="$(@unwrap "$2")"
   case "$__scheduler__landing__perform__name" in
-    cancel_stale_run) __scheduler__landing__cancel_stale_action "$1" "$3" "$4" "$5" ;;
-    cancel_run) __scheduler__landing__cancel_action "$1" "$3" "$5" ;;
-    rebase) __scheduler__landing__rebase_action "$1" "$3" "$4" "$5" ;;
-    start_run) __scheduler__landing__start_action "$1" "$3" "$5" ;;
-    merge) __scheduler__landing__merge_action "$1" "$3" "$5" ;;
+    "$scheduler__landing__ACTION_CANCEL_STALE_RUN") __scheduler__landing__cancel_stale_action "$1" "$3" "$4" "$5" ;;
+    "$scheduler__landing__ACTION_CANCEL_RUN") __scheduler__landing__cancel_action "$1" "$3" "$5" ;;
+    "$scheduler__landing__ACTION_REBASE") __scheduler__landing__rebase_action "$1" "$3" "$4" "$5" ;;
+    "$scheduler__landing__ACTION_START_RUN") __scheduler__landing__start_action "$1" "$3" "$5" ;;
+    "$scheduler__landing__ACTION_MERGE") __scheduler__landing__merge_action "$1" "$3" "$5" ;;
     *) __scheduler__landing__unknown_action "$__scheduler__landing__perform__name" "$5" ;;
   esac
 }
@@ -347,7 +356,7 @@ __scheduler__landing__label_action() {
   fi
 
   __scheduler__landing__label_action__facts="$(@obj '.from' "$__scheduler__landing__label_action__from")"
-  __scheduler__landing__label_action__action="$(__scheduler__landing__action label "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__label_action__facts" '.label' "$3")"
+  __scheduler__landing__label_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LABEL" "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__label_action__facts" '.label' "$3")"
   @push "$1" "$__scheduler__landing__label_action__action"
 }
 
@@ -369,7 +378,7 @@ __scheduler__landing__leave_action() {
   fi
 
   __scheduler__landing__leave_action__facts="$(@obj '.from' "$__scheduler__landing__leave_action__from" '.head' "$(@get "$2" '.head')")"
-  __scheduler__landing__leave_action__action="$(__scheduler__landing__action leave "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__leave_action__facts" '.reason' "$4")"
+  __scheduler__landing__leave_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LEAVE" "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__leave_action__facts" '.reason' "$4")"
   @push "$1" "$__scheduler__landing__leave_action__action"
 }
 
@@ -393,7 +402,7 @@ __scheduler__landing__cancel_stale_action() {
     '.run_base' "$(@get "$2" '.run.base' '')" \
     '.trunk_base' "$(@get "$3" '.trunk.base' '')"
   )"
-  __scheduler__landing__cancel_stale_action__action="$(__scheduler__landing__action cancel_run "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__cancel_stale_action__facts" '.run' "$(@get "$2" '.run.sha')")"
+  __scheduler__landing__cancel_stale_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__cancel_stale_action__facts" '.run' "$(@get "$2" '.run.sha')")"
   @push "$1" "$__scheduler__landing__cancel_stale_action__action"
 }
 
@@ -409,7 +418,7 @@ __scheduler__landing__cancel_action() {
   fi
 
   __scheduler__landing__cancel_action__facts="$(@obj '.head' "$(@get "$2" '.head')")"
-  __scheduler__landing__cancel_action__action="$(__scheduler__landing__action cancel_run "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__cancel_action__facts" '.run' "$(@get "$2" '.run.sha')")"
+  __scheduler__landing__cancel_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__cancel_action__facts" '.run' "$(@get "$2" '.run.sha')")"
   @push "$1" "$__scheduler__landing__cancel_action__action"
 }
 
@@ -419,7 +428,7 @@ of <snapshot>, under <event>.
 FUN
 __scheduler__landing__rebase_action() {
   __scheduler__landing__rebase_action__facts="$(@obj '.head' "$(@get "$2" '.head')" '.base' "$(@get "$2" '.base' '')")"
-  __scheduler__landing__rebase_action__action="$(__scheduler__landing__action rebase "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__rebase_action__facts" '.onto' "$(@get "$3" '.trunk.base')")"
+  __scheduler__landing__rebase_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_REBASE" "$(@get "$2" '.iid')" "$4" "$__scheduler__landing__rebase_action__facts" '.onto' "$(@get "$3" '.trunk.base')")"
   @push "$1" "$__scheduler__landing__rebase_action__action"
 }
 
@@ -429,7 +438,7 @@ Prints <acc> with a start_run action for the marked head <mr>, under
 FUN
 __scheduler__landing__start_action() {
   __scheduler__landing__start_action__facts="$(@obj '.run' "$(@get "$2" '.run.sha' '')" '.status' "$(@get "$2" '.run.status' '')")"
-  __scheduler__landing__start_action__action="$(__scheduler__landing__action start_run "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__start_action__facts" '.head' "$(@get "$2" '.head')")"
+  __scheduler__landing__start_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_START_RUN" "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__start_action__facts" '.head' "$(@get "$2" '.head')")"
   @push "$1" "$__scheduler__landing__start_action__action"
 }
 
@@ -439,7 +448,7 @@ landing run is green, under <event>.
 FUN
 __scheduler__landing__merge_action() {
   __scheduler__landing__merge_action__facts="$(@obj '.run' "$(@get "$2" '.run.sha')" '.status' "$(@get "$2" '.run.status')")"
-  __scheduler__landing__merge_action__action="$(__scheduler__landing__action merge "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__merge_action__facts" '.sha' "$(@get "$2" '.head')")"
+  __scheduler__landing__merge_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_MERGE" "$(@get "$2" '.iid')" "$3" "$__scheduler__landing__merge_action__facts" '.sha' "$(@get "$2" '.head')")"
   @push "$1" "$__scheduler__landing__merge_action__action"
 }
 
