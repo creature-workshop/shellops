@@ -882,6 +882,19 @@
               "test/agents.incident.bats",
               "test/agents-run.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/agents",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents.headless.bats"
+                ]
+              }
+            }
           }
         }
       }
