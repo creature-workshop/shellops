@@ -1864,55 +1864,6 @@ SCHEMA
   assert_output --partial "schema file not found"
 }
 
-@test "@validate: triage schema against valid output" {
-  run @validate '{
-    "target_repo": "shellops",
-    "suggested_labels": ["bug", "priority/high"],
-    "changelog_summary": "Fix triage routing for multi-repo issues",
-    "agentic_confidence": 85,
-    "agentic_rationale": "Well-scoped bug with clear reproduction steps",
-    "blizz_disposition": "candidate",
-    "blizz_disposition_rationale": "Clear repo fit and scope; not duplicate or overscoped."
-  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
-  assert_success
-}
-
-@test "@validate: triage schema rejects missing fields" {
-  run @validate '{
-    "target_repo": "shellops",
-    "suggested_labels": ["bug"]
-  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
-  assert_failure
-  assert_output --partial "missing required field"
-}
-
-@test "@validate: triage schema rejects wrong label type" {
-  run @validate '{
-    "target_repo": "shellops",
-    "suggested_labels": [42],
-    "changelog_summary": "Fix something",
-    "agentic_confidence": 85,
-    "agentic_rationale": "Reason",
-    "blizz_disposition": "candidate",
-    "blizz_disposition_rationale": "Chose candidate for test payload."
-  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
-  assert_failure
-  assert_output --partial '$.suggested_labels[0]: expected string, got number'
-}
-
-@test "@validate: triage schema rejects invalid blizz_disposition" {
-  run @validate '{
-    "target_repo": "shellops",
-    "suggested_labels": [],
-    "changelog_summary": "Fix something",
-    "agentic_confidence": 50,
-    "agentic_rationale": "Reason",
-    "blizz_disposition": "not-an-enum",
-    "blizz_disposition_rationale": "Invalid enum test."
-  }' "$SHELLOPS_DIR/schema/triage-output.schema.json"
-  assert_failure
-}
-
 @test "@validate: reports every error in one pass" {
   __validate_setup
   cat > "$SCHEMA_DIR/s.json" <<'SCHEMA'

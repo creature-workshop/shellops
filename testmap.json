@@ -56,15 +56,6 @@
             ]
           }
         },
-        "blizz": {
-          "source": "lib/blizz",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/blizz.api.bats"
-            ]
-          }
-        },
         "bump": {
           "source": "lib/bump",
           "full_suite": false,
@@ -173,7 +164,6 @@
               "test/forge.wait-for-run.bats",
               "test/review-handback.bats",
               "test/forge-command-class.bats",
-              "test/triage.bats",
               "test/request-review.bats",
               "test/pr-hygiene.bats",
               "test/plan-version.bats",
@@ -955,7 +945,6 @@
           "test/release-promote.bats",
           "test/release-hop.bats",
           "test/git-sign.bats",
-          "test/triage.bats",
           "test/linear-sync-refs.bats",
           "test/agents-sync-hat.bats",
           "test/linear-close-mentioned-issues.bats",
