@@ -22,12 +22,13 @@ first_steps_without_cap() {
   assert_output "1"
 }
 
-@test "ci memory cap: every before_script but the two fragments references it first" {
+@test "ci memory cap: every before_script but the three fragments references it first" {
   run first_steps_without_cap
   assert_success
   assert_line --index 0 --partial 'lib/process/memory_cap.sh'
-  assert_line --index 1 --partial 'setsid ./cli/stale-guard'
-  [ "${#lines[@]}" -eq 2 ]
+  assert_line --index 1 --partial './.scripts/git-present'
+  assert_line --index 2 --partial 'setsid ./cli/stale-guard'
+  [ "${#lines[@]}" -eq 3 ]
 }
 
 @test "ci memory cap: the fuzz preset turns the cap off, since AddressSanitizer reserves its shadow before the first input" {
