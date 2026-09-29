@@ -7,7 +7,6 @@
     "lib/args/api.sh",
     "lib/assert_exists.func.sh",
     "lib/time/api.sh",
-    "lib/blizz/api.sh",
     "lib/bump/api.sh",
     "lib/bump/dev_channel.sh",
     "lib/bump/labels.sh",
