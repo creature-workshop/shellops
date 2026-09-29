@@ -3,8 +3,9 @@
 # given into shellops' cache, with the shell-logs commit strata pins beside
 # it, as plain files, and exports SILT_DIR; asked again it fetches nothing;
 # a second commit replaces the first; a commit the forge does not hold
-# fails, naming it, and leaves nothing behind; and with no STRATA_URL the
-# repository is strata.git beside shellops' origin.
+# fails, naming it, and leaves nothing behind; with no STRATA_URL the
+# repository is strata.git beside shellops' origin; and inside a git hook
+# the hook's repository is left as it is.
 
 setup() {
   load helpers/setup.bash
@@ -83,4 +84,20 @@ setup() {
 
   assert_failure
   assert_output --partial "has no origin to find strata beside; set STRATA_URL"
+}
+
+@test "self__strata__ensure: inside a git hook, it fetches into the cache and leaves the hook's repository as it is" {
+  __hooked="$BATS_TEST_TMPDIR/hooked"
+  git init -q -b main "$__hooked"
+  __self__fixture_identity "$__hooked"
+  git -C "$__hooked" commit -q --allow-empty -m first
+  __head="$(git -C "$__hooked" rev-parse HEAD)"
+
+  GIT_DIR="$__hooked/.git" GIT_WORK_TREE="$__hooked" GIT_INDEX_FILE="$__hooked/.git/index" \
+    self__strata__ensure "$COMMIT"
+
+  assert [ -f "$CACHE/$COMMIT/shell/silt/api.sh" ]
+  assert_equal "$(git -C "$__hooked" rev-parse HEAD)" "$__head"
+  assert_equal "$(git -C "$__hooked" config --get core.bare)" false
+  assert_equal "$(ls "$__hooked")" ""
 }

@@ -89,11 +89,27 @@ __self__strata__url() {
   __self__strata__url__url="${STRATA_URL:-}"
   [ -z "$__self__strata__url__url" ] || return 0  # structs-lint: allow -- plain shell, loaded before structs
 
-  if ! __self__strata__url__origin="$(git -C "$SHELLOPS_DIR" remote get-url origin 2>/dev/null)"; then
+  if ! __self__strata__url__origin="$(__self__strata__git -C "$SHELLOPS_DIR" remote get-url origin 2>/dev/null)"; then
     error "shellops at $SHELLOPS_DIR has no origin to find strata beside; set STRATA_URL to the repository"
     return 1
   fi
   __self__strata__url__url="${__self__strata__url__origin%/*}/strata.git"
+}
+
+: <<'FUN'
+Runs git with <args> on the repository the arguments name, whatever
+repository the caller is in. A git hook exports GIT_DIR and the variables
+beside it, and git obeys them over -C, so a shell loaded inside a hook would
+otherwise act on the hook's repository.
+
+Usage: __self__strata__git <args...>
+FUN
+__self__strata__git() {
+  (
+    # shellcheck disable=SC2046  # one variable name per word, on purpose
+    unset $(git rev-parse --local-env-vars)
+    git "$@"
+  )
 }
 
 : <<'FUN'
@@ -121,9 +137,9 @@ Usage: __self__strata__fetch_commit <url> <commit> <dir>
 FUN
 __self__strata__fetch_commit() {
   mkdir -p "$3" || return 1
-  git -C "$3" init -q || return 1
-  git -C "$3" fetch -q --depth 1 "$1" "$2" 2>/dev/null || return 1
-  git -C "$3" -c advice.detachedHead=false checkout -q FETCH_HEAD
+  __self__strata__git -C "$3" init -q || return 1
+  __self__strata__git -C "$3" fetch -q --depth 1 "$1" "$2" 2>/dev/null || return 1
+  __self__strata__git -C "$3" -c advice.detachedHead=false checkout -q FETCH_HEAD
 }
 
 : <<'FUN'
@@ -135,7 +151,7 @@ strata checkout at <dir> pins. Fails when the checkout pins none.
 Usage: __self__strata__pinned_logs <dir>
 FUN
 __self__strata__pinned_logs() {
-  __self__strata__pinned_logs__entry="$(git -C "$1" ls-tree HEAD "$__self__strata__LOGS")" || return 1
+  __self__strata__pinned_logs__entry="$(__self__strata__git -C "$1" ls-tree HEAD "$__self__strata__LOGS")" || return 1
   __self__strata__pinned_logs__commit="${__self__strata__pinned_logs__entry#* commit }"
   __self__strata__pinned_logs__commit="${__self__strata__pinned_logs__commit%%[!0-9a-f]*}"
   [ -n "$__self__strata__pinned_logs__commit" ]  # structs-lint: allow -- plain shell, loaded before structs
