@@ -2,6 +2,8 @@
 
 setup() {
   load helpers/setup.bash
+
+  untraced import "$SHELLOPS_DIR/lib/markdown/api.sh"
 }
 
 @test "markdown__is_record: prints true for a numbered directory's adr.md and a numbered file, false for the rest" {
