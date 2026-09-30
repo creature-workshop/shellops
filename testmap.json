@@ -624,6 +624,7 @@
               "test/self.assert.bats",
               "test/self.boot.bats",
               "test/self.compiled.bats",
+              "test/self.strata.bats",
               "test/install.bats"
             ]
           }
@@ -1009,7 +1010,11 @@
       "areas": {
         "scripts": {
           "source": ".scripts",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/ci-git-present.bats"
+            ]
+          }
         },
         "envrc": {
           "source": ".envrc",
@@ -1126,11 +1131,23 @@
           "tests": {
             "unit": [
               "test/ci-candidate-needs.bats",
+              "test/ci-git-present.bats",
               "test/ci-git-strategy.bats",
               "test/ci-landing-rules.bats",
               "test/ci-memory-cap.bats",
               "test/ci-trace-after-script.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/ci",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/ci-git-present.bats"
+                ]
+              }
+            }
           }
         },
         "pipeline": ".gitlab-ci.yml",
