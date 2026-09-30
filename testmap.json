@@ -83,6 +83,7 @@
           "tests": {
             "unit": [
               "test/claude_code.api.bats",
+              "test/install.bats",
               "test/toolchain.tool.bats"
             ]
           }
@@ -93,6 +94,7 @@
           "tests": {
             "unit": [
               "test/cursor_agent.api.bats",
+              "test/install.bats",
               "test/toolchain.tool.bats"
             ]
           }
@@ -102,6 +104,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/bump.api.bats",
+              "test/cargo.ecosystem.bats",
               "test/ecosystems.api.bats"
             ]
           }
@@ -138,7 +142,11 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/forks.api.bats"
+              "test/forks.api.bats",
+              "test/kinds.api.bats",
+              "test/profile-cli.bats",
+              "test/profile-report.bats",
+              "test/profile.api.bats"
             ]
           }
         },
@@ -276,7 +284,13 @@
           "tests": {
             "unit": [
               "test/homebrew.api.bats",
-              "test/homebrew.tap.bats"
+              "test/homebrew.tap.bats",
+              "test/releases.candidate.bats",
+              "test/releases.hop.bats",
+              "test/releases.reach.bats",
+              "test/releases.tap.bats",
+              "test/sites.api.bats",
+              "test/sites.forges.bats"
             ]
           }
         },
@@ -335,20 +349,28 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/linear.refs.bats",
+              "test/agents-sync-hat.bats",
+              "test/fingerprint.api.bats",
+              "test/linear-close-mentioned-issues.bats",
+              "test/linear-sync-refs.bats",
+              "test/linear.api.bats",
               "test/linear.links.bats",
               "test/linear.mentions.bats",
-              "test/linear.api.bats",
-              "test/linear-sync-refs.bats",
-              "test/linear-close-mentioned-issues.bats",
-              "test/agents-sync-hat.bats"
+              "test/linear.refs.bats"
             ]
           },
           "areas": {
             "fixtures": {
               "source": "test/fixtures/linear",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/gitlab.api.bats",
+                  "test/linear-close-mentioned-issues.bats",
+                  "test/linear-sync-refs.bats",
+                  "test/linear.mentions.bats"
+                ]
+              }
             }
           }
         },
@@ -420,27 +442,71 @@
             "banners": {
               "source": "lib/lint/banners",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/lint-cli.bats",
+                  "test/lint.banners.bats",
+                  "test/lint.comments.bats",
+                  "test/lint.registry.bats"
+                ]
+              }
             },
             "comments": {
               "source": "lib/lint/comments",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/compile-cli.bats",
+                  "test/compile.api.bats",
+                  "test/docs-cli.bats",
+                  "test/lint-cli.bats",
+                  "test/lint.banners.bats",
+                  "test/lint.comments.bats",
+                  "test/lint.registry.bats"
+                ]
+              }
             },
             "decisions": {
               "source": "lib/lint/decisions",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/lint-cli.bats",
+                  "test/lint.banners.bats",
+                  "test/lint.comments.bats",
+                  "test/lint.decisions.bats",
+                  "test/lint.decisions.form.bats",
+                  "test/lint.registry.bats"
+                ]
+              }
             },
             "templates": {
               "source": "lib/lint/templates",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/lint-cli.bats",
+                  "test/lint.banners.bats",
+                  "test/lint.comments.bats",
+                  "test/lint.registry.bats",
+                  "test/lint.templates.bats"
+                ]
+              }
             },
             "fixtures": {
               "source": "test/fixtures/lint",
               "full_suite": false,
-              "tests": {}
+              "tests": {
+                "unit": [
+                  "test/lint.awk-early-exit.bats",
+                  "test/lint.awk-lex.bats",
+                  "test/lint.private-file.bats",
+                  "test/lint.private-name.bats",
+                  "test/lint.public-name.bats",
+                  "test/lint.registry.bats",
+                  "test/lint.yaml-scan.bats"
+                ]
+              }
             }
           }
         },
@@ -516,10 +582,11 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/path.api.bats",
+              "test/lint-cli.bats",
               "test/lint.decisions.bats",
               "test/lint.decisions.form.bats",
-              "test/lint.decisions.tables.bats"
+              "test/lint.decisions.tables.bats",
+              "test/path.api.bats"
             ]
           }
         },
@@ -528,6 +595,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/lefthook-rc.bats",
               "test/process.api.bats",
               "test/process.memory_cap.bats"
             ]
@@ -538,6 +606,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/profile-report.bats",
               "test/profile.api.bats"
             ]
           }
@@ -566,17 +635,18 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/bump.api.bats",
+              "test/releases-fixtures.bats",
               "test/releases.api.bats",
-              "test/releases.prepare.bats",
-              "test/releases.github.bats",
-              "test/releases.tap.bats",
-              "test/releases.reach.bats",
               "test/releases.candidate.bats",
+              "test/releases.github.bats",
               "test/releases.hop.bats",
               "test/releases.notes.bats",
-              "test/releases.record.bats",
               "test/releases.orphans.bats",
-              "test/releases-fixtures.bats"
+              "test/releases.prepare.bats",
+              "test/releases.reach.bats",
+              "test/releases.record.bats",
+              "test/releases.tap.bats"
             ]
           }
         },
@@ -650,20 +720,32 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/structs.api.bats",
+              "test/ci-candidate-needs.bats",
+              "test/ci-git-strategy.bats",
+              "test/ci-landing-rules.bats",
+              "test/ci-memory-cap.bats",
+              "test/ci-trace-after-script.bats",
+              "test/graphql.api.bats",
+              "test/http.api.bats",
+              "test/http_mock.bats",
+              "test/language.api.bats",
+              "test/lefthook-rc.bats",
+              "test/manifest-schema.bats",
+              "test/os.api.bats",
               "test/structs-argv-ceiling.bats",
               "test/structs-awk-backend.bats",
-              "test/structs-differential.bats",
               "test/structs-booleans.bats",
-              "test/structs-numbers.bats",
-              "test/structs-lint.bats",
-              "test/structs-lint-booleans.bats",
-              "test/structs-lint-boolean-tests.bats",
-              "test/structs-lint-string-tests.bats",
+              "test/structs-differential.bats",
               "test/structs-enums.bats",
+              "test/structs-lint-boolean-tests.bats",
+              "test/structs-lint-booleans.bats",
               "test/structs-lint-enums.bats",
+              "test/structs-lint-spelling-tests.bats",
+              "test/structs-lint-string-tests.bats",
+              "test/structs-lint.bats",
+              "test/structs-numbers.bats",
               "test/structs-types.bats",
-              "test/structs-lint-spelling-tests.bats"
+              "test/structs.api.bats"
             ]
           }
         },
@@ -760,6 +842,10 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/kinds.api.bats",
+              "test/profile-cli.bats",
+              "test/profile-report.bats",
+              "test/profile.api.bats",
               "test/tui.api.bats"
             ]
           }
@@ -769,6 +855,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/compile.api.bats",
               "test/time.api.bats"
             ]
           }
@@ -878,13 +965,24 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/agents-run.bats",
               "test/agents.api.bats",
               "test/agents.claude-cli.bats",
-              "test/agents.cursor.bats",
               "test/agents.cursor-cli.bats",
+              "test/agents.cursor.bats",
               "test/agents.headless.bats",
               "test/agents.incident.bats",
-              "test/agents-run.bats"
+              "test/ecosystems.api.bats",
+              "test/forge-publish-package.bats",
+              "test/homebrew.api.bats",
+              "test/homebrew.tap.bats",
+              "test/linear-close-mentioned-issues.bats",
+              "test/linear-sync-refs.bats",
+              "test/manifest.api.bats",
+              "test/release-prepare.bats",
+              "test/releases.github.bats",
+              "test/releases.prepare.bats",
+              "test/stale-guard-cli.bats"
             ]
           },
           "areas": {
@@ -893,11 +991,22 @@
               "full_suite": false,
               "tests": {
                 "unit": [
+                  "test/agents-run.bats",
                   "test/agents.api.bats",
                   "test/agents.claude-cli.bats",
-                  "test/agents.cursor.bats",
                   "test/agents.cursor-cli.bats",
-                  "test/agents-run.bats"
+                  "test/agents.cursor.bats",
+                  "test/ecosystems.api.bats",
+                  "test/forge-publish-package.bats",
+                  "test/homebrew.api.bats",
+                  "test/homebrew.tap.bats",
+                  "test/linear-close-mentioned-issues.bats",
+                  "test/linear-sync-refs.bats",
+                  "test/manifest.api.bats",
+                  "test/release-prepare.bats",
+                  "test/releases.github.bats",
+                  "test/releases.prepare.bats",
+                  "test/stale-guard-cli.bats"
                 ]
               }
             },
@@ -906,11 +1015,22 @@
               "full_suite": false,
               "tests": {
                 "unit": [
+                  "test/agents-run.bats",
                   "test/agents.api.bats",
                   "test/agents.claude-cli.bats",
-                  "test/agents.cursor.bats",
                   "test/agents.cursor-cli.bats",
-                  "test/agents-run.bats"
+                  "test/agents.cursor.bats",
+                  "test/ecosystems.api.bats",
+                  "test/forge-publish-package.bats",
+                  "test/homebrew.api.bats",
+                  "test/homebrew.tap.bats",
+                  "test/linear-close-mentioned-issues.bats",
+                  "test/linear-sync-refs.bats",
+                  "test/manifest.api.bats",
+                  "test/release-prepare.bats",
+                  "test/releases.github.bats",
+                  "test/releases.prepare.bats",
+                  "test/stale-guard-cli.bats"
                 ]
               }
             },
@@ -919,11 +1039,22 @@
               "full_suite": false,
               "tests": {
                 "unit": [
+                  "test/agents-run.bats",
                   "test/agents.api.bats",
                   "test/agents.claude-cli.bats",
-                  "test/agents.cursor.bats",
                   "test/agents.cursor-cli.bats",
-                  "test/agents-run.bats"
+                  "test/agents.cursor.bats",
+                  "test/ecosystems.api.bats",
+                  "test/forge-publish-package.bats",
+                  "test/homebrew.api.bats",
+                  "test/homebrew.tap.bats",
+                  "test/linear-close-mentioned-issues.bats",
+                  "test/linear-sync-refs.bats",
+                  "test/manifest.api.bats",
+                  "test/release-prepare.bats",
+                  "test/releases.github.bats",
+                  "test/releases.prepare.bats",
+                  "test/stale-guard-cli.bats"
                 ]
               }
             },
@@ -932,12 +1063,23 @@
               "full_suite": false,
               "tests": {
                 "unit": [
+                  "test/agents-run.bats",
                   "test/agents.api.bats",
                   "test/agents.claude-cli.bats",
-                  "test/agents.cursor.bats",
                   "test/agents.cursor-cli.bats",
-                  "test/agents-run.bats",
-                  "test/agents.headless.bats"
+                  "test/agents.cursor.bats",
+                  "test/agents.headless.bats",
+                  "test/ecosystems.api.bats",
+                  "test/forge-publish-package.bats",
+                  "test/homebrew.api.bats",
+                  "test/homebrew.tap.bats",
+                  "test/linear-close-mentioned-issues.bats",
+                  "test/linear-sync-refs.bats",
+                  "test/manifest.api.bats",
+                  "test/release-prepare.bats",
+                  "test/releases.github.bats",
+                  "test/releases.prepare.bats",
+                  "test/stale-guard-cli.bats"
                 ]
               }
             },
@@ -987,6 +1129,7 @@
       "source": "cli",
       "tests": {
         "unit": [
+          "test/cargo-sync-version-push.bats",
           "test/compile-cli.bats",
           "test/docs-cli.bats",
           "test/fingerprint-env.bats",
@@ -996,11 +1139,14 @@
           "test/infra-cli.bats",
           "test/install.bats",
           "test/lint-cli.bats",
+          "test/lint.banners.bats",
+          "test/lint.comments.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
           "test/promote.bats",
           "test/push-trace-notes.bats",
+          "test/releases.prepare.bats",
           "test/request-review.bats",
           "test/shellcheck-cli.bats",
           "test/stale-guard-cli.bats",
@@ -1014,41 +1160,42 @@
       "tests": {
         "unit": [
           "test/action-bootstrap.bats",
-          "test/git-auth.bats",
-          "test/git-version-guard.bats",
-          "test/git-tags-prune.bats",
-          "test/release-prepare.bats",
-          "test/release-move-branch.bats",
-          "test/release-publish-tap.bats",
-          "test/forge-publish-package.bats",
-          "test/release-move-branches.bats",
-          "test/release-candidate.bats",
-          "test/release-promote.bats",
-          "test/release-hop.bats",
-          "test/git-sign.bats",
-          "test/linear-sync-refs.bats",
+          "test/agents-run.bats",
           "test/agents-sync-hat.bats",
-          "test/linear-close-mentioned-issues.bats",
-          "test/testing-record-escapes.bats",
-          "test/testing-report-scorecard.bats",
-          "test/testing-collect-records.bats",
-          "test/govern-suggest-version.bats",
-          "test/cargo-sync-version-source.bats",
-          "test/cargo-sync-version-workspace.bats",
+          "test/attach-artifacts.bats",
+          "test/build-release.bats",
+          "test/cargo-publish.bats",
           "test/cargo-sync-version-flag-values.bats",
           "test/cargo-sync-version-manifest.bats",
-          "test/cargo-sync-version-write-only.bats",
           "test/cargo-sync-version-push.bats",
-          "test/cargo-publish.bats",
-          "test/build-release.bats",
+          "test/cargo-sync-version-source.bats",
+          "test/cargo-sync-version-workspace.bats",
+          "test/cargo-sync-version-write-only.bats",
           "test/deployment-preview.bats",
-          "test/rust-coverage.bats",
-          "test/render.bats",
-          "test/attach-artifacts.bats",
-          "test/forge-wait-for-run.bats",
-          "test/forge-report-run.bats",
           "test/forge-probe.bats",
-          "test/agents-run.bats"
+          "test/forge-publish-package.bats",
+          "test/forge-report-run.bats",
+          "test/forge-wait-for-run.bats",
+          "test/git-auth.bats",
+          "test/git-sign.bats",
+          "test/git-tags-prune.bats",
+          "test/git-version-guard.bats",
+          "test/govern-suggest-version.bats",
+          "test/linear-close-mentioned-issues.bats",
+          "test/linear-sync-refs.bats",
+          "test/profile-report.bats",
+          "test/release-candidate.bats",
+          "test/release-hop.bats",
+          "test/release-move-branch.bats",
+          "test/release-move-branches.bats",
+          "test/release-prepare.bats",
+          "test/release-promote.bats",
+          "test/release-publish-tap.bats",
+          "test/render.bats",
+          "test/rust-coverage.bats",
+          "test/testing-collect-records.bats",
+          "test/testing-record-escapes.bats",
+          "test/testing-report-scorecard.bats"
         ]
       }
     },
@@ -1056,7 +1203,22 @@
       "source": "schema",
       "tests": {
         "unit": [
+          "test/ecosystems.api.bats",
+          "test/forge-publish-package.bats",
+          "test/homebrew.api.bats",
+          "test/homebrew.tap.bats",
+          "test/labels.api.bats",
+          "test/linear-close-mentioned-issues.bats",
+          "test/linear-sync-refs.bats",
           "test/manifest-schema.bats",
+          "test/manifest.api.bats",
+          "test/push-trace-notes.bats",
+          "test/release-prepare.bats",
+          "test/releases.api.bats",
+          "test/releases.github.bats",
+          "test/releases.notes.bats",
+          "test/releases.prepare.bats",
+          "test/stale-guard-cli.bats",
           "test/testing-metrics-emit.bats"
         ]
       }
@@ -1091,7 +1253,11 @@
           "source": ".scripts",
           "tests": {
             "unit": [
-              "test/ci-git-present.bats"
+              "test/ci-git-present.bats",
+              "test/install.bats",
+              "test/promotion.api.bats",
+              "test/releases.candidate.bats",
+              "test/releases.reach.bats"
             ]
           }
         },
@@ -1166,7 +1332,11 @@
         },
         "lint": {
           "source": "lint.json",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/lint.config.bats"
+            ]
+          }
         },
         "compiled": {
           "source": ".ops",
@@ -1181,7 +1351,21 @@
         },
         "manifest": {
           "source": "manifest.json",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/ecosystems.api.bats",
+              "test/forge-publish-package.bats",
+              "test/homebrew.api.bats",
+              "test/homebrew.tap.bats",
+              "test/linear-close-mentioned-issues.bats",
+              "test/linear-sync-refs.bats",
+              "test/manifest.api.bats",
+              "test/release-prepare.bats",
+              "test/releases.github.bats",
+              "test/releases.prepare.bats",
+              "test/stale-guard-cli.bats"
+            ]
+          }
         },
         "renovate": {
           "source": "renovate.json",
