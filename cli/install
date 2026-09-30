@@ -3,13 +3,13 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
+  "$SHELLOPS_DIR/lib/config/api.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/tool.sh" \
   "$SHELLOPS_DIR/lib/toolchain/channel.sh"
 
-__tools_api__lockfile="$PROJ/ops.lock"
 
 : <<'CONST'
 One newline, for @join-ing a tool array into the line-per-tool form the
@@ -127,9 +127,9 @@ FUN
 __tools_api__pinned_jq_version() {
   __tools_api__pinned_jq_version__version=""
 
-  for __tools_api__pinned_jq_version__lock in "$SHELLOPS_DIR/ops.lock" "$__tools_api__lockfile"; do
-    if [ -f "$__tools_api__pinned_jq_version__lock" ]; then
-      __tools_api__pinned_jq_version__pinned="$(@get "$(cat "$__tools_api__pinned_jq_version__lock")" '.system.jq.version' '')"
+  for __tools_api__pinned_jq_version__root in "$SHELLOPS_DIR" "$PROJ"; do
+    if @is_true "$(config__present tools "$__tools_api__pinned_jq_version__root")"; then
+      __tools_api__pinned_jq_version__pinned="$(@get "$(config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' '')"
       if @defined "$__tools_api__pinned_jq_version__pinned"; then
         __tools_api__pinned_jq_version__version="$__tools_api__pinned_jq_version__pinned"
       fi
@@ -489,9 +489,9 @@ __tools_api__usage() {
   cat >&2 <<EOF
 Tool installer powered by shellops.
 
-Declarative: ops.lock names the tools and their versions, and this installs
+Declarative: the tools declaration (.ops/config/tools.yaml, or ops.lock until the project converts) names the tools and their versions, and this installs
 whatever is missing in dependency order. In a consumer project shellops' own
-ops.lock is read first as a base layer, and the project's entries win where the
+shellops' own declaration is read first as a base layer, and the project's entries win where the
 two name the same tool.
 
 Usage: ops install [flags...] [tools...]
@@ -507,7 +507,7 @@ Flags:
   -u, --uninstall   Uninstall specified tools
   -h, --help        Show this help text
 
-Lockfile (ops.lock):
+The tools declaration:
   {
     "<channel>": {
       "<tool-binary-name>": {
@@ -569,45 +569,48 @@ __tools_api__load_tool_plugins() {
 }
 
 __tools_api__parse_manifest() {
-  __tools_api__parse_manifest__shellops_lockfile="$SHELLOPS_DIR/ops.lock"
   __tools_api__parse_manifest__found="$(@false)"
 
-  if [ "$SHELLOPS_DIR" != "$PROJ" ] && [ -f "$__tools_api__parse_manifest__shellops_lockfile" ]; then
-    __tools_api__layer_lockfile "$__tools_api__parse_manifest__shellops_lockfile"
+  if [ "$SHELLOPS_DIR" != "$PROJ" ] && @is_true "$(config__present tools "$SHELLOPS_DIR")"; then
+    __tools_api__layer_tools "$SHELLOPS_DIR"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
-  if [ -f "$__tools_api__lockfile" ]; then
-    __tools_api__layer_lockfile "$__tools_api__lockfile"
+  if @is_true "$(config__present tools "$PROJ")"; then
+    __tools_api__layer_tools "$PROJ"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
   if @is_false "$__tools_api__parse_manifest__found"; then
-    error "No ops.lock found (checked $__tools_api__lockfile)"
+    error "No tools declaration found (checked $(config__path tools "$PROJ"))"
     return 1
   fi
 }
 
 : <<'FUN'
-Layers the ops.lock at <path> onto the registry: every channel and every
-tool it names is read in one call, and its tools win the ones the registry
-already holds. An empty lock contributes nothing and is warned about.
-FUN
-__tools_api__layer_lockfile() {
-  __tools_api__layer_lockfile__lock=$(cat "$1")
+Layers the tools declaration of the repository at <root> onto the registry:
+every channel and every tool it names is read in one call, and its tools
+win the ones the registry already holds. An empty declaration contributes
+nothing and is warned about.
 
-  if ! @defined "$__tools_api__layer_lockfile__lock"; then
-    warn "Empty lockfile: $1"
+args:
+  $1  The repository's root, whose .ops/config/tools.yaml, or ops.lock
+      while it has not converted, is read
+FUN
+__tools_api__layer_tools() {
+  __tools_api__layer_tools__lock=$(config__load tools "$1")
+
+  if ! @defined "$__tools_api__layer_tools__lock"; then
+    warn "Empty tools declaration: $(config__path tools "$1")"
     return 0
   fi
 
-  __tools_api__layer_lockfile__dir=$(dirname "$1")
-  __tools_api__layer_lockfile__origin_dir=$(cd "$__tools_api__layer_lockfile__dir" && pwd)
+  __tools_api__layer_tools__origin_dir=$(cd "$1" && pwd)
 
   resolver=$(toolchain__with_lock \
     "$resolver" \
-    "$__tools_api__layer_lockfile__lock" \
-    "$__tools_api__layer_lockfile__origin_dir"
+    "$__tools_api__layer_tools__lock" \
+    "$__tools_api__layer_tools__origin_dir"
   )
 }
 

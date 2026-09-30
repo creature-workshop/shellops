@@ -1,0 +1,13 @@
+{
+  "system": {
+    "jq": { "version": "1.6" },
+    "shellcheck": { "version": "latest" }
+  },
+  "cargo-binstall": {
+    "cargo-nextest": {
+      "version": "0.9.1",
+      "musl": true,
+      "args": "--disable-strategies compile"
+    }
+  }
+}

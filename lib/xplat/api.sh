@@ -1,5 +1,7 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/config/api.sh"
+
 : <<'MODULE'
 Cross-platform helpers: anything that needs to vary by OS, architecture, or
 target triple lives here.
@@ -153,11 +155,10 @@ __xplat__arch_to_triple() {
 }
 
 __xplat__resolve_build_target_config() {
-  __xplat__resolve_build_target_config__manifest="${PROJ}/manifest.json"
   __xplat__resolve_build_target_config__default_config="${SHELLOPS_DIR}/lib/xplat/build_targets.default.json"
 
-  if [ -f "$__xplat__resolve_build_target_config__manifest" ]; then
-    __xplat__resolve_build_target_config__manifest_json="$(cat "$__xplat__resolve_build_target_config__manifest")"
+  if @is_true "$(config__present manifest)"; then
+    __xplat__resolve_build_target_config__manifest_json="$(config__load manifest)"
     __xplat__resolve_build_target_config__override="$(@get "$__xplat__resolve_build_target_config__manifest_json" '."build-targets"' 'null')"
     if @defined "$__xplat__resolve_build_target_config__override"; then
       echo "$__xplat__resolve_build_target_config__override"

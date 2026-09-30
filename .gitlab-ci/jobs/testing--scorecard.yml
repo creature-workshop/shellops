@@ -48,7 +48,7 @@
   cache:
     # Pull-only: the job installs nothing the archive does not already carry.
     - key:
-        files: [ops.lock]
+        files: [.ops/config/tools.yaml]
         prefix: ops-tools
       paths:
         - .ops/cache/

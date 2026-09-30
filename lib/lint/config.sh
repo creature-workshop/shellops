@@ -1,7 +1,10 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/config/api.sh"
+
 : <<'FRAGMENT'
-The repository's lint settings: $PROJ/lint.json.
+The repository's lint settings: the lint declaration, .ops/config/lint.yaml
+(ADR 000049), read through the config module.
 
 The file is read once per run, checked against lint.schema.json, and handed to
 every check inside its options as `.config`. It is optional, and so is every
@@ -14,20 +17,42 @@ __lint__config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 : <<'PUB_FUN'
 Prints the repository's lint settings as a struct, checked against
-lint.schema.json. No file gives an empty object. A file that is not JSON, or
-that breaks the schema, fails the call and says why.
+lint.schema.json. No declaration gives an empty object. A declaration that
+does not parse, or that breaks the schema, fails the call and says why. A
+named file is read as JSON, for a test or a tool that keeps its settings
+elsewhere.
 
-Usage: lint__config_load            # $PROJ/lint.json
-       lint__config_load <path>     # a named file
+Usage: lint__config_load            # the repository's lint declaration
+       lint__config_load <path>     # a named JSON file
 PUB_FUN
 lint__config_load() {
-  __lint__config_load__file="${1:-$PROJ/lint.json}"
-  if [ ! -f "$__lint__config_load__file" ]; then
+  if [ -n "${1:-}" ]; then  # structs-lint: allow -- a positional path, not a printed answer
+    __lint__config_load__named "$1"
+    return
+  fi
+  if ! @is_true "$(config__present lint)"; then
     @obj
     return 0
   fi
 
-  @load "$__lint__config_load__file" "$__lint__config__SCHEMA"
+  __lint__config_load__config="$(config__load lint)" || return 1
+  @validate "$__lint__config_load__config" "$__lint__config__SCHEMA" || return 1
+  println "$__lint__config_load__config"
+}
+
+: <<'FUN'
+Prints the lint settings in the JSON file <path> as a struct, checked
+against lint.schema.json, or an empty object when the file does not exist.
+
+Usage: __lint__config_load__named <path>
+FUN
+__lint__config_load__named() {
+  if [ ! -f "$1" ]; then
+    @obj
+    return 0
+  fi
+
+  @load "$1" "$__lint__config__SCHEMA"
 }
 
 : <<'PUB_FUN'

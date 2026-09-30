@@ -72,10 +72,10 @@ default:
   # Keeps installed tools between jobs, and the compiled tree .envrc derives
   # beside them under .ops/cache/compiled (ADR 000047), so a job compiles
   # only when the sources changed since the cache was written. A changed
-  # ops.lock starts fresh; apt packages are not cached.
+  # tools.yaml starts fresh; apt packages are not cached.
   cache:
     key:
-      files: [ops.lock]
+      files: [.ops/config/tools.yaml]
       prefix: ops-tools
     paths:
       - .ops/cache/
@@ -109,7 +109,7 @@ default:
         - .rustup
         - engine/target
     - key:
-        files: [ops.lock]
+        files: [.ops/config/tools.yaml]
         prefix: ops-tools
       paths:
         - .ops/cache/

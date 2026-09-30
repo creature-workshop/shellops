@@ -35,8 +35,8 @@ fetches the submodule and runs `init` again:
 copies the `ops` and `action` dispatchers to `shell/`, writes `.ops/boot`
 (the seeds the project's Strata LIDs are drawn from and the hand-off back
 to `init`, rewritten only when its shape changes; ADR 000047), and installs the tools
-locked in the project's `ops.lock` and in shellops' own, so a project with no
-lockfile still gets shellops' toolchain (`--no-install` skips installation;
+the project's tools declaration and shellops' own name, so a project with no
+declaration still gets shellops' toolchain (`--no-install` skips installation;
 `--install tool...` narrows it).
 
 Load the `.envrc` that `init` writes before running anything else, with
@@ -105,7 +105,7 @@ plugins/
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter
 engine/             # Rust workspace: compiles .ops sources to POSIX sh
-schema/             # JSON schemas (ops.lock, manifest, testmap, labels, releases, test records)
+schema/             # JSON schemas (the tools declaration, manifest, testmap, labels, releases, test records)
 test/               # bats suite, e2e smoke, fixtures
 .scripts/           # Self-hosting wrappers so shellops lints itself
 .gitlab-ci/         # shellops' own pipeline
@@ -120,7 +120,8 @@ Consumer project layout:
 ```
 project/
   .envrc                      # export PROJ; source shell/.ops/.envrc (written by init)
-  ops.lock                    # declarative tool definitions
+  .ops/config/tools.yaml      # the tools declaration: what the project runs, by channel (ADR 000049)
+  .ops/config/lint.yaml       # the lint declaration
   manifest.json               # project manifest (identity, version, labels, testing)
   testmap.json                # optional test-impact map (or manifest .testing)
   .ops/boot                   # the seeds the project's Strata LIDs are drawn from, and the hand-off to init; written by init, tracked
@@ -140,15 +141,16 @@ project/
 
 A project whose shell lives under `scripts/` or `src/` instead keeps its
 modules there, and the lint reads each of the three homes as it reads
-`lib/`; `library_roots` in `lint.json` names a different list (ADR 000045).
+`lib/`; `library_roots` in the lint declaration names a different list (ADR 000045).
 
 `init` adds `/.ops/cache`, `/.ops/__compiled__*` and `/.ops/reference` to `.gitignore`; list
 `/.ops/testing-metrics/` there too.
 
 ## Tool installation
 
-`ops install` reads tool definitions from `ops.lock` at the project root,
-layered on top of shellops' own `ops.lock`; project entries win where both
+`ops install` reads the tools declaration, `.ops/config/tools.yaml`, or the
+`ops.lock` at the project root while the project has not converted (ADR
+000049), layered on top of shellops' own; project entries win where both
 name the same tool. Channels are top-level keys — `system`, `script` (aliased
 `local`), `cargo-install`, `cargo-binstall`, `go-install`, `npm` — and each
 tool is an object with at least a `version`:
@@ -234,7 +236,7 @@ the engine follows them with the summary and hint, and
 `ops lint --explain <name>` prints both on their own. A shell check's
 detection is usually an awk program over the shared scanner in
 `lib/lint/scan.awk`. Every such file is found and loaded automatically; to
-add a check, add the file. `lint.json` at the project root sets the indent
+add a check, add the file. The lint declaration, `.ops/config/lint.yaml`, sets the indent
 width, the test directory names, the directories no check looks in, the
 checks held to new lines only while the code is brought up to them, and
 which yaml files are CI component templates.

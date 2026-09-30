@@ -37,7 +37,7 @@ include:
   cache:
     - key:
         files:
-          - ops.lock
+          - .ops/config/tools.yaml
         prefix: fuzz-tools
       paths:
         - .ops/cache/
