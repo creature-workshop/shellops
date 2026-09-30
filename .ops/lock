@@ -66,9 +66,7 @@
           "needs": [
             "rustup"
           ],
-          "version": "1.18.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/cargo-binstall.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/cargo-binstall.uninstaller.sh"
+          "version": "1.18.0"
         },
         "fnm": {
           "needs": [
@@ -76,22 +74,16 @@
             "ca-certificates",
             "unzip"
           ],
-          "version": "1.39.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/fnm.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/fnm.uninstaller.sh"
+          "version": "1.39.0"
         },
         "llvm-strip": {
-          "version": "14",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/llvm-strip.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/llvm-strip.uninstaller.sh"
+          "version": "14"
         },
         "node": {
           "needs": [
             "fnm"
           ],
-          "version": "24.20.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/node.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/node.uninstaller.sh"
+          "version": "24.20.0"
         },
         "rustup": {
           "components": [
@@ -105,39 +97,29 @@
             "ca-certificates"
           ],
           "toolchain": "1.95.0",
-          "version": "1.28.2",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/rustup.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/rustup.uninstaller.sh"
+          "version": "1.28.2"
         },
         "tectonic": {
           "needs": [
             "curl",
             "ca-certificates"
           ],
-          "version": "0.15.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/tectonic.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/tectonic.uninstaller.sh"
+          "version": "0.15.0"
         },
         "vercel": {
           "needs": [
             "node"
           ],
-          "version": "59.10.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/vercel.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/vercel.uninstaller.sh"
+          "version": "59.10.0"
         },
         "zig": {
           "needs": [
             "build-essential"
           ],
-          "version": "0.16.0",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/zig.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/zig.uninstaller.sh"
+          "version": "0.16.0"
         },
         "go": {
-          "version": "1.25.5",
-          "installer_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/go.installer.sh",
-          "uninstaller_path": "/home/jerrod/code/kernelle-soft/.agent-worktrees/feat-ops-1460-lock-writer/plugins/tools/go.uninstaller.sh"
+          "version": "1.25.5"
         }
       },
       "system": {
