@@ -24,7 +24,7 @@ source "$SHELLOPS_DIR/lib/log/api.sh"
 main() {
   case "${1:-}" in
     -h|--help)
-      printf '%s\n' "$USAGE"
+      println "$USAGE"
       exit 0
       ;;
   esac

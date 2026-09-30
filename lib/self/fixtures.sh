@@ -45,7 +45,7 @@ __self__fixture_published() {
   git init -q -b main "$1.seed"
   __self__fixture_identity "$1.seed"
   mkdir -p "$(dirname "$1.seed/$2")"
-  printf '%s\n' "$3" > "$1.seed/$2"
+  println "$3" > "$1.seed/$2"
   git -C "$1.seed" add -A
   git -C "$1.seed" commit -q -m seed
 
