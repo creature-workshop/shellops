@@ -5,12 +5,13 @@ import \
   "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'MODULE'
-The seed an owner's OPX ids are drawn from: the doc seed of the two its
-boot, .ops/boot, carries as its corpus's identity (ADR.11@strata, ADR
-000047), which this interim writer draws from alone until Strata reads the
-header; the line seed rides the boot for it. Tracked, so a document written
-again draws the same ids; init mints both once and keeps them through every
-rewrite of the boot. It speaks in paths and plain shell alone.
+The seed an owner's OPX ids are drawn from: the doc seed of the two that
+are its corpus's identity (ADR.11@strata). The seeds live in the lock,
+.ops/lock, which init writes and keeps them in through every rewrite
+(ADR 000049); a repository that has not converted still carries them in
+its boot, .ops/boot, and the seed is read from there when the lock has none
+(ADR 000047). This interim writer draws from the doc seed alone until
+Strata reads the header. It speaks in paths and plain shell alone.
 MODULE
 
 : <<'PUB_FUN'

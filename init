@@ -38,18 +38,19 @@ Idempotent: safe to re-run on an already-initialized repo.
 Sets up:
   - An ops dispatcher at $PROJ/shell/ops
   - An action dispatcher at $PROJ/shell/action
-  - A boot at $PROJ/.ops/boot: the seeds this project's Strata LIDs are
-    drawn from and the hand-off to this init, which a fresh clone runs once
-    (ADR 000047); rewritten only when its shape changes, keeping the seeds
+  - The seeds this project's Strata LIDs are drawn from, in the lock at
+    $PROJ/.ops/lock, minted once and kept (ADR 000049)
+  - A boot at $PROJ/.ops/boot: the hand-off to this init, which a fresh
+    clone runs once (ADR 000047); rewritten only when its shape changes
   - An .envrc that exports PROJ and sources shellops's .envrc, creating the
     file or appending to an existing one
   - .gitignore entries for the paths derived from the submodule (shell/ops,
     shell/action, /.version)
-  - Tool installation from ops.lock, when one exists
+  - Tool installation from the tools declaration, when one exists
 
 Flags:
-  -n, --no-install      Skip all tool installation from ops.lock.
-  --install tool...     Install only the specified tools from ops.lock (implies
+  -n, --no-install      Skip all tool installation.
+  --install tool...     Install only the specified tools (implies
                         --no-install for everything else).
   -h, --help            Show this help text.
 HELP
