@@ -32,7 +32,7 @@ envrc__get() {
     __envrc__CACHE="$(@set "$__envrc__CACHE" ".$__envrc__get__var" "$(@encode_string "$__envrc__get__cached")")"
   fi
 
-  printf '%s\n' "$__envrc__get__cached"
+  println "$__envrc__get__cached"
 }
 
 : <<'PUB_FUN'
@@ -61,7 +61,7 @@ __envrc__get_managed_section() {
   __envrc__GMS_CONTENT="$(cat "$__envrc__file")"
   __envrc__GMS_CONTENT="${__envrc__GMS_CONTENT#*"$__envrc__slug_begin"}"
   __envrc__GMS_CONTENT="${__envrc__GMS_CONTENT%%"$__envrc__slug_end"*}"
-  printf '%s\n' "$__envrc__GMS_CONTENT"
+  println "$__envrc__GMS_CONTENT"
 }
 
 __envrc__load_variables() {
@@ -74,7 +74,7 @@ __envrc__load_variables() {
   while [ "$__envrc__LOAD_I" -lt "$__envrc__LOAD_N" ]; do
     __envrc__LOAD_KEY="$(@get "$__envrc__LOAD_KEY_LIST" ".[$__envrc__LOAD_I]")"
     __envrc__LOAD_VAR="$(@get "$__envrc__schema" ".$__envrc__LOAD_KEY")"
-    __envrc__LOAD_LINE="$(printf '%s\n' "$__envrc__LOAD_SECTION" | grep "${__envrc__LOAD_VAR}=" || true)"
+    __envrc__LOAD_LINE="$(println "$__envrc__LOAD_SECTION" | grep "${__envrc__LOAD_VAR}=" || true)"
 
     if ! @defined "$__envrc__LOAD_LINE"; then
       __envrc__LOAD_VARS="$(@set "$__envrc__LOAD_VARS" ".$__envrc__LOAD_VAR" '""')"
@@ -87,7 +87,7 @@ __envrc__load_variables() {
     __envrc__LOAD_I=$((__envrc__LOAD_I + 1))
   done
 
-  printf '%s\n' "$__envrc__LOAD_VARS"
+  println "$__envrc__LOAD_VARS"
 }
 
 __envrc__save_variables() {

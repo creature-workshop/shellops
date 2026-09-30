@@ -172,9 +172,9 @@ promotion__rung_of_version() {
   __promotion__rung_of_version__rung="$(@get "$__promotion__rung_of_version__parsed" '.pre_type' '')"
 
   if @defined "$__promotion__rung_of_version__rung"; then
-    printf '%s\n' "$__promotion__rung_of_version__rung"
+    println "$__promotion__rung_of_version__rung"
   else
-    printf '%s\n' "$__promotion__STABLE"
+    println "$__promotion__STABLE"
   fi
 }
 

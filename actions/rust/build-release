@@ -108,7 +108,7 @@ resolve_outdir() {
     *) __resolve_outdir__dir="$PWD/${__resolve_outdir__dir#./}" ;;
   esac
   mkdir -p "$__resolve_outdir__dir"
-  printf '%s\n' "$__resolve_outdir__dir"
+  println "$__resolve_outdir__dir"
 }
 
 : <<'FUN'

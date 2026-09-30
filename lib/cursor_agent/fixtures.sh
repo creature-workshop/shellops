@@ -28,5 +28,5 @@ cursor_agent__fixture_package() {
   printf '// the bundle\n' > "$1/dist-package/1.index.js"
 
   tar -czf "$1/agent-cli-package.tar.gz" -C "$1" dist-package
-  printf '%s\n' "$1/agent-cli-package.tar.gz"
+  println "$1/agent-cli-package.tar.gz"
 }

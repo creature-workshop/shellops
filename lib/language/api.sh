@@ -72,7 +72,7 @@ language is empty for a file that has none.
 Usage: language__of_paths <root> <paths>
 PUB_FUN
 language__of_paths() {
-  printf '%s\n' "$2" \
+  println "$2" \
     | __language__answer_lines "$1" \
     | awk -f "$__language__LINES"
 }

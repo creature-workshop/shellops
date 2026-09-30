@@ -98,10 +98,10 @@ be narrower and where to do it, and the findings below name the declarations.
 FUN
 verdict_line() {
   if [ "$1" = "$__testing__scorecard__gate__BLOCKED" ]; then
-    printf '%s\n' "**Verdict:** mapping incomplete, this review is blocked until it is."
+    println "**Verdict:** mapping incomplete, this review is blocked until it is."
     return 0
   fi
-  printf '%s\n' "**Verdict:** your testing areas could probably be narrower. Make the declarations below here, or file a follow-up to add granularity to this testmap."
+  println "**Verdict:** your testing areas could probably be narrower. Make the declarations below here, or file a follow-up to add granularity to this testmap."
 }
 
 :<<'FUN'

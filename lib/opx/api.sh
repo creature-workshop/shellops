@@ -120,7 +120,7 @@ FUN
 __opx__seed() {
   __opx__seed__owned="$(opx__seed__of_owner)"
   if @defined "$__opx__seed__owned"; then
-    printf '%s\n' "$__opx__seed__owned"
+    println "$__opx__seed__owned"
     return
   fi
   opx__seed__mint

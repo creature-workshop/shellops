@@ -43,7 +43,7 @@ __env__collect_missing() {
   __env__collect_missing__name="$(@unwrap "$2")"
 
   if @defined "$(printenv "$__env__collect_missing__name" || true)"; then
-    printf '%s\n' "$1"
+    println "$1"
     return
   fi
 

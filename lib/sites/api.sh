@@ -103,7 +103,7 @@ sites__kind_of() {
   fi
 
   kinds__require_known site "$__sites__kind_of__kind" || return 1
-  printf '%s\n' "$__sites__kind_of__kind"
+  println "$__sites__kind_of__kind"
 }
 
 : <<'PUB_FUN'

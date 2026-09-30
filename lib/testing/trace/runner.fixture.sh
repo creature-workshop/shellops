@@ -10,7 +10,7 @@ HELP
 
 main() {
   if [ "$#" -ne 1 ]; then
-    printf '%s\n' "$USAGE" >&2
+    println "$USAGE" >&2
     exit 2
   fi
   cat "$(head -n 1 "$1")" >/dev/null

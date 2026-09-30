@@ -23,7 +23,7 @@ CONST
 __git__WORD_SEPARATOR="$(printf '\037')"
 
 __git__repo() {
-  printf '%s\n' "${GIT_REPO:-${PROJ:-.}}"
+  println "${GIT_REPO:-${PROJ:-.}}"
 }
 
 : <<'PUB_FUN'
@@ -201,7 +201,7 @@ PUB_FUN
 git__default_branch() {
   __git__default_branch__ref="$(git -C "$(__git__repo)" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"
   __git__default_branch__ref="${__git__default_branch__ref#origin/}"
-  printf '%s\n' "${__git__default_branch__ref:-main}"
+  println "${__git__default_branch__ref:-main}"
 }
 
 :<<'PUB_FUN'
@@ -211,7 +211,7 @@ Usage: git__current_branch   # -> feat/some-slug, or ""
 PUB_FUN
 git__current_branch() {
   __git__current_branch__ref="$(git -C "$(__git__repo)" symbolic-ref --short HEAD 2>/dev/null)" || return 0
-  printf '%s\n' "$__git__current_branch__ref"
+  println "$__git__current_branch__ref"
 }
 
 :<<'PUB_FUN'
@@ -441,7 +441,7 @@ git__main_worktree_root() {
   [ -d "$__git__main_worktree_root__dir" ] || return 0
   __git__main_worktree_root__root="$(git -C "$__git__main_worktree_root__dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
   [ -d "$__git__main_worktree_root__root/.git" ] || return 0
-  printf '%s\n' "$__git__main_worktree_root__root"
+  println "$__git__main_worktree_root__root"
 }
 
 :<<'PUB_FUN'
@@ -463,7 +463,7 @@ Usage: git__info_exclude /repo/crate   # -> /repo/.git/info/exclude
 PUB_FUN
 git__info_exclude() {
   __git__info_exclude__file="$(git -C "$1" rev-parse --path-format=absolute --git-path info/exclude 2>/dev/null)" || return 0
-  printf '%s\n' "$__git__info_exclude__file"
+  println "$__git__info_exclude__file"
 }
 
 :<<'PUB_FUN'
@@ -637,7 +637,7 @@ bare one.
 Usage: git__push_class "$command" "main master"
 PUB_FUN
 git__push_class() {
-  printf '%s\n' "$1" \
+  println "$1" \
     | awk \
       -v branches="$2" \
       -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
@@ -664,7 +664,7 @@ arguments and heredoc bodies never stand as commands.
       {"dir":"","verb":"log","args":["-1"]}]
 PUB_FUN
 git__command_invocations() {
-  printf '%s\n' "$1" \
+  println "$1" \
     | awk \
       -v sep="$__git__WORD_SEPARATOR" \
       -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
@@ -685,7 +685,7 @@ __git__collect_invocations() {
     __git__collect_invocations__one="$(__git__invocation "$__git__collect_invocations__line")"
     __git__collect_invocations__list="$(@push "$__git__collect_invocations__list" "$__git__collect_invocations__one")"
   done
-  printf '%s\n' "$__git__collect_invocations__list"
+  println "$__git__collect_invocations__list"
 }
 
 :<<'FUN'

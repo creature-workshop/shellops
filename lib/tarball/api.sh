@@ -140,7 +140,7 @@ tarball__write_checksums() {
 
   mkdir -p "$1"
   @foreach __tarball__checksum_line "$__tarball__write_checksums__files" > "$__tarball__write_checksums__path"
-  printf '%s\n' "$__tarball__write_checksums__path"
+  println "$__tarball__write_checksums__path"
 }
 
 : <<'FUN'
@@ -163,7 +163,7 @@ an empty array stays empty, since there is nothing to sum.
 PUB_FUN
 tarball__with_checksums() {
   if [ "$(@len "$2")" -eq 0 ]; then
-    printf '%s\n' "$2"
+    println "$2"
     return 0
   fi
 

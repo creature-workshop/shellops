@@ -9,7 +9,7 @@ for the one-page form and how a repository asks for it.
 DOC
 @check.adr-page() {
   @summary() {
-    printf '%s\n' "A one-page ADR's prose fits its page, counted from the Context heading to the end; fenced examples and figure lines are free."
+    println "A one-page ADR's prose fits its page, counted from the Context heading to the end; fenced examples and figure lines are free."
   }
 
   @languages() {

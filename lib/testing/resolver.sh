@@ -34,7 +34,7 @@ The path of a co-located jq filter, by name.
 Usage: @jq "$(__testing__resolver__filter areas_for_paths)" "$areas"
 FUN
 __testing__resolver__filter() {
-  printf '%s\n' "$__testing__resolver__DIR/$1.jq"
+  println "$__testing__resolver__DIR/$1.jq"
 }
 
 : <<'CONST'
@@ -327,7 +327,7 @@ __testing__resolver__import_edges() {
   )" || return 1
   testing__resolver__fits_argv "the import edges" \
     "$__testing__resolver__import_edges__edges" || return 1
-  printf '%s\n' "$__testing__resolver__import_edges__edges"
+  println "$__testing__resolver__import_edges__edges"
 }
 
 :<<'PUB_FUN'
@@ -422,7 +422,7 @@ __testing__resolver__runner_derived_suite() {
     "$4"
   )"
   if [ "$__testing__resolver__runner_derived_suite__strategies" = "$(@arr)" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

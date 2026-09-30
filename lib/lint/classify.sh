@@ -97,7 +97,7 @@ lint__rel_path() {
       printf '%s\n' "${1#"$PROJ"/}"
       ;;
     *)
-      printf '%s\n' "$1"
+      println "$1"
       ;;
   esac
 }

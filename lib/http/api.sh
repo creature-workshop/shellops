@@ -43,7 +43,7 @@ Usage:
   fi
 PUB_FUN
 http__last_body() {
-  printf '%s\n' "${__http__LAST_BODY:-}"
+  println "${__http__LAST_BODY:-}"
 }
 
 :<<'PUB_FUN'
@@ -53,7 +53,7 @@ failure is worth another try. It lives in the caller's shell the way
 http__last_body does, so the request must have run there.
 PUB_FUN
 http__last_status() {
-  printf '%s\n' "${__http__LAST_HTTP_CODE:-}"
+  println "${__http__LAST_HTTP_CODE:-}"
 }
 
 __http__format_failure_detail() {
@@ -106,7 +106,7 @@ URL uses it to compare the parameters a request meant.
   http__query_decode 'q=name%20%3D%20%27a%27'  ->  q=name = 'a'
 PUB_FUN
 http__query_decode() {
-  printf '%s\n' "$1" | awk -f "$__http__DIR/query_decode.awk"
+  println "$1" | awk -f "$__http__DIR/query_decode.awk"
 }
 
 :<<'PUB_FUN'
@@ -398,7 +398,7 @@ as 000 and this treats as no status, so a connection failure is retried
 and reported as curl's own reason rather than as a status.
 FUN
 __http__status_of() {
-  __http__status_of__code="$(printf '%s\n' "$1" | tail -n1)"
+  __http__status_of__code="$(println "$1" | tail -n1)"
   case "$__http__status_of__code" in
     000) printf '\n' ;;
     *) printf '%s\n' "$__http__status_of__code" ;;
@@ -418,7 +418,7 @@ __http__request_attempt() {
 
   __http__request_attempt__raw="$(curl "$@" --connect-timeout "$__http__request_attempt__timeout" --max-time "$__http__request_attempt__max_time" "$__http__request_attempt__url" 2>"$__http__request_attempt__curl_err")" || true
   __http__request_attempt__http_code="$(__http__status_of "$__http__request_attempt__raw")"
-  __http__request_attempt__result="$(printf '%s\n' "$__http__request_attempt__raw" | sed '$d')"
+  __http__request_attempt__result="$(println "$__http__request_attempt__raw" | sed '$d')"
 
   case "$__http__request_attempt__http_code" in
     2*)

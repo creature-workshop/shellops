@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.spelling-tests() {
   @summary() {
-    printf '%s\n' "A value held to a spelling by hand, a case pattern with a character class or an anchored grep, is a type written by hand."
+    println "A value held to a spelling by hand, a case pattern with a character class or an anchored grep, is a type written by hand."
   }
 
   @languages() {

@@ -90,7 +90,7 @@ __gitlab__rest_paginate() {
     __gitlab__rest_paginate__page=$((__gitlab__rest_paginate__page + 1))
   done
 
-  printf '%s\n' "$__gitlab__rest_paginate__all"
+  println "$__gitlab__rest_paginate__all"
 }
 
 :<<'FUN'

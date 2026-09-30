@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.boolean-literals() {
   @summary() {
-    printf '%s\n' "A boolean answer is @true, @false or @succeeds, never a printed true or false."
+    println "A boolean answer is @true, @false or @succeeds, never a printed true or false."
   }
 
   @languages() {

@@ -44,7 +44,7 @@ agents__headless__list_agents() {
   for __agents__headless__list_agents__id in $(__agents__headless__agent_ids "$1" "$2" | sed "${__agents__headless__list_agents__limit}q"); do
     __agents__headless__list_agents__agents="$(@push "$__agents__headless__list_agents__agents" "$(__agents__headless__agent_record "$1" "$2" "$__agents__headless__list_agents__id")")"
   done
-  printf '%s\n' "$__agents__headless__list_agents__agents"
+  println "$__agents__headless__list_agents__agents"
 }
 
 :<<'PUB_FUN'
@@ -61,7 +61,7 @@ agents__headless__list_runs() {
   for __agents__headless__list_runs__id in $(__agents__headless__run_ids "$__agents__headless__list_runs__dir"); do
     __agents__headless__list_runs__runs="$(@push "$__agents__headless__list_runs__runs" "$(__agents__headless__record "$__agents__headless__list_runs__dir/$__agents__headless__list_runs__id")")"
   done
-  printf '%s\n' "$__agents__headless__list_runs__runs"
+  println "$__agents__headless__list_runs__runs"
 }
 
 :<<'PUB_FUN'
@@ -111,5 +111,5 @@ agents__headless__artifacts() {
   for __agents__headless__artifacts__run in $(__agents__headless__run_ids "$__agents__headless__artifacts__dir"); do
     __agents__headless__artifacts__files="$(__agents__headless__artifacts_onto "$__agents__headless__artifacts__files" "$__agents__headless__artifacts__dir/$__agents__headless__artifacts__run")"
   done
-  printf '%s\n' "$__agents__headless__artifacts__files"
+  println "$__agents__headless__artifacts__files"
 }

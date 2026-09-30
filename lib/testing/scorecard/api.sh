@@ -378,7 +378,7 @@ FUN
 __testing__scorecard__with_rollout() {
   __testing__scorecard__with_rollout__records="$(testing__metrics__records)" || return 1
   if [ "$(@len "$__testing__scorecard__with_rollout__records")" -eq 0 ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -502,7 +502,7 @@ __testing__scorecard__missing_paths() {
   done <<EOF
 $__testing__scorecard__missing_paths__pairs
 EOF
-  printf '%s\n' "$__testing__scorecard__missing_paths__acc"
+  println "$__testing__scorecard__missing_paths__acc"
 }
 
 :<<'FUN'

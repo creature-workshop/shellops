@@ -1,7 +1,7 @@
 #!/bin/sh
 
 : <<'MODULE'
-API for logging output to stderr.
+Logging on stderr, and printing a line on stdout.
 MODULE
 
 log() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
@@ -30,6 +30,17 @@ hint() {  # public-name-check: allow -- .envrc loads the logging verbs into ever
 
 prompt() {  # public-name-check: allow -- .envrc loads the logging verbs into every process as its vocabulary
   printf '%s' "${1:-}" >&2
+}
+
+: <<'PUB_FUN'
+Prints each argument as its own line.
+
+    println ready    ->  ready
+    println one two  ->  one
+                         two
+PUB_FUN
+println() {  # public-name-check: allow -- .envrc loads println into every process as its vocabulary
+  printf '%s\n' "$@"  # println-check: allow -- the verb is the spelling this line defines
 }
 
 : <<'PUB_FUN'

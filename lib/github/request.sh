@@ -68,7 +68,7 @@ __github__paginate() {
     __github__paginate__page=$((__github__paginate__page + 1))
   done
 
-  printf '%s\n' "$__github__paginate__all"
+  println "$__github__paginate__all"
 }
 
 :<<'FUN'

@@ -115,7 +115,7 @@ PUB_FUN
     error "@enum_check: not a value of $1: $2 (values: $__structs__enum_declared__words)"
     return 1
   fi
-  printf '%s\n' "$2"
+  println "$2"
 }
 
 :<<'PUB_FUN'
@@ -138,7 +138,7 @@ PUB_FUN
   __structs__enum_rank__rank=0
   for __structs__enum_rank__word in $__structs__enum_declared__words; do
     if [ "$__structs__enum_rank__word" = "$2" ]; then
-      printf '%s\n' "$__structs__enum_rank__rank"
+      println "$__structs__enum_rank__rank"
       return 0
     fi
     __structs__enum_rank__rank=$((__structs__enum_rank__rank + 1))

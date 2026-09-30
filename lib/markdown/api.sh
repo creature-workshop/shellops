@@ -222,7 +222,7 @@ formatted.
 Usage: markdown__prose_text "$markdown"
 PUB_FUN
 markdown__prose_text() {
-  printf '%s\n' "$1" | __markdown__awk strip_prose
+  println "$1" | __markdown__awk strip_prose
 }
 
 :<<'PUB_FUN'

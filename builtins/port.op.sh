@@ -8,10 +8,10 @@
       @throw "port must be 1-65535"
       return 1
     fi
-    printf '%s\n' "$1"
+    println "$1"
   }
 
   @default() {
-    printf '%s\n' 80
+    println 80
   }
 }

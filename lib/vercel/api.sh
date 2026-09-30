@@ -156,7 +156,7 @@ Prints nothing when no such line exists.
 usage: vercel__preview_url "$output"
 PUB_FUN
 vercel__preview_url() {
-  printf '%s\n' "$1" \
+  println "$1" \
     | grep -E '^https://' \
     | tail -n 1 \
     || true

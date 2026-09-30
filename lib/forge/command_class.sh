@@ -31,7 +31,7 @@ __forge__command_class__signatures() {
       __forge__command_class__signatures__list="$(@push "$__forge__command_class__signatures__list" "$__forge__command_class__signatures__one")"
     fi
   done
-  printf '%s\n' "$__forge__command_class__signatures__list"
+  println "$__forge__command_class__signatures__list"
 }
 
 :<<'PUB_FUN'
@@ -45,7 +45,7 @@ forge__command_merges_review_branch() {
   # classifier reads commands the same way.
   __forge__command_merges_review_branch__list="$(__forge__command_class__signatures)"
   __forge__command_merges_review_branch__signatures="$(@join "$__forge__command_merges_review_branch__list" ";")"
-  printf '%s\n' "$1" \
+  println "$1" \
     | @succeeds awk \
       -v "signatures=$__forge__command_merges_review_branch__signatures" \
       -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \

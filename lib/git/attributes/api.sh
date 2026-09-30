@@ -80,7 +80,7 @@ __git__attributes__print_rule() {
   @let "$1" __git__attributes__print_rule__ pattern attributes
   __git__attributes__print_rule__joined="$(@join "$__git__attributes__print_rule__attributes" ' ')"
 
-  printf '%s\n' "$__git__attributes__print_rule__pattern${__git__attributes__print_rule__joined:+ $__git__attributes__print_rule__joined}"
+  println "$__git__attributes__print_rule__pattern${__git__attributes__print_rule__joined:+ $__git__attributes__print_rule__joined}"
   @unlet __git__attributes__print_rule__ pattern attributes
 }
 

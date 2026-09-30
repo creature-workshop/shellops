@@ -2,7 +2,7 @@
 
 @result() {
   __shellops_interpreter__ensure_output_scope
-  printf '%s\n' "$__current_result"
+  println "$__current_result"
 }
 
 @result.get() {
@@ -13,11 +13,11 @@
 }
 
 @in() {
-  printf '%s\n' "${__in_values[$1]}"
+  println "${__in_values[$1]}"
 }
 
 @return() {
-  printf '%s\n' "$@"
+  println "$@"
 }
 
 @return.out() {

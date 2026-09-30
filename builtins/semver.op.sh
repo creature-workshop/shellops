@@ -7,6 +7,6 @@
       @throw "'$1' is not valid semver"
       return 1
     }
-    printf '%s\n' "\"$1\""
+    println "\"$1\""
   }
 }

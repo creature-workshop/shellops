@@ -39,5 +39,5 @@ __forgejo__pull_request_update_body() {
   fi
 
   @unlet __forgejo__pull_request_update_body__ title body
-  printf '%s\n' "$__forgejo__pull_request_update_body__out"
+  println "$__forgejo__pull_request_update_body__out"
 }

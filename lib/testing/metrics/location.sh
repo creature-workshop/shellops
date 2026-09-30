@@ -20,7 +20,7 @@ dir a maintainer drops downloaded records into for a longer-range rollup.
 Usage: testing__metrics__dir
 PUB_FUN
 testing__metrics__dir() {
-  printf '%s\n' "${TESTING_METRICS_DIR:-$PROJ/.ops/$__testing__metrics__DIR_NAME}"
+  println "${TESTING_METRICS_DIR:-$PROJ/.ops/$__testing__metrics__DIR_NAME}"
 }
 
 :<<'FUN'
@@ -44,5 +44,5 @@ Unique among runs that could write into the same directory at the same second,
 which is all the filename needs of it.
 FUN
 __testing__metrics__run_id() {
-  printf '%s\n' "${CI_JOB_ID:-$$}"
+  println "${CI_JOB_ID:-$$}"
 }

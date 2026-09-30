@@ -41,7 +41,7 @@ lint__decisions__fixture_repo() {
   git -C "$__lint__decisions__fixture_repo__dir" commit -q --allow-empty -m records
   git -C "$__lint__decisions__fixture_repo__dir" update-ref refs/remotes/origin/main HEAD
 
-  printf '%s\n' "$__lint__decisions__fixture_repo__dir"
+  println "$__lint__decisions__fixture_repo__dir"
 }
 
 : <<'PUB_FUN'
@@ -52,7 +52,7 @@ Usage: lint__decisions__fixture_record <dir> <name>
 PUB_FUN
 lint__decisions__fixture_record() {
   printf '# %s\n' "${2%.md}" > "$1/docs/decisions/$2"
-  printf '%s\n' "$1/docs/decisions/$2"
+  println "$1/docs/decisions/$2"
 }
 
 : <<'PUB_FUN'
@@ -85,5 +85,5 @@ PUB_FUN
 lint__decisions__fixture_one_page() {
   mkdir -p "$1/$2/$3"
   cp "$__lint__decisions__FIXTURES/$4.fixture.md" "$1/$2/$3/adr.md"
-  printf '%s\n' "$1/$2/$3/adr.md"
+  println "$1/$2/$3/adr.md"
 }

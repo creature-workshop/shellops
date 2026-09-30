@@ -44,7 +44,7 @@ turned to underscores.
 PUB_FUN
 kinds__prefix() {
   __kinds__prefix "$1"
-  printf '%s\n' "$__kinds__prefix__prefix"
+  println "$__kinds__prefix__prefix"
 }
 
 : <<'FUN'
@@ -71,7 +71,7 @@ Usage: kinds__fn <name> <role>
 PUB_FUN
 kinds__fn() {
   __kinds__fn "$1" "$2"
-  printf '%s\n' "$__kinds__fn__name"
+  println "$__kinds__fn__name"
 }
 
 : <<'FUN'
@@ -357,7 +357,7 @@ __kinds__collect_missing() {
   __kinds__collect_missing__program="$(@unwrap "$2")"
 
   if command -v "$__kinds__collect_missing__program" >/dev/null 2>&1; then
-    printf '%s\n' "$1"
+    println "$1"
   else
     @push "$1" "$__kinds__collect_missing__program"
   fi

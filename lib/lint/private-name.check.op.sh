@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.private-name() {
   @summary() {
-    printf '%s\n' "A private name in a library file is fully qualified: the module path, then for a variable its function."
+    println "A private name in a library file is fully qualified: the module path, then for a variable its function."
   }
 
   @languages() {

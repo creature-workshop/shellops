@@ -89,7 +89,7 @@ compile__key() {
   __compile__key__entries="$(git__index__entries "$1" lib)" || return 0
   __compile__key__indexed=true
   # shellcheck disable=SC2046  # cksum's two words are what set splits
-  set -- $(printf '%s\n' "$__compile__key__entries" | awk -f "$__compile__sources__FILTER" | cksum)
+  set -- $(println "$__compile__key__entries" | awk -f "$__compile__sources__FILTER" | cksum)
   [ "$2" -gt 0 ] || return 0
   __compile__key__key="$1"
 }
@@ -126,5 +126,5 @@ and the .type.op.sh suffix.
 PUB_FUN
 compile__plugin_name() {
   __compile__plugin_name__base="${1##*/}"
-  printf '%s\n' "${__compile__plugin_name__base%.type.op.sh}"
+  println "${__compile__plugin_name__base%.type.op.sh}"
 }

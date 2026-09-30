@@ -50,7 +50,7 @@ directory and without the .imports.op.sh suffix.
 PUB_FUN
 testing__imports__provider_id_of() {
   __testing__imports__provider_id_of__base="${1##*/}"
-  printf '%s\n' "${__testing__imports__provider_id_of__base%.imports.op.sh}"
+  println "${__testing__imports__provider_id_of__base%.imports.op.sh}"
 }
 
 testing__imports__load_providers "$SHELLOPS_DIR/lib"

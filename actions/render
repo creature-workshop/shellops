@@ -56,7 +56,7 @@ sources_in_dir() {
   done <<EOF
 $(find "$1" -maxdepth 1 -type f \( -name '*.tex' -o -name '*.md' \) | sort)
 EOF
-  printf '%s\n' "$__sources_in_dir__list"
+  println "$__sources_in_dir__list"
 }
 
 : <<'FUN'
@@ -81,7 +81,7 @@ collect_sources() {
   done <<EOF
 $(@get "$1" '.[]')
 EOF
-  printf '%s\n' "$__collect_sources__list"
+  println "$__collect_sources__list"
 }
 
 : <<'FUN'

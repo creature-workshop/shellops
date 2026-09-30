@@ -17,12 +17,12 @@ Prints the space-separated roles the type kind declares, what ops compile
 holds a plugin to.
 PUB_FUN
 @type_roles() {
-  printf '%s\n' "$__structs__roles__DECLARED"
+  println "$__structs__roles__DECLARED"
 }
 
 :<<'PUB_FUN'
 Prints the space-separated roles every type must define.
 PUB_FUN
 @type_required() {
-  printf '%s\n' "$__structs__roles__REQUIRED"
+  println "$__structs__roles__REQUIRED"
 }

@@ -9,7 +9,7 @@ for the one-page form and how a repository asks for it.
 DOC
 @check.adr-shape() {
   @summary() {
-    printf '%s\n' "A one-page ADR opens on the title carrying its own number, has Status, Date and Merge request header lines, and the sections Context, Decision, Consequences in that order."
+    println "A one-page ADR opens on the title carrying its own number, has Status, Date and Merge request header lines, and the sections Context, Decision, Consequences in that order."
   }
 
   @languages() {

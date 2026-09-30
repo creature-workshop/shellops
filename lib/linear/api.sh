@@ -112,7 +112,7 @@ __linear__collect_issue() {
 
   if ! @defined "$__linear__collect_issue__issue"; then
     log "  Could not fetch ${__linear__collect_issue__ref}, skipping."
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -253,7 +253,7 @@ __linear__create_issue_variables() {
     __linear__create_issue_variables__variables="$(@set "$__linear__create_issue_variables__variables" '.projectId' "$__linear__create_issue_variables__project")"
   fi
 
-  printf '%s\n' "$__linear__create_issue_variables__variables"
+  println "$__linear__create_issue_variables__variables"
 }
 
 :<<'PUB_FUN'

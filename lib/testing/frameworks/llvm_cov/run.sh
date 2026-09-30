@@ -72,7 +72,7 @@ __testing__frameworks__llvm_cov__selection_args() {
 
   testing__frameworks__cargo__manifest_args "$1"
   if @empty "$2"; then
-    printf '%s\n' --workspace
+    println --workspace
     return 0
   fi
   testing__frameworks__cargo__package_args "$2"
@@ -91,6 +91,6 @@ __testing__frameworks__llvm_cov__whole_workspace_args() {
     return 0
   fi
 
-  printf '%s\n' --workspace
+  println --workspace
   testing__frameworks__cargo__manifest_args "$1"
 }

@@ -71,7 +71,7 @@ for what the roles mean.
 DOC
 @channel.cargo-binstall() {
   @summary() {
-    printf '%s\n' "Rust crates from their prebuilt binaries, with cargo binstall."
+    println "Rust crates from their prebuilt binaries, with cargo binstall."
   }
 
   @install_tool() {

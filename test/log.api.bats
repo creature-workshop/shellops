@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers lib/log: every level writes one line to stderr with its prefix and
-# leaves stdout alone, since stdout is the return channel; banner boxes a
-# message in a rule at least forty columns wide.
+# leaves stdout alone, since stdout is the return channel; println writes each
+# argument as its own line on stdout; banner boxes a message in a rule at
+# least forty columns wide.
 
 setup() {
   load helpers/setup.bash
@@ -38,6 +39,26 @@ stderr_of() {
 
 @test "log: an absent message logs an empty line" {
   run stderr_of log
+  assert_success
+  assert_output ""
+}
+
+@test "println: prints each argument as its own line on stdout" {
+  run println ready
+  assert_success
+  assert_output "ready"
+
+  run println one two
+  assert_success
+  assert_line --index 0 "one"
+  assert_line --index 1 "two"
+
+  err="$({ println ready >/dev/null; } 2>&1)"
+  assert_equal "$err" ""
+}
+
+@test "println: an absent argument prints an empty line" {
+  run println
   assert_success
   assert_output ""
 }

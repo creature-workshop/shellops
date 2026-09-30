@@ -419,7 +419,7 @@ __testing__dispatch__decision() {
     __testing__dispatch__decision__status=$?
   fi
   @unlet __testing__dispatch__decision__ mode reason dispatch widened_by config_edit selectors
-  printf '%s\n' "$__testing__dispatch__decision__built"
+  println "$__testing__dispatch__decision__built"
   return "$__testing__dispatch__decision__status"
 }
 
@@ -525,7 +525,7 @@ testing__plan() {
   fi
   @unlet __testing__plan__ dispatch suites
   @unlet __testing__plan__edit__ kind added_areas remapped
-  printf '%s\n' "$__testing__plan__plan"
+  println "$__testing__plan__plan"
   return "$__testing__plan__status"
 }
 
@@ -610,7 +610,7 @@ __testing__dispatch__plan_selection() {
   __testing__dispatch__plan_selection__status=$?
   @unlet __testing__dispatch__plan_selection__ names changed added config suites dispatch own
   @is_zero "$__testing__dispatch__plan_selection__status" || return 1
-  printf '%s\n' "$__testing__dispatch__plan_selection__plan"
+  println "$__testing__dispatch__plan_selection__plan"
 }
 
 :<<'FUN'
@@ -671,7 +671,7 @@ __testing__dispatch__attach_reached() {
     fatal "testing/dispatch: resolving tests for areas $2 produced no selection. This run will be treated as failed to protect from running nothing and passing silently."
     return 1
   fi
-  printf '%s\n' "$__testing__dispatch__attach_reached__attached"
+  println "$__testing__dispatch__attach_reached__attached"
 }
 
 :<<'FUN'
@@ -764,7 +764,7 @@ for, the impacted areas and nothing more.
 FUN
 __testing__dispatch__areas_to_attach() {
   if @is_true "$3"; then
-    printf '%s\n' "$2"
+    println "$2"
     return 0
   fi
 
@@ -933,7 +933,7 @@ Appends a suite row to the accumulator when the helper printed one.
 FUN
 __testing__dispatch__absorb_row() {
   if ! @defined "$2"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   @push "$1" "$2"
@@ -1011,7 +1011,7 @@ __testing__dispatch__observe_all_frameworks() {
     )"
   done
 
-  printf '%s\n' "$__testing__dispatch__observe_all_frameworks__rows"
+  println "$__testing__dispatch__observe_all_frameworks__rows"
   return "$__testing__dispatch__observe_all_frameworks__failed"
 }
 
@@ -1047,7 +1047,7 @@ __testing__dispatch__observe_full_suites() {
     )"
   done
 
-  printf '%s\n' "$__testing__dispatch__observe_full_suites__rows"
+  println "$__testing__dispatch__observe_full_suites__rows"
   return "$__testing__dispatch__observe_full_suites__failed"
 }
 
@@ -1086,7 +1086,7 @@ __testing__dispatch__observe_selected() {
     )"
   done
 
-  printf '%s\n' "$__testing__dispatch__observe_selected__rows"
+  println "$__testing__dispatch__observe_selected__rows"
   return "$__testing__dispatch__observe_selected__failed"
 }
 
@@ -1187,7 +1187,7 @@ FUN
 __testing__dispatch__with_flaky_count() {
   __testing__dispatch__with_flaky_count__testing_dispatch__flaky__junit="$(testing__runner_junit_path "$2" "$3")"
   if ! @defined "$__testing__dispatch__with_flaky_count__testing_dispatch__flaky__junit" || [ ! -f "$__testing__dispatch__with_flaky_count__testing_dispatch__flaky__junit" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -1248,7 +1248,7 @@ __testing__dispatch__suite_config() {
     error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing__dispatch__suite_config__suites")" ", "))."
     return 1
   fi
-  printf '%s\n' "$__testing__dispatch__suite_config__cfg"
+  println "$__testing__dispatch__suite_config__cfg"
 }
 
 :<<'PUB_FUN'
@@ -1455,7 +1455,7 @@ __testing__dispatch__note_joined_row() {
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__runner" \
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__cfg")"
   if [ "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__key" != package ]; then
-    printf '%s\n' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row"
+    println "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row"
     return 0
   fi
 
@@ -1465,7 +1465,7 @@ __testing__dispatch__note_joined_row() {
     "$@"
   )" || return 1
   if @empty "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__packages"; then
-    printf '%s\n' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row"
+    println "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row"
     return 0
   fi
   @set "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" '.packages' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__packages"

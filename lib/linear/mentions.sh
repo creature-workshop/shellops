@@ -27,7 +27,7 @@ Prints the marker the Linear prompt comment opens with.
 Usage: linear__prompt_marker
 PUB_FUN
 linear__prompt_marker() {
-  printf '%s\n' "$__linear__mentions__PROMPT_MARKER"
+  println "$__linear__mentions__PROMPT_MARKER"
 }
 
 :<<'PUB_FUN'
@@ -37,7 +37,7 @@ nothing outside a code-review pipeline.
 Usage: linear__review_head_branch
 PUB_FUN
 linear__review_head_branch() {
-  printf '%s\n' "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
+  println "${GITHUB_HEAD_REF:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}}"
 }
 
 :<<'PUB_FUN'
@@ -92,7 +92,7 @@ it. The prompt comment adds nothing.
 FUN
 __linear__mentions__add_authored_body() {
   if forge__is_managed_comment "$2" "$__linear__mentions__PROMPT_MARKER"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

@@ -60,7 +60,7 @@ hats__hat_for_issues() {
   )"
   __hats__hat_for_issues__distinct="$(@unique "$__hats__hat_for_issues__hats")"
   if [ "$(@len "$__hats__hat_for_issues__distinct")" -ne 1 ]; then
-    printf '%s\n' "$__hats__UNKNOWN"
+    println "$__hats__UNKNOWN"
     return 0
   fi
 

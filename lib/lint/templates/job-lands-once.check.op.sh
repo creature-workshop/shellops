@@ -8,7 +8,7 @@ roles; lib/lint/templates/api.sh explains the templates block in lint.json.
 DOC
 @check.job-lands-once() {
   @summary() {
-    printf '%s\n' "A template's job runs once per merge request, in the landing run: every rule that matches a merge-request pipeline also requires the landing mark."
+    println "A template's job runs once per merge request, in the landing run: every rule that matches a merge-request pipeline also requires the landing mark."
   }
 
   @languages() {

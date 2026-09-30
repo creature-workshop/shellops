@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.file-label() {
   @summary() {
-    printf '%s\n' "A library file's doc opens on MODULE when consumers import it and FRAGMENT when only its module does, and a fragment is imported by its module alone."
+    println "A library file's doc opens on MODULE when consumers import it and FRAGMENT when only its module does, and a fragment is imported by its module alone."
   }
 
   @languages() {

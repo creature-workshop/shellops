@@ -78,7 +78,7 @@ FUN
 __scheduler__landing__branch() {
   __scheduler__landing__branch__named="$(@get "$1" '.branch' '')"
   if @defined "$__scheduler__landing__branch__named"; then
-    printf '%s\n' "$__scheduler__landing__branch__named"
+    println "$__scheduler__landing__branch__named"
     return 0
   fi
 

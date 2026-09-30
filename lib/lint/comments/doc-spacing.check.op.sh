@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.doc-spacing() {
   @summary() {
-    printf '%s\n' "A doc block or a typed comment sits below a blank line, so the eye finds where the entry above it ends."
+    println "A doc block or a typed comment sits below a blank line, so the eye finds where the entry above it ends."
   }
 
   @languages() {

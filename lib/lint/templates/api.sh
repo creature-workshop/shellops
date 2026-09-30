@@ -139,7 +139,7 @@ compared in this form, so a caller may spell one absolutely or relatively.
 FUN
 __lint__templates__key() {
   __lint__templates__key__path="${1#"$PROJ"/}"
-  printf '%s\n' "${__lint__templates__key__path#./}"
+  println "${__lint__templates__key__path#./}"
 }
 
 : <<'FUN'
@@ -173,7 +173,7 @@ __lint__templates__select() {
 
   for __lint__templates__select__file in "$@"; do
     if @is_true "$(__lint__templates__is_template "$__lint__templates__select__file" "$__lint__templates__select__glob")"; then
-      printf '%s\n' "$__lint__templates__select__file"
+      println "$__lint__templates__select__file"
     fi
   done
 }
@@ -205,7 +205,7 @@ __lint__templates__keep_unless_exempt() {
   for __lint__templates__keep_unless_exempt__file in "$@"; do
     __lint__templates__keep_unless_exempt__key="$(__lint__templates__key "$__lint__templates__keep_unless_exempt__file")"
     if @is_false "$(@any __lint__templates__key_eq "$__lint__templates__keep_unless_exempt__exempt" "$__lint__templates__keep_unless_exempt__key")"; then
-      printf '%s\n' "$__lint__templates__keep_unless_exempt__file"
+      println "$__lint__templates__keep_unless_exempt__file"
     fi
   done
 }
@@ -232,7 +232,7 @@ __lint__templates__report() {
   __lint__templates__report__hits="$(args__call_with_lines __lint__templates__awk "$2" "$1")"
   @defined "$__lint__templates__report__hits" || return 0
 
-  printf '%s\n' "$__lint__templates__report__hits"
+  println "$__lint__templates__report__hits"
   return 1
 }
 

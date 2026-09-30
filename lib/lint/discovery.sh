@@ -78,7 +78,7 @@ to a path under PROJ; a path from outside PROJ is the caller's to choose.
 Usage: lint__select_named <config> <paths>
 PUB_FUN
 lint__select_named() {
-  printf '%s\n' "$2" \
+  println "$2" \
     | __lint__discovery__classify_named \
       "$(__lint__discovery__exclude_lines "$1")" \
       "$(__lint__discovery__test_tree_lines "$1")"
@@ -123,7 +123,7 @@ and whose scope is in <scopes>. Both are struct arrays: what a check's
 Usage: lint__files_for <listing> <languages> <scopes>
 PUB_FUN
 lint__files_for() {
-  printf '%s\n' "$1" \
+  println "$1" \
     | __lint__discovery__select_lines "$(@join "$2" ' ')" "$(@join "$3" ' ')"
 }
 
@@ -147,6 +147,6 @@ __lint__discovery__select_lines() {
       *" $__lint__discovery__select_lines__scope "*) ;;
       *) continue ;;
     esac
-    printf '%s\n' "$__lint__discovery__select_lines__path"
+    println "$__lint__discovery__select_lines__path"
   done
 }

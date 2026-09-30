@@ -228,7 +228,7 @@ testing__frameworks__cargo__lines() {
   __testing__frameworks__cargo__lines__count="$(@len "$1")"
   __testing__frameworks__cargo__lines__i=0
   while [ "$__testing__frameworks__cargo__lines__i" -lt "$__testing__frameworks__cargo__lines__count" ]; do
-    printf '%s\n' "$(@get "$1" ".[$__testing__frameworks__cargo__lines__i]")"
+    println "$(@get "$1" ".[$__testing__frameworks__cargo__lines__i]")"
     __testing__frameworks__cargo__lines__i=$((__testing__frameworks__cargo__lines__i + 1))
   done
 }

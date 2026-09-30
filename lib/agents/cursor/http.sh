@@ -54,7 +54,7 @@ __agents__cursor__http__key() {
     error "cursor: no API key in the options; set $(cursor_token_env_name) or .api_key"
     return 1
   fi
-  printf '%s\n' "$__agents__cursor__http__key__key"
+  println "$__agents__cursor__http__key__key"
 }
 
 :<<'FUN'

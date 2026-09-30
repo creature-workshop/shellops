@@ -160,7 +160,7 @@ agents__selected() {
     error "agents: provider '$__agents__selected__id' is not registered (registered: $(@join "$(agents__adaptor_ids)" ', '))"
     return 1
   fi
-  printf '%s\n' "$__agents__selected__id"
+  println "$__agents__selected__id"
 }
 
 :<<'PUB_FUN'
@@ -174,7 +174,7 @@ agents__with_key() {
   __agents__with_key__id="$(agents__selected "$1")" || return 1
   __agents__with_key__key="$(@option "$1" 'api_key' '')"
   if @defined "$__agents__with_key__key"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   __agents__with_key__var="$("$(__agents__fn "$__agents__with_key__id" token_env_name)")"
@@ -244,7 +244,7 @@ agents__poll() {
     __agents__poll__run="$(agents__get_run "$1" "$2" "$3")" || return 1
     __agents__poll__status="$(@get "$__agents__poll__run" '.status' '')"
     if @is_true "$(agents__run_is_terminal "$__agents__poll__status")"; then
-      printf '%s\n' "$__agents__poll__status"
+      println "$__agents__poll__status"
       return 0
     fi
     if [ "$(date +%s)" -ge "$__agents__poll__deadline" ]; then

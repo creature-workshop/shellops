@@ -79,14 +79,14 @@ PUB_FUN
 linear__issue_link() {
   __linear__issue_link__url="$(__linear__links__issue_url "$1" "$2" "$3")"
   if ! @defined "$__linear__issue_link__url"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
   __linear__issue_link__link="$(markdown__link "$__linear__issue_link__url" "$1")"
   __linear__issue_link__title="$(@get "$2" '.title')"
   if ! @defined "$__linear__issue_link__title"; then
-    printf '%s\n' "$__linear__issue_link__link"
+    println "$__linear__issue_link__link"
     return 0
   fi
 
@@ -101,7 +101,7 @@ FUN
 __linear__links__issue_url() {
   __linear__links__issue_url__url="$(@get "$2" '.url')"
   if @defined "$__linear__links__issue_url__url"; then
-    printf '%s\n' "$__linear__links__issue_url__url"
+    println "$__linear__links__issue_url__url"
     return 0
   fi
 

@@ -101,13 +101,13 @@ linear__extract_closing_ids() {
   #
   # Bullets first, rewritten inline, so everything downstream has one shape.
   __linear__extract_closing_ids__inlined="$(
-    printf '%s\n' "$1" | __linear__refs__normalize_closing_lists
+    println "$1" | __linear__refs__normalize_closing_lists
   )"
 
   # Whole clauses, verb and all. Matching the clause before the reference is the
   # entire distinction between "Closes ABC-1" and a bare mention of it.
   __linear__extract_closing_ids__clauses="$(
-    printf '%s\n' "$__linear__extract_closing_ids__inlined" \
+    println "$__linear__extract_closing_ids__inlined" \
       | grep -oiE "$__linear__extract_closing_ids__clause" || true
   )"
 
@@ -115,7 +115,7 @@ linear__extract_closing_ids() {
   # group, since a chain holds no fixed number of them. Link tails go first so
   # that a URL spelling an ID is not read as a declaration of its own.
   __linear__extract_closing_ids__declared="$(
-    printf '%s\n' "$__linear__extract_closing_ids__clauses" \
+    println "$__linear__extract_closing_ids__clauses" \
       | sed -E 's/\]\([^)]*\)//g' \
       | grep -oiE "$2-[0-9]+" \
       | __linear__refs__canonicalize_ids || true
@@ -134,7 +134,7 @@ Usage: linear__extract_mentioned_ids "$text" "OPS"
 PUB_FUN
 linear__extract_mentioned_ids() {
   __linear__extract_mentioned_ids__found="$(
-    printf '%s\n' "$1" \
+    println "$1" \
       | grep -oiE "$2-[0-9]+" \
       | __linear__refs__canonicalize_ids || true
   )"
@@ -197,7 +197,7 @@ FUN
 __linear__refs__add_text_ids() {
   __linear__refs__add_text_ids__text="$(@unwrap "$2")"
   __linear__refs__add_text_ids__prose="$(
-    printf '%s\n' "$__linear__refs__add_text_ids__text" | markdown__strip_code
+    println "$__linear__refs__add_text_ids__text" | markdown__strip_code
   )"
   __linear__refs__add_text_ids__ids="$(
     "$4" "$__linear__refs__add_text_ids__prose" "$3"

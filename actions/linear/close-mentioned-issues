@@ -172,10 +172,10 @@ it is not, naming what it skipped. See __close_mentioned__MAX_SCAN_LINES.
 Usage: scannable "$text" "$what_it_is"
 FUN
 scannable() {
-  __scannable__lines="$(printf '%s\n' "$1" | wc -l | tr -d '[:space:]')"
+  __scannable__lines="$(println "$1" | wc -l | tr -d '[:space:]')"
 
   if [ "$__scannable__lines" -le "$__close_mentioned__MAX_SCAN_LINES" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

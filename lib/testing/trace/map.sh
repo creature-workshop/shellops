@@ -138,7 +138,7 @@ __testing__trace__map__suite() {
   )"
   if @is_false "$__testing__trace__map__suite__traceable"; then
     log "testing/trace: suite '$__testing__trace__map__suite__name' is not keyed by file path; not traced."
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -254,7 +254,7 @@ __testing__trace__map__diff() {
     2>/dev/null
   )" || {
     log "testing/trace: the commit $(printf '%s' "$__testing__trace__map__diff__commit" | cut -c1-8) is not in this clone; the entries traced there are traced again."
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   }
   @set "$1" ".\"$__testing__trace__map__diff__commit\"" "$__testing__trace__map__diff__files"
@@ -284,7 +284,7 @@ __testing__trace__map__trace_each() {
     )" || return 1
     __testing__trace__map__trace_each__i=$((__testing__trace__map__trace_each__i + 1))
   done
-  printf '%s\n' "$__testing__trace__map__trace_each__map"
+  println "$__testing__trace__map__trace_each__map"
 }
 
 : <<'FUN'
@@ -319,7 +319,7 @@ __testing__trace__map__test() {
   )"
   @unlet __testing__trace__map__test__ suite file
   testing__trace__keep "$__testing__trace__map__test__map" || return 1
-  printf '%s\n' "$__testing__trace__map__test__map"
+  println "$__testing__trace__map__test__map"
 }
 
 : <<'FUN'
@@ -370,9 +370,9 @@ __testing__trace__map__status() {
     return 1
   fi
   if @is_zero "$__testing__trace__map__status__code"; then
-    printf '%s\n' "$__testing__trace__map__STATUS_PASSED"
+    println "$__testing__trace__map__STATUS_PASSED"
   else
-    printf '%s\n' "$__testing__trace__map__STATUS_FAILED"
+    println "$__testing__trace__map__STATUS_FAILED"
   fi
 }
 

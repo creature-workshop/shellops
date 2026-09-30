@@ -193,7 +193,7 @@ review_options() {
     )"
   fi
 
-  printf '%s\n' "$__review_options__options"
+  println "$__review_options__options"
 }
 
 : <<'FUN'
@@ -208,7 +208,7 @@ target_branch() {
   fi
 
   if [ -n "$__request_review__BRANCH" ]; then
-    printf '%s\n' "$__request_review__BRANCH"
+    println "$__request_review__BRANCH"
     return 0
   fi
 

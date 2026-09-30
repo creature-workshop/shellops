@@ -135,8 +135,8 @@ time__backoff() {
   __time__backoff__next=$(($1 * 2))
 
   if [ "$__time__backoff__next" -gt "$2" ]; then
-    printf '%s\n' "$2"
+    println "$2"
   else
-    printf '%s\n' "$__time__backoff__next"
+    println "$__time__backoff__next"
   fi
 }

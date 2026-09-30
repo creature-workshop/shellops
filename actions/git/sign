@@ -34,9 +34,9 @@ Writes the key $1 to a file only this user can read, and prints its path.
 FUN
 write_key() {
   __write_key__file="$(mktemp)"
-  printf '%s\n' "$1" > "$__write_key__file"
+  println "$1" > "$__write_key__file"
   chmod 600 "$__write_key__file"
-  printf '%s\n' "$__write_key__file"
+  println "$__write_key__file"
 }
 
 : <<'FUN'

@@ -74,7 +74,7 @@ targets__kind_of() {
   fi
 
   kinds__require_known target "$__targets__kind_of__kind" || return 1
-  printf '%s\n' "$__targets__kind_of__kind"
+  println "$__targets__kind_of__kind"
 }
 
 : <<'PUB_FUN'

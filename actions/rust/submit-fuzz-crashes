@@ -222,7 +222,7 @@ crash_pr_body() {
   printf '%s\n\n' "\`cargo-fuzz\` found a crash for the \`$1\` target."
   printf '%s\n\n' "This PR commits the crash artifact into \`$2\` so fuzz replay catches the regression."
   if @defined "$__crash_pr_body__run_url"; then
-    printf '%s\n' "Workflow run: $__crash_pr_body__run_url"
+    println "Workflow run: $__crash_pr_body__run_url"
   fi
 }
 

@@ -20,11 +20,11 @@ __shellops_interpreter__discover_new() {
   local after="$2"
 
   [[ -z "$after" ]] && return 0
-  [[ -z "$before" ]] && { printf '%s\n' "$after"; return 0; }
+  [[ -z "$before" ]] && { println "$after"; return 0; }
 
   # One grep over the whole before-list: the loader asks this of every file it
   # sources, and a scan per name costs a fork per name.
-  grep -vxF -f <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
+  grep -vxF -f <(println "$before") <(println "$after") || true
 }
 
 :<<'FUN'
@@ -512,7 +512,7 @@ __shellops_interpreter__ops_fqn_for_path() {
   local rel="${file#"$root"/}"
   local stem="${rel%.op.sh}"
 
-  printf '%s\n' "${stem//\//.}"
+  println "${stem//\//.}"
 }
 
 :<<'FUN'
@@ -537,11 +537,11 @@ __shellops_interpreter__type_fqn_for_path() {
   local dir="${rel%/*}"
 
   if [[ "$dir" == "$rel" ]]; then
-    printf '%s\n' "$local_name"
+    println "$local_name"
     return 0
   fi
 
-  printf '%s\n' "${dir//\//.}.${local_name}"
+  println "${dir//\//.}.${local_name}"
 }
 
 :<<'FUN'

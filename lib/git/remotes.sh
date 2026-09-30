@@ -71,7 +71,7 @@ git__publish_empty_commit() {
   )" || return 1
 
   git -C "$(__git__repo)" push --quiet "$1" "${__git__publish_empty_commit__commit}:refs/heads/${3}" || return 1
-  printf '%s\n' "$__git__publish_empty_commit__commit"
+  println "$__git__publish_empty_commit__commit"
 }
 
 : <<'PUB_FUN'
@@ -93,7 +93,7 @@ git__remotes__host() {
     *) return 1 ;;
   esac
   @defined "$__git__remotes__host__host" || return 1
-  printf '%s\n' "$__git__remotes__host__host"
+  println "$__git__remotes__host__host"
 }
 
 : <<'PUB_FUN'
@@ -115,7 +115,7 @@ git__remotes__path() {
     *) return 1 ;;
   esac
   @defined "$__git__remotes__path__path" || return 1
-  printf '%s\n' "$__git__remotes__path__path"
+  println "$__git__remotes__path__path"
 }
 
 : <<'FUN'
@@ -138,7 +138,7 @@ __git__url_host() {
   __git__url_host__rest="${1#*://}"
   __git__url_host__rest="${__git__url_host__rest#*@}"
   __git__url_host__rest="${__git__url_host__rest%%/*}"
-  printf '%s\n' "${__git__url_host__rest%%:*}"
+  println "${__git__url_host__rest%%:*}"
 }
 
 : <<'FUN'
@@ -148,7 +148,7 @@ The host of an scp-like URL: what sits between the user's @ and the colon.
 FUN
 __git__scp_host() {
   __git__scp_host__rest="${1#*@}"
-  printf '%s\n' "${__git__scp_host__rest%%:*}"
+  println "${__git__scp_host__rest%%:*}"
 }
 
 : <<'FUN'
@@ -184,7 +184,7 @@ A repository path with the trailing .git and slash taken off.
 FUN
 __git__trimmed_path() {
   __git__trimmed_path__path="${1%/}"
-  printf '%s\n' "${__git__trimmed_path__path%.git}"
+  println "${__git__trimmed_path__path%.git}"
 }
 
 : <<'PUB_FUN'
@@ -330,7 +330,7 @@ Prints true when a push's porcelain <report> shows the remote refusing a
 ref, by its own check or a hook's, false otherwise.
 FUN
 __git__remotes__refused() {
-  printf '%s\n' "$1" | @succeeds grep -q '\[rejected\]\|\[remote rejected\]'
+  println "$1" | @succeeds grep -q '\[rejected\]\|\[remote rejected\]'
 }
 
 : <<'PUB_FUN'

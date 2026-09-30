@@ -72,7 +72,7 @@ internal requests use).
 Usage: gitlab_api_base
 FUN
   @api_base() {
-    printf '%s\n' "$__gitlab__BASE"
+    println "$__gitlab__BASE"
   }
 
   :<<'FUN'
@@ -336,7 +336,7 @@ FUN
     )"
     gitlab__assign_review "$__gitlab_create_review__assign_options" "$__gitlab_create_review__assignees" || return 1
 
-    printf '%s\n' "$__gitlab_create_review__mr"
+    println "$__gitlab_create_review__mr"
     __gitlab_create_review__status=$?
     @unlet __gitlab_create_review__ title head base body labels assignees
     return "$__gitlab_create_review__status"
@@ -790,7 +790,7 @@ outside CI, fall back to the repository's default branch from git.
 Usage: gitlab_default_branch   # -> main
 FUN
   @default_branch() {
-    printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
+    println "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
   }
 
   :<<'FUN'
@@ -801,7 +801,7 @@ which GitLab writes into the merge commit of an accepted merge request.
 Usage: gitlab_code_review_refs "$commit_text"
 FUN
   @code_review_refs() {
-    printf '%s\n' "$1" \
+    println "$1" \
       | grep -oiE 'merge request [^[:space:]]*![0-9]+' \
       | grep -oE '![0-9]+' \
       | tr -d '!' \
@@ -820,7 +820,7 @@ Usage:
   review="$(gitlab_current_review)"
 FUN
   @current_review() {
-    printf '%s\n' "${CI_MERGE_REQUEST_IID:-}"
+    println "${CI_MERGE_REQUEST_IID:-}"
   }
 
   :<<'FUN'

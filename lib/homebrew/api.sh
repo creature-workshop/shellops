@@ -234,7 +234,7 @@ in kebab or snake case.
   __homebrew__ruby_class_name "my-tool_x"  ->  MyToolX
 FUN
 __homebrew__ruby_class_name() {
-  __homebrew__ruby_class_name__parts="$(@split "$(printf '%s\n' "$1" | tr -- '_' '-' | tr -- '-' '\n')")"
+  __homebrew__ruby_class_name__parts="$(@split "$(println "$1" | tr -- '_' '-' | tr -- '-' '\n')")"
   @join "$(@map __homebrew__capitalize "$__homebrew__ruby_class_name__parts")" ""
 }
 
@@ -307,7 +307,7 @@ log may carry.
   homebrew__redact_url https://git.example/org/tap.git                ->  https://git.example/org/tap.git
 PUB_FUN
 homebrew__redact_url() {
-  printf '%s\n' "$1" | sed 's|^\([a-z][a-z0-9+.-]*://\)[^/@]*@|\1|'
+  println "$1" | sed 's|^\([a-z][a-z0-9+.-]*://\)[^/@]*@|\1|'
 }
 
 __homebrew__checkout() {

@@ -26,5 +26,5 @@ toolchain__fixture_tool_library() {
   mkdir -p "$__toolchain__fixture_tool_library__owner/lib/$2"
   cat > "$__toolchain__fixture_tool_library__owner/$__toolchain__fixture_tool_library__api"
 
-  printf '%s\n' "$__toolchain__fixture_tool_library__owner/$__toolchain__fixture_tool_library__api"
+  println "$__toolchain__fixture_tool_library__owner/$__toolchain__fixture_tool_library__api"
 }

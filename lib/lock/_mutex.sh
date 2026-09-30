@@ -280,5 +280,5 @@ __lock__mutex__commit() {
 Prints the seconds from <taken_at> to now.
 FUN
 __lock__mutex__age() {
-  printf '%s\n' "$(( $(time__epoch_seconds) - $1 ))"
+  println "$(( $(time__epoch_seconds) - $1 ))"
 }

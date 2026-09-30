@@ -69,7 +69,7 @@ __github__label_name_of() {
   fi
 
   @unlet __github__label_name_of__ label_id owner repo
-  printf '%s\n' "$__github__label_name_of__name"
+  println "$__github__label_name_of__name"
 }
 
 :<<'FUN'

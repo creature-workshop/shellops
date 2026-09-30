@@ -62,7 +62,7 @@ compile__write_type() {
   __compile__write_type__out="$3/$(compile__compiled_path "$2")"
   __compile__write_type__text="$(compile__compiled_text "$1" "$2")" || return 1
   mkdir -p "$(dirname "$__compile__write_type__out")"
-  printf '%s\n' "$__compile__write_type__text" > "$__compile__write_type__out"
+  println "$__compile__write_type__text" > "$__compile__write_type__out"
 }
 
 : <<'PUB_FUN'

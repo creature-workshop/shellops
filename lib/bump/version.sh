@@ -34,7 +34,7 @@ __bump__apply_bump() {
       @set "$__bump__apply_bump__version" '.patch' "$__bump__apply_bump__next"
       ;;
     *)
-      printf '%s\n' "$__bump__apply_bump__version"
+      println "$__bump__apply_bump__version"
       ;;
   esac
 }

@@ -34,7 +34,7 @@ The GitHub API base URL, the mark that this adaptor is in the process.
 Usage: github_api_base
 FUN
   @api_base() {
-    printf '%s\n' "$__github__BASE"
+    println "$__github__BASE"
   }
 
   :<<'FUN'
@@ -151,7 +151,7 @@ FUN
         "$__github_create_review__http_opts" > /dev/null || return 1
     fi
 
-    printf '%s\n' "$__github_create_review__pull"
+    println "$__github_create_review__pull"
   }
 
   :<<'FUN'
@@ -426,7 +426,7 @@ request #123" a merge commit opens with.
 Usage: github_code_review_refs "$commit_text"
 FUN
   @code_review_refs() {
-    printf '%s\n' "$1" \
+    println "$1" \
       | grep -oE '\(#[0-9]+\)|pull request #[0-9]+' \
       | grep -oE '[0-9]+' \
       || true
@@ -493,7 +493,7 @@ much of a comment its author wrote.
 Usage: github_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    printf '%s\n' "$(@get "$1" '.body' '')" | markdown__has_leading_quote
+    println "$(@get "$1" '.body' '')" | markdown__has_leading_quote
   }
 
   :<<'FUN'
@@ -568,7 +568,7 @@ FUN
       __github_reviews_awaiting_author__i=$((__github_reviews_awaiting_author__i + 1))
     done
 
-    printf '%s\n' "$__github_reviews_awaiting_author__found"
+    println "$__github_reviews_awaiting_author__found"
   }
 
   :<<'FUN'

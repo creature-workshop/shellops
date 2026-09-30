@@ -175,5 +175,5 @@ args:
   __system_packages__listing_offers "jq | 1.7.1-3 | jammy" 1.7.1  ->  true
 FUN
 __system_packages__listing_offers() {
-  printf '%s\n' "$1" | @succeeds grep -qF -- "$2"
+  println "$1" | @succeeds grep -qF -- "$2"
 }

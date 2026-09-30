@@ -29,43 +29,43 @@ PUB_FUN
 testing__scorecard__verdict() {
   if ! @is_true "$(testing__scorecard__is_well_formed "$1")"; then
     log "testing scorecard: the report is malformed -- a check produced no answer."
-    printf '%s\n' "$__testing__scorecard__gate__BLOCKED"
+    println "$__testing__scorecard__gate__BLOCKED"
     return 0
   fi
 
   if ! @is_true "$(@get "$1" '.configured')"; then
-    printf '%s\n' "$__testing__scorecard__gate__CLEAN"
+    println "$__testing__scorecard__gate__CLEAN"
     return 0
   fi
 
   if ! @is_true "$(@get "$1" '.summary.ready')"; then
     log "testing scorecard: mapping incomplete -- see gaps above."
-    printf '%s\n' "$__testing__scorecard__gate__BLOCKED"
+    println "$__testing__scorecard__gate__BLOCKED"
     return 0
   fi
 
   __testing__scorecard__verdict__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
   if [ "$__testing__scorecard__verdict__advisory" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__advisory undeclared directory(ies) reported above -- advisory."
-    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
+    println "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
   __testing__scorecard__verdict__trace="$(@get "$1" '.summary.trace_gaps' 0)"
   if [ "$__testing__scorecard__verdict__trace" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__trace file(s) the trace map reads that selection would not answer for, reported above -- advisory."
-    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
+    println "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
   __testing__scorecard__verdict__reach="$(@get "$1" '.summary.reach_gaps' 0)"
   if [ "$__testing__scorecard__verdict__reach" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__reach suite(s) seen reaching outside their process tree and not marked out_of_tree, reported above -- advisory."
-    printf '%s\n' "$__testing__scorecard__gate__ADVISORY"
+    println "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  printf '%s\n' "$__testing__scorecard__gate__CLEAN"
+  println "$__testing__scorecard__gate__CLEAN"
 }
 
 :<<'PUB_FUN'

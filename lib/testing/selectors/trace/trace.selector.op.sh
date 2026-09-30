@@ -31,7 +31,7 @@ __testing__selectors__trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/s
 The map is what the tests were seen to touch.
 FUN
   @confidence() {
-    printf '%s\n' "$testing__selectors__CONFIDENCE_GROUND_TRUTH"
+    println "$testing__selectors__CONFIDENCE_GROUND_TRUTH"
   }
 
   :<<'FUN'
@@ -90,14 +90,14 @@ __testing__selectors__trace__usable_map() {
     "$__testing__selectors__trace__usable_map__cutoff"
   )" || return 1
   if @defined "$__testing__selectors__trace__usable_map__noted"; then
-    printf '%s\n' "$__testing__selectors__trace__usable_map__noted"
+    println "$__testing__selectors__trace__usable_map__noted"
     return 0
   fi
 
   __testing__selectors__trace__usable_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__testing__selectors__trace__usable_map__files" || return 0
 
-  printf '%s\n' "$__testing__selectors__trace__usable_map__files" | {
+  println "$__testing__selectors__trace__usable_map__files" | {
     while IFS= read -r __testing__selectors__trace__usable_map__file; do
       @defined "$__testing__selectors__trace__usable_map__file" || continue
       __testing__selectors__trace__usable_map__map="$(testing__trace__read "$__testing__selectors__trace__usable_map__file")" || {
@@ -105,7 +105,7 @@ __testing__selectors__trace__usable_map() {
         continue
       }
       if @is_true "$(__testing__selectors__trace__usable "$__testing__selectors__trace__usable_map__map" "$__testing__selectors__trace__usable_map__cutoff")"; then
-        printf '%s\n' "$__testing__selectors__trace__usable_map__map"
+        println "$__testing__selectors__trace__usable_map__map"
         exit 0
       fi
     done
@@ -124,7 +124,7 @@ __testing__selectors__trace__usable_noted_map() {
   __testing__selectors__trace__usable_noted_map__map="$(testing__trace__noted_map)" || return 1
   @defined "$__testing__selectors__trace__usable_noted_map__map" || return 0
   if @is_true "$(__testing__selectors__trace__usable "$__testing__selectors__trace__usable_noted_map__map" "$1")"; then
-    printf '%s\n' "$__testing__selectors__trace__usable_noted_map__map"
+    println "$__testing__selectors__trace__usable_noted_map__map"
   fi
 }
 

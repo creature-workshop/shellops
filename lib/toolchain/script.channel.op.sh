@@ -122,7 +122,7 @@ dependency: sh is the one thing it needs, so it is always installed.
 DOC
 @channel.script() {
   @summary() {
-    printf '%s\n' "The tools shellops and a project provision themselves, by plugin or installer script."
+    println "The tools shellops and a project provision themselves, by plugin or installer script."
   }
 
   @aliases() {

@@ -158,7 +158,7 @@ __releases__github__release() {
   __releases__github__release__existing="$(github__release_for_tag "$1")" || return 1
   if @defined "$__releases__github__release__existing"; then
     log "GitHub already carries the release for $__releases__github__release__tag (id $(@get "$__releases__github__release__existing" '.id'))"
-    printf '%s\n' "$__releases__github__release__existing"
+    println "$__releases__github__release__existing"
     return 0
   fi
 
@@ -171,7 +171,7 @@ __releases__github__release() {
   fi
 
   log "Created GitHub release $__releases__github__release__tag (id $__releases__github__release__id)"
-  printf '%s\n' "$__releases__github__release__created"
+  println "$__releases__github__release__created"
 }
 
 : <<'FUN'

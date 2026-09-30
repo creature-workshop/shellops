@@ -37,7 +37,7 @@ git__rebase__onto() {
   if [ "$__git__rebase__onto__status" -ne 0 ]; then
     return "$__git__rebase__onto__status"
   fi
-  printf '%s\n' "$__git__rebase__onto__commit"
+  println "$__git__rebase__onto__commit"
 }
 
 : <<'PUB_FUN'

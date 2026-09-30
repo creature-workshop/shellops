@@ -30,7 +30,7 @@ Prints the compiled tree's lib/, relative to PROJ: .ops/__compiled__/lib,
 where the lowered plugins and the trees sit.
 PUB_FUN
 compile__compiled_lib() {
-  printf '%s\n' ".ops/__compiled__/lib"  # private-name-check: allow -- .ops/__compiled__ is the tree's path, no name (ADR 000047)
+  println ".ops/__compiled__/lib"  # private-name-check: allow -- .ops/__compiled__ is the tree's path, no name (ADR 000047)
 }
 
 : <<'PUB_FUN'

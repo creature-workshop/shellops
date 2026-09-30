@@ -44,7 +44,7 @@ what the roles mean.
 DOC
 @channel.system() {
   @summary() {
-    printf '%s\n' "Packages from the host's own package manager."
+    println "Packages from the host's own package manager."
   }
 
   @install_tool() {

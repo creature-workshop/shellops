@@ -1,5 +1,6 @@
 #!/bin/sh
 set -u
+. "$SHELLOPS_DIR/lib/log/api.sh"
 
 USAGE="$(cat <<'HELP'
 Runs the command given after the run directory $1 and the working directory
@@ -17,7 +18,7 @@ HELP
 main() {
   case "${1:-}" in
     -h|--help)
-      printf '%s\n' "$USAGE"
+      println "$USAGE"
       exit 0
       ;;
   esac
@@ -25,9 +26,9 @@ main() {
   __main__dir="$1"
   __main__cwd="$2"
   shift 2
-  printf '%s\n' "$$" > "$__main__dir/pid"
+  println "$$" > "$__main__dir/pid"
   (cd -- "$__main__cwd" && exec "$@") > "$__main__dir/out" 2> "$__main__dir/err" < /dev/null
-  printf '%s\n' "$?" > "$__main__dir/exit"
+  println "$?" > "$__main__dir/exit"
 }
 
 main "$@"

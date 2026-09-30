@@ -60,7 +60,7 @@ __homebrew__tap__tag_at() {
     return 1
   fi
 
-  printf '%s\n' "$__homebrew__tap__tag_at__tag"
+  println "$__homebrew__tap__tag_at__tag"
 }
 
 : <<'FUN'
@@ -74,7 +74,7 @@ __homebrew__tap__formula_name() {
   __homebrew__tap__formula_name__name="$(manifest__get command_name)"
 
   if versions__is_release_version "$1"; then
-    printf '%s\n' "$__homebrew__tap__formula_name__name"
+    println "$__homebrew__tap__formula_name__name"
     return 0
   fi
 
@@ -119,7 +119,7 @@ FUN
 __homebrew__tap__asset_url() {
   __homebrew__tap__asset_url__base="$(@get "$1" '.asset_url' '')"
   if @defined "$__homebrew__tap__asset_url__base"; then
-    printf '%s\n' "$__homebrew__tap__asset_url__base"
+    println "$__homebrew__tap__asset_url__base"
     return 0
   fi
 
@@ -155,7 +155,7 @@ __homebrew__tap__clone_url() {
     *) printf '%s\n' "$1"; return 0 ;;
   esac
   if ! @defined "$2"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

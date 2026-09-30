@@ -6,10 +6,10 @@
       @throw "$1 is not an integer"
       return 1
     }
-    printf '%s\n' "$1"
+    println "$1"
   }
 
   @default() {
-    printf '%s\n' 0
+    println 0
   }
 }

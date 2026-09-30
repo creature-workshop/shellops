@@ -78,7 +78,7 @@ __bump__check_auto_promote_until() {
   __bump__check_auto_promote_until__value="${1:-$__bump__STABLE}"
 
   if [ "$__bump__check_auto_promote_until__value" = "$__bump__NO_AUTO_PROMOTION" ]; then
-    printf '%s\n' "$__bump__check_auto_promote_until__value"
+    println "$__bump__check_auto_promote_until__value"
     return 0
   fi
 
@@ -87,7 +87,7 @@ __bump__check_auto_promote_until() {
     return 1
   fi
 
-  printf '%s\n' "$__bump__check_auto_promote_until__value"
+  println "$__bump__check_auto_promote_until__value"
 }
 
 : <<'FUN'
@@ -102,12 +102,12 @@ counts.
 FUN
 __bump__rung_order() {
   if [ "$1" = "$__bump__STABLE" ]; then
-    printf '%s\n' "$__bump__STABLE_ORDER"
+    println "$__bump__STABLE_ORDER"
     return 0
   fi
 
   __bump__rung_order__rank="$(__bump__channel_order "$1")"
   if [ "$(__bump__channel_at "$__bump__rung_order__rank")" = "$1" ]; then
-    printf '%s\n' "$__bump__rung_order__rank"
+    println "$__bump__rung_order__rank"
   fi
 }

@@ -26,7 +26,7 @@ PUB_FUN
 agents__headless__with_model() {
   __agents__headless__with_model__model="$(@get "$2" '.model' '')"
   if ! @defined "$__agents__headless__with_model__model"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   @push "$1" '.' --model "$(@wrap "$__agents__headless__with_model__model")"
@@ -46,7 +46,7 @@ PUB_FUN
 agents__headless__with_option() {
   __agents__headless__with_option__value="$(agents__headless__option "$2" "$3" "$4" '')"
   if ! @defined "$__agents__headless__with_option__value"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   @push "$1" '.' "$5" "$(@wrap "$__agents__headless__with_option__value")"
@@ -66,7 +66,7 @@ args:
 PUB_FUN
 agents__headless__with_switch() {
   if ! @is_true "$(agents__headless__option "$2" "$3" "$4" true)"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   @push "$1" '.' "$5"

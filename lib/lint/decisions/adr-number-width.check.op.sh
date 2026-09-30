@@ -9,7 +9,7 @@ for the one-page form and how a repository asks for it.
 DOC
 @check.adr-number-width() {
   @summary() {
-    printf '%s\n' "A one-page ADR's number is padded to the same width as every other record's: six digits unless lint.json says otherwise."
+    println "A one-page ADR's number is padded to the same width as every other record's: six digits unless lint.json says otherwise."
   }
 
   @languages() {

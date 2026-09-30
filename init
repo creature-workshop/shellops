@@ -152,7 +152,7 @@ function ensure_envrc() {
 
 function create_envrc() {
   local envrc="$1"
-  printf '%s\n' "$ENVRC_TEMPLATE" > "$envrc"
+  println "$ENVRC_TEMPLATE" > "$envrc"
   log "  Created .envrc"
 }
 

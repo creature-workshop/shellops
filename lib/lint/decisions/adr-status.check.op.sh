@@ -9,7 +9,7 @@ for the one-page form and how a repository asks for it.
 DOC
 @check.adr-status() {
   @summary() {
-    printf '%s\n' "A one-page ADR's status is approved, or names the ADR that superseded it; a record is never merged as proposed."
+    println "A one-page ADR's status is approved, or names the ADR that superseded it; a record is never merged as proposed."
   }
 
   @languages() {

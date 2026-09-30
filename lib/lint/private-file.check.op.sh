@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.private-file() {
   @summary() {
-    printf '%s\n' "A private file's name begins with _."
+    println "A private file's name begins with _."
   }
 
   @languages() {

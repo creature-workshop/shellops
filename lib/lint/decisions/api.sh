@@ -43,7 +43,7 @@ lint__decisions__adr_number_is_unique() {
 
   {
     __lint__decisions__taken_lines "$__lint__decisions__adr_number_is_unique__folder"
-    printf '%s\n' "$@" | __lint__decisions__tagged file
+    println "$@" | __lint__decisions__tagged file
   } | lint__decisions__awk number_taken \
     -v folder="$__lint__decisions__adr_number_is_unique__folder" \
     >&2

@@ -34,7 +34,7 @@ FUN
 __bump__check_channel() {
   case "${1:-dev}" in
     dev|stable)
-      printf '%s\n' "${1:-dev}"
+      println "${1:-dev}"
       ;;
     *)
       error "default-channel must be dev or stable, not '$1'"

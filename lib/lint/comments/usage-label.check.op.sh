@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.usage-label() {
   @summary() {
-    printf '%s\n' "An entrypoint's usage heredoc opens on HELP, and HELP names nothing else."
+    println "An entrypoint's usage heredoc opens on HELP, and HELP names nothing else."
   }
 
   @languages() {

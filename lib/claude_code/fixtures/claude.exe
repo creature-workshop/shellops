@@ -3,8 +3,10 @@
 # version the way the real binary does, "<version> (Claude Code)", and any
 # other arguments are echoed back, so a test can tell it was run and with what.
 
+. "$SHELLOPS_DIR/lib/log/api.sh"
+
 if [ "$1" = --version ]; then
   printf '2.1.274 (Claude Code)\n'
 else
-  printf '%s\n' "$*"
+  println "$*"
 fi

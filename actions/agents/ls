@@ -34,7 +34,7 @@ main() {
   __main__options="$(agents__with_key "$__main__options")" || exit 1
   __main__agents="$(agents__list_agents "$__main__options")" || exit 1
   if @is_true "$ARG_JSON"; then
-    printf '%s\n' "$__main__agents"
+    println "$__main__agents"
   else
     @foreach print_agent "$__main__agents"
   fi

@@ -74,7 +74,7 @@ before now.
 FUN
 since() {
   if @defined "$ARG_SINCE"; then
-    printf '%s\n' "$ARG_SINCE"
+    println "$ARG_SINCE"
     return 0
   fi
   time__utc_timestamp_days_ago "$__collect_records__WINDOW_DAYS"
@@ -85,7 +85,7 @@ The branch the reviews were merged into: --branch, else the forge's default.
 FUN
 branch() {
   if @defined "$ARG_BRANCH"; then
-    printf '%s\n' "$ARG_BRANCH"
+    println "$ARG_BRANCH"
     return 0
   fi
   forge__default_branch

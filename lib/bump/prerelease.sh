@@ -91,7 +91,7 @@ __bump__plan_prerelease() {
   fi
 
   if [ "$__bump__plan_prerelease__retargeted" = true ]; then
-    printf '%s\n' "$__bump__plan_prerelease__version"
+    println "$__bump__plan_prerelease__version"
     return
   fi
 
@@ -180,7 +180,7 @@ __bump__reset_to_base() {
       @set "$__bump__reset_to_base__version" '.major' "$((__bump__reset_to_base__major - 1))" '.minor' 0 '.patch' 0
       ;;
     *)
-      printf '%s\n' "$__bump__reset_to_base__version"
+      println "$__bump__reset_to_base__version"
       ;;
   esac
 }

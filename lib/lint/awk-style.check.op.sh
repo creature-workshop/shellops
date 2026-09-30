@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.awk-style() {
   @summary() {
-    printf '%s\n' "awk control-flow bodies are braced, function locals are unpassed __ parameters, and the rules close the file below every function."
+    println "awk control-flow bodies are braced, function locals are unpassed __ parameters, and the rules close the file below every function."
   }
 
   @languages() {

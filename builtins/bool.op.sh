@@ -9,6 +9,6 @@
   }
 
   @default() {
-    printf '%s\n' 'false'
+    println 'false'
   }
 }

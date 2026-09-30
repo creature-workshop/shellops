@@ -47,7 +47,7 @@ __gitlab__label_change_body() {
     )"
   fi
 
-  printf '%s\n' "$__gitlab__label_change_body__out"
+  println "$__gitlab__label_change_body__out"
 }
 
 :<<'CONST'

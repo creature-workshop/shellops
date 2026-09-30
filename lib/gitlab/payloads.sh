@@ -70,6 +70,6 @@ __gitlab__merge_request_update_body() {
     )"
   fi
 
-  printf '%s\n' "$__gitlab__merge_request_update_body__out"
+  println "$__gitlab__merge_request_update_body__out"
   @unlet __gitlab__merge_request_update_body__ title body
 }

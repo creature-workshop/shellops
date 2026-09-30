@@ -20,7 +20,7 @@ __testing__selectors__areas__REACHING="$SHELLOPS_DIR/lib/testing/selectors/areas
 The map is a prior.
 FUN
   @confidence() {
-    printf '%s\n' "$testing__selectors__CONFIDENCE_PRIOR"
+    println "$testing__selectors__CONFIDENCE_PRIOR"
   }
 
   :<<'FUN'
@@ -99,7 +99,7 @@ __testing__selectors__areas__with_reaching_suites() {
     )" || return 1
     __testing__selectors__areas__with_reaching_suites__i=$((__testing__selectors__areas__with_reaching_suites__i + 1))
   done
-  printf '%s\n' "$__testing__selectors__areas__with_reaching_suites__acc"
+  println "$__testing__selectors__areas__with_reaching_suites__acc"
 }
 
 :<<'FUN'
@@ -115,7 +115,7 @@ __testing__selectors__areas__with_whole_suite() {
   __testing__selectors__areas__with_whole_suite__root="$(@get "$3" '.root' '')"
   if ! @defined "$__testing__selectors__areas__with_whole_suite__root"; then
     log "testing/selectors: areas: out-of-tree suite '$2' has no root to select whole; leaving it to its runner."
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   log "testing/selectors: areas: the change reaches out-of-tree suite '$2'; selecting it whole."

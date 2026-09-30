@@ -68,7 +68,7 @@ the roles mean.
 DOC
 @channel.npm() {
   @summary() {
-    printf '%s\n' "npm packages, one home per tool, with the npm Node bundles."
+    println "npm packages, one home per tool, with the npm Node bundles."
   }
 
   @install_tool() {

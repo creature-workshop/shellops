@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.public-name() {
   @summary() {
-    printf '%s\n' "A public name in a library file begins with that file's module path."
+    println "A public name in a library file begins with that file's module path."
   }
 
   @languages() {

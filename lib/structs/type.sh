@@ -137,7 +137,7 @@ __structs__type_new() {
     error "@$__structs__type_new__name: new answered no $__structs__type_new__name: $__structs__type_new__value"
     return 1
   fi
-  printf '%s\n' "$__structs__type_new__value"
+  println "$__structs__type_new__value"
 }
 
 :<<'PUB_FUN'
