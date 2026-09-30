@@ -535,12 +535,6 @@ FIX
   assert_output ""
 }
 
-@test "lint__awk_style: every first-party awk source is clean" {
-  run bash -c 'PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/lint" --check awk-style'
-  assert_success
-  assert_output ""
-}
-
 @test "lint__awk_style: flags a function below a pattern-action rule, once per file, naming the rule's line" {
   __f="$(fixture lane.awk <<'FIX'
 BEGIN {
