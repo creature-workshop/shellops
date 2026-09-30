@@ -698,7 +698,8 @@
               "test/self.boot.bats",
               "test/self.compiled.bats",
               "test/self.strata.bats",
-              "test/install.bats"
+              "test/install.bats",
+              "test/self.config.bats"
             ]
           }
         },
@@ -1103,14 +1104,6 @@
                 ]
               }
             }
-          }
-        },
-        "config": {
-          "source": "lib/config",
-          "tests": {
-            "unit": [
-              "test/config.api.bats"
-            ]
           }
         }
       }

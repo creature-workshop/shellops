@@ -3,7 +3,7 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
-  "$SHELLOPS_DIR/lib/config/api.sh" \
+  "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/api.sh" \
@@ -128,8 +128,8 @@ __tools_api__pinned_jq_version() {
   __tools_api__pinned_jq_version__version=""
 
   for __tools_api__pinned_jq_version__root in "$SHELLOPS_DIR" "$PROJ"; do
-    if @is_true "$(config__present tools "$__tools_api__pinned_jq_version__root")"; then
-      __tools_api__pinned_jq_version__pinned="$(@get "$(config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' '')"
+    if @is_true "$(self__config__present tools "$__tools_api__pinned_jq_version__root")"; then
+      __tools_api__pinned_jq_version__pinned="$(@get "$(self__config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' '')"
       if @defined "$__tools_api__pinned_jq_version__pinned"; then
         __tools_api__pinned_jq_version__version="$__tools_api__pinned_jq_version__pinned"
       fi
@@ -571,18 +571,18 @@ __tools_api__load_tool_plugins() {
 __tools_api__parse_manifest() {
   __tools_api__parse_manifest__found="$(@false)"
 
-  if [ "$SHELLOPS_DIR" != "$PROJ" ] && @is_true "$(config__present tools "$SHELLOPS_DIR")"; then
+  if [ "$SHELLOPS_DIR" != "$PROJ" ] && @is_true "$(self__config__present tools "$SHELLOPS_DIR")"; then
     __tools_api__layer_tools "$SHELLOPS_DIR"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
-  if @is_true "$(config__present tools "$PROJ")"; then
+  if @is_true "$(self__config__present tools "$PROJ")"; then
     __tools_api__layer_tools "$PROJ"
     __tools_api__parse_manifest__found="$(@true)"
   fi
 
   if @is_false "$__tools_api__parse_manifest__found"; then
-    error "No tools declaration found (checked $(config__path tools "$PROJ"))"
+    error "No tools declaration found (checked $(self__config__path tools "$PROJ"))"
     return 1
   fi
 }
@@ -598,10 +598,10 @@ args:
       while it has not converted, is read
 FUN
 __tools_api__layer_tools() {
-  __tools_api__layer_tools__lock=$(config__load tools "$1")
+  __tools_api__layer_tools__lock=$(self__config__load tools "$1")
 
   if ! @defined "$__tools_api__layer_tools__lock"; then
-    warn "Empty tools declaration: $(config__path tools "$1")"
+    warn "Empty tools declaration: $(self__config__path tools "$1")"
     return 0
   fi
 

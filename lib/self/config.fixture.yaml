@@ -1,4 +1,4 @@
-# A tools declaration: what the process runs and never sources, by channel.
+# The tools declaration this test reads: what the process runs and never sources, by channel.
 system:
   jq:
     version: "1.6"

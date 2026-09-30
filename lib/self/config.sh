@@ -17,18 +17,18 @@ provisions, and could not read tools.yaml itself.
 While repositories convert (OPS-1462), a name whose file is absent falls
 back to the root file it replaces: manifest and ecosystems to
 manifest.json, tools to ops.lock, and lint to lint.json. A reader with a
-default for a missing declaration asks config__present before it loads.
+default for a missing declaration asks self__config__present before it loads.
 
-  config__path tools        ->  /p/.ops/config/tools.yaml
-  config__present tools     ->  true
-  config__load tools        ->  {"system":{"jq":{"version":"1.6"}},...}
+  self__config__path tools        ->  /p/.ops/config/tools.yaml
+  self__config__present tools     ->  true
+  self__config__load tools        ->  {"system":{"jq":{"version":"1.6"}},...}
 MODULE
 
 # CONST: The directory under a repository that holds its declarations.
-__config__DIR='.ops/config'
+__self__config__DIR='.ops/config'
 
 # CONST: The root file each declaration replaces, read while a repository has not converted.
-__config__FALLBACKS="$(@obj \
+__self__config__FALLBACKS="$(@obj \
   '.manifest' 'manifest.json' \
   '.ecosystems' 'manifest.json' \
   '.tools' 'ops.lock' \
@@ -39,15 +39,15 @@ __config__FALLBACKS="$(@obj \
 Prints the path of the declaration <name> under the repository <root>,
 whether or not the file exists.
 
-  config__path tools /p   ->  /p/.ops/config/tools.yaml
+  self__config__path tools /p   ->  /p/.ops/config/tools.yaml
 
 args:
   $1  The declaration's name: manifest, ecosystems, tools, imports,
       features, secrets or lint
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
-config__path() {
-  printf '%s/%s/%s.yaml\n' "${2:-$PROJ}" "$__config__DIR" "$1"
+self__config__path() {
+  printf '%s/%s/%s.yaml\n' "${2:-$PROJ}" "$__self__config__DIR" "$1"
 }
 
 : <<'PUB_FUN'
@@ -57,19 +57,19 @@ otherwise. A reader with a default for a missing declaration asks this
 before it loads, because a missing file and an unreadable one fail the
 load alike.
 
-  config__present lint   ->  false
+  self__config__present lint   ->  false
 
 args:
   $1  The declaration's name
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
-config__present() {
-  __config__present__file="$(config__path "$1" "${2:-}")"
-  __config__present__fallback="$(__config__fallback "$1" "${2:-}")"
+self__config__present() {
+  __self__config__present__file="$(self__config__path "$1" "${2:-}")"
+  __self__config__present__fallback="$(__self__config__fallback "$1" "${2:-}")"
 
-  if [ -f "$__config__present__file" ]; then
+  if [ -f "$__self__config__present__file" ]; then
     @true
-  elif @defined "$__config__present__fallback" && [ -f "$__config__present__fallback" ]; then
+  elif @defined "$__self__config__present__fallback" && [ -f "$__self__config__present__fallback" ]; then
     @true
   else
     @false
@@ -82,22 +82,22 @@ the file under .ops/config/ when it exists, else the root file it replaces.
 Fails, naming both files, when neither exists, and fails when the file does
 not parse.
 
-  config__load tools   ->  {"system":{"jq":{"version":"1.6"}},...}
+  self__config__load tools   ->  {"system":{"jq":{"version":"1.6"}},...}
 
 args:
   $1  The declaration's name
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
-config__load() {
-  __config__load__file="$(config__path "$1" "${2:-}")"
-  __config__load__fallback="$(__config__fallback "$1" "${2:-}")"
+self__config__load() {
+  __self__config__load__file="$(self__config__path "$1" "${2:-}")"
+  __self__config__load__fallback="$(__self__config__fallback "$1" "${2:-}")"
 
-  if [ -f "$__config__load__file" ]; then
-    __config__read_yaml "$__config__load__file"
-  elif @defined "$__config__load__fallback" && [ -f "$__config__load__fallback" ]; then
-    __config__read_legacy "$1" "$__config__load__fallback"
+  if [ -f "$__self__config__load__file" ]; then
+    __self__config__read_yaml "$__self__config__load__file"
+  elif @defined "$__self__config__load__fallback" && [ -f "$__self__config__load__fallback" ]; then
+    __self__config__read_legacy "$1" "$__self__config__load__fallback"
   else
-    __config__missing "$1" "$__config__load__file" "$__config__load__fallback"
+    __self__config__missing "$1" "$__self__config__load__file" "$__self__config__load__fallback"
     return 1
   fi
 }
@@ -112,7 +112,7 @@ args:
   $2  The declaration's file
   $3  The root file it replaces, or the empty string
 FUN
-__config__missing() {
+__self__config__missing() {
   if @defined "$3"; then
     error "no $1 declaration: $2 is absent, and so is $3"
   else
@@ -124,16 +124,16 @@ __config__missing() {
 Prints the path of the root file the declaration <name> replaces under the
 repository <root>, or nothing when the declaration has no such file.
 
-  __config__fallback tools /p   ->  /p/ops.lock
+  __self__config__fallback tools /p   ->  /p/ops.lock
 
 args:
   $1  The declaration's name
   $2  The repository's root; $PROJ when omitted
 FUN
-__config__fallback() {
-  __config__fallback__file="$(@get "$__config__FALLBACKS" ".$1" '')"
-  if @defined "$__config__fallback__file"; then
-    printf '%s/%s\n' "${2:-$PROJ}" "$__config__fallback__file"
+__self__config__fallback() {
+  __self__config__fallback__file="$(@get "$__self__config__FALLBACKS" ".$1" '')"
+  if @defined "$__self__config__fallback__file"; then
+    printf '%s/%s\n' "${2:-$PROJ}" "$__self__config__fallback__file"
   fi
 }
 
@@ -145,15 +145,15 @@ does not parse as YAML.
 args:
   $1  The YAML file
 FUN
-__config__read_yaml() {
-  __config__silt || return 1
+__self__config__read_yaml() {
+  __self__config__silt || return 1
 
-  if ! silt__from_yaml __config__read_yaml__doc < "$1"; then
+  if ! silt__from_yaml __self__config__read_yaml__doc < "$1"; then
     error "$1 does not read as YAML"
     return 1
   fi
-  silt__to_json __config__read_yaml__json "$__config__read_yaml__doc" || return 1
-  println "$__config__read_yaml__json"
+  silt__to_json __self__config__read_yaml__json "$__self__config__read_yaml__doc" || return 1
+  println "$__self__config__read_yaml__json"
 }
 
 : <<'FUN'
@@ -167,7 +167,7 @@ args:
   $1  The declaration's name
   $2  The root file
 FUN
-__config__read_legacy() {
+__self__config__read_legacy() {
   if [ "$1" = ecosystems ]; then
     @get "$(cat "$2")" '.ecosystems' "$(@obj)"
   else
@@ -180,7 +180,7 @@ Makes SILT's verbs present in this shell, sourcing the library from the
 strata tree SILT_DIR names when they are not yet. Fails, saying so, when
 SILT_DIR is unset or names no library.
 FUN
-__config__silt() {
+__self__config__silt() {
   if command -v silt__from_yaml >/dev/null 2>&1; then
     return 0
   fi

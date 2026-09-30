@@ -1,6 +1,6 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/config/api.sh"
+import "$SHELLOPS_DIR/lib/self/config.sh"
 
 : <<'FRAGMENT'
 The repository's lint settings: the lint declaration, .ops/config/lint.yaml
@@ -13,7 +13,7 @@ the house settings. To add a setting, add it to the schema and add a reader
 here; the schema is what tells a repository its file is wrong.
 FRAGMENT
 
-__lint__config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
+__lint__self__config__SCHEMA="$SHELLOPS_DIR/lib/lint/lint.schema.json"
 
 : <<'PUB_FUN'
 Prints the repository's lint settings as a struct, checked against
@@ -30,13 +30,13 @@ lint__config_load() {
     __lint__config_load__named "$1"
     return
   fi
-  if ! @is_true "$(config__present lint)"; then
+  if ! @is_true "$(self__config__present lint)"; then
     @obj
     return 0
   fi
 
-  __lint__config_load__config="$(config__load lint)" || return 1
-  @validate "$__lint__config_load__config" "$__lint__config__SCHEMA" || return 1
+  __lint__config_load__config="$(self__config__load lint)" || return 1
+  @validate "$__lint__config_load__config" "$__lint__self__config__SCHEMA" || return 1
   println "$__lint__config_load__config"
 }
 
@@ -52,7 +52,7 @@ __lint__config_load__named() {
     return 0
   fi
 
-  @load "$1" "$__lint__config__SCHEMA"
+  @load "$1" "$__lint__self__config__SCHEMA"
 }
 
 : <<'PUB_FUN'
@@ -95,7 +95,7 @@ SHELLOPS_DIR (ADR 000045). A file under one is a module, its namespace the
 path under the root; a consumer's root lib/ is its product's until named.
 PUB_FUN
 lint__config_library_roots() {
-  @get "$1" '.library_roots' "$(__lint__config__default_library_roots)"
+  @get "$1" '.library_roots' "$(__lint__self__config__default_library_roots)"
 }
 
 : <<'FUN'
@@ -103,17 +103,17 @@ Prints the library roots a repository has when lint.json names none, as a
 struct array: shellops' own when PROJ stands in SHELLOPS_DIR, a consumer's
 otherwise.
 FUN
-__lint__config__default_library_roots() {
+__lint__self__config__default_library_roots() {
   case "$PROJ/" in
-    "$SHELLOPS_DIR"/*) __lint__config__shellops_library_roots ;;
-    *) __lint__config__consumer_library_roots ;;
+    "$SHELLOPS_DIR"/*) __lint__self__config__shellops_library_roots ;;
+    *) __lint__self__config__consumer_library_roots ;;
   esac
 }
 
 : <<'FUN'
 Prints shellops' own library roots, lib and interpreter, as a struct array.
 FUN
-__lint__config__shellops_library_roots() {
+__lint__self__config__shellops_library_roots() {
   @arr lib interpreter
 }
 
@@ -121,7 +121,7 @@ __lint__config__shellops_library_roots() {
 Prints a consumer's library roots, the homes it keeps its shell in, as a
 struct array: scripts, shell and src.
 FUN
-__lint__config__consumer_library_roots() {
+__lint__self__config__consumer_library_roots() {
   @arr scripts shell src
 }
 

@@ -23,7 +23,7 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 import \
-  "$SHELLOPS_DIR/lib/config/api.sh" \
+  "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh"
 
@@ -96,7 +96,7 @@ function main() {
     return
   fi
 
-  if ! @is_true "$(config__present tools "$PROJ")" && ! @is_true "$(config__present tools "$SHELLOPS_DIR")"; then
+  if ! @is_true "$(self__config__present tools "$PROJ")" && ! @is_true "$(self__config__present tools "$SHELLOPS_DIR")"; then
     log "Done."
     return
   fi

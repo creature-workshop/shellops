@@ -8,7 +8,7 @@ Function-valued entries are called to compute the value on first access.
 MODULE
 
 import \
-  "$SHELLOPS_DIR/lib/config/api.sh" \
+  "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/labels/api.sh"
 
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
@@ -98,7 +98,7 @@ or breaks the schema.
 Usage: __manifest__load
 FUN
 __manifest__load() {
-  __manifest__load__manifest="$(config__load manifest)" || return 1
+  __manifest__load__manifest="$(self__config__load manifest)" || return 1
   @validate "$__manifest__load__manifest" "$__manifest__api_schema_file" || return 1
   println "$__manifest__load__manifest"
 }
@@ -112,7 +112,7 @@ otherwise the same failure.
 Usage: if @is_true "$(manifest__present)"; then ... fi
 PUB_FUN
 manifest__present() {
-  config__present manifest
+  self__config__present manifest
 }
 
 : <<'PUB_FUN'
