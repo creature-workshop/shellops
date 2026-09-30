@@ -122,6 +122,7 @@ project/
   .envrc                      # export PROJ; source shell/.ops/.envrc (written by init)
   .ops/config/tools.yaml      # the tools declaration: what the project runs, by channel (ADR 000049)
   .ops/config/lint.yaml       # the lint declaration
+  .ops/lock                   # what the resolver derives from the declarations: the seeds, the tools by channel; written by ops install, tracked (ADR 000049)
   manifest.json               # project manifest (identity, version, labels, testing)
   testmap.json                # optional test-impact map (or manifest .testing)
   .ops/boot                   # the seeds the project's Strata LIDs are drawn from, and the hand-off to init; written by init, tracked

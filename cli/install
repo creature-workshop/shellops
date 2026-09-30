@@ -4,6 +4,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/api.sh" \
@@ -67,6 +68,10 @@ main() {
 
   __main__targets=$(@get "$resolver" '.tools')
 
+  if @is_false "$__tools_api__FLAG_UNINSTALL"; then
+    __tools_api__record_lock
+  fi
+
   if @is_true "$__tools_api__FLAG_CHECK"; then
     tools_check "$__main__targets"
     return 0
@@ -108,6 +113,16 @@ __tools_api__bootstrap_jq() {
   log "jq is not installed; installing it first, then starting over."
   system_packages__install jq "$(__tools_api__pinned_jq_version)" || return 1
   __tools_api__start_over "$@"
+}
+
+: <<'FUN'
+Records the tools the resolver derived from the declarations, by channel,
+under dependencies.tools of the project's lock (ADR 000049), keeping
+everything else the lock holds.
+FUN
+__tools_api__record_lock() {
+  __tools_api__record_lock__registry="$(@get "$resolver" '.registry')"
+  self__lock__set_tools "$(self__lock__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
 }
 
 : <<'FUN'

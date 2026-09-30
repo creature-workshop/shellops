@@ -1,0 +1,11 @@
+{
+  "jq": { "channel": "system", "version": "1.6", "origin_dir": "/p" },
+  "shellcheck": { "channel": "system", "version": "0.9.0", "origin_dir": "/p" },
+  "cargo-nextest": {
+    "channel": "cargo-binstall",
+    "version": "0.9.1",
+    "musl": true,
+    "args": "--disable-strategies compile",
+    "origin_dir": "/p/shell/.ops"
+  }
+}

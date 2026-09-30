@@ -699,7 +699,8 @@
               "test/self.compiled.bats",
               "test/self.strata.bats",
               "test/install.bats",
-              "test/self.config.bats"
+              "test/self.config.bats",
+              "test/self.lock.bats"
             ]
           }
         },

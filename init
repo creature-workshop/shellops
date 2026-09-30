@@ -24,6 +24,7 @@ fi
 
 import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh"
 
@@ -131,12 +132,14 @@ function install_boot() {
   local shellops="${SHELLOPS_DIR#"$PROJ"/}"
   local doc_seed line_seed
   doc_seed="$(opx__seed__of_owner)"
-  line_seed="$(self__boot__line_seed "$PROJ")"
+  line_seed="$(self__lock__seed line "$PROJ")"
+  @defined "$line_seed" || line_seed="$(self__boot__line_seed "$PROJ")"
   if ! @defined "$doc_seed" || ! @defined "$line_seed"; then
     log "  Minted the seeds this project's Strata LIDs are drawn from"
   fi
   @defined "$doc_seed" || doc_seed="$(opx__seed__mint)"
   @defined "$line_seed" || line_seed="$(opx__seed__mint)"
+  self__lock__set_seeds "$doc_seed" "$line_seed" "$PROJ"
   self__boot__write "$PROJ" "$shellops" "$doc_seed" "$line_seed"
 }
 

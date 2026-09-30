@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/self/boot.sh"
+import \
+  "$SHELLOPS_DIR/lib/self/boot.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'MODULE'
 The seed an owner's OPX ids are drawn from: the doc seed of the two its
@@ -32,5 +34,10 @@ has no boot or its boot carries none.
   opx__seed__of_owner  ->  2931084477
 PUB_FUN
 opx__seed__of_owner() {
-  self__boot__doc_seed "$PROJ"
+  __opx__seed__of_owner__seed="$(self__lock__seed doc "$PROJ")"
+  if @defined "$__opx__seed__of_owner__seed"; then
+    println "$__opx__seed__of_owner__seed"
+  else
+    self__boot__doc_seed "$PROJ"
+  fi
 }
