@@ -86,7 +86,7 @@ toolchain__tool__installers() {
     fi
   done
 
-  printf '%s\n' "$__toolchain__tool__installers__acc"
+  println "$__toolchain__tool__installers__acc"
 }
 
 : <<'PUB_FUN'

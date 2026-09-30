@@ -101,7 +101,7 @@ forge__sync_managed_comment() {
     "$__forge__sync_managed_comment__body" \
     > /dev/null || return 1
 
-  printf '%s\n' "$__forge__sync_managed_comment__id"
+  println "$__forge__sync_managed_comment__id"
 }
 
 :<<'PUB_FUN'
@@ -128,5 +128,5 @@ forge__delete_managed_comment() {
   forge__delete_review_comment "$__forge__delete_managed_comment__options" > /dev/null \
     || return 1
 
-  printf '%s\n' "$__forge__delete_managed_comment__id"
+  println "$__forge__delete_managed_comment__id"
 }

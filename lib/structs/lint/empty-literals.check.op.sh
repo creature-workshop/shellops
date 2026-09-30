@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.empty-literals() {
   @summary() {
-    printf '%s\n' "Empty arrays and objects are built with @arr and @obj, never written out as literals."
+    println "Empty arrays and objects are built with @arr and @obj, never written out as literals."
   }
 
   @languages() {

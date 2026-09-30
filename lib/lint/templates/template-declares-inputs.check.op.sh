@@ -9,7 +9,7 @@ lint.json.
 DOC
 @check.template-declares-inputs() {
   @summary() {
-    printf '%s\n' "Every CI component template starts with a spec.inputs block, even an empty one."
+    println "Every CI component template starts with a spec.inputs block, even an empty one."
   }
 
   @languages() {

@@ -66,7 +66,7 @@ callers can set it loosely (FORGEJO, GitLab, ...).
 Usage: forge__selected
 PUB_FUN
 forge__selected() {
-  printf '%s\n' "${SHELLOPS_FORGE:-$__forge__DEFAULT_FORGE}" \
+  println "${SHELLOPS_FORGE:-$__forge__DEFAULT_FORGE}" \
     | tr '[:upper:]' '[:lower:]'
 }
 
@@ -92,7 +92,7 @@ YAMLs wire one name.
 Usage: forge__token_env_name
 PUB_FUN
 forge__token_env_name() {
-  printf '%s\n' "FORGE_ADMIN_TOKEN"
+  println "FORGE_ADMIN_TOKEN"
 }
 
 :<<'PUB_FUN'
@@ -103,7 +103,7 @@ is active; only the secret value differs per environment.
 Usage: forge__pr_token_env_name
 PUB_FUN
 forge__pr_token_env_name() {
-  printf '%s\n' "FORGE_PR_TOKEN"
+  println "FORGE_PR_TOKEN"
 }
 
 :<<'PUB_FUN'
@@ -115,11 +115,11 @@ Usage: forge__resolve_token
 PUB_FUN
 forge__resolve_token() {
   if [ -n "${FORGE_PR_TOKEN:-}" ]; then
-    printf '%s\n' "$FORGE_PR_TOKEN"
+    println "$FORGE_PR_TOKEN"
     return 0
   fi
 
-  printf '%s\n' "${FORGE_ADMIN_TOKEN:-}"
+  println "${FORGE_ADMIN_TOKEN:-}"
 }
 
 :<<'PUB_FUN'
@@ -135,7 +135,7 @@ forge__require_token() {
     return 1
   fi
 
-  printf '%s\n' "$__forge__require_token__token"
+  println "$__forge__require_token__token"
 }
 
 # Nothing reaches the forge without these three: which forge is being talked
@@ -229,7 +229,7 @@ __forge__forge_of() {
   esac
 
   if @defined "$__forge__forge_of__named"; then
-    printf '%s\n' "$__forge__forge_of__named" | tr '[:upper:]' '[:lower:]'
+    println "$__forge__forge_of__named" | tr '[:upper:]' '[:lower:]'
     return 0
   fi
 
@@ -369,7 +369,7 @@ forge__token_for() {
     log "$__forge__token_for__env is unset; asking $1 unauthenticated"
   fi
 
-  printf '%s\n' "$__forge__token_for__token"
+  println "$__forge__token_for__token"
 }
 
 :<<'PUB_FUN'
@@ -402,8 +402,8 @@ forge__code_review_description() {
   @defined "$__forge__code_review_description__review" || return 0
 
   @let "$__forge__code_review_description__review" __forge__code_review_description__ title body
-  printf '%s\n' "$__forge__code_review_description__title"
-  printf '%s\n' "$__forge__code_review_description__body"
+  println "$__forge__code_review_description__title"
+  println "$__forge__code_review_description__body"
   @unlet __forge__code_review_description__ title body
 }
 
@@ -427,7 +427,7 @@ forge__code_review_comments() {
 
   @defined "$__forge__code_review_comments__comments" || { @arr; return 0; }
 
-  printf '%s\n' "$__forge__code_review_comments__comments"
+  println "$__forge__code_review_comments__comments"
 }
 
 :<<'PUB_FUN'
@@ -452,7 +452,7 @@ forge__code_review_thread_comments() {
 
   @defined "$__forge__code_review_thread_comments__comments" || { @arr; return 0; }
 
-  printf '%s\n' "$__forge__code_review_thread_comments__comments"
+  println "$__forge__code_review_thread_comments__comments"
 }
 
 :<<'PUB_FUN'
@@ -471,11 +471,11 @@ forge__comment_authored_body() {
   __forge__comment_authored_body__body="$(@get "$1" '.body' '')"
 
   if [ "$(forge__comment_is_reply "$1")" = true ]; then
-    printf '%s\n' "$__forge__comment_authored_body__body" | markdown__strip_leading_quote
+    println "$__forge__comment_authored_body__body" | markdown__strip_leading_quote
     return 0
   fi
 
-  printf '%s\n' "$__forge__comment_authored_body__body"
+  println "$__forge__comment_authored_body__body"
 }
 
 :<<'PUB_FUN'
@@ -488,7 +488,7 @@ PUB_FUN
 forge__review_in_context() {
   __forge__review_in_context__given="${CI_COMMIT_PULL_REQUEST:-}"
   if @defined "$__forge__review_in_context__given"; then
-    printf '%s\n' "$__forge__review_in_context__given"
+    println "$__forge__review_in_context__given"
     return 0
   fi
 
@@ -504,7 +504,7 @@ neither is set.
 Usage: forge__comment_token
 PUB_FUN
 forge__comment_token() {
-  printf '%s\n' "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
+  println "${FORGE_PR_TOKEN:-${FORGE_ADMIN_TOKEN:-}}"
 }
 
 :<<'PUB_FUN'
@@ -520,7 +520,7 @@ forge__hand_back_reviews() {
 
   @foreach __forge__hand_back_review "$__forge__hand_back_reviews__found" "$1" || return 1
 
-  printf '%s\n' "$__forge__hand_back_reviews__found"
+  println "$__forge__hand_back_reviews__found"
 }
 
 :<<'FUN'

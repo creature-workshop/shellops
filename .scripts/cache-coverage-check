@@ -25,7 +25,7 @@ source "$SHELLOPS_DIR/lib/structs/api.sh"
 main() {
   case "${1:-}" in
     -h|--help)
-      printf '%s\n' "$USAGE"
+      println "$USAGE"
       exit 0
       ;;
   esac
@@ -37,7 +37,7 @@ main() {
   __main__outside="$(grep -v '^#' "$__main__env_file" | grep -v -F -e "$PROJ/.ops/cache" -e '${PROJ}/.ops/cache' || true)"
   if @defined "$__main__outside"; then
     echo "WARN: provisioned PATH entries outside the ops-tools cache — these reinstall every job:" >&2
-    printf '%s\n' "$__main__outside" >&2
+    println "$__main__outside" >&2
   fi
 }
 

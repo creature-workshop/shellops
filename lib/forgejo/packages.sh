@@ -136,6 +136,6 @@ __forgejo__put_package_file() {
     return 0
   fi
 
-  printf '%s\n' "$__forgejo__put_package_file__stderr" >&2
+  println "$__forgejo__put_package_file__stderr" >&2
   return 1
 }

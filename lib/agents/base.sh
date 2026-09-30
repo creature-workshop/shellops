@@ -66,7 +66,7 @@ FUN
 __agents__base__declared() {
   __agents__base__declared__providers="$(manifest__get agents_providers)"
   if @defined "$__agents__base__declared__providers"; then
-    printf '%s\n' "$__agents__base__declared__providers"
+    println "$__agents__base__declared__providers"
   else
     @obj
   fi
@@ -121,7 +121,7 @@ agents__new_run_options() {
     '.budget_secs' 1800 \
     '.poll_secs'   10)"
   if ! @defined "$__agents__new_run_options__id"; then
-    printf '%s\n' "$__agents__new_run_options__core"
+    println "$__agents__new_run_options__core"
     return 0
   fi
   @set "$__agents__new_run_options__core" \

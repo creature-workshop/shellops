@@ -135,7 +135,7 @@ __lint__registry__missing_roles() {
     fi
   done
 
-  printf '%s\n' "${__lint__registry__missing_roles__missing#, }"
+  println "${__lint__registry__missing_roles__missing#, }"
 }
 
 : <<'FUN'
@@ -157,7 +157,7 @@ __lint__registry__unknown_words() {
     __lint__registry__unknown_words__out="$__lint__registry__unknown_words__out; scope(s): $__lint__registry__unknown_words__scopes"
   fi
 
-  printf '%s\n' "${__lint__registry__unknown_words__out#; }"
+  println "${__lint__registry__unknown_words__out#; }"
 }
 
 : <<'FUN'
@@ -173,7 +173,7 @@ __lint__registry__unknown_in() {
     esac
   done
 
-  printf '%s\n' "${__lint__registry__unknown_in__out#, }"
+  println "${__lint__registry__unknown_in__out#, }"
 }
 
 : <<'PUB_FUN'
@@ -195,7 +195,7 @@ Prints the names of every check on the list, as a struct array, in the order
 they run.
 PUB_FUN
 lint__registry_names() {
-  printf '%s\n' "$__lint__registry__NAMES"
+  println "$__lint__registry__NAMES"
 }
 
 : <<'PUB_FUN'
@@ -216,7 +216,7 @@ __lint__registry__collect_unknown() {
   __lint__registry__collect_unknown__name="$(@unwrap "$2")"
 
   if @is_true "$(lint__check_registered "$__lint__registry__collect_unknown__name")"; then
-    printf '%s\n' "$1"
+    println "$1"
   else
     @push "$1" "$__lint__registry__collect_unknown__name"
   fi

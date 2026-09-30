@@ -41,7 +41,7 @@ for what the roles mean.
 DOC
 @channel.cargo-install() {
   @summary() {
-    printf '%s\n' "Rust crates built from source, with cargo install."
+    println "Rust crates built from source, with cargo install."
   }
 
   @install_tool() {

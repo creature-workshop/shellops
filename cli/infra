@@ -94,7 +94,7 @@ origin_host() {
     error "infra: $PROJ has no origin remote to name the GitLab project."
     return 1
   }
-  printf '%s\n' "$__origin_host__host"
+  println "$__origin_host__host"
 }
 
 : <<'FUN'
@@ -108,7 +108,7 @@ origin_path() {
     error "infra: $PROJ has no origin remote to name the GitLab project."
     return 1
   }
-  printf '%s\n' "$__origin_path__path"
+  println "$__origin_path__path"
 }
 
 : <<'FUN'

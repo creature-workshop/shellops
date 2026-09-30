@@ -78,7 +78,7 @@ cargo__metadata() {
   if ! __cargo__metadata__output="$(
     cargo metadata --format-version 1 --no-deps --manifest-path "$__cargo__metadata__manifest_path" 2>&1
   )"; then
-    __cargo__metadata__last_line="$(printf '%s\n' "$__cargo__metadata__output" | tail -n1)"
+    __cargo__metadata__last_line="$(println "$__cargo__metadata__output" | tail -n1)"
     error "cargo metadata failed for ${__cargo__metadata__manifest_path}: ${__cargo__metadata__last_line}"
     return 1
   fi
@@ -388,8 +388,8 @@ __cargo__set_dep_field_in_section() {
     fi
 
     if $__cargo__SET_FIELD_IN_SECTION \
-      && printf '%s\n' "$__cargo__SET_FIELD_LINE" | grep -qE "^[[:space:]]*\"?${__cargo__SET_FIELD_DEP_NAME}\"?[[:space:]]*=" \
-      && printf '%s\n' "$__cargo__SET_FIELD_LINE" | grep -q "path"; then
+      && println "$__cargo__SET_FIELD_LINE" | grep -qE "^[[:space:]]*\"?${__cargo__SET_FIELD_DEP_NAME}\"?[[:space:]]*=" \
+      && println "$__cargo__SET_FIELD_LINE" | grep -q "path"; then
       __cargo__SET_FIELD_LINE="$(toml__inline_set "$__cargo__SET_FIELD_LINE" "$__cargo__SET_FIELD_FIELD" "$__cargo__SET_FIELD_VALUE")"
     fi
 
@@ -738,7 +738,7 @@ FUN
 __cargo__exclude_one_home() {
   __cargo__exclude_one_home__line="/$2/"
   if ! grep -qxF "$__cargo__exclude_one_home__line" "$1" 2>/dev/null; then
-    printf '%s\n' "$__cargo__exclude_one_home__line" >> "$1"
+    println "$__cargo__exclude_one_home__line" >> "$1"
   fi
 }
 
@@ -948,6 +948,6 @@ __cargo__is_already_published() {
     __cargo__IS_PUB_SEARCH_OUTPUT="$(cargo search "$__cargo__IS_PUB_NAME" 2>/dev/null || true)"
   fi
 
-  printf '%s\n' "$__cargo__IS_PUB_SEARCH_OUTPUT" \
+  println "$__cargo__IS_PUB_SEARCH_OUTPUT" \
     | @succeeds grep -q "^${__cargo__IS_PUB_NAME}[[:space:]]*=[[:space:]]*\"${__cargo__IS_PUB_VERSION}\""
 }

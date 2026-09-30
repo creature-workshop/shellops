@@ -10,7 +10,7 @@ lib/sites/forges.sh for what a forges site carries.
 DOC
 @promotion.default() {
   @summary() {
-    printf '%s\n' "dev, alpha, beta, rc, stable; staging, preview and released on the repository's own forge."
+    println "dev, alpha, beta, rc, stable; staging, preview and released on the repository's own forge."
   }
 
   @sites() {

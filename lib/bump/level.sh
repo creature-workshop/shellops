@@ -32,7 +32,7 @@ __bump__apply_pre10_ceiling() {
 
   __bump__apply_pre10_ceiling__major="$(@get "$__bump__apply_pre10_ceiling__version" '.major')"
   if [ "$__bump__apply_pre10_ceiling__level" = "$versions__LEVEL_MAJOR" ] && [ "$__bump__apply_pre10_ceiling__major" = "0" ]; then
-    printf '%s\n' "$versions__LEVEL_MINOR"
+    println "$versions__LEVEL_MINOR"
     return
   fi
 
@@ -45,11 +45,11 @@ __bump__current_target_level() {
   @defined "$__bump__current_target_level__minor" || __bump__current_target_level__minor=0
 
   if [ "$__bump__current_target_level__patch" -gt 0 ]; then
-    printf '%s\n' "$versions__LEVEL_PATCH"
+    println "$versions__LEVEL_PATCH"
   elif [ "$__bump__current_target_level__minor" -gt 0 ]; then
-    printf '%s\n' "$versions__LEVEL_MINOR"
+    println "$versions__LEVEL_MINOR"
   else
-    printf '%s\n' "$versions__LEVEL_MAJOR"
+    println "$versions__LEVEL_MAJOR"
   fi
   @unlet __bump__current_target_level__ patch minor
 }

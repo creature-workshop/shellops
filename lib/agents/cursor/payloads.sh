@@ -51,7 +51,7 @@ __agents__cursor__payloads__create_body() {
   if @defined "$__agents__cursor__payloads__create_body__env"; then
     __agents__cursor__payloads__create_body__body="$(@set "$__agents__cursor__payloads__create_body__body" '.env' "$__agents__cursor__payloads__create_body__env")"
   fi
-  printf '%s\n' "$__agents__cursor__payloads__create_body__body"
+  println "$__agents__cursor__payloads__create_body__body"
 }
 
 :<<'FUN'

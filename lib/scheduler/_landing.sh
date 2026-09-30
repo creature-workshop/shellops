@@ -88,7 +88,7 @@ scheduler__landing__transitions() {
     return 1
   fi
 
-  printf '%s\n' "$__scheduler__landing__transitions__table"
+  println "$__scheduler__landing__transitions__table"
 }
 
 : <<'PUB_FUN'
@@ -172,19 +172,19 @@ when it is in the queue.
 FUN
 __scheduler__landing__membership() {
   if [ "$(@get "$1" '.target' '')" != "$(@get "$2" '.trunk.branch' '')" ]; then
-    printf '%s\n' "$scheduler__landing__EVENT_STACKED"
+    println "$scheduler__landing__EVENT_STACKED"
     return 0
   fi
   if ! @is_true "$(@get "$1" '.approved' false)"; then
-    printf '%s\n' "$scheduler__landing__EVENT_UNAPPROVED"
+    println "$scheduler__landing__EVENT_UNAPPROVED"
     return 0
   fi
   if ! @is_true "$(@get "$1" '.rebases_cleanly' false)"; then
-    printf '%s\n' "$scheduler__landing__EVENT_CONFLICTS"
+    println "$scheduler__landing__EVENT_CONFLICTS"
     return 0
   fi
   if @is_true "$(__scheduler__landing__red_on_head "$1")"; then
-    printf '%s\n' "$scheduler__landing__EVENT_RED"
+    println "$scheduler__landing__EVENT_RED"
     return 0
   fi
 
@@ -199,11 +199,11 @@ know.
 FUN
 __scheduler__landing__head_event() {
   if [ "$(@get "$1" '.base' '')" != "$(@get "$2" '.trunk.base' '')" ]; then
-    printf '%s\n' "$scheduler__landing__EVENT_OFF_BASE"
+    println "$scheduler__landing__EVENT_OFF_BASE"
     return 0
   fi
   if ! @is_true "$(__scheduler__landing__run_on_head "$1" "$2")"; then
-    printf '%s\n' "$scheduler__landing__EVENT_UNRUN"
+    println "$scheduler__landing__EVENT_UNRUN"
     return 0
   fi
 
@@ -219,21 +219,21 @@ __scheduler__landing__head_event() {
 Prints the running event: the head's run on the base is running.
 FUN
 __scheduler__landing__event_running() {
-  printf '%s\n' "$scheduler__landing__EVENT_RUNNING"
+  println "$scheduler__landing__EVENT_RUNNING"
 }
 
 : <<'FUN'
 Prints the green event: the head's run on the base succeeded.
 FUN
 __scheduler__landing__event_green() {
-  printf '%s\n' "$scheduler__landing__EVENT_GREEN"
+  println "$scheduler__landing__EVENT_GREEN"
 }
 
 : <<'FUN'
 Prints the canceled event: the head's run on the base was cancelled.
 FUN
 __scheduler__landing__event_canceled() {
-  printf '%s\n' "$scheduler__landing__EVENT_CANCELED"
+  println "$scheduler__landing__EVENT_CANCELED"
 }
 
 : <<'FUN'
@@ -351,7 +351,7 @@ FUN
 __scheduler__landing__label_action() {
   __scheduler__landing__label_action__from="$(@get "$2" '.label' '')"
   if [ "$__scheduler__landing__label_action__from" = "$3" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -368,12 +368,12 @@ FUN
 __scheduler__landing__leave_action() {
   __scheduler__landing__leave_action__from="$(@get "$2" '.label' '')"
   if [ "$3" != "$scheduler__landing__STATE_REVIEWING" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   if [ "$__scheduler__landing__leave_action__from" != "$scheduler__landing__STATE_WAITING" ] \
     && [ "$__scheduler__landing__leave_action__from" != "$scheduler__landing__STATE_HEAD" ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -389,11 +389,11 @@ under <event>; <acc> unchanged otherwise.
 FUN
 __scheduler__landing__cancel_stale_action() {
   if ! @is_true "$(__scheduler__landing__running "$2")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   if @is_true "$(__scheduler__landing__run_on_head "$2" "$3")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -413,7 +413,7 @@ finish; <acc> unchanged otherwise.
 FUN
 __scheduler__landing__cancel_action() {
   if ! @is_true "$(__scheduler__landing__running "$2")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -464,7 +464,7 @@ __scheduler__landing__action() {
   __scheduler__landing__action__action="$(@obj '.action' "$1" '.iid' "$2" '.rule' "$3" '.facts' "$4")"
   shift 4
   if [ $# -eq 0 ]; then
-    printf '%s\n' "$__scheduler__landing__action__action"
+    println "$__scheduler__landing__action__action"
     return 0
   fi
 
@@ -481,7 +481,7 @@ __scheduler__landing__load() {
   __scheduler__landing__load__table="$(@from_yaml "$__scheduler__landing__load__text")" || return 1
   @validate "$__scheduler__landing__load__table" "$__scheduler__landing__SCHEMA" || return 1
 
-  printf '%s\n' "$__scheduler__landing__load__table"
+  println "$__scheduler__landing__load__table"
 }
 
 : <<'FUN'
@@ -503,7 +503,7 @@ FUN
 __scheduler__landing__discipline_problem() {
   __scheduler__landing__discipline_problem__name="$(@get "$2" '.discipline' '')"
   if @is_true "$(@any __scheduler__landing__is_word "$(queue__names)" "$__scheduler__landing__discipline_problem__name")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -525,7 +525,7 @@ __scheduler__landing__event_problem() {
   __scheduler__landing__event_problem__event="$(@unwrap "$2")"
   __scheduler__landing__event_problem__count="$(@reduce __scheduler__landing__count_rows "$(@get "$3" '.transitions')" 0 "$__scheduler__landing__event_problem__event")"
   if [ "$__scheduler__landing__event_problem__count" -eq 1 ]; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -538,11 +538,11 @@ __scheduler__landing__event_problem() {
 FUN
 __scheduler__landing__count_rows() {
   if [ "$(@get "$2" '.event' '')" = "$3" ]; then
-    printf '%s\n' "$(( $1 + 1 ))"
+    println "$(( $1 + 1 ))"
     return 0
   fi
 
-  printf '%s\n' "$1"
+  println "$1"
 }
 
 : <<'FUN'
@@ -570,7 +570,7 @@ FUN
 __scheduler__landing__action_problem() {
   __scheduler__landing__action_problem__name="$(@unwrap "$2")"
   if @enum_check scheduler__landing__ACTION "$__scheduler__landing__action_problem__name" >/dev/null 2>&1; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -584,11 +584,11 @@ FUN
 __scheduler__landing__status_problem() {
   __scheduler__landing__status_problem__status="$(@get "$2" '.run.status' '')"
   if ! @is_true "$(__scheduler__landing__has_run "$2")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   if @enum_check scheduler__landing__STATUS "$__scheduler__landing__status_problem__status" >/dev/null 2>&1; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

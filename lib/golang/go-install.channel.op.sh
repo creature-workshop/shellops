@@ -51,7 +51,7 @@ what the roles mean.
 DOC
 @channel.go-install() {
   @summary() {
-    printf '%s\n' "Go tools into the Go tool home, with go install."
+    println "Go tools into the Go tool home, with go install."
   }
 
   @install_tool() {

@@ -102,5 +102,5 @@ __fingerprint__compose() {
       __fingerprint__compose__line="${__fingerprint__compose__line:+$__fingerprint__compose__line }$__fingerprint__compose__field"
     fi
   done
-  printf '%s\n' "$__fingerprint__compose__line"
+  println "$__fingerprint__compose__line"
 }

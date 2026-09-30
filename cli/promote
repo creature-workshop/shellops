@@ -116,7 +116,7 @@ main() {
   __main__open="$(open_promotion "$__main__branch")" || exit 1
   if @defined "$__main__open"; then
     log "A promotion to $__main__planned is already open; leaving it as it is."
-    printf '%s\n' "$__main__open"
+    println "$__main__open"
     return 0
   fi
 
@@ -124,7 +124,7 @@ main() {
   __main__url="$(open_review "$__main__branch" "$__main__latest" "$__main__planned")" || exit 1
 
   log "Opened the merge request that ships $__main__planned."
-  printf '%s\n' "$__main__url"
+  println "$__main__url"
   @unlet __main__ latest planned
 }
 

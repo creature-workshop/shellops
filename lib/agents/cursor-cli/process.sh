@@ -93,7 +93,7 @@ __agents__cursor_cli__created_chat_id() {
   if ! @defined "$__agents__cursor_cli__created_chat_id__id"; then
     return 1
   fi
-  printf '%s\n' "$__agents__cursor_cli__created_chat_id__id"
+  println "$__agents__cursor_cli__created_chat_id__id"
 }
 
 :<<'FUN'

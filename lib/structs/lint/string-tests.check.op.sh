@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.string-tests() {
   @summary() {
-    printf '%s\n' "A printed answer is asked with @defined, never tested with -z or -n."
+    println "A printed answer is asked with @defined, never tested with -z or -n."
   }
 
   @languages() {

@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.assignment-label() {
   @summary() {
-    printf '%s\n' "A doc above a module-root variable opens on VAR and above a constant on CONST, with PUB_ when a library file's name has no leading __, agreeing with the name; each root assignment carries its own doc."
+    println "A doc above a module-root variable opens on VAR and above a constant on CONST, with PUB_ when a library file's name has no leading __, agreeing with the name; each root assignment carries its own doc."
   }
 
   @languages() {

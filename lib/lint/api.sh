@@ -108,7 +108,7 @@ line numbers. <fname> is the path printed in those findings.
 Usage: __lint__doc_scan_blob <fname> <added-csv> <blob> <scanner>
 FUN
 __lint__doc_scan_blob() {
-  printf '%s\n' "$3" \
+  println "$3" \
     | awk \
       -v fname="$1" \
       -v added="$2" \

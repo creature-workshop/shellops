@@ -8,7 +8,7 @@ orders; see lib/queue/api.sh for what the roles mean.
 DOC
 @queue.fifo() {
   @summary() {
-    printf '%s\n' "Readiness alone: the entry ready first lands first."
+    println "Readiness alone: the entry ready first lands first."
   }
 
   @order() {

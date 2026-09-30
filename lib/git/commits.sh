@@ -89,7 +89,7 @@ Usage: git__commits__parent_of <sha>
 PUB_FUN
 git__commits__parent_of() {
   __git__commits__parent_of__line="$(git -C "$(__git__repo)" rev-list --parents -n 1 "$1")" || return 1
-  printf '%s\n' "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
+  println "$__git__commits__parent_of__line" | cut -d' ' -f2 -s
 }
 
 : <<'PUB_FUN'
@@ -118,7 +118,7 @@ git__commits__with_parent() {
   __git__commits__with_parent__parent="$1"
   shift
   __git__commits__with_parent__lines="$(git -C "$(__git__repo)" rev-list --parents "$@")" || return 1
-  __git__commits__with_parent__listed="$(printf '%s\n' "$__git__commits__with_parent__lines" \
+  __git__commits__with_parent__listed="$(println "$__git__commits__with_parent__lines" \
     | awk -v parent="$__git__commits__with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
   )"
   if ! @defined "$__git__commits__with_parent__listed"; then
@@ -156,7 +156,7 @@ PUB_FUN
 git__commits__trailer() {
   __git__commits__trailer__message="$(git -C "$(__git__repo)" log -1 --format=%B "$1")" || return 1
 
-  printf '%s\n' "$__git__commits__trailer__message" \
+  println "$__git__commits__trailer__message" \
     | git interpret-trailers --parse \
     | awk -v token="$2" -f "$SHELLOPS_DIR/lib/git/trailer_value.awk"
 }

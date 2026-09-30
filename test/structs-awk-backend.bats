@@ -22,6 +22,15 @@ teardown() {
   [ "$__structs__BACKEND" = awk ]
 }
 
+@test "@println: each element on its own line, as under jq" {
+  run @println '["ready","two words",3]'
+  assert_success
+  assert_output "$(printf 'ready\ntwo words\n3')"
+  run @println '[]'
+  assert_success
+  assert_output ''
+}
+
 @test "last/pop/shift: the array's ends, with the remainder" {
   [ "$(@last '["a","b","c"]')" = '"c"' ]
   [ "$(@last '[]')" = "null" ]

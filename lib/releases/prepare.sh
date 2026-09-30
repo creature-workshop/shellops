@@ -186,7 +186,7 @@ releases__release_recorded_tag() {
     return 1
   fi
 
-  printf '%s\n' "$__releases__release_recorded_tag__tag"
+  println "$__releases__release_recorded_tag__tag"
 }
 
 : <<'PUB_FUN'
@@ -194,7 +194,7 @@ Prints true once releases__release_prepare has pushed a release in this process,
 until then.
 PUB_FUN
 releases__release_prepared() {
-  printf '%s\n' "$__releases__PREPARED"
+  println "$__releases__PREPARED"
 }
 
 : <<'PUB_FUN'
@@ -328,15 +328,15 @@ PUB_FUN
 releases__tip_state() {
   __releases__tip_state__tag="$(versions__tag_for_version "$1")"
   if @defined "$__releases__tip_state__tag"; then
-    printf '%s\n' "$__releases__TIP_TAGGED"
+    println "$__releases__TIP_TAGGED"
     return 0
   fi
   if [ "$(manifest__get latest)" = "$1" ]; then
-    printf '%s\n' "$__releases__TIP_RECORDED"
+    println "$__releases__TIP_RECORDED"
     return 0
   fi
 
-  printf '%s\n' "$__releases__TIP_UNRELEASED"
+  println "$__releases__TIP_UNRELEASED"
 }
 
 : <<'PUB_FUN'
@@ -542,7 +542,7 @@ hand lands where one cut in CI does.
 Usage: releases__release_line
 PUB_FUN
 releases__release_line() {
-  printf '%s\n' "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
+  println "${CI_DEFAULT_BRANCH:-$(git__default_branch)}"
 }
 
 : <<'PUB_FUN'

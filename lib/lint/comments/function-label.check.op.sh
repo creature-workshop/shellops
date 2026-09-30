@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.function-label() {
   @summary() {
-    printf '%s\n' "A function's doc opens on PUB_FUN when the function is a library module's public surface and FUN otherwise, agreeing with the name."
+    println "A function's doc opens on PUB_FUN when the function is a library module's public surface and FUN otherwise, agreeing with the name."
   }
 
   @languages() {

@@ -59,7 +59,7 @@ __reference__collect() {
   done <<EOF
 $1
 EOF
-  printf '%s\n' "$__reference__collect__nodes"
+  println "$__reference__collect__nodes"
 }
 
 : <<'PUB_FUN'

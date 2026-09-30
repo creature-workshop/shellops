@@ -87,7 +87,7 @@ FUN
 __testing__metrics__collect__note_review() {
   __testing__metrics__collect__note_review__review="$(@get "$2" '.run.review' '')"
   if ! @defined "$__testing__metrics__collect__note_review__review"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   @push "$1" "$(@wrap "$__testing__metrics__collect__note_review__review")"
@@ -190,7 +190,7 @@ __testing__metrics__collect__review_records() {
     warn "testing/metrics: skipping review $2: the archive of job $__testing__metrics__collect__review_records__job holds no record."
     return 1
   fi
-  printf '%s\n' "$__testing__metrics__collect__review_records__copied"
+  println "$__testing__metrics__collect__review_records__copied"
 }
 
 :<<'FUN'
@@ -210,7 +210,7 @@ __testing__metrics__collect__record_job() {
     "$__testing__metrics__collect__VERDICT_JOB"
   )"
   if @defined "$__testing__metrics__collect__record_job__id"; then
-    printf '%s\n' "$__testing__metrics__collect__record_job__id"
+    println "$__testing__metrics__collect__record_job__id"
     return 0
   fi
   __testing__metrics__collect__archived_job \
@@ -279,5 +279,5 @@ counts it.
 FUN
 __testing__metrics__collect__copy_record() {
   cp "$(@unwrap "$2")" "$(testing__metrics__dir)/"
-  printf '%s\n' "$(($1 + 1))"
+  println "$(($1 + 1))"
 }

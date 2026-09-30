@@ -367,7 +367,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/log.api.bats"
+              "test/log.api.bats",
+              "test/log.check.bats"
             ]
           }
         },

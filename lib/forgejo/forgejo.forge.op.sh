@@ -36,7 +36,7 @@ internal requests use).
 Usage: forgejo_api_base
 FUN
   @api_base() {
-    printf '%s\n' "$__forgejo__BASE"
+    println "$__forgejo__BASE"
   }
 
   :<<'FUN'
@@ -509,7 +509,7 @@ merge commit subjects.
 Usage: forgejo_code_review_refs "$commit_text"
 FUN
   @code_review_refs() {
-    printf '%s\n' "$1" \
+    println "$1" \
       | grep -oE '\(#[0-9]+\)' \
       | tr -d '(#)' \
       || true
@@ -564,7 +564,7 @@ quotation the author did not write either way.
 Usage: forgejo_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    printf '%s\n' "$(@get "$1" '.body' '')" | markdown__has_leading_quote
+    println "$(@get "$1" '.body' '')" | markdown__has_leading_quote
   }
 
   : <<'FUN'

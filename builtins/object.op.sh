@@ -11,6 +11,6 @@
   }
 
   @default() {
-    printf '%s\n' '{}'
+    println '{}'
   }
 }

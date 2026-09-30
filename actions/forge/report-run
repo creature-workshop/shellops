@@ -102,7 +102,7 @@ main() {
   record_status "$__main__outcome"
   file_ticket "$__main__outcome"
 
-  printf '%s\n' "$__main__outcome"
+  println "$__main__outcome"
 }
 
 validate_args() {
@@ -190,7 +190,7 @@ status_name() {
     __status_name__name="${__status_name__name}/${ARG_WORKFLOW}"
   fi
 
-  printf '%s\n' "$__status_name__name"
+  println "$__status_name__name"
 }
 
 :<<'FUN'

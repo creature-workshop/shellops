@@ -70,7 +70,7 @@ The declared chains, an empty list until one is declared.
 FUN
 __fingerprint__pending() {
   if @defined "$__fingerprint__PENDING"; then
-    printf '%s\n' "$__fingerprint__PENDING"
+    println "$__fingerprint__PENDING"
     return 0
   fi
 
@@ -82,7 +82,7 @@ The names already reported, an empty set until one is.
 FUN
 __fingerprint__reported() {
   if @defined "$__fingerprint__REPORTED"; then
-    printf '%s\n' "$__fingerprint__REPORTED"
+    println "$__fingerprint__REPORTED"
     return 0
   fi
 
@@ -125,12 +125,12 @@ __fingerprint__fold_marked() {
   @let "$2" __fingerprint__fold_marked__ names winner
 
   if @is_false "$(__fingerprint__chain_falls_back "$__fingerprint__fold_marked__names")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
   if ! @defined "$__fingerprint__fold_marked__winner"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -178,7 +178,7 @@ __fingerprint__fold_name() {
     "$__fingerprint__fold_name__name" \
     "$__fingerprint__fold_name__marker"
   )"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -218,7 +218,7 @@ __fingerprint__said() {
     return 0
   fi
 
-  printf '%s\n' "$1"
+  println "$1"
 }
 
 :<<'FUN'

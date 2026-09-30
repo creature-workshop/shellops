@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.duplicate-file-doc() {
   @summary() {
-    printf '%s\n' "An entrypoint's usage is its file doc; it does not also carry a doc block above the code."
+    println "An entrypoint's usage is its file doc; it does not also carry a doc block above the code."
   }
 
   @languages() {
@@ -20,7 +20,7 @@ DOC
   }
 
   @hint() {
-    printf '%s\n' \
+    println \
       "Delete the top-of-file doc block; the usage already is the file doc."
   }
 

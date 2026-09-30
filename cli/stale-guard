@@ -168,7 +168,7 @@ FUN
 wait_after_silence() {
   __wait_after_silence__wait="$(time__backoff "$1" $((ARG_EVERY * __stale_guard__BACKOFF_CAP)))"
   log "stale-guard: the forge could not be asked; asking again in ${__wait_after_silence__wait}s."
-  printf '%s\n' "$__wait_after_silence__wait"
+  println "$__wait_after_silence__wait"
 }
 
 : <<'FUN'

@@ -59,7 +59,7 @@ runner_for_engine() {
     error "Unknown coverage engine '$1'. Expected tarpaulin or llvm-cov."
     exit 1
   fi
-  printf '%s\n' "$__runner_for_engine__id"
+  println "$__runner_for_engine__id"
 }
 
 : <<'FUN'
@@ -79,7 +79,7 @@ suite_config() {
   if @defined "${3:-}"; then
     __suite_config__cfg="$(@set "$__suite_config__cfg" '.harness' "$3")"
   fi
-  printf '%s\n' "$__suite_config__cfg"
+  println "$__suite_config__cfg"
 }
 
 : <<'FUN'

@@ -10,7 +10,7 @@ says what the roles mean; lib/homebrew/tap.sh does the work.
 DOC
 @target.homebrew-tap() {
   @summary() {
-    printf '%s\n' "A Homebrew tap, given the release's formula: plain at stable, -pre below it."
+    println "A Homebrew tap, given the release's formula: plain at stable, -pre below it."
   }
 
   @reach() {

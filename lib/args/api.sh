@@ -113,7 +113,7 @@ args:
 PUB_FUN
 args__problem_unless() {
   if @is_true "$2"; then
-    printf '%s\n' "$1"
+    println "$1"
   else
     @push "$1" "$(@wrap "$3")"
   fi
@@ -184,7 +184,7 @@ args:
 PUB_FUN
 args__flag_with_value() {
   if ! @defined "$3"; then
-    printf '%s\n' "$1"
+    println "$1"
     return
   fi
 
@@ -206,7 +206,7 @@ args:
 PUB_FUN
 args__flag_when_set() {
   if ! @defined "$3"; then
-    printf '%s\n' "$1"
+    println "$1"
     return
   fi
 

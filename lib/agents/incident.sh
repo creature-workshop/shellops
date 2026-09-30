@@ -32,13 +32,13 @@ agents__incident_open() {
   __agents__incident_open__existing="$(agents__incident_find "$1" "$2" "$4")" || return 1
   if @defined "$__agents__incident_open__existing"; then
     log "incident: $(@get "$__agents__incident_open__existing" '.identifier') is already open for '$2'"
-    printf '%s\n' "$__agents__incident_open__existing"
+    println "$__agents__incident_open__existing"
     return 0
   fi
   __agents__incident_open__team="$(__agents__incident__team_id "$1" "$4")" || return 1
   __agents__incident_open__issue="$(linear__create_issue "$__agents__incident_open__team" "$2" "$3" "$4")" || return 1
   log "incident: opened $(@get "$__agents__incident_open__issue" '.identifier') for '$2'"
-  printf '%s\n' "$__agents__incident_open__issue"
+  println "$__agents__incident_open__issue"
 }
 
 :<<'PUB_FUN'
@@ -59,7 +59,7 @@ agents__incident_close() {
   linear__add_comment "$__agents__incident_close__id" "$(__agents__incident__span_note "$__agents__incident_close__since")" "$3" >/dev/null || return 1
   linear__update_issue_state "$__agents__incident_close__id" "$__agents__incident_close__done" "$3" >/dev/null || return 1
   log "incident: closed $(@get "$__agents__incident_close__existing" '.identifier')"
-  printf '%s\n' "$__agents__incident_close__existing"
+  println "$__agents__incident_close__existing"
 }
 
 :<<'FUN'
@@ -97,5 +97,5 @@ __agents__incident__done_state() {
     error "incident: team '$1' has no Done state"
     return 1
   fi
-  printf '%s\n' "$__agents__incident__done_state__id"
+  println "$__agents__incident__done_state__id"
 }

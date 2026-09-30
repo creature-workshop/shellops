@@ -101,7 +101,7 @@ __forgejo__render_endpoint() {
         __forgejo__render_endpoint__rest="${__forgejo__render_endpoint__rest#*:"${__forgejo__render_endpoint__key}":}"
         ;;
       *)
-        printf '%s\n' "$__forgejo__render_endpoint__url"
+        println "$__forgejo__render_endpoint__url"
         return 0
         ;;
     esac

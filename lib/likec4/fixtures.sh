@@ -23,7 +23,7 @@ PUB_FUN
 likec4__fixture_project() {
   mkdir -p "$1"
   cp "$__likec4__FIXTURES/$2.fixture.c4" "$1/model.c4"
-  printf '%s\n' "$1"
+  println "$1"
 }
 
 : <<'PUB_FUN'
@@ -37,5 +37,5 @@ likec4__fixture_cli() {
   mkdir -p "$1"
   cp "$__likec4__FIXTURES/stand_in_cli.fixture.sh" "$1/likec4"
   chmod +x "$1/likec4"
-  printf '%s\n' "$1"
+  println "$1"
 }

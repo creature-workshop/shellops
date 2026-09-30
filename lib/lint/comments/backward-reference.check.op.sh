@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.backward-reference() {
   @summary() {
-    printf '%s\n' "Comment prose describes what the code does now, never what it used to do."
+    println "Comment prose describes what the code does now, never what it used to do."
   }
 
   @languages() {

@@ -8,7 +8,7 @@ lib/lint/registry.sh for what the roles mean.
 DOC
 @check.oversized-doc-block() {
   @summary() {
-    printf '%s\n' "A doc block's prose stays within the cap for its kind; labelled reference sections are not counted."
+    println "A doc block's prose stays within the cap for its kind; labelled reference sections are not counted."
   }
 
   @languages() {

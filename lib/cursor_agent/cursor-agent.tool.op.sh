@@ -9,7 +9,7 @@ what the roles mean and api.sh beside this file for the install itself.
 DOC
 @tool.cursor-agent() {
   @summary() {
-    printf '%s\n' "The Cursor CLI, agent, at the version ops.lock pins."
+    println "The Cursor CLI, agent, at the version ops.lock pins."
   }
 
   @install() {

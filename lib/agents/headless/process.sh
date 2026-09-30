@@ -27,7 +27,7 @@ PUB_FUN
 agents__headless__start() {
   __agents__headless__start__dir="$(@get "$2" '.dir')"
   mkdir -p "$__agents__headless__start__dir"
-  printf '%s\n' "$(@get "$2" '.prompt')" > "$__agents__headless__start__dir/prompt"
+  println "$(@get "$2" '.prompt')" > "$__agents__headless__start__dir/prompt"
   @apply __agents__headless__spawn "$1" "$2" "$3"
 }
 
@@ -54,7 +54,7 @@ __agents__headless__spawn() {
     set -- setsid "$@"
   fi
   env "$__agents__headless__spawn__key" "$@" </dev/null >/dev/null 2>&1 &
-  printf '%s\n' "$!" > "$__agents__headless__spawn__dir/pid"
+  println "$!" > "$__agents__headless__spawn__dir/pid"
 }
 
 :<<'FUN'

@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.argv-accumulation() {
   @summary() {
-    printf '%s\n' "An argument list is a struct array run through @apply, never grown by hand with set -- \"\$@\"."
+    println "An argument list is a struct array run through @apply, never grown by hand with set -- \"\$@\"."
   }
 
   @languages() {

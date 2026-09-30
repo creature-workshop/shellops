@@ -9,7 +9,7 @@ lib/lock/api.sh for what the roles mean.
 DOC
 @lock.mutex() {
   @summary() {
-    printf '%s\n' "One holder at a time: a queue's lease, one ref on the forge, taken by a conditional push."
+    println "One holder at a time: a queue's lease, one ref on the forge, taken by a conditional push."
   }
 
   @needs() {

@@ -21,5 +21,5 @@ os__existing_dir() {
     && [ ! -d "$__os__existing_dir__dir" ]; do
     __os__existing_dir__dir="$(dirname -- "$__os__existing_dir__dir")"
   done
-  printf '%s\n' "$__os__existing_dir__dir"
+  println "$__os__existing_dir__dir"
 }

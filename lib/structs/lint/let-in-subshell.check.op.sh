@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.let-in-subshell() {
   @summary() {
-    printf '%s\n' "@let and @unlet run as statements, never inside \$(...) or a pipe, where their bindings die with the subshell."
+    println "@let and @unlet run as statements, never inside \$(...) or a pipe, where their bindings die with the subshell."
   }
 
   @languages() {

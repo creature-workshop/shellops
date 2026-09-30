@@ -325,7 +325,7 @@ __labels__apply__read_label_pages() {
     __labels__apply__read_label_pages__page=$((__labels__apply__read_label_pages__page + 1))
   done
 
-  printf '%s\n' "$__labels__apply__read_label_pages__all"
+  println "$__labels__apply__read_label_pages__all"
 }
 
 :<<'FUN'

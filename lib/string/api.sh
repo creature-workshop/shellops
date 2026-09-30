@@ -77,7 +77,7 @@ __string__replace_all() {
         __string__replace_all__rest="${__string__replace_all__rest#*"$__string__replace_all__marker"}"
         ;;
       *)
-        printf '%s\n' "$__string__replace_all__out$__string__replace_all__rest"
+        println "$__string__replace_all__out$__string__replace_all__rest"
         return 0
         ;;
     esac

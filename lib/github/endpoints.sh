@@ -170,7 +170,7 @@ __github__render_endpoint() {
         __github__render_endpoint__rest="${__github__render_endpoint__rest#*:"${__github__render_endpoint__key}":}"
         ;;
       *)
-        printf '%s\n' "$__github__render_endpoint__url"
+        println "$__github__render_endpoint__url"
         return 0
         ;;
     esac

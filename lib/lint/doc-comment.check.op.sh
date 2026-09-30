@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.doc-comment() {
   @summary() {
-    printf '%s\n' "A function's multi-line doc is a heredoc doc block, not a run of # comments."
+    println "A function's multi-line doc is a heredoc doc block, not a run of # comments."
   }
 
   @languages() {

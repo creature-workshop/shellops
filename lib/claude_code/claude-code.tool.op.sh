@@ -10,7 +10,7 @@ the install itself.
 DOC
 @tool.claude-code() {
   @summary() {
-    printf '%s\n' "The Claude Code CLI, claude, at the version ops.lock pins."
+    println "The Claude Code CLI, claude, at the version ops.lock pins."
   }
 
   @install() {

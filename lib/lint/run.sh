@@ -108,7 +108,7 @@ __lint__run__on_added_lines() {
       || true
   )"
   __lint__run__on_added_lines__kept="$(
-    printf '%s\n' "$__lint__run__on_added_lines__findings" \
+    println "$__lint__run__on_added_lines__findings" \
       | awk \
         -v added="$(args__call_with_lines __lint__run__added_lines "$2")" \
         -f "$SHELLOPS_DIR/lib/lint/added_only_filter.awk"

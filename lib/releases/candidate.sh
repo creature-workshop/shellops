@@ -84,7 +84,7 @@ __releases__candidate__sites_to_prove() {
     log "Nothing to prove: the ${__releases__candidate__sites_to_prove__rung} rung reaches no deployment site that proves a candidate."
   fi
 
-  printf '%s\n' "$__releases__candidate__sites_to_prove__sites"
+  println "$__releases__candidate__sites_to_prove__sites"
 }
 
 : <<'FUN'
@@ -99,7 +99,7 @@ __releases__candidate__collect_site() {
   __releases__candidate__collect_site__site="$(promotion__site "$3" "$__releases__candidate__collect_site__name")" || return 1
 
   if @is_false "$(sites__is_kinded "$__releases__candidate__collect_site__site")"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 

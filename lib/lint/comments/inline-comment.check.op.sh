@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.inline-comment() {
   @summary() {
-    printf '%s\n' "A # comment addressed to a reader sits only above a module-root constant or variable, leading with its type; a function body carries none."
+    println "A # comment addressed to a reader sits only above a module-root constant or variable, leading with its type; a function body carries none."
   }
 
   @languages() {

@@ -93,7 +93,7 @@ self__hint_lock_entry() {
 
   # The outer braces drop so the block reads as an ops.lock fragment; @obj
   # pretty-prints at two spaces, which is also the hint indentation.
-  printf '%s\n' "$__self__hint_lock_entry__block" \
+  println "$__self__hint_lock_entry__block" \
     | sed -e '1d' -e '$d' \
     | while IFS= read -r __self__hint_lock_entry__line; do
         hint "$__self__hint_lock_entry__line"

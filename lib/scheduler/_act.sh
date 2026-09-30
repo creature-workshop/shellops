@@ -52,7 +52,7 @@ scheduler__landing__act() {
   __scheduler__landing__act__leased "$1" || return 1
 
   __scheduler__landing__act__done="$(@reduce __scheduler__landing__act__step "$2" "$(@obj '.performed' "$(@arr)" '.refused' '')" "$1")"
-  printf '%s\n' "$(@get "$__scheduler__landing__act__done" '.performed')"
+  println "$(@get "$__scheduler__landing__act__done" '.performed')"
 
   @defined "$(@get "$__scheduler__landing__act__done" '.refused' '')" && return 1
   return 0
@@ -87,7 +87,7 @@ args:
 FUN
 __scheduler__landing__act__step() {
   if @defined "$(@get "$1" '.refused' '')"; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
 
@@ -339,7 +339,7 @@ __scheduler__landing__act__review() {
     return 0
   fi
 
-  printf '%s\n' "$__scheduler__landing__act__review__read"
+  println "$__scheduler__landing__act__review__read"
 }
 
 : <<'FUN'

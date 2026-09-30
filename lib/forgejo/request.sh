@@ -37,5 +37,5 @@ __forgejo__paginate() {
     __forgejo__paginate__page=$((__forgejo__paginate__page + 1))
   done
 
-  printf '%s\n' "$__forgejo__paginate__all"
+  println "$__forgejo__paginate__all"
 }

@@ -10,7 +10,7 @@ roles mean.
 DOC
 @target.forge-branch() {
   @summary() {
-    printf '%s\n' "A branch on a forge, force-moved to the commit under the provenance rule."
+    println "A branch on a forge, force-moved to the commit under the provenance rule."
   }
 
   @reach() {

@@ -21,7 +21,7 @@ otherwise.
   SHELLOPS_MEMORY_CAP_KB=204800 process__memory_cap__kb   -> 204800
 PUB_FUN
 process__memory_cap__kb() {
-  printf '%s\n' "${SHELLOPS_MEMORY_CAP_KB:-$__process__memory_cap__DEFAULT_KB}"
+  println "${SHELLOPS_MEMORY_CAP_KB:-$__process__memory_cap__DEFAULT_KB}"
 }
 
 : <<'PUB_FUN'

@@ -392,7 +392,7 @@ forge__base__polls() {
     __forge__base__polls__count=1
   fi
 
-  printf '%s\n' "$__forge__base__polls__count"
+  println "$__forge__base__polls__count"
 }
 
 :<<'PUB_FUN'
@@ -428,7 +428,7 @@ __forge__base__commit_status_word() {
     return 1
   fi
 
-  printf '%s\n' "$__forge__base__commit_status_word__word"
+  println "$__forge__base__commit_status_word__word"
 }
 
 :<<'PUB_FUN'
@@ -497,6 +497,6 @@ forge__base__probe() {
     404|422) return 0 ;;
   esac
 
-  printf '%s\n' "$__forge__base__probe__stderr" >&2
+  println "$__forge__base__probe__stderr" >&2
   return 1
 }

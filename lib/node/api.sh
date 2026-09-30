@@ -222,11 +222,11 @@ node__package_manager() {
   __node__package_manager__project_dir="${1:?usage: node__package_manager <project-dir>}"
 
   if [ -f "$__node__package_manager__project_dir/pnpm-lock.yaml" ]; then
-    printf '%s\n' "$__node__PACKAGE_MANAGER_PNPM"
+    println "$__node__PACKAGE_MANAGER_PNPM"
   elif [ -f "$__node__package_manager__project_dir/yarn.lock" ]; then
-    printf '%s\n' "$__node__PACKAGE_MANAGER_YARN"
+    println "$__node__PACKAGE_MANAGER_YARN"
   elif [ -f "$__node__package_manager__project_dir/package-lock.json" ]; then
-    printf '%s\n' "$__node__PACKAGE_MANAGER_NPM"
+    println "$__node__PACKAGE_MANAGER_NPM"
   else
     error "No lockfile found in $__node__package_manager__project_dir"
     hint "Commit a pnpm-lock.yaml, yarn.lock, or package-lock.json so installs are reproducible."

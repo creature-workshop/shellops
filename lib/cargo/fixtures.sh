@@ -126,7 +126,7 @@ __cargo__fixture__quoted_list() {
   for __cargo__fixture__quoted_list__word in "$@"; do
     __cargo__fixture__quoted_list__out="$__cargo__fixture__quoted_list__out, \"$__cargo__fixture__quoted_list__word\""
   done
-  printf '%s\n' "${__cargo__fixture__quoted_list__out#, }"
+  println "${__cargo__fixture__quoted_list__out#, }"
 }
 
 : <<'PUB_FUN'
@@ -145,7 +145,7 @@ cargo__fixture_dependencies() {
 
   {
     printf '\n[%s]\n' "$__cargo__fixture_dependencies__section"
-    printf '%s\n' "$@"
+    println "$@"
   } >> "$__cargo__fixture_dependencies__dir/Cargo.toml"
 }
 

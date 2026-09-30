@@ -136,7 +136,7 @@ __tools_api__pinned_jq_version() {
     fi
   done
 
-  printf '%s\n' "$__tools_api__pinned_jq_version__version"
+  println "$__tools_api__pinned_jq_version__version"
 }
 
 tools_install() {
@@ -288,7 +288,7 @@ __tools_api__skip_installed() {
     log "  $1: already installed, skipping"
     __tools_api__activate_installed "$1" || return 1
   fi
-  printf '%s\n' "$__tools_api__skip_installed__installed"
+  println "$__tools_api__skip_installed__installed"
 }
 
 : <<'FUN'
@@ -372,7 +372,7 @@ tools_check() {
 
   printf "%-${__tools_api__COL_STATUS}s %-${__tools_api__COL_TOOL}s %-${__tools_api__COL_VERSION}s %s\n" \
     "Status" "Tool" "Version" "Channel" >&2
-  printf '%s\n' "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
+  println "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
 
   while IFS= read -r __tools_check__tool; do
     [ -z "$__tools_check__tool" ] && continue
@@ -406,9 +406,9 @@ it installed, a cross when it does not.
 FUN
 __tools_api__check_marker() {
   if @is_true "$(__tools_api__row_installed "$1")"; then
-    printf '%s\n' "  ✓"
+    println "  ✓"
   else
-    printf '%s\n' "  ✗"
+    println "  ✗"
   fi
 }
 
@@ -758,7 +758,7 @@ __tools_api__resolve_order() {
     error "$__tools_api__resolve_order__error"
     __tools_api__resolve_order__status=1
   else
-    printf '%s\n' "$__tools_api__resolve_order__order"
+    println "$__tools_api__resolve_order__order"
   fi
 
   @unlet __tools_api__resolve_order__ error order

@@ -44,7 +44,7 @@ git__fixture_tagged_repo() {
       tag "$__git__fixture_tagged_repo__tag"
   done
 
-  printf '%s\n' "$__git__fixture_tagged_repo__dir"
+  println "$__git__fixture_tagged_repo__dir"
 }
 
 : <<'PUB_FUN'
@@ -64,7 +64,7 @@ git__fixture_bare_remote() {
   git -C "$__git__fixture_bare_remote__seed" push -q "$1" main
   rm -rf "$__git__fixture_bare_remote__seed"
 
-  printf '%s\n' "$1"
+  println "$1"
 }
 
 : <<'PUB_FUN'
@@ -77,7 +77,7 @@ git__fixture_clone() {
   git clone -q "$1" "$2"
   __git__fixture_identity "$2"
 
-  printf '%s\n' "$2"
+  println "$2"
 }
 
 : <<'PUB_FUN'

@@ -24,7 +24,7 @@ Prints the prefix Go installs under: GOLANG_PREFIX when set, /usr/local
 otherwise. The toolchain sits at <prefix>/go.
 PUB_FUN
 golang__prefix() {
-  printf '%s\n' "${GOLANG_PREFIX:-/usr/local}"
+  println "${GOLANG_PREFIX:-/usr/local}"
 }
 
 : <<'PUB_FUN'
@@ -39,7 +39,7 @@ Prints the directory `go install` builds tools into: GOPATH when exported,
 the go entry of the tools home otherwise.
 PUB_FUN
 golang__gopath() {
-  printf '%s\n' "${GOPATH:-$(self__tool_home go)}"
+  println "${GOPATH:-$(self__tool_home go)}"
 }
 
 : <<'PUB_FUN'

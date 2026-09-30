@@ -232,9 +232,9 @@ Usage: synced_manifest_path
 FUN
 synced_manifest_path() {
   if @defined "$ARG_CARGO_PATH"; then
-    printf '%s\n' "$ARG_CARGO_PATH"
+    println "$ARG_CARGO_PATH"
   else
-    printf '%s\n' "$CARGO_MANIFEST_FILE"
+    println "$CARGO_MANIFEST_FILE"
   fi
 }
 

@@ -75,7 +75,7 @@ fingerprint__scheme() {
     return 0
   fi
 
-  printf '%s\n' "$__fingerprint__scheme__prefix"
+  println "$__fingerprint__scheme__prefix"
 }
 
 :<<'FUN'

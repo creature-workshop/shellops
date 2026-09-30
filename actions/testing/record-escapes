@@ -205,7 +205,7 @@ target_reports() {
     __target_reports__i=$((__target_reports__i + 1))
   done
 
-  printf '%s\n' "$__target_reports__dir/$__record_escapes__REPORTS_DIR"
+  println "$__target_reports__dir/$__record_escapes__REPORTS_DIR"
 }
 
 :<<'FUN'
@@ -233,7 +233,7 @@ FUN
 no_verdict_body() {
   printf '%s\n\n' "## No escape verdict"
   printf '%s\n\n' "This pipeline carries no would-be-escape check: $1."
-  printf '%s\n' "The check reads the record and reports present when it starts, and retrying the impacted or full-suite job alone does not run it again. Once those jobs have finished, retry \`shellops/testing/escapes\` for the verdict."
+  println "The check reads the record and reports present when it starts, and retrying the impacted or full-suite job alone does not run it again. Once those jobs have finished, retry \`shellops/testing/escapes\` for the verdict."
 }
 
 :<<'FUN'
@@ -360,7 +360,7 @@ ticket_body() {
   printf '%s\n\n' "The full suite failed on tests review !$3's selection would not have run:"
   @foreach comment_body_line "$1"
   printf '\n%s\n\n' "Selection context: areas $(@join "$(@get "$2" '.selection.areas')" ", "), reason \`$(@get "$2" '.selection.reason')\`, pipeline $(@get "$2" '.run.pipeline'), commit $(@get "$2" '.run.commit')."
-  printf '%s\n' "The failing test depends on the change through a path the testmap does not record. Fix the mapping; the escape-free count the phase gates read restarts at this ticket."
+  println "The failing test depends on the change through a path the testmap does not record. Fix the mapping; the escape-free count the phase gates read restarts at this ticket."
 }
 
 main "$@"

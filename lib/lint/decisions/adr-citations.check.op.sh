@@ -9,7 +9,7 @@ for the one-page form and how a repository asks for it.
 DOC
 @check.adr-citations() {
   @summary() {
-    printf '%s\n' "A one-page ADR cites another decision record as a link whose text is ADR.<n>@<repository>."
+    println "A one-page ADR cites another decision record as a link whose text is ADR.<n>@<repository>."
   }
 
   @languages() {

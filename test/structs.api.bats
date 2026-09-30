@@ -795,6 +795,22 @@ print_argv() {
   assert_failure
 }
 
+@test "@println: prints each element as its own line" {
+  run @println '["ready","two words",3,true]'
+  assert_success
+  assert_line --index 0 'ready'
+  assert_line --index 1 'two words'
+  assert_line --index 2 '3'
+  assert_line --index 3 'true'
+  [ "${#lines[@]}" -eq 4 ]
+}
+
+@test "@println: an empty array prints nothing" {
+  run @println '[]'
+  assert_success
+  assert_output ''
+}
+
 echo_element() {
   local elem="$1"
   echo "visited:$elem"
@@ -3213,4 +3229,10 @@ SCHEMA
   @unlet __t__ a b
   [ -z "${__t__a+set}" ]
   [ -z "${__t__b+set}" ]
+}
+
+@test "lib/structs/api.sh: a shell that sources it alone, under set -u, builds a value and reads it" {
+  run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; @get "$(@obj ".a" 1)" ".a"'
+  assert_success
+  assert_output "1"
 }

@@ -36,7 +36,7 @@ __testing__metrics__elapsed() {
   if [ "$__testing__metrics__elapsed__seconds" -lt 0 ]; then
     __testing__metrics__elapsed__seconds=0
   fi
-  printf '%s\n' "$__testing__metrics__elapsed__seconds"
+  println "$__testing__metrics__elapsed__seconds"
 }
 
 :<<'PUB_FUN'
@@ -72,7 +72,7 @@ A count as a struct number, or null when the caller had nothing to count.
   $1 count or ""
 FUN
 __testing__metrics__count() {
-  printf '%s\n' "${1:-$(@null)}"
+  println "${1:-$(@null)}"
 }
 
 :<<'PUB_FUN'

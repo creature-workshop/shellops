@@ -57,5 +57,5 @@ __fingerprint__append_line() {
     return 0
   fi
 
-  printf '%s\n' "$__fingerprint__append_line__line" >> "$FINGERPRINT_OUT"
+  println "$__fingerprint__append_line__line" >> "$FINGERPRINT_OUT"
 }

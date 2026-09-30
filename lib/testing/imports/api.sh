@@ -85,7 +85,7 @@ per line.
 Usage: __testing__imports__files_of_language <lines> <language>
 FUN
 __testing__imports__files_of_language() {
-  printf '%s\n' "$1" \
+  println "$1" \
     | awk \
       -v language="$2" \
       -f "$__testing__imports__FILES_OF_LANGUAGE"

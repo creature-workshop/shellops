@@ -13,7 +13,7 @@ lib/sites/api.sh for what the roles mean.
 DOC
 @site.forges() {
   @summary() {
-    printf '%s\n' "A set of forges: a candidate runs on each, and a tag lands on each."
+    println "A set of forges: a candidate runs on each, and a tag lands on each."
   }
 
   @stage() {

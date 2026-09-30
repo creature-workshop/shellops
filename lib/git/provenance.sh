@@ -110,7 +110,7 @@ __git__provenance__reason() {
     if @is_true "$(git__is_ancestor "$__git__provenance__reason__source" "$2")"; then
       return 0
     fi
-    printf '%s\n' "$__git__provenance__REASON_NOT_ANCESTOR"
+    println "$__git__provenance__REASON_NOT_ANCESTOR"
     return 0
   fi
 
@@ -120,7 +120,7 @@ __git__provenance__reason() {
   if @is_true "$(__git__provenance__twin_on_target "$1" "$2" "$4" "$5")"; then
     return 0
   fi
-  printf '%s\n' "$__git__provenance__REASON_NO_TRAILER"
+  println "$__git__provenance__REASON_NO_TRAILER"
 }
 
 : <<'FUN'

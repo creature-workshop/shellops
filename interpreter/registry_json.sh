@@ -5,7 +5,7 @@ interpreter__dump_registry() {
   local type_name
 
   printf '=== Operations ===\n'
-  for op in $(printf '%s\n' "${!__reg_contracts[@]}" | sort); do
+  for op in $(println "${!__reg_contracts[@]}" | sort); do
     [[ "$op" == type:* ]] && continue
     printf '  %s\n' "$op"
     [[ -n "${__reg_inputs[$op]:-}" ]] && printf '    inputs:    %s\n' "${__reg_inputs[$op]}"
@@ -15,12 +15,12 @@ interpreter__dump_registry() {
   done
 
   printf '\n=== Global primitives (bare name) ===\n'
-  for type_name in $(printf '%s\n' "${!__reg_builtin_types[@]}" | sort); do
+  for type_name in $(println "${!__reg_builtin_types[@]}" | sort); do
     printf '  %s\n' "$type_name"
   done
 
   printf '\n=== Module types (path-derived FQN) ===\n'
-  for type_name in $(printf '%s\n' "${!__type_validators[@]}" | sort); do
+  for type_name in $(println "${!__type_validators[@]}" | sort); do
     [[ -n "${__reg_builtin_types[$type_name]:-}" ]] && continue
     printf '  %s\n' "$type_name"
     [[ -n "${__type_defaults[$type_name]:-}" ]] && printf '    has default\n'
@@ -141,7 +141,7 @@ interpreter__dump_registry_json() {
   local ops='{}'
   local entry
 
-  for op in $(printf '%s\n' "${!__reg_contracts[@]}" | sort); do
+  for op in $(println "${!__reg_contracts[@]}" | sort); do
     [[ "$op" == type:* ]] && continue
 
     entry=$(jq -nc \
@@ -155,10 +155,10 @@ interpreter__dump_registry_json() {
   done
 
   local primitives
-  primitives=$(printf '%s\n' "${!__reg_builtin_types[@]}" | sort | jq -Rnc '[inputs]')
+  primitives=$(println "${!__reg_builtin_types[@]}" | sort | jq -Rnc '[inputs]')
 
   local types='{}'
-  for type_name in $(printf '%s\n' "${!__type_validators[@]}" | sort); do
+  for type_name in $(println "${!__type_validators[@]}" | sort); do
     [[ -n "${__reg_builtin_types[$type_name]:-}" ]] && continue
     if [[ -n "${__type_defaults[$type_name]:-}" ]]; then
       types=$(jq -c --arg t "$type_name" '. + {($t): {default: true}}' <<< "$types")

@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.awk-early-exit() {
   @summary() {
-    printf '%s\n' "An awk program reads its input to the end before it exits with an answer, so the writer on its pipe is never cut off."
+    println "An awk program reads its input to the end before it exits with an answer, so the writer on its pipe is never cut off."
   }
 
   @languages() {

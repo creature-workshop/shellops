@@ -14,7 +14,7 @@ See lib/promotion/api.sh for what the roles mean.
 DOC
 @promotion.shellops() {
   @summary() {
-    printf '%s\n' "dev, alpha, beta, rc, stable; ADR 000020's table at the internal, staging and public forges."
+    println "dev, alpha, beta, rc, stable; ADR 000020's table at the internal, staging and public forges."
   }
 
   @sites() {

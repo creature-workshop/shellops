@@ -9,7 +9,7 @@ lint.json.
 DOC
 @check.template-inherits-bootstrap() {
   @summary() {
-    printf '%s\n' "Only the base template defines before_script; every other job inherits it by extending the base job."
+    println "Only the base template defines before_script; every other job inherits it by extending the base job."
   }
 
   @languages() {

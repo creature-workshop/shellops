@@ -29,5 +29,5 @@ claude_code__fixture_npm() {
   cp "$SHELLOPS_DIR/lib/claude_code/fixtures/claude.exe" "$1/package/claude.exe"
   chmod +x "$1/bin/npm" "$1/package/claude.exe"
 
-  printf '%s\n' "$1/bin"
+  println "$1/bin"
 }

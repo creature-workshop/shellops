@@ -9,7 +9,7 @@ the roles mean.
 DOC
 @queue.priority() {
   @summary() {
-    printf '%s\n' "A person's priority first, then readiness, then the iid."
+    println "A person's priority first, then readiness, then the iid."
   }
 
   @order() {

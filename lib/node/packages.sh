@@ -36,7 +36,7 @@ node__package_home() {
 }
 
 __node__packages_root() {
-  printf '%s\n' "${NODE_PACKAGES_HOME:-$(self__tool_home .node-packages)}"
+  println "${NODE_PACKAGES_HOME:-$(self__tool_home .node-packages)}"
 }
 
 : <<'PUB_FUN'

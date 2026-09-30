@@ -8,7 +8,7 @@ roles mean.
 DOC
 @profile.forks() {
   @summary() {
-    printf '%s\n' "Measures how many subprocesses a command spawns."
+    println "Measures how many subprocesses a command spawns."
   }
 
   @needs() {

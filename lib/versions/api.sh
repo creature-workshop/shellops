@@ -115,7 +115,7 @@ either way.
   versions__bare_version "3.1.0"   ->  3.1.0
 PUB_FUN
 versions__bare_version() {
-  printf '%s\n' "${1#v}"
+  println "${1#v}"
 }
 
 : <<'PUB_FUN'
@@ -157,11 +157,11 @@ versions__get_release_type() {
   fi
 
   if [ "$__versions__get_release_type__patch" -gt 0 ]; then
-    printf '%s\n' "$versions__LEVEL_PATCH"
+    println "$versions__LEVEL_PATCH"
   elif [ "$__versions__get_release_type__minor" -gt 0 ]; then
-    printf '%s\n' "$versions__LEVEL_MINOR"
+    println "$versions__LEVEL_MINOR"
   else
-    printf '%s\n' "$versions__LEVEL_MAJOR"
+    println "$versions__LEVEL_MAJOR"
   fi
   @unlet __versions__get_release_type__ pre_type patch minor
 }
@@ -213,13 +213,13 @@ versions__version_meets_confidence() {
 PUB_FUN
 versions__compare_versions() {
   if [ -z "$1" ] && [ -n "$2" ]; then
-    printf '%s\n' 1
+    println 1
     return
   elif [ -n "$1" ] && [ -z "$2" ]; then
-    printf '%s\n' -1
+    println -1
     return
   elif [ -z "$1" ] && [ -z "$2" ]; then
-    printf '%s\n' 0
+    println 0
     return
   fi
 
@@ -244,7 +244,7 @@ versions__compare_versions() {
     "$__versions__compare_versions__left_major" \
     "$__versions__compare_versions__right_major")"
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
-    printf '%s\n' "$__versions__compare_versions__result"
+    println "$__versions__compare_versions__result"
     return
   fi
 
@@ -252,7 +252,7 @@ versions__compare_versions() {
     "$__versions__compare_versions__left_minor" \
     "$__versions__compare_versions__right_minor")"
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
-    printf '%s\n' "$__versions__compare_versions__result"
+    println "$__versions__compare_versions__result"
     return
   fi
 
@@ -260,7 +260,7 @@ versions__compare_versions() {
     "$__versions__compare_versions__left_patch" \
     "$__versions__compare_versions__right_patch")"
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
-    printf '%s\n' "$__versions__compare_versions__result"
+    println "$__versions__compare_versions__result"
     return
   fi
 
@@ -283,11 +283,11 @@ versions__version_is_newer() {
 
 __versions__compare_components() {
   if [ "$1" -gt "$2" ]; then
-    printf '%s\n' -1
+    println -1
   elif [ "$1" -lt "$2" ]; then
-    printf '%s\n' 1
+    println 1
   else
-    printf '%s\n' 0
+    println 0
   fi
 }
 
@@ -296,11 +296,11 @@ __versions__compare_prerelease_type() {
   __versions__compare_prerelease_type__right="$2"
 
   if [ -z "$__versions__compare_prerelease_type__left" ] && [ -n "$__versions__compare_prerelease_type__right" ]; then
-    printf '%s\n' -1
+    println -1
   elif [ -n "$__versions__compare_prerelease_type__left" ] && [ -z "$__versions__compare_prerelease_type__right" ]; then
-    printf '%s\n' 1
+    println 1
   elif [ -z "$__versions__compare_prerelease_type__left" ] && [ -z "$__versions__compare_prerelease_type__right" ]; then
-    printf '%s\n' 0
+    println 0
   else
     __versions__compare_components \
       "$(__versions__precedence "$__versions__compare_prerelease_type__left")" \
@@ -332,7 +332,7 @@ __versions__compare_prerelease() {
     "$__versions__compare_prerelease__left_type" \
     "$__versions__compare_prerelease__right_type")"
   if [ "$__versions__compare_prerelease__result" -ne 0 ]; then
-    printf '%s\n' "$__versions__compare_prerelease__result"
+    println "$__versions__compare_prerelease__result"
     return
   fi
 
@@ -365,20 +365,20 @@ versions__latest_version() {
   fi
 
   if ! @defined "$__versions__latest_version__prefixed"; then
-    printf '%s\n' "$__versions__latest_version__bare"
+    println "$__versions__latest_version__bare"
     return 0
   fi
 
   __versions__latest_version__prefixed="$(versions__bare_version "$__versions__latest_version__prefixed")"
   if ! @defined "$__versions__latest_version__bare"; then
-    printf '%s\n' "$__versions__latest_version__prefixed"
+    println "$__versions__latest_version__prefixed"
     return 0
   fi
 
   if @is_true "$(versions__version_is_newer "$__versions__latest_version__prefixed" "$__versions__latest_version__bare")"; then
-    printf '%s\n' "$__versions__latest_version__prefixed"
+    println "$__versions__latest_version__prefixed"
   else
-    printf '%s\n' "$__versions__latest_version__bare"
+    println "$__versions__latest_version__bare"
   fi
 }
 
@@ -421,7 +421,7 @@ FUN
 __versions__first_version() {
   while IFS= read -r __versions__first_version__line; do
     if versions__is_valid_semver "$__versions__first_version__line"; then
-      printf '%s\n' "$__versions__first_version__line"
+      println "$__versions__first_version__line"
       return 0
     fi
   done
@@ -441,7 +441,7 @@ versions__tag_for_version() {
   versions__is_valid_semver "$1" || return 0
 
   if git rev-parse -q --verify "refs/tags/$1" >/dev/null 2>&1; then
-    printf '%s\n' "$1"
+    println "$1"
     return 0
   fi
   if git rev-parse -q --verify "refs/tags/v$1" >/dev/null 2>&1; then
@@ -587,7 +587,7 @@ versions__list_commits() {
 
   # Pipe into the loop (no here-strings/process substitution) and echo the
   # accumulated array from inside the subshell so it reaches stdout.
-  printf '%s\n' "$__versions__list_commits__lines" | {
+  println "$__versions__list_commits__lines" | {
     objects="$(@arr)"
     while IFS= read -r line; do
       hash="${line%% *}"
@@ -601,7 +601,7 @@ versions__list_commits() {
           '.review_number' "$review_number"
       )")"
     done
-    printf '%s\n' "$objects"
+    println "$objects"
   }
 }
 
@@ -648,7 +648,7 @@ versions__previous_channel_tag() {
       __versions__previous_channel_tag__same_channel="$(__versions__is_same_channel \
         "${tag#v}" "$__versions__previous_channel_tag__parsed" "$__versions__previous_channel_tag__type")" || return 1
       if @is_true "$__versions__previous_channel_tag__same_channel"; then
-        printf '%s\n' "$tag"
+        println "$tag"
         break
       fi
     done
@@ -690,7 +690,7 @@ versions__get_relevant_baseline_tag() {
   # when no earlier rc exists).
   __versions__get_relevant_baseline_tag__same_channel="$(versions__previous_channel_tag "$__versions__get_relevant_baseline_tag__current")"
   if @defined "$__versions__get_relevant_baseline_tag__same_channel"; then
-    printf '%s\n' "$__versions__get_relevant_baseline_tag__same_channel"
+    println "$__versions__get_relevant_baseline_tag__same_channel"
     return
   fi
 
@@ -703,13 +703,13 @@ versions__get_relevant_baseline_tag() {
         __versions__get_relevant_baseline_tag__same_target="$(__versions__is_same_target_release \
           "${tag#v}" "$__versions__get_relevant_baseline_tag__parsed")" || return 1
         @is_true "$__versions__get_relevant_baseline_tag__same_target" || continue
-        printf '%s\n' "$tag"
+        println "$tag"
         break
       done
     }
   )"
   if @defined "$__versions__get_relevant_baseline_tag__match"; then
-    printf '%s\n' "$__versions__get_relevant_baseline_tag__match"
+    println "$__versions__get_relevant_baseline_tag__match"
     return
   fi
 

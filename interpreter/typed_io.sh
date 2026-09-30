@@ -110,7 +110,7 @@ __shellops_interpreter__json_array() {
   done
   json+="]"
 
-  printf '%s\n' "$json"
+  println "$json"
 }
 
 :<<'FUN'
@@ -140,8 +140,8 @@ args:
 FUN
 __shellops_interpreter__json_array_for_out() {
   if (( $# == 0 )); then
-    [[ "$__typed_is_optional" == true ]] && { printf '%s\n' 'null'; return 0; }
-    printf '%s\n' '[]'
+    [[ "$__typed_is_optional" == true ]] && { println 'null'; return 0; }
+    println '[]'
     return 0
   fi
 
@@ -165,7 +165,7 @@ args:
 FUN
 __shellops_interpreter__json_scalar_for_out() {
   if (( $# == 0 )); then
-    [[ "$__typed_is_optional" == true ]] && { printf '%s\n' 'null'; return 0; }
+    [[ "$__typed_is_optional" == true ]] && { println 'null'; return 0; }
     __shellops_interpreter__call_type "$__typed_base"
     return $?
   fi

@@ -32,7 +32,7 @@ DOC
 
   @from() {
     @is "$1" || return 1
-    printf '%s\n' "$1"
+    println "$1"
   }
 
   @default() {

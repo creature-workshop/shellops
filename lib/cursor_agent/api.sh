@@ -25,14 +25,14 @@ Prints the directory Cursor CLI versions install under: CURSOR_AGENT_HOME
 when set, otherwise the cursor-agent entry of the tools home.
 PUB_FUN
 cursor_agent__home() {
-  printf '%s\n' "${CURSOR_AGENT_HOME:-$(self__tool_home .cursor-agent)}"
+  println "${CURSOR_AGENT_HOME:-$(self__tool_home .cursor-agent)}"
 }
 
 : <<'PUB_FUN'
 Prints the install directory for Cursor CLI version $1.
 PUB_FUN
 cursor_agent__install_dir() {
-  printf '%s\n' "$(cursor_agent__home)/cursor-agent-$1"
+  println "$(cursor_agent__home)/cursor-agent-$1"
 }
 
 : <<'PUB_FUN'
@@ -40,7 +40,7 @@ Prints the directory `agent` is linked in for version $1, the one PATH gets.
 The package itself is hundreds of files, so PATH carries this and not it.
 PUB_FUN
 cursor_agent__bin_dir() {
-  printf '%s\n' "$(cursor_agent__install_dir "$1")/bin"
+  println "$(cursor_agent__install_dir "$1")/bin"
 }
 
 : <<'PUB_FUN'
@@ -53,7 +53,7 @@ does not build for fails naming its architecture.
 PUB_FUN
 cursor_agent__tarball_url() {
   __cursor_agent__tarball_url__arch="$(__cursor_agent__arch)" || return 1
-  printf '%s\n' "${__cursor_agent__BASE_URL}/$1/$(__cursor_agent__os)/${__cursor_agent__tarball_url__arch}/agent-cli-package.tar.gz"
+  println "${__cursor_agent__BASE_URL}/$1/$(__cursor_agent__os)/${__cursor_agent__tarball_url__arch}/agent-cli-package.tar.gz"
 }
 
 : <<'FUN'

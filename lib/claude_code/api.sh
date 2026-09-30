@@ -28,7 +28,7 @@ Prints the directory Claude Code versions install under: CLAUDE_CODE_HOME
 when set, otherwise the claude-code entry of the tools home.
 PUB_FUN
 claude_code__home() {
-  printf '%s\n' "${CLAUDE_CODE_HOME:-$(self__tool_home .claude-code)}"
+  println "${CLAUDE_CODE_HOME:-$(self__tool_home .claude-code)}"
 }
 
 : <<'PUB_FUN'
@@ -38,7 +38,7 @@ installs the package under.
     claude_code__install_dir 2.1.274  ->  /home/me/.claude-code/claude-code-2.1.274
 PUB_FUN
 claude_code__install_dir() {
-  printf '%s\n' "$(claude_code__home)/claude-code-$1"
+  println "$(claude_code__home)/claude-code-$1"
 }
 
 : <<'PUB_FUN'
@@ -47,7 +47,7 @@ gets. The package's own bin sits beside every dependency's, so PATH carries
 this directory and not that one.
 PUB_FUN
 claude_code__bin_dir() {
-  printf '%s\n' "$(claude_code__install_dir "$1")/bin"
+  println "$(claude_code__install_dir "$1")/bin"
 }
 
 : <<'PUB_FUN'

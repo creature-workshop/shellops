@@ -50,7 +50,7 @@ directory and without the .check.op.sh suffix.
 PUB_FUN
 lint__check_name_of() {
   __lint__check_name_of__base="${1##*/}"
-  printf '%s\n' "${__lint__check_name_of__base%.check.op.sh}"
+  println "${__lint__check_name_of__base%.check.op.sh}"
 }
 
 lint__load_checks "$SHELLOPS_DIR/lib"

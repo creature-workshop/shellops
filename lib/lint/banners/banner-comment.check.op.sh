@@ -9,7 +9,7 @@ are in scope.
 DOC
 @check.banner-comment() {
   @summary() {
-    printf '%s\n' "No divider or free-floating banner comments; a section boundary becomes its own file."
+    println "No divider or free-floating banner comments; a section boundary becomes its own file."
   }
 
   @languages() {

@@ -8,7 +8,7 @@ for what the roles mean.
 DOC
 @check.doc-block-tracker() {
   @summary() {
-    printf '%s\n' "A doc block carries no TODO or FIXME marker; pending work belongs in the tracker."
+    println "A doc block carries no TODO or FIXME marker; pending work belongs in the tracker."
   }
 
   @languages() {

@@ -69,7 +69,7 @@ Prints the forge to ask: the one --forge names, or the forge this run is on.
 FUN
 forge_asked() {
   if @defined "$ARG_FORGE"; then
-    printf '%s\n' "$ARG_FORGE"
+    println "$ARG_FORGE"
     return 0
   fi
 

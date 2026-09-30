@@ -78,12 +78,12 @@ testing__scorecard__summary() {
     || __testing__scorecard__summary__rollout="$(@obj)"
 
   if ! @is_true "$__testing__scorecard__summary__configured"; then
-    printf '%s\n' "## Test selection"
+    println "## Test selection"
     printf '\n%s\n' "No testing config in this repo, so there is nothing to score."
     return 0
   fi
 
-  printf '%s\n' "## Test selection"
+  println "## Test selection"
   printf '\n'
   __testing__scorecard__summary__mapping "$__testing__scorecard__summary__summary"
   printf '\n'
@@ -225,11 +225,11 @@ testing__scorecard__findings_section() {
   __testing__scorecard__findings_section__lines="$(testing__scorecard__findings "$1")" || return 1
   @defined "$__testing__scorecard__findings_section__lines" || return 0
 
-  __testing__scorecard__findings_section__total="$(printf '%s\n' "$__testing__scorecard__findings_section__lines" \
+  __testing__scorecard__findings_section__total="$(println "$__testing__scorecard__findings_section__lines" \
     | grep -c ''
   )"
   printf '\n**Findings:** %s\n\n' "$__testing__scorecard__findings_section__total"
-  printf '%s\n' "$__testing__scorecard__findings_section__lines" \
+  println "$__testing__scorecard__findings_section__lines" \
     | head -n "$__testing__scorecard__summary__FINDINGS_LISTED"
   __testing__scorecard__findings_left_out "$__testing__scorecard__findings_section__total"
 }

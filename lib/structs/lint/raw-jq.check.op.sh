@@ -8,7 +8,7 @@ the roles mean.
 DOC
 @check.raw-jq() {
   @summary() {
-    printf '%s\n' "No raw jq or opx outside the structs API; the @-sigil verbs are the surface."
+    println "No raw jq or opx outside the structs API; the @-sigil verbs are the surface."
   }
 
   @languages() {

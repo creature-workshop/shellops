@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.enum-arms() {
   @summary() {
-    printf '%s\n' "A case whose arms are words a function in the file prints is an enum written by hand."
+    println "A case whose arms are words a function in the file prints is an enum written by hand."
   }
 
   @languages() {

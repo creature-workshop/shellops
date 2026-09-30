@@ -280,7 +280,7 @@ __sites__forges__collect_proving() {
   if @is_true "$(__sites__forges__proves "$2")"; then
     @push "$1" "$2"
   else
-    printf '%s\n' "$1"
+    println "$1"
   fi
 }
 
@@ -349,7 +349,7 @@ __sites__forges__name() {
   __sites__forges__name__forge="$(@get "$1" '.forge' '')"
 
   if @defined "$__sites__forges__name__forge"; then
-    printf '%s\n' "$__sites__forges__name__forge"
+    println "$__sites__forges__name__forge"
   else
     @get "$1" '.remote' ''
   fi
@@ -383,7 +383,7 @@ __sites__forges__remote() {
     git__authorize_host "$__sites__forges__remote__host" "$(@get "$1" '.user' '')" "$__sites__forges__remote__token"
   fi
 
-  printf '%s\n' "$__sites__forges__remote__remote"
+  println "$__sites__forges__remote__remote"
 }
 
 : <<'FUN'
@@ -415,5 +415,5 @@ __sites__forges__token() {
     return 1
   fi
 
-  printf '%s\n' "$__sites__forges__token__token"
+  println "$__sites__forges__token__token"
 }

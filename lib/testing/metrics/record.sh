@@ -50,7 +50,7 @@ testing__metrics__emit() {
   fi
 
   log "testing/metrics: wrote $__testing__metrics__emit__file"
-  printf '%s\n' "$__testing__metrics__emit__file"
+  println "$__testing__metrics__emit__file"
 }
 
 :<<'FUN'
@@ -154,7 +154,7 @@ __testing__metrics__selection_block() {
     __testing__metrics__selection_block__status=$?
   fi
   @unlet __testing__metrics__selection_block__ mode reason areas widened_by config_edit selectors
-  printf '%s\n' "$__testing__metrics__selection_block__block"
+  println "$__testing__metrics__selection_block__block"
   return "$__testing__metrics__selection_block__status"
 }
 

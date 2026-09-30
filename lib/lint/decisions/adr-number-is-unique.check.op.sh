@@ -8,7 +8,7 @@ lib/lint/registry.sh for what the roles mean.
 DOC
 @check.adr-number-is-unique() {
   @summary() {
-    printf '%s\n' "An ADR's number is unique: no record beside it, and none the default branch has added, carries the same one."
+    println "An ADR's number is unique: no record beside it, and none the default branch has added, carries the same one."
   }
 
   @languages() {

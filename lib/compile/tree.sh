@@ -19,7 +19,7 @@ Prints the path, relative to the compiled tree, the tree of the module
 PUB_FUN
 compile__tree_path() {
   __compile__tree_path__compiled="$(compile__compiled_path "$1")"
-  printf '%s\n' "${__compile__tree_path__compiled%.sh}.tree.json"
+  println "${__compile__tree_path__compiled%.sh}.tree.json"
 }
 
 : <<'PUB_FUN'

@@ -55,7 +55,7 @@ publish_flags() {
   __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --cargo-path "$ARG_CARGO_PATH")"
   __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --confidence-gate "$ARG_CONFIDENCE_GATE")"
   __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --internal-registry "$ARG_INTERNAL_REGISTRY")"
-  printf '%s\n' "$__publish_flags__flags"
+  println "$__publish_flags__flags"
 }
 
 parse_args() {

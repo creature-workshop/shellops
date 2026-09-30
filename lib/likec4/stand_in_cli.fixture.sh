@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$SHELLOPS_DIR/lib/log/api.sh"
 
 USAGE="$(cat <<HELP
 A stand-in for the LikeC4 CLI, for tests that must not drive a browser. It
@@ -21,7 +22,7 @@ main() {
 }
 
 usage() {
-  printf '%s\n' "$USAGE" >&2
+  println "$USAGE" >&2
   exit 2
 }
 

@@ -120,12 +120,12 @@ PUB_FUN
 toolchain__channel__plugin_of() {
   for __toolchain__channel__plugin_of__pair in $__toolchain__channel__ALIASES; do
     if [ "${__toolchain__channel__plugin_of__pair%%=*}" = "$1" ]; then
-      printf '%s\n' "${__toolchain__channel__plugin_of__pair#*=}"
+      println "${__toolchain__channel__plugin_of__pair#*=}"
       return 0
     fi
   done
 
-  printf '%s\n' "$1"
+  println "$1"
 }
 
 : <<'PUB_FUN'
@@ -151,7 +151,7 @@ toolchain__channel__known_names() {
     )"
   done
 
-  printf '%s\n' "$__toolchain__channel__known_names__names"
+  println "$__toolchain__channel__known_names__names"
 }
 
 : <<'PUB_FUN'

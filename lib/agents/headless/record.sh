@@ -30,7 +30,7 @@ FUN
 __agents__headless__reviews() {
   __agents__headless__reviews__urls="$(@arr)"
   if [ ! -f "$1/out" ]; then
-    printf '%s\n' "$__agents__headless__reviews__urls"
+    println "$__agents__headless__reviews__urls"
     return 0
   fi
   while read -r __agents__headless__reviews__url; do
@@ -39,7 +39,7 @@ __agents__headless__reviews() {
 $(grep -oE "$__agents__headless__REVIEW_URL" "$1/out" | sort -u)
 EOF
   __agents__headless__reviews__urls="$(@filter "$__agents__headless__reviews__urls" '. != ""')"
-  printf '%s\n' "$__agents__headless__reviews__urls"
+  println "$__agents__headless__reviews__urls"
 }
 
 :<<'FUN'
@@ -102,5 +102,5 @@ __agents__headless__artifacts_onto() {
       __agents__headless__artifacts_onto__files="$(@push "$__agents__headless__artifacts_onto__files" "$__agents__headless__artifacts_onto__file")"
     fi
   done
-  printf '%s\n' "$__agents__headless__artifacts_onto__files"
+  println "$__agents__headless__artifacts_onto__files"
 }

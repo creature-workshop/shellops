@@ -57,7 +57,7 @@ releases__fixture_attempt_repo() {
 
   __releases__fixture__landing "$__releases__fixture_attempt_repo__dir" "$__releases__fixture_attempt_repo__minute" "next landing"
 
-  printf '%s\n' "$__releases__fixture_attempt_repo__dir"
+  println "$__releases__fixture_attempt_repo__dir"
 }
 
 : <<'FUN'
@@ -78,7 +78,7 @@ version file, so the tree moves the way a merge moves it, at <minute> past
 the fixture's epoch, under <message>.
 FUN
 __releases__fixture__landing() {
-  printf '%s\n' "$3" >> "$1/file.txt"
+  println "$3" >> "$1/file.txt"
   git -C "$1" add file.txt
   __releases__fixture__commit "$1" "$2" "$3"
 }

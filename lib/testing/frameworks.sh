@@ -50,7 +50,7 @@ directory and without the .runner.op.sh suffix.
 PUB_FUN
 testing__runner_id_of() {
   __testing__runner_id_of__base="${1##*/}"
-  printf '%s\n' "${__testing__runner_id_of__base%.runner.op.sh}"
+  println "${__testing__runner_id_of__base%.runner.op.sh}"
 }
 
 testing__load_runners "$SHELLOPS_DIR/lib/testing/frameworks"

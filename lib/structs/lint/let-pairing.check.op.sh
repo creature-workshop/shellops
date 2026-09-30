@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.let-pairing() {
   @summary() {
-    printf '%s\n' "Every @let in a function has an @unlet before its closing brace naming the same prefix and keys, and the prefix is the function's own."
+    println "Every @let in a function has an @unlet before its closing brace naming the same prefix and keys, and the prefix is the function's own."
   }
 
   @languages() {

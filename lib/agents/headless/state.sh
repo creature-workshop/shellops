@@ -67,14 +67,14 @@ PUB_FUN
 agents__headless__workspace() {
   __agents__headless__workspace__dir="$(agents__headless__option "$1" "$2" workspace '')"
   if @defined "$__agents__headless__workspace__dir"; then
-    printf '%s\n' "$__agents__headless__workspace__dir"
+    println "$__agents__headless__workspace__dir"
     return 0
   fi
   __agents__headless__workspace__repo="$(@get "$2" '.repo' '')"
   if [ -d "$__agents__headless__workspace__repo" ]; then
-    printf '%s\n' "$__agents__headless__workspace__repo"
+    println "$__agents__headless__workspace__repo"
   else
-    printf '%s\n' "$PWD"
+    println "$PWD"
   fi
 }
 
@@ -93,7 +93,7 @@ agents__headless__require_key() {
     error "$(@get "$1" '.id'): no key in the options; set $(@get "$1" '.token_env')"
     return 1
   fi
-  printf '%s\n' "$__agents__headless__require_key__key"
+  println "$__agents__headless__require_key__key"
 }
 
 :<<'PUB_FUN'
@@ -151,7 +151,7 @@ __agents__headless__require_run_dir() {
     error "$(@get "$1" '.id'): no run $4 on agent $3 under $(agents__headless__state_dir "$1" "$2")"
     return 1
   fi
-  printf '%s\n' "$__agents__headless__require_run_dir__dir"
+  println "$__agents__headless__require_run_dir__dir"
 }
 
 :<<'PUB_FUN'
@@ -167,8 +167,8 @@ PUB_FUN
 agents__headless__new_agent() {
   __agents__headless__new_agent__dir="$(agents__headless__agent_dir "$1" "$2" "$3")"
   mkdir -p "$__agents__headless__new_agent__dir"
-  printf '%s\n' "$4" > "$__agents__headless__new_agent__dir/name"
-  printf '%s\n' "$3"
+  println "$4" > "$__agents__headless__new_agent__dir/name"
+  println "$3"
 }
 
 :<<'FUN'

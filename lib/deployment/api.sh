@@ -24,7 +24,7 @@ falling back to the module default.
 usage: deployment__selected
 PUB_FUN
 deployment__selected() {
-  printf '%s\n' "${SHELLOPS_DEPLOY_TARGET:-$__deployment__DEFAULT_TARGET}" \
+  println "${SHELLOPS_DEPLOY_TARGET:-$__deployment__DEFAULT_TARGET}" \
     | tr '[:upper:]' '[:lower:]'
 }
 

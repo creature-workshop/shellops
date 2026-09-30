@@ -8,7 +8,7 @@ The cargo ecosystem: one ecosystem plugin, its release roles first (ADR
 DOC
 @ecosystem.cargo() {
   @summary() {
-    printf '%s\n' "A Rust crate or workspace whose version follows the release."
+    println "A Rust crate or workspace whose version follows the release."
   }
 
   @sync_version() {

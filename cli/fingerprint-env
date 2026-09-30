@@ -133,7 +133,7 @@ name_is_valid() {
 }
 
 name_matches_syntax() {
-  printf '%s\n' "$1" | grep -Eq '^[A-Z_][A-Z0-9_]*$'
+  println "$1" | grep -Eq '^[A-Z_][A-Z0-9_]*$'
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

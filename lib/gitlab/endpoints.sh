@@ -39,7 +39,7 @@ __gitlab__instance() {
     __gitlab__instance__base="$__gitlab__BASE"
   fi
 
-  printf '%s\n' "$__gitlab__instance__base"
+  println "$__gitlab__instance__base"
 }
 
 :<<'FUN'

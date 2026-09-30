@@ -126,7 +126,7 @@ discover_files() {
       __discover_files__abs="$PROJ/$__discover_files__rel"
       [ -f "$__discover_files__abs" ] || continue
       if discover_is_shell "$__discover_files__abs" "$__discover_files__rel"; then
-        printf '%s\n' "$__discover_files__abs"
+        println "$__discover_files__abs"
       fi
     done
     read_config_array '.include' | while IFS= read -r __discover_files__inc; do
@@ -146,7 +146,7 @@ select_named() {
   __select_named__excludes="$(read_config_array '.exclude')"
   __select_named__includes="$(read_config_array '.include')"
 
-  printf '%s\n' "$1" | while IFS= read -r __select_named__f; do
+  println "$1" | while IFS= read -r __select_named__f; do
     [ -n "$__select_named__f" ] || continue
     [ -f "$__select_named__f" ] || continue
     __select_named__rel="${__select_named__f#"$PROJ"/}"
@@ -158,11 +158,11 @@ select_named() {
         ;;
     esac
     if discover_is_included "$__select_named__rel" "$__select_named__includes"; then
-      printf '%s\n' "$__select_named__f"
+      println "$__select_named__f"
       continue
     fi
     if discover_is_shell "$__select_named__f" "$__select_named__rel"; then
-      printf '%s\n' "$__select_named__f"
+      println "$__select_named__f"
     fi
   done
 }
@@ -173,7 +173,7 @@ is a newline-separated list.
 FUN
 rel_is_excluded() {
   __rel_is_excluded__rel="$1"
-  printf '%s\n' "$2" | {
+  println "$2" | {
     while IFS= read -r __rel_is_excluded__dir; do
       [ -n "$__rel_is_excluded__dir" ] || continue
       case "$__rel_is_excluded__rel" in
@@ -191,7 +191,7 @@ Succeeds when <rel> is listed in the newline-separated include list.
 FUN
 discover_is_included() {
   __discover_is_included__rel="$1"
-  printf '%s\n' "$2" | {
+  println "$2" | {
     while IFS= read -r __discover_is_included__inc; do
       [ -n "$__discover_is_included__inc" ] || continue
       if [ "$__discover_is_included__rel" = "$__discover_is_included__inc" ]; then

@@ -16,7 +16,7 @@ __toml__is_header() {
 }
 
 __toml__key_matches() {
-  printf '%s\n' "$1" | grep -q "^[[:space:]]*${2}[[:space:]]*="
+  println "$1" | grep -q "^[[:space:]]*${2}[[:space:]]*="
 }
 
 __toml__str_contains() {
@@ -32,7 +32,7 @@ name merely contains $2 does not answer for it, so "subversion" is not a match
 for "version".
 FUN
 __toml__inline_has_field() {
-  printf '%s\n' "$1" | grep -q "[{,][[:space:]]*${2}[[:space:]]*="
+  println "$1" | grep -q "[{,][[:space:]]*${2}[[:space:]]*="
 }
 
 __toml__unquote_value() {

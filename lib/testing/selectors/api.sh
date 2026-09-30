@@ -148,7 +148,7 @@ testing__selectors__mode() {
     error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $(@join "$(@enum_values testing__selectors__MODE)" ', ')"
     return 1
   fi
-  printf '%s\n' "$__testing__selectors__mode__word"
+  println "$__testing__selectors__mode__word"
 }
 
 : <<'PUB_FUN'
@@ -171,7 +171,7 @@ PUB_FUN
 testing__selectors__selections() {
   __testing__selectors__SELECTIONS_ACC="$(@arr)"
   __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
-  printf '%s\n' "$__testing__selectors__SELECTIONS_ACC"
+  println "$__testing__selectors__SELECTIONS_ACC"
 }
 
 : <<'FUN'

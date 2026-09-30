@@ -39,7 +39,7 @@ somewhere else, a scratch directory holding a map someone downloaded.
 Usage: testing__trace__dir
 PUB_FUN
 testing__trace__dir() {
-  printf '%s\n' "${TESTING_TRACE_DIR:-$PROJ/.ops/$__testing__trace__DIR_NAME}"
+  println "${TESTING_TRACE_DIR:-$PROJ/.ops/$__testing__trace__DIR_NAME}"
 }
 
 : <<'PUB_FUN'
@@ -48,7 +48,7 @@ Prints the notes ref maps are kept under in git.
 Usage: testing__trace__notes_ref   # -> refs/notes/testing-trace
 PUB_FUN
 testing__trace__notes_ref() {
-  printf '%s\n' "$__testing__trace__NOTES_REF"
+  println "$__testing__trace__NOTES_REF"
 }
 
 : <<'FUN'
@@ -165,7 +165,7 @@ PUB_FUN
 testing__trace__latest_map() {
   __testing__trace__latest_map__noted="$(testing__trace__noted_map)" || return 1
   if @defined "$__testing__trace__latest_map__noted"; then
-    printf '%s\n' "$__testing__trace__latest_map__noted"
+    println "$__testing__trace__latest_map__noted"
     return 0
   fi
   __testing__trace__latest_dir_map
@@ -181,7 +181,7 @@ __testing__trace__latest_dir_map() {
   __testing__trace__latest_dir_map__files="$(testing__trace__map_files | sort -r)"
   @defined "$__testing__trace__latest_dir_map__files" || return 0
 
-  printf '%s\n' "$__testing__trace__latest_dir_map__files" | {
+  println "$__testing__trace__latest_dir_map__files" | {
     while IFS= read -r __testing__trace__latest_dir_map__file; do
       @defined "$__testing__trace__latest_dir_map__file" || continue
       if testing__trace__read "$__testing__trace__latest_dir_map__file"; then
@@ -228,7 +228,7 @@ testing__trace__map_emit() {
   __testing__trace__refuse_invalid "$1" write || return 1
   __testing__trace__map_emit__file="$(__testing__trace__write_file "$1")" || return 1
   log "testing/trace: wrote $__testing__trace__map_emit__file"
-  printf '%s\n' "$__testing__trace__map_emit__file"
+  println "$__testing__trace__map_emit__file"
 }
 
 : <<'PUB_FUN'
@@ -268,9 +268,9 @@ __testing__trace__write_file() {
   mkdir -p "$__testing__trace__write_file__dir" || return 1
 
   __testing__trace__write_file__part="$(mktemp "$__testing__trace__write_file__dir/.map.XXXXXX")" || return 1
-  printf '%s\n' "$1" > "$__testing__trace__write_file__part" || return 1
+  println "$1" > "$__testing__trace__write_file__part" || return 1
   mv -f "$__testing__trace__write_file__part" "$__testing__trace__write_file__file" || return 1
-  printf '%s\n' "$__testing__trace__write_file__file"
+  println "$__testing__trace__write_file__file"
 }
 
 : <<'PUB_FUN'
@@ -290,7 +290,7 @@ testing__trace__note_emit() {
   __testing__trace__note_emit__commit="$(__testing__trace__note_commit "$1")" || return 1
   __testing__trace__write_note "$1" "$__testing__trace__note_emit__commit" || return 1
   log "testing/trace: noted the map on $__testing__trace__note_emit__commit under $__testing__trace__NOTES_REF"
-  printf '%s\n' "$__testing__trace__note_emit__commit"
+  println "$__testing__trace__note_emit__commit"
 }
 
 : <<'FUN'
@@ -306,7 +306,7 @@ __testing__trace__note_commit() {
     error "testing/trace: refusing to note a map that names no commit."
     return 1
   fi
-  printf '%s\n' "$__testing__trace__note_commit__commit"
+  println "$__testing__trace__note_commit__commit"
 }
 
 : <<'FUN'
@@ -322,7 +322,7 @@ __testing__trace__write_note() {
   __testing__trace__write_note__commit="$2"
 
   __testing__trace__write_note__file="$(mktemp)" || return 1
-  printf '%s\n' "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
+  println "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
 
   __testing__trace__write_note__status=0
   git__notes__write \

@@ -39,12 +39,12 @@ __gitlab__project_path() {
   fi
 
   if @defined "${CI_PROJECT_PATH:-}"; then
-    printf '%s\n' "$CI_PROJECT_PATH"
+    println "$CI_PROJECT_PATH"
     return 0
   fi
 
   if __gitlab__project_path__path="$(__gitlab__project_path_from_remote)" && @defined "$__gitlab__project_path__path"; then
-    printf '%s\n' "$__gitlab__project_path__path"
+    println "$__gitlab__project_path__path"
     return 0
   fi
 
@@ -125,7 +125,7 @@ __gitlab__project_path_from_remote() {
     *) return 1 ;;
   esac
 
-  printf '%s\n' "$__gitlab__project_path_from_remote__path"
+  println "$__gitlab__project_path_from_remote__path"
 }
 
 :<<'FUN'
