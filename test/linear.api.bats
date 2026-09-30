@@ -81,3 +81,15 @@ jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
   assert_success
   assert_output 'project-9'
 }
+
+# The case stubs graphql__paginate to print the variables and the path it was
+# handed, so what is under test is what linear__list_untriaged_issues asks for.
+@test "linear__list_untriaged_issues: asks for the issues of the given teams, one page after another" {
+  run with_stubbed_linear '
+graphql__paginate() { @obj ".variables" "$4" ".path" "$5" | jq -c .; }
+
+linear__list_untriaged_issues "$(@obj ".token" "test")" "$(@arr "team-1" "team-2")"
+'
+  assert_success
+  assert_output '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
+}

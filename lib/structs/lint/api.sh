@@ -10,6 +10,8 @@ scanners, the exemptions, and the allow-marker escape hatch:
   * a bare `true` / `false` printed by hand where `@true` / `@false` belong,
     or `@succeeds` when an if/else exists only to print one
   * `-z` / `-n` asked of a value a command printed, where `@defined` belongs
+  * a value held to the literal `true` / `false` in a test, where `@is_true`
+    and `@is_false` belong
   * `@let` / `@unlet` called inside `$(...)` or a pipe, where the bindings
     die with the subshell
   * a `@let` with no `@unlet` naming the same prefix and keys before its
@@ -340,6 +342,31 @@ __structs__lint__no_string_tests() {
   shift
 
   __structs__lint__audit "$__structs__lint__no_string_tests__structs_lint_no_string_tests__scanner" defined_test.awk "$@"
+}
+
+: <<'FUN'
+  Rejects a test that holds a value to the literal true or false -- `[ "$x" =
+  true ]`, `[ "$(f)" != true ]`, `test "$x" = false` -- where `@is_true` and
+  `@is_false` ask the question. The literal spells the backend's
+  representation of a boolean into the caller; the verbs keep it behind the
+  API, and only the struct spelling passes them.
+
+  Exempt: the structs module and `*.jq` scripts, and the pre-API
+  interpreter/builtins layer slated for replacement under OPS-236. Under
+  <opts>.added_only only tests on newly added lines are flagged. A test that
+  genuinely compares a string to the word true may be kept by marking it with
+  a `# structs-lint: allow` comment on, or within three lines above, its line.
+
+  Usage: __structs__lint__no_boolean_tests <opts> <files...>
+
+  Returns 0 if no such tests are found, 1 otherwise (offenders printed to
+  stderr).
+FUN
+__structs__lint__no_boolean_tests() {
+  __structs__lint__no_boolean_tests__scanner="$(__structs__lint__scanner_for "$1")"
+  shift
+
+  __structs__lint__audit "$__structs__lint__no_boolean_tests__scanner" boolean_test.awk "$@"
 }
 
 : <<'FUN'

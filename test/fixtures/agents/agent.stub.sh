@@ -4,9 +4,9 @@ set -u
 : <<'DOC'
 A stand-in for the Cursor CLI, for the cursor-cli adaptor's suite. Records
 every invocation's arguments, one line each, in AGENT_STUB_LOG, and the key
-it was handed beside it. Answers create-chat with AGENT_STUB_CHAT and then
-reads stdin to its end, as the CLI does, keeping what it read in
-AGENT_STUB_LOG.stdin and its pid in AGENT_STUB_LOG.chat_pid, and when
+it was handed beside it. Answers create-chat by keeping its pid in
+AGENT_STUB_LOG.chat_pid, printing AGENT_STUB_CHAT and then reading stdin to
+its end, as the CLI does, keeping what it read in AGENT_STUB_LOG.stdin, and when
 AGENT_STUB_CHAT_HOLDS is set keeps running after the id until it is ended,
 as the CLI does; answers models with
 AGENT_STUB_MODELS; and answers a headless run by waiting for the file
@@ -19,9 +19,11 @@ printf '%s\n' "${CURSOR_API_KEY:-}" > "$AGENT_STUB_LOG.key"
 
 case "$1" in
   create-chat)
+    # The adaptor ends the CLI once it has read the id, so the pid is on
+    # disk before the id is printed or the test may never see it.
+    printf '%s\n' "$$" > "$AGENT_STUB_LOG.chat_pid"
     printf '%s\n' "${AGENT_STUB_CHAT:-chat-1}"
     cat > "$AGENT_STUB_LOG.stdin"
-    printf '%s\n' "$$" > "$AGENT_STUB_LOG.chat_pid"
     if [ -n "${AGENT_STUB_CHAT_HOLDS:-}" ]; then
       while :; do
         sleep 1

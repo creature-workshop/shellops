@@ -2,7 +2,7 @@
 # `number_digits` digits, zeros in front. Records sort by name, and a folder
 # that pads some numbers to four digits and others to six sorts wrongly and
 # reads as two series. Reads one record, named on the command line. Exits 1
-# when there is a finding. Loaded after records.awk.
+# when there is a finding. Loaded after lib/markdown/records.awk.
 #
 #     adrs/0007-fragments/adr.md, number_digits=6
 #       ->  adrs/0007-fragments/adr.md:1: the record's number is written with 6 digits: 000007

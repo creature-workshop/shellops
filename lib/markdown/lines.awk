@@ -1,4 +1,6 @@
-# The classifications the lib/markdown programs share.
+# The classifications every program that reads markdown shares: the ones in
+# this module, and the decision-record lint under lib/lint/decisions, which
+# loads this file ahead of its own programs.
 #
 # They have to agree. markdown__has_leading_quote decides whether a comment is a
 # reply and markdown__strip_leading_quote then removes the quotation it found, so
@@ -18,6 +20,69 @@ function is_blank(line) {
 
 function is_quoted(line) {
   return line ~ /^[[:space:]]*>/
+}
+
+# True when line is an ATX heading: one to six hashes, then a space.
+function is_heading(line) {
+  return line ~ /^[ \t]*#+[ \t]+/
+}
+
+# The level of a heading line, the count of its leading hashes; 0 for a line
+# that is not a heading.
+#
+#     heading_level("## Glossary")  ->  2
+function heading_level(line, __hashes) {
+  if (!is_heading(line)) {
+    return 0
+  }
+  match(line, /#+/)
+  return RLENGTH
+}
+
+# The text of a heading line: the hashes and the whitespace around them removed,
+# along with the closing hashes markdown allows.
+#
+#     heading_text("## Glossary ##")  ->  "Glossary"
+function heading_text(line, __text) {
+  __text = line
+  sub(/^[ \t]*#+[ \t]+/, "", __text)
+  sub(/[ \t]+#+[ \t]*$/, "", __text)
+  sub(/[ \t]+$/, "", __text)
+  return __text
+}
+
+# True when line is a row of a pipe table: it opens on a pipe.
+function is_table_row(line) {
+  return line ~ /^[ \t]*\|/
+}
+
+# True when line is a pipe table's alignment row, the one under its header:
+# pipes, dashes, colons and spaces, and nothing else.
+#
+#     is_table_separator("|---|:--:|")  ->  1
+function is_table_separator(line) {
+  return line ~ /^[ \t|:-]+$/ && index(line, "|") > 0
+}
+
+# True when text holds an inline link, [text](target); RSTART and RLENGTH then
+# say where the first one is, so a caller can take it and look past it.
+function has_link(text) {
+  return match(text, /\[[^][]*\]\([^()]*\)/)
+}
+
+# The text of an inline link.
+#
+#     link_text("[Table 1: Kinds](tables/kinds.md)")  ->  "Table 1: Kinds"
+function link_text(link) {
+  return substr(link, 2, index(link, "](") - 2)
+}
+
+# The target of an inline link.
+#
+#     link_target("[Table 1: Kinds](tables/kinds.md)")  ->  "tables/kinds.md"
+function link_target(link, __at) {
+  __at = index(link, "](")
+  return substr(link, __at + 2, length(link) - __at - 2)
 }
 
 # True when line is a code fence, toggling the fence state as a side effect. A

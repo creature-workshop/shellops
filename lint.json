@@ -18,7 +18,8 @@
     "private-file",
     "adr-shape",
     "adr-citations",
-    "adr-page"
+    "adr-page",
+    "boolean-tests"
   ],
   "decisions": {
     "form": "one-page"

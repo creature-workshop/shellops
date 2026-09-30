@@ -9,20 +9,8 @@
 # its end once the paragraph has ended, so a writer on a pipe is never cut off.
 #
 #   ## About / Two lines / of text  ->  "Two lines of text"
-
-function is_heading(line) {
-  return line ~ /^[ \t]*#+[ \t]+/
-}
-
-# The text of a heading line: the hashes and the whitespace around them removed,
-# along with the closing hashes markdown allows.
-function heading_text(line, __text) {
-  __text = line
-  sub(/^[ \t]*#+[ \t]+/, "", __text)
-  sub(/[ \t]+#+[ \t]*$/, "", __text)
-  sub(/[ \t]+$/, "", __text)
-  return __text
-}
+#
+# is_heading and heading_text come from lines.awk.
 
 ended { next }
 is_code_fence($0) {

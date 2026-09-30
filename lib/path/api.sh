@@ -32,3 +32,19 @@ path__is_under() {
     -v path="$1" \
     -v folder="$2"
 }
+
+: <<'PUB_FUN'
+Prints the last segment of <path>: the file's name, or the directory's when
+the path names one.
+
+  path__basename adrs/000007-fragments/tables/kinds.md  ->  kinds.md
+  path__basename /repo/adrs/000007-fragments            ->  000007-fragments
+
+Usage: path__basename <path>
+PUB_FUN
+path__basename() {
+  awk \
+    -f "$__path__AWK_DIR/paths.awk" \
+    -f "$__path__AWK_DIR/basename.awk" \
+    -v path="$1"
+}

@@ -1,5 +1,5 @@
 # Reports every decision record whose number another record already carries.
-# Loaded after records.awk, which says what a record's name and number are.
+# Loaded after lib/markdown/records.awk, which says what a record's name and number are.
 #
 # Reads tab-separated lines on stdin. "taken<TAB><path>" names a record that
 # holds its number; "file<TAB><path>" names a file under check, read only when

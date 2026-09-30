@@ -406,6 +406,7 @@
               "test/lint.comments.bats",
               "test/lint.decisions.bats",
               "test/lint.decisions.form.bats",
+              "test/lint.decisions.tables.bats",
               "test/lint.doc-comment.bats",
               "test/lint.indent.bats",
               "test/lint.yaml-scan.bats",
@@ -449,6 +450,7 @@
           "tests": {
             "unit": [
               "test/markdown-prose.bats",
+              "test/markdown-records.bats",
               "test/markdown.api.bats",
               "test/linear.links.bats",
               "test/linear.refs.bats",
@@ -516,7 +518,8 @@
             "unit": [
               "test/path.api.bats",
               "test/lint.decisions.bats",
-              "test/lint.decisions.form.bats"
+              "test/lint.decisions.form.bats",
+              "test/lint.decisions.tables.bats"
             ]
           }
         },
@@ -655,6 +658,7 @@
               "test/structs-numbers.bats",
               "test/structs-lint.bats",
               "test/structs-lint-booleans.bats",
+              "test/structs-lint-boolean-tests.bats",
               "test/structs-lint-string-tests.bats",
               "test/structs-enums.bats",
               "test/structs-lint-enums.bats",
@@ -882,6 +886,19 @@
               "test/agents.incident.bats",
               "test/agents-run.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/agents",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents.headless.bats"
+                ]
+              }
+            }
           }
         }
       }

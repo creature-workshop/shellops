@@ -3,7 +3,7 @@
 # own number without leading zeros, the Status, Date and Merge request header
 # lines, and the Context, Decision and Consequences sections in that order.
 # Reads one record, named on the command line. Exits 1 when there is a finding.
-# Loaded after records.awk.
+# Loaded after lib/markdown/records.awk.
 #
 #     adrs/000007-fragments/adr.md opening "# ADR.8: ..."
 #       ->  adrs/000007-fragments/adr.md:1: the title is "# ADR.7: <the decision>", the record's number

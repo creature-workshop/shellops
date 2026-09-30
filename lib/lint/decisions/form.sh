@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/lint/api.sh" \
   "$SHELLOPS_DIR/lib/lint/decisions/api.sh" \
+  "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'FRAGMENT'
@@ -114,11 +115,8 @@ __lint__decisions__form__each() {
   __lint__decisions__form__each__program="$1"
   __lint__decisions__form__each__config="$(@get "$2" '.config' "$(@obj)")"
   __lint__decisions__form__each__folder="$(lint__decisions__folder "$2")"
+  @is_true "$(lint__decisions__form__is_named "$2")" || return 0
   shift 2
-
-  if [ "$(lint__config_decisions_form "$__lint__decisions__form__each__config")" != one-page ]; then
-    return 0
-  fi
 
   __lint__decisions__form__each__words="$(
     lint__config_decisions_page_words "$__lint__decisions__form__each__config"
@@ -128,11 +126,11 @@ __lint__decisions__form__each() {
   )"
   __lint__decisions__form__each__status=0
   for __lint__decisions__form__each__file in "$@"; do
-    __lint__decisions__form__each__record="$(lint__decisions__form__is_record \
-      "$__lint__decisions__form__each__folder" \
-      "$__lint__decisions__form__each__file"
+    __lint__decisions__form__each__record="$(markdown__is_record \
+      "$__lint__decisions__form__each__file" \
+      "$__lint__decisions__form__each__folder"
     )"
-    [ "$__lint__decisions__form__each__record" = true ] || continue
+    @is_true "$__lint__decisions__form__each__record" || continue
 
     lint__decisions__awk "$__lint__decisions__form__each__program" \
       -v page_words="$__lint__decisions__form__each__words" \
@@ -146,15 +144,18 @@ __lint__decisions__form__each() {
 }
 
 : <<'PUB_FUN'
-Prints true when <path> names a decision record under <folder>, false
-otherwise.
+Prints true when <opts>.config names the one-page form, false when the
+repository names no form.
 
-  lint__decisions__form__is_record adrs adrs/000007-fragments/adr.md  ->  true
-  lint__decisions__form__is_record adrs adrs/template/adr.md        ->  false
-  lint__decisions__form__is_record adrs README.md                   ->  false
+  lint__decisions__form__is_named "$(@obj '.config.decisions.form' one-page)"  ->  true
+  lint__decisions__form__is_named "$(@obj)"                                    ->  false
 
-Usage: lint__decisions__form__is_record <folder> <path>
+Usage: lint__decisions__form__is_named <opts>
 PUB_FUN
-lint__decisions__form__is_record() {
-  @succeeds lint__decisions__awk is_record -v folder="$1" -v path="$2"
+lint__decisions__form__is_named() {
+  __lint__decisions__form__is_named__config="$(@get "$1" '.config' "$(@obj)")"
+  __lint__decisions__form__is_named__form="$(
+    lint__config_decisions_form "$__lint__decisions__form__is_named__config"
+  )"
+  @succeeds test "$__lint__decisions__form__is_named__form" = one-page
 }

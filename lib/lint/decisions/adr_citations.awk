@@ -1,18 +1,14 @@
 # Prints one finding per citation of a decision record that is not written
 # ADR.<n>@<repository> as the text of a markdown link. Fenced examples are
 # passed over. Reads one record, named on the command line. Exits 1 when there
-# is a finding.
+# is a finding. Loaded after lib/markdown/lines.awk, which reads the fences.
 #
 #     See [ADR.34@tool](https://...).   ->  nothing
 #     See ADR.34@tool.                   ->  "<file>:7: link the citation: ADR.34@tool"
 #     See tool ADR 34.                   ->  "<file>:7: cite as ADR.<n>@<repository>: tool ADR 34"
 
 function main(line) {
-  if (line ~ /^[[:space:]]*```/) {
-    fenced = !fenced
-    return
-  }
-  if (fenced) {
+  if (is_code_fence(line) || in_fence) {
     return
   }
   report_unlinked(line)
@@ -24,9 +20,15 @@ function report(why) {
   found = 1
 }
 
+# True when TEXT holds a citation, ADR.<n>@<repository>; RSTART and RLENGTH
+# then say where.
+function has_citation(text) {
+  return match(text, /ADR\.[0-9]+@[a-z0-9-]+/)
+}
+
 function report_unlinked(line, __rest, __before, __after) {
   __rest = line
-  while (match(__rest, /ADR\.[0-9]+@[a-z0-9-]+/)) {
+  while (has_citation(__rest)) {
     __before = substr(__rest, RSTART - 1, 1)
     __after = substr(__rest, RSTART + RLENGTH, 2)
     if (__before != "[" || __after != "](") {

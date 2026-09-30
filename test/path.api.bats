@@ -21,3 +21,9 @@ setup() {
 @test "path__is_under: prints false for a path elsewhere" {
   assert_equal "$(path__is_under README.md adrs)" false
 }
+
+@test "path__basename: prints the last segment of a relative and of an absolute path" {
+  assert_equal "$(path__basename adrs/000007-fragments/tables/kinds.md)" kinds.md
+  assert_equal "$(path__basename /repo/adrs/000007-fragments)" 000007-fragments
+  assert_equal "$(path__basename README.md)" README.md
+}

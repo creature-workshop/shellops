@@ -86,7 +86,7 @@
         "form": {
           "type": "string",
           "enum": ["one-page"],
-          "description": "The form every record is held to. \"one-page\" is a title that carries the record's number, Status, Date and Merge request header lines, the sections Context, Decision and Consequences in that order, every citation written ADR.<n>@<repository> as a link, and prose within page_words. No form is checked when omitted."
+          "description": "The form every record is held to. \"one-page\" is a title that carries the record's number, Status, Date and Merge request header lines, the sections Context, Decision and Consequences in that order, every citation written ADR.<n>@<repository> as a link, and prose within page_words. A table the record keeps is a file beside it, <number>-<slug>/tables/<name>.md: an H1, a summary of a quarter to half of page_words, a Glossary section and one table, referenced from the record as [Table <k>: <title>](tables/<name>.md). No form is checked when omitted."
         },
         "page_words": {
           "type": "integer",
