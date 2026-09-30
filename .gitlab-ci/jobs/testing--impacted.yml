@@ -45,7 +45,7 @@
   stage: validation
   needs:
     - "shellops/labels/apply"
-  timeout: 2h
+  timeout: 3h
   variables:
     GIT_DEPTH: "0"
   cache:

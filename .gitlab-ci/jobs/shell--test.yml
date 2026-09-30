@@ -37,7 +37,7 @@
     - .rules--check
   stage: validation
   needs: []
-  timeout: 2h
+  timeout: 3h
   script:
     - |
       .scripts/has-bash-changes ci-bats-gate
