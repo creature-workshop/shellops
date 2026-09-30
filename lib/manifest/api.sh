@@ -13,6 +13,9 @@ import \
 
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 
+# VAR: The root manifest.json, which manifest__set still writes: the release record lives there until the lock takes it (OPS-1460).
+__manifest__api_file="$PROJ/manifest.json"
+
 : <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always
