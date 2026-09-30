@@ -46,7 +46,8 @@ assert_full_suite_path() {
 }
 
 @test "full_suite: a change under .gitlab-ci/ runs the full suite" {
-  assert_full_suite_path ".gitlab-ci/jobs/testing--impacted.yml" "testing-infra.ci"
+  assert_full_suite_path ".gitlab-ci/jobs/testing--impacted.yml" "testing-infra.ci.jobs"
+  assert_full_suite_path ".gitlab-ci/sites/internal.yml" "testing-infra.ci.sites"
 }
 
 @test "full_suite: a change to .gitlab-ci.yml runs the full suite" {
