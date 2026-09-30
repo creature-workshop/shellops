@@ -50,6 +50,24 @@ http_mock_request_log
 EOF
 }
 
+# Imports the facade with SHELLOPS_FORGE=$1, loads that adaptor ahead of the
+# stubbed transport, queues one failed request so the host is unreachable
+# without the network, and runs $2 against it.
+on_unreachable_forge() {
+  env SHELLOPS_DIR="$SHELLOPS_DIR" TEST_DIR="$TEST_DIR" SHELLOPS_FORGE="$1" \
+    bash -euo pipefail <<EOF
+source "\$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/forge/api.sh"
+forge__load_adaptor "\$(forge__selected)"
+source "\$SHELLOPS_DIR/lib/http/api.sh"
+source "\$TEST_DIR/helpers/http_mock.bash"
+http_mock_reset
+
+http_mock_enqueue_fail
+$2
+EOF
+}
+
 # Shared owner/repo/token plus the ids each writer addresses. Built with @obj
 # so a case that needs a different field @set's it rather than reserializing.
 gitlab_comment_opts() {
@@ -281,7 +299,7 @@ Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
 @test "forge__code_review_comments: an unreachable review yields no comments" {
   # A commit can name a review that has since been deleted. That is a gap in
   # what we can read, not a reason to fail the run.
-  run on_forge gitlab "forge__code_review_comments \"\$(@obj '.token' 'x')\" 999"
+  run on_unreachable_forge gitlab "forge__code_review_comments \"\$(@obj '.token' 'x')\" 999"
 
   assert_success
   assert_output "[]"
@@ -302,7 +320,7 @@ Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
 }
 
 @test "forge__code_review_description: an unreachable review yields no text" {
-  run on_forge gitlab "forge__code_review_description \"\$(@obj '.token' 'x')\" 999"
+  run on_unreachable_forge gitlab "forge__code_review_description \"\$(@obj '.token' 'x')\" 999"
 
   assert_success
   assert_output ""
