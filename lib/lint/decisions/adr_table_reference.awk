@@ -73,14 +73,18 @@ function report(line_number, why) {
   found = 1
 }
 
-function report_links(line, __rest, __link) {
+# Every match() in the program sets RSTART and RLENGTH, so the end of the
+# link is kept before report_link runs: a text with no number leaves match()
+# with RSTART 0 and RLENGTH -1, and substr from there is the whole line again.
+function report_links(line, __rest, __link, __end) {
   __rest = line
   while (has_link(__rest)) {
     __link = substr(__rest, RSTART, RLENGTH)
+    __end = RSTART + RLENGTH
     if (is_table_link(__link)) {
       report_link(__link)
     }
-    __rest = substr(__rest, RSTART + RLENGTH)
+    __rest = substr(__rest, __end)
   }
 }
 
