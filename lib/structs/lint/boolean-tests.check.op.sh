@@ -8,7 +8,7 @@ what the roles mean.
 DOC
 @check.boolean-tests() {
   @summary() {
-    printf '%s\n' "A struct boolean is asked with @is_true or @is_false, never tested against the literal true or false."
+    println "A struct boolean is asked with @is_true or @is_false, never tested against the literal true or false."
   }
 
   @languages() {

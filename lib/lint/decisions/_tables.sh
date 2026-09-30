@@ -113,7 +113,7 @@ lint__decisions__tables__reference() {
   shift
 
   __lint__decisions__tables__reference__records="$(
-    printf '%s\n' "$@" \
+    println "$@" \
       | __lint__decisions__tables__records_of "$__lint__decisions__tables__reference__folder"
   )"
   args__call_with_lines \
@@ -141,7 +141,7 @@ __lint__decisions__tables__record_of() {
   if @is_true "$(markdown__is_table "$2" "$1")"; then
     printf '%s/adr.md\n' "${2%/tables/*}"
   elif [ "${2##*/}" = adr.md ] && @is_true "$(markdown__is_record "$2" "$1")"; then
-    printf '%s\n' "$2"
+    println "$2"
   fi
 }
 

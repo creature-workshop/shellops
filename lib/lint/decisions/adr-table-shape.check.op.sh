@@ -9,7 +9,7 @@ for what a one-page ADR's table file is.
 DOC
 @check.adr-table-shape() {
   @summary() {
-    printf '%s\n' "A one-page ADR's table file opens on an H1, the table's title, then a summary of a quarter to half of the page, then a Glossary section, then one table."
+    println "A one-page ADR's table file opens on an H1, the table's title, then a summary of a quarter to half of the page, then a Glossary section, then one table."
   }
 
   @languages() {

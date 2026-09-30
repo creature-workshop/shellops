@@ -108,5 +108,5 @@ PUB_FUN
 lint__decisions__fixture_table() {
   mkdir -p "$1/$2/$3/tables"
   cp "$__lint__decisions__FIXTURES/$5.fixture.md" "$1/$2/$3/tables/$4.md"
-  printf '%s\n' "$1/$2/$3/tables/$4.md"
+  println "$1/$2/$3/tables/$4.md"
 }

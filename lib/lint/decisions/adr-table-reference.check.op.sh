@@ -9,7 +9,7 @@ for what a one-page ADR's table file is.
 DOC
 @check.adr-table-reference() {
   @summary() {
-    printf '%s\n' "A one-page ADR references every table file beside it as [Table <k>: <title>](tables/<name>.md), and keeps no table in a fenced block."
+    println "A one-page ADR references every table file beside it as [Table <k>: <title>](tables/<name>.md), and keeps no table in a fenced block."
   }
 
   @languages() {
