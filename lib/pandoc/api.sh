@@ -11,6 +11,8 @@ compiles, the two chained by the render action. pandoc is a system tool
 declared in ops.lock.
 MODULE
 
+import "$SHELLOPS_DIR/lib/structs/api.sh"
+
 : <<'PUB_FUN'
 Turns the markdown source $1 into a standalone LaTeX document under directory
 $3 and prints the path of the .tex it wrote, named after the source. The

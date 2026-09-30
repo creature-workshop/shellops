@@ -19,6 +19,15 @@ init_repo() {
   printf '%s' "$__init_repo__dir"
 }
 
+# Records a submodule at <path> in the repository at <dir>, the way a vendored
+# test library is tracked: as a gitlink to the repository's own head, so the
+# index names the directory and none of the files in it.
+add_vendored_library() {
+  __add_vendored_library__head="$(git -C "$1" rev-parse HEAD)"
+  git -C "$1" update-index --add --cacheinfo "160000,$__add_vendored_library__head,$2"
+  git -C "$1" commit -qm vendored
+}
+
 @test "lint__language: answers as language__of_path does, by suffix or shebang" {
   __sh="$(fixture bin/tool <<'FIX'
 #!/bin/sh -e
@@ -181,8 +190,16 @@ FIX
   assert_output "$(printf 'shell\tcode\t%s/test/x.bats' "$__repo")"
 }
 
-@test "lint__discover_tracked: the shellops index includes the cli entrypoints and no vendored test library" {
-  PROJ="$SHELLOPS_DIR" run lint__discover_tracked "$(lint__config_load "$SHELLOPS_DIR/lint.json")"
+@test "lint__discover_tracked: the index includes the cli entrypoints, and neither a vendored test library nor an excluded prefix" {
+  __repo="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$__repo/cli" "$__repo/planning"
+  printf '#!/usr/bin/env bash\ntrue\n' > "$__repo/cli/install"
+  printf 'true\n' > "$__repo/planning/proto.sh"
+  printf '{"exclude":["planning"]}\n' > "$__repo/lint.json"
+  init_repo "$__repo" cli/install planning/proto.sh lint.json > /dev/null
+  add_vendored_library "$__repo" test/lib/bats-core
+
+  PROJ="$__repo" run lint__discover_tracked "$(lint__config_load "$__repo/lint.json")"
   assert_success
   assert_output --partial "/cli/install"
   refute_output --partial "/test/lib/"

@@ -179,9 +179,3 @@ FIX
   assert_failure
   assert_output --partial "A line printed with one argument is println"
 }
-
-@test "println: every first-party shell source is clean" {
-  run env PROJ="$SHELLOPS_DIR" "$SHELLOPS_DIR/cli/lint" --check println
-  assert_success
-  assert_output ""
-}

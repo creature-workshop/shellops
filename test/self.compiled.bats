@@ -5,8 +5,9 @@
 # one is pruned; an entry the cache already holds is linked without
 # compiling; an owner with no index compiles once, unkeyed, and one with
 # nothing to compile gets no tree; two shells asking at once end with one
-# tree; a rebuild compiles afresh; and a checkout carrying lib, .envrc and
-# its boot loads the struct scalars, the first shell deriving the tree.
+# tree; a rebuild compiles afresh; and a checkout carrying the boot modules,
+# .envrc and its boot loads the struct scalars, the first shell deriving the
+# tree.
 
 setup() {
   load helpers/setup.bash
@@ -37,6 +38,23 @@ owner_key() {
 # Runs the ensure with OWNER as the project.
 as_project() {
   PROJ="$OWNER" "$@"
+}
+
+# Copies into <dir> what a shell needs to boot from .envrc: the modules .envrc
+# sources and the ones they import, and the two awk programs the compiler
+# runs. The rest of lib is not part of the boot, so a change to it does not
+# concern this test.
+copy_boot_modules() {
+  __copy_boot_modules__dir="$1"
+  mkdir -p "$__copy_boot_modules__dir/lib/lint/comments"
+  for __copy_boot_modules__module in \
+    log import.api.sh self compile git structs string kinds args; do
+    cp -R "$SHELLOPS_DIR/lib/$__copy_boot_modules__module" \
+      "$__copy_boot_modules__dir/lib/$__copy_boot_modules__module"
+  done
+  cp "$SHELLOPS_DIR/lib/lint/scan.awk" "$__copy_boot_modules__dir/lib/lint/scan.awk"
+  cp "$SHELLOPS_DIR/lib/lint/comments/doc_block.awk" \
+    "$__copy_boot_modules__dir/lib/lint/comments/doc_block.awk"
 }
 
 @test "self__compiled__ensure: an owner whose key has no tree compiles one into the cache under the key and links it; asked again at that key, nothing is laid down" {
@@ -153,12 +171,12 @@ ensure_in_own_shell() {
   assert [ ! -e "$TREE" ]
 }
 
-@test "a checkout carrying lib, .envrc and its boot loads the struct scalars: the first shell derives the tree" {
+@test "a checkout carrying the boot modules, .envrc and its boot loads the struct scalars: the first shell derives the tree" {
   __copy="$BATS_TEST_TMPDIR/checkout"
   mkdir -p "$__copy/.ops"
   cp "$SHELLOPS_DIR/.envrc" "$__copy/.envrc"
   cp "$SHELLOPS_DIR/.ops/boot" "$__copy/.ops/boot"
-  cp -R "$SHELLOPS_DIR/lib" "$__copy/lib"
+  copy_boot_modules "$__copy"
   git -C "$__copy" init --quiet
   git -C "$__copy" add lib
 
