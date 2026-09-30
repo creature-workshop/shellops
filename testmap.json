@@ -888,6 +888,68 @@
             ]
           },
           "areas": {
+            "claude-cli": {
+              "source": "lib/agents/claude-cli",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.api.bats",
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents-run.bats"
+                ]
+              }
+            },
+            "cursor": {
+              "source": "lib/agents/cursor",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.api.bats",
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents-run.bats"
+                ]
+              }
+            },
+            "cursor-cli": {
+              "source": "lib/agents/cursor-cli",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.api.bats",
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents-run.bats"
+                ]
+              }
+            },
+            "headless": {
+              "source": "lib/agents/headless",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.api.bats",
+                  "test/agents.claude-cli.bats",
+                  "test/agents.cursor.bats",
+                  "test/agents.cursor-cli.bats",
+                  "test/agents-run.bats",
+                  "test/agents.headless.bats"
+                ]
+              }
+            },
+            "kinded": {
+              "source": "lib/agents/fixtures",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/agents.api.bats"
+                ]
+              }
+            },
             "fixtures": {
               "source": "test/fixtures/agents",
               "full_suite": false,
@@ -1145,17 +1207,45 @@
       "areas": {
         "ci": {
           "source": ".gitlab-ci",
-          "tests": {
-            "unit": [
-              "test/ci-candidate-needs.bats",
-              "test/ci-git-present.bats",
-              "test/ci-git-strategy.bats",
-              "test/ci-landing-rules.bats",
-              "test/ci-memory-cap.bats",
-              "test/ci-trace-after-script.bats"
-            ]
-          },
           "areas": {
+            "contexts": {
+              "source": ".gitlab-ci/contexts",
+              "tests": {
+                "unit": [
+                  "test/ci-candidate-needs.bats"
+                ]
+              }
+            },
+            "jobs": {
+              "source": ".gitlab-ci/jobs",
+              "tests": {
+                "unit": [
+                  "test/ci-candidate-needs.bats",
+                  "test/ci-landing-rules.bats",
+                  "test/ci-trace-after-script.bats"
+                ]
+              }
+            },
+            "presets": {
+              "source": ".gitlab-ci/presets",
+              "tests": {
+                "unit": [
+                  "test/ci-git-strategy.bats",
+                  "test/ci-landing-rules.bats",
+                  "test/ci-memory-cap.bats"
+                ]
+              }
+            },
+            "sites": ".gitlab-ci/sites",
+            "stages": {
+              "source": ".gitlab-ci/stages",
+              "tests": {
+                "unit": [
+                  "test/ci-candidate-needs.bats",
+                  "test/ci-landing-rules.bats"
+                ]
+              }
+            },
             "fixtures": {
               "source": "test/fixtures/ci",
               "full_suite": false,
