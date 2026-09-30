@@ -142,6 +142,30 @@ linear__list_teams() {
 }
 
 :<<'PUB_FUN'
+Lists untriaged issues scoped to the given team IDs. Paginated.
+
+Excludes issues that are completed, cancelled, started, or already
+carry a blizz/* label.
+
+Returns a JSON array of issue objects.
+
+Usage: linear__list_untriaged_issues "$options" "$team_ids_json"
+PUB_FUN
+linear__list_untriaged_issues() {
+  __linear__list_untriaged_issues__token="$(__linear__validate_token "$1")" || return 1
+  __linear__list_untriaged_issues__http_opts="$(__linear__http_opts "$__linear__list_untriaged_issues__token")"
+  __linear__list_untriaged_issues__query="$(graphql__load "$__linear__SERVICE" "list-untriaged-issues")" || return 1
+  __linear__list_untriaged_issues__variables="$(@obj '.teamIds' "$2")"
+
+  graphql__paginate \
+    "$__linear__ENDPOINT" \
+    "$__linear__list_untriaged_issues__http_opts" \
+    "$__linear__list_untriaged_issues__query" \
+    "$__linear__list_untriaged_issues__variables" \
+    '.issues'
+}
+
+:<<'PUB_FUN'
 Returns the current labels attached to an issue.
 
 Returns a JSON array of {id, name} objects.
