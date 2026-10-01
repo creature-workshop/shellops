@@ -8,7 +8,8 @@ import \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh"
+  "$SHELLOPS_DIR/lib/self/lock.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
 The release record: the fields the release job writes, latest and stable,
@@ -47,16 +48,38 @@ releases__record__field() {
 
 : <<'PUB_FUN'
 Sets the field <field> of the release record, latest or stable, to
-<value> in the lock.
+<value> in the lock of <root>, $PROJ when omitted.
 
   releases__record__set latest 0.66.0-dev.123
+  releases__record__set latest 0.67.0-6.rc /tmp/record
 
 args:
   $1  The field: latest or stable
   $2  The value
+  $3  The repository's root; $PROJ when omitted
 PUB_FUN
 releases__record__set() {
-  self__lock__set_record "$1" "$2"
+  self__lock__set_record "$1" "$2" "${3:-}"
+}
+
+: <<'PUB_FUN'
+Sets latest of the release record to <name>, and stable too when <name> is
+a release version: only a release moves stable, so the record keeps the
+last one cut and a prerelease never reaches it. In the lock of <root>,
+$PROJ when omitted.
+
+  releases__record__set_latest 1.2.0-rc.1          latest alone
+  releases__record__set_latest 1.2.0 /tmp/record   latest and stable
+
+args:
+  $1  The name
+  $2  The repository's root; $PROJ when omitted
+PUB_FUN
+releases__record__set_latest() {
+  releases__record__set latest "$1" "${2:-}" || return 1
+  if versions__is_release_version "$1"; then
+    releases__record__set stable "$1" "${2:-}" || return 1
+  fi
 }
 
 # The trailer the release job writes on a record, naming the version.
@@ -128,7 +151,7 @@ releases__record__write() {
     git__worktree_remove "$__releases__record__write__dir"
     return 1
   fi
-  __releases__record__write__sha="$(git -C "$__releases__record__write__dir" rev-parse HEAD)"
+  __releases__record__write__sha="$(git__worktree_head "$__releases__record__write__dir")"
   git__worktree_remove "$__releases__record__write__dir"
   git__tag_annotate "$2" "$__releases__record__write__sha" || return 1
   println "$__releases__record__write__sha"
@@ -136,29 +159,36 @@ releases__record__write() {
 
 : <<'FUN'
 Builds the record of <name> in the worktree at <dir>, checked out at the
-candidate: the version files synced to <name> and committed, those files
-and nothing else. Runs in a subshell so the project the sync writes to is
-<dir> and nothing the caller holds changes.
+candidate: the version files written to <name>, staged, and committed with
+the record's message, those files and nothing else.
 FUN
 __releases__record__build() {
+  releases__record__set_latest "$2" "$1" || return 1
+  __releases__record__sync_ecosystems "$1" "$2" || return 1
+  git -C "$1" commit -q -m "$(releases__record__message "$2")"
+}
+
+: <<'FUN'
+Writes <name> into the ecosystems' version files under <dir> and stages
+every version file there, the lock included. The ecosystems read the project
+they write to from PROJ and nothing else, so for the span of this call, in a
+subshell, the project is <dir>.
+FUN
+__releases__record__sync_ecosystems() {
   (
     PROJ="$1"
-    GIT_REPO="$1"
-    export PROJ GIT_REPO
-    cd "$1" || exit 1
-    "$SHELLOPS_DIR/cli/sync-manifest" "$2" >/dev/null || exit 1
+    export PROJ
     ecosystems__sync_version "$2" || exit 1
-    __releases__record__build__files="$(releases__release_files)" || exit 1
-    @apply git -C "$1" add -- "$__releases__record__build__files" || exit 1
-    git -C "$1" commit -q -m "$(releases__record__message "$2")"
+    __releases__record__sync_ecosystems__files="$(releases__release_files)" || exit 1
+    @apply git -C "$1" add -- "$__releases__record__sync_ecosystems__files"
   )
 }
 
 : <<'PUB_FUN'
-Publishes the record tagged <name> to <remote>: the tag, which carries the
-record with it, in one atomic push with the <writes> given, each held to the
-commit the caller last read there, refused whole when the remote already
-holds the tag or any write's ref has moved. Prints true when everything
+Publishes the record of <name> to <remote>: its tag, and with it the
+record's commit, which only the tag reaches, in one atomic push with the
+<writes> given, each held to the commit the caller last read there, refused
+whole when the remote already holds the tag or any write's ref has moved. Prints true when everything
 landed, false when the remote refused, and fails when the remote could not
 be asked, so a name another attempt took and a lost network never read the
 same. The push for an attempt's top tier passes certified here, so the tier
