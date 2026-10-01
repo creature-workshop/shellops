@@ -1,5 +1,5 @@
-# Profile stage jobs: the reports read after validation.
+# Profile stage jobs: the reports read after validation. The escape check
+# sits here too, but the phase carries it (.gitlab-ci/testing/phase.yml).
 
 include:
-  - local: /.gitlab-ci/jobs/testing--escapes.yml
   - local: /.gitlab-ci/jobs/profile--forks.yml

@@ -1,0 +1,10 @@
+# Phase 2, gating: the selection is the gate on a merge request, and the
+# full suite runs on the trunk once per landing, as the escape detector
+# (ADR 000046). The full-suite jobs extend .rules--full-suite, which this
+# phase binds to the trunk; the escape check judges the review that landed.
+
+.rules--full-suite:
+  extends: .rules--trunk
+
+include:
+  - local: /.gitlab-ci/testing/phases/gating/escapes.yml

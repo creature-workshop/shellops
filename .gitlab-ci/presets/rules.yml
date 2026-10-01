@@ -22,6 +22,22 @@
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
 
+# Trunk: the default branch and the sources a person starts by hand, never
+# a merge-request pipeline. The gating phase binds the full suite here
+# (.gitlab-ci/testing/phases/gating.yml): a landing run runs the selection, and the
+# trunk runs everything once the review has landed, so a failure there
+# outside the landed selection is an escape (ADR 000046).
+.rules--trunk:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
 # Governance: every merge-request pipeline, marked or not.
 .rules--mr:
   rules:

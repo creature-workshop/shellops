@@ -574,8 +574,8 @@ baseline to compare against.
 Forgejo Actions mirrors GitHub's variables, which is where these names come
 from. GITHUB_EVENT_BEFORE is the weak half: GitHub itself carries the pushed-from
 commit in the event payload at $GITHUB_EVENT_PATH rather than a variable of that
-name, as .scripts/has-bash-changes reads it. Reviving the Forgejo path means
-confirming which of the two its runner actually sets.
+name. Reviving the Forgejo path means confirming which of the two its runner
+actually sets.
 
 Usage: range="$(forgejo_pushed_range)"   # -> abc123..def456, or ""
 FUN

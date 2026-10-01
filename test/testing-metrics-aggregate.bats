@@ -253,3 +253,40 @@ judge() {
   assert_success
   assert_output '{"clean_streak":2,"escape_runs":1,"unverdicted_runs":1,"selected_runs":2,"full_suite_runs":0}'
 }
+
+# A staged record of run $1 that names review $2.
+stage_review_record() {
+  stage_record "$1" selected impacted_areas 3 10 40
+  jq --arg review "$2" '.run.review = $review' "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" > "$TEST_TMP/named.json"
+  mv "$TEST_TMP/named.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+}
+
+@test "record_file_for_review: the newest record of the review, by name order" {
+  stage_review_record a 42
+  stage_review_record b 42
+  stage_review_record c 43
+
+  run testing__metrics__record_file_for_review 42
+  assert_success
+  assert_output "$TESTING_METRICS_DIR/20260816T120000Z-b.json"
+}
+
+@test "record_file_for_review: nothing for a review the directory holds no record of, or with no directory" {
+  run testing__metrics__record_file_for_review 42
+  assert_success
+  assert_output ""
+
+  stage_review_record a 43
+  run testing__metrics__record_file_for_review 42
+  assert_success
+  assert_output ""
+}
+
+@test "record_file_for_review: a record the schema rejects names no review" {
+  stage_review_record a 42
+  echo '{"run":{"review":"42"}}' > "$TESTING_METRICS_DIR/20260816T120000Z-z.json"
+
+  run testing__metrics__record_file_for_review 42
+  assert_success
+  assert_output "$TESTING_METRICS_DIR/20260816T120000Z-a.json"
+}

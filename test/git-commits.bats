@@ -79,6 +79,14 @@ side_commit_without_trailer() {
   assert_output "[\"$first\",\"$second\"]"
 }
 
+@test "git__commit_message: prints the subject, a blank line and the body" {
+  git_w commit -q --allow-empty -m "Merge branch 'fix/tool' into 'main'" -m "See merge request org/tool!7"
+
+  run git__commit_message HEAD
+  assert_success
+  assert_output "$(printf "Merge branch 'fix/tool' into 'main'\n\nSee merge request org/tool!7")"
+}
+
 @test "git__cherry_pick_source: names the commit a -x pick recorded, nothing otherwise" {
   local b
   b="$(git_w rev-parse main)"

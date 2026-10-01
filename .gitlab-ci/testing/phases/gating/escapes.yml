@@ -1,0 +1,59 @@
+# Record the landed review's escapes (the default branch only).
+#
+# The landing run ran the review's selection and kept the run's record on
+# the review's head pipeline; this pipeline ran the full suite on the tree
+# that landed. The check collects that one record, the way the scorecard's
+# collector reads a merged review (ADR 000030), and joins this pipeline's
+# junit reports against it suite by suite -- the bats job's reports under
+# unit/, the rust job's under engine/ and doctest/ -- so each is read under
+# its own runner's join key. A failing test the selection did not run is an
+# escape: a mapping bug that reached the default branch, surfaced as a
+# managed comment on the merged review and a Linear ticket that restarts the
+# escape-free count the phase gates read (ADR 000046).
+#
+# The review is the one the landed commit names, as the forge's merge commit
+# does; a commit on the branch that names none is a logged skip.
+#
+# `when: always` because the interesting pipeline is the failing one; the full
+# suite already went red and the candidate mints nothing on it, so this job
+# never gates -- allow_failure keeps a reporting hiccup from reading as a
+# broken repo.
+#
+# The verdict goes onto the record, and the record is kept as this job's
+# artifact for a rolling year, so the escape stands beside the run that let
+# it through.
+#
+# The job runs once, off whatever reports its needs left when they finished;
+# retrying one of them alone does not run it again. When the record cannot be
+# collected or a report is missing the action fails, so the pipeline shows a
+# warning instead of a clean verdict, and its comment on the review names
+# this job as the one to retry once the needs have been.
+
+"shellops/testing/escapes":
+  extends:
+    - .shellops
+  # Pull-only: the check installs nothing, and the full-suite jobs it needs
+  # share this cache key and finish first, so the archive this job would write
+  # is the one they already wrote.
+  cache:
+    policy: pull
+  stage: profile
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always
+  needs:
+    - job: "shellops/shell/test"
+      artifacts: true
+    - job: "shellops/rust/test"
+      artifacts: true
+  allow_failure: true
+  script:
+    - ./cli/install unzip
+    - ./action testing record-escapes --landed
+  artifacts:
+    when: always
+    expire_in: 1 year
+    paths:
+      - .ops/testing-metrics/

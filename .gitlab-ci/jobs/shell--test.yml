@@ -1,4 +1,10 @@
-# Unit tests (bats).
+# The unit suite (bats), whole, on the trunk.
+#
+# Where it runs is the phase's to say (.gitlab-ci/testing/phase.yml): under gating,
+# every landing on the default branch runs the suite in full, whatever the
+# landing changed, as the escape detector that judges the landing run's
+# selection (ADR 000046); under shadow, every landing run runs it beside the
+# selection.
 #
 # The junit report is the escape check's half of the evidence: which tests the
 # full suite failed, spelled repo-relative so they join against the files the
@@ -25,23 +31,22 @@
 # thread on the runner host, which that curve makes a floor rather than a
 # ceiling.
 #
-# The suite takes about twenty minutes beside shellops/testing/impacted on the
-# same runner; the timeout leaves it room to write the report.
+# The suite takes about twenty minutes; the timeout leaves it room to write
+# the report.
 #
-# bats runs with the forge and the merge request taken out of its environment,
-# so no test reaches the forge. The stale guard the preset started keeps the
-# environment it was started with, so it watches on.
+# bats runs with the forge taken out of its environment, so no test reaches
+# the forge. The stale guard the preset started keeps the environment it was
+# started with, so it watches on.
 
 "shellops/shell/test":
   extends:
     - .shellops
-    - .rules--check
+    - .rules--full-suite
   stage: validation
   needs: []
   timeout: 2h
   script:
     - |
-      .scripts/has-bash-changes ci-bats-gate
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - ./cli/install unzip
     - mkdir -p .ops/test-reports/unit

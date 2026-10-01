@@ -1,10 +1,15 @@
 # Rust coverage: the engine under cargo-llvm-cov through nextest, region
 # coverage gated at a floor just under what the engine measures.
+#
+# The floor is global, so it is read off a full run of the engine suite, and
+# it runs where the phase puts the full suite (.gitlab-ci/testing/phase.yml). Under
+# gating that is the trunk alone (ADR 000046): a landing that drops the
+# engine under the floor goes red here, and the candidate mints no tag on it.
 
 "shellops/rust/coverage":
   extends:
     - .shellops-rust
-    - .rules--check
+    - .rules--full-suite
   stage: validation
   needs: []
   script:

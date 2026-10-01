@@ -3,11 +3,16 @@
 # sit beside the tools cache, not inside it, so the check reads this
 # pipeline's report or none, never one carried in from another pipeline's
 # cache.
+#
+# Where it runs is the phase's to say (.gitlab-ci/testing/phase.yml): under gating,
+# on the trunk alone, as the full run the escape check judges the landed
+# selection against (ADR 000046); under shadow, on every landing run beside
+# the selection.
 
 "shellops/rust/test":
   extends:
     - .shellops-rust
-    - .rules--check
+    - .rules--full-suite
   stage: validation
   needs: []
   script:

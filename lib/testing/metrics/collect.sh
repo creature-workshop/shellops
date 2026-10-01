@@ -21,6 +21,9 @@ A review whose record the directory already holds is not read again: a
 review merges only once its pipeline has finished, so the archive its record
 came from never changes. A directory carried from one pipeline to the next
 therefore costs each pipeline only the reviews merged since.
+
+One review's records are read the same way on their own, which is how the
+escape check on the trunk reaches the record of the review that landed.
 FRAGMENT
 
 : <<'CONST'
@@ -115,7 +118,7 @@ __testing__metrics__collect__absorb_review() {
     "$__testing__metrics__collect__absorb_review__iid"
   )"
 
-  __testing__metrics__collect__absorb_review__copied="$(__testing__metrics__collect__review_records \
+  __testing__metrics__collect__absorb_review__copied="$(testing__metrics__collect_review \
     "$__testing__metrics__collect__absorb_review__options" \
     "$__testing__metrics__collect__absorb_review__iid"
   )" || {
@@ -148,49 +151,56 @@ __testing__metrics__collect__add() {
   @set "$1" "$2" "$((__testing__metrics__collect__add__current + $3))"
 }
 
-:<<'FUN'
-Copies one merged review's records from the archive its pipeline kept them in
-into the metrics directory and prints how many. Fails, naming why, when the
-review's pipeline cannot be read, when no job on it kept an archive of the
-records, when that archive cannot be read, or when it holds no record.
+:<<'PUB_FUN'
+Copies one review's records from the archive its head pipeline kept them in
+into the metrics directory and prints how many: the escape check's copy,
+verdict on it, when that job kept one, else the selection run's. Fails,
+naming why in a warning, when the review's pipeline cannot be read, when no
+job on it kept an archive of the records, when that archive cannot be read,
+or when it holds no record.
 
-  $1 forge options (.review_number set)   $2 review number
-FUN
-__testing__metrics__collect__review_records() {
-  __testing__metrics__collect__review_records__pipeline="$(forge__review_pipeline "$1")" || {
-    warn "testing/metrics: skipping review $2: its pipeline cannot be read."
+  testing__metrics__collect_review "$(@set "$options" '.review_number' 537)" 537  ->  1
+
+args:
+  $1  Forge options (.token and .review_number; owner/repo optional)
+  $2  The review's number, as the warning names it
+PUB_FUN
+testing__metrics__collect_review() {
+  mkdir -p "$(testing__metrics__dir)"
+  __testing__metrics__collect_review__pipeline="$(forge__review_pipeline "$1")" || {
+    warn "testing/metrics: no record read from review $2: its pipeline cannot be read."
     return 1
   }
 
-  __testing__metrics__collect__review_records__job="$(__testing__metrics__collect__record_job \
-    "$__testing__metrics__collect__review_records__pipeline"
+  __testing__metrics__collect_review__job="$(__testing__metrics__collect__record_job \
+    "$__testing__metrics__collect_review__pipeline"
   )"
-  if ! @defined "$__testing__metrics__collect__review_records__job"; then
-    warn "testing/metrics: skipping review $2: no $__testing__metrics__collect__VERDICT_JOB or $__testing__metrics__collect__RUN_JOB job on its pipeline kept an archive."
+  if ! @defined "$__testing__metrics__collect_review__job"; then
+    warn "testing/metrics: no record read from review $2: no $__testing__metrics__collect__VERDICT_JOB or $__testing__metrics__collect__RUN_JOB job on its pipeline kept an archive."
     return 1
   fi
 
-  __testing__metrics__collect__review_records__dir="$(mktemp -d)"
+  __testing__metrics__collect_review__dir="$(mktemp -d)"
   forge__unpack_job_artifacts \
     "$1" \
-    "$__testing__metrics__collect__review_records__job" \
-    "$__testing__metrics__collect__review_records__dir" \
+    "$__testing__metrics__collect_review__job" \
+    "$__testing__metrics__collect_review__dir" \
     || {
-      warn "testing/metrics: skipping review $2: the archive of job $__testing__metrics__collect__review_records__job cannot be read."
-      rm -rf "$__testing__metrics__collect__review_records__dir"
+      warn "testing/metrics: no record read from review $2: the archive of job $__testing__metrics__collect_review__job cannot be read."
+      rm -rf "$__testing__metrics__collect_review__dir"
       return 1
     }
 
-  __testing__metrics__collect__review_records__copied="$(__testing__metrics__collect__copy_records \
-    "$__testing__metrics__collect__review_records__dir"
+  __testing__metrics__collect_review__copied="$(__testing__metrics__collect__copy_records \
+    "$__testing__metrics__collect_review__dir"
   )"
-  rm -rf "$__testing__metrics__collect__review_records__dir"
+  rm -rf "$__testing__metrics__collect_review__dir"
 
-  if [ "$__testing__metrics__collect__review_records__copied" -eq 0 ]; then
-    warn "testing/metrics: skipping review $2: the archive of job $__testing__metrics__collect__review_records__job holds no record."
+  if [ "$__testing__metrics__collect_review__copied" -eq 0 ]; then
+    warn "testing/metrics: no record read from review $2: the archive of job $__testing__metrics__collect_review__job holds no record."
     return 1
   fi
-  println "$__testing__metrics__collect__review_records__copied"
+  println "$__testing__metrics__collect_review__copied"
 }
 
 :<<'FUN'

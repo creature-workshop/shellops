@@ -320,3 +320,117 @@ write_target_reports() {
   refute_output --partial "TARGET REPORTS read"
   refute_output --partial "This review targets"
 }
+
+# The landed mode: the review is the one the commit at HEAD names, its
+# record is collected from its pipeline, and the check reads this
+# pipeline's reports. The commit message, the reference reader and the
+# collection are stubbed; the collection copies the record staged under
+# $TEST_TMP/archive into the metrics directory when one is staged, and
+# fails otherwise, as the real one does when the pipeline holds none.
+run_main_landed() {
+  run env \
+    SHELLOPS_DIR="$SHELLOPS_DIR" \
+    TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
+    TEST_TMP="$TEST_TMP" \
+    COMMIT_MESSAGE="${COMMIT_MESSAGE:-See merge request ksoft/tool!42}" \
+    REVIEW_TARGET="${REVIEW_TARGET:-main}" \
+    bash -uo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
+source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
+forge__list_review_comments() { @arr; }
+forge__sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
+forge__get_review() { @obj '.base' "$REVIEW_TARGET"; }
+forge__default_branch() { printf 'main\n'; }
+forge__code_review_refs() { printf '%s\n' "$1" | grep -oE '![0-9]+' | tr -d '!' || true; }
+git__commit_message() { printf '%s\n' "$COMMIT_MESSAGE"; }
+target_reports() { printf 'TARGET REPORTS read for %s\n' "$2" >&2; return 1; }
+testing__metrics__collect_review() {
+  printf 'COLLECT review=%s\n' "$2" >&2
+  [ -d "$TEST_TMP/archive" ] || return 1
+  mkdir -p "$TESTING_METRICS_DIR"
+  cp "$TEST_TMP"/archive/*.json "$TESTING_METRICS_DIR/"
+  printf '1\n'
+}
+linear__list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
+linear__create_issue() {
+  printf 'FILED title=%s\nFILED body=%s\n' "$2" "$3" >&2
+  printf '%s\n' '{"id":"issue-1","identifier":"OPS-999"}'
+}
+cd "$TEST_TMP"
+export FORGE_PR_TOKEN=tok LINEAR_API_KEY=key
+main --landed
+EOF
+}
+
+# The landed review's record, as its pipeline's archive holds it: a
+# narrowed run that names review 42.
+stage_landed_record() {
+  mkdir -p "$TEST_TMP/archive"
+  echo '{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":5,"status":"passed","dispatch":true,"review":"42","pipeline":"9","commit":"abc"},"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas","selected":1,"total":2},"suites":[{"suite":"unit","runner":"bats","selected":1,"total":2,"duration_seconds":5,"status":"passed","escape_key":"file-path","tests":["test/a.bats"]}]}' \
+    > "$TEST_TMP/archive/20260101T000000Z-1.json"
+}
+
+@test "record-escapes --landed: a commit naming no review is a skip" {
+  COMMIT_MESSAGE="chore: release 1.2.3" run_main_landed
+  assert_success
+  assert_output --partial "No code review context, skipping."
+  refute_output --partial "COLLECT"
+}
+
+@test "record-escapes --landed: the landed review's record is collected, and a clean full suite is a clean verdict on it" {
+  stage_landed_record
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  echo '<testsuites></testsuites>' > "$TEST_TMP/.ops/test-reports/unit/bats.xml"
+  run_main_landed
+  assert_success
+  assert_output --partial "COLLECT review=42"
+  assert_output --partial "No escapes."
+  refute_output --partial "would-be"
+  assert_equal "$(record_verdict)" '[]'
+}
+
+@test "record-escapes --landed: a failure the landed selection did not run is an escape, on the review and its ticket" {
+  stage_landed_record
+  write_escaping_report
+  run_main_landed
+  assert_success
+  assert_output --partial "SYNCED: ## Escape"
+  assert_output --partial "The full suite on the default branch failed on tests this review's selection (areas: lib.structs) did not run:"
+  assert_output --partial "- \`test/b.bats\`"
+  assert_output --partial "a mapping bug that reached the default branch"
+  assert_output --partial "FILED title=Escape: test/b.bats on !42"
+  assert_output --partial "FILED body=The full suite on the default branch failed on tests review !42's selection did not run:"
+  assert_output --partial "Recorded 1 escape(s) on review 42."
+  refute_output --partial "Would-be"
+  assert_equal "$(record_verdict)" '["test/b.bats"]'
+}
+
+@test "record-escapes --landed: a landed review is judged on the branch it landed on, never against another branch's reports" {
+  stage_landed_record
+  write_escaping_report
+  REVIEW_TARGET=feat/lower-layer run_main_landed
+  assert_success
+  refute_output --partial "TARGET REPORTS read"
+  refute_output --partial "This review targets"
+  assert_output --partial "Recorded 1 escape(s)"
+}
+
+@test "record-escapes --landed: a record that cannot be collected leaves no verdict, and the comment names the review" {
+  run_main_landed
+  assert_failure
+  assert_output --partial "COLLECT review=42"
+  assert_output --partial "SYNCED: ## No escape verdict"
+  assert_output --partial "no record of review !42's selection could be collected from its pipeline"
+  assert_output --partial "retry \`shellops/testing/escapes\`"
+}
+
+@test "record-escapes: an unknown option is a failure that shows the usage" {
+  run env \
+    SHELLOPS_DIR="$SHELLOPS_DIR" \
+    TESTING_METRICS_DIR="$TESTING_METRICS_DIR" \
+    "$SHELLOPS_DIR/actions/testing/record-escapes" --trunk
+  assert_failure
+  assert_output --partial "Unknown option: --trunk"
+  assert_output --partial "Usage: action testing record-escapes"
+}
