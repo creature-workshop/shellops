@@ -15,7 +15,7 @@ definitions on stdin, so an import of the library through the owner
 succeeds. Prints the library's path.
 
     toolchain__fixture_tool_library "$owner" faketool <<'API'
-    faketool_installed() { printf 'false\n'; }
+    faketool__installed() { printf 'false\n'; }
     API
       ->  $owner/lib/faketool/api.sh
 PUB_FUN

@@ -1,11 +1,14 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/rustup/_toolchain.sh"
+
 : <<'MODULE'
 Where the Rust toolchain lives and how it gets there: the cargo and rustup
-homes, the rustup installer and uninstaller, and adding a toolchain with its
-components to a rustup a cache restored. Every function settles both homes
-before it runs anything, so an installer, a later job step and a developer
-shell all find the one toolchain.
+homes, the rustup installer and uninstaller, adding a toolchain with its
+components to a rustup a cache restored, and whether the pinned toolchain
+is whole. Every function settles both homes before it runs anything, so an
+installer, a later job step and a developer shell all find the one
+toolchain.
 MODULE
 
 : <<'PUB_FUN'
@@ -170,7 +173,9 @@ __rustup__install_with_toolchain() {
 : <<'FUN'
 Adds a toolchain and its components to an existing rustup, in the homes
 __rustup__adopt_homes settles on — the warm path, where a cache restored
-rustup itself and only the toolchain is missing.
+rustup itself and only the toolchain is missing. A toolchain the cache
+restored half-installed is removed first, so that rustup installs it again
+rather than trusting what is there.
 
 args:
   $1  The toolchain to install (stable, nightly, 1.90.0...)
@@ -181,6 +186,7 @@ __rustup__install_toolchain() {
   shift
 
   __rustup__adopt_homes
+  __rustup__remove_broken_toolchain "$__rustup__install_toolchain__toolchain"
   rustup toolchain install "$__rustup__install_toolchain__toolchain" --profile minimal
 
   @foreach __rustup__add_component "$(@arr "$@")" "$__rustup__install_toolchain__toolchain"

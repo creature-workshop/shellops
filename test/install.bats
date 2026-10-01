@@ -487,7 +487,7 @@ load_demo_plugin() {
 @test "script channel: a decoy on PATH is not the pinned tool, so the library's answer wins" {
   reset_state
   toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool_installed() { printf 'false\n'; }
+faketool__installed() { printf 'false\n'; }
 API
   decoy="$(mktemp -d)"
   printf '#!/bin/sh\n' > "$decoy/faketool"
@@ -503,13 +503,26 @@ API
 @test "script channel: the library's answer is the tool's, version and all" {
   reset_state
   toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool_installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
+faketool__installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
 API
 
   run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0)"
   assert_output "true"
 
   run __toolchain__script_channel__installed faketool "$(@obj '.version' 2.0.0)"
+  assert_output "false"
+}
+
+@test "script channel: the library's predicate reads what else the tool pins from the requirements" {
+  reset_state
+  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
+faketool__installed() { [ "$(@get "$2" '.toolchain' '')" = 1.95.0 ] && printf 'true\n' || printf 'false\n'; }
+API
+
+  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0 '.toolchain' 1.95.0)"
+  assert_output "true"
+
+  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0 '.toolchain' nightly)"
   assert_output "false"
 }
 
@@ -533,7 +546,7 @@ API
   export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
   mkdir -p "$FAKE_PROJ/plugins/tools"
   toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool_installed() { @true; }
+faketool__installed() { @true; }
 API
   printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
   requirements="$(@obj '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh")"
