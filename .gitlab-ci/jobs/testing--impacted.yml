@@ -6,15 +6,14 @@
 # labels/apply so the label set is in place (it is allow_failure, so this
 # still runs if that job failed).
 #
-# This GATES: a failing impacted test fails the pipeline, matching the full
-# bats job (shellops/shell/test). A repo with no `areas` block in its manifest
-# runs its full suite, so it never silently runs zero tests.
+# This GATES, and it is the only test run a landing run makes: a failing
+# impacted test fails the pipeline, and the full suite runs on the trunk once
+# the review has landed, as the escape detector that judges the selection
+# (ADR 000046). A repo with no `areas` block in its manifest runs its full
+# suite, so it never silently runs zero tests.
 #
-# A run that widens to full_suite executes it here even though this pipeline's
-# dedicated suite jobs run the same content. The duplication is deliberate: the
-# widened path is the safety net every other selection failure falls back to,
-# and the shadow phase has to rehearse the exact dispatch path that becomes the
-# only MR gate at cutover.
+# A run that widens to full_suite executes it here: the widened path is the
+# safety net every other selection failure falls back to.
 #
 # GIT_DEPTH 0 makes the MR diff base present so the dispatcher can tell whether
 # the diff touched the testing config (which forces the full suite).
@@ -31,8 +30,7 @@
 # notes ref, so the trace selector plans beside the area selector and the
 # record carries both; a ref with no map is a plan without it.
 #
-# A widened run executes the full bats suite, which takes about 50 minutes
-# beside shellops/shell/test on the same runner. The timeout leaves the run
+# A widened run executes the full bats suite. The timeout leaves the run
 # room to write its record; a run cut off by the timeout writes none, and the
 # escape check then has no verdict to give.
 

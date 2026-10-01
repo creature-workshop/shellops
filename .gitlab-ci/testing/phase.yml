@@ -1,0 +1,15 @@
+# The phase test selection is in, as one include: a collection under
+# phases/ that binds the full suite's rules and carries the escape check for
+# that phase. Moving between phases changes this line and the testmap's
+# dispatch switch, nothing else (ADR 000046).
+#
+#   phases/shadow.yml   phase 1: the full suite runs on every landing run
+#                       beside the selection, and the check records the
+#                       failures the selection would have skipped as
+#                       would-be escapes on the review
+#   phases/gating.yml   phase 2: the selection gates the landing run, the
+#                       full suite runs on the trunk, and the check records
+#                       escapes on the review that landed
+
+include:
+  - local: /.gitlab-ci/testing/phases/gating.yml

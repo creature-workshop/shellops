@@ -1,0 +1,11 @@
+# Phase 1, shadow: the full suite runs on every landing run beside the
+# selection, and the escape check records the failures the selection would
+# have skipped as would-be escapes on the review. The full-suite jobs extend
+# .rules--full-suite, which this phase binds to the checks every landing
+# runs.
+
+.rules--full-suite:
+  extends: .rules--check
+
+include:
+  - local: /.gitlab-ci/testing/phases/shadow/escapes.yml

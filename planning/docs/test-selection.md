@@ -41,7 +41,8 @@ path — there is no filesystem scan.
 Areas may nest, and a sub-area inherits its parent's `full_suite` and `coverage`
 unless it overrides them; a changed file maps to the area whose `source` is the
 deepest matching prefix. `testing.suites` is the per-runner config, and
-`testing.dispatch` gates label-driven dispatch (off until rollout phase 2).
+`testing.dispatch` says label-driven dispatch gates the pipeline (on since the
+phase-2 cutover, ADR 000046).
 Area labels are `area/<name>`, with nested areas surfaced as a dotted
 `area/parent.child`. Consumers vendor shellops at `shell/.ops/`, so every
 consumer pins the selection semantics it runs.
@@ -164,14 +165,15 @@ after it: a phase-1 promotion gate reads a history that phase 0 already
 accumulated. Writing one can never fail a run — an unwritable directory is a
 warning.
 
-MR pipelines keep the directory as a job artifact, so a record outlives the
-job that wrote it. The scorecard's rollout block aggregates whatever records
+The landing run keeps the directory as a job artifact, so a record outlives
+the job that wrote it, and the escape check on the trunk keeps the judged
+copy as its own. The scorecard's rollout block aggregates whatever records
 the directory holds, which is how the same instrument answers both readiness
 questions. A fresh checkout holds none, so the scorecard job collects the
-records of the reviews merged over the last month from their escapes jobs'
-archives, verdict on them, or from their impacted jobs' archives where the
-check kept none (`action testing collect-records`, ADR 000030), before it
-scores; the block then spans the phase rather than one run. The directory is
+records of the reviews merged over the last month from their head pipelines'
+archives, the escapes job's where that job ran there, else the impacted
+job's (`action testing collect-records`, ADR 000030), before it scores; the
+block then spans the phase rather than one run. The directory is
 cached per target branch and a held review is not read again, so a pipeline
 fetches only the reviews merged since the last one.
 
@@ -232,6 +234,11 @@ note the cause. Escapes are the only metric that can kill the project, so
 they are the promotion currency.
 
 **Gate to phase 3:** several consecutive weeks of zero escapes on shellops.
+
+shellops runs this phase (ADR 000046): `.gitlab-ci/testing/phase.yml` includes the
+gating collection, so the full suite and the escape check run on the trunk
+and a landing run runs `shellops/testing/impacted` alone. The shadow
+collection beside it is phase 1, one include away.
 
 ### The trace selector, in shadow
 

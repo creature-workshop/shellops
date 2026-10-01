@@ -5,7 +5,8 @@ import "$SHELLOPS_DIR/lib/git/api.sh"
 : <<'MODULE'
 Reading commits as git relates them: which ones a branch holds beyond
 another, whether one descends from another, the identity of the change one
-carries, and the source a `cherry-pick -x` recorded in its message.
+carries, the message one carries, and the source a `cherry-pick -x` recorded
+in its message.
 MODULE
 
 : <<'PUB_FUN'
@@ -28,13 +29,27 @@ git__side_commits() {
 }
 
 : <<'PUB_FUN'
+Prints the full message of <sha>: the subject, a blank line, the body.
+
+  git__commit_message HEAD
+    ->  Merge branch 'fix/tool' into 'main'
+        (blank)
+        See merge request org/tool!7
+
+Usage: git__commit_message <sha>
+PUB_FUN
+git__commit_message() {
+  git -C "$(__git__repo)" log -1 --format=%B "$1"
+}
+
+: <<'PUB_FUN'
 Prints the commit that <sha>'s cherry-pick trailer names, the line
 `cherry-pick -x` appends to a message; nothing when the message carries none.
 
 Usage: git__cherry_pick_source <sha>
 PUB_FUN
 git__cherry_pick_source() {
-  git -C "$(__git__repo)" log -1 --format=%B "$1" \
+  git__commit_message "$1" \
     | awk -f "$SHELLOPS_DIR/lib/git/cherry_pick_source.awk"
 }
 

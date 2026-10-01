@@ -1,9 +1,10 @@
 #!/usr/bin/env bats
-# Covers the landing mark in the pipeline rules (ADR.6@global): the full
+# Covers the landing mark in the pipeline rules (ADR.6@global): the
 # validation runs on a merge-request pipeline only when the scheduler has
 # marked the merge request scheduler/next-merge, an unmarked pipeline runs governance
-# alone and stays blocked, the marked one routes to the landing pool, and
-# nothing reads the approval variable this forge never sets.
+# alone and stays blocked, the marked one routes to the landing pool, the
+# full suite and the escape check run on the trunk and never under the mark,
+# and nothing reads the approval variable this forge never sets.
 
 setup() {
   load helpers/json_setup.bash
@@ -76,9 +77,62 @@ stage_job_files() {
   done
 }
 
-@test "testing/escapes: runs on a marked pipeline alone" {
-  run grep -F "$MARK" "$SHELLOPS_DIR/.gitlab-ci/jobs/testing--escapes.yml"
+@test "rules--trunk: the full suite runs on the default branch and by hand, never on a merge request" {
+  run preset_ifs rules--trunk
   assert_success
+  # shellcheck disable=SC2016  # the $-expressions are GitLab's, matched as text
+  assert_output --partial '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  assert_output --partial '"web"'
+  refute_output --partial "$MARK"
+  run sed -n '/^\.rules--trunk:/,/^\.rules--[a-z-]*:/p' "$RULES"
+  assert_output --partial 'merge_request_event"
+      when: never'
+}
+
+@test "the full-suite jobs take the full-suite preset, which the phase binds" {
+  for job in shell--test rust--test rust--coverage; do
+    run grep -c -- '- .rules--full-suite' "$SHELLOPS_DIR/.gitlab-ci/jobs/$job.yml"
+    assert_output "1"
+  done
+}
+
+@test "phase.yml chooses the gating phase, and both contexts include it" {
+  run grep -c 'local: /.gitlab-ci/testing/phases/gating.yml' "$SHELLOPS_DIR/.gitlab-ci/testing/phase.yml"
+  assert_output "1"
+  for context in code-review main-build; do
+    run grep -c 'local: /.gitlab-ci/testing/phase.yml' "$SHELLOPS_DIR/.gitlab-ci/contexts/$context.yml"
+    assert_output "1"
+  done
+}
+
+@test "phases/gating: the full suite is bound to the trunk, and the check judges the landed review" {
+  run grep -c 'extends: .rules--trunk' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/gating.yml"
+  assert_output "1"
+  run grep -c 'local: /.gitlab-ci/testing/phases/gating/escapes.yml' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/gating.yml"
+  assert_output "1"
+  run grep -F "$MARK" "$SHELLOPS_DIR/.gitlab-ci/testing/phases/gating/escapes.yml"
+  assert_failure
+  # shellcheck disable=SC2016  # the $-expressions are GitLab's, matched as text
+  run grep -c -F '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/gating/escapes.yml"
+  assert_output "1"
+  run grep -c -- 'record-escapes --landed' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/gating/escapes.yml"
+  assert_output "1"
+}
+
+@test "phases/shadow: the full suite is bound to every landing run, and the check runs under the mark" {
+  run grep -c 'extends: .rules--check' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/shadow.yml"
+  assert_output "1"
+  run grep -c 'local: /.gitlab-ci/testing/phases/shadow/escapes.yml' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/shadow.yml"
+  assert_output "1"
+  run grep -F "$MARK" "$SHELLOPS_DIR/.gitlab-ci/testing/phases/shadow/escapes.yml"
+  assert_success
+  run grep -c -- '--landed' "$SHELLOPS_DIR/.gitlab-ci/testing/phases/shadow/escapes.yml"
+  assert_output "0"
+}
+
+@test "no phase carries the escape check twice: the profile stage leaves it to the phase" {
+  run grep -c 'testing--escapes' "$SHELLOPS_DIR/.gitlab-ci/stages/profile.yml"
+  assert_output "0"
 }
 
 @test "nothing under .gitlab-ci reads the approval variable" {

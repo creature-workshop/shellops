@@ -123,7 +123,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":2,"records":1,"held":0,"skipped":1}'
-  assert_equal "$(grep -c 'skipping review 14: its pipeline cannot be read' <<< "$stderr")" 1
+  assert_equal "$(grep -c 'no record read from review 14: its pipeline cannot be read' <<< "$stderr")" 1
 }
 
 @test "testing__metrics__collect: a review's record is read from its escapes job's archive, where the verdict is" {
@@ -161,7 +161,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
-  assert_equal "$(grep -c 'skipping review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
+  assert_equal "$(grep -c 'no record read from review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
 }
 
 @test "testing__metrics__collect: an archive that cannot be read is skipped" {
@@ -171,7 +171,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
-  assert_equal "$(grep -c 'skipping review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
+  assert_equal "$(grep -c 'no record read from review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
 }
 
 @test "testing__metrics__collect: an archive holding no record is skipped" {
@@ -182,7 +182,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
-  assert_equal "$(grep -c 'skipping review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
+  assert_equal "$(grep -c 'no record read from review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
 }
 
 # A record of review $1 already in the metrics directory, as an earlier
@@ -233,4 +233,48 @@ hold_review() {
 
   run --separate-stderr collect
   assert_failure
+}
+
+# One review on its own, as the escape check on the trunk reads the review
+# that landed.
+collect_review() {
+  testing__metrics__collect_review "$(@set "$OPTIONS" '.review_number' "$1")" "$1"
+}
+
+@test "testing__metrics__collect_review: copies one review's record into the metrics directory and prints how many" {
+  stage_pipeline 12 201
+  stage_archive 201
+
+  run --separate-stderr collect_review 12
+  assert_success
+  assert_output "1"
+  assert collected 201
+}
+
+@test "testing__metrics__collect_review: reads the escapes job's copy, where the verdict is, over the impacted job's" {
+  stage_pipeline 12 201 "$(@true)" 301
+  stage_archive 201
+  stage_archive 301
+  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
+
+  run --separate-stderr collect_review 12
+  assert_success
+  assert collected 301
+  refute collected 201
+}
+
+@test "testing__metrics__collect_review: a review whose pipeline cannot be read is a failure that says so" {
+  run --separate-stderr collect_review 14
+  assert_failure
+  assert_output ""
+  assert_equal "$(grep -c 'no record read from review 14: its pipeline cannot be read' <<< "$stderr")" 1
+}
+
+@test "testing__metrics__collect_review: an archive holding no record is a failure that says so" {
+  stage_pipeline 12 201
+  mkdir -p "$TEST_TMP/archive-201/.ops/test-reports"
+
+  run --separate-stderr collect_review 12
+  assert_failure
+  assert_equal "$(grep -c 'no record read from review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
 }

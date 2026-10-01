@@ -24,6 +24,7 @@ include:
   - local: /.gitlab-ci/stages/governance.yml
   - local: /.gitlab-ci/stages/validation.yml
   - local: /.gitlab-ci/stages/profile.yml
+  - local: /.gitlab-ci/testing/phase.yml
   - local: /.gitlab-ci/stages/publishing.yml
 
 # candidate runs once every check on this forge is green (ADR 000025): every

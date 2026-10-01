@@ -44,6 +44,45 @@ testing__metrics__latest_record_file() {
     | tail -n 1
 }
 
+:<<'PUB_FUN'
+The newest record file in the metrics directory whose run belongs to
+<review>, or nothing when the directory holds no record of that review. A
+file that does not parse or that the schema rejects names no review.
+
+  testing__metrics__record_file_for_review 537
+    ->  .ops/testing-metrics/20260923T161328Z-46219.json
+
+Usage: testing__metrics__record_file_for_review <review>
+PUB_FUN
+testing__metrics__record_file_for_review() {
+  __testing__metrics__record_file_for_review__dir="$(testing__metrics__dir)"
+  if [ ! -d "$__testing__metrics__record_file_for_review__dir" ]; then
+    return 0
+  fi
+  __testing__metrics__record_files "$__testing__metrics__record_file_for_review__dir" \
+    | sort -r \
+    | while IFS= read -r __testing__metrics__record_file_for_review__file; do
+        if @is_true "$(__testing__metrics__names_review "$__testing__metrics__record_file_for_review__file" "$1")"; then
+          println "$__testing__metrics__record_file_for_review__file"
+          break
+        fi
+      done
+}
+
+:<<'FUN'
+Prints true when the record at <file> reads and belongs to <review>, false
+otherwise.
+
+  $1 file   $2 review
+FUN
+__testing__metrics__names_review() {
+  __testing__metrics__names_review__record="$(__testing__metrics__read "$1" 2>/dev/null)" || {
+    @false
+    return 0
+  }
+  @succeeds [ "$(@get "$__testing__metrics__names_review__record" '.run.review' '')" = "$2" ]
+}
+
 :<<'FUN'
 The record files in <dir>, one path per line, sorted by name (which sorts them
 by run start). No records is no output.

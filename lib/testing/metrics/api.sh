@@ -29,7 +29,9 @@ evidence has to exist before the decision to switch selection on, not after it.
   testing__metrics__record_verdict            put the escape check's verdict on a record
   testing__metrics__records                   read a directory's records
   testing__metrics__latest_record_file        the newest record's file
+  testing__metrics__record_file_for_review    the newest record's file of one review
   testing__metrics__collect                   copy in the merged reviews' records
+  testing__metrics__collect_review            copy in one review's record
   testing__metrics__rollup                    aggregate records into rollout numbers
 
 Nothing here holds state between calls: a run's observations are values its
