@@ -91,8 +91,8 @@ git__remotes__host() { return 1; }
   assert_output --partial "planned"
 
   run cat "$LOG"
-  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/infra init -input=false -reconfigure -backend-config=address=$STATE -backend-config=lock_address=$STATE/lock -backend-config=unlock_address=$STATE/lock -backend-config=lock_method=POST -backend-config=unlock_method=DELETE"
-  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/infra plan -input=false"
+  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/.ops/infra init -input=false -reconfigure -backend-config=address=$STATE -backend-config=lock_address=$STATE/lock -backend-config=unlock_address=$STATE/lock -backend-config=lock_method=POST -backend-config=unlock_method=DELETE"
+  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/.ops/infra plan -input=false"
   refute_line --partial "apply"
 }
 
@@ -102,7 +102,7 @@ git__remotes__host() { return 1; }
   assert_output --partial "applied"
 
   run cat "$LOG"
-  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/infra apply -input=false -auto-approve"
+  assert_line --partial "terraform -chdir=$SHELLOPS_DIR/.ops/infra apply -input=false -auto-approve"
   refute_line --partial " plan "
 }
 
