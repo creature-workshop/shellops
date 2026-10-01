@@ -37,6 +37,9 @@ __lint__registry__SCOPES="code tests"
 
 __lint__registry__NAMES="${__lint__registry__NAMES:-$(@arr)}"
 
+# CONST: The same names as one space-separated string, so a membership test is a case statement and starts no process.
+__lint__registry__WORDS="${__lint__registry__WORDS:-}"
+
 : <<'PUB_FUN'
 Prints true when <language> is one a check may read (shell, awk, jq or
 markdown or yaml), false otherwise. The classifier names more languages than the
@@ -120,6 +123,7 @@ lint__register_check() {
   fi
 
   __lint__registry__NAMES="$(@push "$__lint__registry__NAMES" "$1")"
+  __lint__registry__WORDS="${__lint__registry__WORDS:+$__lint__registry__WORDS }$1"
 }
 
 : <<'FUN'
@@ -180,14 +184,10 @@ __lint__registry__unknown_in() {
 Prints true when a check named <name> is on the list, false otherwise.
 PUB_FUN
 lint__check_registered() {
-  @succeeds [ "$(@find __lint__registry__is_named "$__lint__registry__NAMES" "$1")" != null ]
-}
-
-: <<'FUN'
-@find callback: succeeds when the wrapped <element> is the name <target>.
-FUN
-__lint__registry__is_named() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  case " $__lint__registry__WORDS " in
+    *" $1 "*) @true ;;
+    *) @false ;;
+  esac
 }
 
 : <<'PUB_FUN'
