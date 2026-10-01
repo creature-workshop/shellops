@@ -9,7 +9,7 @@ lib/versions/_format.sh for what the roles mean.
 DOC
 @version_format.counter() {
   @summary() {
-    printf '%s\n' "One counter per version, then the tier: 3.alpha, and the trunk holds the tier alone."
+    println "One counter per version, then the tier: 3.alpha, and the trunk holds the tier alone."
   }
 
   @is() {

@@ -215,7 +215,7 @@ of repository-relative paths; the empty array for a commit that changes
 none. A root commit's files are everything it adds, and a merge's are what
 it brought onto its first parent. Non-zero when <sha> resolves to no commit.
 
-  git__commit_files 9a02...  ->  ["manifest.json", "engine/Cargo.lock"]
+  git__commit_files 9a02...  ->  [".ops/lock", "engine/Cargo.lock"]
 
 Usage: git__commit_files <sha>
 PUB_FUN

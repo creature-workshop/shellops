@@ -35,14 +35,14 @@ versions__increment__is() {
 Prints the tier of <pre>, the word before the dot.
 PUB_FUN
 versions__increment__tier() {
-  printf '%s\n' "${1%%.*}"
+  println "${1%%.*}"
 }
 
 : <<'PUB_FUN'
 Prints the count of <pre>, the number after the dot.
 PUB_FUN
 versions__increment__count() {
-  printf '%s\n' "${1##*.}"
+  println "${1##*.}"
 }
 
 : <<'PUB_FUN'
@@ -55,7 +55,7 @@ versions__increment__name() {
   if @defined "$2"; then
     printf '%s.%s\n' "$1" "$2"
   else
-    printf '%s\n' "$1"
+    println "$1"
   fi
 }
 
@@ -64,7 +64,7 @@ Reads parts on stdin and prints the key ranking each among its version's,
 one per line in the same order: the format's precedence, then the tier's
 place among the tiers, then the count (lib/versions/increment_order.awk).
 
-  printf '%s\n' beta.2 | versions__increment__order  ->  1.0000000002.0000000002
+  println beta.2 | versions__increment__order  ->  1.0000000002.0000000002
 PUB_FUN
 versions__increment__order() {
   awk \
@@ -134,5 +134,5 @@ __versions__increment__next_count() {
     | head -1
   )"
 
-  printf '%s\n' "$(( ${__versions__increment__next_count__last:-0} + 1 ))"
+  println "$(( ${__versions__increment__next_count__last:-0} + 1 ))"
 }

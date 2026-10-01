@@ -38,7 +38,7 @@ Prints the tier of <pre>, the word after the dot or the whole of a tier
 alone.
 PUB_FUN
 versions__counter__tier() {
-  printf '%s\n' "${1##*.}"
+  println "${1##*.}"
 }
 
 : <<'PUB_FUN'
@@ -47,7 +47,7 @@ tier alone.
 PUB_FUN
 versions__counter__count() {
   case "$1" in
-    *.*) printf '%s\n' "${1%%.*}" ;;
+    *.*) println "${1%%.*}" ;;
     *) printf '\n' ;;
   esac
 }
@@ -63,7 +63,7 @@ versions__counter__name() {
   if @defined "$2"; then
     printf '%s.%s\n' "$2" "$1"
   else
-    printf '%s\n' "$1"
+    println "$1"
   fi
 }
 
@@ -74,7 +74,7 @@ alone, since the counter is the order the tags were cut in; a tier alone
 ranks above every counted part, then by the tier's place among the tiers
 (lib/versions/counter_order.awk).
 
-  printf '%s\n' 3.alpha dev | versions__counter__order
+  println 3.alpha dev | versions__counter__order
   ->  0.0000000003.0000000000
       0.9999999999.0000000000
 PUB_FUN
@@ -147,5 +147,5 @@ __versions__counter__next_count() {
     | awk -f "$SHELLOPS_DIR/lib/versions/last_counter.awk"
   )"
 
-  printf '%s\n' "$(( ${__versions__counter__next_count__last:-0} + 1 ))"
+  println "$(( ${__versions__counter__next_count__last:-0} + 1 ))"
 }

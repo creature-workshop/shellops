@@ -9,7 +9,7 @@ the roles mean.
 DOC
 @version_format.increment() {
   @summary() {
-    printf '%s\n' "The tier, then a count of its own: dev.9, every tier counting on its own."
+    println "The tier, then a count of its own: dev.9, every tier counting on its own."
   }
 
   @is() {

@@ -108,7 +108,7 @@ versions__format_of() {
     return 1
   fi
 
-  printf '%s\n' "$__versions__format_of__format"
+  println "$__versions__format_of__format"
 }
 
 : <<'FUN'
@@ -140,7 +140,7 @@ versions__format() {
   fi
 
   kinds__require_known version_format "$__versions__format__name" || return 1
-  printf '%s\n' "$__versions__format__name"
+  println "$__versions__format__name"
 }
 
 : <<'PUB_FUN'
