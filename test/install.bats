@@ -141,12 +141,12 @@ stub_go() {
   assert_equal "$(@get "$resolver" '.registry."mytool".channel')" "cargo-install"
 }
 
-@test "parse_manifest: errors when no lockfile exists anywhere" {
+@test "parse_manifest: errors when no tools declaration exists anywhere" {
   reset_state
 
   run __tools_api__parse_manifest
   assert_failure
-  assert_output --partial "No ops.lock found"
+  assert_output --partial "No tools declaration found"
 }
 
 @test "parse_manifest: self-mode only reads one file" {

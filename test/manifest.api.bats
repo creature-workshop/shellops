@@ -103,7 +103,7 @@ JSON
 
   run manifest__get org
   assert_failure
-  assert_output --partial "Failed to read manifest.json key"
+  assert_output --partial "Failed to read manifest key 'org'"
 }
 
 @test "manifest__get: caches value on repeated access" {
