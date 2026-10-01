@@ -4,7 +4,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
@@ -59,8 +59,8 @@ main() {
     exit 1
   fi
 
-  if ! __main__recorded="$(manifest__get latest)"; then
-    error "could not read .latest from manifest.json (see log above)"
+  if ! __main__recorded="$(releases__record__field latest)"; then
+    error "could not read the recorded latest version (see log above)"
     exit 1
   fi
 
@@ -78,7 +78,7 @@ main() {
 Prints the comment that states the plan.
 
   PLANNED   the version cli/plan-version printed, empty when nothing bumps
-  RECORDED  the version manifest.json records, which the plan was made against
+  RECORDED  the version the lock records, which the plan was made against
   LABELS    the review's labels, as a struct array
 
   planned_version_comment "1.3.0" "1.2.3" '["type/feature"]'
@@ -97,7 +97,7 @@ planned_version_comment() {
   cat <<EOF
 **Planned version: $1**
 
-Planned against \`$2\`, the version manifest.json records, from the labels ${__planned_version_comment__labels}.
+Planned against \`$2\`, the version the lock records, from the labels ${__planned_version_comment__labels}.
 
 Refreshed on every pipeline of this merge request; change the labels to change the plan. The version is recorded on the default branch when this lands.
 EOF

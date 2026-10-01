@@ -2,7 +2,7 @@
 # Covers lib/releases/prepare.sh: releases__release_prepare's resilience to a moving
 # default branch: the branch push then the tag push, the bounded retry loop, the
 # resync-and-re-plan recovery, releases__plan_version's cached-vs-fresh resolution, the
-# release commit naming manifest.json and the ecosystems' version files alone,
+# release commit naming the lock and the ecosystems' version files alone,
 # the refusal to run off the default branch in CI, the record rewritten in
 # place and pushed under a lease for a climb (ADR 000034), and the refusal to cut a
 # promoted stable from a tip that no longer stands at the rc's tag.
@@ -65,7 +65,7 @@ advance_origin() {
 make_release_tree() {
   make_origin_and_clone
   mkdir -p "$WORK/engine"
-  echo '{"latest":"1.2.2"}' > "$WORK/manifest.json"
+  self__lock__set_record latest 1.2.2 "$WORK"
   printf '[workspace]\nmembers = []\n' > "$WORK/engine/Cargo.toml"
   : > "$WORK/engine/Cargo.lock"
   git -C "$WORK" add -A
@@ -92,28 +92,36 @@ stub_forge_reads() {
   releases__release_refs() { echo "!12, !15"; }
 }
 
-# A repository with a manifest that sync-manifest can update, as its origin's
-# tip. PROJ points at it so the manifest reads resolve there.
+# A repository with a manifest and a lock that sync-manifest can update, as
+# its origin's tip. PROJ points at it so the manifest and lock reads resolve
+# there.
 make_manifest_tree() {
   make_origin_and_clone
   write_manifest_at 1.2.2 3
-  git -C "$WORK" add manifest.json
+  git -C "$WORK" add manifest.json .ops/lock
   git -C "$WORK" commit -q -m "manifest"
   git -C "$WORK" push -q origin main
   export PROJ="$WORK"
-  # The manifest reader bound its file at import; point it at this tree.
-  __manifest__api_file="$WORK/manifest.json"
 }
 
-# A manifest the schema accepts, recording version $1 as its $2nd release and
-# declaring the crate at $3 (none when empty): shellops's own with those
-# fields replaced. The repository releases per merge (ADR 000029), so the
-# clean versions these cases plan are nobody's promotion and the rc gate has
-# no say in them; the gate's own cases build a dev-channel tree instead.
+# A manifest the schema accepts, declaring the crate at $3 (none when empty),
+# and a lock recording version $1 as the $2nd release: the manifest fixture
+# with those fields replaced. The repository releases per merge (ADR 000029),
+# so the clean versions these cases plan are nobody's promotion and the rc
+# gate has no say in them; the gate's own cases build a dev-channel tree
+# instead.
 write_manifest_at() {
-  jq --arg v "$1" --argjson n "$2" --arg crate "${3:-}" \
-    '.latest = $v | .stable = $v | .releases = $n | ."default-channel" = "stable" | if $crate == "" then del(.ecosystems) else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
-    "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
+  jq --arg crate "${3:-}" \
+    '."default-channel" = "stable" | if $crate == "" then . else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
+    "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  write_record_at "$1" "$2"
+}
+
+# A lock recording version $1 as the $2nd release, latest and stable alike.
+write_record_at() {
+  self__lock__set_record latest "$1" "$WORK"
+  self__lock__set_record stable "$1" "$WORK"
+  self__lock__set_record releases "$2" "$WORK"
 }
 
 # A repository whose merges plan a dev prerelease (ADR 000029), so a clean
@@ -122,9 +130,10 @@ write_manifest_at() {
 # commit sits on top of that tag leaving the tree where it was.
 make_promoted_rc_tree() {
   make_manifest_tree
-  jq '.latest = "1.2.3-rc.1" | del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
+  jq 'del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
   mv "$WORK/manifest.next" "$WORK/manifest.json"
-  git -C "$WORK" add manifest.json
+  self__lock__set_record latest 1.2.3-rc.1 "$WORK"
+  git -C "$WORK" add manifest.json .ops/lock
   git -C "$WORK" commit -q -m "chore: release 1.2.3-rc.1"
   git -C "$WORK" tag -a 1.2.3-rc.1 -m 1.2.3-rc.1
   git -C "$WORK" commit -q --allow-empty -m "promote: 1.2.3"
@@ -200,22 +209,22 @@ advance_past_the_rc() {
   assert_output ""
 }
 
-@test "releases__release_files: with no ecosystem declared, the project manifest alone" {
+@test "releases__release_files: with no ecosystem declared, the lock alone" {
   ecosystems__version_files() { @arr; }
   run releases__release_files
   assert_success
-  assert_output "$(@arr manifest.json)"
+  assert_output "$(@arr .ops/lock)"
 }
 
 
-@test "releases__release_files: the project manifest, then every version file the ecosystems name" {
+@test "releases__release_files: the lock, then every version file the ecosystems name" {
   make_release_tree
   cd "$WORK"
   stub_crate_ecosystem
 
   run releases__release_files
   assert_success
-  assert_output "$(@arr manifest.json engine/Cargo.lock "$WORK/engine/Cargo.toml")"
+  assert_output "$(@arr .ops/lock engine/Cargo.lock "$WORK/engine/Cargo.toml")"
 }
 
 @test "releases__commit_release: commits the synced files alone and leaves the job's untracked tree out" {
@@ -224,7 +233,7 @@ advance_past_the_rc() {
   stub_crate_ecosystem
   stub_forge_reads
   # What the sync wrote...
-  echo '{"latest":"1.2.3"}' > manifest.json
+  self__lock__set_record latest 1.2.3 "$WORK"
   printf '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "1.2.3"\n' > engine/Cargo.toml
   echo 'version = 4' > engine/Cargo.lock
   # ...and what the job left behind: the toolchain it provisioned, and output.
@@ -236,9 +245,9 @@ advance_past_the_rc() {
   assert_success
 
   run git show --name-only --format= HEAD
-  assert_output "engine/Cargo.lock
-engine/Cargo.toml
-manifest.json"
+  assert_output ".ops/lock
+engine/Cargo.lock
+engine/Cargo.toml"
 
   run releases__tag_tip 1.2.3
   assert_success
@@ -352,8 +361,8 @@ manifest.json"
   run releases__tip_state 1.2.3
   assert_output "unreleased"
 
-  write_manifest_at 1.2.3 4
-  git add manifest.json
+  write_record_at 1.2.3 4
+  git add .ops/lock
   git commit -q -m "chore: release 1.2.3"
   run releases__tip_state 1.2.3
   assert_output "recorded"
@@ -397,7 +406,7 @@ EOF
   assert_output "9.9.9"
 }
 
-@test "releases__release_prepare: a repository without a crate records manifest.json alone and tags it" {
+@test "releases__release_prepare: a repository without a crate records the lock alone and tags it" {
   make_manifest_tree
   cd "$WORK"
   stub_forge_reads
@@ -410,10 +419,10 @@ EOF
   run git -C "$ORIGIN" log -1 --format=%s main
   assert_output "chore: release 1.2.3 (!12, !15)"
   run git -C "$ORIGIN" show --name-only --format= main
-  assert_output "manifest.json"
+  assert_output ".ops/lock"
   run git -C "$ORIGIN" tag -l 1.2.3
   assert_output "1.2.3"
-  run jq -r .latest manifest.json
+  run self__lock__record latest "$WORK"
   assert_output "1.2.3"
 }
 
@@ -440,17 +449,17 @@ EOF
   assert_success
 
   run git -C "$ORIGIN" show --name-only --format= main
-  assert_output "backend/Cargo.lock
-backend/Cargo.toml
-manifest.json"
+  assert_output ".ops/lock
+backend/Cargo.lock
+backend/Cargo.toml"
   run git -C "$ORIGIN" tag -l 1.2.3
   assert_output "1.2.3"
 }
 
 @test "releases__release_prepare: a tip that already records the version is tagged without a new commit" {
   make_manifest_tree
-  write_manifest_at 1.2.3 4
-  git -C "$WORK" add manifest.json
+  write_record_at 1.2.3 4
+  git -C "$WORK" add .ops/lock
   git -C "$WORK" commit -q -m "chore: release 1.2.3"
   git -C "$WORK" push -q origin main
   local tip
@@ -643,13 +652,13 @@ Release-Record: 1.2.3"
   cd "$WORK"
   stub_crate_ecosystem
   stub_forge_reads
-  echo '{"latest":"1.2.3"}' > manifest.json
+  self__lock__set_record latest 1.2.3 "$WORK"
   run releases__commit_release 1.2.3
   assert_success
   local parent
   parent="$(git rev-parse HEAD~1)"
   # What the next rung's sync wrote, and what the job left behind.
-  echo '{"latest":"1.2.3-rc.1"}' > manifest.json
+  self__lock__set_record latest 1.2.3-rc.1 "$WORK"
   : > stray.log
 
   run releases__prepare__amend 1.2.3-rc.1
@@ -657,7 +666,7 @@ Release-Record: 1.2.3"
   assert_equal "$(git rev-parse HEAD~1)" "$parent"
   assert_equal "$(git log -1 --format=%s)" "chore: release 1.2.3-rc.1 (!12, !15)"
   run git show --name-only --format= HEAD
-  assert_output "manifest.json"
+  assert_output ".ops/lock"
   run git status --porcelain --untracked-files=all
   assert_output "?? stray.log"
 }

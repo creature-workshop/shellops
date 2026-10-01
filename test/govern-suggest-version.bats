@@ -37,7 +37,7 @@ stub_forge() {
     printf 'update %s\n%s\n' "$(@get "$1" '.comment_id')" "$2" >> "$COMMENT_LOG"
     @obj '.id' "$(@get "$1" '.comment_id')"
   }
-  manifest__get() { echo "1.2.3"; }
+  releases__record__field() { echo "1.2.3"; }
 }
 
 @test "main: a plan is posted as a comment naming the version, its base and its labels" {

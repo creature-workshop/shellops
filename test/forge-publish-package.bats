@@ -10,9 +10,7 @@ setup() {
 
   cd "$BATS_TEST_TMPDIR" || exit 1
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
-  # The manifest reader bound its file at import; point it at this tree.
-  __manifest__api_file="$PROJ/manifest.json"
+  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
   export FORGEJO_PACKAGE_TOKEN=tok
 
   # One line per upload: the owner, package, version, file name, path and token.

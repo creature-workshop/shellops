@@ -19,15 +19,15 @@ setup() {
   assert_equal "$(git -C "$REPO" log -1 --format=%s main)" "next landing"
 }
 
-@test "attempt_repo: every record sits off the trunk, on the landing, differing in manifest.json alone" {
+@test "attempt_repo: every record sits off the trunk, on the landing, differing in the lock alone" {
   releases__fixture_attempt_repo "$REPO" 1.2.0-dev.9 1.2.0-alpha.1 1.2.0-rc.1 1.2.0 >/dev/null
 
   for tag in 1.2.0-alpha.1 1.2.0-rc.1 1.2.0; do
     run git -C "$REPO" merge-base --is-ancestor "$tag" main
     assert_failure
     assert_equal "$(git -C "$REPO" rev-parse "$tag^")" "$(git -C "$REPO" rev-parse 1.2.0-dev.9)"
-    assert_equal "$(git -C "$REPO" diff --name-only "1.2.0-dev.9" "$tag")" "manifest.json"
-    assert_equal "$(git -C "$REPO" show "$tag:manifest.json")" "{\"latest\": \"$tag\"}"
+    assert_equal "$(git -C "$REPO" diff --name-only "1.2.0-dev.9" "$tag")" ".ops/lock"
+    assert_equal "$(@get "$(git -C "$REPO" show "$tag:.ops/lock")" '.release.latest')" "$tag"
   done
 }
 
@@ -44,5 +44,5 @@ setup() {
 
   assert_equal "$(git -C "$REPO" log -1 --format=%cI v1.2.0-dev.9)" "2026-01-01T00:01:00+00:00"
   assert_equal "$(git -C "$REPO" log -1 --format=%cI v1.2.0-rc.1)" "2026-01-01T00:02:00+00:00"
-  assert_equal "$(git -C "$REPO" show v1.2.0-rc.1:manifest.json)" '{"latest": "1.2.0-rc.1"}'
+  assert_equal "$(@get "$(git -C "$REPO" show v1.2.0-rc.1:.ops/lock)" '.release.latest')" "1.2.0-rc.1"
 }

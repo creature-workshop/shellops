@@ -4,7 +4,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/rust/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -22,7 +22,7 @@ Arguments:
                    Required unless --from-manifest is set.
 
 Options:
-  --from-manifest       Use manifest.json .latest as the version.
+  --from-manifest       Use the recorded latest version, from the lock, as the version.
                         Writes nothing and exits 0 when .latest is empty.
 
   --crate <name>        Target a specific crate by package name.
@@ -75,7 +75,7 @@ main() {
   if @is_true "$ARG_FROM_MANIFEST"; then
     resolve_version_from_manifest
     if ! @defined "$ARG_VERSION"; then
-      log "manifest.json has no .latest version; nothing to sync."
+      log "no latest version is recorded; nothing to sync."
       return 0
     fi
   fi
@@ -90,7 +90,7 @@ main() {
 }
 
 : <<'FUN'
-Reads manifest.json .latest into ARG_VERSION.
+Reads the recorded latest version, from the lock, into ARG_VERSION.
 
 Fails when the field cannot be read. An empty .latest is success: the caller
 treats that as nothing to sync. A non-empty value must be semver.
@@ -98,8 +98,8 @@ treats that as nothing to sync. A non-empty value must be semver.
 Usage: resolve_version_from_manifest
 FUN
 resolve_version_from_manifest() {
-  if ! ARG_VERSION="$(manifest__get latest)"; then
-    error "could not read .latest from manifest.json (see log above)"
+  if ! ARG_VERSION="$(releases__record__field latest)"; then
+    error "could not read the recorded latest version (see log above)"
     exit 1
   fi
 

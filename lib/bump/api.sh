@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/bump/labels.sh" \
   "$SHELLOPS_DIR/lib/bump/version.sh" \
   "$SHELLOPS_DIR/lib/bump/level.sh" \

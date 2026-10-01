@@ -97,18 +97,18 @@ CONST
 __promote__TOKEN=""
 
 : <<'CONST'
-The manifest the release line's tip records, bound once main has read it:
+The release record the line's tip carries, bound once main has read it:
 the version every plan starts from and the stable the release notes start
 after.
 CONST
-__promote__MANIFEST=""
+__promote__RECORD=""
 
 main() {
   parse_args "$@"
 
   __promote__TOKEN="$(forge__require_token)" || exit 1
   __promote__LINE="$(forge__default_branch)" || exit 1
-  __promote__MANIFEST="$(manifest_on_line)" || exit 1
+  __promote__RECORD="$(record_on_line)" || exit 1
   __main__plan="$(plan_promotion)" || exit 1
   @let "$__main__plan" __main__ latest planned
 
@@ -261,37 +261,44 @@ check_line_stands_at_rc() {
 
 
 : <<'FUN'
-The manifest the release line's tip records, as the remote has it. The fetch
-comes first, so a stale local copy of the line cannot plan a version that has
-already shipped.
+The release record the line's tip carries, as the remote has it: the
+release map of the lock there, or the manifest.json there while the
+repository has not converted and the lock records no version (ADR 000049).
+The fetch comes first, so a stale local copy of the line cannot plan a
+version that has already shipped.
 
-Usage: manifest_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
+Usage: record_on_line   # -> {"latest": "0.66.0-dev.44", "stable": "0.65.0", ...}
 FUN
-manifest_on_line() {
+record_on_line() {
   git__fetch_prune "$__promote__REMOTE" || return 1
+
+  __record_on_line__lock="$(git__file_at "$(line_ref)" .ops/lock 2>/dev/null)" || __record_on_line__lock=""
+  if @defined "$__record_on_line__lock" && @defined "$(@get "$__record_on_line__lock" '.release.latest' '')"; then
+    @get "$__record_on_line__lock" '.release'
+    return 0
+  fi
 
   git__file_at "$(line_ref)" manifest.json
 }
 
 : <<'FUN'
-The version the release line's tip records, the one every promotion is
-planned from. Every manifest carries it: the schema requires it.
+The version the line's tip records, the one every promotion is planned
+from. Every record carries it.
 
 Usage: version_on_line   # -> 0.66.0-dev.44
 FUN
 version_on_line() {
-  @get "$__promote__MANIFEST" '.latest'
+  @get "$__promote__RECORD" '.latest'
 }
 
 : <<'FUN'
-The stable version the release line's tip records, which the release notes of
-a stable promotion start after. Every manifest carries it: the schema requires
-it.
+The stable version the line's tip records, which the release notes of a
+stable promotion start after. Every record carries it.
 
 Usage: stable_on_line   # -> 0.65.0
 FUN
 stable_on_line() {
-  @get "$__promote__MANIFEST" '.stable'
+  @get "$__promote__RECORD" '.stable'
 }
 
 : <<'FUN'

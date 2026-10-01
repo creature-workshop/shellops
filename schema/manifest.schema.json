@@ -9,8 +9,6 @@
     "description",
     "org",
     "repo",
-    "latest",
-    "stable",
     "naming"
   ],
   "properties": {
@@ -32,12 +30,12 @@
     },
     "latest": {
       "type": "string",
-      "description": "Latest pre-release version (semver).",
+      "description": "The version the repository last recorded. A release writes it to the lock, .ops/lock; a repository that has not converted still carries it here.",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-.+)?$"
     },
     "stable": {
       "type": "string",
-      "description": "Latest stable version (semver).",
+      "description": "The last clean release. A release writes it to the lock, .ops/lock; a repository that has not converted still carries it here.",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
     "command-name": {

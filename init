@@ -39,7 +39,9 @@ Sets up:
   - An ops dispatcher at $PROJ/shell/ops
   - An action dispatcher at $PROJ/shell/action
   - The seeds this project's Strata LIDs are drawn from, in the lock at
-    $PROJ/.ops/lock, minted once and kept (ADR 000049)
+    $PROJ/.ops/lock, minted once and kept, and the release record beside
+    them, copied there once from a manifest.json that still carries it
+    (ADR 000049)
   - A boot at $PROJ/.ops/boot: the hand-off to this init, which a fresh
     clone runs once (ADR 000047); rewritten only when its shape changes
   - An .envrc that exports PROJ and sources shellops's .envrc, creating the
@@ -89,6 +91,7 @@ function main() {
   install_dispatcher "ops"
   install_dispatcher "action"
   install_boot
+  install_record
   ensure_envrc
   ensure_gitignore
   persist_env
@@ -142,6 +145,32 @@ function install_boot() {
   @defined "$line_seed" || line_seed="$(opx__seed__mint)"
   self__lock__set_seeds "$doc_seed" "$line_seed" "$PROJ"
   self__boot__write "$PROJ" "$shellops" "$doc_seed" "$line_seed"
+}
+
+: <<'FUN'
+Copies the release record, latest, stable and releases, into the lock from
+a manifest.json that still carries it, once: a lock that already records a
+version is left as it is, and a project whose manifest carries no record
+gets none. From then on the release job writes the lock (ADR 000049).
+FUN
+function install_record() {
+  if @defined "$(self__lock__record latest "$PROJ")"; then
+    return 0
+  fi
+  if ! @is_true "$(self__config__present manifest "$PROJ")"; then
+    return 0
+  fi
+  local manifest field value
+  manifest="$(self__config__load manifest "$PROJ")" || return 1
+  for field in latest stable releases; do
+    value="$(@get "$manifest" ".$field" '')"
+    if @defined "$value"; then
+      self__lock__set_record "$field" "$value" "$PROJ"
+    fi
+  done
+  if @defined "$(self__lock__record latest "$PROJ")"; then
+    log "  Copied the release record into the lock"
+  fi
 }
 
 function ensure_envrc() {

@@ -110,7 +110,7 @@ releases__check_stable_earned_from_rc() {
     return 0
   fi
 
-  __releases__check_stable_earned_from_rc__rc="$(manifest__get latest)"
+  __releases__check_stable_earned_from_rc__rc="$(releases__record__field latest)"
   __releases__check_stable_earned_from_rc__tag="$(versions__tag_for_version "$__releases__check_stable_earned_from_rc__rc")"
   if ! @defined "$__releases__check_stable_earned_from_rc__tag"; then
     fatal "release prepare: refusing to cut $1: no tag records $__releases__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
@@ -179,10 +179,10 @@ publish has nothing to release until the version is tagged.
 Usage: releases__release_recorded_tag
 PUB_FUN
 releases__release_recorded_tag() {
-  __releases__release_recorded_tag__latest="$(manifest__get latest)"
+  __releases__release_recorded_tag__latest="$(releases__record__field latest)"
   __releases__release_recorded_tag__tag="$(versions__tag_for_version "$__releases__release_recorded_tag__latest")"
   if ! @defined "$__releases__release_recorded_tag__tag"; then
-    error "no tag records manifest.json's latest version ($__releases__release_recorded_tag__latest); tried $__releases__release_recorded_tag__latest and v$__releases__release_recorded_tag__latest"
+    error "no tag records the lock's latest version ($__releases__release_recorded_tag__latest); tried $__releases__release_recorded_tag__latest and v$__releases__release_recorded_tag__latest"
     return 1
   fi
 
@@ -331,7 +331,7 @@ releases__tip_state() {
     println "$__releases__TIP_TAGGED"
     return 0
   fi
-  if [ "$(manifest__get latest)" = "$1" ]; then
+  if [ "$(releases__record__field latest)" = "$1" ]; then
     println "$__releases__TIP_RECORDED"
     return 0
   fi

@@ -2,7 +2,8 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh"
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'FRAGMENT'
 The on-disk release shapes a test needs standing up before it can assert
@@ -85,16 +86,16 @@ __releases__fixture__landing() {
 
 : <<'FUN'
 Commits a record of <tag>'s version off the trunk at <minute> past the
-fixture's epoch: detached at <dev-tag>'s commit, manifest.json alone changed
-to name the version, the message carrying the Release-Record trailer, and
-the tag on it. Leaves <dir> back on main.
+fixture's epoch: detached at <dev-tag>'s commit, the lock alone changed to
+name the version as its latest, the message carrying the Release-Record
+trailer, and the tag on it. Leaves <dir> back on main.
 FUN
 __releases__fixture__record() {
   __releases__fixture__record__version="${4#v}"
 
   git -C "$1" checkout -q --detach "$3"
-  printf '{"latest": "%s"}\n' "$__releases__fixture__record__version" > "$1/manifest.json"
-  git -C "$1" add manifest.json
+  self__lock__set_record latest "$__releases__fixture__record__version" "$1"
+  git -C "$1" add .ops/lock
   __releases__fixture__commit "$1" "$2" "$(__releases__fixture__record_message "$__releases__fixture__record__version")"
   __releases__fixture__tag "$1" "$4"
   git -C "$1" checkout -q main

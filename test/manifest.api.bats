@@ -154,36 +154,6 @@ JSON
   assert_failure
 }
 
-@test "manifest__set: updates string field in file" {
-  manifest__set org "new-org"
-
-  local file_value
-  file_value="$(jq -r '.org' < "$TEST_PROJ/manifest.json")"
-  assert_equal "$file_value" "new-org"
-}
-
-@test "manifest__set: preserves numeric type" {
-  manifest__set releases "42"
-
-  local file_value
-  file_value="$(jq '.releases | type' < "$TEST_PROJ/manifest.json")"
-  assert_equal "$file_value" "\"number\""
-}
-
-@test "manifest__set: updates cache for subsequent get" {
-  manifest__set latest "9.9.9"
-
-  run manifest__get latest
-  assert_success
-  assert_output "9.9.9"
-}
-
-@test "manifest__set: errors on unknown key" {
-  run manifest__set nonexistent_key "value"
-  assert_failure
-  assert_output --partial "Unknown manifest.json key"
-}
-
 @test "manifest__get: a declared cargo ecosystem, with its defaults" {
   jq '.ecosystems = {cargo: {path: "engine/Cargo.toml"}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"

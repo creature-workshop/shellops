@@ -12,7 +12,7 @@ setup() {
 
 @test "new_formula_metadata: the command-name for the formula, its binary and its tarballs, and the manifest's description and repository" {
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
+  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
 
   run homebrew__new_formula_metadata
   assert_success
