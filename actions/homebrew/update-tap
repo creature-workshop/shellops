@@ -2,7 +2,9 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/homebrew/api.sh"
-import "$SHELLOPS_DIR/lib/manifest/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh"
 
 USAGE="$(cat <<HELP
 Generates a Homebrew formula and pushes it to a tap repository.
@@ -70,7 +72,7 @@ apply_manifest_defaults() {
     __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.name' "$(manifest__get command_name 2>/dev/null || true)")"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.version')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(manifest__get stable 2>/dev/null || true)")"
+    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(releases__record__field stable 2>/dev/null || true)")"
 
   @defined "$(@get "$__apply_manifest_defaults__args" '.description')" || \
     __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.description' "$(manifest__get description 2>/dev/null || true)")"

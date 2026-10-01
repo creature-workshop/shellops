@@ -1,7 +1,11 @@
 #!/bin/sh
 
 : <<'MODULE'
-API for getting and setting info in the project manifest.
+Reading the project's manifest: the declaration a person writes, read
+through the config module and checked against manifest.schema.json. The
+release record, latest and stable, lives in the lock (ADR 000049); a
+manifest.json that still carries it, in a repository that has not
+converted, is read here for compatibility, by lib/releases/record.sh.
 
 Schema entries are either jq paths (start with . or [) or function names.
 Function-valued entries are called to compute the value on first access.
@@ -12,9 +16,6 @@ import \
   "$SHELLOPS_DIR/lib/labels/api.sh"
 
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
-
-# VAR: The root manifest.json, which manifest__set still writes: the release record lives there until the lock takes it (OPS-1460).
-__manifest__api_file="$PROJ/manifest.json"
 
 : <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
@@ -149,34 +150,4 @@ manifest__get() {
   __manifest__API_CACHE="$(@set "$__manifest__API_CACHE" "$__manifest__get__key" "$__manifest__GET_VALUE")"
 
   echo "$__manifest__GET_VALUE"
-}
-
-: <<'PUB_FUN'
-  Sets a particular key in the kaitos manifest.
-
-  Usage: manifest__set <key> <value>
-PUB_FUN
-manifest__set() {
-  __manifest__set__key="$1"
-  __manifest__set__value="$2"
-
-  if ! __manifest__set__path="$(__manifest__api_schema_path "$__manifest__set__key")"; then
-    log "Unknown manifest.json key: '$__manifest__set__key'"
-    return 1
-  fi
-
-  if ! __manifest__set__manifest="$(@load "$__manifest__api_file" "$__manifest__api_schema_file")"; then
-    log "Failed to read manifest.json for update"
-    return 1
-  fi
-
-  __manifest__set__temp_file="$(mktemp)"
-
-  # @set's value typing mirrors `($v | tonumber? // $v)`: numeric strings are
-  # injected as numbers (--argjson), everything else as a string (--arg).
-  @set "$__manifest__set__manifest" "$__manifest__set__path" "$__manifest__set__value" > "$__manifest__set__temp_file"
-
-  mv "$__manifest__set__temp_file" "$__manifest__api_file"
-
-  __manifest__API_CACHE="$(@set "$__manifest__API_CACHE" "$__manifest__set__key" "$__manifest__set__value")"
 }

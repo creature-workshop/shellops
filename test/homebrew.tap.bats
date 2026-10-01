@@ -17,7 +17,6 @@ setup() {
   WORK="$TMPROOT/work"
   make_repo
   export PROJ="$WORK"
-  __manifest__api_file="$WORK/manifest.json"
   cd "$WORK" || return 1
 
   # One line per push: the URL, the formula and the version; the formula's
@@ -47,7 +46,7 @@ git_w() {
 # one commit on main.
 make_repo() {
   git init -q -b main "$WORK"
-  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool" | .latest = "0.0.1"' "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
+  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool" | .latest = "0.0.1"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
   git_w add manifest.json
   git_w commit -q -m "manifest"
 }

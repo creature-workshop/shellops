@@ -1,29 +1,30 @@
 #!/usr/bin/env bats
 # Covers cli/sync-manifest: a release moves latest, stable and the release
-# count; a prerelease moves latest alone, whatever tags the repository carries.
+# count in the lock; a prerelease moves latest alone, whatever tags the
+# repository carries.
 #
 # cli/sync-manifest runs main unconditionally, so each test invokes it as a
-# subprocess against a manifest in a throwaway project, PROJ pointing there.
+# subprocess against a lock in a throwaway project, PROJ pointing there.
 
 setup() {
   load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/self/lock.sh"
 
   TMPROOT="$(mktemp -d)"
   WORK="$TMPROOT/work"
   mkdir -p "$WORK"
-  write_manifest_at 1.2.3 5
+  write_record_at 1.2.3 5
 }
 
 teardown() {
   rm -rf "$TMPROOT"
 }
 
-# A manifest the schema accepts, recording version $1 as its $2nd release:
-# shellops's own with those fields replaced and no ecosystem declared.
-write_manifest_at() {
-  jq --arg v "$1" --argjson n "$2" \
-    '.latest = $v | .stable = $v | .releases = $n | del(.ecosystems)' \
-    "$SHELLOPS_DIR/manifest.json" > "$WORK/manifest.json"
+# A lock recording version $1 as the $2nd release, latest and stable alike.
+write_record_at() {
+  self__lock__set_record latest "$1" "$WORK"
+  self__lock__set_record stable "$1" "$WORK"
+  self__lock__set_record releases "$2" "$WORK"
 }
 
 releases__sync_manifest() {
@@ -31,7 +32,7 @@ releases__sync_manifest() {
 }
 
 manifest_field() {
-  jq -r ".$1" "$WORK/manifest.json"
+  self__lock__record "$1" "$WORK"
 }
 
 @test "main: a release sets latest and stable and counts one more release" {

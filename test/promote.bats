@@ -44,13 +44,13 @@ teardown() {
 }
 
 # Stand in for every git primitive the CLI reaches, recording each and
-# answering as a repository whose origin/main manifest records version $1.
+# answering as a repository whose origin/main lock records version $1.
 stub_main_version() {
   MAIN_VERSION="$1"
   git__fetch_prune() { echo "fetch $1" >> "$CALLS"; }
   git__file_at() {
     echo "file_at $1 $2" >> "$CALLS"
-    printf '{"latest":"%s","stable":"0.65.0"}\n' "$MAIN_VERSION"
+    printf '{"seeds":{"doc":1,"line":2},"release":{"latest":"%s","stable":"0.65.0"},"dependencies":{},"features":{}}\n' "$MAIN_VERSION"
   }
   git__tree_of() { tree_at "$1"; }
   git__commit_of() { printf 'deadbeef\n'; }
@@ -272,18 +272,36 @@ forbid_push() {
   refute_output --partial "plans a dev series rather than a rung"
 }
 
-@test "manifest_on_line: fetches first, then reads the manifest at the remote's default branch" {
-  run --separate-stderr manifest_on_line
+@test "record_on_line: fetches first, then reads the lock at the remote's default branch" {
+  run --separate-stderr record_on_line
   assert_success
   assert_equal "$(@get "$output" '.latest')" "0.66.0-dev.44"
 
   run cat "$CALLS"
   assert_line --index 0 "fetch origin"
-  assert_line --index 1 "file_at origin/main manifest.json"
+  assert_line --index 1 "file_at origin/main .ops/lock"
 }
 
-@test "version_on_line and stable_on_line: read the manifest the line was read at" {
-  __promote__MANIFEST='{"latest":"0.66.0-rc.1","stable":"0.65.0"}'
+@test "record_on_line: a line whose lock records no version is read from the manifest.json it still carries" {
+  git__file_at() {
+    echo "file_at $1 $2" >> "$CALLS"
+    case "$2" in
+      .ops/lock) printf '{"seeds":{"doc":1,"line":2},"dependencies":{},"features":{}}\n' ;;
+      manifest.json) printf '{"latest":"0.65.0-dev.3","stable":"0.64.0"}\n' ;;
+    esac
+  }
+
+  run --separate-stderr record_on_line
+  assert_success
+  assert_equal "$(@get "$output" '.latest')" "0.65.0-dev.3"
+
+  run cat "$CALLS"
+  assert_line --index 1 "file_at origin/main .ops/lock"
+  assert_line --index 2 "file_at origin/main manifest.json"
+}
+
+@test "version_on_line and stable_on_line: read the record the line was read at" {
+  __promote__RECORD='{"latest":"0.66.0-rc.1","stable":"0.65.0"}'
   assert_equal "$(version_on_line)" "0.66.0-rc.1"
   assert_equal "$(stable_on_line)" "0.65.0"
 }
@@ -305,7 +323,7 @@ forbid_push() {
 }
 
 @test "release_body: carries the release notes since the last stable" {
-  __promote__MANIFEST='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
+  __promote__RECORD='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
   ARG_MODE="release"
 
   run --separate-stderr release_body "0.66.0-rc.2" "0.66.0"
@@ -319,7 +337,7 @@ forbid_push() {
 }
 
 @test "release_body: no tag recording the last stable is a refusal" {
-  __promote__MANIFEST='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
+  __promote__RECORD='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
   ARG_MODE="release"
   versions__tag_for_version() { printf ''; }
 
@@ -381,7 +399,7 @@ forbid_push() {
 }
 
 @test "plan_promotion: the climb as latest and planned, checked" {
-  __promote__MANIFEST='{"latest":"0.66.0-dev.44","stable":"0.65.0"}'
+  __promote__RECORD='{"latest":"0.66.0-dev.44","stable":"0.65.0"}'
 
   run --separate-stderr plan_promotion
   assert_success
@@ -401,7 +419,7 @@ forbid_push() {
   assert_equal "$(@get "$options" '.base')" "trunk"
 
   run cat "$CALLS"
-  assert_line "file_at origin/trunk manifest.json"
+  assert_line "file_at origin/trunk .ops/lock"
   assert_line --partial "publish origin origin/trunk promote/0.66.0-alpha.1"
 }
 

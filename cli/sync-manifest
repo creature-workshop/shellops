@@ -4,10 +4,10 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
-  "$SHELLOPS_DIR/lib/manifest/api.sh"
+  "$SHELLOPS_DIR/lib/releases/record.sh"
 
 USAGE="$(cat <<HELP
-Syncs the project manifest to match a given version.
+Writes a version into the release record, which lives in the lock, .ops/lock.
 
 Usage: ops sync-manifest <version>
 
@@ -32,14 +32,14 @@ main() {
   parse_args "$@"
   validate_version
 
-  manifest__set latest "$ARG_VERSION"
+  releases__record__set latest "$ARG_VERSION"
 
   if versions__is_release_version "$ARG_VERSION"; then
-    manifest__set stable "$ARG_VERSION"
-    manifest__set releases $(($(manifest__get releases) + 1))
+    releases__record__set stable "$ARG_VERSION"
+    releases__record__set releases $(($(releases__record__field releases) + 1))
   fi
 
-  log "Synced project manifest to v$(manifest__get latest)"
+  log "Recorded v$(releases__record__field latest) in the lock"
 }
 
 validate_version() {

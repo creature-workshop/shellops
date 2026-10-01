@@ -12,8 +12,6 @@ setup() {
 
   TMPROOT="$(mktemp -d)"
   export PROJ="$TMPROOT"
-  # The manifest reader bound its file at import; point it at this tree.
-  __manifest__api_file="$TMPROOT/manifest.json"
 }
 
 teardown() {
@@ -25,7 +23,7 @@ teardown() {
 declare_ecosystems() {
   jq --argjson e "${1:-null}" \
     'if $e == null then del(.ecosystems) else .ecosystems = $e end' \
-    "$SHELLOPS_DIR/manifest.json" > "$TMPROOT/manifest.json"
+    "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$TMPROOT/manifest.json"
 }
 
 # The registered ecosystem $1, its roles replaced by ones that record what

@@ -1,0 +1,15 @@
+{
+  "name": "Tool",
+  "command-name": "tool",
+  "description": "A declaration the schema accepts, with no release record",
+  "linear-team": "OPS",
+  "org": "org",
+  "repo": "tool",
+  "promotion": "default",
+  "auto-promote-until": "rc",
+  "naming": {
+    "major": "Major",
+    "minor": "Minor",
+    "patch": ""
+  }
+}

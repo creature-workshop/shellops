@@ -11,7 +11,9 @@
 setup() {
   load helpers/setup.bash
 
-  import "$SHELLOPS_DIR/lib/targets/api.sh"
+  import \
+    "$SHELLOPS_DIR/lib/targets/api.sh" \
+    "$SHELLOPS_DIR/lib/self/lock.sh"
 
   TMPROOT="$(mktemp -d)"
   make_origin_and_clone
@@ -145,12 +147,12 @@ released_target() {
 }
 
 @test "forge-branch: moves a branch off a version record the commit rewrote in the release files alone" {
-  printf '{"version":"1"}\n' > "$WORK/manifest.json"
-  git_w add manifest.json
+  self__lock__set_record latest 1.0.0 "$WORK"
+  git_w add .ops/lock
   commit_dated -m "record 1"
   git_w push -q origin "main:refs/heads/released"
-  printf '{"version":"2"}\n' > "$WORK/manifest.json"
-  git_w add manifest.json
+  self__lock__set_record latest 2.0.0 "$WORK"
+  git_w add .ops/lock
   git_w commit -q --amend -m "record 2"
   git_w push -q --force origin main
   local target

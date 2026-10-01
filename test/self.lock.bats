@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # lib/self/lock: the lock's path and presence; the empty lock when a
 # repository has none; a write in the fixed shape, seeds first, that a plain
-# shell read of one line answers; a write that keeps what it does not set;
+# shell read of one line answers; the release record beside the seeds; a
+# write that keeps what it does not set;
 # and the tools map a resolver's registry becomes.
 
 setup() {
@@ -36,19 +37,46 @@ setup() {
   assert_success
   assert_equal "$(@get "$output" '.dependencies')" "{}"
   assert_equal "$(@get "$output" '.features')" "{}"
-  assert_equal "$(@get "$output" '.seed_doc' 'none')" "none"
+  assert_equal "$(@get "$output" '.seeds' 'none')" "none"
 }
 
-@test "self__lock__write: the fixed shape, the seeds first and each on a line of its own" {
+@test "self__lock__write: the fixed shape, the seeds first under their own key, one member per line" {
   self__lock__set_seeds 42 43 "$OWNER"
   run cat "$OWNER/.ops/lock"
   assert_success
   assert_line --index 0 "{"
-  assert_line --index 1 '  "seed_doc": 42,'
-  assert_line --index 2 '  "seed_line": 43,'
-  assert_line --index 3 '  "dependencies": {},'
-  assert_line --index 4 '  "features": {}'
-  assert_line --index 5 "}"
+  assert_line --index 1 '  "seeds": {'
+  assert_line --index 2 '    "doc": 42,'
+  assert_line --index 3 '    "line": 43'
+  assert_line --index 4 '  },'
+  assert_line --index 5 '  "dependencies": {},'
+  assert_line --index 6 '  "features": {}'
+  assert_line --index 7 "}"
+}
+
+@test "self__lock__record and self__lock__set_record: each field of the release record reads back from the lock, under release after the seeds, and nothing reads from no lock" {
+  run self__lock__record latest "$OWNER"
+  assert_success
+  assert_output ""
+
+  self__lock__set_seeds 42 43 "$OWNER"
+  self__lock__set_record latest 1.2.0-dev.3 "$OWNER"
+  self__lock__set_record stable 1.1.0 "$OWNER"
+  self__lock__set_record releases 7 "$OWNER"
+
+  assert_equal "$(self__lock__record latest "$OWNER")" "1.2.0-dev.3"
+  assert_equal "$(self__lock__record stable "$OWNER")" "1.1.0"
+  assert_equal "$(self__lock__record releases "$OWNER")" "7"
+  assert_equal "$(self__lock__seed doc "$OWNER")" "42"
+
+  run cat "$OWNER/.ops/lock"
+  assert_line --index 4 '  },'
+  assert_line --index 5 '  "release": {'
+  assert_line --index 6 '    "latest": "1.2.0-dev.3",'
+  assert_line --index 7 '    "stable": "1.1.0",'
+  assert_line --index 8 '    "releases": 7'
+  assert_line --index 9 '  },'
+  assert_line --index 10 '  "dependencies": {},'
 }
 
 @test "self__lock__seed: each seed reads back from the lock's own line, and nothing reads from no lock" {
@@ -79,7 +107,7 @@ setup() {
   self__lock__set_seeds 7 8 "$OWNER"
 
   run self__lock__read "$OWNER"
-  assert_equal "$(@get "$output" '.seed_doc')" "7"
+  assert_equal "$(@get "$output" '.seeds.doc')" "7"
   assert_equal "$(@get "$output" '.dependencies.tools.system.shellcheck.version')" "0.9.0"
 }
 

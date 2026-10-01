@@ -1347,8 +1347,16 @@
             ]
           }
         },
+        "ecosystems": {
+          "source": ".ops/config/ecosystems.yaml",
+          "tests": {
+            "unit": [
+              "test/ecosystems.api.bats"
+            ]
+          }
+        },
         "manifest": {
-          "source": "manifest.json",
+          "source": ".ops/config/manifest.yaml",
           "tests": {
             "unit": [
               "test/ecosystems.api.bats",

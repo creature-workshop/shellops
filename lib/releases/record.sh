@@ -2,16 +2,56 @@
 
 import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
-  "$SHELLOPS_DIR/lib/releases/files.sh"
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'MODULE'
-The version record as a reader finds it on the line. The release job's commit
-carries a trailer naming the version it records, and a climb rewrites that
-commit in place (ADR 000034); so a line is history plus at most one record
-at its tip, and a reader that has to rebase onto the line rebases onto the
+The release record: the fields the release job writes, latest, stable and
+releases, which live in the lock, .ops/lock (ADR 000049), and the version
+record as a reader finds it on the line. The release job's commit carries
+a trailer naming the version it records, and a climb rewrites that commit
+in place (ADR 000034); so a line is history plus at most one record at its
+tip, and a reader that has to rebase onto the line rebases onto the
 record's parent and treats a tip that differs from a tested base in the
 release files alone as tested.
+
+  releases__record__field latest   ->  0.66.0-dev.122
 MODULE
+
+: <<'PUB_FUN'
+Prints the field <field> of the release record, latest, stable or
+releases: from the lock, and from the manifest.json of a repository that
+has not converted and still carries the record there. Fails, saying so,
+when neither records it.
+
+  releases__record__field latest   ->  0.66.0-dev.122
+
+args:
+  $1  The field: latest, stable or releases
+PUB_FUN
+releases__record__field() {
+  __releases__record__field__value="$(self__lock__record "$1")" || return 1
+  if @defined "$__releases__record__field__value"; then
+    println "$__releases__record__field__value"
+    return 0
+  fi
+  manifest__get "$1"
+}
+
+: <<'PUB_FUN'
+Sets the field <field> of the release record, latest, stable or releases,
+to <value> in the lock.
+
+  releases__record__set latest 0.66.0-dev.123
+
+args:
+  $1  The field: latest, stable or releases
+  $2  The value
+PUB_FUN
+releases__record__set() {
+  self__lock__set_record "$1" "$2"
+}
 
 # The trailer the release job writes on a record, naming the version.
 __releases__record__TRAILER="Release-Record"

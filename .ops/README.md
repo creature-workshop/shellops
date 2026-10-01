@@ -1,8 +1,15 @@
 # .ops
 
-What shellops manages in this checkout (ADR 000011). One file here is
-tracked, and it is generated: do not edit it by hand.
+What shellops manages in this checkout (ADR 000011). The declarations under
+`config/` are written by hand; `boot` and `lock` are tracked and generated:
+do not edit them by hand.
 
+- `config/` holds what this repository declares (ADR 000049): its manifest,
+  its ecosystems, the tools it runs and its lint configuration, each a YAML
+  file a person writes.
+- `lock` is what the resolver derives from the declarations (ADR 000049):
+  the seeds, the release record the release job writes, and every tool at
+  the version `ops install` resolved. Tracked, and never edited by hand.
 - `boot` is the checkout's boot (ADR 000047): the seeds its Strata LIDs are
   drawn from, the doc seed and the line seed that are its corpus's identity
   (ADR.11@strata), and the hand-off that boots shellops. A fresh clone runs

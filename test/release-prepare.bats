@@ -23,9 +23,7 @@ setup() {
   releases__release_recorded_tag() { echo v1.2.3; }
 
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/manifest.json" > "$PROJ/manifest.json"
-  # The manifest reader bound its file at import; point it at this tree.
-  __manifest__api_file="$PROJ/manifest.json"
+  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
   unset CI_PROJECT_URL
 }
 
