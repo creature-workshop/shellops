@@ -12,7 +12,9 @@ set -euo pipefail
 workdir=""
 
 # Build a fresh consumer project that pulls the shellops checkout in as a
-# submodule under shell/.ops, then commit it.
+# submodule under shell/.ops, then commit it. shell-logs' relative URL
+# resolves beside wherever shellops was cloned from, which for a local
+# checkout is nothing, so it comes from the checkout's own shell/.logs.
 build_consumer_project() {
   local shellops_checkout="$1"
   git init -q
@@ -20,6 +22,7 @@ build_consumer_project() {
   git config user.email "smoke@test"
   git config --global protocol.file.allow always
   git submodule add -q "file://$shellops_checkout" shell/.ops
+  git -C shell/.ops config submodule.shell/.logs.url "file://$shellops_checkout/shell/.logs"
   git add -A && git commit -q -m "add shellops submodule"
 }
 

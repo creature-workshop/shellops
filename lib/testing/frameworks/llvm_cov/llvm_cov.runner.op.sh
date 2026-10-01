@@ -6,7 +6,6 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/nextest/report.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.sh" \

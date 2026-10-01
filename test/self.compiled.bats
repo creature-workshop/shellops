@@ -6,8 +6,8 @@
 # compiling; an owner with no index compiles once, unkeyed, and one with
 # nothing to compile gets no tree; two shells asking at once end with one
 # tree; a rebuild compiles afresh; and a checkout carrying the boot modules,
-# .envrc and its boot loads the struct scalars, the first shell deriving the
-# tree.
+# shell-logs, the strata tree, .envrc and its boot loads the struct scalars,
+# the first shell deriving the tree.
 
 setup() {
   load helpers/setup.bash
@@ -48,7 +48,7 @@ copy_boot_modules() {
   __copy_boot_modules__dir="$1"
   mkdir -p "$__copy_boot_modules__dir/lib/lint/comments"
   for __copy_boot_modules__module in \
-    log import.api.sh self compile git structs string kinds args; do
+    stdout import.api.sh self compile git structs string kinds args; do
     cp -R "$SHELLOPS_DIR/lib/$__copy_boot_modules__module" \
       "$__copy_boot_modules__dir/lib/$__copy_boot_modules__module"
   done
@@ -171,12 +171,22 @@ ensure_in_own_shell() {
   assert [ ! -e "$TREE" ]
 }
 
-@test "a checkout carrying the boot modules, .envrc and its boot loads the struct scalars: the first shell derives the tree" {
+# Copies the strata tree this checkout runs on into <dir>'s cache, where
+# .envrc looks for it first, so the fixture boots without an origin to fetch
+# strata from, as a checkout that has booted once does.
+copy_strata_tree() {
+  mkdir -p "$1/.ops/cache"
+  cp -R "$SHELLOPS_DIR/.ops/cache/strata" "$1/.ops/cache/strata"
+}
+
+@test "a checkout carrying the boot modules, shell-logs, the strata tree, .envrc and its boot loads the struct scalars: the first shell derives the tree" {
   __copy="$BATS_TEST_TMPDIR/checkout"
-  mkdir -p "$__copy/.ops"
+  mkdir -p "$__copy/.ops" "$__copy/shell"
   cp "$SHELLOPS_DIR/.envrc" "$__copy/.envrc"
   cp "$SHELLOPS_DIR/.ops/boot" "$__copy/.ops/boot"
   copy_boot_modules "$__copy"
+  copy_strata_tree "$__copy"
+  cp -R "$SHELLOPS_DIR/shell/.logs" "$__copy/shell/.logs"
   git -C "$__copy" init --quiet
   git -C "$__copy" add lib
 
@@ -184,6 +194,7 @@ ensure_in_own_shell() {
   assert_success
   assert_line "3"
   assert_line '["bool","int","number","string"]'
+  refute_output --partial "ERROR"
   assert [ -L "$__copy/.ops/__compiled__" ]
   assert [ -f "$__copy/.ops/__compiled__/lib/structs/types/int.type.sh" ]
 }

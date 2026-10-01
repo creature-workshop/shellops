@@ -124,6 +124,10 @@ setup() {
   assert_failure
 }
 
+@test "string__tab: prints one tab and nothing else" {
+  assert_equal "$(string__tab | od -An -c | tr -d ' ')" '\t'
+}
+
 @test "string__trim_newlines: drops trailing newlines" {
   run string__trim_newlines "$(printf 'keep\n\n')"
   assert_success

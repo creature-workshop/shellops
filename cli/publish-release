@@ -270,7 +270,7 @@ generate_checksums() {
 }
 
 print_dry_run() {
-  log__banner "Dry-Run: $1"
+  banner "Dry-Run: $1"
   log "  Title:      $2"
   log "  Prerelease: $4"
   log ""

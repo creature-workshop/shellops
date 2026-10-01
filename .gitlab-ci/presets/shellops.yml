@@ -36,7 +36,7 @@ default:
 # first, as the presets do.
 .memory-cap:
   before_script:
-    - . "$SHELLOPS_DIR/lib/log/api.sh" && . "$SHELLOPS_DIR/lib/process/memory_cap.sh" && process__memory_cap__apply
+    - . "$SHELLOPS_DIR/lib/stdout/api.sh" && . "$SHELLOPS_DIR/lib/process/memory_cap.sh" && process__memory_cap__apply
 
 # git, the second step of every before_script: every shellops command loads
 # .envrc, and .envrc can call git, so git is installed before the first of
@@ -67,6 +67,12 @@ default:
     FORGE_ADMIN_TOKEN: "$BLIZZ_TOKEN"
     FORGE_PR_TOKEN: "$BLIZZ_PR_TOKEN"
     GIT_STRATEGY: clone
+    # The runner checks shell-logs out with the clone, before any script:
+    # .envrc loads the reporting verbs from it. Not recursive, since
+    # shell-logs mounts shellops in turn (OPS-1419); the other submodules
+    # come by the before_script's own update.
+    GIT_SUBMODULE_STRATEGY: normal
+    GIT_SUBMODULE_PATHS: shell/.logs
     # Tools install under this dir so the cache below can carry them.
     SHELLOPS_TOOLS_HOME: "$CI_PROJECT_DIR/.ops/cache/tools"
   # Keeps installed tools between jobs, and the compiled tree .envrc derives

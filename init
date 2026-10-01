@@ -14,6 +14,19 @@ fi
 
 export PROJ
 
+: <<'FUN'
+Checks out shell-logs, the submodule at shell/.logs that .envrc loads the
+reporting verbs from, when it is missing: a consumer's boot checks shellops
+out without its submodules, and nothing can report until the verbs are there.
+FUN
+checkout_logs() {
+  if [ -e "$SHELLOPS_DIR/shell/.logs/.git" ]; then
+    return 0
+  fi
+  git -C "$SHELLOPS_DIR" submodule --quiet update --init -- shell/.logs
+}
+
+checkout_logs
 source "$SHELLOPS_DIR/.envrc"
 
 if ! command -v jq >/dev/null 2>&1; then

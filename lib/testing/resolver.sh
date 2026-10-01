@@ -126,8 +126,8 @@ most specific area it is: what a run widened by a full_suite area would have
 to change to narrow. Every area is passed so a file resolves as the resolver
 resolves it; a picked area no file reaches is still named, with no files.
 
-  testing__widened_by "$areas" "$picked" '["lib/log/api.sh"]'
-  -> [{"area": "lib", "files": ["lib/log/api.sh"]}]
+  testing__widened_by "$areas" "$picked" '["lib/git/api.sh"]'
+  -> [{"area": "lib", "files": ["lib/git/api.sh"]}]
 
   areas    the manifest `areas` object, every area
   picked   the impacted areas (from testing__pick_areas)

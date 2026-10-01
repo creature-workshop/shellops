@@ -26,9 +26,10 @@ MODULE
 :<<'DOC'
 The type kind (type.sh, sourced below) imports lib/kinds, which imports this
 file back. That second arrival is the load already under way, and returns to
-it, so the two modules can each import the other. The loader and the
-logging verbs are sourced here for a caller that reaches this file without
-.envrc: the verbs below print with println, which lib/log defines.
+it, so the two modules can each import the other. The loader, the
+reporting verbs and println are sourced here for a caller that reaches this
+file without .envrc: the verbs below print with println, which lib/stdout
+defines, and fail with fatal, which shell-logs defines.
 DOC
 if [ "${__structs__SOURCING:-0}" = 1 ]; then
   return 0
@@ -39,8 +40,12 @@ if ! command -v import >/dev/null 2>&1; then
   . "$SHELLOPS_DIR/lib/import.api.sh"
 fi
 
+if ! command -v fatal >/dev/null 2>&1; then
+  . "$SHELLOPS_DIR/shell/.logs/shell/log/api.sh"
+fi
+
 if ! command -v println >/dev/null 2>&1; then
-  . "$SHELLOPS_DIR/lib/log/api.sh"
+  . "$SHELLOPS_DIR/lib/stdout/api.sh"
 fi
 
 :<<'CONST'

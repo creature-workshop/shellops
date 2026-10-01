@@ -152,8 +152,8 @@ __testing__dispatch__any_full_suite() {
 The log phrase for a run widened by full_suite areas: each area with the
 changed files that reached it, so the line says what would narrow the run.
 
-  __testing__dispatch__widened_line '[{"area":"lib","files":["lib/log/api.sh"]}]'
-  -> area lib is tagged full_suite, reached through lib/log/api.sh
+  __testing__dispatch__widened_line '[{"area":"lib","files":["lib/git/api.sh"]}]'
+  -> area lib is tagged full_suite, reached through lib/git/api.sh
 
   $1 widened_by (struct array of {area, files})
 FUN

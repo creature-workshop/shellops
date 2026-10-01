@@ -5,7 +5,6 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
   "$SHELLOPS_DIR/lib/rust/tools.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks/cargo/cargo.runner.op.sh"

@@ -1,5 +1,5 @@
 #!/bin/sh
-. "$SHELLOPS_DIR/lib/log/api.sh"
+. "$SHELLOPS_DIR/lib/stdout/api.sh"
 
 USAGE="$(cat <<HELP
 A stand-in for the LikeC4 CLI, for tests that must not drive a browser. It

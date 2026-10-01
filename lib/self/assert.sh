@@ -1,8 +1,6 @@
 #!/bin/sh
 
-import \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
-  "$SHELLOPS_DIR/lib/structs/api.sh"
+import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 Asserting that ops.lock-provisioned tools are present.

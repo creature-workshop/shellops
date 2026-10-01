@@ -35,8 +35,7 @@ lib/
       api.sh
       add.op.sh             # local op `add`             -> FQN git.remote.add
   log/
-    api.sh                 # module barrel: log/info/warn/error helpers
-    info.op.sh             # local op `info`             -> FQN log.info
+    info.op.sh             # local op `info`             -> FQN log.info; the verbs are shell-logs', at shell/.logs
 ```
 
 ### Op authoring: declare module-relative

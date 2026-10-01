@@ -40,6 +40,16 @@ string__ends_with() {
 }
 
 :<<'PUB_FUN'
+Prints a tab. POSIX shell has no escape for one inside a string, so a caller
+that needs the character asks here rather than spelling printf '\t' itself.
+
+Usage: tab="$(string__tab)"
+PUB_FUN
+string__tab() {
+  printf '\t'
+}
+
+:<<'PUB_FUN'
 Prints TEXT with trailing newlines removed.
 
 Usage: string__trim_newlines "$text"

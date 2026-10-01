@@ -19,7 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # CONST: The shellops tree this script belongs to, which the library is loaded from.
 export SHELLOPS_DIR="${SHELLOPS_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
-source "$SHELLOPS_DIR/lib/log/api.sh"
+source "$SHELLOPS_DIR/shell/.logs/shell/log/api.sh"
+source "$SHELLOPS_DIR/lib/stdout/api.sh"
 
 main() {
   case "${1:-}" in

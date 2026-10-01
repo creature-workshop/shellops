@@ -13,7 +13,7 @@
 # named, with no files. Which area a file resolves to is source_area, the rule
 # the resolver selects by.
 #
-#   widened_by  ->  [{"area": "lib", "files": ["lib/log/api.sh"]}]
+#   widened_by  ->  [{"area": "lib", "files": ["lib/git/api.sh"]}]
 
 include "testing";
 
