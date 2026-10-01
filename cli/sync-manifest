@@ -35,11 +35,7 @@ main() {
   parse_args "$@"
   validate_version
 
-  releases__record__set latest "$ARG_VERSION"
-
-  if versions__is_release_version "$ARG_VERSION"; then
-    releases__record__set stable "$ARG_VERSION"
-  fi
+  releases__record__set_latest "$ARG_VERSION"
 
   log "Recorded v$(releases__record__field latest) in the lock"
 }

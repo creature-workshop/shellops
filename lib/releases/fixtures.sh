@@ -96,7 +96,10 @@ __releases__fixture__record() {
   git -C "$1" checkout -q --detach "$3"
   self__lock__set_record latest "$__releases__fixture__record__version" "$1"
   git -C "$1" add .ops/lock
-  __releases__fixture__commit "$1" "$2" "$(releases__record__message "$__releases__fixture__record__version")"
+  __releases__fixture__commit \
+    "$1" \
+    "$2" \
+    "$(releases__record__message "$__releases__fixture__record__version")"
   __releases__fixture__tag "$1" "$4"
   git -C "$1" checkout -q main
 }
