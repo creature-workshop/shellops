@@ -1,6 +1,6 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/log/api.sh"
+import "$SHELLOPS_DIR/shell/.logs/shell/log/api.sh"
 
 : <<'FRAGMENT'
 Whether the pinned toolchain is whole, and what to do when it is not. A CI

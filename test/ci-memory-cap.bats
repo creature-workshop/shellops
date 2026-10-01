@@ -17,7 +17,7 @@ first_steps_without_cap() {
 }
 
 @test "ci memory cap: the hidden job applies the cap from the shellops checkout" {
-  run grep -c '^    - \. "\$SHELLOPS_DIR/lib/log/api.sh" && \. "\$SHELLOPS_DIR/lib/process/memory_cap.sh" && process__memory_cap__apply$' "$SHELLOPS_DIR/.gitlab-ci/presets/shellops.yml"
+  run grep -c '^    - \. "\$SHELLOPS_DIR/lib/stdout/api.sh" && \. "\$SHELLOPS_DIR/lib/process/memory_cap.sh" && process__memory_cap__apply$' "$SHELLOPS_DIR/.gitlab-ci/presets/shellops.yml"
   assert_success
   assert_output "1"
 }

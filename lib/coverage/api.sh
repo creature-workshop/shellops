@@ -1,8 +1,6 @@
 #!/bin/sh
 
-import \
-  "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/log/api.sh"
+import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 Coverage reports and gates, independent of any language or tool.

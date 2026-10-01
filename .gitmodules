@@ -7,3 +7,6 @@
 [submodule "test/lib/bats-assert"]
 	path = test/lib/bats-assert
 	url = https://github.com/bats-core/bats-assert.git
+[submodule "shell/.logs"]
+	path = shell/.logs
+	url = ../shell-logs.git

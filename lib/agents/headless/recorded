@@ -1,6 +1,6 @@
 #!/bin/sh
 set -u
-. "$SHELLOPS_DIR/lib/log/api.sh"
+. "$SHELLOPS_DIR/lib/stdout/api.sh"
 
 USAGE="$(cat <<'HELP'
 Runs the command given after the run directory $1 and the working directory

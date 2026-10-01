@@ -1,7 +1,7 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
@@ -48,7 +48,7 @@ prints one: the pattern, a tab, then the attributes joined by spaces.
     ->  {"pattern": "*", "attributes": ["filter=lfs", "-text"]}
 FUN
 __git__attributes__rule_of_line() {
-  __git__attributes__rule_of_line__tab="$(tab)"
+  __git__attributes__rule_of_line__tab="$(string__tab)"
   __git__attributes__rule_of_line__line="$(@unwrap "$1")"
   __git__attributes__rule_of_line__pattern="${__git__attributes__rule_of_line__line%%"$__git__attributes__rule_of_line__tab"*}"
   __git__attributes__rule_of_line__rest="${__git__attributes__rule_of_line__line#*"$__git__attributes__rule_of_line__tab"}"

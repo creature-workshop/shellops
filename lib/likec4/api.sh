@@ -1,7 +1,6 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/log/api.sh" \
   "$SHELLOPS_DIR/lib/self/assert.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 

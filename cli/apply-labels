@@ -4,10 +4,7 @@ set -euo pipefail
 PROJ="${PROJ:-$SHELLOPS_DIR}"
 export PROJ
 
-. "$SHELLOPS_DIR/lib/log/api.sh"
-. "$SHELLOPS_DIR/lib/import.api.sh"
-. "$SHELLOPS_DIR/lib/structs/api.sh"
-. "$SHELLOPS_DIR/lib/string/api.sh"
+. "$SHELLOPS_DIR/.envrc"
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \

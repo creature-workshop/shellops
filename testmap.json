@@ -389,7 +389,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/log.api.bats",
+              "test/interpreter.bats",
               "test/log.check.bats"
             ]
           }
@@ -707,6 +707,15 @@
         "shell_rc": {
           "source": "lib/shell_rc",
           "full_suite": false
+        },
+        "stdout": {
+          "source": "lib/stdout",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/stdout.api.bats"
+            ]
+          }
         },
         "string": {
           "source": "lib/string",
@@ -1266,6 +1275,11 @@
         "envrc": {
           "source": ".envrc",
           "tests": {}
+        },
+        "logs": {
+          "source": "shell/.logs",
+          "tests": {},
+          "inert": true
         },
         "gitignore": {
           "source": ".gitignore",
