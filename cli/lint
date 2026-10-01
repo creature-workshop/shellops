@@ -12,7 +12,7 @@ and yaml files.
 
 Every check runs over the files it reads. A file is shell by its .sh or .bats
 suffix or its shebang, awk, jq, markdown or yaml by suffix. Files under a test
-directory (test/ and tests/, or the names lint.json gives under "tests") go
+directory (test/ and tests/, or the names the lint declaration gives under "tests") go
 only to the checks that read tests. Every finding is printed before the
 verdict, as "<file>:<line>: <message>", followed by the check's rule and how
 to satisfy it. Text inside heredocs is never checked.
@@ -20,10 +20,10 @@ to satisfy it. Text inside heredocs is never checked.
 Usage: ops lint [-h,--help] [--list] [--explain <name>] [--check <name>]... [--added-only] [files...]
 
 With no files, checks every file git tracks under the project, minus the
-directories \$PROJ/lint.json excludes. With files (as lefthook passes staged
+directories .ops/config/lint.yaml excludes. With files (as lefthook passes staged
 files), checks only those, tracked or not; a file no check reads is skipped.
 
-\$PROJ/lint.json is optional. It sets the indent width, the test directory
+.ops/config/lint.yaml is optional. It sets the indent width, the test directory
 names, the directories no check looks in, under "added_only" the checks that
 run only with --added-only (use that for a check the code does not pass yet,
 so new lines are held to it while a full sweep leaves it out), and under
@@ -37,7 +37,7 @@ Flags:
                   reader with one of its findings in hand.
   --check <name>  Run only the named check; repeat to run several.
   --added-only    Pre-commit mode: report only lines the staged diff added,
-                  and run the checks lint.json holds to new lines too.
+                  and run the checks the lint declaration holds to new lines too.
   -h, --help      Show this help text
 HELP
 )"

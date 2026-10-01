@@ -1,5 +1,7 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/self/config.sh"
+
 :<<'MODULE'
 API for the manifest "testing" block: the explicit, nested area tree that drives
 area-label generation and test selection.
@@ -23,7 +25,7 @@ Returns the config object or "null".
 Usage: areas__load_areas_config
 PUB_FUN
 areas__load_areas_config() {
-  __areas__load_areas_config__manifest="$(cat "$PROJ/manifest.json")"
+  __areas__load_areas_config__manifest="$(self__config__load manifest)"
 
   case "$(__areas__testing_kind "$__areas__load_areas_config__manifest")" in
     object) __areas__inline_config "$__areas__load_areas_config__manifest" ;;
@@ -130,7 +132,7 @@ area mapping.
 Usage: areas__config_path
 PUB_FUN
 areas__config_path() {
-  __areas__config_path__manifest="$(cat "$PROJ/manifest.json" 2>/dev/null)" || return 0
+  __areas__config_path__manifest="$(self__config__load manifest 2>/dev/null)" || return 0
   @defined "$__areas__config_path__manifest" || return 0
 
   case "$(__areas__testing_kind "$__areas__config_path__manifest")" in

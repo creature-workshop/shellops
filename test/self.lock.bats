@@ -1,0 +1,97 @@
+#!/usr/bin/env bats
+# lib/self/lock: the lock's path and presence; the empty lock when a
+# repository has none; a write in the fixed shape, seeds first, that a plain
+# shell read of one line answers; a write that keeps what it does not set;
+# and the tools map a resolver's registry becomes.
+
+setup() {
+  load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/self/lock.sh"
+  OWNER="$BATS_TEST_TMPDIR/owner"
+  mkdir -p "$OWNER"
+  FIXTURES="$SHELLOPS_DIR/lib/self"
+}
+
+@test "self__lock__path: the lock under the root given, and under PROJ when none" {
+  run self__lock__path "$OWNER"
+  assert_success
+  assert_output "$OWNER/.ops/lock"
+
+  PROJ="$OWNER" run self__lock__path
+  assert_success
+  assert_output "$OWNER/.ops/lock"
+}
+
+@test "self__lock__present: false before a write, true after" {
+  run self__lock__present "$OWNER"
+  assert_output "false"
+
+  self__lock__set_seeds 42 43 "$OWNER"
+  run self__lock__present "$OWNER"
+  assert_output "true"
+}
+
+@test "self__lock__read: the empty lock when the repository has none" {
+  run self__lock__read "$OWNER"
+  assert_success
+  assert_equal "$(@get "$output" '.dependencies')" "{}"
+  assert_equal "$(@get "$output" '.features')" "{}"
+  assert_equal "$(@get "$output" '.seed_doc' 'none')" "none"
+}
+
+@test "self__lock__write: the fixed shape, the seeds first and each on a line of its own" {
+  self__lock__set_seeds 42 43 "$OWNER"
+  run cat "$OWNER/.ops/lock"
+  assert_success
+  assert_line --index 0 "{"
+  assert_line --index 1 '  "seed_doc": 42,'
+  assert_line --index 2 '  "seed_line": 43,'
+  assert_line --index 3 '  "dependencies": {},'
+  assert_line --index 4 '  "features": {}'
+  assert_line --index 5 "}"
+}
+
+@test "self__lock__seed: each seed reads back from the lock's own line, and nothing reads from no lock" {
+  run self__lock__seed doc "$OWNER"
+  assert_success
+  assert_output ""
+
+  self__lock__set_seeds 42 43 "$OWNER"
+  run self__lock__seed doc "$OWNER"
+  assert_output "42"
+  run self__lock__seed line "$OWNER"
+  assert_output "43"
+}
+
+@test "self__lock__set_tools: keeps the seeds and writes the tools under dependencies" {
+  self__lock__set_seeds 42 43 "$OWNER"
+  self__lock__set_tools "$(cat "$FIXTURES/lock_tools.fixture.json")" "$OWNER"
+
+  run self__lock__seed doc "$OWNER"
+  assert_output "42"
+  run self__lock__read "$OWNER"
+  assert_equal "$(@get "$output" '.dependencies.tools.system.jq.version')" "1.6"
+  assert_equal "$(@get "$output" '.features')" "{}"
+}
+
+@test "self__lock__set_seeds: keeps the tools the lock already holds" {
+  self__lock__set_tools "$(cat "$FIXTURES/lock_tools.fixture.json")" "$OWNER"
+  self__lock__set_seeds 7 8 "$OWNER"
+
+  run self__lock__read "$OWNER"
+  assert_equal "$(@get "$output" '.seed_doc')" "7"
+  assert_equal "$(@get "$output" '.dependencies.tools.system.shellcheck.version')" "0.9.0"
+}
+
+@test "self__lock__write: a lock that already reads so is left untouched" {
+  self__lock__set_seeds 42 43 "$OWNER"
+  touch -d '2000-01-01' "$OWNER/.ops/lock"
+  self__lock__set_seeds 42 43 "$OWNER"
+  [ "$(date -r "$OWNER/.ops/lock" +%Y)" = "2000" ]
+}
+
+@test "self__lock__tools_of_registry: the registry by channel, without the channel and the origin of each entry" {
+  run self__lock__tools_of_registry "$(cat "$FIXTURES/lock_registry.fixture.json")"
+  assert_success
+  [ "$(printf '%s' "$output" | jq -S .)" = "$(jq -S . "$FIXTURES/lock_tools.fixture.json")" ]
+}

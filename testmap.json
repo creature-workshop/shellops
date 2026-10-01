@@ -698,7 +698,9 @@
               "test/self.boot.bats",
               "test/self.compiled.bats",
               "test/self.strata.bats",
-              "test/install.bats"
+              "test/install.bats",
+              "test/self.config.bats",
+              "test/self.lock.bats"
             ]
           }
         },
@@ -1310,10 +1312,6 @@
           "source": "ops",
           "tests": {}
         },
-        "ops-lock": {
-          "source": "ops.lock",
-          "tests": {}
-        },
         "lefthook": {
           "source": "lefthook.yml",
           "tests": {
@@ -1331,7 +1329,7 @@
           }
         },
         "lint": {
-          "source": "lint.json",
+          "source": ".ops/config/lint.yaml",
           "tests": {
             "unit": [
               "test/lint.config.bats"
@@ -1377,6 +1375,10 @@
         },
         "testmap": {
           "source": "testmap.json",
+          "tests": {}
+        },
+        "tools": {
+          "source": ".ops/config/tools.yaml",
           "tests": {}
         }
       }

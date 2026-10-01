@@ -43,12 +43,14 @@ __toolchain__script_channel__uninstall() {
 : <<'FUN'
 Prints true when the tool $1 with requirements $2 is installed: as its
 plugin judges when it has one answering @installed, as its library judges
-when lib/<tool>/api.sh answers <tool>_installed <version>, and otherwise by
-whether a command of its name is on PATH.
+when lib/<tool>/api.sh answers <tool>__installed <version> <requirements>,
+and otherwise by whether a command of its name is on PATH.
 
 The library's answer is the difference between "the pinned build is
 installed" and "a command of that name is on PATH", which a snap or a
-distro package satisfies just as well.
+distro package satisfies just as well. The library reads the version from
+its first argument and anything else it pins, such as a toolchain and its
+components, from the requirements.
 
   __toolchain__script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
 FUN
@@ -56,7 +58,7 @@ __toolchain__script_channel__installed() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
   elif __toolchain__script_channel__library_answers "$1"; then
-    "${1}_installed" "$(@get "$2" '.version' '')"
+    "${1}__installed" "$(@get "$2" '.version' '')" "$2"
   else
     @succeeds __toolchain__script_channel__on_path "$1"
   fi
@@ -79,7 +81,7 @@ __toolchain__script_channel__activate() {
 }
 
 : <<'FUN'
-Succeeds when lib/<tool>/api.sh exists and defines <tool>_installed, with
+Succeeds when lib/<tool>/api.sh exists and defines <tool>__installed, with
 the library imported into this shell so the caller can call it. The import
 happens here rather than in a command substitution, which would load the
 library into a subshell and leave the caller a name it cannot call.
@@ -91,7 +93,7 @@ __toolchain__script_channel__library_answers() {
     import "$__toolchain__script_channel__library_answers__api"
   fi
 
-  __toolchain__script_channel__on_path "${1}_installed"
+  __toolchain__script_channel__on_path "${1}__installed"
 }
 
 : <<'FUN'

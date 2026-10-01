@@ -261,3 +261,86 @@ setup() {
   assert_success
   assert_output "rustup self uninstall -y CARGO_HOME=$BATS_TEST_TMPDIR/tools/cargo RUSTUP_HOME=$BATS_TEST_TMPDIR/tools/rustup"
 }
+
+@test "rustup__installed: false when no rustup is on PATH" {
+  function command() { return 1; }
+  export -f command
+
+  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  assert_success
+  assert_output "false"
+}
+
+@test "rustup__installed: false when the toolchain's rustc cannot run" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  function command() { return 0; }
+  function rustup() { [ "$1" = run ] && return 1; echo "rustup $*"; }
+  export -f command rustup
+
+  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  assert_success
+  assert_output "false"
+}
+
+@test "rustup__installed: false while a component is missing, true once every one is on the toolchain" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  function command() { return 0; }
+  function rustup() {
+    case "$1 $2" in
+      "run 1.95.0") return 0 ;;
+      "component list") printf 'clippy-x86_64-unknown-linux-gnu\nrustfmt-x86_64-unknown-linux-gnu\n' ;;
+    esac
+  }
+  export -f command rustup
+
+  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy llvm-tools)")"
+  assert_success
+  assert_output "false"
+
+  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy)")"
+  assert_success
+  assert_output "true"
+}
+
+@test "install_toolchain: removes a half-installed toolchain before installing it again" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function rustup() {
+    case "$1 $2" in
+      "run 1.95.0") return 1 ;;
+      "toolchain list") echo "1.95.0-x86_64-unknown-linux-gnu (default)" ;;
+      *) echo "rustup $*" ;;
+    esac
+  }
+  export -f rustup
+
+  run __rustup__install_toolchain 1.95.0 rustfmt
+  assert_success
+  assert_line --index 0 --partial "half-installed"
+  assert_line --index 1 "rustup toolchain uninstall 1.95.0"
+  assert_line --index 2 "rustup toolchain install 1.95.0 --profile minimal"
+  assert_line --index 3 "rustup component add rustfmt --toolchain 1.95.0"
+}
+
+@test "install_toolchain: an absent toolchain is installed, with nothing removed first" {
+  unset CARGO_HOME RUSTUP_HOME
+  export SHELLOPS_TOOLS_HOME="$BATS_TEST_TMPDIR/tools"
+  export PROJ="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$PROJ"
+  function rustup() {
+    case "$1 $2" in
+      "run 1.95.0") return 1 ;;
+      "toolchain list") : ;;
+      *) echo "rustup $*" ;;
+    esac
+  }
+  export -f rustup
+
+  run __rustup__install_toolchain 1.95.0
+  assert_success
+  assert_output "rustup toolchain install 1.95.0 --profile minimal"
+}

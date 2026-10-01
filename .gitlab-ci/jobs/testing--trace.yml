@@ -41,7 +41,7 @@
     RUNNER_AFTER_SCRIPT_TIMEOUT: 5m
   cache:
     - key:
-        files: [ops.lock]
+        files: [.ops/config/tools.yaml]
         prefix: ops-tools
       paths:
         - .ops/cache/

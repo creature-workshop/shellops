@@ -5,13 +5,23 @@ setup() {
   source "$SHELLOPS_DIR/lib/lint/config.sh"
 }
 
-@test "lint__config_load: reads and validates the repo lint.json" {
-  run lint__config_load "$SHELLOPS_DIR/lint.json"
+@test "lint__config_load: reads and validates the repository's lint declaration" {
+  PROJ="$SHELLOPS_DIR" run lint__config_load
   assert_success
   assert_equal "$(@get "$output" '.indent.width')" 2
 }
 
-@test "lint__config_load: reads \$PROJ/lint.json when given no path" {
+@test "lint__config_load: reads .ops/config/lint.yaml when the project has one" {
+  __proj="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$__proj/.ops/config"
+  printf 'indent:\n  width: 3\n' > "$__proj/.ops/config/lint.yaml"
+
+  PROJ="$__proj" run lint__config_load
+  assert_success
+  assert_equal "$(@get "$output" '.indent.width')" 3
+}
+
+@test "lint__config_load: reads \$PROJ/lint.json when given no path and the project has not converted" {
   __proj="$BATS_TEST_TMPDIR/proj"
   mkdir -p "$__proj"
   echo '{"indent":{"width":4}}' > "$__proj/lint.json"

@@ -7,10 +7,14 @@ Schema entries are either jq paths (start with . or [) or function names.
 Function-valued entries are called to compute the value on first access.
 MODULE
 
-import "$SHELLOPS_DIR/lib/labels/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/self/config.sh" \
+  "$SHELLOPS_DIR/lib/labels/api.sh"
 
-__manifest__api_file="$PROJ/manifest.json"
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
+
+# VAR: The root manifest.json, which manifest__set still writes: the release record lives there until the lock takes it (OPS-1460).
+__manifest__api_file="$PROJ/manifest.json"
 
 : <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
@@ -62,8 +66,8 @@ __manifest__get__key and __manifest__get__path to be set by manifest__get.
 Usage: __manifest__get__read_jq_path
 FUN
 __manifest__get__read_jq_path() {
-  if ! __manifest__get__read_jq_path__manifest_get__manifest="$(@load "$__manifest__api_file" "$__manifest__api_schema_file")"; then
-    log "Failed to read manifest.json key '$__manifest__get__key'"
+  if ! __manifest__get__read_jq_path__manifest_get__manifest="$(__manifest__load)"; then
+    log "Failed to read manifest key '$__manifest__get__key'"
     return 1
   fi
 
@@ -89,16 +93,29 @@ __manifest__get__read_function() {
   fi
 }
 
+: <<'FUN'
+Prints the project's manifest declaration as a struct, checked against
+manifest.schema.json. Fails when the declaration is absent, does not parse,
+or breaks the schema.
+
+Usage: __manifest__load
+FUN
+__manifest__load() {
+  __manifest__load__manifest="$(self__config__load manifest)" || return 1
+  @validate "$__manifest__load__manifest" "$__manifest__api_schema_file" || return 1
+  println "$__manifest__load__manifest"
+}
+
 : <<'PUB_FUN'
-Prints true when the project carries a manifest.json to read, false when it
-does not. A reader that has a default for a silent manifest asks this before
-reading, since a missing file and an unreadable one are otherwise the same
-failure.
+Prints true when the project carries a manifest declaration to read, false
+when it does not. A reader that has a default for a silent manifest asks
+this before reading, since a missing file and an unreadable one are
+otherwise the same failure.
 
 Usage: if @is_true "$(manifest__present)"; then ... fi
 PUB_FUN
 manifest__present() {
-  @succeeds [ -f "$__manifest__api_file" ]
+  self__config__present manifest
 }
 
 : <<'PUB_FUN'

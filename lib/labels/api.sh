@@ -27,6 +27,7 @@ Sync support:
 MODULE
 
 import "$SHELLOPS_DIR/lib/areas/api.sh"
+import "$SHELLOPS_DIR/lib/self/config.sh"
 
 __labels__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
 
@@ -78,7 +79,7 @@ __labels__load_base() {
 }
 
 __labels__load_repo_labels() {
-  __labels__load_repo_labels__manifest="$(cat "$PROJ/manifest.json")"
+  __labels__load_repo_labels__manifest="$(self__config__load manifest)"
   @get "$__labels__load_repo_labels__manifest" '.labels' "$(@obj)"
 }
 

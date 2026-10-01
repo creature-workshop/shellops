@@ -59,7 +59,7 @@
         - .rustup
         - engine/target
     - key:
-        files: [ops.lock]
+        files: [.ops/config/tools.yaml]
         prefix: ops-tools
       paths:
         - .ops/cache/

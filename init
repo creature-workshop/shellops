@@ -23,6 +23,8 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 import \
+  "$SHELLOPS_DIR/lib/self/config.sh" \
+  "$SHELLOPS_DIR/lib/self/lock.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
   "$SHELLOPS_DIR/lib/opx/seed.sh"
 
@@ -36,18 +38,19 @@ Idempotent: safe to re-run on an already-initialized repo.
 Sets up:
   - An ops dispatcher at $PROJ/shell/ops
   - An action dispatcher at $PROJ/shell/action
-  - A boot at $PROJ/.ops/boot: the seeds this project's Strata LIDs are
-    drawn from and the hand-off to this init, which a fresh clone runs once
-    (ADR 000047); rewritten only when its shape changes, keeping the seeds
+  - The seeds this project's Strata LIDs are drawn from, in the lock at
+    $PROJ/.ops/lock, minted once and kept (ADR 000049)
+  - A boot at $PROJ/.ops/boot: the hand-off to this init, which a fresh
+    clone runs once (ADR 000047); rewritten only when its shape changes
   - An .envrc that exports PROJ and sources shellops's .envrc, creating the
     file or appending to an existing one
   - .gitignore entries for the paths derived from the submodule (shell/ops,
     shell/action, /.version)
-  - Tool installation from ops.lock, when one exists
+  - Tool installation from the tools declaration, when one exists
 
 Flags:
-  -n, --no-install      Skip all tool installation from ops.lock.
-  --install tool...     Install only the specified tools from ops.lock (implies
+  -n, --no-install      Skip all tool installation.
+  --install tool...     Install only the specified tools (implies
                         --no-install for everything else).
   -h, --help            Show this help text.
 HELP
@@ -95,7 +98,7 @@ function main() {
     return
   fi
 
-  if [[ ! -f "$PROJ/ops.lock" && ! -f "$SHELLOPS_DIR/ops.lock" ]]; then
+  if ! @is_true "$(self__config__present tools "$PROJ")" && ! @is_true "$(self__config__present tools "$SHELLOPS_DIR")"; then
     log "Done."
     return
   fi
@@ -130,12 +133,14 @@ function install_boot() {
   local shellops="${SHELLOPS_DIR#"$PROJ"/}"
   local doc_seed line_seed
   doc_seed="$(opx__seed__of_owner)"
-  line_seed="$(self__boot__line_seed "$PROJ")"
+  line_seed="$(self__lock__seed line "$PROJ")"
+  @defined "$line_seed" || line_seed="$(self__boot__line_seed "$PROJ")"
   if ! @defined "$doc_seed" || ! @defined "$line_seed"; then
     log "  Minted the seeds this project's Strata LIDs are drawn from"
   fi
   @defined "$doc_seed" || doc_seed="$(opx__seed__mint)"
   @defined "$line_seed" || line_seed="$(opx__seed__mint)"
+  self__lock__set_seeds "$doc_seed" "$line_seed" "$PROJ"
   self__boot__write "$PROJ" "$shellops" "$doc_seed" "$line_seed"
 }
 
