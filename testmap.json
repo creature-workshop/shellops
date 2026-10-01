@@ -1135,7 +1135,7 @@
       }
     },
     "infra": {
-      "source": "infra",
+      "source": ".ops/infra",
       "tests": {}
     },
     "cli": {

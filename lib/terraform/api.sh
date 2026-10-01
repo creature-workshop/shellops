@@ -56,7 +56,7 @@ Initialises the configuration in <dir> against the http backend at
 GitLab's managed state takes it. A directory initialised against another
 backend before is reconfigured.
 
-  terraform__init_http_backend infra https://gitlab.example.com/api/v4/projects/1/terraform/state/repo
+  terraform__init_http_backend .ops/infra https://gitlab.example.com/api/v4/projects/1/terraform/state/repo
 
 Usage: terraform__init_http_backend <dir> <address>
 PUB_FUN

@@ -13,19 +13,19 @@ import \
 fingerprint__secret GITLAB_TOKEN
 
 USAGE="$(cat <<HELP
-Plans infra/, the project's GitLab settings and pipeline schedules, against
+Plans .ops/infra, the project's GitLab settings and pipeline schedules, against
 the Terraform state GitLab manages for this project; applies it with --apply.
 
 Usage: ops infra [--apply] [-h,--help]
 
-infra/ under the project root holds them as Terraform against the GitLab
+.ops/infra under the project root holds them as Terraform against the GitLab
 provider, so a schedule changes in the same merge request as the job it runs
 and nothing is clicked together. The state lives on GitLab under the
 project the origin remote names, as the state named after the repository,
-and this is the one way infra/ reaches it: terraform on PATH, GITLAB_TOKEN
+and this is the one way .ops/infra reaches it: terraform on PATH, GITLAB_TOKEN
 in the environment. GitLab is asked which user the token belongs to, and the
 token and the user reach the state backend through the environment, so
-nothing terraform writes under infra/ carries the token.
+nothing terraform writes under .ops/infra carries the token.
 
 Options:
   --apply        Apply the plan instead of printing it.
@@ -46,14 +46,14 @@ main() {
 
   terraform__http_credentials "$(token_owner "$__main__host")" "$GITLAB_TOKEN"
   terraform__init_http_backend \
-    "$PROJ/infra" \
+    "$PROJ/.ops/infra" \
     "$(gitlab__terraform_state__address "$__main__host" "$__main__path" "${__main__path##*/}")"
   if @is_true "$ARG_APPLY"; then
-    terraform__apply "$PROJ/infra"
-    log "infra: applied $PROJ/infra."
+    terraform__apply "$PROJ/.ops/infra"
+    log "infra: applied $PROJ/.ops/infra."
   else
-    terraform__plan "$PROJ/infra"
-    log "infra: planned $PROJ/infra; --apply applies it."
+    terraform__plan "$PROJ/.ops/infra"
+    log "infra: planned $PROJ/.ops/infra; --apply applies it."
   fi
 }
 

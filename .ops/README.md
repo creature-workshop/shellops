@@ -1,8 +1,8 @@
 # .ops
 
 What shellops manages in this checkout (ADR 000011). The declarations under
-`config/` are written by hand; `boot` and `lock` are tracked and generated:
-do not edit them by hand.
+`config/` and the Terraform under `infra/` are written by hand; `boot` and
+`lock` are tracked and generated: do not edit them by hand.
 
 - `config/` holds what this repository declares (ADR 000049): its manifest,
   its ecosystems, the tools it runs and its lint configuration, each a YAML
@@ -26,5 +26,9 @@ do not edit them by hand.
 - `reference/` is what `ops docs` renders from the tree: one page per
   library module, not tracked; the trunk's pipeline renders and keeps it
   after every landing (ADR 000047).
+- `infra/` is the project's infrastructure as Terraform: the merge gate and
+  the pipeline schedules, planned and applied by `ops infra` against the
+  state GitLab manages for the project. Hand-written and tracked; what
+  terraform init writes beside it, `infra/.terraform/`, is ignored.
 - `cache/` and `testing-metrics/` are the tooling cache, the compiled trees
   beside it, and the per-run test records. All are ignored.

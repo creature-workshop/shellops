@@ -19,9 +19,9 @@ engine/target/
 /.ops/__compiled__*
 /.ops/reference/
 
-# What terraform init writes beside infra/: the provider binaries and the
+# What terraform init writes beside .ops/infra: the provider binaries and the
 # backend configuration, which carries the state address of the last run.
-/infra/.terraform/
+/.ops/infra/.terraform/
 
 # Toolchain homes. The CI presets point CARGO_HOME and RUSTUP_HOME here and
 # cache them between jobs, so a job that provisions rust leaves them untracked.
