@@ -1,8 +1,13 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
+  "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/self/lock.sh"
 
 : <<'MODULE'
@@ -11,9 +16,13 @@ which live in the lock, .ops/lock (ADR 000049), and the version record as
 a reader tells it: a commit whose message carries a trailer naming the
 version it records. A record sits off the trunk, its parent a landing on
 it (ADR 000044), and the trailer is how a reader tells a record from the
-landing under it.
+landing under it. An attempt writes one record per tier it earns
+(releases__record__write) and publishes it with its tag in one atomic push
+(releases__record__publish), so no record is ever on the trunk and a tier
+is earned exactly when its tag exists.
 
   releases__record__field latest   ->  0.66.0-dev.122
+  releases__record__write 9a02... 0.67.0-6.rc   ->  3f1c...
 MODULE
 
 : <<'PUB_FUN'
@@ -77,4 +86,102 @@ Usage: releases__record__at <ref>
 PUB_FUN
 releases__record__at() {
   git__commits__trailer "$1" "$__releases__record__TRAILER"
+}
+
+: <<'PUB_FUN'
+Prints the message a record of <name> carries: the release subject, then
+the trailer a reader tells a record by.
+
+  releases__record__message 1.2.0-rc.1  ->  chore: release 1.2.0-rc.1
+                                            <blank line>
+                                            Release-Record: 1.2.0-rc.1
+
+Usage: releases__record__message <name>
+PUB_FUN
+releases__record__message() {
+  printf 'chore: release %s\n\n%s\n' "$1" "$(releases__record__trailer "$1")"
+}
+
+: <<'PUB_FUN'
+Writes the record of <name> off the candidate <candidate>: a commit whose
+parent is the candidate and whose tree is the candidate's with the version
+files (releases__release_files) set to <name>, its message carrying the
+trailer, tagged <name> in this clone. Prints the record's commit. The
+checkout keeps the branch, index and working tree it had: the record is
+built in a linked worktree of its own, removed afterwards. Nothing is
+pushed; releases__record__publish does that. Fails when the candidate
+resolves to no commit, a version file cannot be written, or the tag's name
+is already held here.
+
+  releases__record__write 9a02... 0.67.0-6.rc  ->  3f1c...
+
+args:
+  $1  The candidate's commit
+  $2  The record's name, the tag's name: a version and its tier with the
+      counter, or the version alone at stable
+PUB_FUN
+releases__record__write() {
+  __releases__record__write__candidate="$(git__commit_of "$1")" || return 1
+  __releases__record__write__dir="$(mktemp -d)/record"
+  git__worktree_checkout "$__releases__record__write__dir" "$__releases__record__write__candidate" || return 1
+  if ! __releases__record__build "$__releases__record__write__dir" "$2"; then
+    git__worktree_remove "$__releases__record__write__dir"
+    return 1
+  fi
+  __releases__record__write__sha="$(git -C "$__releases__record__write__dir" rev-parse HEAD)"
+  git__worktree_remove "$__releases__record__write__dir"
+  git__tag_annotate "$2" "$__releases__record__write__sha" || return 1
+  println "$__releases__record__write__sha"
+}
+
+: <<'FUN'
+Builds the record of <name> in the worktree at <dir>, checked out at the
+candidate: the version files synced to <name> and committed, those files
+and nothing else. Runs in a subshell so the project the sync writes to is
+<dir> and nothing the caller holds changes.
+FUN
+__releases__record__build() {
+  (
+    PROJ="$1"
+    GIT_REPO="$1"
+    export PROJ GIT_REPO
+    cd "$1" || exit 1
+    "$SHELLOPS_DIR/cli/sync-manifest" "$2" >/dev/null || exit 1
+    ecosystems__sync_version "$2" || exit 1
+    __releases__record__build__files="$(releases__release_files)" || exit 1
+    @apply git -C "$1" add -- "$__releases__record__build__files" || exit 1
+    git -C "$1" commit -q -m "$(releases__record__message "$2")"
+  )
+}
+
+: <<'PUB_FUN'
+Publishes the record tagged <name> to <remote>: the tag, which carries the
+record with it, in one atomic push with the <writes> given, each held to the
+commit the caller last read there, refused whole when the remote already
+holds the tag or any write's ref has moved. Prints true when everything
+landed, false when the remote refused, and fails when the remote could not
+be asked, so a name another attempt took and a lost network never read the
+same. The push for an attempt's top tier passes certified here, so the tier
+is never earned without the branch following (ADR.4@global).
+
+  releases__record__publish origin 0.67.0-6.rc  ->  true
+  releases__record__publish origin 0.67.0-6.rc '[{"ref":"refs/heads/certified","expected":"7d68","commit":"3f1c"}]'  ->  true
+
+args:
+  $1  The remote
+  $2  The record's name, the tag the clone holds
+  $3  Further writes to land with the tag, a struct array of {ref, expected,
+      commit} as git__remotes__push_leased takes them; none when omitted
+PUB_FUN
+releases__record__publish() {
+  __releases__record__publish__tag="$(@obj \
+    '.ref' "refs/tags/$2" \
+    '.expected' '' \
+    '.commit' "refs/tags/$2"
+  )"
+  __releases__record__publish__writes="$(@concat \
+    "$(@arr "$__releases__record__publish__tag")" \
+    "${3:-$(@arr)}"
+  )"
+  git__remotes__push_leased "$1" "$__releases__record__publish__writes"
 }
