@@ -65,6 +65,8 @@
         - .ops/cache/
   script:
     - ./cli/install cargo-nextest
+    # The terraform install tests unpack a real release zip.
+    - ./cli/install unzip
     - cli/test
   artifacts:
     when: always

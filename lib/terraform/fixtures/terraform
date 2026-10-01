@@ -1,0 +1,16 @@
+#!/bin/sh
+USAGE="$(cat <<'HELP'
+Stands in for the terraform binary under test: answers `version` the way
+the real one does, with a version no release carries, and echoes any other
+arguments back so a test can tell it was run and with what.
+
+Usage: terraform version
+       terraform -h, --help
+HELP
+)"
+
+case "${1:-}" in
+  version) printf 'Terraform v9.9.9\n' ;;
+  -h|--help) printf '%s\n' "$USAGE" ;;
+  *) printf 'terraform %s\n' "$*" ;;
+esac

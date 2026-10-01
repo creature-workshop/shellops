@@ -113,6 +113,14 @@
           ],
           "version": "0.15.0"
         },
+        "terraform": {
+          "needs": [
+            "curl",
+            "ca-certificates",
+            "unzip"
+          ],
+          "version": "1.16.4"
+        },
         "vercel": {
           "needs": [
             "node"

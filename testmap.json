@@ -784,7 +784,9 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/terraform.api.bats"
+              "test/terraform.api.bats",
+              "test/terraform.install.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
