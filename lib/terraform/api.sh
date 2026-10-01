@@ -2,13 +2,15 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/fingerprint/api.sh"
+  "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
+  "$SHELLOPS_DIR/lib/terraform/_install.sh"
 
 : <<'MODULE'
 Running terraform over a directory of configuration: whether the binary is
 on PATH, an http backend initialised at a state address with its lock
 beside it, the credentials that backend reads from the environment, and a
-plan or an apply that takes no input.
+plan or an apply that takes no input. Installing the binary at the version
+ops.lock pins is _install.sh, imported here.
 MODULE
 
 fingerprint__input TF_HTTP_USERNAME
