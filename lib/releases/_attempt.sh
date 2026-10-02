@@ -1,0 +1,247 @@
+#!/bin/sh
+import \
+  "$SHELLOPS_DIR/lib/bump/api.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/commits.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
+  "$SHELLOPS_DIR/lib/git/tags.sh" \
+  "$SHELLOPS_DIR/lib/releases/candidate.sh" \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh"
+
+: <<'MODULE'
+An attempt: one certification of one fixed candidate (ADR.2@global,
+ADR.4@global, ADR.44@shellops). It runs the tiers above dev, in order, up
+to the tier auto-promote-until names. For each tier it proves the
+candidate at the tier's sites (lib/releases/candidate.sh) and, on green,
+earns the tier with a record off the candidate, published with its tag
+(lib/releases/record.sh). What lands on the trunk during the attempt does
+not change it: the candidate is fixed when the attempt starts.
+
+The attempt is stateless. A tier is earned exactly when origin holds a tag
+of that tier on a record of the candidate, so a run reads the tags and
+resumes at the first tier without one, and a run killed at beta picks up at
+beta. The tag is the fence between two runs: a publish origin refuses means
+another run took the name, and the attempt goes on only when that run
+earned the tier on this candidate.
+
+A red tier stops the attempt. The tiers before it stand, the trunk keeps
+the candidate, and the outcome says where it stopped; what follows a red
+attempt is OPS-1104's decision, and until then a person reverts.
+
+  releases__attempt__run 9a02...
+    ->  {"candidate": "9a02...", "version": "0.67.0",
+         "earned": ["0.67.0-1.alpha", "0.67.0-1.beta", "0.67.0-1.rc"], "stopped": null}
+MODULE
+
+# CONST: The remote an attempt reads its tags from and publishes its records to.
+__releases__attempt__REMOTE="origin"
+
+: <<'PUB_FUN'
+Runs an attempt against <candidate>: every tier the repository certifies on
+its own, in order, each skipped when origin already holds its record and
+otherwise proved and earned. Prints the outcome, {candidate, version,
+earned, stopped}: the names earned, in order, and the tier the attempt
+stopped at, null when it ran through. Fails, with the outcome printed, when
+a tier is red or another attempt earned the name on a different candidate;
+fails before any tier when the candidate resolves to no commit or carries
+no version.
+
+  releases__attempt__run 9a02...
+    ->  {"candidate": "9a02...", "version": "0.67.0", "earned": [...], "stopped": null}
+
+Usage: releases__attempt__run <candidate>
+PUB_FUN
+releases__attempt__run() {
+  __releases__attempt__run__candidate="$(git__commit_of "$1")" || return 1
+  __releases__attempt__run__version="$(releases__attempt__version "$__releases__attempt__run__candidate")" || return 1
+  __releases__attempt__run__tiers="$(releases__attempt__tiers)" || return 1
+  log "Attempt on ${__releases__attempt__run__candidate}: ${__releases__attempt__run__version}, tiers ${__releases__attempt__run__tiers}."
+  __releases__attempt__run__earned="$(@arr)"
+  __releases__attempt__run__stopped="$(@null)"
+  __releases__attempt__run__status=0
+  for __releases__attempt__run__tier in $__releases__attempt__run__tiers; do
+    if __releases__attempt__run__name="$(releases__attempt__tier \
+      "$__releases__attempt__run__candidate" \
+      "$__releases__attempt__run__version" \
+      "$__releases__attempt__run__tier"
+    )"; then
+      __releases__attempt__run__earned="$(@push "$__releases__attempt__run__earned" "$__releases__attempt__run__name")"
+      continue
+    fi
+    __releases__attempt__run__stopped="$__releases__attempt__run__tier"
+    __releases__attempt__run__status=1
+    break
+  done
+  @obj \
+    '.candidate' "$__releases__attempt__run__candidate" \
+    '.version' "$__releases__attempt__run__version" \
+    '.earned' "$__releases__attempt__run__earned" \
+    '.stopped' "$__releases__attempt__run__stopped"
+  return "$__releases__attempt__run__status"
+}
+
+: <<'PUB_FUN'
+Prints the version the candidate <candidate> is on: the version of the
+name its lock records as latest, which on the trunk is the version and dev
+alone (ADR.44@shellops). Fails when the candidate holds no lock or the lock
+names no version.
+
+  releases__attempt__version 9a02...  ->  0.67.0   (lock: 0.67.0-dev)
+
+Usage: releases__attempt__version <candidate>
+PUB_FUN
+releases__attempt__version() {
+  __releases__attempt__version__lock="$(git__file_at "$1" .ops/lock)" || {
+    error "attempt: ${1} holds no lock, so it is on no version."
+    return 1
+  }
+  __releases__attempt__version__latest="$(@get "$__releases__attempt__version__lock" '.release.latest' '')"
+  if ! @defined "$__releases__attempt__version__latest"; then
+    error "attempt: the lock at ${1} records no latest version."
+    return 1
+  fi
+  versions__version_of "$__releases__attempt__version__latest"
+}
+
+: <<'PUB_FUN'
+Prints the tiers an attempt earns, space-joined in certification order:
+every tier above dev that auto-promote-until lets the pipeline earn on its
+own (ADR 000033). Stable is never among them; a person grants it.
+
+  <auto-promote-until: rc>    releases__attempt__tiers  ->  alpha beta rc
+  <auto-promote-until: beta>  releases__attempt__tiers  ->  alpha beta
+
+Usage: releases__attempt__tiers
+PUB_FUN
+releases__attempt__tiers() {
+  __releases__attempt__tiers__automatic="$(@arr)"
+  for __releases__attempt__tiers__tier in $(versions__tier_words); do
+    if [ "$(versions__tier_rank "$__releases__attempt__tiers__tier")" -eq 0 ]; then
+      continue
+    fi
+    if @is_true "$(bump__rung_is_automatic "$__releases__attempt__tiers__tier")"; then
+      __releases__attempt__tiers__automatic="$(@push "$__releases__attempt__tiers__automatic" "$__releases__attempt__tiers__tier")"
+    fi
+  done
+  @join "$__releases__attempt__tiers__automatic" ' '
+}
+
+: <<'PUB_FUN'
+Earns <tier> for the candidate <candidate> on <version>, and prints the
+name of the record that carries it. A tier origin already holds a record
+of the candidate for is earned already, and its name is printed with
+nothing run. Otherwise the candidate is proved at the tier's sites under
+the next name the format gives, the record written and published with its
+tag. Fails when the proof is red, when the record cannot be written, or
+when the publish is refused and the name went to a record of another
+candidate.
+
+  releases__attempt__tier 9a02... 0.67.0 rc  ->  0.67.0-1.rc
+
+Usage: releases__attempt__tier <candidate> <version> <tier>
+PUB_FUN
+releases__attempt__tier() {
+  git__remotes__fetch_tags "$__releases__attempt__REMOTE" || return 1
+  __releases__attempt__tier__earned="$(releases__attempt__earned "$1" "$3")" || return 1
+  if @defined "$__releases__attempt__tier__earned"; then
+    log "Attempt: ${3} is earned already, by ${__releases__attempt__tier__earned}."
+    println "$__releases__attempt__tier__earned"
+    return 0
+  fi
+  __releases__attempt__tier__name="$(versions__format__tag_name "$2" "$3")" || return 1
+  releases__release_candidate "$1" "$__releases__attempt__tier__name" || {
+    error "attempt: ${3} is red; ${1} is not proven as ${__releases__attempt__tier__name}, and the attempt stops here."
+    return 1
+  }
+  __releases__attempt__tier__record="$(releases__record__write "$1" "$__releases__attempt__tier__name")" || return 1
+  __releases__attempt__tier__landed="$(releases__record__publish "$__releases__attempt__REMOTE" "$__releases__attempt__tier__record")" || return 1
+  if @is_true "$__releases__attempt__tier__landed"; then
+    log "Attempt: ${3} earned by ${__releases__attempt__tier__name}."
+    println "$__releases__attempt__tier__name"
+    return 0
+  fi
+  __releases__attempt__lost "$1" "$3" "$__releases__attempt__tier__name"
+}
+
+: <<'FUN'
+Settles a publish of <name> that origin refused, for <candidate> on <tier>:
+the local tag is dropped, origin's tags read again, and the tier counts as
+earned when the name went to a record of this candidate after all, printing
+that name; otherwise another attempt earned it on another candidate, and
+this one fails saying so.
+FUN
+__releases__attempt__lost() {
+  git__tag_delete "$3"
+  git__remotes__fetch_tags "$__releases__attempt__REMOTE" || return 1
+  __releases__attempt__lost__earned="$(releases__attempt__earned "$1" "$2")" || return 1
+  if @defined "$__releases__attempt__lost__earned"; then
+    log "Attempt: ${2} was earned by another run of this attempt, ${__releases__attempt__lost__earned}."
+    println "$__releases__attempt__lost__earned"
+    return 0
+  fi
+  error "attempt: origin refused ${3}; another attempt earned the name on a different candidate, so this one stops at ${2}."
+  return 1
+}
+
+: <<'PUB_FUN'
+Prints the name of the record of <candidate> that carries <tier>: the tag
+this clone holds whose commit's parent is the candidate, whose message
+carries the record trailer, and whose name sits on the tier. Prints
+nothing when no tag does. Read after a fetch of origin's tags, this is the
+tier's state on the forge.
+
+  releases__attempt__earned 9a02... rc  ->  0.67.0-1.rc
+  releases__attempt__earned 9a02... rc  ->  (nothing)
+
+Usage: releases__attempt__earned <candidate> <tier>
+PUB_FUN
+releases__attempt__earned() {
+  __releases__attempt__earned__tags="$(git__tags)" || return 1
+  __releases__attempt__earned__records="$(@reduce __releases__attempt__pick_record "$__releases__attempt__earned__tags" "$(@arr)" "$1" "$2")"
+  if @empty "$__releases__attempt__earned__records"; then
+    printf '\n'
+    return 0
+  fi
+  @get "$__releases__attempt__earned__records" '.[0]'
+}
+
+: <<'FUN'
+@reduce callback: <acc> with the wrapped tag <tag> appended when it names a
+record of <candidate> on <tier>, and as it was otherwise.
+  $1 acc   $2 tag   $3 candidate   $4 tier
+FUN
+__releases__attempt__pick_record() {
+  __releases__attempt__pick_record__tag="$(@unwrap "$2")"
+  if @is_true "$(__releases__attempt__is_record_of "$__releases__attempt__pick_record__tag" "$3" "$4")"; then
+    @push "$1" "$__releases__attempt__pick_record__tag"
+    return 0
+  fi
+  println "$1"
+}
+
+: <<'FUN'
+Prints true when the tag <tag> names a record of <candidate> on <tier>:
+its name parses to the tier, the commit it points at carries the record
+trailer, and that commit's parent is the candidate. False otherwise, a tag
+that names no version included.
+FUN
+__releases__attempt__is_record_of() {
+  __releases__attempt__is_record_of__parsed="$(versions__parse_version "$1" 2>/dev/null)" || {
+    @false
+    return 0
+  }
+  if [ "$(@get "$__releases__attempt__is_record_of__parsed" '.pre_type' '')" != "$3" ]; then
+    @false
+    return 0
+  fi
+  if [ "$(releases__record__at "$1" 2>/dev/null)" != "$1" ]; then
+    @false
+    return 0
+  fi
+  if [ "$(git__commits__parent_of "$1" 2>/dev/null)" != "$2" ]; then
+    @false
+    return 0
+  fi
+  @true
+}

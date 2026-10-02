@@ -538,6 +538,7 @@
               "test/bump.api.bats",
               "test/releases-fixtures.bats",
               "test/releases.api.bats",
+              "test/releases.attempt.bats",
               "test/releases.candidate.bats",
               "test/releases.files.bats",
               "test/releases.github.bats",
