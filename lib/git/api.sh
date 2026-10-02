@@ -380,12 +380,14 @@ git__staged_added_lines() {
 }
 
 :<<'PUB_FUN'
-Print submodule paths declared in .gitmodules.
+Prints the submodule paths that .gitmodules declares, one per line: the
+repository's by default, or those of the worktree at <root>.
 
 Usage: git__submodule_paths
+       git__submodule_paths "$worktree"
 PUB_FUN
 git__submodule_paths() {
-  __git__submodule_paths__repo="$(__git__repo)"
+  __git__submodule_paths__repo="${1:-$(__git__repo)}"
   __git__submodule_paths__modules="$__git__submodule_paths__repo/.gitmodules"
   [ -f "$__git__submodule_paths__modules" ] || return 0
   git -C "$__git__submodule_paths__repo" config --file "$__git__submodule_paths__modules" --get-regexp 'submodule\..*\.path' \

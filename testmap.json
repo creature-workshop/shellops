@@ -607,7 +607,8 @@
           "tests": {
             "unit": [
               "test/profile-report.bats",
-              "test/profile.api.bats"
+              "test/profile.api.bats",
+              "test/profile.declaration.bats"
             ]
           }
         },
@@ -1407,6 +1408,14 @@
         "tools": {
           "source": ".ops/config/tools.yaml",
           "tests": {}
+        },
+        "profiling": {
+          "source": ".ops/config/profiling.yaml",
+          "tests": {
+            "unit": [
+              "test/profile.declaration.bats"
+            ]
+          }
         }
       }
     },

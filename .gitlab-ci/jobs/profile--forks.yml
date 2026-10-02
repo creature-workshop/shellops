@@ -1,6 +1,8 @@
-# Forks per command on the review, base against head, kept as a managed
-# comment; advisory, so allow_failure and never a gate. Read after the
-# validation, so it runs in the landing run alone.
+# What the profiling declaration names, measured on the review, base against
+# head, kept as a managed comment and held to a gate: the job fails when a
+# command costs more than it did on the merge base, or more than
+# .ops/config/profiling.yaml allows. Read after the validation, so it runs in
+# the landing run alone.
 
 "shellops/profile/forks":
   extends:
@@ -8,7 +10,6 @@
     - .rules--landing
   stage: profile
   needs: []
-  allow_failure: true
   script:
     - ./cli/install strace
     - ./action profile report

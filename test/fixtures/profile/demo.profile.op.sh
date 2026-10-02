@@ -19,4 +19,8 @@ DOC
   @report() {
     cat "$1"
   }
+
+  @totals() {
+    @obj '.ran' 1
+  }
 }

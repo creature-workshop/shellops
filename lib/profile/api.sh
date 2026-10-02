@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/kinds/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/kinds/api.sh" \
+  "$SHELLOPS_DIR/lib/profile/_declaration.sh"
 
 : <<'MODULE'
 Profilers: what one command costs, measured by whichever profiler is named.
@@ -18,12 +20,16 @@ these roles:
                            it recorded to the file <trace>. Returns the
                            command's own status.
   @report <trace>          Renders the recording at <trace> to stdout.
+  @totals <trace>          The measures the recording at <trace> comes to, as
+                           a struct object of integers: what a ceiling in the
+                           profiling declaration is held against, named by
+                           these keys ({"forks":2506,"starts":684}).
 
 Importing this module loads every profiler under lib/.
 MODULE
 
-__profile__ROLES="summary needs run report"
-__profile__REQUIRED="summary run report"
+__profile__ROLES="summary needs run report totals"
+__profile__REQUIRED="summary run report totals"
 
 : <<'PUB_FUN'
 Loads and registers the profiler <name>, whose plugin file has been
@@ -73,6 +79,18 @@ Usage: profile__report <name> <trace>
 PUB_FUN
 profile__report() {
   kinds__call profile "$1" report "$2"
+}
+
+: <<'PUB_FUN'
+Runs the profiler <name>'s @totals: the measures the recording at <trace>
+comes to, as a struct object of integers keyed by measure.
+
+  profile__totals forks trace.txt  ->  {"forks":2506,"starts":684}
+
+Usage: profile__totals <name> <trace>
+PUB_FUN
+profile__totals() {
+  kinds__call profile "$1" totals "$2"
 }
 
 : <<'PUB_FUN'
