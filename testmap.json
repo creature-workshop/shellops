@@ -540,6 +540,7 @@
               "test/releases.api.bats",
               "test/releases.attempt.bats",
               "test/releases.candidate.bats",
+              "test/releases.certified.bats",
               "test/releases.files.bats",
               "test/releases.github.bats",
               "test/releases.land.bats",

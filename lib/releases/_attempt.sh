@@ -5,6 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
+  "$SHELLOPS_DIR/lib/releases/_certified.sh" \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
@@ -24,6 +25,10 @@ resumes at the first tier without one, and a run killed at beta picks up at
 beta. The tag is the fence between two runs: a publish origin refuses means
 another run took the name, and the attempt goes on only when that run
 earned the tier on this candidate.
+
+The top tier's push carries certified too (lib/releases/_certified.sh), so
+the attempt's last record is what every site should show, in the same push
+that earns it.
 
 A red tier stops the attempt. The tiers before it stand, the trunk keeps
 the candidate, and the outcome says where it stopped; what follows a red
@@ -66,10 +71,12 @@ releases__attempt__run() {
     "$__releases__attempt__run__candidate" \
     "$__releases__attempt__run__version"
   )"
+  __releases__attempt__run__top="$(@get "$__releases__attempt__run__tiers" '.[-1]')"
   __releases__attempt__run__outcome="$(@reduce \
     __releases__attempt__earn \
     "$__releases__attempt__run__tiers" \
-    "$__releases__attempt__run__start"
+    "$__releases__attempt__run__start" \
+    "$__releases__attempt__run__top"
   )"
 
   println "$__releases__attempt__run__outcome"
@@ -99,8 +106,9 @@ __releases__attempt__outcome() {
 : <<'FUN'
 @reduce callback: the <outcome> with the wrapped <tier> earned, its name
 appended to the earned; or stopped at the tier when earning it fails; or as
-it was when the attempt stopped at an earlier tier.
-  $1 outcome   $2 tier
+it was when the attempt stopped at an earlier tier. <top> is the attempt's
+last tier, whose record carries certified.
+  $1 outcome   $2 tier   $3 top
 FUN
 __releases__attempt__earn() {
   __releases__attempt__earn__tier="$(@unwrap "$2")"
@@ -111,7 +119,8 @@ __releases__attempt__earn() {
   if __releases__attempt__earn__name="$(releases__attempt__tier \
     "$(@get "$1" '.candidate')" \
     "$(@get "$1" '.version')" \
-    "$__releases__attempt__earn__tier"
+    "$__releases__attempt__earn__tier" \
+    "$(__releases__attempt__is_top "$__releases__attempt__earn__tier" "$3")"
   )"; then
     @set "$1" '.earned' "$(@push "$(@get "$1" '.earned')" "$__releases__attempt__earn__name")"
     return 0
@@ -196,18 +205,20 @@ name of the record that carries it. A tier origin already holds a record
 of the candidate for is earned already, and its name is printed with
 nothing run. Otherwise the candidate is proved at the tier's sites under
 the next name the format gives, the record written and published with its
-tag. Fails when the proof is red, when the record cannot be written, or
-when the publish is refused and the name went to a record of another
-candidate.
+tag, and with certified when <top> is true, the tier being the attempt's
+last. Fails when the proof is red, when the record cannot be written or
+fails the stamp check, or when the publish is refused and the name went to
+a record of another candidate.
 
-  releases__attempt__tier 9a02... 0.67.0 rc  ->  0.67.0-1.rc
+  releases__attempt__tier 9a02... 0.67.0 rc true  ->  0.67.0-1.rc
 
-Usage: releases__attempt__tier <candidate> <version> <tier>
+Usage: releases__attempt__tier <candidate> <version> <tier> <top>
 PUB_FUN
 releases__attempt__tier() {
   __releases__attempt__tier__candidate="$1"
   __releases__attempt__tier__version="$2"
   __releases__attempt__tier__tier="$3"
+  __releases__attempt__tier__top="$4"
 
   git__remotes__fetch_tags "$__releases__attempt__REMOTE" || return 1
 
@@ -233,7 +244,8 @@ releases__attempt__tier() {
   __releases__attempt__land \
     "$__releases__attempt__tier__candidate" \
     "$__releases__attempt__tier__tier" \
-    "$__releases__attempt__tier__name"
+    "$__releases__attempt__tier__name" \
+    "$__releases__attempt__tier__top"
 }
 
 : <<'FUN'
@@ -258,15 +270,18 @@ __releases__attempt__prove() {
 
 : <<'FUN'
 Writes the record of <candidate> named <name> and publishes it with its tag,
-which earns <tier>: prints the name when origin takes the tag, and settles
-the loss when origin refuses it. Fails when the record cannot be written or
-the push cannot be made.
+which earns <tier>, and with certified's advance when <top> is true, the
+tier being the attempt's last: prints the name when origin takes the push,
+and settles the loss when origin refuses it. Fails when the record cannot
+be written or fails the stamp check, or when the push cannot be made.
 FUN
 __releases__attempt__land() {
   __releases__attempt__land__record="$(releases__record__write "$1" "$3")" || return 1
+  __releases__attempt__land__writes="$(__releases__attempt__writes "$__releases__attempt__land__record" "$4")" || return 1
   __releases__attempt__land__landed="$(releases__record__publish \
     "$__releases__attempt__REMOTE" \
-    "$__releases__attempt__land__record"
+    "$__releases__attempt__land__record" \
+    "$__releases__attempt__land__writes"
   )" || return 1
   if @is_true "$__releases__attempt__land__landed"; then
     log "Attempt: ${2} earned by ${3}."
@@ -274,6 +289,31 @@ __releases__attempt__land() {
     return 0
   fi
   __releases__attempt__lost "$1" "$2" "$3"
+}
+
+: <<'FUN'
+Prints the writes that land with the <record>'s tag: certified's advance
+when <top> is true, nothing otherwise. Fails when the record fails the
+stamp check.
+FUN
+__releases__attempt__writes() {
+  if @is_true "$2"; then
+    __releases__attempt__writes__certified="$(releases__certified__write "$1")" || return 1
+    @arr "$__releases__attempt__writes__certified"
+    return 0
+  fi
+  @arr
+}
+
+: <<'FUN'
+Prints true when <tier> is <top>, the attempt's last tier, false otherwise.
+FUN
+__releases__attempt__is_top() {
+  if [ "$1" = "$2" ]; then
+    @true
+  else
+    @false
+  fi
 }
 
 : <<'FUN'

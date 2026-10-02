@@ -90,6 +90,11 @@ origin_tag_commit() {
   done
   assert_equal "$(cat "$PROVED")" "$(printf '%s 0.67.0-1.alpha\n%s 0.67.0-1.beta\n%s 0.67.0-1.rc' "$CANDIDATE" "$CANDIDATE" "$CANDIDATE")"
   assert_equal "$(git -C "$ORIGIN" log -1 --format=%s main)" "merge: two"
+
+  CERTIFIED="$(git -C "$WORK" ls-remote origin refs/heads/certified | cut -f1)"
+  git_w fetch -q origin certified
+  assert_equal "$(git_w rev-parse "$CERTIFIED^{tree}")" "$(git_w rev-parse '0.67.0-1.rc^{tree}')"
+  assert_equal "$(git_w rev-parse "$CERTIFIED^")" "$(git_w rev-parse '0.67.0-1.rc^{commit}')"
 }
 
 @test "releases__attempt__run: a red tier stops the attempt with the tiers before it standing, and the next run resumes there" {
@@ -99,6 +104,7 @@ origin_tag_commit() {
   assert_equal "$(@get "$output" '.stopped')" "beta"
   assert_equal "$(@join "$(@get "$output" '.earned')" ' ')" "0.67.0-1.alpha"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha"
+  assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "0"
   ALPHA="$(origin_tag_commit 0.67.0-1.alpha)"
 
   RED=""
@@ -109,6 +115,7 @@ origin_tag_commit() {
   assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   assert_equal "$(origin_tag_commit 0.67.0-1.alpha)" "$ALPHA"
   assert_equal "$(cat "$PROVED")" "$(printf '%s 0.67.0-1.beta\n%s 0.67.0-1.rc' "$CANDIDATE" "$CANDIDATE")"
+  assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "1"
 }
 
 @test "releases__attempt__run: a name another attempt took on another candidate stops this one" {

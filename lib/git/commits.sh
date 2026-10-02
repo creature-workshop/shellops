@@ -177,6 +177,32 @@ git__commits__trailer() {
 }
 
 : <<'PUB_FUN'
+Writes a commit carrying the tree of <tree_ref> on top of the <parent>s
+given, in order, into the object database, and prints it: a root commit
+when no parent is given. The checkout keeps the branch, index and working
+tree it had, and the commit is not signed. Non-zero when <tree_ref>
+resolves to no tree or git refuses.
+
+  git__commits__graft 3f1c... "certified: 0.67.0-6.rc" 7d68... 3f1c...  ->  9a02...
+
+args:
+  $1     The ref whose tree the commit carries
+  $2     The message
+  $3...  The parents, oldest first; none for a root commit
+PUB_FUN
+git__commits__graft() {
+  __git__commits__graft__tree="$(git -C "$(__git__repo)" rev-parse --verify --quiet "${1}^{tree}")" || return 1
+  __git__commits__graft__message="$2"
+  shift 2
+  __git__commits__graft__parents=""
+  for __git__commits__graft__parent in "$@"; do
+    __git__commits__graft__parents="$__git__commits__graft__parents -p $__git__commits__graft__parent"
+  done
+  # shellcheck disable=SC2086 # the parents are commit ids, split into -p pairs on purpose
+  git -C "$(__git__repo)" commit-tree --no-gpg-sign "$__git__commits__graft__tree" $__git__commits__graft__parents -m "$__git__commits__graft__message"
+}
+
+: <<'PUB_FUN'
 Writes a commit holding no files into the object database and prints it:
 <message> on top of <parent>, or a root commit when <parent> is empty. The
 checkout keeps the branch, index and working tree it had, and the commit is
