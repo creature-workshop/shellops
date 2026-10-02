@@ -291,6 +291,37 @@ markdown__is_table() {
 }
 
 :<<'PUB_FUN'
+Reads paths on stdin, one per line, and prints the ones that name a decision
+record under <folder>, in the order read. One awk answers for the whole list,
+so a caller with many paths asks once rather than once per path with
+markdown__is_record.
+
+  printf '%s\n' adrs/000007-fragments/adr.md adrs/template/adr.md \
+    | markdown__records_among adrs
+    ->  adrs/000007-fragments/adr.md
+
+Usage: ... | markdown__records_among <folder>
+PUB_FUN
+markdown__records_among() {
+  __markdown__awk records_among -v folder="$1"
+}
+
+:<<'PUB_FUN'
+Reads paths on stdin, one per line, and prints the ones that name a table
+file of a decision record under <folder>, in the order read. One awk answers
+for the whole list, as markdown__records_among does for records.
+
+  printf '%s\n' adrs/000007-fragments/tables/kinds.md adrs/000007-fragments/adr.md \
+    | markdown__tables_among adrs
+    ->  adrs/000007-fragments/tables/kinds.md
+
+Usage: ... | markdown__tables_among <folder>
+PUB_FUN
+markdown__tables_among() {
+  __markdown__awk tables_among -v folder="$1"
+}
+
+:<<'PUB_FUN'
 Prints the record name <path> carries: the file's name, or the directory's
 when the file is adr.md.
 
