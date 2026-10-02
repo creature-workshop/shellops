@@ -22,4 +22,8 @@ DOC
   @report() {
     forks__table "$1"
   }
+
+  @totals() {
+    forks__totals "$1"
+  }
 }

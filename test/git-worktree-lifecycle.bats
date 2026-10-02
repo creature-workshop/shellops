@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 # Covers the lib/git worktree lifecycle: adding a linked worktree on a new or
 # existing branch, the readers a caller consults before removing one (clean,
 # merged, remote branch gone), and the removal git itself refuses on a tree
@@ -154,6 +155,18 @@ setup() {
   run git__submodule_init vendor/sub "$WT"
   assert_success
   [ "$(git -C "$WT/vendor/sub" rev-parse HEAD)" = "$(git -C "$SUB" rev-parse HEAD)" ]
+}
+
+@test "git__submodule_paths: the paths the repository declares, and those a linked worktree declares" {
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
+  import "$SHELLOPS_DIR/lib/git/fixtures.sh"
+  GIT_REPO="$(git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/with-sub" vendor/sub)"
+  export GIT_REPO
+  run git__submodule_paths
+  assert_output "vendor/sub"
+  git__worktree_checkout "$WT" HEAD
+  run git__submodule_paths "$WT"
+  assert_output "vendor/sub"
 }
 
 @test "git__worktree_remove: the directory and the worktree entry go, the branch stays" {

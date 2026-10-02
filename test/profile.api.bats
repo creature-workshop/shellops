@@ -15,7 +15,7 @@ setup() {
 @test "every profiler answers each required role" {
   __missing=""
   for __name in $(@join "$(profile__names)" ' '); do
-    for __role in summary run report; do
+    for __role in summary run report totals; do
       command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
     done
@@ -54,6 +54,24 @@ setup() {
   assert_success
   run profile__report demo "$trace"
   assert_output "ran"
+}
+
+@test "profile__totals: the measures a recording comes to, as integers by measure" {
+  cp "$TEST_DIR/fixtures/profile/demo.profile.op.sh" "$BATS_TEST_TMPDIR/"
+  profile__load_profilers "$BATS_TEST_TMPDIR"
+
+  run profile__totals demo "$BATS_TEST_TMPDIR/trace"
+  assert_success
+  assert_equal "$(@get "$output" '.ran')" 1
+}
+
+@test "forks' totals are its forks and starts" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  trace="$BATS_TEST_TMPDIR/trace"
+  profile__run forks "$trace" sh -c 'true | true'
+  run profile__totals forks "$trace"
+  assert_success
+  assert_equal "$(@keys "$output")" '["forks","starts"]'
 }
 
 @test "profile__describe: one line per profiler, name then summary" {

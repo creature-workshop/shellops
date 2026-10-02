@@ -48,6 +48,35 @@ git__fixture_tagged_repo() {
 }
 
 : <<'PUB_FUN'
+Builds a repository at <dir> whose one commit records a submodule at the
+relative path <path>, backed by a second repository at <dir>.sub that holds
+one commit. Prints <dir>. The caller allows the file protocol around the
+test (protocol.file.allow=always), since git refuses a local submodule
+otherwise.
+
+Usage: git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/main" vendor/sub
+PUB_FUN
+git__fixture_repo_with_submodule() {
+  __git__fixture_repo_with_submodule__dir="$1"
+  __git__fixture_repo_with_submodule__path="$2"
+  __git__fixture_repo_with_submodule__sub="$1.sub"
+
+  git init -q -b main "$__git__fixture_repo_with_submodule__sub"
+  __git__fixture_identity "$__git__fixture_repo_with_submodule__sub"
+  git -C "$__git__fixture_repo_with_submodule__sub" commit -q --allow-empty -m seed
+
+  git init -q -b main "$__git__fixture_repo_with_submodule__dir"
+  __git__fixture_identity "$__git__fixture_repo_with_submodule__dir"
+  git -C "$__git__fixture_repo_with_submodule__dir" commit -q --allow-empty -m seed
+  git -C "$__git__fixture_repo_with_submodule__dir" submodule add -q \
+    "$__git__fixture_repo_with_submodule__sub" \
+    "$__git__fixture_repo_with_submodule__path"
+  git -C "$__git__fixture_repo_with_submodule__dir" commit -q -m submodule
+
+  println "$__git__fixture_repo_with_submodule__dir"
+}
+
+: <<'PUB_FUN'
 Builds a bare repository at <dir> standing in for a forge, its main holding
 one commit, and prints <dir>. A clone of it (git__fixture_clone) is what a
 tick works in, and two clones are two ticks.
