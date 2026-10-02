@@ -60,8 +60,7 @@ releases__attempt__run() {
   __releases__attempt__run__outcome="$(@reduce \
     __releases__attempt__earn \
     "$__releases__attempt__run__tiers" \
-    "$(__releases__attempt__outcome "$__releases__attempt__run__candidate" "$__releases__attempt__run__version")" \
-    "$(@get "$__releases__attempt__run__tiers" '.[-1]')"
+    "$(__releases__attempt__outcome "$__releases__attempt__run__candidate" "$__releases__attempt__run__version")"
   )"
   println "$__releases__attempt__run__outcome"
   __releases__attempt__ran_through "$__releases__attempt__run__outcome"
@@ -82,9 +81,8 @@ __releases__attempt__outcome() {
 : <<'FUN'
 @reduce callback: the <outcome> with the wrapped <tier> earned, its name
 appended to the earned; or stopped at the tier when earning it fails; or as
-it was when the attempt stopped at an earlier tier. <top> is the attempt's
-last tier, whose record carries certified.
-  $1 outcome   $2 tier   $3 top
+it was when the attempt stopped at an earlier tier.
+  $1 outcome   $2 tier
 FUN
 __releases__attempt__earn() {
   __releases__attempt__earn__tier="$(@unwrap "$2")"
@@ -95,8 +93,7 @@ __releases__attempt__earn() {
   if __releases__attempt__earn__name="$(releases__attempt__tier \
     "$(@get "$1" '.candidate')" \
     "$(@get "$1" '.version')" \
-    "$__releases__attempt__earn__tier" \
-    "$(__releases__attempt__is_top "$__releases__attempt__earn__tier" "$3")"
+    "$__releases__attempt__earn__tier"
   )"; then
     @set "$1" '.earned' "$(@push "$(@get "$1" '.earned')" "$__releases__attempt__earn__name")"
     return 0
