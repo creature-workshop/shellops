@@ -1,13 +1,14 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/kinds/api.sh" \
-  "$SHELLOPS_DIR/lib/manifest/api.sh"
+  "$SHELLOPS_DIR/lib/ecosystems/declaration.sh" \
+  "$SHELLOPS_DIR/lib/kinds/api.sh"
 
 : <<'MODULE'
-The ecosystems a repository is written in, as the manifest declares them once
-under `ecosystems` (ADR 000006), and what each does for a release (ADR
-000008). A release names no language: it asks every declared ecosystem to
+The ecosystems a repository is written in, as it declares them once, in
+.ops/config/ecosystems.yaml or the manifest's `ecosystems` (ADR 000006, ADR
+000049, lib/ecosystems/declaration.sh), and what each does for a release
+(ADR 000008). A release names no language: it asks every declared ecosystem to
 write the version into its own files and to say which files that was.
 
 An ecosystem is a plugin of kind ecosystem (lib/kinds/api.sh says how a kind
@@ -63,7 +64,8 @@ for a manifest declaring none.
   ecosystems__declared  ->  ["cargo"]
 PUB_FUN
 ecosystems__declared() {
-  @keys "$(manifest__get ecosystems)"
+  __ecosystems__declared__declaration="$(ecosystems__declaration)" || return 1
+  @keys "$__ecosystems__declared__declaration"
 }
 
 : <<'PUB_FUN'

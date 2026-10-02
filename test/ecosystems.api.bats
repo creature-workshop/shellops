@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Covers lib/ecosystems/api.sh: the ecosystem kind, the ids the manifest
-# declares, the version sync reaching every declared ecosystem by id, their
+# Covers lib/ecosystems/api.sh and declaration.sh: the ecosystem kind, the
+# ids the repository declares in .ops/config/ecosystems.yaml or the
+# manifest, their settings, the version sync reaching every declared ecosystem by id, their
 # version files gathered with the ecosystems sorted by id, and a declared
 # ecosystem that is not registered refused before any role runs.
 # shellcheck disable=SC2317
@@ -116,4 +117,23 @@ stub_ecosystem() {
   assert_failure
   assert_output --partial "Unknown kind: ecosystem"
   [ ! -e "$TMPROOT/calls" ]
+}
+
+@test "ecosystems__declaration: .ops/config/ecosystems.yaml when the repository has one, the manifest otherwise" {
+  declare_ecosystems '{"cargo": {"path": "old/Cargo.toml"}}'
+  assert_equal "$(ecosystems__setting cargo path)" "old/Cargo.toml"
+
+  mkdir -p "$TMPROOT/.ops/config"
+  printf 'cargo:\n  path: engine/Cargo.toml\n  workspace: true\n' > "$TMPROOT/.ops/config/ecosystems.yaml"
+  assert_equal "$(@join "$(ecosystems__declared)" ' ')" "cargo"
+  assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
+  assert_equal "$(ecosystems__setting cargo workspace)" "true"
+  assert_equal "$(ecosystems__setting cargo missing a-default)" "a-default"
+}
+
+@test "ecosystems__declaration: shellops's own config declares cargo under engine/" {
+  export PROJ="$SHELLOPS_DIR"
+  __manifest__API_CACHE="$(@obj)"
+  assert_equal "$(@join "$(ecosystems__declared)" ' ')" "cargo"
+  assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
 }
