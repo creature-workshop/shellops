@@ -2,8 +2,10 @@
 # every merge to main here, and the tags after them, and this file runs each one
 # so no forge shows a SHA its own copy has not run (ADR 000023). A red run stops
 # no dev tag, though alpha waits on it going green (ADR 000024). The runners are
-# the box's own, so nothing here is billed by the minute; the whole suite stays
-# on the box's GitLab all the same, and these jobs run the adaptor's area.
+# the box's own, so nothing here is billed by the minute: the main run is the
+# whole unit suite, which is the alpha tier's condition, the full suite on a
+# second forge with a different CI engine (ADR.2@global), and the tag run is
+# the adaptor's area.
 
 name: Site
 
@@ -91,11 +93,13 @@ jobs:
         run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
 
   # These tests speak to a mock, so the job names neither a forge nor its host.
+  # A main push runs the whole unit suite: every merge to main is a candidate,
+  # and this run is what an alpha attempt reads for it (OPS-904). A tag lands
+  # on the SHA main just ran, so the tag run keeps to the adaptor's own area;
+  # ops test site tells the two apart.
   shell-test:
     runs-on: ubuntu-22.04
-    # A tag lands on the SHA main just ran, so two of these share the box's
-    # runner at once and each takes about twice the time it takes alone.
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       SHELLOPS_FORGE: ""
     steps:
@@ -108,10 +112,11 @@ jobs:
           echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
-      # The manifest runs these two dozen at a time, and without GNU parallel
-      # bats runs none of them; the runner image carries no such binary.
-      - name: install-parallel
-        run: cli/install parallel
+      # The suite shells out to the tools the box's preset installs, and the
+      # runner image carries none of them; without GNU parallel bats runs
+      # nothing at all.
+      - name: install-tools
+        run: cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel yq unzip
 
       - name: shell-tests
-        run: cli/test area --own lib.forgejo
+        run: cli/test site lib.forgejo

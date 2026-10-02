@@ -20,6 +20,9 @@ setup() {
   unset TESTING_FULL_SUITE TESTING_SHADOW_DEFER
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
   unset FORGE_REVIEW_BASE_SHA CI_MERGE_REQUEST_DIFF_BASE_SHA
+  # The site verb reads the run's ref off the pipeline; this suite may itself
+  # run in a tag's pipeline, so the cases set what they test.
+  unset CI_COMMIT_TAG GITHUB_REF
 }
 
 teardown() {
@@ -54,6 +57,28 @@ make_failing_proj() {
   cat > "$TEST_PROJ/test/covered.bats" <<'BATS'
 @test "fails" { false; }
 BATS
+}
+
+# A throwaway project shaped like a site's checkout: a forge adaptor as the
+# nested area lib.forgejo with its own test, beside the lib area and its test.
+make_site_proj() {
+  TEST_PROJ="$(mktemp -d)"
+  export PROJ="$TEST_PROJ"
+  mkdir -p "$TEST_PROJ/lib/forgejo" "$TEST_PROJ/test"
+  touch "$TEST_PROJ/lib/covered.sh" "$TEST_PROJ/lib/forgejo/api.sh"
+  cat > "$TEST_PROJ/test/covered.bats" <<'BATS'
+@test "passes" { true; }
+BATS
+  cat > "$TEST_PROJ/test/forgejo.bats" <<'BATS'
+@test "adaptor passes" { true; }
+BATS
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } },
+  "areas": { "lib": { "source": "lib", "tests": { "unit": ["test/covered.bats"] },
+    "areas": { "forgejo": { "source": "lib/forgejo", "tests": { "unit": ["test/forgejo.bats"] } } } } } } }
+JSON
+  cd "$TEST_PROJ" || return 1
 }
 
 make_unconfigured_proj() {
@@ -229,4 +254,41 @@ JSON
   make_failing_proj
   run "$SHELLOPS_DIR/cli/test" area lib
   assert_failure
+}
+
+@test "site on a branch runs every suite in full" {
+  make_site_proj
+  GITHUB_REF=refs/heads/main run "$SHELLOPS_DIR/cli/test" site lib.forgejo
+  assert_success
+  assert_output --partial "ops test site: every suite in full"
+  assert_output --partial "running full suite 'unit' via runner 'bats'"
+}
+
+@test "site on a tag runs the floor, the named area's own tests, read off GITHUB_REF" {
+  make_site_proj
+  GITHUB_REF=refs/tags/0.1.0 run "$SHELLOPS_DIR/cli/test" site lib.forgejo
+  assert_success
+  assert_output --partial "ops test site: the floor, the own tests of lib.forgejo"
+  assert_output --partial "running the named areas' own tests, none of their importers'"
+}
+
+@test "site on a tag runs the floor, read off CI_COMMIT_TAG" {
+  make_site_proj
+  CI_COMMIT_TAG=0.1.0 run "$SHELLOPS_DIR/cli/test" site lib.forgejo
+  assert_success
+  assert_output --partial "ops test site: the floor, the own tests of lib.forgejo"
+}
+
+@test "site --floor runs the floor on a branch" {
+  make_site_proj
+  GITHUB_REF=refs/heads/main run "$SHELLOPS_DIR/cli/test" site --floor lib.forgejo
+  assert_success
+  assert_output --partial "ops test site: the floor, the own tests of lib.forgejo"
+}
+
+@test "site without an area is rejected" {
+  make_site_proj
+  run "$SHELLOPS_DIR/cli/test" site
+  assert_failure
+  assert_output --partial "the area the site's floor runs is required"
 }

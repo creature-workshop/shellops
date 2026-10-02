@@ -25,7 +25,7 @@
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - |
       if [ "$SHELLOPS_SITE" = "staging" ]; then
-        cli/test area --own lib.gitlab
+        cli/test site --floor lib.gitlab
       else
-        cli/test suite unit
+        cli/test site lib.gitlab
       fi
