@@ -47,49 +47,16 @@ lint__decisions__tables__shape() {
   )"
   shift
 
-  __lint__decisions__tables__shape_each \
-    "$__lint__decisions__tables__shape__folder" \
-    "$__lint__decisions__tables__shape__words" \
-    "$@"
-}
+  __lint__decisions__tables__shape__tables="$(
+    println "$@" | markdown__tables_among "$__lint__decisions__tables__shape__folder"
+  )"
+  @defined "$__lint__decisions__tables__shape__tables" || return 0
 
-: <<'FUN'
-Checks the shape of each table file among <files...> under <folder>, against
-a page of <words> words. A file that is not a table file is passed over.
-Returns 1 when any table file has a finding.
-
-Usage: __lint__decisions__tables__shape_each <folder> <words> <files...>
-FUN
-__lint__decisions__tables__shape_each() {
-  __lint__decisions__tables__shape_each__folder="$1"
-  __lint__decisions__tables__shape_each__words="$2"
-  shift 2
-
-  __lint__decisions__tables__shape_each__status=0
-  for __lint__decisions__tables__shape_each__file in "$@"; do
-    __lint__decisions__tables__shape_one \
-      "$__lint__decisions__tables__shape_each__folder" \
-      "$__lint__decisions__tables__shape_each__words" \
-      "$__lint__decisions__tables__shape_each__file" \
-      || __lint__decisions__tables__shape_each__status=1
-  done
-
-  return "$__lint__decisions__tables__shape_each__status"
-}
-
-: <<'FUN'
-Runs adr_table_shape.awk over <file> when it is a table file under <folder>,
-against a page of <words> words, and sends what it prints to stderr. Any
-other file passes.
-
-Usage: __lint__decisions__tables__shape_one <folder> <words> <file>
-FUN
-__lint__decisions__tables__shape_one() {
-  @is_true "$(markdown__is_table "$3" "$1")" || return 0
-
-  lint__decisions__awk adr_table_shape \
-    -v page_words="$2" \
-    "$3" \
+  args__call_with_lines \
+    lint__decisions__awk \
+    "$__lint__decisions__tables__shape__tables" \
+    adr_table_shape \
+    -v page_words="$__lint__decisions__tables__shape__words" \
     >&2
 }
 
@@ -125,24 +92,10 @@ lint__decisions__tables__reference() {
 Reads paths on stdin and prints, once each and sorted, the record each path
 under <folder> belongs to: a record named adr.md is its own, and a table file
 belongs to the adr.md beside its tables directory. Other paths print nothing.
+One awk, record_of.awk, answers for the whole list.
 FUN
 __lint__decisions__tables__records_of() {
-  while IFS= read -r __lint__decisions__tables__records_of__path; do
-    __lint__decisions__tables__record_of "$1" "$__lint__decisions__tables__records_of__path"
-  done | LC_ALL=C sort -u
-}
-
-: <<'FUN'
-Prints the record <path> belongs to under <folder>: <path> itself when it is
-a record named adr.md, the adr.md beside its tables directory when it is a
-table file, nothing otherwise.
-FUN
-__lint__decisions__tables__record_of() {
-  if @is_true "$(markdown__is_table "$2" "$1")"; then
-    printf '%s/adr.md\n' "${2%/tables/*}"
-  elif [ "${2##*/}" = adr.md ] && @is_true "$(markdown__is_record "$2" "$1")"; then
-    println "$2"
-  fi
+  lint__decisions__awk record_of -v folder="$1" | LC_ALL=C sort -u
 }
 
 : <<'FUN'

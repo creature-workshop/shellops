@@ -30,6 +30,20 @@ setup() {
   assert_line "$__record:1: the sections are Context, Decision, Consequences, in that order"
 }
 
+@test "lint__decisions__form__shape: reads many records in one run and judges each on its own" {
+  __kept="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
+  __broken="$(lint__decisions__fixture_one_page "$PROJ" adrs 000010-misshapen misshapen)"
+  __kept_again="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments-again one_page)"
+
+  run lint__decisions__form__shape "$ONE_PAGE" "$__kept" "$__broken" "$__kept_again"
+  assert_failure
+  assert_line "$__broken:1: the title is \"# ADR.10: <the decision>\", the record's number"
+  assert_line "$__broken:1: the header has no \"- Date:\" line"
+  assert_line "$__broken:1: the sections are Context, Decision, Consequences, in that order"
+  refute_line --partial "$__kept:"
+  refute_line --partial "$__kept_again:"
+}
+
 @test "lint__decisions__form__shape: passes every file in a repository that names no form" {
   __record="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-misshapen misshapen)"
 
@@ -130,6 +144,19 @@ setup() {
   run lint__decisions__form__page "$__opts" "$__record"
   assert_failure
   assert_output "$__record:1: 41 words of prose; a page is 20"
+}
+
+@test "lint__decisions__form__page: counts each record from its own Context heading when it reads many in one run" {
+  __first="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments one_page)"
+  __second="$(lint__decisions__fixture_one_page "$PROJ" adrs 000008-an-earlier-one superseded)"
+  __third="$(lint__decisions__fixture_one_page "$PROJ" adrs 000007-fragments-again one_page)"
+  __opts="$(@set "$ONE_PAGE" '.config.decisions.page_words' 20)"
+
+  run lint__decisions__form__page "$__opts" "$__first" "$__second" "$__third"
+  assert_failure
+  assert_output "$__first:1: 41 words of prose; a page is 20
+$__second:1: 41 words of prose; a page is 20
+$__third:1: 41 words of prose; a page is 20"
 }
 
 @test "lint__decisions__form__is_named: prints true when lint.json names the one-page form, false otherwise" {

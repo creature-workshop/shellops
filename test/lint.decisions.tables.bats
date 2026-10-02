@@ -38,6 +38,19 @@ setup() {
   assert_output "$__table:25: the glossary is followed by one table"
 }
 
+@test "lint__decisions__tables__shape: reads many table files in one run and judges each on its own" {
+  __kept="$(lint__decisions__fixture_table "$PROJ" adrs 000007-fragments kinds table)"
+  __bare="$(lint__decisions__fixture_table "$PROJ" adrs 000007-fragments costs bare_table)"
+  __doubled="$(lint__decisions__fixture_table "$PROJ" adrs 000008-later kinds two_tables)"
+
+  run lint__decisions__tables__shape "$ONE_PAGE" "$__kept" "$__bare" "$__doubled"
+  assert_failure
+  assert_line "$__bare:1: the title is an H1: \"# <the table's title>\""
+  assert_line "$__bare:1: the summary is followed by a \"## Glossary\" section"
+  assert_line "$__doubled:25: the glossary is followed by one table"
+  refute_line --partial "$__kept:"
+}
+
 @test "lint__decisions__tables__shape: holds the summary to a quarter to half of the page lint.json sets" {
   __table="$(lint__decisions__fixture_table "$PROJ" adrs 000007-fragments kinds table)"
   __opts="$(@set "$ONE_PAGE" '.config.decisions.page_words' 40)"

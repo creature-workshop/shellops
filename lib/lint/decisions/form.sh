@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/lint/api.sh" \
   "$SHELLOPS_DIR/lib/lint/decisions/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
@@ -105,9 +106,12 @@ lint__decisions__form__page() {
 }
 
 : <<'FUN'
-Runs the awk program <program> over each of <files...> that is a decision
-record, when <opts>.config names the one-page form, and sends what it prints
-to stderr. Returns 1 when the program found anything in any record.
+Runs the awk program <program> once over every one of <files...> that is a
+decision record, when <opts>.config names the one-page form, and sends what
+it prints to stderr. One awk picks the records out of <files...> and one runs
+the program, however many records there are. Returns 1 when the program found
+anything in any record, 0 when it found nothing or there was no record to
+read.
 
 Usage: __lint__decisions__form__each <program> <opts> <files...>
 FUN
@@ -118,29 +122,24 @@ __lint__decisions__form__each() {
   @is_true "$(lint__decisions__form__is_named "$2")" || return 0
   shift 2
 
+  __lint__decisions__form__each__records="$(
+    println "$@" | markdown__records_among "$__lint__decisions__form__each__folder"
+  )"
+  @defined "$__lint__decisions__form__each__records" || return 0
+
   __lint__decisions__form__each__words="$(
     lint__config_decisions_page_words "$__lint__decisions__form__each__config"
   )"
   __lint__decisions__form__each__digits="$(
     lint__config_decisions_number_digits "$__lint__decisions__form__each__config"
   )"
-  __lint__decisions__form__each__status=0
-  for __lint__decisions__form__each__file in "$@"; do
-    __lint__decisions__form__each__record="$(markdown__is_record \
-      "$__lint__decisions__form__each__file" \
-      "$__lint__decisions__form__each__folder"
-    )"
-    @is_true "$__lint__decisions__form__each__record" || continue
-
-    lint__decisions__awk "$__lint__decisions__form__each__program" \
-      -v page_words="$__lint__decisions__form__each__words" \
-      -v number_digits="$__lint__decisions__form__each__digits" \
-      "$__lint__decisions__form__each__file" \
-      >&2 \
-      || __lint__decisions__form__each__status=1
-  done
-
-  return "$__lint__decisions__form__each__status"
+  args__call_with_lines \
+    lint__decisions__awk \
+    "$__lint__decisions__form__each__records" \
+    "$__lint__decisions__form__each__program" \
+    -v page_words="$__lint__decisions__form__each__words" \
+    -v number_digits="$__lint__decisions__form__each__digits" \
+    >&2
 }
 
 : <<'PUB_FUN'
