@@ -287,7 +287,6 @@
               "test/homebrew.api.bats",
               "test/homebrew.tap.bats",
               "test/releases.candidate.bats",
-              "test/releases.hop.bats",
               "test/releases.reach.bats",
               "test/releases.tap.bats",
               "test/sites.api.bats",
@@ -640,14 +639,16 @@
               "test/releases-fixtures.bats",
               "test/releases.api.bats",
               "test/releases.candidate.bats",
+              "test/releases.files.bats",
               "test/releases.github.bats",
-              "test/releases.hop.bats",
+              "test/releases.land.bats",
               "test/releases.notes.bats",
               "test/releases.orphans.bats",
               "test/releases.prepare.bats",
               "test/releases.reach.bats",
               "test/releases.record.bats",
-              "test/releases.tap.bats"
+              "test/releases.tap.bats",
+              "test/releases.tested.bats"
             ]
           }
         },
@@ -909,7 +910,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/versions.api.bats"
+              "test/versions.api.bats",
+              "test/versions.format.bats"
             ]
           }
         },
@@ -1159,6 +1161,7 @@
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
           "test/promote.bats",
+          "test/publish-release.bats",
           "test/push-trace-notes.bats",
           "test/releases.prepare.bats",
           "test/request-review.bats",
@@ -1199,7 +1202,6 @@
           "test/linear-sync-refs.bats",
           "test/profile-report.bats",
           "test/release-candidate.bats",
-          "test/release-hop.bats",
           "test/release-move-branch.bats",
           "test/release-move-branches.bats",
           "test/release-prepare.bats",

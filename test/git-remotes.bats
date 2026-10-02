@@ -346,3 +346,18 @@ remote_tag() {
   )"
   assert_failure
 }
+
+@test "git__remotes__fetch_tags: brings every tag the remote holds into the clone" {
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+  git clone -q "$REMOTE" "$TMPROOT/other"
+  git -C "$TMPROOT/other" -c tag.gpgSign=false tag 1.1.0-1.dev
+  git -C "$TMPROOT/other" push -q origin refs/tags/1.1.0-1.dev
+
+  run git__remotes__fetch_tags origin
+  assert_success
+  assert_equal "$(git_w tag -l 1.1.0-1.dev)" 1.1.0-1.dev
+
+  run git__remotes__fetch_tags nowhere
+  assert_failure
+}

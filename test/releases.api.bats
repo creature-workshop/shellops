@@ -3,6 +3,11 @@
 setup() {
   load helpers/setup.bash
   load helpers/releases.bash
+
+  # The review reference is the forge's spelling (test/forge.api.bats covers
+  # each forge's); here it is GitLab's, standing in for the dispatch.
+  # shellcheck disable=SC2317
+  forge__review_ref() { printf '!%s\n' "$1"; }
 }
 
 @test "releases__load_release_config: returns consumer config when file exists" {
@@ -279,7 +284,7 @@ make_pr() {
   run releases__format_bullet "$entry"
   assert_success
   # shellcheck disable=SC2016
-  assert_output '`godot` `parser` Fix crash (#42) @dev'
+  assert_output '`godot` `parser` Fix crash (!42) @dev'
 }
 
 @test "releases__format_bullet: formats without inline labels" {
@@ -293,7 +298,7 @@ make_pr() {
 
   run releases__format_bullet "$entry"
   assert_success
-  assert_output "Fix crash (#42) @dev"
+  assert_output "Fix crash (!42) @dev"
 }
 
 @test "releases__build_release_doc: empty groups are omitted" {
@@ -333,7 +338,7 @@ make_pr() {
   assert_line --index 0 "Released on 2025-01-15"
   assert_line --index 1 ""
   assert_line --index 2 "## Features"
-  assert_line --index 3 "- New feature (#10) @dev"
+  assert_line --index 3 "- New feature (!10) @dev"
 }
 
 @test "releases__build_release_doc: multiple groups render in priority order" {
@@ -362,9 +367,9 @@ make_pr() {
 
   assert_line --index 0 "Released on 2025-06-01"
   assert_line --index 2 "## Critical"
-  assert_line --index 3 "- Urgent fix (#1) @alice"
+  assert_line --index 3 "- Urgent fix (!1) @alice"
   assert_line --index 5 "## Features"
-  assert_line --index 6 "- New widget (#2) @bob"
+  assert_line --index 6 "- New widget (!2) @bob"
 }
 
 @test "releases__build_release_doc: date string appears at top" {
@@ -425,7 +430,7 @@ make_pr() {
   assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
 }
 
-@test "releases__fetch_review_metadata: enriches commits with PR metadata, skipping commits without PRs" {
+@test "releases__fetch_review_metadata: reads every review number off the forge, a quoted element unquoted" {
   forge__get_review() {
     local args="$1"
     local review_number
@@ -434,18 +439,11 @@ make_pr() {
     case "$review_number" in
       10) echo '{"title":"Feature A","user":{"login":"alice"},"labels":[{"name":"enhancement"}]}' ;;
       20) echo '{"title":"Fix B","user":{"login":"bob"},"labels":[{"name":"bug"}]}' ;;
-      *)  echo '{}' ;;
+      *)  echo "unexpected review number: $review_number" >&2; return 1 ;;
     esac
   }
 
-  local commits
-  commits='[
-    {"hash":"aaa","message":"feat (#10)","review_number":10},
-    {"hash":"bbb","message":"no pr ref","review_number":null},
-    {"hash":"ccc","message":"fix (#20)","review_number":20}
-  ]'
-
-  run releases__fetch_review_metadata "$commits" "fake-token"
+  run releases__fetch_review_metadata '["10","20"]' "fake-token"
   assert_success
 
   local count

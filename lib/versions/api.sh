@@ -1,7 +1,26 @@
 #!/bin/sh
 
 : <<'MODULE'
-API for working with semver versions and git tags.
+Release names, and the git tags that carry them.
+
+A release name is a version, the three numbers, followed for a prerelease
+by a hyphen and a part spelling its certification and, on a tag, its
+count. How that part is spelled is a version format, a plugin of the kind
+lib/versions/_format.sh declares; two are here:
+
+  increment   1.2.0-rc.3    the tier, then a count of its own
+  counter     1.2.0-3.rc    one counter per version, then the tier, and
+                            the tier alone, 1.2.0-dev, on the trunk
+                            (ADR.17@global)
+
+Every reader takes every format's names, since a repository's history
+keeps its older tags for good; a plan writes the format the repository's
+manifest declares under version-format. Two names of one version rank,
+here and in every reader of tags, a clean version above every prerelease,
+and prereleases by the key their format gives each part, the format's
+precedence first: one format's names rank above the other's as a block, as
+semver ranks a word above a number, and within a format as the format
+says.
 
 POSIX sh-clean (no local/[[ ]]/(( ))/arrays): the file may be sourced into the
 POSIX-targeted interpreter/emit path. Structured data (parsed versions, the
@@ -11,7 +30,8 @@ MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/git/tags.sh"
+  "$SHELLOPS_DIR/lib/git/tags.sh" \
+  "$SHELLOPS_DIR/lib/versions/_format.sh"
 
 : <<'PUB_CONST'
 The level a version bump or a release is: which of the three numbers moves.
@@ -29,8 +49,14 @@ reader of tags takes them from here.
 PUB_CONST
 @enum versions__TIER DEV ALPHA BETA RC
 
+# CONST: What a clean version's empty part sorts by where a format's key would be; the cleanness field before it already ranks the clean version above every prerelease.
+__versions__CLEAN_ORDER="0.0000000000.0000000000"
+
+# CONST: The word for a clean version where a tier is asked for, above every tier.
+__versions__STABLE="stable"
+
 : <<'PUB_FUN'
-Parses a semver string into a version struct on stdout.
+Parses a release name into a version struct on stdout.
 
 Read fields with @get:
 
@@ -38,10 +64,19 @@ Read fields with @get:
   @get "$ver" '.major'      # 1
   @get "$ver" '.minor'      # 2
   @get "$ver" '.patch'      # 3
-  @get "$ver" '.pre_type'   # alpha
-  @get "$ver" '.pre_inc'    # 4
+  @get "$ver" '.pre_type'   # alpha, the tier
+  @get "$ver" '.pre_inc'    # 4, the count
+  @get "$ver" '.format'     # increment, the format the part is written in
 
-Warns and returns non-zero when the input is not valid project semver.
+The tier and the count are read by the part's format, and the struct
+carries the format's name, so a planner knows whether a count is the
+name's to move or the tags' to hand out; a clean version carries none:
+
+  versions__parse_version "1.2.3-4.alpha"  ->  {..., "pre_type": "alpha", "pre_inc": "4", "format": "counter"}
+  versions__parse_version "1.2.3-dev"      ->  {..., "pre_type": "dev", "pre_inc": "", "format": "counter"}
+  versions__parse_version "v1.2.3"         ->  {"major": "1", ..., "pre_type": "", "pre_inc": "", "format": ""}
+
+Warns and returns non-zero when the input is not a release name.
 PUB_FUN
 versions__parse_version() {
   if ! versions__is_valid_semver "$1"; then
@@ -49,7 +84,7 @@ versions__parse_version() {
     return 1
   fi
 
-  __versions__parse_version__rest="$1"
+  __versions__parse_version__rest="$(versions__bare_version "$1")"
   __versions__parse_version__major="${__versions__parse_version__rest%%.*}"
   __versions__parse_version__rest="${__versions__parse_version__rest#*.}"
   __versions__parse_version__minor="${__versions__parse_version__rest%%.*}"
@@ -58,11 +93,13 @@ versions__parse_version() {
 
   __versions__parse_version__pre_type=""
   __versions__parse_version__pre_inc=""
+  __versions__parse_version__format=""
   case "$__versions__parse_version__rest" in
     *-*)
       __versions__parse_version__pre="${__versions__parse_version__rest#*-}"
-      __versions__parse_version__pre_type="${__versions__parse_version__pre%%.*}"
-      __versions__parse_version__pre_inc="${__versions__parse_version__pre##*.}"
+      __versions__parse_version__format="$(versions__format_of "$__versions__parse_version__pre")"
+      __versions__parse_version__pre_type="$(versions__format__call "$__versions__parse_version__format" tier "$__versions__parse_version__pre")"
+      __versions__parse_version__pre_inc="$(versions__format__call "$__versions__parse_version__format" count "$__versions__parse_version__pre")"
       ;;
   esac
 
@@ -71,18 +108,163 @@ versions__parse_version() {
     '.minor' "$__versions__parse_version__minor" \
     '.patch' "$__versions__parse_version__patch" \
     '.pre_type' "$__versions__parse_version__pre_type" \
-    '.pre_inc' "$__versions__parse_version__pre_inc"
+    '.pre_inc' "$__versions__parse_version__pre_inc" \
+    '.format' "$__versions__parse_version__format"
 }
 
 : <<'PUB_FUN'
-Checks whether the provided string is valid project semver.
+Prints the part of a parsed version after its version and the hyphen, in
+the format the struct names, and nothing for a clean version: what
+versions__parse_version read, spelled back.
 
-This is the canonical project semver pattern. An optional leading 'v' (git tag
-form) is accepted, plus an optional prerelease channel and increment.
+  versions__prerelease_part <1.2.3-4.alpha>  ->  4.alpha
+  versions__prerelease_part <1.2.3>          ->  (nothing)
+PUB_FUN
+versions__prerelease_part() {
+  @let "$1" __versions__prerelease_part__ pre_type pre_inc format
+  if @defined "$__versions__prerelease_part__format"; then
+    versions__format__call "$__versions__prerelease_part__format" name \
+      "$__versions__prerelease_part__pre_type" \
+      "$__versions__prerelease_part__pre_inc"
+  else
+    printf '\n'
+  fi
+  @unlet __versions__prerelease_part__ pre_type pre_inc format
+}
+
+: <<'PUB_FUN'
+Prints the parsed version <parsed> with its prerelease part replaced by
+<pre>, read by <pre>'s format, or made clean by an empty <pre>: how a plan
+moves a version to the part a format hands it. Fails naming <pre> when no
+format reads it.
+
+  versions__with_prerelease <1.2.3-dev.4> 5.rc  ->  {..., "pre_type": "rc", "pre_inc": "5", "format": "counter"}
+  versions__with_prerelease <1.2.3-dev.4> ""    ->  {..., "pre_type": "", "pre_inc": "", "format": ""}
+PUB_FUN
+versions__with_prerelease() {
+  if ! @defined "$2"; then
+    @set "$1" '.pre_type' "" '.pre_inc' "" '.format' ""
+    return 0
+  fi
+
+  __versions__with_prerelease__format="$(versions__format_of "$2")" || return 1
+  @set "$1" \
+    '.pre_type' "$(versions__format__call "$__versions__with_prerelease__format" tier "$2")" \
+    '.pre_inc' "$(versions__format__call "$__versions__with_prerelease__format" count "$2")" \
+    '.format' "$__versions__with_prerelease__format"
+}
+
+: <<'PUB_FUN'
+Prints the release name a parsed version spells: the three numbers, then
+for a prerelease the hyphen and the part in the format the struct names.
+
+  versions__format_version <1.2.3-4.alpha>  ->  1.2.3-4.alpha
+  versions__format_version <1.2.3>          ->  1.2.3
+PUB_FUN
+versions__format_version() {
+  @let "$1" __versions__format_version__ major minor patch
+  __versions__format_version__pre="$(versions__prerelease_part "$1")"
+  printf '%s.%s.%s%s\n' \
+    "$__versions__format_version__major" \
+    "$__versions__format_version__minor" \
+    "$__versions__format_version__patch" \
+    "${__versions__format_version__pre:+-$__versions__format_version__pre}"
+  @unlet __versions__format_version__ major minor patch
+}
+
+: <<'PUB_FUN'
+Succeeds quietly when <word> can name a tier, letters alone, and fails
+quietly otherwise: the spelling every format holds a tier to, held here
+once. A word that names none of the tiers is still a tier word, since a
+tag may carry one, and ranks with dev.
+
+  versions__is_tier_word rc   ->  0
+  versions__is_tier_word rc1  ->  1
+PUB_FUN
+versions__is_tier_word() {
+  # structs-lint: allow -- the tier grammar itself, the one place it is spelled; every format reads by it
+  case "$1" in
+    ''|*[!a-zA-Z]*) return 1 ;;
+  esac
+  return 0
+}
+
+: <<'PUB_FUN'
+Prints the tier words space-joined in certification order, dev first: what
+an awk program ranking tiers takes as its tiers variable
+(lib/versions/tier_rank.awk).
+
+  versions__tier_words  ->  dev alpha beta rc
+PUB_FUN
+versions__tier_words() {
+  @join "$(@enum_values versions__TIER)" ' '
+}
+
+: <<'PUB_FUN'
+Prints the rank of a tier: its place among the tiers, dev ranking 0. A word
+that names no tier ranks with dev.
+
+  versions__tier_rank beta  ->  2
+PUB_FUN
+versions__tier_rank() {
+  if ! versions__TIER_is "$1"; then
+    printf '0\n'
+    return 0
+  fi
+
+  @enum_rank versions__TIER "$1"
+}
+
+: <<'PUB_FUN'
+Checks whether the provided string is a release name: a version, optionally
+led by the v of a tag, optionally followed by a hyphen and a prerelease
+part some format reads. Succeeds and fails quietly.
+
+  versions__is_valid_semver 1.2.0-rc.3  ->  0
+  versions__is_valid_semver 1.2.0-3.rc  ->  0
+  versions__is_valid_semver v1.2.0-dev  ->  0
+  versions__is_valid_semver 1.2.0-3     ->  1
 PUB_FUN
 versions__is_valid_semver() {
-  printf '%s' "$1" \
-    | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$'
+  __versions__is_valid_semver__bare="${1#v}"
+  __versions__is_valid_semver__version="${__versions__is_valid_semver__bare%%-*}"
+  __versions__is_version_numbers "$__versions__is_valid_semver__version" || return 1
+
+  case "$__versions__is_valid_semver__bare" in
+    *-*) __versions__format_of "${__versions__is_valid_semver__bare#*-}" ;;
+    *) return 0 ;;
+  esac
+}
+
+: <<'FUN'
+Succeeds quietly when <version> is three integers joined by dots, and fails
+quietly otherwise.
+FUN
+__versions__is_version_numbers() {
+  case "$1" in
+    *.*.*.*) return 1 ;;
+    *.*.*) ;;
+    *) return 1 ;;
+  esac
+
+  __versions__is_version_numbers__rest="${1#*.}"
+  @is_int "${1%%.*}" \
+    && @is_int "${__versions__is_version_numbers__rest%%.*}" \
+    && @is_int "${__versions__is_version_numbers__rest#*.}"
+}
+
+: <<'PUB_FUN'
+Prints the version a release name carries, the three numbers alone, in
+either tag form. Fails naming the string when it is not a release name.
+
+  versions__version_of 1.2.0-3.rc  ->  1.2.0
+  versions__version_of v1.2.0-dev  ->  1.2.0
+PUB_FUN
+versions__version_of() {
+  versions__version_assert "$1" || return 1
+
+  __versions__version_of__bare="$(versions__bare_version "$1")"
+  println "${__versions__version_of__bare%%-*}"
 }
 
 : <<'PUB_FUN'
@@ -166,24 +348,10 @@ versions__get_release_type() {
   @unlet __versions__get_release_type__ pre_type patch minor
 }
 
-: <<'FUN'
-Prints the rank of a tier: its place among the tiers, dev ranking 0. A word
-that names no tier ranks with dev.
-
-  __versions__precedence beta  ->  2
-FUN
-__versions__precedence() {
-  if ! versions__TIER_is "$1"; then
-    printf '0\n'
-    return 0
-  fi
-
-  @enum_rank versions__TIER "$1"
-}
-
 : <<'PUB_FUN'
 Returns 0 if the version's prerelease channel is at or above the given
-threshold, or if the version is a stable release. Returns 1 otherwise.
+threshold, or if the version is a stable release. Returns 1 otherwise. A
+threshold of stable is met by a stable release alone.
 
 Channels ordered: dev(0) < alpha(1) < beta(2) < rc(3) < stable.
 
@@ -191,6 +359,7 @@ Usage:
   versions__version_meets_confidence "1.0.0-beta.1" "beta"   # -> 0 (true)
   versions__version_meets_confidence "1.0.0-alpha.2" "beta"   # -> 1 (false)
   versions__version_meets_confidence "1.0.0" "beta"            # -> 0 (true, stable)
+  versions__version_meets_confidence "1.0.0-6.rc" "stable"     # -> 1 (false)
 PUB_FUN
 versions__version_meets_confidence() {
   __versions__version_meets_confidence__parsed="$(versions__parse_version "$1")" || return 1
@@ -199,15 +368,20 @@ versions__version_meets_confidence() {
   if ! @defined "$__versions__version_meets_confidence__pre_type"; then
     return 0
   fi
+  if [ "$2" = "$__versions__STABLE" ]; then
+    return 1
+  fi
 
-  [ "$(__versions__precedence "$__versions__version_meets_confidence__pre_type")" \
-    -ge "$(__versions__precedence "$2")" ]
+  [ "$(versions__tier_rank "$__versions__version_meets_confidence__pre_type")" \
+    -ge "$(versions__tier_rank "$2")" ]
 }
 
 : <<'PUB_FUN'
-  Compares two semver strings. This also accounts for prerelease precedence and increments:
-    - dev.1 < dev.2
-    - dev.2 < alpha.2 < beta.2 < rc.1
+  Compares two release names, by the three numbers and then as the module
+  doc ranks the prerelease parts of one version:
+    - dev.1 < dev.2 < alpha.1 < rc.1        the increment format, by tier then count
+    - 3.alpha < 4.dev < 5.beta              the counter format, by counter alone
+    - 9.rc < dev < dev.1 < (clean)          a tier alone above every counter tag
 
   Returns: -1 if left > right, 1 if left < right, 0 if equal.
 PUB_FUN
@@ -264,7 +438,7 @@ versions__compare_versions() {
     return
   fi
 
-  __versions__compare_prerelease "$__versions__compare_versions__left" "$__versions__compare_versions__right"
+  __versions__compare_prerelease "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -281,6 +455,10 @@ versions__version_is_newer() {
   @equals "$__versions__version_is_newer__order" "$(@int -1)"
 }
 
+: <<'FUN'
+Compares two integers as versions__compare_versions reports: -1 when the
+left is the greater, 1 when the right is, 0 when they are equal.
+FUN
 __versions__compare_components() {
   if [ "$1" -gt "$2" ]; then
     println -1
@@ -291,54 +469,89 @@ __versions__compare_components() {
   fi
 }
 
-__versions__compare_prerelease_type() {
-  __versions__compare_prerelease_type__left="$1"
-  __versions__compare_prerelease_type__right="$2"
-
-  if [ -z "$__versions__compare_prerelease_type__left" ] && [ -n "$__versions__compare_prerelease_type__right" ]; then
-    println -1
-  elif [ -n "$__versions__compare_prerelease_type__left" ] && [ -z "$__versions__compare_prerelease_type__right" ]; then
-    println 1
-  elif [ -z "$__versions__compare_prerelease_type__left" ] && [ -z "$__versions__compare_prerelease_type__right" ]; then
-    println 0
-  else
-    __versions__compare_components \
-      "$(__versions__precedence "$__versions__compare_prerelease_type__left")" \
-      "$(__versions__precedence "$__versions__compare_prerelease_type__right")"
-  fi
-}
-
+: <<'FUN'
+Compares the prerelease parts of two release names of one version, as
+versions__compare_versions reports: a clean version above a prerelease, two
+clean ones level, and two prereleases by the key each part's format gives
+it.
+FUN
 __versions__compare_prerelease() {
-  __versions__compare_prerelease__left="$1"
-  __versions__compare_prerelease__right="$2"
-
-  # Both sides carry the same two fields under the one prefix a binding may
-  # take, so each side is read out under its own name before the next.
-  @let "$__versions__compare_prerelease__left" __versions__compare_prerelease__ pre_type pre_inc
-  @defined "$__versions__compare_prerelease__pre_inc" \
-    || __versions__compare_prerelease__pre_inc=0
-  __versions__compare_prerelease__left_type="$__versions__compare_prerelease__pre_type"
-  __versions__compare_prerelease__left_inc="$__versions__compare_prerelease__pre_inc"
-  @unlet __versions__compare_prerelease__ pre_type pre_inc
-
-  @let "$__versions__compare_prerelease__right" __versions__compare_prerelease__ pre_type pre_inc
-  @defined "$__versions__compare_prerelease__pre_inc" \
-    || __versions__compare_prerelease__pre_inc=0
-  __versions__compare_prerelease__right_type="$__versions__compare_prerelease__pre_type"
-  __versions__compare_prerelease__right_inc="$__versions__compare_prerelease__pre_inc"
-  @unlet __versions__compare_prerelease__ pre_type pre_inc
-
-  __versions__compare_prerelease__result="$(__versions__compare_prerelease_type \
-    "$__versions__compare_prerelease__left_type" \
-    "$__versions__compare_prerelease__right_type")"
-  if [ "$__versions__compare_prerelease__result" -ne 0 ]; then
+  __versions__compare_prerelease__result="$(__versions__compare_components \
+    "$(__versions__is_clean "$1")" \
+    "$(__versions__is_clean "$2")")"
+  if [ "$__versions__compare_prerelease__result" -ne 0 ] || [ "$(__versions__is_clean "$1")" -eq 1 ]; then
     println "$__versions__compare_prerelease__result"
     return
   fi
 
-  __versions__compare_components \
-    "$__versions__compare_prerelease__left_inc" \
-    "$__versions__compare_prerelease__right_inc"
+  __versions__compare_keys \
+    "$(__versions__order_key "$1")" \
+    "$(__versions__order_key "$2")"
+}
+
+: <<'FUN'
+Prints 1 for a release name that is a clean version and 0 for a
+prerelease, so the two compare as numbers and sort in byte order.
+FUN
+__versions__is_clean() {
+  case "${1#v}" in
+    *-*) printf '0\n' ;;
+    *) printf '1\n' ;;
+  esac
+}
+
+: <<'FUN'
+Prints the key ranking the release name <name> among the prereleases of
+its version, in the form the format role @order prints, what its format
+gives its part; a clean version's empty part takes __versions__CLEAN_ORDER.
+
+  __versions__order_key 1.2.0-beta.2  ->  1.0000000002.0000000002
+  __versions__order_key 1.2.0         ->  0.0000000000.0000000000
+FUN
+__versions__order_key() {
+  __versions__order_key__bare="${1#v}"
+  case "$__versions__order_key__bare" in
+    *-*)
+      __versions__order_key__pre="${__versions__order_key__bare#*-}"
+      __versions__format_of "$__versions__order_key__pre" || return 1
+      println "$__versions__order_key__pre" \
+        | versions__format__call "$__versions__format_of__format" order
+      ;;
+    *)
+      println "$__versions__CLEAN_ORDER"
+      ;;
+  esac
+}
+
+: <<'FUN'
+Compares two order keys field by field, as versions__compare_versions
+reports: -1 when the left ranks higher, 1 when the right does, 0 when they
+are level.
+FUN
+__versions__compare_keys() {
+  __versions__compare_keys__left="$1"
+  __versions__compare_keys__right="$2"
+  __versions__compare_keys__result=0
+  while [ "$__versions__compare_keys__result" -eq 0 ] && @defined "$__versions__compare_keys__left"; do
+    __versions__compare_keys__result="$(__versions__compare_components \
+      "${__versions__compare_keys__left%%.*}" \
+      "${__versions__compare_keys__right%%.*}")"
+    __versions__compare_keys__left="$(__versions__after_field "$__versions__compare_keys__left")"
+    __versions__compare_keys__right="$(__versions__after_field "$__versions__compare_keys__right")"
+  done
+
+  println "$__versions__compare_keys__result"
+}
+
+: <<'FUN'
+Prints the key <key> past its first dot-separated field, and nothing when
+the field is its last.
+FUN
+__versions__after_field() {
+  case "$1" in
+    *.*) println "${1#*.}" ;;
+    *) printf '\n' ;;
+  esac
 }
 
 : <<'PUB_FUN'
@@ -349,83 +562,99 @@ Every tag counts, wherever its commit sits. A release above dev is recorded
 on a commit off the trunk (ADR 000044), so a reader that walked the trunk's
 ancestry would never see it and would plan the next dev of a version that
 already shipped stable. Two tags of one version rank as
-versions__compare_versions ranks them: by the three numbers, then the tier's
-place among the tiers, then the increment, so an alpha outranks every dev of
-its version and the clean version outranks them all.
+versions__compare_versions ranks them, so an alpha outranks every dev of its
+version in the increment format, the counter alone ranks the counter
+format, and the clean version outranks them all.
 
   versions__latest_version  ->  1.2.0-rc.1   (tags 1.2.0-dev.9 on the trunk, 1.2.0-rc.1 on a record)
 PUB_FUN
 versions__latest_version() {
-  __versions__latest_version__bare="$(__versions__newest_tag '[0-9]*')"
-  __versions__latest_version__prefixed="$(__versions__newest_tag 'v[0-9]*')"
-
-  if ! @defined "$__versions__latest_version__bare" && ! @defined "$__versions__latest_version__prefixed"; then
+  __versions__latest_version__newest="$(__versions__tags_desc | head -1)"
+  if ! @defined "$__versions__latest_version__newest"; then
     printf '0.0.0\n'
     return 0
   fi
 
-  if ! @defined "$__versions__latest_version__prefixed"; then
-    println "$__versions__latest_version__bare"
-    return 0
-  fi
-
-  __versions__latest_version__prefixed="$(versions__bare_version "$__versions__latest_version__prefixed")"
-  if ! @defined "$__versions__latest_version__bare"; then
-    println "$__versions__latest_version__prefixed"
-    return 0
-  fi
-
-  if @is_true "$(versions__version_is_newer "$__versions__latest_version__prefixed" "$__versions__latest_version__bare")"; then
-    println "$__versions__latest_version__prefixed"
-  else
-    println "$__versions__latest_version__bare"
-  fi
+  versions__bare_version "$__versions__latest_version__newest"
 }
 
 : <<'FUN'
-Prints the newest version tag matching <glob>, by name, or nothing when no tag
-of that form records a version. Git ranks the tags: its version sort, told
-the tiers in order, puts every prerelease below its clean version and the
-tiers in their order, which is the order versions__compare_versions gives.
+Prints the repository's version tags newest first, as this module ranks
+them, each as the repository wrote it; nothing when it holds none. A tag
+naming a tool or a nightly is not a version and is left out. Each tag is
+given a sort key that byte order sorts the way versions__compare_versions
+ranks, so the tags are ranked in one sort.
 
-The tags of one form are asked for at a time, since git's sort would rank a
-v-prefixed name above every bare one whatever their versions.
-
-  __versions__newest_tag '[0-9]*'   ->  1.2.0-rc.1
-  __versions__newest_tag 'v[0-9]*'  ->  v1.1.0
+  __versions__tags_desc  ->  1.2.0, 1.2.0-dev.9, v1.2.0-3.rc, 1.1.0, ...
 FUN
-__versions__newest_tag() {
-  __versions__newest_tag__tiers="$(@enum_values versions__TIER)"
-
-  (
-    @foreachi __versions__newest_tag__suffix "$__versions__newest_tag__tiers"
-    GIT_CONFIG_COUNT="$(@len "$__versions__newest_tag__tiers")" \
-      git tag -l --sort=-v:refname "$1" 2>/dev/null
-  ) | __versions__first_version
+__versions__tags_desc() {
+  git tag -l \
+    | __versions__keyed_tags \
+    | LC_ALL=C sort -r \
+    | cut -f2
 }
 
 : <<'FUN'
-@foreachi callback: tells git, through its environment, that tier $1 is the
-$2th suffix of its version sort, so a tag carrying it ranks below the clean
-version and above every tier before it.
+Prints each version tag on stdin as its sort key, a tab and the tag, and
+passes over a tag that is not a release name. The clean versions are keyed
+here and each format's prereleases by that format's @order in one call, so
+the tags cost a few processes and not one each
+(lib/versions/sort_key.awk).
+
+  println 1.2.0 nightly | __versions__keyed_tags  ->  0000000001.0000000002.0000000000.1.0.0000000000.0000000000<TAB>1.2.0
 FUN
-__versions__newest_tag__suffix() {
-  export "GIT_CONFIG_KEY_$2=versionsort.suffix"
-  export "GIT_CONFIG_VALUE_$2=-$(@unwrap "$1")"
+__versions__keyed_tags() {
+  __versions__keyed_tags__dir="$(mktemp -d)"
+  cat > "$__versions__keyed_tags__dir/tags"
+
+  {
+    __versions__clean_tags < "$__versions__keyed_tags__dir/tags"
+    for __versions__keyed_tags__format in $__versions__format__NAMES; do
+      __versions__format_tags "$__versions__keyed_tags__format" "$__versions__keyed_tags__dir" \
+        < "$__versions__keyed_tags__dir/tags"
+    done
+  } | awk -f "$SHELLOPS_DIR/lib/versions/sort_key.awk"
+
+  rm -rf "$__versions__keyed_tags__dir"
 }
 
 : <<'FUN'
-Prints the first line of stdin that is a version, in either tag form, and
-nothing when none is.
+Prints each clean version tag on stdin as the tag, a tab and
+__versions__CLEAN_ORDER, the form lib/versions/sort_key.awk reads.
 FUN
-__versions__first_version() {
-  while IFS= read -r __versions__first_version__line; do
-    if versions__is_valid_semver "$__versions__first_version__line"; then
-      println "$__versions__first_version__line"
-      return 0
-    fi
+__versions__clean_tags() {
+  while IFS= read -r __versions__clean_tags__tag; do
+    case "${__versions__clean_tags__tag#v}" in
+      *-*) continue ;;
+    esac
+    __versions__is_version_numbers "${__versions__clean_tags__tag#v}" || continue
+    printf '%s\t%s\n' "$__versions__clean_tags__tag" "$__versions__CLEAN_ORDER"
   done
-  return 0
+}
+
+: <<'FUN'
+Prints each tag on stdin whose part the format <format> reads as the tag, a
+tab and the key the format gives the part, the form
+lib/versions/sort_key.awk reads, keying every part in one call of the
+format's @order; <dir> holds the files the call pairs.
+FUN
+__versions__format_tags() {
+  : > "$2/parts"
+  : > "$2/names"
+  while IFS= read -r __versions__format_tags__tag; do
+    __versions__format_tags__bare="${__versions__format_tags__tag#v}"
+    case "$__versions__format_tags__bare" in
+      *-*) ;;
+      *) continue ;;
+    esac
+    __versions__is_version_numbers "${__versions__format_tags__bare%%-*}" || continue
+    versions__format__call "$1" is "${__versions__format_tags__bare#*-}" || continue
+    println "${__versions__format_tags__bare#*-}" >> "$2/parts"
+    println "$__versions__format_tags__tag" >> "$2/names"
+  done
+
+  versions__format__call "$1" order < "$2/parts" > "$2/keys"
+  paste "$2/names" "$2/keys"
 }
 
 : <<'PUB_FUN'
@@ -529,17 +758,14 @@ versions__nearest_tag_date() {
 }
 
 : <<'FUN'
-  Prints the repository's semver tags newest first, any leading 'v' stripped,
-  so a repository that tags bare and one that tags v-prefixed read the same.
-  Ordered by the numeric parts; prerelease types of one target keep name order.
+  Prints the repository's version tags newest first as __versions__tags_desc
+  ranks them, any leading 'v' stripped, so a repository that tags bare and
+  one that tags v-prefixed read the same.
 
   Usage: __versions__versions_desc  # -> 1.2.0-dev.1, 1.1.0, 1.0.0, ...
 FUN
 __versions__versions_desc() {
-  git tag -l \
-    | sed 's/^v//' \
-    | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+(\.[0-9]+)?)?$' \
-    | sort -t. -k1,1nr -k2,2nr -k3,3nr -k4,4nr
+  __versions__tags_desc | sed 's/^v//'
 }
 
 : <<'PUB_FUN'
@@ -619,6 +845,15 @@ __versions__extract_review_number() {
 }
 
 : <<'PUB_FUN'
+Finds the tag immediately before the given tag in git history.
+
+Usage: versions__previous_tag "v0.0.1-dev.3"  # -> "v0.0.1-dev.2"
+PUB_FUN
+versions__previous_tag() {
+  git describe --tags --abbrev=0 "${1:-HEAD}^" 2>/dev/null
+}
+
+: <<'PUB_FUN'
 Finds the most recent tag in the same release channel as the given tag.
 
 Channels group tags by their release type:
@@ -639,7 +874,7 @@ versions__previous_channel_tag() {
   __versions__previous_channel_tag__parsed="$(versions__parse_version "$__versions__previous_channel_tag__stripped")"
   __versions__previous_channel_tag__type="$(versions__get_release_type "$__versions__previous_channel_tag__stripped")"
 
-  git tag --sort=-v:refname | {
+  __versions__tags_desc | {
     while IFS= read -r tag; do
       [ -z "$tag" ] && continue
       versions__is_valid_semver "$tag" || continue
@@ -695,7 +930,7 @@ versions__get_relevant_baseline_tag() {
   fi
 
   __versions__get_relevant_baseline_tag__match="$(
-    git tag --sort=-v:refname | {
+    __versions__tags_desc | {
       while IFS= read -r tag; do
         [ -z "$tag" ] && continue
         versions__is_valid_semver "$tag" || continue
@@ -858,3 +1093,5 @@ __versions__is_same_target_release() {
   __versions__is_same_target_release__candidate="$(versions__parse_version "$1")" || return 1
   __versions__same_target_release "$__versions__is_same_target_release__candidate" "$2"
 }
+
+versions__format__load_formats "$SHELLOPS_DIR/lib"

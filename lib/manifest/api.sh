@@ -42,7 +42,7 @@ __manifest__api_schema_path() {
     bump__default_channel) echo '."default-channel" // "dev"' ;;
     bump__auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
     promotion)       echo '.promotion // "default"' ;;
-    releases)        echo '.releases' ;;
+    version_format)  echo '."version-format" // "increment"' ;;
     major_name)      echo '.naming.major' ;;
     minor_name)      echo '.naming.minor' ;;
     patch_name)      echo '.naming.patch' ;;

@@ -11,13 +11,15 @@
 # guard.
 
 # Checks: the validation every landing runs. A marked merge-request
-# pipeline, the default branch, and the sources a person starts by hand.
+# pipeline, and the sources a person starts by hand. The default branch runs
+# none (ADR.3@global): a change is validated before it merges, against the
+# trunk's head, so the trunk promises green on the suites each change
+# touched, and the full suite is the alpha tier's condition.
 .rules--check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"

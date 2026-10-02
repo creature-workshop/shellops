@@ -25,7 +25,6 @@ write_test_manifest() {
   "repo": "test-repo",
   "latest": "1.2.3-dev.1",
   "stable": "1.2.0",
-  "releases": 5,
   "naming": {
     "major": "Big Release",
     "minor": "Small Update",
@@ -64,12 +63,6 @@ JSON
   run manifest__get major_name
   assert_success
   assert_output "Big Release"
-}
-
-@test "manifest__get: reads numeric field as string" {
-  run manifest__get releases
-  assert_success
-  assert_output "5"
 }
 
 @test "manifest__get: reads compound expression" {
@@ -262,4 +255,25 @@ JSON
 
   run manifest__get promotion
   assert_output "short"
+}
+
+@test "manifest__get: version_format is increment when the manifest is silent, else as declared" {
+  run manifest__get version_format
+  assert_output "increment"
+
+  jq '."version-format" = "counter"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+  __manifest__API_CACHE='{}'
+
+  run manifest__get version_format
+  assert_output "counter"
+}
+
+@test "manifest__get: a version_format naming no format fails the schema" {
+  jq '."version-format" = "tier"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+  __manifest__API_CACHE='{}'
+
+  run manifest__get version_format
+  assert_failure
 }

@@ -207,3 +207,40 @@ _write_manifest() {
   run check_area_new_mapped '{"labels": [{"name": "area/new"}]}'
   assert_success
 }
+
+@test "check_version_bump: passes when no commit mixes a version file with another" {
+  export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
+  releases__commits_mixing_version_files() { @arr; }
+
+  run check_version_bump
+  assert_success
+}
+
+@test "check_version_bump: fails naming each commit that touches a version file beside other files" {
+  export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
+  releases__commits_mixing_version_files() {
+    @arr "$(@obj '.commit' 3f1c0000 '.files' "$(@arr README.md lib/x.sh)")"
+  }
+
+  run check_version_bump
+  assert_failure
+  assert_output --partial "commit 3f1c0000 moves a version file and also touches README.md, lib/x.sh"
+  assert_output --partial "check B"
+}
+
+@test "check_version_bump: skips when the diff range is unavailable" {
+  unset CI_MERGE_REQUEST_DIFF_BASE_SHA
+  releases__commits_mixing_version_files() { echo "UNEXPECTED" >&2; return 1; }
+
+  run check_version_bump
+  assert_success
+  assert_output --partial "skipping the version-bump check"
+}
+
+@test "check_version_bump: fails when the version files or the commits cannot be read" {
+  export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
+  releases__commits_mixing_version_files() { return 1; }
+
+  run check_version_bump
+  assert_failure
+}

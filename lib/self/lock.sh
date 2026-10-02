@@ -10,8 +10,8 @@ It has two keys that are never one map: dependencies, the resolved graph,
 and features, the health report of the repository's own features. Beside
 them sit, under seeds, the doc seed and the line seed the owner's Strata
 ids are drawn from (ADR 000035), and under release the record the release
-job writes: latest, the version the repository last recorded, stable, the
-last clean release, and releases, how many it has made (ADR 000044).
+job writes: latest, the version the repository last recorded, and stable,
+the last clean release (ADR 000044).
 
 Its shape is fixed so that a boot reads what it needs with no JSON reader:
 pretty JSON, one member per line, four maps at the root in this order,
@@ -20,7 +20,7 @@ walking that nesting in awk, before the structs library has loaded.
 
   {
     "seeds": { "doc": 335499942, "line": 2931084477 },
-    "release": { "latest": "0.66.0-dev.122", "stable": "0.65.0", "releases": 141 },
+    "release": { "latest": "0.66.0-dev.122", "stable": "0.65.0" },
     "dependencies": { "tools": { "system": { "jq": { "version": "1.6" } } } },
     "features": {}
   }
@@ -161,13 +161,13 @@ self__lock__set_seeds() {
 
 : <<'PUB_FUN'
 Prints the field <field> of the release record the lock of the repository
-<root> carries under release, latest, stable or releases, or nothing when
+<root> carries under release, latest or stable, or nothing when
 the repository has no lock or the lock carries no such field.
 
   self__lock__record latest /p   ->  0.66.0-dev.122
 
 args:
-  $1  The field: latest, stable or releases
+  $1  The field: latest or stable
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
 self__lock__record() {
@@ -175,12 +175,12 @@ self__lock__record() {
 }
 
 : <<'PUB_FUN'
-Sets the field <field> of the release record, latest, stable or releases,
-to <value> in the lock of the repository <root> and writes it, keeping
-everything else the lock holds. A count is written as a number.
+Sets the field <field> of the release record, latest or stable, to
+<value> in the lock of the repository <root> and writes it, keeping
+everything else the lock holds.
 
 args:
-  $1  The field: latest, stable or releases
+  $1  The field: latest or stable
   $2  The value
   $3  The repository's root; $PROJ when omitted
 PUB_FUN

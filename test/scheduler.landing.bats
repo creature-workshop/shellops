@@ -70,16 +70,6 @@ transitions_from() {
   assert_equal "$(@len "$output")" 0
 }
 
-@test "scheduler__landing__decide: a release commit about to land skips the repository and decides nothing else" {
-  with "$(request 12 h1 600)"
-  SNAPSHOT="$(@set "$SNAPSHOT" '.trunk.release_pending' true)"
-
-  run scheduler__landing__decide "$SNAPSHOT"
-  assert_success
-  assert_equal "$(actions)" '["skip"]'
-  assert_equal "$(@get "$output" '.[0].rule')" release-pending
-}
-
 @test "scheduler__landing__decide: a table not fit to walk fails the tick" {
   with "$(request 12 h1 600)"
   transitions_from "$(@obj '.queue' landing '.discipline' priority '.transitions' "$(@arr)")"

@@ -8,17 +8,19 @@ import \
 
 : <<'MODULE'
 Publishing a tag's Homebrew formula from a pipeline with no ladder: the tag
-is held to a confidence gate, rc unless the caller says otherwise, and the
-tap is reached as a homebrew-tap target (lib/homebrew/tap.sh) when
-it passes. A repository whose ladder lists the tap needs none of this:
-releases__release_reach puts the tag there through the same target.
+is held to a confidence gate, stable unless the caller says otherwise, and
+the tap is reached as a homebrew-tap target (lib/homebrew/tap.sh) when it
+passes. Homebrew orders versions by rules of its own, which read a counter
+tag as newer than its clean version, so the tap receives stable releases
+alone (ADR.17@global). A repository whose ladder lists the tap needs none of
+this: releases__release_reach puts the tag there through the same target.
 MODULE
 
 : <<'PUB_FUN'
 Default options for releases__release_publish_tap.
 
   tag        the tag to publish
-  gate       the channel at or above which the tap is reached
+  gate       the channel at or above which the tap is reached, stable
   tap        the tap repository's clone URL, without credentials
   asset_url  where the formula downloads from; empty means the tag's GitHub release
   artifact   the name the tarballs carry; empty means the manifest's command-name
@@ -29,7 +31,7 @@ PUB_FUN
 releases__release_tap_options() {
   @obj \
     '.tag'       "" \
-    '.gate'      "rc" \
+    '.gate'      "stable" \
     '.tap'       "" \
     '.asset_url' "" \
     '.artifact'  "" \
@@ -38,9 +40,9 @@ releases__release_tap_options() {
 
 : <<'PUB_FUN'
 Prints the options a tag pipeline gives releases__release_publish_tap: the tag the
-manifest records, and the tarballs where the artifacts file $1 sits. The
-rest keeps its defaults for the caller to patch. Fails for a version no tag
-records.
+pipeline releases (releases__release_recorded_tag), and the tarballs where the
+artifacts file $1 sits. The rest keeps its defaults for the caller to patch.
+Fails when no tag is there to release.
 
 Usage: releases__release_tap_pipeline_options ./dist/artifacts.json
 PUB_FUN

@@ -110,7 +110,6 @@ args:
 FUN
 __scheduler__landing__act__perform() {
   case "$(@get "$2" '.action')" in
-    "$scheduler__landing__PERFORMS_SKIP") __scheduler__landing__act__skip "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_LABEL") __scheduler__landing__act__label "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_LEAVE") __scheduler__landing__act__leave "$1" "$2" ;;
     "$scheduler__landing__PERFORMS_CANCEL_RUN") __scheduler__landing__act__cancel_run "$1" "$2" ;;
@@ -127,14 +126,6 @@ FUN
 __scheduler__landing__act__unknown() {
   error "scheduler landing: an action the adaptor cannot perform: $1"
   return 1
-}
-
-: <<'FUN'
-Says the repository is left alone this tick, and writes nothing.
-FUN
-__scheduler__landing__act__skip() {
-  log "scheduler landing: a release commit is about to land; leaving the repository alone."
-  @obj '.outcome' "$scheduler__landing__OUTCOME_PERFORMED"
 }
 
 : <<'FUN'

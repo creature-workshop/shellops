@@ -9,7 +9,7 @@ setup() {
 
   source "$SHELLOPS_DIR/actions/release"
 
-  releases__release_tap_pipeline_options() { @obj '.tag' 1.0.0-rc.1 '.gate' rc '.tap' '' '.asset_url' '' '.artifact' tool; }
+  releases__release_tap_pipeline_options() { @obj '.tag' 1.0.0 '.gate' stable '.tap' '' '.asset_url' '' '.artifact' tool; }
   releases__release_publish_tap() { printf '%s\n' "$1"; }
   export FORGE_ADMIN_TOKEN=bot
 }
@@ -18,7 +18,7 @@ setup() {
   run main publish --tap https://git.test/ksoft/tap.git
   assert_success
   assert_equal "$(@get "$output" '.tap')" https://git.test/ksoft/tap.git
-  assert_equal "$(@get "$output" '.gate')" rc
+  assert_equal "$(@get "$output" '.gate')" stable
   assert_equal "$(@get "$output" '.asset_url')" ""
   assert_equal "$(@get "$output" '.artifact')" tool
 }

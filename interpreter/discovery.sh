@@ -325,7 +325,7 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
   request_review reviews_awaiting_author mention review_ref \
   review_for_branch review_pipeline download_job_artifacts no_run_push_options \
   create_commit_status \
-  current_run branch_head running_runs cancel_run \
+  current_run branch_head running_runs cancel_run landing_at \
   open_reviews review_approval landing_run start_landing_run merge_review \
   current_user \
 )"

@@ -104,7 +104,36 @@ FUN
       return 0
     fi
 
-    @jq "$__gitlab__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit"
+    @jq "$__gitlab__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit" -L "$__gitlab__GRAPHQL_DIR"
+  }
+
+  :<<'FUN'
+The landing at a commit: the merge request whose merge commit it is, with
+the head that was merged, GitLab's own ref for that head, and the run on
+the head as GitLab holds it (lib/gitlab/landed.jq). Prints null when the
+commit is no merge request's merge commit. Fails when GitLab cannot be
+asked.
+
+Usage: gitlab_landing_at "$options"   # options: .sha, .token; owner/repo optional
+  ->  {"iid":12,"head":"b3d2...","head_ref":"refs/merge-requests/12/head","run":{"sha":"b3d2...","state":"success"}}
+FUN
+  @landing_at() {
+    __gitlab_landing_at__token="$(__gitlab__validate_token "$1")" || return 1
+    __gitlab_landing_at__http_opts="$(__gitlab__http_opts "$__gitlab_landing_at__token")"
+    __gitlab_landing_at__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__COMMIT_MERGE_REQUESTS_ENDPOINT")" || return 1
+    __gitlab_landing_at__reviews="$(http__get "$__gitlab_landing_at__endpoint" "$__gitlab_landing_at__http_opts")" || return 1
+    __gitlab_landing_at__read="$(@obj '.reviews' "$__gitlab_landing_at__reviews" '.sha' "$(@get "$1" '.sha' '')")"
+    __gitlab_landing_at__iid="$(@jq "$__gitlab__GRAPHQL_DIR/landing_at.jq" "$__gitlab_landing_at__read")"
+    if [ "$__gitlab_landing_at__iid" = "$(@null)" ]; then
+      @null
+      return 0
+    fi
+
+    __gitlab_landing_at__review_options="$(@set "$1" '.review_number' "$__gitlab_landing_at__iid")"
+    __gitlab_landing_at__review_endpoint="$(__gitlab__rest_url "$__gitlab_landing_at__review_options" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
+    __gitlab_landing_at__review="$(http__get "$__gitlab_landing_at__review_endpoint" "$__gitlab_landing_at__http_opts")" || return 1
+
+    @jq "$__gitlab__GRAPHQL_DIR/landed.jq" "$__gitlab_landing_at__review" -L "$__gitlab__GRAPHQL_DIR"
   }
 
   :<<'FUN'

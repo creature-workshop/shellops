@@ -5,20 +5,24 @@ import \
   "$SHELLOPS_DIR/lib/ecosystems/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/git/branches.sh" \
-  "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
+  "$SHELLOPS_DIR/lib/releases/_land.sh" \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-Preparing a release on the default branch, and publishing it: the version
-planned from the labels of the reviews merged since the last tag, the
-manifest and every ecosystem's version files synced, one commit naming those
-reviews, the tag on that commit, the commit pushed with the forge asked to
-run nothing for it and the tag pushed on its own so its run happens, and
-then the forge release for the tag.
+Preparing a release on the default branch, and publishing it. A repository
+whose version format names what the trunk holds, the version and its
+certification alone (versions__format__has_trunk_name), is tagged at its
+tip and nothing is committed, the landing job of lib/releases/_land.sh
+(ADR.44@shellops). A repository whose trunk holds a tag's name releases as
+a record on the branch: the version planned from the labels of the
+reviews merged since the last tag, the manifest and every ecosystem's
+version files synced, one commit naming those reviews, the tag on that
+commit, the commit pushed with the forge asked to run nothing for it and the
+tag pushed on its own so its run happens, and then the forge release for
+the tag.
 
 What a release writes is the repository's own declaration: manifest.json
 always, and every version file the ecosystems the manifest declares name
@@ -48,9 +52,16 @@ CONST
 __releases__PREPARED="$(@false)"
 
 : <<'PUB_FUN'
-Prepares the release on the default branch: syncs the forge labels, plans the
-version, and cuts the release for it. Outcomes, and what brings each about:
+Prepares the release on the default branch: syncs the forge labels, then
+tags the landing when the manifest holds the trunk's name, and otherwise
+plans the version and cuts the release for it. Outcomes, and what brings
+each about:
 
+  landed              the version format names what the trunk holds, the
+                      version and dev alone (ADR.44@shellops): the tip is
+                      tagged the version's next dev and nothing is
+                      committed. lib/releases/_land.sh says what each
+                      outcome means.
   nothing to plan     no merge request landed since the last tag: a re-run,
                       or a push with no reviews behind it. Returns 0.
   already tagged      the planned version has a tag, either form: the
@@ -76,6 +87,12 @@ releases__release_prepare() {
   releases__assert_default_branch_ci
 
   releases__sync_forge_labels
+
+  if @is_true "$(versions__format__has_trunk_name)"; then
+    releases__release_land || exit 1
+    __releases__PREPARED="$(@true)"
+    return 0
+  fi
 
   if ! __releases__release_prepare__version="$(releases__plan_version)"; then
     error "Version planning failed (see log above)."
@@ -170,15 +187,31 @@ releases__release_publish() {
 }
 
 : <<'PUB_FUN'
-Prints the tag that records the manifest's latest version, in whichever form
-the repository wrote it, and fails naming the version when no tag does: a
-publish has nothing to release until the version is tagged.
+Prints the tag this run releases, in whichever form the repository wrote it:
+the tag the pipeline runs for when it names a version, else the version tag
+on HEAD, else the tag recording the lock's latest version. Fails naming
+that version when none of the three is a tag: a publish has nothing to
+release until the version is tagged. On the default branch the lock holds
+the version and its certification alone, which no tag records, so a tag's
+pipeline is read by its tag (ADR.17@global).
 
-  releases__release_recorded_tag  ->  v0.18.2
+  releases__release_recorded_tag  ->  0.67.0-4.dev   (the tag the pipeline runs for, or the one on HEAD)
+  releases__release_recorded_tag  ->  v0.18.2        (the lock's version, tagged)
 
 Usage: releases__release_recorded_tag
 PUB_FUN
 releases__release_recorded_tag() {
+  if versions__is_valid_semver "${CI_COMMIT_TAG:-}"; then
+    println "$CI_COMMIT_TAG"
+    return 0
+  fi
+
+  __releases__release_recorded_tag__at="$(versions__tag_at HEAD 2>/dev/null)"
+  if @defined "$__releases__release_recorded_tag__at"; then
+    println "$__releases__release_recorded_tag__at"
+    return 0
+  fi
+
   __releases__release_recorded_tag__latest="$(releases__record__field latest)"
   __releases__release_recorded_tag__tag="$(versions__tag_for_version "$__releases__release_recorded_tag__latest")"
   if ! @defined "$__releases__release_recorded_tag__tag"; then
@@ -297,20 +330,6 @@ releases__cut_fresh_release() {
   releases__sync_manifest "$1"
   ecosystems__sync_version "$1"
   releases__commit_release "$1"
-  releases__tag_tip "$1"
-}
-
-: <<'PUB_FUN'
-The rewritten arm: the record at the tip is rewritten in place to hold
-version $1, the same parent and the same tree outside the release files, and
-the tag lands on it (ADR 000034). A climb takes this arm for every rung it
-earns above dev, so the line gains no commit per rung.
-PUB_FUN
-releases__prepare__rewrite() {
-  log "Rewriting the record at the tip to ${1}."
-  releases__sync_manifest "$1"
-  ecosystems__sync_version "$1"
-  releases__prepare__amend "$1"
   releases__tag_tip "$1"
 }
 
@@ -511,19 +530,6 @@ releases__commit_if_changed() {
 }
 
 : <<'PUB_FUN'
-Rewrites the record at the tip as the release of version $1: the same
-parent, the release files as the sync left them, and a message naming $1 and
-the merge requests it covers. Exactly the release files, as releases__commit_release
-commits them, so whatever the job left untracked in the tree stays out.
-PUB_FUN
-releases__prepare__amend() {
-  __releases__prepare__amend__files="$(releases__release_files)"
-  __releases__prepare__amend__message="$(releases__release_commit_message "$1")"
-
-  git__commits__amend "$__releases__prepare__amend__message" "$__releases__prepare__amend__files"
-}
-
-: <<'PUB_FUN'
 Tags the tip with version $1 itself: bare, the same string manifest.json
 holds. Readers accept either form (versions__tag_for_version), so a repository with
 v-prefixed history keeps resolving.
@@ -568,22 +574,6 @@ releases__push_release_commit() {
   __releases__push_release_commit__flags="$(@map __releases__push_option_flag "$__releases__push_release_commit__options")"
 
   @apply git push origin "HEAD:$(releases__release_line)" "$__releases__push_release_commit__flags"
-}
-
-: <<'PUB_FUN'
-Pushes the rewritten record over the release line under a lease on
-<previous>, the commit the line stood at when the record was read, asking
-the forge to run nothing for it as releases__push_release_commit does. The lease fails
-when a merge landed on the line since: non-zero then, the line left as that
-merge made it, and nothing of the rewrite reaches the forge.
-
-Usage: releases__prepare__push_rewrite <previous>
-PUB_FUN
-releases__prepare__push_rewrite() {
-  __releases__prepare__push_rewrite__line="$(releases__release_line)"
-  __releases__prepare__push_rewrite__options="$(forge__no_run_push_options)"
-
-  git__force_move_branch origin "$__releases__prepare__push_rewrite__line" "$1" HEAD "$__releases__prepare__push_rewrite__options"
 }
 
 : <<'FUN'

@@ -388,3 +388,15 @@ FUN
 __git__remotes__lease_refspec() {
   printf '%s:%s\n' "$(@get "$1" '.commit')" "$(@get "$1" '.ref')"
 }
+
+: <<'PUB_FUN'
+Fetches every tag <remote> holds into the clone, so a read of the tags here
+reads the forge's. Non-zero when the remote cannot be reached.
+
+  git__remotes__fetch_tags origin
+
+Usage: git__remotes__fetch_tags <remote>
+PUB_FUN
+git__remotes__fetch_tags() {
+  git -C "$(__git__repo)" fetch --quiet --tags "$1"
+}

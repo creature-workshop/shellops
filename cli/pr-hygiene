@@ -6,7 +6,8 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
-  "$SHELLOPS_DIR/lib/hats/api.sh"
+  "$SHELLOPS_DIR/lib/hats/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh"
 
 USAGE="$(cat <<HELP
 Validates pull request hygiene in CI.
@@ -25,6 +26,9 @@ Checks:
   - PR has exactly one lane label, hat/* or role/*, the lane that owns it
     (sync-hat supplies it from the Linear issues the PR names, so a missing
     one means the PR names no issue or the hat automation broke)
+  - A commit that touches a version file touches the version files alone,
+    check B: the version moves through one commit on an approved merge
+    request and that commit carries nothing else
 
 Environment:
   CI_COMMIT_PULL_REQUEST          Pull/merge request number
@@ -53,10 +57,11 @@ main() {
   check_area_label "$__main__pr_json"      || __main__failed=1
   check_area_new_mapped "$__main__pr_json" || __main__failed=1
   check_hat_label "$__main__pr_json"       || __main__failed=1
+  check_version_bump                       || __main__failed=1
 
   if [ "$__main__failed" -eq 1 ]; then
     log ""
-    log "Please add a description, at least one label, and an assignee to the PR, and name its Linear issue so the lane label is set."
+    log "Please add a description, at least one label, and an assignee to the PR, name its Linear issue so the lane label is set, and keep a version bump to the version files alone."
     exit 1
   fi
 
@@ -214,6 +219,39 @@ check_hat_label() {
     log "FAIL: PR has more than one lane label ($(@join "$__check_hat_label__hats" ", ")) -- one lane owns a change."
     return 1
   fi
+}
+
+: <<'FUN'
+Check B (ADR.17@global): a commit that moves the version moves the version
+files alone. Every commit the merge request adds over its diff base is
+read, and one that touches a version file together with any other file
+fails, naming the commit and the files outside the set. The set is the one
+lib/releases/files.sh names, so a file joins the check by joining that set.
+Exempt when the diff range is unavailable, since a violation cannot be
+proven; fails when the set or the commits cannot be read.
+FUN
+check_version_bump() {
+  if [ -z "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
+    log "pr-hygiene: the MR diff range is unavailable; skipping the version-bump check."
+    return 0
+  fi
+
+  __check_version_bump__mixing="$(releases__commits_mixing_version_files "$CI_MERGE_REQUEST_DIFF_BASE_SHA" "${CI_COMMIT_SHA:-HEAD}")" || return 1
+  if @empty "$__check_version_bump__mixing"; then
+    return 0
+  fi
+
+  @foreach __pr_hygiene__report_mixing "$__check_version_bump__mixing"
+  log "FAIL: a version bump touches the version files alone (check B); move the other files to a commit of their own."
+  return 1
+}
+
+: <<'FUN'
+@foreach callback: names the commit <mixing> that touched a version file
+beside the files it should not have.
+FUN
+__pr_hygiene__report_mixing() {
+  log "FAIL: commit $(@get "$1" '.commit') moves a version file and also touches $(@join "$(@get "$1" '.files')" ", ")"
 }
 
 : <<'FUN'

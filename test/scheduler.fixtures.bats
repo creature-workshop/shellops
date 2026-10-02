@@ -10,14 +10,13 @@ setup() {
   import "$SHELLOPS_DIR/lib/scheduler/fixtures.sh"
 }
 
-@test "scheduler__fixture_snapshot: a forge at now whose trunk stands at a commit that is also the base, no release pending, no merge requests" {
+@test "scheduler__fixture_snapshot: a forge at now whose trunk stands at a commit that is also the base, no merge requests" {
   run scheduler__fixture_snapshot 1790000000 t1
   assert_success
   assert_equal "$(@get "$output" '.now')" 1790000000
   assert_equal "$(@get "$output" '.trunk.branch')" main
   assert_equal "$(@get "$output" '.trunk.head')" t1
   assert_equal "$(@get "$output" '.trunk.base')" t1
-  assert_equal "$(@get "$output" '.trunk.release_pending')" false
   assert_equal "$(@len "$(@get "$output" '.merge_requests')")" 0
 }
 

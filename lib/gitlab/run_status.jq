@@ -4,18 +4,9 @@
 #        null when no pipeline ever ran on it.
 # Output: {carried: true, state: "none"|"pending"|"success"|"failure", url}
 
-# A skipped pipeline is the record GitLab keeps of running nothing, so it is
-# no run; failed and canceled are both a run that did not pass; everything
-# else (created, pending, running, manual, ...) has not finished.
-def state:
-  if . == null then "none"
-  elif .status == "success" then "success"
-  elif .status == "skipped" then "none"
-  elif (.status | IN("failed", "canceled")) then "failure"
-  else "pending"
-  end;
+include "run_state";
 
 def url:
   .web_url // "";
 
-.last_pipeline | {carried: true, state: state, url: url}
+.last_pipeline | {carried: true, state: run_state, url: url}

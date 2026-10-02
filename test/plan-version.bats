@@ -45,6 +45,7 @@ stub_manifest() {
       latest) echo "$STUB_LATEST" ;;
       bump__default_channel) echo "$STUB_CHANNEL" ;;
       bump__auto_promote_until) echo "$STUB_UNTIL" ;;
+      version_format) echo increment ;;
     esac
   }
 }

@@ -704,4 +704,13 @@ FUN
     error "forgejo_merge_review: not implemented on the Forgejo backend."
     return 1
   }
+
+  :<<'FUN'
+The landing at a commit: check C reads it on the forge the trunk is on, and
+Forgejo does not answer it yet.
+FUN
+  @landing_at() {
+    error "forgejo_landing_at: not implemented on the Forgejo backend."
+    return 1
+  }
 }

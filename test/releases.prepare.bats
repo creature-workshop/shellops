@@ -3,9 +3,9 @@
 # default branch: the branch push then the tag push, the bounded retry loop, the
 # resync-and-re-plan recovery, releases__plan_version's cached-vs-fresh resolution, the
 # release commit naming the lock and the ecosystems' version files alone,
-# the refusal to run off the default branch in CI, the record rewritten in
-# place and pushed under a lease for a climb (ADR 000034), and the refusal to cut a
-# promoted stable from a tip that no longer stands at the rc's tag.
+# the refusal to run off the default branch in CI, the refusal to cut a
+# promoted stable from a tip that no longer stands at the rc's tag, and the
+# tag a run releases.
 #
 # The loop tests stub the side-effecting helpers (releases__tip_state, the three arms,
 # releases__push_release, resync_...) so the control flow runs in isolation; those
@@ -20,10 +20,12 @@ setup() {
   TMPROOT="$(mktemp -d)"
 
   # releases__release_prepare runs as the default-branch job does, whatever the runner sets: in
-  # CI, on the default branch. A case off the branch overrides CI_COMMIT_BRANCH.
+  # CI, on the default branch, in no tag's pipeline. A case off the branch
+  # overrides CI_COMMIT_BRANCH; one in a tag's pipeline sets CI_COMMIT_TAG.
   export CI="true"
   export CI_DEFAULT_BRANCH="main"
   export CI_COMMIT_BRANCH="$CI_DEFAULT_BRANCH"
+  unset CI_COMMIT_TAG
 }
 
 teardown() {
@@ -97,31 +99,30 @@ stub_forge_reads() {
 # there.
 make_manifest_tree() {
   make_origin_and_clone
-  write_manifest_at 1.2.2 3
+  write_manifest_at 1.2.2
   git -C "$WORK" add manifest.json .ops/lock
   git -C "$WORK" commit -q -m "manifest"
   git -C "$WORK" push -q origin main
   export PROJ="$WORK"
 }
 
-# A manifest the schema accepts, declaring the crate at $3 (none when empty),
-# and a lock recording version $1 as the $2nd release: the manifest fixture
-# with those fields replaced. The repository releases per merge (ADR 000029),
+# A manifest the schema accepts, declaring the crate at $2 (none when empty),
+# and a lock recording version $1: the manifest fixture with those fields
+# replaced. The repository releases per merge (ADR 000029),
 # so the clean versions these cases plan are nobody's promotion and the rc
 # gate has no say in them; the gate's own cases build a dev-channel tree
 # instead.
 write_manifest_at() {
-  jq --arg crate "${3:-}" \
+  jq --arg crate "${2:-}" \
     '."default-channel" = "stable" | if $crate == "" then . else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
     "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
-  write_record_at "$1" "$2"
+  write_record_at "$1"
 }
 
-# A lock recording version $1 as the $2nd release, latest and stable alike.
+# A lock recording version $1 as latest and stable alike.
 write_record_at() {
   self__lock__set_record latest "$1" "$WORK"
   self__lock__set_record stable "$1" "$WORK"
-  self__lock__set_record releases "$2" "$WORK"
 }
 
 # A repository whose merges plan a dev prerelease (ADR 000029), so a clean
@@ -361,7 +362,7 @@ engine/Cargo.toml"
   run releases__tip_state 1.2.3
   assert_output "unreleased"
 
-  write_record_at 1.2.3 4
+  write_record_at 1.2.3
   git add .ops/lock
   git commit -q -m "chore: release 1.2.3"
   run releases__tip_state 1.2.3
@@ -428,7 +429,7 @@ EOF
 
 @test "releases__release_prepare: a crate at a non-default path is synced into the same commit" {
   make_manifest_tree
-  write_manifest_at 1.2.2 3 backend/Cargo.toml
+  write_manifest_at 1.2.2 backend/Cargo.toml
   mkdir -p "$WORK/backend"
   printf 'version = "1.2.2"\n' > "$WORK/backend/Cargo.toml"
   : > "$WORK/backend/Cargo.lock"
@@ -458,7 +459,7 @@ backend/Cargo.toml"
 
 @test "releases__release_prepare: a tip that already records the version is tagged without a new commit" {
   make_manifest_tree
-  write_record_at 1.2.3 4
+  write_record_at 1.2.3
   git -C "$WORK" add .ops/lock
   git -C "$WORK" commit -q -m "chore: release 1.2.3"
   git -C "$WORK" push -q origin main
@@ -647,63 +648,59 @@ Release-Record: 1.2.3"
 }
 
 
-@test "releases__prepare__amend: rewrites the record in place with the synced files alone, on the same parent" {
-  make_release_tree
+@test "releases__release_recorded_tag: the tag the pipeline runs for, when it names a version" {
+  make_manifest_tree
   cd "$WORK"
-  stub_crate_ecosystem
-  stub_forge_reads
-  self__lock__set_record latest 1.2.3 "$WORK"
-  run releases__commit_release 1.2.3
-  assert_success
-  local parent
-  parent="$(git rev-parse HEAD~1)"
-  # What the next rung's sync wrote, and what the job left behind.
-  self__lock__set_record latest 1.2.3-rc.1 "$WORK"
-  : > stray.log
 
-  run releases__prepare__amend 1.2.3-rc.1
+  CI_COMMIT_TAG=0.67.0-4.dev run releases__release_recorded_tag
   assert_success
-  assert_equal "$(git rev-parse HEAD~1)" "$parent"
-  assert_equal "$(git log -1 --format=%s)" "chore: release 1.2.3-rc.1 (!12, !15)"
-  run git show --name-only --format= HEAD
-  assert_output ".ops/lock"
-  run git status --porcelain --untracked-files=all
-  assert_output "?? stray.log"
+  assert_output "0.67.0-4.dev"
 }
 
-@test "releases__prepare__push_rewrite: a leased push moves origin's tip over the record it stood at" {
-  make_origin_and_clone
+@test "releases__release_recorded_tag: the version tag on HEAD, in no tag's pipeline, whatever the manifest holds" {
+  make_manifest_tree
   cd "$WORK"
-  stage_bump 1.2.3
-  run releases__push_release 1.2.3
-  assert_success
-  local previous
-  previous="$(git rev-parse HEAD)"
-  git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
+  git -c tag.gpgSign=false tag 0.67.0-4.dev
 
-  run releases__prepare__push_rewrite "$previous"
+  run releases__release_recorded_tag
   assert_success
-  run git ls-remote --heads "$ORIGIN" main
-  assert_output --partial "$(git rev-parse HEAD)"
-  run cat "$ORIGIN/push-options.log"
-  assert_line "refs/heads/main ci.skip"
+  assert_output "0.67.0-4.dev"
+
+  CI_COMMIT_TAG=nightly run releases__release_recorded_tag
+  assert_output "0.67.0-4.dev"
 }
 
-@test "releases__prepare__push_rewrite: a lease a merge broke is refused, and the merge stays on origin" {
-  make_origin_and_clone
+@test "releases__release_recorded_tag: the tag recording the lock's version when HEAD carries none, and a refusal when no tag does" {
+  make_manifest_tree
   cd "$WORK"
-  stage_bump 1.2.3
-  run releases__push_release 1.2.3
-  assert_success
-  local previous
-  previous="$(git rev-parse HEAD)"
-  advance_origin
-  local landed
-  landed="$(git -C "$ORIGIN" rev-parse main)"
-  git commit -q --amend --allow-empty -m "chore: release 1.2.3-rc.1"
+  git -c tag.gpgSign=false tag v1.2.2 HEAD~1
 
-  run releases__prepare__push_rewrite "$previous"
+  run releases__release_recorded_tag
+  assert_success
+  assert_output "v1.2.2"
+
+  git -c tag.gpgSign=false tag -d v1.2.2
+  run releases__release_recorded_tag
   assert_failure
-  run git ls-remote --heads "$ORIGIN" main
-  assert_output --partial "$landed"
+  assert_output --partial "no tag records the lock's latest version (1.2.2)"
+}
+
+@test "releases__release_prepare: a trunk writing the counter format is tagged by the landing job, nothing planned or committed" {
+  make_manifest_tree
+  cd "$WORK"
+  jq '."version-format" = "counter" | del(."default-channel")' manifest.json > manifest.next
+  mv manifest.next manifest.json
+  self__lock__set_record latest 0.67.0-dev "$WORK"
+  git commit -q -am "the trunk's name"
+  git push -q origin main
+  __manifest__API_CACHE="$(@obj)"
+  releases__sync_forge_labels() { :; }
+  releases__plan_version() { echo "PLANNED" >&2; echo 1.2.3; }
+  releases__release_land() { echo "LANDED" >&2; echo 0.67.0-1.dev; }
+
+  run releases__release_prepare
+  assert_success
+  assert_output --partial "LANDED"
+  refute_output --partial "PLANNED"
+  assert_equal "$(git rev-list --count origin/main)" "$(git rev-list --count main)"
 }

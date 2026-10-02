@@ -7,22 +7,25 @@ import \
   "$SHELLOPS_DIR/lib/releases/record.sh"
 
 USAGE="$(cat <<HELP
-Writes a version into the release record, which lives in the lock, .ops/lock.
+Writes a release name into the release record, which lives in the lock, .ops/lock.
 
-Usage: ops sync-manifest <version>
+Usage: ops sync-manifest <name>
 
 Arguments:
-  version         Semver version to set as latest (e.g. 1.2.3 or 1.2.3-dev.1)
+  name            The release name to record as latest: a version alone
+                  (1.2.3), a version and its certification (1.2.3-dev, what
+                  the default branch holds), or a tag's name (1.2.3-4.rc,
+                  1.2.3-dev.1).
 
 Flags:
   -h, --help      Show this help text.
 
 Behavior:
-  - Sets 'latest' to the given version.
-  - For release versions: sets 'stable' and increments 'releases'.
-  - For prereleases: leaves 'stable' and 'releases' as they are. Only a
-    release moves stable, so the record keeps the last one cut; a tag from
-    an earlier numbering of the repository never reaches it.
+  - Sets 'latest' to the name.
+  - For a version alone, a stable release: sets 'stable' too.
+  - For a prerelease: leaves 'stable' as it is. Only a release moves stable,
+    so the record keeps the last one cut; a tag from an earlier numbering of
+    the repository never reaches it.
 HELP
 )"
 
@@ -36,7 +39,6 @@ main() {
 
   if versions__is_release_version "$ARG_VERSION"; then
     releases__record__set stable "$ARG_VERSION"
-    releases__record__set releases $(($(releases__record__field releases) + 1))
   fi
 
   log "Recorded v$(releases__record__field latest) in the lock"

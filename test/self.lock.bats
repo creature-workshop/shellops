@@ -62,21 +62,18 @@ setup() {
   self__lock__set_seeds 42 43 "$OWNER"
   self__lock__set_record latest 1.2.0-dev.3 "$OWNER"
   self__lock__set_record stable 1.1.0 "$OWNER"
-  self__lock__set_record releases 7 "$OWNER"
 
   assert_equal "$(self__lock__record latest "$OWNER")" "1.2.0-dev.3"
   assert_equal "$(self__lock__record stable "$OWNER")" "1.1.0"
-  assert_equal "$(self__lock__record releases "$OWNER")" "7"
   assert_equal "$(self__lock__seed doc "$OWNER")" "42"
 
   run cat "$OWNER/.ops/lock"
   assert_line --index 4 '  },'
   assert_line --index 5 '  "release": {'
   assert_line --index 6 '    "latest": "1.2.0-dev.3",'
-  assert_line --index 7 '    "stable": "1.1.0",'
-  assert_line --index 8 '    "releases": 7'
-  assert_line --index 9 '  },'
-  assert_line --index 10 '  "dependencies": {},'
+  assert_line --index 7 '    "stable": "1.1.0"'
+  assert_line --index 8 '  },'
+  assert_line --index 9 '  "dependencies": {},'
 }
 
 @test "self__lock__seed: each seed reads back from the lock's own line, and nothing reads from no lock" {

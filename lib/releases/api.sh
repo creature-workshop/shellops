@@ -1,5 +1,6 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/forge/api.sh"
 import "$SHELLOPS_DIR/lib/markdown/api.sh"
 
 :<<'MODULE'
@@ -21,24 +22,28 @@ releases__load_release_config() {
 }
 
 :<<'PUB_FUN'
-Fetches code-review metadata from the forge for each commit that references
-a review number.
+Reads each review in <review_numbers> off the forge.
 
-Usage: releases__fetch_review_metadata "\$commits_json" "\$token"
+Usage: releases__fetch_review_metadata "\$review_numbers" "\$token"
 
-  commits_json: JSON array of {hash, message, review_number} from versions__list_commits
+  review_numbers: struct array of review numbers, as releases__reviews_named prints them
   token: forge API token
 
   Returns a JSON array of {review_number, title, author, labels} objects.
 PUB_FUN
 releases__fetch_review_metadata() {
-  __releases__fetch_review_metadata__review_numbers="$(@pluck "$1" '.review_number')"
-  __releases__fetch_review_metadata__review_numbers="$(@filter "$__releases__fetch_review_metadata__review_numbers" '. != null')"
-  @map releases__fetch_review "$__releases__fetch_review_metadata__review_numbers" "$2"
+  @map releases__fetch_review "$1" "$2"
 }
 
+:<<'PUB_FUN'
+Reads one review off the forge as {review_number, title, author, labels};
+null for a review number that is empty or null. <review_number> may arrive
+as a struct array's element, still JSON-quoted, or as bare text.
+
+Usage: releases__fetch_review <review_number> <token>
+PUB_FUN
 releases__fetch_review() {
-  __releases__fetch_review__review_number="$1"
+  __releases__fetch_review__review_number="$(@unwrap "$1")"
   __releases__fetch_review__token="$2"
 
   if ! @defined "$__releases__fetch_review__review_number"; then
@@ -219,6 +224,17 @@ __releases__render_bullet() {
   markdown__bullet "$1" "$(releases__format_bullet "$2")"
 }
 
+:<<'PUB_FUN'
+Prints one review as its release-notes bullet: the inline labels, the title,
+the review reference spelled the way the forge on the run writes it, and the
+author.
+
+  releases__format_bullet '{"title":"Fix crash","review_number":"42","author":"dev","inline_labels":["godot"]}'
+    ->  `godot` Fix crash (!42) @dev      on GitLab
+    ->  `godot` Fix crash (#42) @dev      on Forgejo or GitHub
+
+Usage: releases__format_bullet <entry>
+PUB_FUN
 releases__format_bullet() {
   __releases__format_bullet__entry="$1"
   # shellcheck disable=SC2016
@@ -227,6 +243,7 @@ releases__format_bullet() {
   @let "$__releases__format_bullet__entry" __releases__format_bullet__ title review_number author inline_labels
 
   __releases__format_bullet__prefix="$(@join "$__releases__format_bullet__inline_labels" " " "$__releases__format_bullet__label_template")"
-  echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (#${__releases__format_bullet__review_number}) @${__releases__format_bullet__author}"
+  __releases__format_bullet__ref="$(forge__review_ref "$__releases__format_bullet__review_number")"
+  echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (${__releases__format_bullet__ref}) @${__releases__format_bullet__author}"
   @unlet __releases__format_bullet__ title review_number author inline_labels
 }

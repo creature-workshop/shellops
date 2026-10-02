@@ -2,14 +2,15 @@
 
 :<<'FRAGMENT'
 What a plan does to the version struct lib/versions/api.sh parses for it: bump
-it at a level, drop its prerelease suffix, and print the version string it
-stands for.
+it at a level, put it on a tier, and drop its prerelease part. A move that
+writes a prerelease part writes it in the format the repository's manifest
+declares (versions__format, lib/versions/_format.sh).
 
-Its own module because every planner beside it is built from these three moves
+Its own module because every planner beside it is built from these moves
 and none of them owns one.
 
   __bump__apply_bump <0.63.3> minor      ->  <0.64.0>
-  __bump__format_version <0.64.0-dev.1>  ->  0.64.0-dev.1
+  __bump__with_tier <0.63.4-3.dev> alpha ->  <0.63.4-alpha>   (version-format: counter)
 FRAGMENT
 
 : <<'FUN'
@@ -40,22 +41,77 @@ __bump__apply_bump() {
 }
 
 : <<'FUN'
-Takes a version struct; echoes the struct with any prerelease suffix removed.
+Takes a version struct; echoes the struct with any prerelease part removed,
+a clean version.
 FUN
 __bump__clear_prerelease() {
-  @set "$1" '.pre_type' "" '.pre_inc' ""
+  versions__with_prerelease "$1" ""
 }
 
 : <<'FUN'
-Takes a version struct; echoes its canonical version string.
-FUN
-__bump__format_version() {
-  @let "$1" __bump__format_version__ major minor patch pre_type pre_inc
+Takes a version struct and a tier; echoes the struct opening a series on
+the tier, as the format the repository writes spells it: the tier's first
+count in the increment format, the tier alone in the counter format, whose
+count the tags hand out (ADR.17@global). Fails when the manifest declares a
+format no plugin spells.
 
-  if @defined "$__bump__format_version__pre_type"; then
-    echo "$__bump__format_version__major.$__bump__format_version__minor.$__bump__format_version__patch-$__bump__format_version__pre_type.$__bump__format_version__pre_inc"
-  else
-    echo "$__bump__format_version__major.$__bump__format_version__minor.$__bump__format_version__patch"
-  fi
-  @unlet __bump__format_version__ major minor patch pre_type pre_inc
+  __bump__with_tier <0.63.4>        dev    ->  <0.63.4-dev.1>    (version-format: increment)
+  __bump__with_tier <0.63.4-dev.3>  alpha  ->  <0.63.4-alpha.1>  (version-format: increment)
+  __bump__with_tier <0.63.4-3.dev>  alpha  ->  <0.63.4-alpha>    (version-format: counter)
+FUN
+__bump__with_tier() {
+  __bump__with_tier__format="$(versions__format)" || return 1
+  __bump__with_tier__part="$(versions__format__call "$__bump__with_tier__format" open "$2")" || return 1
+
+  versions__with_prerelease "$1" "$__bump__with_tier__part"
+}
+
+: <<'FUN'
+Takes a prerelease version struct; echoes the struct moved on along its
+tier, as the format the repository writes moves it: one count on in the
+increment format, the tier alone in the counter format, where the tags hand
+out the next count. Fails when the manifest declares a format no plugin
+spells.
+
+  __bump__move_on_tier <2.0.0-alpha.2>  ->  <2.0.0-alpha.3>  (version-format: increment)
+  __bump__move_on_tier <2.0.0-3.alpha>  ->  <2.0.0-alpha>    (version-format: counter)
+FUN
+__bump__move_on_tier() {
+  __bump__move_on_tier__format="$(versions__format)" || return 1
+  @let "$1" __bump__move_on_tier__ pre_type pre_inc
+  __bump__move_on_tier__part="$(versions__format__call "$__bump__move_on_tier__format" bump \
+    "$__bump__move_on_tier__pre_type" \
+    "$__bump__move_on_tier__pre_inc"
+  )"
+  __bump__move_on_tier__status=$?
+  @unlet __bump__move_on_tier__ pre_type pre_inc
+  [ "$__bump__move_on_tier__status" -eq 0 ] || return 1
+
+  versions__with_prerelease "$1" "$__bump__move_on_tier__part"
+}
+
+: <<'FUN'
+Takes a prerelease version struct; echoes the prerelease a merge on it lands
+on when no label moves it, dev gravity, as the format the repository writes
+spells it: in the increment format the next dev, or the first dev no tag of
+the version holds from another tier; in the counter format dev alone. Fails
+when the manifest declares a format no plugin spells.
+
+  __bump__gravitate_to_dev <2.0.0-dev.5>    ->  <2.0.0-dev.6>          (version-format: increment)
+  __bump__gravitate_to_dev <2.0.0-alpha.1>  ->  <2.0.0-dev.N>, N free  (version-format: increment)
+  __bump__gravitate_to_dev <2.0.0-3.alpha>  ->  <2.0.0-dev>            (version-format: counter)
+FUN
+__bump__gravitate_to_dev() {
+  __bump__gravitate_to_dev__format="$(versions__format)" || return 1
+  @let "$1" __bump__gravitate_to_dev__ major minor patch pre_type pre_inc
+  __bump__gravitate_to_dev__part="$(versions__format__call "$__bump__gravitate_to_dev__format" dev \
+    "$__bump__gravitate_to_dev__major.$__bump__gravitate_to_dev__minor.$__bump__gravitate_to_dev__patch" \
+    "$__bump__gravitate_to_dev__pre_type" \
+    "$__bump__gravitate_to_dev__pre_inc"
+  )"
+  __bump__gravitate_to_dev__status=$?
+  @unlet __bump__gravitate_to_dev__ major minor patch pre_type pre_inc
+  [ "$__bump__gravitate_to_dev__status" -eq 0 ] || return 1
+
+  versions__with_prerelease "$1" "$__bump__gravitate_to_dev__part"
 }

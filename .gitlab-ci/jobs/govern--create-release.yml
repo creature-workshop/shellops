@@ -1,5 +1,8 @@
-# Create release (default-branch): sync labels, plan version, guard, sync
-# manifests, commit, tag, and push. Pushing the tag triggers publish-release.
+# The trunk's job after a landing (ADR.3@global, ADR 000044): sync labels,
+# hold the landing to check C, and tag it the version's next dev, pushed on
+# its own so the tag's pipeline publishes it. Nothing is committed. A
+# repository whose manifest holds a tag's name releases as a record on the
+# branch instead: plan the version, sync the manifests, commit, tag, push.
 
 "shellops/govern/create-release":
   extends:

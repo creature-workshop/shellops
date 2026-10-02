@@ -122,8 +122,8 @@ git__commits__fork_point() {
 
 : <<'PUB_FUN'
 Prints the commits in a revision range whose first parent is <parent>, as a
-struct array of SHAs; the empty array when none is. A version record a climb
-rewrote in place is found on the line this way: its twin shares its parent.
+struct array of SHAs; the empty array when none is. A version record's twin
+on a branch is found this way: the two share a parent.
 
   git__commits__with_parent 3f1c... main ^released  ->  ["9a02..."]
 
@@ -207,4 +207,24 @@ commit.
 PUB_FUN
 git__commits__committed_at() {
   git -C "$(__git__repo)" log -1 --format=%ct "$1"
+}
+
+: <<'PUB_FUN'
+Prints the files <sha> changes against its first parent, as a struct array
+of repository-relative paths; the empty array for a commit that changes
+none. A root commit's files are everything it adds, and a merge's are what
+it brought onto its first parent. Non-zero when <sha> resolves to no commit.
+
+  git__commit_files 9a02...  ->  [".ops/lock", "engine/Cargo.lock"]
+
+Usage: git__commit_files <sha>
+PUB_FUN
+git__commit_files() {
+  __git__commit_files__listed="$(git -C "$(__git__repo)" show --format= --name-only --first-parent -m "$1")" || return 1
+  if ! @defined "$__git__commit_files__listed"; then
+    @arr
+    return 0
+  fi
+
+  @split "$__git__commit_files__listed"
 }

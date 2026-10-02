@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # Covers lib/git/tags.sh: the tags a repository holds, the ones on a commit,
+# the annotated tag put on one,
 # whether a branch reaches one, and dropping one here and on a remote.
 
 setup() {
@@ -91,4 +92,22 @@ tag_dropped_commit() {
   assert_success
   assert_equal "$(git -C "$ORIGIN" tag -l seed)" ""
   assert_equal "$(git_w tag -l seed)" "seed"
+}
+
+@test "git__tag_annotate: an annotated tag on HEAD, or on the commit named, and a refusal for a name already held" {
+  git_w config tag.gpgSign false
+  git_w config user.email t@t
+  git_w config user.name t
+
+  run git__tag_annotate 1.2.0-1.dev
+  assert_success
+  assert_equal "$(git_w cat-file -t 1.2.0-1.dev)" tag
+  assert_equal "$(git_w rev-parse '1.2.0-1.dev^{}')" "$(git_w rev-parse main)"
+
+  run git__tag_annotate 1.2.0-2.dev main~1
+  assert_success
+  assert_equal "$(git_w rev-parse '1.2.0-2.dev^{}')" "$(git_w rev-parse main~1)"
+
+  run git__tag_annotate 1.2.0-1.dev
+  assert_failure
 }

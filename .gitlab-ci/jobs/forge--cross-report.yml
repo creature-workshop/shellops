@@ -2,8 +2,8 @@
 # on GitLab. It allows failure: a red run there does not stop the dev tag
 # (ADR 000024).
 #
-# It reports on the merge commit, since the version record pushed after it
-# carries [skip ci] and no forge runs it.
+# It reports on the merge commit, the landing the dev tag sits on
+# (ADR.3@global).
 
 "shellops/forge/cross-report":
   extends:

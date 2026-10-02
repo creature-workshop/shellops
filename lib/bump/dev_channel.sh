@@ -7,7 +7,7 @@ series there, and the version that series starts at.
 
   bump__default_channel                                    ->  dev
   __bump__opens_dev_series '["type/fix"]' stable  ->  false
-  __bump__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>
+  __bump__plan_dev <0.63.3> patch                 ->  <0.63.4-dev.1>  (version-format: increment)
 FRAGMENT
 
 : <<'PUB_FUN'
@@ -79,11 +79,11 @@ __bump__opens_dev_series() {
 
 : <<'FUN'
 Takes a clean version struct and the bump level; echoes the struct bumped at
-the level with the dev series opened.
+the level with the dev series opened, as __bump__with_tier opens it.
 
-  __bump__plan_dev <0.63.3> patch  ->  <0.63.4-dev.1>
+  __bump__plan_dev <0.63.3> patch  ->  <0.63.4-dev.1>  (version-format: increment)
+  __bump__plan_dev <0.63.3> patch  ->  <0.63.4-dev>    (version-format: counter)
 FUN
 __bump__plan_dev() {
-  __bump__plan_dev__version="$(__bump__apply_bump "$1" "$2")"
-  @set "$__bump__plan_dev__version" '.pre_type' "dev" '.pre_inc' 1
+  __bump__with_tier "$(__bump__apply_bump "$1" "$2")" dev
 }
