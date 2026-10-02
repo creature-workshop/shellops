@@ -26,4 +26,4 @@
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
-    - ./action release certify "$CI_COMMIT_TAG"
+    - ./action certify "$CI_COMMIT_TAG"

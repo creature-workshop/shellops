@@ -1102,7 +1102,7 @@
           "test/linear-sync-refs.bats",
           "test/profile-report.bats",
           "test/release-candidate.bats",
-          "test/release-certify.bats",
+          "test/certify.bats",
           "test/release-move-branch.bats",
           "test/release-move-branches.bats",
           "test/release-prepare.bats",
