@@ -309,11 +309,7 @@ __releases__attempt__writes() {
 Prints true when <tier> is <top>, the attempt's last tier, false otherwise.
 FUN
 __releases__attempt__is_top() {
-  if [ "$1" = "$2" ]; then
-    @true
-  else
-    @false
-  fi
+  @succeeds [ "$1" = "$2" ]
 }
 
 : <<'FUN'
