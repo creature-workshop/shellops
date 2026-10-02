@@ -36,6 +36,12 @@ Verbs:
                        Run one configured suite through its runner: in full,
                        as a dedicated full-suite job does, or the given test
                        files alone; writes no metrics record.
+  site [--floor] <area>
+                       What a site of the promotion path runs: every suite
+                       in full, or the floor, the named area's own tests,
+                       when --floor is given or the run is on a tag. A tag
+                       lands on the SHA a branch just ran, so the floor keeps
+                       a site from running the suites twice on one commit.
   files <path>...      Run what selection would pick if these paths had
                        changed, through the same resolver chain a review uses.
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
@@ -95,6 +101,10 @@ main() {
     suite)
       shift
       cmd_suite "$@"
+      ;;
+    site)
+      shift
+      cmd_site "$@"
       ;;
     files)
       shift
@@ -208,6 +218,66 @@ cmd_suite() {
   fi
 
   testing__run_suite "$@"
+}
+
+:<<'FUN'
+Run what a site of the promotion path runs: every suite in full, or the
+floor, the named area's own tests, when --floor is given or the run is on a
+tag. The site's job calls this and nothing else, so which of the two a run
+is lives here and not in each forge's pipeline file, and the area is the
+job's to name, so nothing here knows how a repository lays its areas out.
+FUN
+cmd_site() {
+  __cmd_site__floor="$(@false)"
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --floor) __cmd_site__floor="$(@true)"; shift ;;
+      *) break ;;
+    esac
+  done
+
+  if @is_zero "$#"; then
+    log "ops test site: the area the site's floor runs is required"
+    log "$USAGE"
+    exit 1
+  fi
+
+  if @is_true "$(site_runs_floor "$__cmd_site__floor")"; then
+    log "ops test site: the floor, the own tests of $1"
+    cmd_area --own "$1"
+    return
+  fi
+  log "ops test site: every suite in full"
+  cmd_all
+}
+
+:<<'FUN'
+Prints true when a site's run is the floor: the caller asked for it, or the
+run is on a tag. Prints false when the run is the whole unit suite.
+  $1  Whether --floor was given (true/false)
+FUN
+site_runs_floor() {
+  if @is_true "$1"; then
+    @true
+    return 0
+  fi
+  site_run_is_tag
+}
+
+:<<'FUN'
+Prints true when the pipeline this runs in is a tag's run, false otherwise.
+GitLab says so in CI_COMMIT_TAG; GitHub and Forgejo in GITHUB_REF, which
+names the tag under refs/tags/.
+FUN
+site_run_is_tag() {
+  if [ -n "${CI_COMMIT_TAG:-}" ]; then
+    @true
+    return 0
+  fi
+  case "${GITHUB_REF:-}" in
+    refs/tags/*) @true ;;
+    *)           @false ;;
+  esac
 }
 
 :<<'FUN'
