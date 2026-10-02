@@ -62,3 +62,10 @@ teardown() {
   assert_failure
   assert_equal "$(git -C "$MAIN" branch --list | wc -l)" "$__before"
 }
+
+@test "git__worktree_head: the commit a linked worktree is checked out at, and a refusal for no worktree" {
+  PROJ="$MAIN" git__worktree_checkout "$BATS_TEST_TMPDIR/detached" HEAD
+  assert_equal "$(git__worktree_head "$BATS_TEST_TMPDIR/detached")" "$(git -C "$MAIN" rev-parse HEAD)"
+  run git__worktree_head "$BATS_TEST_TMPDIR/nowhere"
+  assert_failure
+}

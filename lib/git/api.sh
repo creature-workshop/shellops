@@ -613,6 +613,16 @@ git__worktree_checkout() {
 }
 
 :<<'PUB_FUN'
+Prints the commit the worktree at <path> is checked out at. Non-zero when
+<path> is no worktree.
+
+Usage: git__worktree_head "$path"   # -> 9a02...
+PUB_FUN
+git__worktree_head() {
+  git -C "$1" rev-parse --verify --quiet 'HEAD^{commit}'
+}
+
+:<<'PUB_FUN'
 Deletes the linked worktree at <path> and drops it from the repository's
 worktree list. This is the sequence `git worktree remove` refuses on a tree
 holding a submodule, --force included. The branch the worktree had checked
