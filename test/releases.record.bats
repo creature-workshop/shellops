@@ -101,10 +101,13 @@ origin_tag_commit() {
   assert_output "$(printf 'chore: release 1.2.0-1.rc\n\nRelease-Record: 1.2.0-1.rc')"
 }
 
-@test "releases__record__write: a record off the candidate, differing in the version files alone, tagged, with the checkout untouched" {
+@test "releases__record__write: the record struct, its commit off the candidate differing in the version files alone, tagged, with the checkout untouched" {
   make_origin_repo
 
-  RECORD="$(releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
+  REC="$(releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
+  assert_equal "$(@get "$REC" '.name')" "1.2.0-1.rc"
+  assert_equal "$(@get "$REC" '.candidate')" "$CANDIDATE"
+  RECORD="$(@get "$REC" '.commit')"
   [ -n "$RECORD" ]
 
   assert_equal "$(git_w rev-parse "$RECORD^")" "$CANDIDATE"
@@ -134,17 +137,17 @@ origin_tag_commit() {
   make_origin_repo
   FIRST="$(releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
 
-  run releases__record__publish origin 1.2.0-1.rc
+  run releases__record__publish origin "$FIRST"
   assert_success
   assert_output "true"
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$FIRST"
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$(@get "$FIRST" '.commit')"
 
   git_w tag -d 1.2.0-1.rc >/dev/null
   SECOND="$(GIT_COMMITTER_DATE=2026-01-01T00:00:00Z releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
-  assert_not_equal "$SECOND" "$FIRST"
+  assert_not_equal "$(@get "$SECOND" '.commit')" "$(@get "$FIRST" '.commit')"
 
-  run releases__record__publish origin 1.2.0-1.rc
+  run releases__record__publish origin "$SECOND"
   assert_success
   assert_output "false"
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$FIRST"
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$(@get "$FIRST" '.commit')"
 }

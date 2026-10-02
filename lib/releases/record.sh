@@ -22,8 +22,13 @@ landing under it. An attempt writes one record per tier it earns
 (releases__record__publish), so no record is ever on the trunk and a tier
 is earned exactly when its tag exists.
 
+As a value, a record is the struct {name, candidate, commit}: the name the
+tag carries, the candidate on the trunk the record sits on, and the
+record's own commit.
+
   releases__record__field latest   ->  0.66.0-dev.122
-  releases__record__write 9a02... 0.67.0-6.rc   ->  3f1c...
+  releases__record__write 9a02... 0.67.0-6.rc
+    ->  {"name": "0.67.0-6.rc", "candidate": "9a02...", "commit": "3f1c..."}
 MODULE
 
 : <<'PUB_FUN'
@@ -129,14 +134,15 @@ releases__record__message() {
 Writes the record of <name> off the candidate <candidate>: a commit whose
 parent is the candidate and whose tree is the candidate's with the version
 files (releases__release_files) set to <name>, its message carrying the
-trailer, tagged <name> in this clone. Prints the record's commit. The
-checkout keeps the branch, index and working tree it had: the record is
-built in a linked worktree of its own, removed afterwards. Nothing is
-pushed; releases__record__publish does that. Fails when the candidate
-resolves to no commit, a version file cannot be written, or the tag's name
-is already held here.
+trailer, tagged <name> in this clone. Prints the record, the struct
+{name, candidate, commit}. The checkout keeps the branch, index and working
+tree it had: the record is built in a linked worktree of its own, removed
+afterwards. Nothing is pushed; releases__record__publish does that. Fails
+when the candidate resolves to no commit, a version file cannot be written,
+or the tag's name is already held here.
 
-  releases__record__write 9a02... 0.67.0-6.rc  ->  3f1c...
+  releases__record__write 9a02... 0.67.0-6.rc
+    ->  {"name": "0.67.0-6.rc", "candidate": "9a02...", "commit": "3f1c..."}
 
 args:
   $1  The candidate's commit
@@ -154,7 +160,10 @@ releases__record__write() {
   __releases__record__write__sha="$(git__worktree_head "$__releases__record__write__dir")"
   git__worktree_remove "$__releases__record__write__dir"
   git__tag_annotate "$2" "$__releases__record__write__sha" || return 1
-  println "$__releases__record__write__sha"
+  @obj \
+    '.name' "$2" \
+    '.candidate' "$__releases__record__write__candidate" \
+    '.commit' "$__releases__record__write__sha"
 }
 
 : <<'FUN'
@@ -185,29 +194,30 @@ __releases__record__sync_ecosystems() {
 }
 
 : <<'PUB_FUN'
-Publishes the record of <name> to <remote>: its tag, and with it the
-record's commit, which only the tag reaches, in one atomic push with the
-<writes> given, each held to the commit the caller last read there, refused
-whole when the remote already holds the tag or any write's ref has moved. Prints true when everything
+Publishes the <record> to <remote>: its tag, and with it the record's
+commit, which only the tag reaches, in one atomic push with the <writes>
+given, each held to the commit the caller last read there, refused whole
+when the remote already holds the tag or any write's ref has moved. Prints true when everything
 landed, false when the remote refused, and fails when the remote could not
 be asked, so a name another attempt took and a lost network never read the
 same. The push for an attempt's top tier passes certified here, so the tier
 is never earned without the branch following (ADR.4@global).
 
-  releases__record__publish origin 0.67.0-6.rc  ->  true
-  releases__record__publish origin 0.67.0-6.rc '[{"ref":"refs/heads/certified","expected":"7d68","commit":"3f1c"}]'  ->  true
+  releases__record__publish origin "$record"  ->  true
+  releases__record__publish origin "$record" '[{"ref":"refs/heads/certified","expected":"7d68","commit":"3f1c"}]'  ->  true
 
 args:
   $1  The remote
-  $2  The record's name, the tag the clone holds
+  $2  The record ({name, candidate, commit}), its tag held by this clone
   $3  Further writes to land with the tag, a struct array of {ref, expected,
       commit} as git__remotes__push_leased takes them; none when omitted
 PUB_FUN
 releases__record__publish() {
+  __releases__record__publish__ref="refs/tags/$(@get "$2" '.name')"
   __releases__record__publish__tag="$(@obj \
-    '.ref' "refs/tags/$2" \
+    '.ref' "$__releases__record__publish__ref" \
     '.expected' '' \
-    '.commit' "refs/tags/$2"
+    '.commit' "$__releases__record__publish__ref"
   )"
   __releases__record__publish__writes="$(@concat \
     "$(@arr "$__releases__record__publish__tag")" \
