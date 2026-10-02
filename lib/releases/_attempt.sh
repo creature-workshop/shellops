@@ -56,29 +56,71 @@ releases__attempt__run() {
   __releases__attempt__run__candidate="$(git__commit_of "$1")" || return 1
   __releases__attempt__run__version="$(releases__attempt__version "$__releases__attempt__run__candidate")" || return 1
   __releases__attempt__run__tiers="$(releases__attempt__tiers)" || return 1
-  log "Attempt on ${__releases__attempt__run__candidate}: ${__releases__attempt__run__version}, tiers ${__releases__attempt__run__tiers}."
-  __releases__attempt__run__earned="$(@arr)"
-  __releases__attempt__run__stopped="$(@null)"
-  __releases__attempt__run__status=0
-  for __releases__attempt__run__tier in $__releases__attempt__run__tiers; do
-    if __releases__attempt__run__name="$(releases__attempt__tier \
-      "$__releases__attempt__run__candidate" \
-      "$__releases__attempt__run__version" \
-      "$__releases__attempt__run__tier"
-    )"; then
-      __releases__attempt__run__earned="$(@push "$__releases__attempt__run__earned" "$__releases__attempt__run__name")"
-      continue
-    fi
-    __releases__attempt__run__stopped="$__releases__attempt__run__tier"
-    __releases__attempt__run__status=1
-    break
-  done
+  log "Attempt on ${__releases__attempt__run__candidate}: ${__releases__attempt__run__version}, tiers $(@join "$__releases__attempt__run__tiers" ' ')."
+  __releases__attempt__run__outcome="$(@reduce \
+    __releases__attempt__earn \
+    "$__releases__attempt__run__tiers" \
+    "$(__releases__attempt__outcome "$__releases__attempt__run__candidate" "$__releases__attempt__run__version")" \
+    "$(@get "$__releases__attempt__run__tiers" '.[-1]')"
+  )"
+  println "$__releases__attempt__run__outcome"
+  __releases__attempt__ran_through "$__releases__attempt__run__outcome"
+}
+
+: <<'FUN'
+Prints the outcome an attempt on <candidate> at <version> starts from:
+nothing earned, not stopped.
+FUN
+__releases__attempt__outcome() {
   @obj \
-    '.candidate' "$__releases__attempt__run__candidate" \
-    '.version' "$__releases__attempt__run__version" \
-    '.earned' "$__releases__attempt__run__earned" \
-    '.stopped' "$__releases__attempt__run__stopped"
-  return "$__releases__attempt__run__status"
+    '.candidate' "$1" \
+    '.version' "$2" \
+    '.earned' "$(@arr)" \
+    '.stopped' "$(@null)"
+}
+
+: <<'FUN'
+@reduce callback: the <outcome> with the wrapped <tier> earned, its name
+appended to the earned; or stopped at the tier when earning it fails; or as
+it was when the attempt stopped at an earlier tier. <top> is the attempt's
+last tier, whose record carries certified.
+  $1 outcome   $2 tier   $3 top
+FUN
+__releases__attempt__earn() {
+  __releases__attempt__earn__tier="$(@unwrap "$2")"
+  if ! @is_true "$(__releases__attempt__running "$1")"; then
+    println "$1"
+    return 0
+  fi
+  if __releases__attempt__earn__name="$(releases__attempt__tier \
+    "$(@get "$1" '.candidate')" \
+    "$(@get "$1" '.version')" \
+    "$__releases__attempt__earn__tier" \
+    "$(__releases__attempt__is_top "$__releases__attempt__earn__tier" "$3")"
+  )"; then
+    @set "$1" '.earned' "$(@push "$(@get "$1" '.earned')" "$__releases__attempt__earn__name")"
+    return 0
+  fi
+  @set "$1" '.stopped' "$__releases__attempt__earn__tier"
+}
+
+: <<'FUN'
+Prints true while the <outcome> has not stopped, false once it has.
+FUN
+__releases__attempt__running() {
+  if [ "$(@get "$1" '.stopped')" = "$(@null)" ]; then
+    @true
+  else
+    @false
+  fi
+}
+
+: <<'FUN'
+Succeeds when the <outcome> ran through every tier, and fails when it
+stopped at one: the attempt's exit status.
+FUN
+__releases__attempt__ran_through() {
+  @is_true "$(__releases__attempt__running "$1")"
 }
 
 : <<'PUB_FUN'
@@ -105,26 +147,36 @@ releases__attempt__version() {
 }
 
 : <<'PUB_FUN'
-Prints the tiers an attempt earns, space-joined in certification order:
+Prints the tiers an attempt earns, a struct array in certification order:
 every tier above dev that auto-promote-until lets the pipeline earn on its
 own (ADR 000033). Stable is never among them; a person grants it.
 
-  <auto-promote-until: rc>    releases__attempt__tiers  ->  alpha beta rc
-  <auto-promote-until: beta>  releases__attempt__tiers  ->  alpha beta
+  <auto-promote-until: rc>    releases__attempt__tiers  ->  ["alpha", "beta", "rc"]
+  <auto-promote-until: beta>  releases__attempt__tiers  ->  ["alpha", "beta"]
 
 Usage: releases__attempt__tiers
 PUB_FUN
 releases__attempt__tiers() {
-  __releases__attempt__tiers__automatic="$(@arr)"
-  for __releases__attempt__tiers__tier in $(versions__tier_words); do
-    if [ "$(versions__tier_rank "$__releases__attempt__tiers__tier")" -eq 0 ]; then
-      continue
-    fi
-    if @is_true "$(bump__rung_is_automatic "$__releases__attempt__tiers__tier")"; then
-      __releases__attempt__tiers__automatic="$(@push "$__releases__attempt__tiers__automatic" "$__releases__attempt__tiers__tier")"
-    fi
-  done
-  @join "$__releases__attempt__tiers__automatic" ' '
+  # shellcheck disable=SC2046 # the tier words split into the array's elements on purpose
+  @reduce __releases__attempt__keep_automatic "$(@arr $(versions__tier_words))" "$(@arr)"
+}
+
+: <<'FUN'
+@reduce callback: <acc> with the wrapped <tier> appended when the pipeline
+earns it on its own, and as it was for dev or a tier a person grants.
+  $1 acc   $2 tier
+FUN
+__releases__attempt__keep_automatic() {
+  __releases__attempt__keep_automatic__tier="$(@unwrap "$2")"
+  if [ "$(versions__tier_rank "$__releases__attempt__keep_automatic__tier")" -eq 0 ]; then
+    println "$1"
+    return 0
+  fi
+  if @is_true "$(bump__rung_is_automatic "$__releases__attempt__keep_automatic__tier")"; then
+    @push "$1" "$__releases__attempt__keep_automatic__tier"
+    return 0
+  fi
+  println "$1"
 }
 
 : <<'PUB_FUN'

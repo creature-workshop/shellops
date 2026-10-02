@@ -58,13 +58,11 @@ origin_tag_commit() {
 }
 
 @test "releases__attempt__tiers: the tiers above dev that auto-promote-until lets the pipeline earn" {
-  run releases__attempt__tiers
-  assert_output "alpha beta rc"
+  assert_equal "$(@join "$(releases__attempt__tiers)" ' ')" "alpha beta rc"
 
   jq '."auto-promote-until" = "beta"' "$WORK/manifest.json" > "$WORK/m.json" && mv "$WORK/m.json" "$WORK/manifest.json"
   __manifest__API_CACHE="$(@obj)"
-  run releases__attempt__tiers
-  assert_output "alpha beta"
+  assert_equal "$(@join "$(releases__attempt__tiers)" ' ')" "alpha beta"
 }
 
 @test "releases__attempt__version: the version of the lock's latest at the candidate, and a refusal for a commit with no lock" {
