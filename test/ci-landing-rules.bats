@@ -154,3 +154,15 @@ stage_job_files() {
   assert_failure
   assert_output ""
 }
+
+@test "govern/certify: a tag's pipeline runs the attempt, one at a time, and the trunk's push does not" {
+  run stage_job_files publishing
+  assert_output --partial "jobs/govern--certify.yml"
+  # shellcheck disable=SC2016  # the $-expression is GitLab's, matched as text
+  run grep -c -- 'if: \$CI_COMMIT_TAG' "$SHELLOPS_DIR/.gitlab-ci/jobs/govern--certify.yml"
+  assert_output "1"
+  run grep -c -- 'CI_PIPELINE_SOURCE == "push"' "$SHELLOPS_DIR/.gitlab-ci/jobs/govern--certify.yml"
+  assert_output "0"
+  run grep -c -- 'resource_group: certify' "$SHELLOPS_DIR/.gitlab-ci/jobs/govern--certify.yml"
+  assert_output "1"
+}
