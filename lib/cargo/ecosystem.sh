@@ -2,13 +2,14 @@
 
 import \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/ecosystems/declaration.sh" \
   "$SHELLOPS_DIR/lib/rust/api.sh"
 
 : <<'FRAGMENT'
 What the cargo ecosystem does for a release (cargo.ecosystem.op.sh beside
-this file): writes the version into the crate the manifest declares under
-ecosystems.cargo, and names the files that writes.
+this file): writes the version into the crate the repository declares under
+the cargo ecosystem (lib/ecosystems/declaration.sh), and names the files
+that writes.
 FRAGMENT
 
 : <<'FUN'
@@ -16,8 +17,8 @@ Writes version $1 into the declared crate and refreshes its lockfile,
 provisioning the toolchain first.
 FUN
 __cargo__ecosystem__sync_version() {
-  __cargo__ecosystem__sync_version__path="$(manifest__get cargo_path)"
-  __cargo__ecosystem__sync_version__workspace="$(manifest__get cargo_workspace)"
+  __cargo__ecosystem__sync_version__path="$(__cargo__ecosystem__path)"
+  __cargo__ecosystem__sync_version__workspace="$(__cargo__ecosystem__workspace)"
 
   "$SHELLOPS_DIR/cli/install" rustup
   "$SHELLOPS_DIR/action" cargo sync-version \
@@ -33,7 +34,7 @@ beside the declared Cargo.toml, then every manifest the sync writes.
   __cargo__ecosystem__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 FUN
 __cargo__ecosystem__version_files() {
-  __cargo__ecosystem__version_files__crate="$(manifest__get cargo_path)"
+  __cargo__ecosystem__version_files__crate="$(__cargo__ecosystem__path)"
   __cargo__ecosystem__version_files__lockfile="$(dirname "$__cargo__ecosystem__version_files__crate")/Cargo.lock"
   __cargo__ecosystem__version_files__manifests="$(__cargo__ecosystem__manifests)" || return 1
 
@@ -46,12 +47,28 @@ member that pins an internal dep in workspace mode, the one Cargo.toml
 otherwise.
 FUN
 __cargo__ecosystem__manifests() {
-  __cargo__ecosystem__manifests__path="$(manifest__get cargo_path)"
-  if @is_true "$(manifest__get cargo_workspace)"; then
+  __cargo__ecosystem__manifests__path="$(__cargo__ecosystem__path)"
+  if @is_true "$(__cargo__ecosystem__workspace)"; then
     rustup__prepare_cargo
     cargo__workspace_sync_manifests "$__cargo__ecosystem__manifests__path"
     return
   fi
 
   @arr "$__cargo__ecosystem__manifests__path"
+}
+
+: <<'FUN'
+Prints the path of the declared crate's Cargo.toml, Cargo.toml at the root
+when the declaration names none.
+FUN
+__cargo__ecosystem__path() {
+  ecosystems__setting cargo path Cargo.toml
+}
+
+: <<'FUN'
+Prints true when the declared crate is a workspace, which it is unless the
+declaration says otherwise.
+FUN
+__cargo__ecosystem__workspace() {
+  ecosystems__setting cargo workspace "$(@true)"
 }

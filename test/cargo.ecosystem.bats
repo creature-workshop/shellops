@@ -12,16 +12,13 @@ setup() {
   import "$SHELLOPS_DIR/lib/ecosystems/api.sh"
 }
 
-# The manifest reads a crate-bearing test needs, without a tree: the crate at
+# The declaration a crate-bearing test needs, without a tree: the crate at
 # $1, a workspace when $2 is true.
 stub_manifest_crate() {
   export STUB_CRATE="$1"
   export STUB_WORKSPACE="$2"
-  manifest__get() {
-    case "$1" in
-      cargo_path) echo "$STUB_CRATE" ;;
-      cargo_workspace) echo "$STUB_WORKSPACE" ;;
-    esac
+  ecosystems__declaration() {
+    @obj '.cargo' "$(@obj '.path' "$STUB_CRATE" '.workspace' "$STUB_WORKSPACE")"
   }
 }
 
