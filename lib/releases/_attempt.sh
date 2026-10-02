@@ -56,14 +56,32 @@ releases__attempt__run() {
   __releases__attempt__run__candidate="$(git__commit_of "$1")" || return 1
   __releases__attempt__run__version="$(releases__attempt__version "$__releases__attempt__run__candidate")" || return 1
   __releases__attempt__run__tiers="$(releases__attempt__tiers)" || return 1
-  log "Attempt on ${__releases__attempt__run__candidate}: ${__releases__attempt__run__version}, tiers $(@join "$__releases__attempt__run__tiers" ' ')."
+
+  __releases__attempt__announce \
+    "$__releases__attempt__run__candidate" \
+    "$__releases__attempt__run__version" \
+    "$__releases__attempt__run__tiers"
+
+  __releases__attempt__run__start="$(__releases__attempt__outcome \
+    "$__releases__attempt__run__candidate" \
+    "$__releases__attempt__run__version"
+  )"
   __releases__attempt__run__outcome="$(@reduce \
     __releases__attempt__earn \
     "$__releases__attempt__run__tiers" \
-    "$(__releases__attempt__outcome "$__releases__attempt__run__candidate" "$__releases__attempt__run__version")"
+    "$__releases__attempt__run__start"
   )"
+
   println "$__releases__attempt__run__outcome"
   __releases__attempt__ran_through "$__releases__attempt__run__outcome"
+}
+
+: <<'FUN'
+Logs the attempt that starts: on <candidate>, at <version>, over <tiers>.
+FUN
+__releases__attempt__announce() {
+  __releases__attempt__announce__tiers="$(@join "$3" ' ')"
+  log "Attempt on ${1}: ${2}, tiers ${__releases__attempt__announce__tiers}."
 }
 
 : <<'FUN'
@@ -105,11 +123,7 @@ __releases__attempt__earn() {
 Prints true while the <outcome> has not stopped, false once it has.
 FUN
 __releases__attempt__running() {
-  if [ "$(@get "$1" '.stopped')" = "$(@null)" ]; then
-    @true
-  else
-    @false
-  fi
+  @succeeds [ "$(@get "$1" '.stopped')" = "$(@null)" ]
 }
 
 : <<'FUN'
@@ -191,26 +205,75 @@ candidate.
 Usage: releases__attempt__tier <candidate> <version> <tier>
 PUB_FUN
 releases__attempt__tier() {
+  __releases__attempt__tier__candidate="$1"
+  __releases__attempt__tier__version="$2"
+  __releases__attempt__tier__tier="$3"
+
   git__remotes__fetch_tags "$__releases__attempt__REMOTE" || return 1
-  __releases__attempt__tier__earned="$(releases__attempt__earned "$1" "$3")" || return 1
+
+  __releases__attempt__tier__earned="$(releases__attempt__earned \
+    "$__releases__attempt__tier__candidate" \
+    "$__releases__attempt__tier__tier"
+  )" || return 1
   if @defined "$__releases__attempt__tier__earned"; then
-    log "Attempt: ${3} is earned already, by ${__releases__attempt__tier__earned}."
-    println "$__releases__attempt__tier__earned"
+    __releases__attempt__already "$__releases__attempt__tier__tier" "$__releases__attempt__tier__earned"
     return 0
   fi
-  __releases__attempt__tier__name="$(versions__format__tag_name "$2" "$3")" || return 1
-  releases__release_candidate "$1" "$__releases__attempt__tier__name" || {
-    error "attempt: ${3} is red; ${1} is not proven as ${__releases__attempt__tier__name}, and the attempt stops here."
+
+  __releases__attempt__tier__name="$(versions__format__tag_name \
+    "$__releases__attempt__tier__version" \
+    "$__releases__attempt__tier__tier"
+  )" || return 1
+  __releases__attempt__prove \
+    "$__releases__attempt__tier__candidate" \
+    "$__releases__attempt__tier__tier" \
+    "$__releases__attempt__tier__name" \
+    || return 1
+
+  __releases__attempt__land \
+    "$__releases__attempt__tier__candidate" \
+    "$__releases__attempt__tier__tier" \
+    "$__releases__attempt__tier__name"
+}
+
+: <<'FUN'
+Prints the <name> of the record that already earns <tier>, and logs that
+nothing ran for it.
+FUN
+__releases__attempt__already() {
+  log "Attempt: ${1} is earned already, by ${2}."
+  println "$2"
+}
+
+: <<'FUN'
+Proves <candidate> at <tier>'s sites as <name>. Fails, with the reason
+logged, when the proof is red.
+FUN
+__releases__attempt__prove() {
+  releases__release_candidate "$1" "$3" || {
+    error "attempt: ${2} is red; ${1} is not proven as ${3}, and the attempt stops here."
     return 1
   }
-  __releases__attempt__tier__record="$(releases__record__write "$1" "$__releases__attempt__tier__name")" || return 1
-  __releases__attempt__tier__landed="$(releases__record__publish "$__releases__attempt__REMOTE" "$__releases__attempt__tier__record")" || return 1
-  if @is_true "$__releases__attempt__tier__landed"; then
-    log "Attempt: ${3} earned by ${__releases__attempt__tier__name}."
-    println "$__releases__attempt__tier__name"
+}
+
+: <<'FUN'
+Writes the record of <candidate> named <name> and publishes it with its tag,
+which earns <tier>: prints the name when origin takes the tag, and settles
+the loss when origin refuses it. Fails when the record cannot be written or
+the push cannot be made.
+FUN
+__releases__attempt__land() {
+  __releases__attempt__land__record="$(releases__record__write "$1" "$3")" || return 1
+  __releases__attempt__land__landed="$(releases__record__publish \
+    "$__releases__attempt__REMOTE" \
+    "$__releases__attempt__land__record"
+  )" || return 1
+  if @is_true "$__releases__attempt__land__landed"; then
+    log "Attempt: ${2} earned by ${3}."
+    println "$3"
     return 0
   fi
-  __releases__attempt__lost "$1" "$3" "$__releases__attempt__tier__name"
+  __releases__attempt__lost "$1" "$2" "$3"
 }
 
 : <<'FUN'
