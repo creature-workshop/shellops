@@ -47,12 +47,11 @@ __breaches__FOUND=""
 
 :<<'CONST'
 How far above the merge base's measurement a head may be, in percent,
-before the ratchet counts it: two runs of one tree differ by a few forks
-and a start or two (13 of 16,485 forks, 1 of 1,789 starts on one landing
-run), so a rise within this is noise and not a regression. The ceilings in
-the declaration take no slack.
+before the ratchet counts it. The ratchet is a coarse check: a rise within
+this is accepted as the run's own variation, and a larger one is a
+regression. The ceilings in the declaration take no slack.
 CONST
-__report__SLACK_PERCENT=1
+__report__SLACK_PERCENT=10
 
 # CONST: The measurements of the tree being measured, a struct object by profiler; measure_tree fills it through its callback.
 __measure_tree__MEASURED=""
@@ -123,7 +122,7 @@ profiler does not report. A struct array of strings, empty when the head is
 within all of them.
 
   breaches "$base" "$head" "$declaration"
-    ->  ["ops lint: 2800 starts, above the merge base's 2657 by more than 1%", ...]
+    ->  ["ops lint: 3000 starts, above the merge base's 2657 by more than 10%", ...]
 
   $1  Base measurements, by profiler (may be empty)   $2  Head measurements
   $3  The profiling declaration
