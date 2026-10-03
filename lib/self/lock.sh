@@ -7,8 +7,9 @@ The lock, .ops/lock: what the resolver derives from the declarations under
 .ops/config, and the one derived file a repository tracks (ADR 000049, and
 ADR.21@global for what every repository carries). Nobody edits it by hand.
 It has two keys that are never one map: dependencies, the resolved graph,
-and features, the health report of the repository's own features. Beside
-them sit, under seeds, the doc seed and the line seed the owner's Strata
+with the git repositories under dependencies.git and the tools by channel
+under dependencies.tools, and features, the health report of the
+repository's own features. Beside them sit, under seeds, the doc seed and the line seed the owner's Strata
 ids are drawn from (ADR 000035), and under release the record the release
 job writes: latest, the version the repository last recorded, and stable,
 the last clean release (ADR 000044).
@@ -188,6 +189,40 @@ self__lock__set_record() {
   __self__lock__set_record__lock="$(self__lock__read "${3:-}")"
   __self__lock__set_record__lock="$(@set "$__self__lock__set_record__lock" ".$__self__lock__RELEASE.$1" "$2")"
   self__lock__write "$__self__lock__set_record__lock" "${3:-}"
+}
+
+: <<'PUB_FUN'
+Prints the git dependencies the lock of the repository <root> records,
+the map dependencies.git: every repository the resolver reached, at the
+commit it chose, with its scope, the repository it was declared as when
+one was, and the dependency it was reached through and the path it is
+mounted at when it was pinned as a submodule (ADR 000050). The empty map
+when the lock records none.
+
+  self__lock__git /p
+    ->  {"strata":{"commit":"73e6...","scope":"run-time"},
+         "shell-logs":{"commit":"7f3d...","scope":"run-time","repository":"../shell-logs.git","via":"strata","mount":"shell/.logs"}}
+
+args:
+  $1  The repository's root; $PROJ when omitted
+PUB_FUN
+self__lock__git() {
+  @get "$(self__lock__read "${1:-}")" '.dependencies.git' "$(@obj)"
+}
+
+: <<'PUB_FUN'
+Sets the git dependencies the resolver derived, the map dependencies.git
+of the lock of the repository <root>, and writes it, keeping everything
+else the lock holds.
+
+args:
+  $1  The git dependencies, as a struct: {<name>: {commit, scope, ...}}
+  $2  The repository's root; $PROJ when omitted
+PUB_FUN
+self__lock__set_git() {
+  __self__lock__set_git__lock="$(self__lock__read "${2:-}")"
+  __self__lock__set_git__lock="$(@set "$__self__lock__set_git__lock" '.dependencies.git' "$1")"
+  self__lock__write "$__self__lock__set_git__lock" "${2:-}"
 }
 
 : <<'PUB_FUN'

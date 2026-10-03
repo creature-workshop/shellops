@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/args/lines.sh"
 
 : <<'MODULE'
 The grammar of a command line: what shape a token in argv has, and whether a
@@ -136,36 +138,6 @@ args__refuse() {
 
 __args__report_problem() {
   error "$(@unwrap "$1")"
-}
-
-__args__NL="
-"
-
-: <<'PUB_FUN'
-Calls <fn> with <leading...> first and then one argument per line of <lines>.
-This is how a newline-separated list -- file paths from git, names from a
-config file -- becomes arguments without splitting on spaces or expanding
-globs. Empty <lines> passes only the leading arguments. Returns what <fn>
-returns.
-
-  args__call_with_lines printf 'a
-  b' '%s|'                       # a|b|
-
-Usage: args__call_with_lines <fn> <lines> [leading...]
-PUB_FUN
-args__call_with_lines() {
-  __args__call_with_lines__fn="$1"
-  __args__call_with_lines__lines="$2"
-  shift 2
-
-  set -f
-  IFS="$__args__NL"
-  # shellcheck disable=SC2086
-  set -- "$@" $__args__call_with_lines__lines
-  unset IFS
-  set +f
-
-  "$__args__call_with_lines__fn" "$@"
 }
 
 : <<'PUB_FUN'

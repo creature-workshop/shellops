@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Covers lib/args/api.sh: the questions a parser asks about one token of argv,
-# and about how many are left.
+# Covers lib/args/api.sh and lib/args/lines.sh: the questions a parser asks
+# about one token of argv, about how many are left, and calling a function
+# with the pieces of a text as its arguments.
 
 setup() {
   load helpers/setup.bash
@@ -125,6 +126,33 @@ setup() {
   assert_output "a b"
 
   run args__call_with_lines count "" lead
+  assert_output "1"
+}
+
+@test "args__call_with_lines: a caller with IFS unset gets it back unset, and one with IFS set gets it back as it was" {
+  count() { printf '%s\n' "$#"; }
+  unset IFS
+  args__call_with_lines count "$(printf 'a b\nc')" > /dev/null
+  [ -z "${IFS+set}" ]
+
+  IFS=':'
+  args__call_with_lines count "$(printf 'a b\nc')" > /dev/null
+  assert_equal "$IFS" ':'
+  unset IFS
+}
+
+@test "args__call_with_fields: one argument per field, an empty field kept in its place, a trailing one dropped, and globs intact" {
+  count() { printf '%s\n' "$#"; }
+  run args__call_with_fields count 'a||c|' '|' lead
+  assert_output "4"
+
+  third() { printf '%s\n' "$3"; }
+  run args__call_with_fields count 'a b|*' '|' lead
+  assert_output "3"
+  run args__call_with_fields third 'a b|*' '|' lead
+  assert_output "*"
+
+  run args__call_with_fields count '' '|' lead
   assert_output "1"
 }
 

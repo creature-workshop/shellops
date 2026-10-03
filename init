@@ -55,8 +55,10 @@ Sets up:
     $PROJ/.ops/lock, minted once and kept, and the release record beside
     them, copied there once from a manifest.json that still carries it
     (ADR 000049)
-  - A boot at $PROJ/.ops/boot: the hand-off to this init, which a fresh
-    clone runs once (ADR 000047); rewritten only when its shape changes
+  - A boot at $PROJ/.ops/boot: the generic hand-off to this init, which a
+    fresh clone runs once (ADR 000047); rewritten only when its shape
+    changes, and the seeds it carried before the lock took them copied
+    there once
   - An .envrc that exports PROJ and sources shellops's .envrc, creating the
     file or appending to an existing one
   - .gitignore entries for the paths derived from the submodule (shell/ops,
@@ -140,10 +142,11 @@ function install_dispatcher() {
 }
 
 : <<'FUN'
-Writes the project's boot, .ops/boot, handing off to shellops where the
-submodule mounts it and carrying the seeds the project already has: its
-standing boot's, the doc seed else the one its compiled tree carries, else
-ones minted here and never again (ADR 000035, ADR 000047).
+Keeps the seeds the project's Strata LIDs are drawn from in the lock: the
+ones it has, read from the lock, else from a boot written before the seeds
+moved there, else ones minted here and never again (ADR 000035, ADR
+000049). Then writes the project's boot, .ops/boot, the generic hand-off
+to shellops where the submodule mounts it (ADR 000047).
 FUN
 function install_boot() {
   local shellops="${SHELLOPS_DIR#"$PROJ"/}"
@@ -157,7 +160,7 @@ function install_boot() {
   @defined "$doc_seed" || doc_seed="$(opx__seed__mint)"
   @defined "$line_seed" || line_seed="$(opx__seed__mint)"
   self__lock__set_seeds "$doc_seed" "$line_seed" "$PROJ"
-  self__boot__write "$PROJ" "$shellops" "$doc_seed" "$line_seed"
+  self__boot__write "$PROJ" "$shellops"
 }
 
 : <<'FUN'

@@ -106,3 +106,19 @@ go-install:
   yq:
     version: 4.53.6
     pkg: github.com/mikefarah/yq/v4
+# The libraries a test, a lint or CI reads and nothing under lib/ sources,
+# each a git repository at a commit (ADR 000050): the heredoc scanner, the
+# tree lowering, the doc extractor and the golden runner.
+git:
+  shell-scan:
+    version: da3ddd31b8dd705898931470d675ca4c35aaf730
+    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git
+  shell-tree:
+    version: 0d2e619720c88827da18005539225a6bf3b0b16d
+    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git
+  shell-docs:
+    version: d09498659f407734873be250cc62653788f73e99
+    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git
+  shell-goldens:
+    version: 0bed61d8fa953740366e1418591d355e05f6e87a
+    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git

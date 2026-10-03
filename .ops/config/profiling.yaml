@@ -5,14 +5,17 @@
 # (pipeline 8945, 2026-10-01), rounded up. The trunk's test plan costs more
 # than half as much again at 0.66.0-dev.134 as it did in that run, and only
 # a landing run measures it, so its ceiling is that run's figure raised by
-# the same share, rounded up.
+# the same share, rounded up. install --check came down with shellops!616
+# (OPS-1460): the check records nothing in the lock, and the host's package
+# managers are detected once per run rather than once per probe, so its
+# ceiling is that merge request's measurement, rounded up.
 forks:
   test plan:
     forks: 11000
     starts: 3000
   install --check:
-    forks: 4100
-    starts: 1200
+    forks: 4000
+    starts: 1100
   lint:
     forks: 17000
     starts: 2600

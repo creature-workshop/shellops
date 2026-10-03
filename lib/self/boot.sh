@@ -1,15 +1,16 @@
 #!/bin/sh
 
 : <<'MODULE'
-A repository's boot, .ops/boot: the one tracked file under .ops, holding the
-seeds the owner's Strata LIDs are drawn from, the doc seed and the line seed
-that are its corpus's identity (ADR.11@strata), and the hand-off to shellops
-(ADR 000047). init writes it from lib/self/boot.template.sh and rewrites it
-only when what it would write differs from what stands, so the file changes
-when its shape does and never for a run that changes nothing. The seeds are
-the caller's to supply: minted once, they are read back from the standing
-boot on every rewrite. This module speaks in paths and plain shell alone,
-so a seed can be read before the structs library loads.
+A repository's boot, .ops/boot: the hand-off to shellops, the same in
+every repository (ADR.21@global, ADR 000047). init writes it from
+lib/self/boot.template.sh and rewrites it only when what it would write
+differs from what stands, so the file changes when its shape does and
+never for a run that changes nothing.
+
+A boot written before the seeds moved into the lock (ADR 000049) carries
+the owner's doc seed and line seed, and this module reads them from it,
+so init can copy them into the lock once. It speaks in paths and plain
+shell alone, so a seed can be read before the structs library loads.
 
   self__boot__doc_seed "$PROJ"   ->  335499942
   self__boot__line_seed "$PROJ"  ->  2931084477
@@ -21,13 +22,13 @@ Where an owner keeps its boot, under the folder shellops manages (ADR
 CONST
 __self__boot__FILE='.ops/boot'
 
-# CONST: The template a boot is rendered from, the seeds and the vendored path filled in.
+# CONST: The template a boot is rendered from, the vendored path filled in.
 __self__boot__TEMPLATE="$SHELLOPS_DIR/lib/self/boot.template.sh"
 
-# CONST: The constant of a boot that carries the doc seed.
+# CONST: The constant of a boot written before the seeds moved into the lock that carries the doc seed.
 __self__boot__DOC_SEED='SHELLOPS_DOC_SEED'
 
-# CONST: The constant of a boot that carries the line seed.
+# CONST: The constant of such a boot that carries the line seed.
 __self__boot__LINE_SEED='SHELLOPS_LINE_SEED'
 
 : <<'PUB_FUN'
@@ -44,7 +45,8 @@ self__boot__path() {
 
 : <<'PUB_FUN'
 Prints the doc seed the owner <dir>'s boot carries, or nothing when the
-owner has no boot or its boot carries none.
+owner has no boot or its boot carries none, as a boot written since the
+seeds moved into the lock carries none.
 
 Usage: self__boot__doc_seed <owner>
 PUB_FUN
@@ -84,41 +86,33 @@ __self__boot__constant() {
 
 : <<'PUB_FUN'
 Prints the boot of a repository that vendors shellops at <shellops>, a path
-relative to the repository root, carrying the doc seed <doc> and the line
-seed <line>.
+relative to the repository root.
 
-  self__boot__render 335499942 2931084477 shell/.ops
+  self__boot__render shell/.ops
     ->  #!/bin/sh
-        ...
-        SHELLOPS_DOC_SEED=335499942
-        SHELLOPS_LINE_SEED=2931084477
         ...
         exec "$here/shell/.ops/init" "$@"
 
-Usage: self__boot__render <doc> <line> <shellops>
+Usage: self__boot__render <shellops>
 PUB_FUN
 self__boot__render() {
-  sed \
-    -e "s|@@DOC_SEED@@|$1|" \
-    -e "s|@@LINE_SEED@@|$2|" \
-    -e "s|@@SHELLOPS@@|$3|g" \
-    "$__self__boot__TEMPLATE"
+  sed -e "s|@@SHELLOPS@@|$1|g" "$__self__boot__TEMPLATE"
 }
 
 : <<'PUB_FUN'
-Writes the owner <dir>'s boot, carrying the doc seed <doc> and the line seed
-<line> and handing off to shellops at <shellops>, unless the boot standing
-there already reads so, in which case nothing is written and the file keeps
-its time. The boot is written whole, beside the standing one, and moved into
-place, so no reader meets a half-written boot. Says which it did.
+Writes the owner <dir>'s boot, handing off to shellops at <shellops>,
+unless the boot standing there already reads so, in which case nothing is
+written and the file keeps its time. The boot is written whole, beside the
+standing one, and moved into place, so no reader meets a half-written
+boot. Says which it did.
 
-Usage: self__boot__write <owner> <shellops> <doc> <line>
+Usage: self__boot__write <owner> <shellops>
 PUB_FUN
 self__boot__write() {
   self__boot__path "$1"
   __self__boot__write__fresh="$__self__boot__path__file.$$"
   mkdir -p "$(dirname "$__self__boot__path__file")"
-  self__boot__render "$3" "$4" "$2" > "$__self__boot__write__fresh"
+  self__boot__render "$2" > "$__self__boot__write__fresh"
   if [ -f "$__self__boot__path__file" ] && cmp -s "$__self__boot__write__fresh" "$__self__boot__path__file"; then
     rm -f "$__self__boot__write__fresh"
     log "$__self__boot__FILE is current"

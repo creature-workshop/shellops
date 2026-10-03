@@ -49,8 +49,12 @@ verify_artifacts() {
   grep -qF 'source "$PROJ/shell/.ops/.envrc"' .envrc
   grep -qxF 'shell/ops' .gitignore
   test -x .ops/boot
-  grep -q '^SHELLOPS_DOC_SEED=[0-9]' .ops/boot
-  grep -q '^SHELLOPS_LINE_SEED=[0-9]' .ops/boot
+  if grep -q '^SHELLOPS_[A-Z]*_SEED=' .ops/boot; then
+    echo "the boot carries a seed; the lock holds them now" >&2
+    exit 1
+  fi
+  grep -q '^    "doc": [0-9]' .ops/lock
+  grep -q '^    "line": [0-9]' .ops/lock
 }
 
 # The boot init wrote fetches the submodule and runs init again.
@@ -67,12 +71,13 @@ verify_dispatcher() {
   output="$(shell/ops git-bump --help 2>&1 || true)" && echo "$output" | grep -q "Usage:"
 }
 
-# Re-running init must not duplicate the .envrc/.gitignore lines it manages.
+# Re-running init must not duplicate the .envrc/.gitignore lines it manages,
+# and must keep the seeds the lock carries.
 verify_idempotency() {
   local seed_before
-  seed_before="$(grep '^SHELLOPS_[A-Z]*_SEED=' .ops/boot)"
+  seed_before="$(grep '^    "\(doc\|line\)": [0-9]' .ops/lock)"
   shell/.ops/init
-  test "$(grep '^SHELLOPS_[A-Z]*_SEED=' .ops/boot)" = "$seed_before"
+  test "$(grep '^    "\(doc\|line\)": [0-9]' .ops/lock)" = "$seed_before"
   # shellcheck disable=SC2016  # matching the literal "$PROJ" text in .envrc
   test "$(grep -c 'source "$PROJ/shell/.ops/.envrc"' .envrc)" -eq 1
   test "$(grep -cx 'shell/ops' .gitignore)" -eq 1

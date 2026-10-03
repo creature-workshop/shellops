@@ -395,6 +395,27 @@ git__submodule_paths() {
 }
 
 :<<'PUB_FUN'
+Prints the repository the .gitmodules of the tree <dir> names for the
+submodule at <path>, as it is written there, and nothing when the tree has
+no .gitmodules or it names none for that path. The tree need not be a
+repository: a checkout's files are enough.
+
+  git__submodule_url /p/.ops/cache/strata/73e6... shell/.logs  ->  ../shell-logs.git
+
+args:
+  $1  The tree
+  $2  The submodule's path inside it
+PUB_FUN
+git__submodule_url() {
+  __git__submodule_url__modules="$1/.gitmodules"
+  [ -f "$__git__submodule_url__modules" ] || return 0
+  __git__submodule_url__section="$(git config --file "$__git__submodule_url__modules" --get-regexp '^submodule\..*\.path$' "^$2\$" 2>/dev/null)" || return 0
+  __git__submodule_url__section="${__git__submodule_url__section%% *}"
+  __git__submodule_url__section="${__git__submodule_url__section%.path}"
+  git config --file "$__git__submodule_url__modules" "$__git__submodule_url__section.url" 2>/dev/null || return 0
+}
+
+:<<'PUB_FUN'
 Print the files under a directory, one per line, relative to it and in byte
 order: the git index when the directory is inside a work tree, otherwise a
 hidden-path-pruned find (for non-repo trees, e.g. test fixtures). Both
