@@ -120,8 +120,7 @@ origin_tag_commit() {
   releases__record__publish() {
     if [ ! -e "$BATS_TEST_TMPDIR/raced" ]; then
       : > "$BATS_TEST_TMPDIR/raced"
-      git clone -q "$ORIGIN" "$BATS_TEST_TMPDIR/other"
-      git -C "$BATS_TEST_TMPDIR/other" -c user.email=o@o -c user.name=o config tag.gpgSign false
+      git__fixture_clone "$ORIGIN" "$BATS_TEST_TMPDIR/other" >/dev/null
       GIT_REPO="$BATS_TEST_TMPDIR/other" PROJ="$BATS_TEST_TMPDIR/other" releases__record__write "$OTHER" 0.67.0-1.alpha >/dev/null
       git -C "$BATS_TEST_TMPDIR/other" push -q origin refs/tags/0.67.0-1.alpha
     fi
