@@ -510,8 +510,10 @@ FUN
 
   :<<'FUN'
 Lists the notes on a merge request's conversation, oldest first, with each
-note carrying the gid the API returned and a .type field for reply detection.
-A note anchored to a line of the diff is not among them; those are
+note carrying the gid the API returned, a .type field for reply detection,
+and .discussion, the thread it sits in: {id, first_note: {id, body}}, where
+a note whose id is its thread's first_note.id opened the thread. A note
+anchored to a line of the diff is not among them; those are
 gitlab_list_review_thread_comments.
 
 Usage: gitlab_list_review_comments "$options"
@@ -526,8 +528,8 @@ FUN
 
   :<<'FUN'
 Lists the notes in the threads on a merge request's diff, oldest first, in the
-same shape as gitlab_list_review_comments plus the .position each is anchored
-to: {filePath, newLine, oldLine}.
+same shape as gitlab_list_review_comments, .discussion included, plus the
+.position each is anchored to: {filePath, newLine, oldLine}.
 
 Usage: gitlab_list_review_thread_comments "$options"
 

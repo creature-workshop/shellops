@@ -416,6 +416,29 @@ setup() {
   assert_equal "$(jq -c '.[0].position' <<< "$notes")" '{"filePath":"lib/linear/refs.sh","newLine":27,"oldLine":null}'
 }
 
+@test "gitlab_list_review_thread_comments: each note carries its discussion, the thread's gid and its first note" {
+  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+
+  local notes
+  notes="$(gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}')"
+
+  assert_equal "$(jq -r '.[0].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/b2"
+  assert_equal "$(jq -r '.[0].discussion.first_note.id' <<< "$notes")" "gid://gitlab/DiffNote/2002"
+  assert_equal "$(jq -r '.[2].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/b2"
+  assert_equal "$(jq -c '.[2].discussion.first_note' <<< "$notes")" '{"id":"gid://gitlab/DiffNote/2002","body":"OPS-412"}'
+}
+
+@test "gitlab_list_review_comments: a conversation note carries its discussion too, and null when the API sent none" {
+  http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
+  local notes
+  notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
+  assert_equal "$(jq -r '.[0].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/a1"
+
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/4917","body":"hello","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:14:01Z","updatedAt":"2026-08-16T22:14:01Z","system":false}]}}}}}'
+  notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
+  assert_equal "$(jq -c '.[0].discussion' <<< "$notes")" 'null'
+}
+
 @test "gitlab_list_review_thread_comments: asks the same notes query as the conversation does" {
   http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
 
