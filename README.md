@@ -244,15 +244,18 @@ forge__selected() {
 A lint check is a plugin: a file named `<name>.check.op.sh` under `lib/`,
 next to the code it checks, holding one `@check.<name>()` function with five
 roles -- `@run <opts> <files...>`, `@languages`, `@scopes`, `@summary` and
-`@hint` (`lib/lint/registry.sh` explains each). `@run` prints findings only;
-the engine follows them with the summary and hint, and
+`@hint` (shell-lint's `shell/lint/registry.sh` explains each). `@run` prints
+findings only; the engine follows them with the summary and hint, and
 `ops lint --explain <name>` prints both on their own. A shell check's
-detection is usually an awk program over the shared scanner in
-`lib/lint/scan.awk`. Every such file is found and loaded automatically; to
-add a check, add the file. The lint declaration, `.ops/config/lint.yaml`, sets the indent
-width, the test directory names, the directories no check looks in, the
-checks held to new lines only while the code is brought up to them, and
-which yaml files are CI component templates.
+detection is usually an awk program over the scanner in shell-scan's tree,
+`$SHELL_SCAN_DIR/shell/scan/scan.awk`. Every such file is found and loaded
+automatically; to add a check, add the file. The lint itself is shell-lint,
+pinned in the git channel of `.ops/config/tools.yaml` and reached through
+`SHELL_LINT_DIR`; `ops lint` runs its `cli/lint`, and the pin moves in a
+merge request of its own. The lint declaration, `.ops/config/lint.yaml`,
+sets the indent width, the test directory names, the directories no check
+looks in, the checks held to new lines only while the code is brought up to
+them, and which yaml files are CI component templates.
 
 ## Environment
 

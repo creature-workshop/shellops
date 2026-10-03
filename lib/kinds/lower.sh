@@ -37,7 +37,7 @@ kinds__lower() {
     -v roles="$3" \
     -v required="$4" \
     -v source="$5" \
-    -f "$SHELLOPS_DIR/lib/lint/scan.awk" \
+    -f "$SHELL_SCAN_DIR/shell/scan/scan.awk" \
     -f "$SHELLOPS_DIR/lib/kinds/lower.awk" \
     "$5"
 }

@@ -108,7 +108,7 @@ go-install:
     pkg: github.com/mikefarah/yq/v4
 # The libraries a test, a lint or CI reads and nothing under lib/ sources,
 # each a git repository at a commit (ADR 000050): the heredoc scanner, the
-# tree lowering, the doc extractor and the golden runner.
+# tree lowering, the doc extractor, the golden runner and the house lint.
 git:
   shell-scan:
     version: da3ddd31b8dd705898931470d675ca4c35aaf730
@@ -122,3 +122,6 @@ git:
   shell-goldens:
     version: 0bed61d8fa953740366e1418591d355e05f6e87a
     repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git
+  shell-lint:
+    version: 6bb8baf3915fd940dea47627c1387af0b9511a35
+    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git

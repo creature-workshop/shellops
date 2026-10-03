@@ -42,7 +42,6 @@
     "lib/labels/api.sh",
     "lib/linear/api.sh",
     "lib/linear/refs.sh",
-    "lib/lint/api.sh",
     "lib/manifest/api.sh",
     "lib/releases/api.sh",
     "lib/markdown/api.sh",

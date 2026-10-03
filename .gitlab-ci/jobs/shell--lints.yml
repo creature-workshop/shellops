@@ -1,9 +1,10 @@
 # House-style gate for shell, awk, jq and markdown sources.
 #
-# Runs `cli/lint`, which runs every registered check over the tracked sources
-# lint.json leaves in scope: indentation, doc-comment shape, banner comments,
-# awk style, and the structs API boundary. Checks lint.json lists under
-# added_only are held to new lines by the pre-commit hook and left out here.
+# Runs `cli/lint`, which runs shell-lint at the commit the lock pins: every
+# registered check over the tracked sources the lint declaration leaves in
+# scope, indentation, doc-comment shape, banner comments, awk style, and the
+# structs API boundary. Checks the declaration lists under added_only are
+# held to new lines by the pre-commit hook and left out here.
 # It needs jq for the structs API and awk for the scanners; git is provisioned
 # so the sweep can read the index (git__tracked_files). GIT_DEPTH 0 brings the
 # default branch and the fork point, which the adr-number-is-unique check

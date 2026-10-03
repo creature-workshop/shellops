@@ -1,7 +1,7 @@
 # Scans a shell source for structs-boundary violations, emitting
 #   <file>:<lineno>:<source line>
 # for each line the loaded detector rejects. Load the shared runtime and one
-# detector first: `awk -f lib/lint/scan.awk -f <detector>.awk -f boundary_scan.awk`.
+# detector first: `awk -f scan.awk -f <detector>.awk -f boundary_scan.awk`.
 #
 # Heredoc bodies are skipped, because their contents are prose or embedded
 # programs rather than code the rules apply to: a DOC block that mentions "{}"
