@@ -47,12 +47,13 @@ __breaches__FOUND=""
 
 :<<'CONST'
 How far above the merge base's measurement a head may be, in percent,
-before the ratchet counts it: two runs of one tree differ by a few forks
-and a start or two (13 of 16,485 forks, 1 of 1,789 starts on one landing
-run), so a rise within this is noise and not a regression. The ceilings in
+before the ratchet counts it. The two trees are measured under different
+conditions, the base as a fresh worktree and the head as the job's
+checkout, and that alone has moved a command by four percent, so the
+ratchet is a coarse check until the two are measured alike. The ceilings in
 the declaration take no slack.
 CONST
-__report__SLACK_PERCENT=1
+__report__SLACK_PERCENT=10
 
 # CONST: The measurements of the tree being measured, a struct object by profiler; measure_tree fills it through its callback.
 __measure_tree__MEASURED=""

@@ -72,24 +72,25 @@ setup() {
 }
 
 @test "breaches: one line per command and measure above the merge base, and one per ceiling passed" {
-  run breaches "$BASE" "$HEAD" "$DECL"
+  run breaches "$BASE" '{"forks":[{"command":"install --check","forks":10500,"starts":2900},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}' "$DECL"
   assert_success
-  assert_equal "$(@len "$output")" 3
-  assert_equal "$(@get "$output" '.[0]')" "ops install --check: 9500 forks, above the merge base's 9248 by more than 1%"
-  assert_equal "$(@get "$output" '.[1]')" "ops install --check: 9500 forks, above profiling.yaml's 9000"
-  assert_equal "$(@get "$output" '.[2]')" "ops install --check: 2600 starts, above the merge base's 2541 by more than 1%"
+  assert_equal "$(@len "$output")" 4
+  assert_equal "$(@get "$output" '.[0]')" "ops install --check: 10500 forks, above the merge base's 9248 by more than 10%"
+  assert_equal "$(@get "$output" '.[1]')" "ops install --check: 10500 forks, above profiling.yaml's 9000"
+  assert_equal "$(@get "$output" '.[2]')" "ops install --check: 2900 starts, above the merge base's 2541 by more than 10%"
+  assert_equal "$(@get "$output" '.[3]')" "ops install --check: 2900 starts, above profiling.yaml's 2600"
 }
 
 @test "breaches: a rise within the slack of the merge base is not a breach" {
-  run breaches "$BASE" '{"forks":[{"command":"install --check","forks":9300,"starts":2560},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}' "$(@obj)"
+  run breaches "$BASE" '{"forks":[{"command":"install --check","forks":10000,"starts":2700},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}' "$(@obj)"
   assert_success
   assert_equal "$(@len "$output")" 0
 }
 
 @test "above_slack: true past the slack, false within it or below" {
-  run above_slack 17000 16485
+  run above_slack 18500 16485
   assert_output true
-  run above_slack 16498 16485
+  run above_slack 17000 16485
   assert_output false
   run above_slack 16000 16485
   assert_output false
