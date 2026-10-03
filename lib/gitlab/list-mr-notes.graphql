@@ -21,6 +21,15 @@ query($projectPath: ID!, $iid: String!, $cursor: String) {
             newLine
             oldLine
           }
+          discussion {
+            id
+            notes(first: 1) {
+              nodes {
+                id
+                body
+              }
+            }
+          }
         }
       }
     }
