@@ -120,7 +120,7 @@ __releases__attempt__earn() {
     "$(@get "$1" '.candidate')" \
     "$(@get "$1" '.version')" \
     "$__releases__attempt__earn__tier" \
-    "$(__releases__attempt__is_top "$__releases__attempt__earn__tier" "$3")"
+    "$(@succeeds [ "$__releases__attempt__earn__tier" = "$3" ])"
   )"; then
     @set "$1" '.earned' "$(@push "$(@get "$1" '.earned')" "$__releases__attempt__earn__name")"
     return 0
@@ -303,13 +303,6 @@ __releases__attempt__writes() {
     return 0
   fi
   @arr
-}
-
-: <<'FUN'
-Prints true when <tier> is <top>, the attempt's last tier, false otherwise.
-FUN
-__releases__attempt__is_top() {
-  @succeeds [ "$1" = "$2" ]
 }
 
 : <<'FUN'
