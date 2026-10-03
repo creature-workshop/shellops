@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers lib/toolchain/channel.sh: the channel kind, the six channels
+# Covers lib/toolchain/channel.sh: the channel kind, the seven channels
 # shellops ships beside their modules under lib, and a plugin loaded from a fixture
 # answering each role over a tool and its lock entry, by its name and by
 # the alias it declares.
@@ -18,11 +18,11 @@ entry() {
   @obj '.version' 1.2.3 '.marker' "$BATS_TEST_TMPDIR/marker"
 }
 
-@test "toolchain__channel__names: every channel plugin under lib, the six shipped ones" {
+@test "toolchain__channel__names: every channel plugin under lib, the seven shipped ones" {
   run toolchain__channel__names
   assert_success
   assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.channel.op.sh' | wc -l)"
-  for name in cargo-binstall cargo-install go-install npm script system; do
+  for name in cargo-binstall cargo-install git go-install npm script system; do
     assert_output --partial "\"$name\""
   done
 }

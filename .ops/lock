@@ -9,6 +9,39 @@
     "releases": 141
   },
   "dependencies": {
+    "git": {
+      "strata": {
+        "commit": "73e61986a6b809a25798dadd9d90d620b6d25490",
+        "scope": "run-time"
+      },
+      "shell-docs": {
+        "commit": "d09498659f407734873be250cc62653788f73e99",
+        "scope": "dev-time",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git"
+      },
+      "shell-goldens": {
+        "commit": "0bed61d8fa953740366e1418591d355e05f6e87a",
+        "scope": "dev-time",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git"
+      },
+      "shell-scan": {
+        "commit": "da3ddd31b8dd705898931470d675ca4c35aaf730",
+        "scope": "dev-time",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git"
+      },
+      "shell-tree": {
+        "commit": "0d2e619720c88827da18005539225a6bf3b0b16d",
+        "scope": "dev-time",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git"
+      },
+      "shell-logs": {
+        "commit": "7f3dd9d59cd09d237c70e50bb68e795ebf56dc57",
+        "scope": "run-time",
+        "repository": "../shell-logs.git",
+        "via": "strata",
+        "mount": "shell/.logs"
+      }
+    },
     "tools": {
       "cargo-binstall": {
         "cargo-audit": {

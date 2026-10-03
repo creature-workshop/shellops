@@ -5,6 +5,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/self/lock.sh" \
+  "$SHELLOPS_DIR/lib/self/resolve.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
   "$SHELLOPS_DIR/lib/toolchain/api.sh" \
@@ -60,6 +61,7 @@ main() {
   resolver=$(@set "$resolver" '.order' "$__main__order")
 
   __tools_api__parse_args "$@"
+  __tools_api__detect_host
 
   if @is_true "$__tools_api__FLAG_UNINSTALL" && @is_true "$__tools_api__FLAG_CHECK"; then
     error "--uninstall cannot be combined with --check"
@@ -68,13 +70,13 @@ main() {
 
   __main__targets=$(@get "$resolver" '.tools')
 
-  if @is_false "$__tools_api__FLAG_UNINSTALL"; then
-    __tools_api__record_lock
-  fi
-
   if @is_true "$__tools_api__FLAG_CHECK"; then
     tools_check "$__main__targets"
     return 0
+  fi
+
+  if @is_false "$__tools_api__FLAG_UNINSTALL"; then
+    __tools_api__record_lock
   fi
 
   if @is_true "$__tools_api__FLAG_UNINSTALL"; then
@@ -116,13 +118,26 @@ __tools_api__bootstrap_jq() {
 }
 
 : <<'FUN'
-Records the tools the resolver derived from the declarations, by channel,
-under dependencies.tools of the project's lock (ADR 000049), keeping
-everything else the lock holds.
+Detects the host's package managers once, in this shell, so that every
+probe of a system tool, which runs in a subshell of its own, inherits the
+answer instead of detecting again. A host with no supported manager is
+reported by the first tool that needs one, not here.
+FUN
+__tools_api__detect_host() {
+  system_packages__distro > /dev/null 2>&1 || true
+}
+
+: <<'FUN'
+Records what the resolver derived from the declarations in the project's
+lock (ADR 000049), keeping everything else the lock holds: the tools by
+channel under dependencies.tools, and the git repositories, fetched and
+walked, under dependencies.git (ADR 000050).
 FUN
 __tools_api__record_lock() {
   __tools_api__record_lock__registry="$(@get "$resolver" '.registry')"
   self__lock__set_tools "$(self__lock__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
+  __tools_api__record_lock__git="$(self__resolve__git "$PROJ")" || return 1
+  self__lock__set_git "$__tools_api__record_lock__git" "$PROJ"
 }
 
 : <<'FUN'

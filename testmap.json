@@ -226,6 +226,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/git.trees.bats",
               "test/git.api.bats",
               "test/git.index.bats",
               "test/git-push-class.bats",
@@ -700,7 +701,8 @@
               "test/self.assert.bats",
               "test/self.boot.bats",
               "test/self.compiled.bats",
-              "test/self.strata.bats",
+              "test/self.pins.bats",
+              "test/self.resolve.bats",
               "test/install.bats",
               "test/self.config.bats",
               "test/self.lock.bats"
@@ -1345,6 +1347,15 @@
           "tests": {
             "unit": [
               "test/lefthook-rc.bats"
+            ]
+          }
+        },
+        "imports": {
+          "source": ".ops/config/imports.yaml",
+          "tests": {
+            "unit": [
+              "test/self.pins.bats",
+              "test/self.resolve.bats"
             ]
           }
         },

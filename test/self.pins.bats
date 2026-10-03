@@ -1,0 +1,159 @@
+#!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # each case sets PROJ for itself
+# lib/self/pins: the git entries of a lock read off its fixed shape with no
+# JSON reader; the lock the shell runs on, PROJ's when it names a git
+# dependency and shellops' own otherwise; and self__pins__ensure fetching
+# every tree the lock names, mounting the ones a dependency pins, writing
+# the pins file with one exported variable per repository, sourcing it,
+# fetching nothing on a second shell, and fetching again a tree the cache
+# lost. A dependency's repository resolves beside the one that named it,
+# or from <NAME>_URL.
+
+setup() {
+  load helpers/setup.bash
+  import "$SHELLOPS_DIR/lib/self/fixtures.sh"
+  import "$SHELLOPS_DIR/lib/self/lock.sh"
+
+  FORGE="$BATS_TEST_TMPDIR/forge"
+  mkdir -p "$FORGE"
+  STRATA="$(git__trees__fixture_strata_forge "$FORGE")"
+  LOGS="$(git -C "$FORGE/shell-logs.git" rev-parse main)"
+  HOST="$BATS_TEST_TMPDIR/host"
+  git__trees__fixture_host "$HOST" "$FORGE"
+  CACHE="$HOST/.ops/cache"
+  unset STRATA_URL SHELL_LOGS_URL
+}
+
+# The names of the entries under the cache directory $1, one per line.
+entries_under() {
+  find "$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort
+}
+
+# The lock of a host that pins strata, and shell-logs through it.
+write_host_lock() {
+  self__lock__set_git "$(@obj \
+    '.strata' "$(@obj '.commit' "$STRATA" '.scope' run-time)" \
+    '."shell-logs"' "$(@obj '.commit' "$LOGS" '.scope' run-time '.repository' ../shell-logs.git '.via' strata '.mount' shell/.logs)"
+  )" "$HOST"
+}
+
+@test "self__pins__entries: one line per git entry of the lock, its fields in order and the ones it lacks empty, and nothing for a lock with none or no lock" {
+  write_host_lock
+  run self__pins__entries "$HOST/.ops/lock"
+  assert_success
+  assert_line --index 0 "strata|$STRATA|run-time|||"
+  assert_line --index 1 "shell-logs|$LOGS|run-time|../shell-logs.git|strata|shell/.logs"
+
+  self__lock__set_seeds 1 2 "$BATS_TEST_TMPDIR/other"
+  run self__pins__entries "$BATS_TEST_TMPDIR/other/.ops/lock"
+  assert_output ""
+  run self__pins__entries "$BATS_TEST_TMPDIR/none/.ops/lock"
+  assert_success
+  assert_output ""
+}
+
+@test "self__pins__root: PROJ when its lock names a git dependency, and shellops' checkout otherwise" {
+  export PROJ="$HOST"
+  self__pins__root
+  assert_equal "$__self__pins__root__dir" "$SHELLOPS_DIR"
+
+  write_host_lock
+  self__pins__root
+  assert_equal "$__self__pins__root__dir" "$HOST"
+}
+
+@test "self__pins__ensure: fetches every tree the lock names beside the host's origin, mounts the one strata pins, writes the pins file and exports a variable per repository" {
+  export PROJ="$HOST"
+  write_host_lock
+
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$CACHE/strata/$STRATA"
+  assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$LOGS"
+  assert [ -f "$STRATA_DIR/shell/silt/api.sh" ]
+  assert [ -f "$STRATA_DIR/shell/.logs/shell/log/api.sh" ]
+  assert_equal "$(readlink "$STRATA_DIR/shell/.logs")" "../../../shell-logs/$LOGS"
+  run cat "$CACHE/pins.sh"
+  assert_line "export STRATA_DIR=\"$CACHE/strata/$STRATA\""
+  assert_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+}
+
+@test "self__pins__ensure: boots a cold cache for a caller with IFS unset under set -u" {
+  export PROJ="$HOST"
+  write_host_lock
+
+  run bash -uc 'unset IFS; source "$SHELLOPS_DIR/.envrc"; cat "$PROJ/.ops/cache/pins.sh"'
+  assert_success
+  assert_line "export STRATA_DIR=\"$CACHE/strata/$STRATA\""
+  assert_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+}
+
+@test "self__pins__ensure: a second shell fetches nothing and rewrites nothing, and a tree the cache lost is fetched again" {
+  export PROJ="$HOST"
+  write_host_lock
+  self__pins__ensure
+  touch -t 200001010000 "$HOST/.ops/lock"
+  touch "$CACHE/strata/$STRATA/marker"
+
+  rm -rf "$FORGE"
+  run self__pins__ensure
+  assert_success
+  assert_output ""
+  assert [ -f "$CACHE/strata/$STRATA/marker" ]
+  assert [ ! "$CACHE/pins.sh" -nt "$CACHE/strata/$STRATA/marker" ]
+
+  rm -rf "$CACHE/shell-logs"
+  run self__pins__ensure
+  assert_failure
+  assert_output --partial "shell-logs at $LOGS could not be fetched"
+}
+
+@test "self__pins__ensure: a lock that changed is read again" {
+  export PROJ="$HOST"
+  write_host_lock
+  self__pins__ensure
+  mkdir -p "$FORGE/again"
+  __second="$(git__trees__fixture_strata_forge "$FORGE/again")"
+  sleep 1
+  self__lock__set_git "$(@obj '.strata' "$(@obj '.commit' "$__second" '.scope' run-time '.repository' "$FORGE/again/strata.git")")" "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$CACHE/strata/$__second"
+  assert_equal "$(entries_under "$CACHE/strata" | tr '\n' ' ')" "$__second $__second.gitlinks "
+}
+
+@test "self__pins__ensure: with no lock anywhere it does nothing, and a host whose lock names no git dependency runs on shellops' own" {
+  export PROJ="$HOST"
+  export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
+  mkdir -p "$SHELLOPS_DIR"
+  run self__pins__ensure
+  assert_success
+  assert_output ""
+
+  git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
+  git init -q -b main "$SHELLOPS_DIR"
+  git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
+  self__lock__set_git "$(@obj '.strata' "$(@obj '.commit' "$STRATA" '.scope' run-time)")" "$SHELLOPS_DIR"
+  self__lock__set_seeds 1 2 "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$SHELLOPS_DIR/.ops/cache/strata/$STRATA"
+  assert [ -f "$STRATA_DIR/shell/silt/api.sh" ]
+}
+
+@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a relative one resolves beside the parent's, and a dependency with none is beside the host's origin" {
+  assert_equal "$(self__pins__url "$HOST" strata '' '')" "$FORGE/strata.git"
+  assert_equal "$(STRATA_URL=/elsewhere/strata.git self__pins__url "$HOST" strata '' '')" "/elsewhere/strata.git"
+
+  self__pins__forget
+  self__pins__remember strata "https://forge/ksoft/strata.git" "$STRATA"
+  assert_equal "$(self__pins__url "$HOST" shell-logs ../shell-logs.git strata)" "https://forge/ksoft/shell-logs.git"
+  assert_equal "$(self__pins__url "$HOST" shell-goldens ../libraries/shell-goldens.git strata)" "https://forge/ksoft/libraries/shell-goldens.git"
+
+  run self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool '' ''
+  assert_failure
+  assert_output --partial "has no origin"
+  assert_equal "$(self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool https://forge/libraries/tool.git '')" "https://forge/libraries/tool.git"
+}
