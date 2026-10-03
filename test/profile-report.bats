@@ -64,11 +64,12 @@ setup() {
   function git() { echo "def5678abcdef0123"; }
   export -f git
 
-  run comment_body "$BASE" "$HEAD" "abc1234567890" "$(breaches "$BASE" "$HEAD" "$DECL")"
+  __over='{"forks":[{"command":"install --check","forks":10500,"starts":2900},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'
+  run comment_body "$BASE" "$__over" "abc1234567890" "$(breaches "$BASE" "$__over" "$DECL")"
   assert_success
   assert_output --partial "**Over the gate:**"
-  assert_output --partial "- ops install --check: 9500 forks, above the merge base's 9248 by more than 1%"
-  assert_output --partial "- ops install --check: 9500 forks, above profiling.yaml's 9000"
+  assert_output --partial "- ops install --check: 10500 forks, above the merge base's 9248 by more than 10%"
+  assert_output --partial "- ops install --check: 10500 forks, above profiling.yaml's 9000"
 }
 
 @test "breaches: one line per command and measure above the merge base, and one per ceiling passed" {
