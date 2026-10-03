@@ -9,8 +9,11 @@ dependency pins as submodules, and writes the pins file, so a first boot
 fetches every tree before the structs library loads and a later shell pays
 one file test per tree.
 
-A consumer whose lock names no git dependency runs the ones shellops'
-own lock names (ADR 000048), from shellops' cache.
+A consumer runs on the run-time trees shellops' own lock names, strata
+and shell-logs, from shellops' cache, whether or not its own lock names a
+git dependency (ADR 000048): a consumer declares no strata. When its lock
+names any, the consumer's trees are made present from its own cache after
+shellops', and a name both locks carry is the consumer's.
 
 A dependency's repository is resolved as .gitmodules resolves one:
 relative to the repository that named it, which is this repository's
@@ -84,23 +87,40 @@ self__pins__entries() {
 }
 
 : <<'PUB_FUN'
-Makes every git dependency the lock names present and exports a variable
-naming each one's tree, writing the pins file and sourcing it. Does
-nothing when neither PROJ nor shellops has a lock. Fails, saying which,
-when a tree cannot be fetched.
+Makes every git dependency present and exports a variable naming each
+one's tree: the ones shellops' own lock names first, from shellops' cache,
+and then the ones PROJ's lock names, from PROJ's cache, when it names any.
+Each lock's pins file is written and sourced in that order, so a name both
+locks carry is PROJ's. Does nothing when neither PROJ nor shellops has a
+lock. Fails, saying which, when a tree cannot be fetched.
 
 Usage: self__pins__ensure
 PUB_FUN
 self__pins__ensure() {
   self__pins__root
-  __self__pins__ensure__lock="$__self__pins__root__dir/$__self__pins__LOCK"
-  [ -f "$__self__pins__ensure__lock" ] || return 0
-  __self__pins__ensure__file="$__self__pins__root__dir/$__self__pins__FILE"
-
-  if __self__pins__stale "$__self__pins__ensure__lock" "$__self__pins__ensure__file"; then
-    __self__pins__write "$__self__pins__root__dir" "$__self__pins__ensure__lock" "$__self__pins__ensure__file" || return 1
+  if [ "$__self__pins__root__dir" != "$SHELLOPS_DIR" ]; then
+    __self__pins__ensure_lock "$SHELLOPS_DIR" || return 1
   fi
-  . "$__self__pins__ensure__file"
+  __self__pins__ensure_lock "$__self__pins__root__dir"
+}
+
+: <<'FUN'
+Makes every git dependency the lock of the repository <root> names present
+under its cache, writes its pins file when it is stale, and sources it.
+Does nothing when the repository has no lock. Fails, saying which, when a
+tree cannot be fetched.
+
+Usage: __self__pins__ensure_lock <root>
+FUN
+__self__pins__ensure_lock() {
+  __self__pins__ensure_lock__lock="$1/$__self__pins__LOCK"
+  [ -f "$__self__pins__ensure_lock__lock" ] || return 0
+  __self__pins__ensure_lock__file="$1/$__self__pins__FILE"
+
+  if __self__pins__stale "$__self__pins__ensure_lock__lock" "$__self__pins__ensure_lock__file"; then
+    __self__pins__write "$1" "$__self__pins__ensure_lock__lock" "$__self__pins__ensure_lock__file" || return 1
+  fi
+  . "$__self__pins__ensure_lock__file"
 }
 
 : <<'FUN'

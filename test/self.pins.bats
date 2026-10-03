@@ -6,8 +6,9 @@
 # every tree the lock names, mounting the ones a dependency pins, writing
 # the pins file with one exported variable per repository, sourcing it,
 # fetching nothing on a second shell, and fetching again a tree the cache
-# lost. A dependency's repository resolves beside the one that named it,
-# or from <NAME>_URL.
+# lost. A host that names a git dependency of its own still boots on the
+# trees shellops' lock names. A dependency's repository resolves beside the
+# one that named it, or from <NAME>_URL.
 
 setup() {
   load helpers/setup.bash
@@ -141,6 +142,27 @@ write_host_lock() {
 
   assert_equal "$STRATA_DIR" "$SHELLOPS_DIR/.ops/cache/strata/$STRATA"
   assert [ -f "$STRATA_DIR/shell/silt/api.sh" ]
+}
+
+@test "self__pins__ensure: a host whose lock names a dev-time tree of its own still runs on the strata shellops' lock names, each from its own cache" {
+  export PROJ="$HOST"
+  export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
+  git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
+  git init -q -b main "$SHELLOPS_DIR"
+  git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
+  self__lock__set_git "$(@obj '.strata' "$(@obj '.commit' "$STRATA" '.scope' run-time)")" "$SHELLOPS_DIR"
+  self__lock__set_git "$(@obj '."shell-logs"' "$(@obj '.commit' "$LOGS" '.scope' dev-time '.repository' ../shell-logs.git)")" "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$SHELLOPS_DIR/.ops/cache/strata/$STRATA"
+  assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$LOGS"
+  assert [ -f "$STRATA_DIR/shell/silt/api.sh" ]
+  assert [ -f "$SHELL_LOGS_DIR/shell/log/api.sh" ]
+  run cat "$CACHE/pins.sh"
+  refute_line --partial "STRATA_DIR"
+  run cat "$SHELLOPS_DIR/.ops/cache/pins.sh"
+  assert_line "export STRATA_DIR=\"$SHELLOPS_DIR/.ops/cache/strata/$STRATA\""
 }
 
 @test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a relative one resolves beside the parent's, and a dependency with none is beside the host's origin" {
