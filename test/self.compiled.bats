@@ -46,15 +46,12 @@ as_project() {
 # concern this test.
 copy_boot_modules() {
   __copy_boot_modules__dir="$1"
-  mkdir -p "$__copy_boot_modules__dir/lib/lint/comments"
+  mkdir -p "$__copy_boot_modules__dir/lib"
   for __copy_boot_modules__module in \
     stdout import.api.sh self compile git structs string kinds args; do
     cp -R "$SHELLOPS_DIR/lib/$__copy_boot_modules__module" \
       "$__copy_boot_modules__dir/lib/$__copy_boot_modules__module"
   done
-  cp "$SHELLOPS_DIR/lib/lint/scan.awk" "$__copy_boot_modules__dir/lib/lint/scan.awk"
-  cp "$SHELLOPS_DIR/lib/lint/comments/doc_block.awk" \
-    "$__copy_boot_modules__dir/lib/lint/comments/doc_block.awk"
 }
 
 @test "self__compiled__ensure: an owner whose key has no tree compiles one into the cache under the key and links it; asked again at that key, nothing is laid down" {

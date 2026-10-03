@@ -1,6 +1,6 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/lint/api.sh"
+import "$SHELL_LINT_DIR/shell/lint/api.sh"
 
 : <<'FRAGMENT'
 The println check. A printf of one argument with the format '%s\n' is
@@ -12,7 +12,7 @@ FRAGMENT
 __log__check__DIR="$SHELLOPS_DIR/lib/log"
 
 # CONST: The scanner runtime the detector is loaded with; it tracks heredocs.
-__log__check__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
+__log__check__RUNTIME="$SHELL_SCAN_DIR/shell/scan/scan.awk"
 
 : <<'FUN'
 Prints every finding the detector reports in <files...>, as

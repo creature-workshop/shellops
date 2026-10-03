@@ -254,7 +254,7 @@ where <prefix> is the check name with dashes turned to underscores
 dispatcher, so no __dispatch entry is made. A missing role fails the load and
 says which.
 
-Roles, all required: run, languages, scopes, summary, hint. lib/lint/registry.sh
+Roles, all required: run, languages, scopes, summary, hint. shell-lint's shell/lint/registry.sh
 says what each means.
 
 args:

@@ -413,104 +413,6 @@
             ]
           }
         },
-        "lint": {
-          "source": "lib/lint",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/lint.config.bats",
-              "test/lint.discovery.bats",
-              "test/lint.registry.bats",
-              "test/lint-cli.bats",
-              "test/lint.awk-early-exit.bats",
-              "test/lint.awk-lex.bats",
-              "test/lint.awk-style.bats",
-              "test/lint.banners.bats",
-              "test/lint.comments.bats",
-              "test/lint.decisions.bats",
-              "test/lint.decisions.form.bats",
-              "test/lint.decisions.tables.bats",
-              "test/lint.doc-comment.bats",
-              "test/lint.indent.bats",
-              "test/lint.yaml-scan.bats",
-              "test/lint.private-file.bats",
-              "test/lint.private-name.bats",
-              "test/lint.public-name.bats",
-              "test/lint.templates.bats"
-            ]
-          },
-          "areas": {
-            "banners": {
-              "source": "lib/lint/banners",
-              "full_suite": false,
-              "tests": {
-                "unit": [
-                  "test/lint-cli.bats",
-                  "test/lint.banners.bats",
-                  "test/lint.comments.bats",
-                  "test/lint.registry.bats"
-                ]
-              }
-            },
-            "comments": {
-              "source": "lib/lint/comments",
-              "full_suite": false,
-              "tests": {
-                "unit": [
-                  "test/compile-cli.bats",
-                  "test/compile.api.bats",
-                  "test/docs-cli.bats",
-                  "test/lint-cli.bats",
-                  "test/lint.banners.bats",
-                  "test/lint.comments.bats",
-                  "test/lint.registry.bats"
-                ]
-              }
-            },
-            "decisions": {
-              "source": "lib/lint/decisions",
-              "full_suite": false,
-              "tests": {
-                "unit": [
-                  "test/lint-cli.bats",
-                  "test/lint.banners.bats",
-                  "test/lint.comments.bats",
-                  "test/lint.decisions.bats",
-                  "test/lint.decisions.form.bats",
-                  "test/lint.registry.bats"
-                ]
-              }
-            },
-            "templates": {
-              "source": "lib/lint/templates",
-              "full_suite": false,
-              "tests": {
-                "unit": [
-                  "test/lint-cli.bats",
-                  "test/lint.banners.bats",
-                  "test/lint.comments.bats",
-                  "test/lint.registry.bats",
-                  "test/lint.templates.bats"
-                ]
-              }
-            },
-            "fixtures": {
-              "source": "test/fixtures/lint",
-              "full_suite": false,
-              "tests": {
-                "unit": [
-                  "test/lint.awk-early-exit.bats",
-                  "test/lint.awk-lex.bats",
-                  "test/lint.private-file.bats",
-                  "test/lint.private-name.bats",
-                  "test/lint.public-name.bats",
-                  "test/lint.registry.bats",
-                  "test/lint.yaml-scan.bats"
-                ]
-              }
-            }
-          }
-        },
         "markdown": {
           "source": "lib/markdown",
           "full_suite": false,
@@ -583,10 +485,6 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/lint-cli.bats",
-              "test/lint.decisions.bats",
-              "test/lint.decisions.form.bats",
-              "test/lint.decisions.tables.bats",
               "test/path.api.bats"
             ]
           }
@@ -1157,9 +1055,6 @@
           "test/git-commit.bats",
           "test/infra-cli.bats",
           "test/install.bats",
-          "test/lint-cli.bats",
-          "test/lint.banners.bats",
-          "test/lint.comments.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",
           "test/profile-cli.bats",
@@ -1356,14 +1251,6 @@
             "unit": [
               "test/self.pins.bats",
               "test/self.resolve.bats"
-            ]
-          }
-        },
-        "lint": {
-          "source": ".ops/config/lint.yaml",
-          "tests": {
-            "unit": [
-              "test/lint.config.bats"
             ]
           }
         },

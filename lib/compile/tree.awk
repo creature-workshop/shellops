@@ -353,7 +353,7 @@ function read_code_line(line, __taken) {
 # Opens the heredoc LINE starts, and the pending doc when it is a doc block.
 function open_heredoc(line) {
   in_heredoc = 1
-  if (is_doc_opener(line)) {
+  if (opens_doc_block(line)) {
     in_doc = 1
     pending = 1
     pending_label = term

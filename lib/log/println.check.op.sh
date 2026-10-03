@@ -3,7 +3,7 @@
 import "$SHELLOPS_DIR/lib/log/check.sh"
 
 :<<'DOC'
-The println check: one lint check plugin. See lib/lint/registry.sh for
+The println check: one lint check plugin. See shell-lint's shell/lint/registry.sh for
 what the roles mean.
 DOC
 @check.println() {

@@ -24,6 +24,11 @@
         "scope": "dev-time",
         "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git"
       },
+      "shell-lint": {
+        "commit": "6bb8baf3915fd940dea47627c1387af0b9511a35",
+        "scope": "dev-time",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git"
+      },
       "shell-scan": {
         "commit": "da3ddd31b8dd705898931470d675ca4c35aaf730",
         "scope": "dev-time",

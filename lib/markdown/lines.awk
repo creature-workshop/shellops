@@ -1,5 +1,5 @@
 # The classifications every program that reads markdown shares: the ones in
-# this module, and the decision-record lint under lib/lint/decisions, which
+# this module, and the decision-record checks in shell-lint, which
 # loads this file ahead of its own programs.
 #
 # They have to agree. markdown__has_leading_quote decides whether a comment is a

@@ -17,5 +17,6 @@ added_only:
   - adr-citations
   - adr-page
   - boolean-tests
+  - file-segment
 decisions:
   form: one-page

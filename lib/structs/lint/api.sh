@@ -32,13 +32,13 @@ MODULE
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
-  "$SHELLOPS_DIR/lib/lint/api.sh"
+  "$SHELL_LINT_DIR/shell/lint/api.sh"
 
 # CONST: The directory of the awk programs, absolute so the caller's cwd does not matter.
 __structs__lint__DIR="$SHELLOPS_DIR/lib/structs/lint"
 
 # CONST: The scanner runtime every program is loaded with; it tracks the heredocs.
-__structs__lint__RUNTIME="$SHELLOPS_DIR/lib/lint/scan.awk"
+__structs__lint__RUNTIME="$SHELL_SCAN_DIR/shell/scan/scan.awk"
 
 : <<'FUN'
 The structs module and *.jq scripts are the sanctioned backend surface.

@@ -18,8 +18,8 @@ setup() {
   run kinds__name_of profile lib/forks/forks.profile.op.sh
   assert_output forks
 
-  run kinds__name_of check lib/lint/comments/duplicate-file-doc.check.op.sh
-  assert_output duplicate-file-doc
+  run kinds__name_of check lib/log/println.check.op.sh
+  assert_output println
 }
 
 @test "kinds__answers: true for a role the plugin defines, false for one it leaves out, refused for a plugin not registered" {
