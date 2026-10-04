@@ -9,18 +9,30 @@ dependency pins as submodules, and writes the pins file, so a first boot
 fetches every tree before the structs library loads and a later shell pays
 one file test per tree.
 
-A consumer whose lock names no git dependency runs the ones shellops'
-own lock names (ADR 000048), from shellops' cache.
+A consumer runs on the run-time trees shellops' own lock names, strata
+and shell-logs, from shellops' cache, whether or not its own lock names a
+git dependency (ADR 000048): a consumer declares no strata. When its lock
+names any, the consumer's trees are made present from its own cache after
+shellops', and a name both locks carry is the consumer's.
 
 A dependency's repository is resolved as .gitmodules resolves one:
 relative to the repository that named it, which is this repository's
 origin for a direct entry and the parent's repository for one reached
 through it. <NAME>_URL in the environment names the repository instead.
 
+A tree the pins name carries the command <name> when it has an executable
+cli/<name>. The ops dispatcher runs that command when shellops has no
+cli/<name> of its own, so a tool the lock pins is run as `ops <name>` with
+no wrapper in shellops. The first tree that carries the name provides it,
+PROJ's trees before shellops' own.
+
   self__pins__ensure
     ->  .ops/cache/pins.sh:
           export STRATA_DIR="/p/.ops/cache/strata/73e6..."
           export SHELL_LOGS_DIR="/p/.ops/cache/shell-logs/7f3d..."
+
+  self__pins__command lint
+    ->  /p/.ops/cache/shell-lint/6bb8.../cli/lint
 MODULE
 
 # CONST: The cache, relative to the repository whose lock the pins are derived from, where the trees go (ADR 000011).
@@ -84,23 +96,40 @@ self__pins__entries() {
 }
 
 : <<'PUB_FUN'
-Makes every git dependency the lock names present and exports a variable
-naming each one's tree, writing the pins file and sourcing it. Does
-nothing when neither PROJ nor shellops has a lock. Fails, saying which,
-when a tree cannot be fetched.
+Makes every git dependency present and exports a variable naming each
+one's tree: the ones shellops' own lock names first, from shellops' cache,
+and then the ones PROJ's lock names, from PROJ's cache, when it names any.
+Each lock's pins file is written and sourced in that order, so a name both
+locks carry is PROJ's. Does nothing when neither PROJ nor shellops has a
+lock. Fails, saying which, when a tree cannot be fetched.
 
 Usage: self__pins__ensure
 PUB_FUN
 self__pins__ensure() {
   self__pins__root
-  __self__pins__ensure__lock="$__self__pins__root__dir/$__self__pins__LOCK"
-  [ -f "$__self__pins__ensure__lock" ] || return 0
-  __self__pins__ensure__file="$__self__pins__root__dir/$__self__pins__FILE"
-
-  if __self__pins__stale "$__self__pins__ensure__lock" "$__self__pins__ensure__file"; then
-    __self__pins__write "$__self__pins__root__dir" "$__self__pins__ensure__lock" "$__self__pins__ensure__file" || return 1
+  if [ "$__self__pins__root__dir" != "$SHELLOPS_DIR" ]; then
+    __self__pins__ensure_lock "$SHELLOPS_DIR" || return 1
   fi
-  . "$__self__pins__ensure__file"
+  __self__pins__ensure_lock "$__self__pins__root__dir"
+}
+
+: <<'FUN'
+Makes every git dependency the lock of the repository <root> names present
+under its cache, writes its pins file when it is stale, and sources it.
+Does nothing when the repository has no lock. Fails, saying which, when a
+tree cannot be fetched.
+
+Usage: __self__pins__ensure_lock <root>
+FUN
+__self__pins__ensure_lock() {
+  __self__pins__ensure_lock__lock="$1/$__self__pins__LOCK"
+  [ -f "$__self__pins__ensure_lock__lock" ] || return 0
+  __self__pins__ensure_lock__file="$1/$__self__pins__FILE"
+
+  if __self__pins__stale "$__self__pins__ensure_lock__lock" "$__self__pins__ensure_lock__file"; then
+    __self__pins__write "$1" "$__self__pins__ensure_lock__lock" "$__self__pins__ensure_lock__file" || return 1
+  fi
+  . "$__self__pins__ensure_lock__file"
 }
 
 : <<'FUN'
@@ -122,7 +151,7 @@ when one is missing, so a cache that lost a tree is fetched again.
 Usage: __self__pins__trees_present <file>
 FUN
 __self__pins__trees_present() {
-  __self__pins__trees_present__dirs="$(sed -n 's/^export [A-Z_]*_DIR="\(.*\)"$/\1/p' "$1")"
+  __self__pins__trees_present__dirs="$(self__pins__trees "$1")"
   args__call_with_lines __self__pins__dirs_present "$__self__pins__trees_present__dirs"
 }
 
@@ -323,5 +352,136 @@ __self__pins__lookup() {
     case "$__self__pins__lookup__word" in
       "$2="*) printf '%s\n' "${__self__pins__lookup__word#"$2="}" ;;
     esac
+  done
+}
+
+: <<'PUB_FUN'
+Prints the trees the pins file <file> names, one per line, in the order it
+names them.
+
+  self__pins__trees /p/.ops/cache/pins.sh  ->  /p/.ops/cache/strata/73e6...
+                                               /p/.ops/cache/shell-logs/7f3d...
+
+Usage: self__pins__trees <file>
+PUB_FUN
+self__pins__trees() {
+  sed -n 's/^export [A-Z_]*_DIR="\(.*\)"$/\1/p' "$1"
+}
+
+: <<'PUB_FUN'
+Prints the path of the command <name> among the trees the pins name: the
+executable cli/<name> of the first tree that carries one, the trees PROJ's
+lock names before shellops' own, and nothing when none carries one. Reads
+the pins files as self__pins__ensure left them.
+
+  self__pins__command lint  ->  /p/.ops/cache/shell-lint/6bb8.../cli/lint
+
+Usage: self__pins__command <name>
+PUB_FUN
+self__pins__command() {
+  __self__pins__all_trees | __self__pins__first_carrying "$1"
+}
+
+: <<'FUN'
+Prints the executable cli/<name> of the first tree read from stdin, one
+tree per line, that carries one, and nothing when none does. Reads every
+line, so that the writer is never cut off under pipefail.
+
+Usage: ... | __self__pins__first_carrying <name>
+FUN
+__self__pins__first_carrying() {
+  __self__pins__first_carrying__path=""
+  while IFS= read -r __self__pins__first_carrying__dir; do
+    if [ -z "$__self__pins__first_carrying__path" ] && [ -x "$__self__pins__first_carrying__dir/cli/$1" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+      __self__pins__first_carrying__path="$__self__pins__first_carrying__dir/cli/$1"
+    fi
+  done
+  if [ -n "$__self__pins__first_carrying__path" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    println "$__self__pins__first_carrying__path"
+  fi
+}
+
+: <<'PUB_FUN'
+Prints the commands the trees the pins name carry, one per line as
+"<name> <dependency>": each name once, from the first tree that carries an
+executable cli/<name>, the trees PROJ's lock names before shellops' own.
+The dependency is the one the tree is cached under.
+
+  self__pins__commands  ->  lint shell-lint
+                            docs shell-docs
+
+Usage: self__pins__commands
+PUB_FUN
+self__pins__commands() {
+  __self__pins__all_trees | while IFS= read -r __self__pins__commands__dir; do
+    __self__pins__commands_of "$__self__pins__commands__dir"
+  done | __self__pins__first_of_each
+}
+
+: <<'FUN'
+Prints the pins files this shell runs on, PROJ's before shellops' own, the
+ones that exist and each once. PROJ's exists when its lock names a git
+dependency, since self__pins__ensure writes it then.
+
+Usage: __self__pins__files
+FUN
+__self__pins__files() {
+  __self__pins__files__proj="${PROJ:-$SHELLOPS_DIR}/$__self__pins__FILE"
+  __self__pins__files__own="$SHELLOPS_DIR/$__self__pins__FILE"
+  if [ -f "$__self__pins__files__proj" ]; then
+    println "$__self__pins__files__proj"
+  fi
+  if [ "$__self__pins__files__own" != "$__self__pins__files__proj" ] && [ -f "$__self__pins__files__own" ]; then
+    println "$__self__pins__files__own"
+  fi
+}
+
+: <<'FUN'
+Prints every tree the pins files this shell runs on name, one per line,
+PROJ's before shellops' own.
+
+Usage: __self__pins__all_trees
+FUN
+__self__pins__all_trees() {
+  __self__pins__files | while IFS= read -r __self__pins__all_trees__file; do
+    self__pins__trees "$__self__pins__all_trees__file"
+  done
+}
+
+: <<'FUN'
+Prints the commands the tree <dir> carries, one per line as
+"<name> <dependency>": its executables under cli/, and nothing when it has
+none. The dependency is the name of the tree's parent directory, since the
+cache keys a tree by dependency and then by commit (git__trees__dir).
+
+  __self__pins__commands_of /p/.ops/cache/shell-lint/6bb8...  ->  lint shell-lint
+
+Usage: __self__pins__commands_of <dir>
+FUN
+__self__pins__commands_of() {
+  __self__pins__commands_of__dependency="${1%/*}"
+  __self__pins__commands_of__dependency="${__self__pins__commands_of__dependency##*/}"
+  for __self__pins__commands_of__path in "$1"/cli/*; do
+    if [ -x "$__self__pins__commands_of__path" ]; then
+      printf '%s %s\n' "${__self__pins__commands_of__path##*/}" "$__self__pins__commands_of__dependency"
+    fi
+  done
+}
+
+: <<'FUN'
+Prints the lines read from stdin whose first word has not been read before,
+in their order, so that a command two trees carry is listed once, from the
+tree the pins name first.
+
+Usage: ... | __self__pins__first_of_each
+FUN
+__self__pins__first_of_each() {
+  __self__pins__first_of_each__seen=" "
+  while IFS= read -r __self__pins__first_of_each__line; do
+    __self__pins__first_of_each__name="${__self__pins__first_of_each__line%% *}"
+    if [ "${__self__pins__first_of_each__seen#*" $__self__pins__first_of_each__name "}" = "$__self__pins__first_of_each__seen" ]; then
+      println "$__self__pins__first_of_each__line"
+      __self__pins__first_of_each__seen="$__self__pins__first_of_each__seen$__self__pins__first_of_each__name "
+    fi
   done
 }

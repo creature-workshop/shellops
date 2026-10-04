@@ -117,3 +117,33 @@ write_legacy_manifest() {
   assert_success
   [ "$(printf '%s' "$output" | jq -r .system.jq.version)" = "1.6" ]
 }
+
+@test "self__config__get: the value at the path when the declaration has it" {
+  write_tools_yaml
+  run self__config__get tools '.system.jq.version' 1.7.1
+  assert_success
+  assert_output "1.6"
+}
+
+@test "self__config__get: the default when the declaration has nothing at the path" {
+  write_tools_yaml
+  run self__config__get tools '.system.awk.version' latest
+  assert_success
+  assert_output "latest"
+}
+
+@test "self__config__get: the default when the repository has no such declaration" {
+  run self__config__get docs '.site.branch' published
+  assert_success
+  assert_output "published"
+}
+
+@test "self__config__get: takes a root in place of PROJ" {
+  OTHER="$(mktemp -d)"
+  mkdir -p "$OTHER/.ops/config"
+  cp "$FIXTURES/config.fixture.yaml" "$OTHER/.ops/config/tools.yaml"
+  run self__config__get tools '.system.jq.version' 1.7.1 "$OTHER"
+  rm -rf "$OTHER"
+  assert_success
+  assert_output "1.6"
+}
