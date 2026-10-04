@@ -675,6 +675,15 @@
             ]
           }
         },
+        "tags": {
+          "source": "lib/tags",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/tags.api.bats"
+            ]
+          }
+        },
         "tarball": {
           "source": "lib/tarball",
           "full_suite": false,

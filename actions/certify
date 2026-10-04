@@ -4,7 +4,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/releases/_attempt.sh" \
-  "$SHELLOPS_DIR/lib/versions/api.sh"
+  "$SHELLOPS_DIR/lib/tags/api.sh"
 
 USAGE="$(cat <<HELP
 Runs the certification attempt a dev tag starts (ADR.3@global, ADR 000044):
@@ -52,11 +52,11 @@ Prints true when <tag> names a version on dev, the tier a landing earns,
 false for any other tier or a name that is no version.
 FUN
 tag_is_dev() {
-  if ! __tag_is_dev__parsed="$(versions__parse_version "$1" 2>/dev/null)"; then
+  if ! __tag_is_dev__tag="$(@tag "$1" 2>/dev/null)"; then
     @false
     return 0
   fi
-  @succeeds [ "$(@get "$__tag_is_dev__parsed" '.pre_type' '')" = "dev" ]
+  tags__on_tier "$__tag_is_dev__tag" dev
 }
 
 print_usage() {
