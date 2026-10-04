@@ -11,9 +11,12 @@ import \
 
 USAGE="$(cat <<HELP
 Measures what the repository's profiling declaration names: each command
-under each profiler, on this head and on the review's merge base. Keeps one
-managed comment on the review with the measurements, and fails when a command
-costs more than it did on the base, or more than the declaration allows.
+under each profiler, on this head and on the review's merge base. Each is
+measured on a fresh worktree of its own commit, prepared alike: its
+submodules checked out and one boot before the first command, so the two
+columns differ in the trees alone. Keeps one managed comment on the review
+with the measurements, and fails when a command costs more than it did on
+the base, or more than the declaration allows.
 
 The declaration is .ops/config/profiling.yaml: one object per profiler, under
 it one object per command, under that a ceiling per measure the profiler
@@ -67,7 +70,7 @@ main() {
   fi
   @foreach require_need "$__main__profilers" || return 0
 
-  __main__head="$(measure_tree "$PROJ" "$__main__declaration")"
+  __main__head="$(measure_head "$__main__declaration")"
   __main__base_sha="$(review_base)"
   __main__base="$(@obj)"
   if @defined "$__main__base_sha"; then
@@ -244,21 +247,51 @@ review_base() {
 }
 
 :<<'FUN'
-Measures the declared commands on a checkout of <sha>: fetches it if the
-clone is too shallow to hold it, checks it out as a throwaway worktree with
-the submodules it declares, measures, and removes the worktree.
+Measures the declared commands on this head: the commit the repository is
+checked out at, as a fresh worktree prepared the way the base's is.
+
+  $1  The profiling declaration
+FUN
+measure_head() {
+  measure_commit "$(git__worktree_head "$PROJ")" "$1"
+}
+
+:<<'FUN'
+Measures the declared commands on the merge base <sha>: fetches it if the
+clone is too shallow to hold it, then measures it as a fresh worktree.
 
   $1  The commit to measure   $2  The profiling declaration
 FUN
 measure_base() {
   git__ensure_refs_for_diff "$1" HEAD
-  __measure_base__dir="$(mktemp -d)"
-  git__worktree_checkout "$__measure_base__dir" "$1"
-  checkout_submodules "$__measure_base__dir"
+  measure_commit "$1" "$2"
+}
 
-  measure_tree "$__measure_base__dir" "$2"
+:<<'FUN'
+Measures the declared commands on a fresh worktree of <sha>: checks the
+commit out as a throwaway worktree with the submodules it declares, boots
+it once, measures, and removes the worktree. The head and the base both
+come through here, so the two are prepared alike and their measurements
+compare: the job's own checkout, with its restored cache and its review
+context, is never what is measured. The worktree goes whether the
+measurement succeeded or not, and a failed one fails this call; a checkout
+that cannot be made leaves nothing behind either.
 
-  git__worktree_remove "$__measure_base__dir"
+  $1  The commit to measure   $2  The profiling declaration
+FUN
+measure_commit() {
+  __measure_commit__dir="$(mktemp -d)"
+  if ! git__worktree_checkout "$__measure_commit__dir" "$1"; then
+    rm -rf "$__measure_commit__dir"
+    return 1
+  fi
+  checkout_submodules "$__measure_commit__dir"
+
+  __measure_commit__status=0
+  measure_tree "$__measure_commit__dir" "$2" || __measure_commit__status=$?
+
+  git__worktree_remove "$__measure_commit__dir"
+  return "$__measure_commit__status"
 }
 
 :<<'FUN'
