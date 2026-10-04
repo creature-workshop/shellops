@@ -221,17 +221,49 @@ setup() {
   export -f profile__declaration kinds__assert_needs measure_base sync_comment
   export FORGE_REVIEW_BASE_SHA=abc1234
 
-  function measure_tree() { println "$BASE"; }
-  export -f measure_tree
+  function measure_head() { println "$BASE"; }
+  export -f measure_head
   run main
   assert_failure
   assert_output --partial "ops install --check: 9248 forks, above profiling.yaml's 9000"
 
-  function measure_tree() { println '{"forks":[{"command":"install --check","forks":8000,"starts":2500},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'; }
-  export -f measure_tree
+  function measure_head() { println '{"forks":[{"command":"install --check","forks":8000,"starts":2500},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'; }
+  export -f measure_head
   run main
   assert_success
   assert_output --partial "synced"
+}
+
+@test "measure_head: this head is measured as a fresh worktree with its submodules checked out, and stdout is the measurement alone" {
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
+  import "$SHELLOPS_DIR/lib/git/fixtures.sh"
+  GIT_REPO="$(git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/main" vendor/sub)"
+  export GIT_REPO
+  function measure_tree() {
+    if [ "$1" = "$GIT_REPO" ]; then println "the checkout itself"; return 0; fi
+    if [ -e "$1/vendor/sub/.git" ]; then println present; else println missing; fi
+  }
+  export -f measure_tree
+
+  PROJ="$GIT_REPO" run --separate-stderr measure_head "$DECL"
+  assert_success
+  assert_output "present"
+}
+
+@test "measure_commit: a measurement that fails still removes its worktree, and the failure is the call's" {
+  import "$SHELLOPS_DIR/lib/git/fixtures.sh"
+  GIT_REPO="$(git__fixture_tagged_repo "$BATS_TEST_TMPDIR/main")"
+  export GIT_REPO
+  function measure_tree() {
+    printf '%s\n' "$1" > "$BATS_TEST_TMPDIR/measured_in"
+    return 3
+  }
+  export -f measure_tree
+
+  run measure_commit "$(git -C "$GIT_REPO" rev-parse HEAD)" "$DECL"
+  assert_failure 3
+  assert [ ! -e "$(cat "$BATS_TEST_TMPDIR/measured_in")" ]
+  assert_equal "$(git -C "$GIT_REPO" worktree list | wc -l)" 1
 }
 
 @test "measure_base: the base's submodules are checked out before it is measured, and stdout is the measurement alone" {
