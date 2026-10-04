@@ -22,6 +22,7 @@ default for a missing declaration asks self__config__present before it loads.
   self__config__path tools        ->  /p/.ops/config/tools.yaml
   self__config__present tools     ->  true
   self__config__load tools        ->  {"system":{"jq":{"version":"1.6"}},...}
+  self__config__get tools '.system.jq.version' 1.7.1   ->  1.6
 MODULE
 
 # CONST: The directory under a repository that holds its declarations.
@@ -100,6 +101,32 @@ self__config__load() {
     __self__config__missing "$1" "$__self__config__load__file" "$__self__config__load__fallback"
     return 1
   fi
+}
+
+: <<'PUB_FUN'
+Prints the value at <path> of the declaration <name> of the repository
+<root>, or <default> when the repository has no such declaration or the
+declaration has nothing at that path. A reader with a default for a
+setting a repository may leave out asks this in place of loading. Fails,
+saying why, when the declaration exists and cannot be read.
+
+  self__config__get tools '.system.jq.version' 1.7.1       ->  1.6
+  self__config__get docs '.site.branch' published          ->  published
+  self__config__get docs '.site.branch' published /site    ->  main
+
+args:
+  $1  The declaration's name
+  $2  The path, as @get reads one
+  $3  The default
+  $4  The repository's root; $PROJ when omitted
+PUB_FUN
+self__config__get() {
+  if ! @is_true "$(self__config__present "$1" "${4:-}")"; then
+    println "$3"
+    return 0
+  fi
+  __self__config__get__declaration="$(self__config__load "$1" "${4:-}")" || return 1
+  @get "$__self__config__get__declaration" "$2" "$3"
 }
 
 : <<'FUN'
