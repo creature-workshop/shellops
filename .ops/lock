@@ -15,7 +15,7 @@
         "scope": "run-time"
       },
       "shell-docs": {
-        "commit": "d2051739286aac629c184cdd0889afcae6c42cf4",
+        "commit": "1c125e573d8969b1d165792a90a3a212100ceb91",
         "scope": "dev-time",
         "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git"
       },
