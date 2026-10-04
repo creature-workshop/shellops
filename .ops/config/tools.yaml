@@ -117,7 +117,7 @@ git:
     version: 0d2e619720c88827da18005539225a6bf3b0b16d
     repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git
   shell-docs:
-    version: 1c125e573d8969b1d165792a90a3a212100ceb91
+    version: f8e0ce7198a580971b0933fa20680d39a80ea1ae
     repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git
   shell-goldens:
     version: 0bed61d8fa953740366e1418591d355e05f6e87a
