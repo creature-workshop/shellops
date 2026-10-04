@@ -57,8 +57,11 @@ which `schema/manifest.schema.json` defines, and the release record in
 
 ## Dispatchers
 
-- `ops <cmd>` runs `cli/<cmd>` — a flat, one-level resolution. With no
-  arguments it lists every available command.
+- `ops <cmd>` runs `cli/<cmd>`, a flat, one-level resolution. When shellops
+  has no `cli/<cmd>`, it runs the `cli/<cmd>` of the first tool the lock
+  pins that carries one, so `ops docs` is shell-docs' command and needs no
+  wrapper here. With no arguments it lists every available command, the
+  pinned tools' with their tool.
 - `action <path...>` resolves recursively under `actions/`: argv tokens are
   consumed as directory segments until an executable is found, so
   `action git tags prune` runs `actions/git/tags/prune`.
@@ -68,7 +71,7 @@ which `schema/manifest.schema.json` defines, and the release record in
 | Group | Commands |
 |---|---|
 | Tooling | `install`, `fingerprint-env` (one line per job input the run declares: unset, empty, or set, with a digest for a secret) |
-| Compilation & reference | `compile` (writes `.ops/__compiled__`, the compiled tree of the project's `lib/`, by hand; `.envrc` derives it on its own when the sources change), `docs` (writes `.ops/docs`, one page per library module and an index, through shell-docs from the lock, which `ops docs` passes through to; the trunk's pipeline renders and keeps them after every landing, at [the reference](https://gitlab.creature-workshop.com/ksoft/shellops/-/jobs/artifacts/main/browse/.ops/docs?job=shellops%2Fdocs%2Freference)) |
+| Compilation & reference | `compile` (writes `.ops/__compiled__`, the compiled tree of the project's `lib/`, by hand; `.envrc` derives it on its own when the sources change), `docs lib` (shell-docs' command, run from the lock by the dispatcher; writes `.ops/docs`, one page per library module and an index; the trunk's pipeline renders and keeps them after every landing, at [the reference](https://gitlab.creature-workshop.com/ksoft/shellops/-/jobs/artifacts/main/browse/.ops/docs?job=shellops%2Fdocs%2Freference)) |
 | Versioning & release | `git-bump`, `plan-version`, `promote` (opens the merge request that moves the version one rung up the release ladder), `sync-manifest`, `publish-release`, `git-commit`, `git-config` |
 | Review hygiene | `pr-hygiene`, `apply-labels`, `request-review` |
 | Runner hygiene | `stale-guard` (watches the pipeline a job belongs to and cancels it once nothing will merge its commit) |

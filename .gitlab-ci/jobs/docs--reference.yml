@@ -1,9 +1,10 @@
 # The reference, rendered after a landing (ADR 000047).
 #
-# Runs `ops docs` on the trunk, so the pages a stranger reads are the trunk's
-# and no merge request carries them, and keeps them as this job's artifact:
-# the README links the trunk's latest by ref. The render is shell-docs from
-# the lock; it needs awk for the lowering and jq for the renderer.
+# Runs `ops docs lib` on the trunk, so the pages a stranger reads are the
+# trunk's and no merge request carries them, and keeps them as this job's
+# artifact: the README links the trunk's latest by ref. The dispatcher runs
+# shell-docs' cli/docs from the lock; it needs awk for the lowering and jq
+# for the renderer.
 
 "shellops/docs/reference":
   extends:
@@ -18,7 +19,7 @@
     - ./cli/install jq sudo git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
-    - ./cli/docs
+    - ./ops docs lib
   artifacts:
     expire_in: 1 year
     paths:

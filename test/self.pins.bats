@@ -179,3 +179,30 @@ write_host_lock() {
   assert_output --partial "has no origin"
   assert_equal "$(self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool https://forge/libraries/tool.git '')" "https://forge/libraries/tool.git"
 }
+
+@test "self__pins__trees and self__pins__command: the trees a pins file names in order, and the executable cli/<name> of the first tree the pins name, the host's before shellops', and nothing when none carries one" {
+  export PROJ="$HOST"
+  TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
+  self__lock__set_git "$(@obj '.tool' "$(@obj '.commit' "$TOOL" '.scope' dev-time '.repository' ../tool.git)")" "$HOST"
+  self__pins__ensure
+
+  run self__pins__trees "$CACHE/pins.sh"
+  assert_success
+  assert_output "$CACHE/tool/$TOOL"
+  assert_equal "$(self__pins__command docs)" "$CACHE/tool/$TOOL/cli/docs"
+  assert_equal "$(self__pins__command lint)" "$SHELL_LINT_DIR/cli/lint"
+  assert_equal "$(self__pins__command nope)" ""
+}
+
+@test "self__pins__commands: each command once with the dependency that carries it, the host's trees before shellops'" {
+  export PROJ="$HOST"
+  TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
+  self__lock__set_git "$(@obj '.tool' "$(@obj '.commit' "$TOOL" '.scope' dev-time '.repository' ../tool.git)")" "$HOST"
+  self__pins__ensure
+
+  run self__pins__commands
+  assert_success
+  assert_line --index 0 "docs tool"
+  assert_line "lint shell-lint"
+  refute_line "docs shell-docs"
+}

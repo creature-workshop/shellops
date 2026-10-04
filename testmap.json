@@ -1049,7 +1049,6 @@
         "unit": [
           "test/cargo-sync-version-push.bats",
           "test/compile-cli.bats",
-          "test/docs-cli.bats",
           "test/fingerprint-env.bats",
           "test/fingerprint.api.bats",
           "test/git-bump.bats",
@@ -1229,7 +1228,11 @@
         },
         "ops": {
           "source": "ops",
-          "tests": {}
+          "tests": {
+            "unit": [
+              "test/ops.bats"
+            ]
+          }
         },
         "lefthook": {
           "source": "lefthook.yml",
