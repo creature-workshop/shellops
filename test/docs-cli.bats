@@ -15,11 +15,11 @@ docs() {
   cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/docs" "$@"
 }
 
-@test "docs: renders the project's lib/ under .ops/reference when no library is named, and passes --out and a library through" {
+@test "docs: renders the project's lib/ under .ops/docs when no library is named, and passes --out and a library through" {
   run docs
   assert_success
-  assert_output "wrote .ops/reference: 1 pages and README.md"
-  assert_equal "$(head -1 "$PROJ_DIR/.ops/reference/lib/greet.md")" "# lib/greet.sh (module)"
+  assert_output "wrote .ops/docs: 1 pages and README.md"
+  assert_equal "$(head -1 "$PROJ_DIR/.ops/docs/lib/greet.md")" "# lib/greet.sh (module)"
 
   mkdir -p "$PROJ_DIR/src"
   cp "$PROJ_DIR/lib/greet.sh" "$PROJ_DIR/src/greet.sh"

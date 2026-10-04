@@ -17,7 +17,7 @@ engine/target/
 /.ops/testing-metrics/
 /.ops/testing-trace/
 /.ops/__compiled__*
-/.ops/reference/
+/.ops/docs/
 
 # What terraform init writes beside .ops/infra: the provider binaries and the
 # backend configuration, which carries the state address of the last run.

@@ -22,4 +22,4 @@
   artifacts:
     expire_in: 1 year
     paths:
-      - .ops/reference/
+      - .ops/docs/

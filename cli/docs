@@ -4,7 +4,7 @@ set -euo pipefail
 
 USAGE="$(cat <<HELP
 Writes the reference of a shell library: one markdown page per module and
-an index, under .ops/reference by default. The render is shell-docs, taken
+an index, under .ops/docs by default. The render is shell-docs, taken
 at the commit the lock pins under dependencies.git and reached through
 SHELL_DOCS_DIR, which .envrc exports from .ops/cache/pins.sh, beside the
 shell-scan and shell-tree it reads a module through. Every argument goes to
