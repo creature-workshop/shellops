@@ -2,76 +2,65 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
-import \
-  "$SHELLOPS_DIR/lib/args/api.sh" \
-  "$SHELLOPS_DIR/lib/reference/api.sh"
-
 USAGE="$(cat <<HELP
-Writes the reference: one markdown page per library module and an index,
-rendered from the trees under .ops/__compiled__, which .envrc derives and
-ops compile writes, and from nothing else (ADR 000039). A module with no
-tree has no page.
-
-Usage: ops docs [-h,--help] [--out <dir>]
+Writes the reference of a shell library: one markdown page per module and
+an index, under .ops/reference by default. The render is shell-docs, taken
+at the commit the lock pins under dependencies.git and reached through
+SHELL_DOCS_DIR, which .envrc exports from .ops/cache/pins.sh, beside the
+shell-scan and shell-tree it reads a module through. Every argument goes to
+shell-docs' cli/docs, whose usage follows this one under --help; with no
+library named, the project's lib/ is rendered.
 
 The pages are not tracked: the trunk's pipeline renders them after a
 landing and keeps them as the artifact the README links (ADR 000047).
 
-Flags:
-  --out <dir>  Where the pages go, .ops/reference under \$PROJ by default.
-               The directory is emptied first, so a module that is gone
-               leaves no page behind.
-  -h, --help   Show this help text
+Usage: ops docs [arguments of shell-docs' cli/docs...]
 HELP
 )"
 
 main() {
-  parse_args "$@"
-  require_trees
-
+  require_shell_docs
+  case "${1:-}" in
+    -h|--help)
+      log "$USAGE"
+      log
+      ;;
+  esac
   cd "$PROJ"
-  rm -rf "$OUT"
-  mkdir -p "$OUT"
-  reference__write "$OUT"
+  __main__args="$(@arr "$@")"
+  if ! @defined "$(named_library "$@")"; then
+    __main__args="$(@push "$__main__args" "$(@wrap lib)")"
+  fi
+  @apply "$SHELL_DOCS_DIR/cli/docs" "$__main__args"
 }
 
 : <<'FUN'
-Collects the flags: OUT is where the pages go.
+Exits, saying what to declare, when SHELL_DOCS_DIR is unset: the lock the
+shell booted from names no shell-docs, so there is no renderer to run.
 FUN
-parse_args() {
-  OUT=".ops/reference"
+require_shell_docs() {
+  if [ -n "${SHELL_DOCS_DIR:-}" ]; then
+    return 0
+  fi
+  error "ops docs: SHELL_DOCS_DIR is unset. Declare shell-docs, shell-scan and shell-tree in the git channel of .ops/config/tools.yaml and run ops install."
+  exit 1
+}
 
+: <<'FUN'
+Prints the library the arguments <args> name, an argument that is not a
+flag or a flag's value, or the word help when they ask for the usage, and
+nothing when they name none, so that lib is rendered.
+FUN
+named_library() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -h|--help)
-        log "$USAGE"
-        exit 0
-        ;;
-      --out)
-        args__require_value "$@" || exit 1
-        OUT="$2"
-        shift
-        ;;
-      --out=*)
-        OUT="${1#--out=}"
-        ;;
-      *)
-        error "Unknown option: $1"
-        exit 1
-        ;;
+      -h|--help) printf 'help\n'; return 0 ;;
+      --out) shift ;;
+      -*) ;;
+      *) printf '%s\n' "$1"; return 0 ;;
     esac
     shift
   done
-}
-
-: <<'FUN'
-Exits, saying to compile first, when no module has a tree yet.
-FUN
-require_trees() {
-  if ! @defined "$(cd "$PROJ" && reference__trees)"; then
-    error "ops docs: no trees under $(compile__compiled_lib); run ops compile first"
-    exit 1
-  fi
 }
 
 main "$@"

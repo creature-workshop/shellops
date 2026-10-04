@@ -1,51 +1,37 @@
 #!/usr/bin/env bats
-# ops docs: renders the reference under .ops/reference, or --out, from the
-# trees ops compile wrote, emptying the directory first; and refuses to run
-# before any tree exists.
+# ops docs: passes through to shell-docs' cli/docs, reached through
+# SHELL_DOCS_DIR from the lock, with the arguments it was given and lib when
+# none names a library, from the project's root; and prints both usages
+# under --help.
 
 setup() {
   load helpers/setup.bash
   PROJ_DIR="$BATS_RUN_TMPDIR/docs-cli/$BATS_TEST_NUMBER"
-  mkdir -p "$PROJ_DIR"
-  git -C "$PROJ_DIR" init --quiet
+  mkdir -p "$PROJ_DIR/lib"
+  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" "$PROJ_DIR/lib/greet.sh"
 }
 
 docs() {
   cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/docs" "$@"
 }
 
-compile() {
-  cd "$PROJ_DIR" && PROJ="$PROJ_DIR" "$SHELLOPS_DIR/cli/compile"
-}
-
-@test "docs: refuses to run before ops compile has written a tree" {
-  run docs
-  assert_failure
-  assert_output --partial "run ops compile first"
-}
-
-@test "docs: writes a page per module and the index, under .ops/reference or --out, emptying it first" {
-  mkdir -p "$PROJ_DIR/lib"
-  cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" "$PROJ_DIR/lib/greet.sh"
-  git -C "$PROJ_DIR" add lib/greet.sh
-  compile >/dev/null
-
+@test "docs: renders the project's lib/ under .ops/reference when no library is named, and passes --out and a library through" {
   run docs
   assert_success
-  assert_output --partial "wrote .ops/reference/lib/greet.md"
-  assert_output --partial "wrote .ops/reference/README.md"
+  assert_output "wrote .ops/reference: 1 pages and README.md"
   assert_equal "$(head -1 "$PROJ_DIR/.ops/reference/lib/greet.md")" "# lib/greet.sh (module)"
 
-  mkdir -p "$PROJ_DIR/pages"
-  touch "$PROJ_DIR/pages/stale.md"
-  run docs --out pages
+  mkdir -p "$PROJ_DIR/src"
+  cp "$PROJ_DIR/lib/greet.sh" "$PROJ_DIR/src/greet.sh"
+  run docs --out pages src
   assert_success
-  assert [ -f "$PROJ_DIR/pages/lib/greet.md" ]
-  assert [ ! -e "$PROJ_DIR/pages/stale.md" ]
+  assert_output "wrote pages: 1 pages and README.md"
+  assert [ -f "$PROJ_DIR/pages/src/greet.md" ]
 }
 
-@test "docs: --help prints the usage" {
+@test "docs: --help prints this usage and then shell-docs'" {
   run docs --help
   assert_success
   assert_output --partial "Usage: ops docs"
+  assert_output --partial "Usage: cli/docs"
 }

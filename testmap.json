@@ -520,16 +520,6 @@
             ]
           }
         },
-        "reference": {
-          "source": "lib/reference",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/reference.api.bats",
-              "test/docs-cli.bats"
-            ]
-          }
-        },
         "releases": {
           "source": "lib/releases",
           "full_suite": false,

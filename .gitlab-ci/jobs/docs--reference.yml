@@ -2,8 +2,8 @@
 #
 # Runs `ops docs` on the trunk, so the pages a stranger reads are the trunk's
 # and no merge request carries them, and keeps them as this job's artifact:
-# the README links the trunk's latest by ref. It needs awk for the trees the
-# pages render from, and jq for the renderer.
+# the README links the trunk's latest by ref. The render is shell-docs from
+# the lock; it needs awk for the lowering and jq for the renderer.
 
 "shellops/docs/reference":
   extends:
