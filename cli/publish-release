@@ -133,10 +133,22 @@ require_token() {
 build_title() {
   case "$(versions__get_release_type "$1")" in
     patch) echo "$1: $(get_commit_subject "$1")" ;;
-    minor) echo "$1: $(manifest__get minor_name)" ;;
-    major) echo "$1: $(manifest__get major_name)" ;;
+    minor) titled "$1" "$(manifest__get minor_name)" ;;
+    major) titled "$1" "$(manifest__get major_name)" ;;
     *) echo "$1" ;;
   esac
+}
+
+: <<'FUN'
+Prints the version <version> followed by the name <name> of its line, and
+the version alone when the manifest names none.
+FUN
+titled() {
+  if @defined "$2"; then
+    echo "$1: $2"
+  else
+    echo "$1"
+  fi
 }
 
 get_commit_subject() {

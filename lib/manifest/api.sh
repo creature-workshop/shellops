@@ -43,9 +43,9 @@ __manifest__api_schema_path() {
     bump__auto_promote_until) echo '."auto-promote-until" | if . == null then "stable" else tostring end' ;;
     promotion)       echo '.promotion // "default"' ;;
     version_format)  echo '."version-format" // "increment"' ;;
-    major_name)      echo '.naming.major' ;;
-    minor_name)      echo '.naming.minor' ;;
-    patch_name)      echo '.naming.patch' ;;
+    major_name)      echo '.naming.major // ""' ;;
+    minor_name)      echo '.naming.minor // ""' ;;
+    patch_name)      echo '.naming.patch // ""' ;;
     godot_version)   echo '.engines.godot.version' ;;
     godot_url)       echo '.engines.godot.url' ;;
     godot_supported) echo '.engines.godot.supported | join(",")' ;;

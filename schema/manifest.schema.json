@@ -8,8 +8,7 @@
     "name",
     "description",
     "org",
-    "repo",
-    "naming"
+    "repo"
   ],
   "properties": {
     "name": {
@@ -70,7 +69,7 @@
     },
     "naming": {
       "type": "object",
-      "description": "Human-readable names for semver tiers, used in changelogs and release notes.",
+      "description": "Optional names for the version lines, which a release's title carries after the version: the current major's and the current minor's. A repository that names none titles a release by its version alone.",
       "required": [
         "major",
         "minor"

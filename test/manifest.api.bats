@@ -65,6 +65,18 @@ JSON
   assert_output "Big Release"
 }
 
+@test "manifest__get: a manifest with no naming passes the schema, and the names read empty" {
+  __without="$(jq 'del(.naming)' "$TEST_PROJ/manifest.json")"
+  printf '%s\n' "$__without" > "$TEST_PROJ/manifest.json"
+
+  run manifest__get major_name
+  assert_success
+  assert_output ""
+  run manifest__get minor_name
+  assert_success
+  assert_output ""
+}
+
 @test "manifest__get: reads compound expression" {
   run manifest__get godot_supported
   assert_success
