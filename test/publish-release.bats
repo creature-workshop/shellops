@@ -72,6 +72,17 @@ stub_forge_reviews() {
   assert_line "forge__get_review 537 t"
 }
 
+@test "build_title: a minor or major release carries its line's name after the version, and the version alone when the manifest names none" {
+  versions__get_release_type() { printf 'minor\n'; }
+  manifest__get() { printf 'Small Update\n'; }
+  run build_title 1.3.0
+  assert_output "1.3.0: Small Update"
+
+  manifest__get() { printf '\n'; }
+  run build_title 1.3.0
+  assert_output "1.3.0"
+}
+
 @test "build_body: a span naming no review is the date line alone" {
   git__commit_text() { printf 'chore: release 0.66.0-dev.91\nRelease-Record: 0.66.0-dev.91\n'; }
   forge__get_review() { echo "the forge should not have been asked" >&2; return 1; }
