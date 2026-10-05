@@ -95,6 +95,12 @@ expected_ticket() {
   assert_equal "$(wait_options)" '{"forge":"github","host":"https://gitlab.com","owner":"o","repo":"r","sha":"abc","timeout_seconds":60,"interval_seconds":5,"grace_seconds":10,"token":"fj"}'
 }
 
+@test "report-run: an empty --owner, --repo, --host or --token-env is the default" {
+  run --separate-stderr main --forge forgejo --sha abc --owner "" --repo "" --host "" --token-env ""
+  assert_success
+  assert_equal "$(wait_options)" '{"forge":"forgejo","host":"","owner":"ksoft","repo":"docs","sha":"abc","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":"fj"}'
+}
+
 @test "report-run: a run at a site is recorded under the site and the forge" {
   run --separate-stderr main --site staging --forge github --sha abc --owner o --repo r
   assert_success

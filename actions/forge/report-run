@@ -52,6 +52,8 @@ Flags:
                         reported forge with. Defaults to the name that forge
                         answers to; an unset one asks unauthenticated, which
                         a public repository allows.
+  An empty value for --owner, --repo, --host or --token-env is the default
+  too, so a caller may pass a flag it has no value for.
   --ticket-team <KEY>   Linear team to file the red-run ticket on, e.g. OPS.
                         Without it a red run is recorded and no ticket filed.
   --ticket-label <name> Label the red-run ticket carries, e.g. ktlo.
@@ -319,13 +321,13 @@ parse_args() {
       --workflow) ARG_WORKFLOW="${2:?--workflow requires a value}"; shift ;;
       --sha) ARG_SHA="${2:?--sha requires a value}"; shift ;;
       --site) ARG_SITE="${2:?--site requires a value}"; shift ;;
-      --owner) ARG_OWNER="${2:?--owner requires a value}"; shift ;;
-      --repo) ARG_REPO="${2:?--repo requires a value}"; shift ;;
-      --host) ARG_HOST="${2:?--host requires a value}"; shift ;;
+      --owner) ARG_OWNER="${2?--owner requires a value}"; shift ;;
+      --repo) ARG_REPO="${2?--repo requires a value}"; shift ;;
+      --host) ARG_HOST="${2?--host requires a value}"; shift ;;
       --timeout) ARG_TIMEOUT="${2:?--timeout requires a value}"; shift ;;
       --interval) ARG_INTERVAL="${2:?--interval requires a value}"; shift ;;
       --grace) ARG_GRACE="${2:?--grace requires a value}"; shift ;;
-      --token-env) ARG_TOKEN_ENV="${2:?--token-env requires a value}"; shift ;;
+      --token-env) ARG_TOKEN_ENV="${2?--token-env requires a value}"; shift ;;
       --ticket-team) ARG_TICKET_TEAM="${2:?--ticket-team requires a value}"; shift ;;
       --ticket-label) ARG_TICKET_LABEL="${2:?--ticket-label requires a value}"; shift ;;
       *)
