@@ -60,6 +60,9 @@ base and head as additive or remapping.
 CONST
 __testing__dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
 
+# CONST: The testing jq module library, handed to jq with -L so the classifier can include "testing".
+__testing__dispatch__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+
 :<<'FUN'
 Logs the decision announcement and prints the plan the caller will execute.
 
@@ -226,13 +229,18 @@ testing__config_changed() {
 
 :<<'PUB_FUN'
 Classifies the edit a testing config took from one version to another:
-additive when it only adds areas, tests on an area, or suites; remapping when
-it changes what an existing area or suite selects (a source path, a full_suite
-or inert flag, a suite's configuration, or a removal). Prints the kind, the
-areas the edit added, and one line per remapping it found.
+additive when it only adds areas, tests on an area, or suites, or drops tests
+from an area; remapping when it changes what an existing area or suite
+selects (a source path, a full_suite or inert flag, a suite's configuration,
+or an area's removal). Prints the kind, the areas the edit added, one line
+per remapping it found, and how far the remapping reaches: the head areas to
+select for when every remapping is an area's and every removed area's path
+has an area at head, or the full suite when a suite or a setting changed or
+a removed path has none.
 
   testing__config_edit "$base" "$head"
-  ->  {"kind": "additive", "added_areas": ["lib.beta"], "remapped": []}
+  ->  {"kind": "additive", "added_areas": ["lib.beta"], "remapped": [], "scope": "none", "widen_to": []}
+  ->  {"kind": "remapping", "added_areas": [], "remapped": ["area lib.alpha remapped"], "scope": "areas", "widen_to": ["lib.alpha"]}
 
   base  The config before the edit (from areas__load_areas_config or areas__config_at_ref)
   head  The config after it
@@ -245,7 +253,8 @@ testing__config_edit() {
   @jq "$__testing__dispatch__CONFIG_EDIT" "$(@obj \
     '.base' "$(@obj '.config' "$1" '.areas' "$__testing__config_edit__base_areas")" \
     '.head' "$(@obj '.config' "$2" '.areas' "$__testing__config_edit__head_areas")"
-  )"
+  )" \
+    -L "$__testing__dispatch__JQLIB"
 }
 
 :<<'FUN'
@@ -259,7 +268,12 @@ compared cannot be trusted to have only added.
 FUN
 __testing__dispatch__config_edit_for() {
   if ! testing__config_changed "$1"; then
-    @obj '.kind' "$(@wrap untouched)" '.added_areas' "$(@arr)" '.remapped' "$(@arr)"
+    @obj \
+      '.kind' "$(@wrap untouched)" \
+      '.added_areas' "$(@arr)" \
+      '.remapped' "$(@arr)" \
+      '.scope' "$(@wrap none)" \
+      '.widen_to' "$(@arr)"
     return 0
   fi
 
@@ -268,7 +282,9 @@ __testing__dispatch__config_edit_for() {
     @obj \
       '.kind' "$(@wrap remapping)" \
       '.added_areas' "$(@arr)" \
-      '.remapped' "$(@arr "the config at the review's base is unknown")"
+      '.remapped' "$(@arr "the config at the review's base is unknown")" \
+      '.scope' "$(@wrap full)" \
+      '.widen_to' "$(@arr)"
     return 0
   fi
 
@@ -312,14 +328,12 @@ runner. The overall exit code is non-zero if any suite failed.
 
 With no testing config it runs the full suite (every registered framework): a
 repo opts into selection by adding a testing block, never out of it. With one,
-the full suite runs when it is forced, when the config was remapped or changed
-with no base to compare against, or when no area/* label is present; a config
-edit that only adds areas, tests, or suites selects as the labels ask, with
-the added areas joined in. A changed file under no area is handled by its git
-status: an edit, removal, rename, or copy is mapping drift and runs the full
-suite; an added file in a purely net-new review runs only those files' own
-derived tests (the full suite when no runner claims them, or when the review
-also edits code).
+the full suite runs when it is forced, when no area/* label is present, or
+when the config edit reaches it (testing__config_edit says when). An additive
+edit selects as the labels ask with the added areas joined in, and a
+remapping selects the remapped areas too. A changed file under no area is
+mapping drift and runs the full suite, unless it is an added file in a purely
+net-new review, which runs those files' own derived tests.
 
 Parameters:
   area_names    [<area>, ...]  bare area names (e.g. from testing__areas_from_labels)
@@ -379,12 +393,13 @@ __testing__dispatch__record_run() {
 The decision testing__metrics__emit records: the plan's mode, reason, and
 dispatch flag, the areas the caller asked for, whether the run passed, and,
 when the plan names them, the full_suite areas that widened it, the config
-edit it classified, and what each selector claimed and contributed.
+edit it classified with the remappings it found, and what each selector
+claimed and contributed.
 
   $1 plan   $2 areas   $3 exit status
 FUN
 __testing__dispatch__decision() {
-  @let "$1" __testing__dispatch__decision__ mode reason dispatch widened_by config_edit selectors
+  @let "$1" __testing__dispatch__decision__ mode reason dispatch widened_by config_edit remapped selectors
 
   __testing__dispatch__decision__built="$(@obj \
     '.mode' "$__testing__dispatch__decision__mode" \
@@ -410,6 +425,14 @@ __testing__dispatch__decision() {
     )"
     __testing__dispatch__decision__status=$?
   fi
+  if @defined "$__testing__dispatch__decision__remapped"; then
+    __testing__dispatch__decision__built="$(@set \
+      "$__testing__dispatch__decision__built" \
+      '.remapped' \
+      "$__testing__dispatch__decision__remapped"
+    )"
+    __testing__dispatch__decision__status=$?
+  fi
   if @defined "$__testing__dispatch__decision__selectors"; then
     __testing__dispatch__decision__built="$(@set \
       "$__testing__dispatch__decision__built" \
@@ -418,7 +441,7 @@ __testing__dispatch__decision() {
     )"
     __testing__dispatch__decision__status=$?
   fi
-  @unlet __testing__dispatch__decision__ mode reason dispatch widened_by config_edit selectors
+  @unlet __testing__dispatch__decision__ mode reason dispatch widened_by config_edit remapped selectors
   println "$__testing__dispatch__decision__built"
   return "$__testing__dispatch__decision__status"
 }
@@ -441,11 +464,12 @@ arguments as testing__run_impacted. Returns 1 without a plan when the suites
 config is invalid.
 
 The plan settles what the config allows first -- no config, a forced run, a
-remapping edit of the config -- and hands everything else to the selection
-stage (__testing__dispatch__plan_selection) with the review's area names, the
-areas an additive config edit added joined in. A plan reached through an
-additive edit carries config_edit, so its record says the edit was classified
-rather than run wide.
+config edit that reaches the whole suite -- and hands everything else to the
+selection stage (__testing__dispatch__plan_selection) with the review's area
+names, the areas an additive edit added and the areas a remapping reaches
+joined in. A plan reached through a config edit carries config_edit, and a
+remapping's phrases as remapped, so its record says which edit the run was
+classified or widened by.
 
 Usage: testing__plan "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 PUB_FUN
@@ -492,41 +516,144 @@ testing__plan() {
     "$__testing__plan__options" \
     "$__testing__plan__config"
   )" || return 1
-  @let "$__testing__plan__edit" __testing__plan__edit__ kind added_areas remapped
+  @let "$__testing__plan__edit" __testing__plan__edit__ kind added_areas remapped scope widen_to
 
-  if [ "$__testing__plan__edit__kind" = remapping ]; then
-    __testing__dispatch__decide full_suite config_changed \
+  if [ "$__testing__plan__edit__scope" = full ]; then
+    __testing__plan__plan="$(__testing__dispatch__plan_for_full_edit \
       "$__testing__plan__dispatch" \
-      "$(__testing__dispatch__remapped_line "$__testing__plan__edit__remapped") -- running the full suite for every runner." \
-      full_suites \
-      "$__testing__plan__suites"
-    return 0
-  fi
-
-  __testing__plan__names="$1"
-  if [ "$__testing__plan__edit__kind" = additive ]; then
-    log "testing/dispatch: $(__testing__dispatch__additive_line "$__testing__plan__edit__added_areas") -- selecting as the review's labels ask."
-    __testing__plan__names="$(@unique "$(@concat "$1" "$__testing__plan__edit__added_areas")")"
-  fi
-
-  __testing__plan__plan="$(__testing__dispatch__plan_selection "$(@obj \
-    '.names' "$__testing__plan__names" \
-    '.changed' "$__testing__plan__changed" \
-    '.added' "$__testing__plan__added" \
-    '.config' "$__testing__plan__config" \
-    '.suites' "$__testing__plan__suites" \
-    '.dispatch' "$__testing__plan__dispatch" \
-    '.own' "$(__testing__dispatch__own_asked "$__testing__plan__options")"
-  )")"
-  __testing__plan__status=$?
-  if [ "$__testing__plan__status" -eq 0 ] && [ "$__testing__plan__edit__kind" = additive ]; then
-    __testing__plan__plan="$(@set "$__testing__plan__plan" '.config_edit' "$(@wrap additive)")"
+      "$__testing__plan__suites" \
+      "$__testing__plan__edit"
+    )"
+    __testing__plan__status=$?
+  else
+    __testing__plan__plan="$(__testing__dispatch__plan_for_edit "$1" "$__testing__plan__edit" "$(@obj \
+      '.changed' "$__testing__plan__changed" \
+      '.added' "$__testing__plan__added" \
+      '.config' "$__testing__plan__config" \
+      '.suites' "$__testing__plan__suites" \
+      '.dispatch' "$__testing__plan__dispatch" \
+      '.own' "$(__testing__dispatch__own_asked "$__testing__plan__options")"
+    )")"
     __testing__plan__status=$?
   fi
   @unlet __testing__plan__ dispatch suites
-  @unlet __testing__plan__edit__ kind added_areas remapped
+  @unlet __testing__plan__edit__ kind added_areas remapped scope widen_to
+  @is_zero "$__testing__plan__status" || return 1
   println "$__testing__plan__plan"
-  return "$__testing__plan__status"
+}
+
+:<<'FUN'
+Prints the plan for a config edit that reaches the full suite: every runner
+in full, decided as config_changed, carrying the edit's kind and its
+remappings so the record says which edit widened the run.
+
+  $1 dispatch flag   $2 the effective suites   $3 the classified edit
+FUN
+__testing__dispatch__plan_for_full_edit() {
+  @let "$3" __testing__dispatch__plan_for_full_edit__ kind remapped
+  __testing__dispatch__plan_for_full_edit__plan="$(__testing__dispatch__decide full_suite config_changed \
+    "$1" \
+    "$(__testing__dispatch__remapped_line "$__testing__dispatch__plan_for_full_edit__remapped") -- running the full suite for every runner." \
+    full_suites \
+    "$2"
+  )"
+  __testing__dispatch__plan_for_full_edit__plan="$(__testing__dispatch__with_config_edit \
+    "$__testing__dispatch__plan_for_full_edit__plan" \
+    "$__testing__dispatch__plan_for_full_edit__kind" \
+    "$__testing__dispatch__plan_for_full_edit__remapped"
+  )"
+  @unlet __testing__dispatch__plan_for_full_edit__ kind remapped
+  println "$__testing__dispatch__plan_for_full_edit__plan"
+}
+
+:<<'FUN'
+Prints the plan the selection stage makes for the review's <names> under a
+config <edit> that does not reach the full suite: the names the edit adds
+joined in, and the edit's kind and remappings set on the plan when the
+config was touched.
+
+  $1 names   $2 the classified edit   $3 the selection context without names
+     ({changed, added, config, suites, dispatch, own})
+FUN
+__testing__dispatch__plan_for_edit() {
+  @let "$2" __testing__dispatch__plan_for_edit__ kind remapped
+  __testing__dispatch__plan_for_edit__names="$(__testing__dispatch__names_for_edit "$1" "$2")"
+  __testing__dispatch__plan_for_edit__plan="$(__testing__dispatch__plan_selection \
+    "$(@set "$3" '.names' "$__testing__dispatch__plan_for_edit__names")"
+  )"
+  __testing__dispatch__plan_for_edit__status=$?
+  if [ "$__testing__dispatch__plan_for_edit__status" -eq 0 ] && [ "$__testing__dispatch__plan_for_edit__kind" != untouched ]; then
+    __testing__dispatch__plan_for_edit__plan="$(__testing__dispatch__with_config_edit \
+      "$__testing__dispatch__plan_for_edit__plan" \
+      "$__testing__dispatch__plan_for_edit__kind" \
+      "$__testing__dispatch__plan_for_edit__remapped"
+    )"
+    __testing__dispatch__plan_for_edit__status=$?
+  fi
+  @unlet __testing__dispatch__plan_for_edit__ kind remapped
+  @is_zero "$__testing__dispatch__plan_for_edit__status" || return 1
+  println "$__testing__dispatch__plan_for_edit__plan"
+}
+
+
+:<<'FUN'
+Prints the area names the selection stage is to select for, given the
+review's <names> and the classified config <edit>: the names alone when the
+config is untouched, the added areas joined in for an additive edit, and the
+added areas and the areas the remapping reaches joined in for a remapping,
+each logged as the reason the run selects.
+
+  $1 names (struct array)   $2 the classified edit ({kind, added_areas, remapped, scope, widen_to})
+FUN
+__testing__dispatch__names_for_edit() {
+  @let "$2" __testing__dispatch__names_for_edit__ kind added_areas remapped widen_to
+  __testing__dispatch__names_for_edit__names="$1"
+  case "$__testing__dispatch__names_for_edit__kind" in
+    additive) __testing__dispatch__names_for_edit__names="$(__testing__dispatch__names_additive "$1" "$__testing__dispatch__names_for_edit__added_areas")" ;;
+    remapping) __testing__dispatch__names_for_edit__names="$(__testing__dispatch__names_remapping "$1" "$__testing__dispatch__names_for_edit__added_areas" "$__testing__dispatch__names_for_edit__widen_to" "$__testing__dispatch__names_for_edit__remapped")" ;;
+  esac
+  @unlet __testing__dispatch__names_for_edit__ kind added_areas remapped widen_to
+  @unique "$__testing__dispatch__names_for_edit__names"
+}
+
+:<<'FUN'
+The names an additive edit selects for: the review's <names> with the
+<added> areas joined in, logged as the reason the run selects.
+
+  $1 names   $2 added areas
+FUN
+__testing__dispatch__names_additive() {
+  log "testing/dispatch: $(__testing__dispatch__additive_line "$2") -- selecting as the review's labels ask."
+  @concat "$1" "$2"
+}
+
+:<<'FUN'
+The names a remapping that reaches areas selects for: the review's <names>
+with the <added> areas and the areas the remapping <reaches> joined in,
+logged with the <remapped> phrases as the reason the run selects.
+
+  $1 names   $2 added areas   $3 the areas reached (widen_to)   $4 remapped phrases
+FUN
+__testing__dispatch__names_remapping() {
+  log "testing/dispatch: $(__testing__dispatch__remapped_line "$4") -- selecting the remapped areas with the review's labels."
+  __testing__dispatch__names_remapping__names="$(@concat "$1" "$3")"
+  @concat "$__testing__dispatch__names_remapping__names" "$2"
+}
+
+:<<'FUN'
+Prints the <plan> with the config edit it was reached through: config_edit
+as the edit's <kind>, and remapped as the classifier's phrases when there are
+any, so the record says which edit the run was classified or widened by.
+
+  $1 plan   $2 kind (additive or remapping)   $3 remapped (struct array of phrases)
+FUN
+__testing__dispatch__with_config_edit() {
+  __testing__dispatch__with_config_edit__plan="$(@set "$1" '.config_edit' "$(@wrap "$2")")"
+  if @empty "$3"; then
+    println "$__testing__dispatch__with_config_edit__plan"
+    return 0
+  fi
+  @set "$__testing__dispatch__with_config_edit__plan" '.remapped' "$3"
 }
 
 :<<'FUN'

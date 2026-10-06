@@ -142,8 +142,13 @@
           "description": "Present only when a widened run's execution was deferred to the pipeline's dedicated full-suite jobs; the rollup keeps such runs out of the duration baseline."
         },
         "config_edit": {
-          "const": "additive",
-          "description": "Present when the review changed the testing config and the edit only added areas, tests, or suites, so the run selected as its labels asked instead of widening on config_changed."
+          "enum": ["additive", "remapping"],
+          "description": "Present when the review changed the testing config: additive when the edit only added areas, tests, or suites, or dropped tests, so the run selected as its labels asked; remapping when it changed what an area or a suite selects, so the run selected the remapped areas too, or widened to the full suite when the remapping reached everything."
+        },
+        "remapped": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Present on a remapping config edit: the classifier's phrases, one per remapping, so the record says which edit widened or reshaped the run."
         },
         "selectors": {
           "type": "array",

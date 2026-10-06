@@ -358,7 +358,8 @@ plan_for_context() {
 The dispatch options for the review in context: what its labels ask for
 (options_from_labels), and the testing config at its diff base when one is
 known, so the dispatcher can tell an edit that only added areas from one that
-remapped them.
+remapped them. The base is fetched first when the clone is too shallow to
+hold it, so a base that exists is never read as unknown.
 
   $1 labels (struct array)
 FUN
@@ -370,6 +371,7 @@ options_for_review() {
     return 0
   fi
 
+  git__ensure_refs_for_diff "$__options_for_review__base" "$(review_diff_head)"
   __options_for_review__config="$(areas__config_at_ref "$__options_for_review__base")"
   if ! @defined "$__options_for_review__config"; then
     printf '%s\n' "$__options_for_review__options"

@@ -113,13 +113,13 @@ __testing__metrics__context_value() {
 :<<'FUN'
 The selection block: the decision, the run's totals summed from its suites,
 and, when the decision names them, the full_suite areas that widened the run
-with the files that reached each, the config edit the run classified, and
-what each selector claimed and contributed.
+with the files that reached each, the config edit the run classified with
+the remappings it found, and what each selector claimed and contributed.
 
   $1 decision   $2 suite rows
 FUN
 __testing__metrics__selection_block() {
-  @let "$1" __testing__metrics__selection_block__ mode reason areas widened_by config_edit selectors
+  @let "$1" __testing__metrics__selection_block__ mode reason areas widened_by config_edit remapped selectors
 
   __testing__metrics__selection_block__block="$(@obj \
     '.mode' "$__testing__metrics__selection_block__mode" \
@@ -145,6 +145,14 @@ __testing__metrics__selection_block() {
     )"
     __testing__metrics__selection_block__status=$?
   fi
+  if @defined "$__testing__metrics__selection_block__remapped"; then
+    __testing__metrics__selection_block__block="$(@set \
+      "$__testing__metrics__selection_block__block" \
+      '.remapped' \
+      "$__testing__metrics__selection_block__remapped"
+    )"
+    __testing__metrics__selection_block__status=$?
+  fi
   if @defined "$__testing__metrics__selection_block__selectors"; then
     __testing__metrics__selection_block__block="$(@set \
       "$__testing__metrics__selection_block__block" \
@@ -153,7 +161,7 @@ __testing__metrics__selection_block() {
     )"
     __testing__metrics__selection_block__status=$?
   fi
-  @unlet __testing__metrics__selection_block__ mode reason areas widened_by config_edit selectors
+  @unlet __testing__metrics__selection_block__ mode reason areas widened_by config_edit remapped selectors
   println "$__testing__metrics__selection_block__block"
   return "$__testing__metrics__selection_block__status"
 }
