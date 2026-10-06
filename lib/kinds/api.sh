@@ -273,7 +273,7 @@ false when it leaves that role out; how a kind asks an optional role before
 calling it. Fails, saying which is unknown, when the plugin is not
 registered.
 
-    kinds__answers promotion default sites  ->  true
+    kinds__answers promotion shellops sites  ->  true
 
 Usage: kinds__answers <kind> <name> <role>
 PUB_FUN

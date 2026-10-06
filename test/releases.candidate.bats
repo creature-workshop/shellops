@@ -1,46 +1,51 @@
 #!/usr/bin/env bats
 # Covers lib/releases/candidate.sh: a commit proven as a version's candidate
-# at the deployment sites its rung reaches, through the forges site: staged
-# on each forge with a host, each forge's run waited for and recorded through
-# report-run, green everywhere before the tag may follow and red anywhere
-# named; and the promotions with nothing to prove, a stable one, a rung that
-# runs nothing anywhere, and no version at all. The target kind's reach, the
-# git primitives and the report-run action are recorded rather than run.
-# shellcheck disable=SC2317
+# through the certifications the ladder names for its rung, shellops' own
+# here: put at the candidate branch of each repository the certification
+# names that has a host, each repository's pipeline waited for and recorded
+# through report-run, green everywhere before the tag may follow and red
+# anywhere named; and the promotions with nothing to prove, a stable one, a
+# rung that needs no certification, no ladder, and no version at all. The git
+# primitives and the report-run action are recorded rather than run.
+# shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/releases/candidate.sh"
   promotion__load_ladders "$SHELLOPS_DIR/.scripts"
+  certification__load_all "$SHELLOPS_DIR/.scripts"
 
   REACHES="$BATS_TEST_TMPDIR/reaches"
   REPORTS="$BATS_TEST_TMPDIR/reports"
   : > "$REACHES"
   : > "$REPORTS"
-  targets__reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote')" "$(@get "$1" '.branch')" "$2" >> "$REACHES"; }
+  git__force_move_branch() { printf '%s %s %s\n' "$1" "$2" "$4" >> "$REACHES"; }
+  git__remote_branch_tip() { :; }
+  git__commit_of() { printf '%s\n' "$1"; }
   git__remote_set() { :; }
   git__authorize_host() { :; }
   OUTCOMES="$(@obj)"
-  __sites__forges__report() {
+  __pipelines__report() {
     printf '%s %s %s %s %s %s %s\n' \
       "$1" "$(@get "$2" '.forge')" "$3" \
       "$(@get "$2" '.owner')" "$(@get "$2" '.repo')" "$(@get "$2" '.host')" "$(@get "$2" '.token_env')" >> "$REPORTS"
-    __outcome="$(@get "$OUTCOMES" ".${1}_$(@get "$2" '.forge')" '')"
+    __outcome="$(@get "$OUTCOMES" ".\"${1}\"" '')"
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"
   }
   LADDER=shellops
   manifest__get() { case "$1" in promotion) echo "$LADDER" ;; esac; }
 
+  export SHELLOPS_FORGE=gitlab
   export GITLAB_PROMOTION_TOKEN=gl GITHUB_PROMOTION_TOKEN=gh
 }
 
-# Every forge at the sites named answers green.
+# Every repository named answers green.
 all_green() {
   OUTCOMES="$(@obj)"
-  for __pair in "$@"; do
-    OUTCOMES="$(@set "$OUTCOMES" ".$__pair" '{"state":"success","url":"https://run/'"$__pair"'"}')"
+  for __name in "$@"; do
+    OUTCOMES="$(@set "$OUTCOMES" ".\"$__name\"" '{"state":"success","url":"https://run/'"$__name"'"}')"
   done
 }
 
@@ -65,93 +70,95 @@ load_short_ladder() {
   assert_equal "$(cat "$REPORTS")" ""
 }
 
-@test "releases__release_candidate: an alpha is proven by the mirror's own run at internal, with nothing staged" {
-  all_green internal_forgejo
+@test "releases__release_candidate: an alpha is proven by the mirror's own run, with nothing staged" {
+  all_green mirror
 
   run releases__release_candidate abc123 1.2.0-alpha.1
   assert_success
-  assert_output --partial "Nothing to stage at internal"
-  assert_output --partial "Every deployment site ran abc123 green"
+  assert_output --partial "Nothing to stage at origin"
+  assert_output --partial "Nothing to stage at mirror"
+  assert_output --partial "Every check on abc123 is green"
   assert_equal "$(cat "$REACHES")" ""
-  assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null"
+  assert_equal "$(cat "$REPORTS")" "mirror forgejo abc123 null null null null"
 }
 
-@test "releases__release_candidate: a version whose rung reaches no site has nothing to prove" {
-  LADDER=default
+@test "releases__release_candidate: a rung the ladder names no certification for has nothing to prove" {
+  load_short_ladder
 
-  run releases__release_candidate abc123 1.2.0-alpha.1
+  run releases__release_candidate abc123 1.2.0-rc.1
   assert_success
-  assert_output --partial "Nothing to prove: the alpha rung reaches no deployment site that proves a candidate."
+  assert_output --partial "Nothing to prove: the rc rung needs no certification."
+  assert_equal "$(cat "$REACHES")" ""
   assert_equal "$(cat "$REPORTS")" ""
 }
 
-@test "releases__release_candidate: on the default ladder no rung runs the candidate anywhere" {
-  LADDER=default
+@test "releases__release_candidate: a project that declares no ladder has nothing to prove" {
+  LADDER=""
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_success
-  assert_output --partial "No deployment site ran abc123"
+  assert_output --partial "Nothing to prove: no ladder is declared."
   assert_equal "$(cat "$REACHES")" ""
 }
 
-@test "releases__release_candidate: a beta candidate is pushed to both staging forges, then each run waited for and recorded for its site" {
-  all_green internal_forgejo staging_gitlab staging_github
+@test "releases__release_candidate: a beta candidate is put at both staging copies, then each pipeline waited for and recorded for its repository" {
+  all_green mirror staging-gitlab staging-github
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_success
-  assert_output --partial "Proving abc123 as the candidate for 1.2.0-beta.1 at 2 deployment site(s)."
-  assert_output --partial "Every deployment site ran abc123 green; 1.2.0-beta.1 may be tagged."
-  assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab candidate abc123
-forge-branch staging-github candidate abc123"
-  assert_equal "$(cat "$REPORTS")" "internal forgejo abc123 null null null null
-staging gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
-staging github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
+  assert_output --partial "Proving abc123 as the candidate for 1.2.0-beta.1: beta."
+  assert_output --partial "Every check on abc123 is green; 1.2.0-beta.1 may be tagged."
+  assert_equal "$(cat "$REACHES")" "staging-gitlab candidate abc123
+staging-github candidate abc123"
+  assert_equal "$(cat "$REPORTS")" "mirror forgejo abc123 null null null null
+staging-gitlab gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
+staging-github github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
 
-@test "releases__release_candidate: every push lands before any run is waited for" {
-  all_green internal_forgejo staging_gitlab staging_github
-  __sites__forges__report() { cat "$REACHES" >> "$REPORTS"; printf '{"state":"success","url":""}\n'; }
+@test "releases__release_candidate: every push lands before any pipeline is waited for" {
+  all_green mirror staging-gitlab staging-github
+  __pipelines__report() { cat "$REACHES" >> "$REPORTS"; printf '{"state":"success","url":""}\n'; }
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_success
-  assert_equal "$(head -n2 "$REPORTS")" "forge-branch staging-gitlab candidate abc123
-forge-branch staging-github candidate abc123"
+  assert_equal "$(head -n2 "$REPORTS")" "staging-gitlab candidate abc123
+staging-github candidate abc123"
 }
 
-@test "releases__release_candidate: an rc candidate adds the public duo" {
-  all_green internal_forgejo staging_gitlab staging_github public_gitlab public_github
+@test "releases__release_candidate: an rc candidate adds the public copies" {
+  all_green mirror staging-gitlab staging-github public-gitlab public-github
 
   run releases__release_candidate abc123 1.2.0-rc.1
   assert_success
-  assert_equal "$(cut -d' ' -f1,2 "$REPORTS")" "internal forgejo
-staging gitlab
-staging github
-public gitlab
-public github"
+  assert_equal "$(cut -d' ' -f1,2 "$REPORTS")" "mirror forgejo
+staging-gitlab gitlab
+staging-github github
+public-gitlab gitlab
+public-github github"
 }
 
-@test "releases__release_candidate: a red run anywhere is refused, naming each red forge, after every run was waited for" {
-  all_green internal_forgejo staging_gitlab staging_github public_gitlab public_github
-  OUTCOMES="$(@set "$OUTCOMES" '.staging_github' '{"state":"failure","url":"https://run/9"}')"
-  OUTCOMES="$(@set "$OUTCOMES" '.public_gitlab' '{"state":"none","url":""}')"
+@test "releases__release_candidate: a red pipeline anywhere is refused, naming each red repository, after every pipeline was waited for" {
+  all_green mirror staging-gitlab staging-github public-gitlab public-github
+  OUTCOMES="$(@set "$OUTCOMES" '."staging-github"' '{"state":"failure","url":"https://run/9"}')"
+  OUTCOMES="$(@set "$OUTCOMES" '."public-gitlab"' '{"state":"none","url":""}')"
 
   run releases__release_candidate abc123 1.2.0-rc.1
   assert_failure
-  assert_output --partial "abc123 is not proven as the candidate for 1.2.0-rc.1; red: staging/github failure https://run/9; public/gitlab none ."
+  assert_output --partial "abc123 is not proven as the candidate for 1.2.0-rc.1; red: staging-github failure https://run/9; public-gitlab none ."
   assert_equal "$(wc -l < "$REPORTS")" "5"
 }
 
-@test "releases__release_candidate: a run that could not be waited for is unanswered, and so not green" {
-  all_green internal_forgejo staging_gitlab
+@test "releases__release_candidate: a pipeline that could not be waited for is unanswered, and so not green" {
+  all_green mirror staging-gitlab
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_failure
-  assert_output --partial "red: staging/github unanswered"
+  assert_output --partial "red: staging-github unanswered"
 }
 
 @test "releases__release_candidate: a refused push stops the pushes after it, and nothing is waited for" {
-  all_green internal_forgejo staging_gitlab staging_github
-  targets__reach() { printf '%s\n' "$(@get "$1" '.remote')" >> "$REACHES"; return 1; }
+  all_green mirror staging-gitlab staging-github
+  git__force_move_branch() { printf '%s\n' "$1" >> "$REACHES"; return 1; }
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_failure
@@ -159,13 +166,13 @@ public github"
   assert_equal "$(cat "$REPORTS")" ""
 }
 
-@test "releases__release_candidate: a forge whose token is unset is refused before anything is pushed" {
+@test "releases__release_candidate: a repository whose token is unset is refused before anything is pushed there" {
   unset GITHUB_PROMOTION_TOKEN
 
   run releases__release_candidate abc123 1.2.0-beta.1
   assert_failure
   assert_output --partial "GITHUB_PROMOTION_TOKEN is unset"
-  assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab candidate abc123"
+  assert_equal "$(cat "$REACHES")" "staging-gitlab candidate abc123"
   assert_equal "$(cat "$REPORTS")" ""
 }
 

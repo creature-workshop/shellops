@@ -78,6 +78,16 @@
             ]
           }
         },
+        "certification": {
+          "source": "lib/certification",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/certification.api.bats",
+              "test/releases.candidate.bats"
+            ]
+          }
+        },
         "claude_code": {
           "source": "lib/claude_code",
           "full_suite": false,
@@ -226,6 +236,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/git.repository.bats",
+              "test/git.forge.bats",
               "test/git.trees.bats",
               "test/git.api.bats",
               "test/git.index.bats",
@@ -240,7 +252,9 @@
               "test/git-notes.bats",
               "test/git-tags.bats",
               "test/git-rebase.bats",
-              "test/git-fixtures.bats"
+              "test/git-fixtures.bats",
+              "test/sites.branch.bats",
+              "test/git.repository.bats"
             ]
           },
           "areas": {
@@ -290,8 +304,7 @@
               "test/releases.candidate.bats",
               "test/releases.reach.bats",
               "test/releases.tap.bats",
-              "test/sites.api.bats",
-              "test/sites.forges.bats"
+              "test/sites.api.bats"
             ]
           }
         },
@@ -459,6 +472,16 @@
             ]
           }
         },
+        "pipelines": {
+          "source": "lib/pipelines",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/pipelines.api.bats",
+              "test/releases.candidate.bats"
+            ]
+          }
+        },
         "queue": {
           "source": "lib/queue",
           "full_suite": false,
@@ -550,17 +573,7 @@
           "tests": {
             "unit": [
               "test/sites.api.bats",
-              "test/sites.forges.bats"
-            ]
-          }
-        },
-        "targets": {
-          "source": "lib/targets",
-          "full_suite": false,
-          "tests": {
-            "unit": [
-              "test/targets.api.bats",
-              "test/targets.forge-branch.bats"
+              "test/sites.branch.bats"
             ]
           }
         },

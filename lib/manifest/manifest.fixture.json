@@ -5,7 +5,6 @@
   "linear-team": "OPS",
   "org": "org",
   "repo": "tool",
-  "promotion": "default",
   "auto-promote-until": "rc",
   "naming": {
     "major": "Major",

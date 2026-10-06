@@ -1,9 +1,8 @@
 #!/usr/bin/env bats
 # Covers releases__release_publish_tap: the gate below which the tap is not reached,
-# the homebrew-tap target it reaches with the tag's commit above it, and what
-# refuses it; and releases__release_tap_pipeline_options, what a tag pipeline hands it.
-# The target kind's reach is recorded rather than run; test/homebrew.tap.bats
-# covers it.
+# the homebrew-tap site the version is put at above it, and what refuses it;
+# and releases__release_tap_pipeline_options, what a tag pipeline hands it. The
+# site kind's put is recorded rather than run; test/homebrew.tap.bats covers it.
 # shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
@@ -17,12 +16,12 @@ setup() {
   export PROJ="$WORK"
   cd "$WORK" || return 1
 
-  # The commits handed to a reach, one per line, and the last target handed.
+  # The commits handed to a put, one per line, and the last site handed.
   REACHES="$BATS_TEST_TMPDIR/reaches"
   TARGET="$BATS_TEST_TMPDIR/target"
   : > "$REACHES"
   : > "$TARGET"
-  targets__reach() { printf '%s\n' "$2" >> "$REACHES"; printf '%s\n' "$1" > "$TARGET"; }
+  sites__put() { printf '%s\n' "$(@get "$3" '.commit')" >> "$REACHES"; printf '%s\n' "$2" > "$TARGET"; }
   releases__release_recorded_tag() { echo 1.2.3-rc.1; }
 }
 
@@ -59,7 +58,7 @@ opts() {
   assert_equal "$(cat "$REACHES")" ""
 }
 
-@test "releases__release_publish_tap: a stable tag reaches the tap as a homebrew-tap target with the tag's commit" {
+@test "releases__release_publish_tap: a stable tag is put at the tap as a homebrew-tap site with the tag's commit" {
   run releases__release_publish_tap "$(opts 1.2.3)"
   assert_success
   assert_equal "$(cat "$REACHES")" "$(git_w rev-parse HEAD)"

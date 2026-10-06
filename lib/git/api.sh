@@ -660,6 +660,16 @@ git__worktree_remove() {
 }
 
 :<<'PUB_FUN'
+Drops from the repository's worktree list the linked worktrees whose
+directories are gone.
+
+Usage: git__worktree_prune
+PUB_FUN
+git__worktree_prune() {
+  git -C "$(__git__repo)" worktree prune
+}
+
+:<<'PUB_FUN'
 Prints the push classification of a command against a space-separated
 protected-branch list: "protected" when a push names a protected branch in a
 refspec or branch argument, "bare<TAB>path" when a push gives no refspec (path

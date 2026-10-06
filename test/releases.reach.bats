@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
-# Covers lib/releases/reach.sh: what a tag's rung reaches at a site on the
-# ladder the manifest declares, on every forge the ladder puts there: the
-# tag pushed to each, each target reached on that forge's remote, a mirrored
-# forge left alone, a site without forges reached as written; and a
-# promotion walking every site the rung points at, in the ladder's order.
-# The target kind's reach and the git primitives are recorded rather than run.
+# Covers lib/releases/reach.sh: a version put at a site on the ladder the
+# manifest declares, the tag pushed to the site's repository and its branch
+# moved to the commit, a site the rung does not name taking nothing, a site
+# naming no kind taking nothing, a project with no ladder putting nothing;
+# and a promotion walking every site the rung names, in the ladder's order.
+# The ladders are shellops' own and two fixtures. The git primitives are
+# recorded rather than run.
 # shellcheck disable=SC2317
 
 setup() {
   load helpers/setup.bash
-
   import "$SHELLOPS_DIR/lib/releases/reach.sh"
 
   TMPROOT="$(mktemp -d)"
@@ -17,15 +17,18 @@ setup() {
   export PROJ="$WORK"
   cd "$WORK" || return 1
 
-  REACHES="$BATS_TEST_TMPDIR/reaches"
+  MOVES="$BATS_TEST_TMPDIR/moves"
   PUSHES="$BATS_TEST_TMPDIR/pushes"
-  : > "$REACHES"
+  : > "$MOVES"
   : > "$PUSHES"
-  targets__reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote' origin)" "$(@get "$1" '.branch')" "$2" >> "$REACHES"; }
+  git__force_move_branch() { printf '%s %s %s\n' "$1" "$2" "$4" >> "$MOVES"; }
+  git__remote_branch_tip() { :; }
   git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; }
   git__remote_set() { :; }
   git__authorize_host() { :; }
-  LADDER=default
+  promotion__load_ladders "$SHELLOPS_DIR/.scripts"
+  load_fixture_ladders
+  LADDER=short
   manifest__get() { case "$1" in promotion) echo "$LADDER" ;; esac; }
 
   export GITLAB_PROMOTION_TOKEN=gl GITHUB_PROMOTION_TOKEN=gh
@@ -54,154 +57,157 @@ head_sha() {
   git_w rev-parse HEAD
 }
 
-load_short_ladder() {
-  cp "$TEST_DIR/fixtures/promotion/short.promotion.op.sh" "$BATS_TEST_TMPDIR/"
+load_fixture_ladders() {
+  cp "$TEST_DIR/fixtures/promotion/short.promotion.op.sh" "$TEST_DIR/fixtures/promotion/cloud.promotion.op.sh" "$BATS_TEST_TMPDIR/"
   promotion__load_ladders "$BATS_TEST_TMPDIR"
-  LADDER=short
 }
 
-load_shellops_ladder() {
-  promotion__load_ladders "$SHELLOPS_DIR/.scripts"
-  LADDER=shellops
-}
-
-@test "releases__release_reach: a dev tag reaches nothing at forge, and pushes nothing" {
+@test "releases__release_reach: a dev tag reaches nothing at preview, and pushes nothing" {
   tag_head 1.2.0-dev.3
 
-  run releases__release_reach forge 1.2.0-dev.3
+  run releases__release_reach preview 1.2.0-dev.3
   assert_success
-  assert_output --partial "A dev tag reaches nothing at forge."
-  assert_equal "$(cat "$REACHES")" ""
+  assert_output --partial "A dev tag reaches nothing at preview."
+  assert_equal "$(cat "$MOVES")" ""
   assert_equal "$(cat "$PUSHES")" ""
 }
 
-@test "releases__release_reach: a beta tag is pushed to origin, then reaches the staging branch there" {
-  tag_head 1.2.0-beta.1
-
-  run releases__release_reach forge 1.2.0-beta.1
-  assert_success
-  assert_output --partial "Pushed 1.2.0-beta.1 to origin (origin)."
-  assert_equal "$(cat "$PUSHES")" "origin 1.2.0-beta.1"
-  assert_equal "$(cat "$REACHES")" "forge-branch origin staging $(head_sha)"
-}
-
-@test "releases__release_reach: a stable tag reaches all three at forge, released last" {
-  tag_head 1.2.0
-
-  run releases__release_reach forge 1.2.0
-  assert_success
-  assert_output --partial "A stable tag reaches 3 target(s) at forge with $(head_sha)."
-  assert_equal "$(cat "$REACHES")" "forge-branch origin staging $(head_sha)
-forge-branch origin preview $(head_sha)
-forge-branch origin released $(head_sha)"
-}
-
-@test "releases__release_reach: on the shellops ladder, a beta tag reaches main on both staging forges, the tag pushed to each first" {
-  load_shellops_ladder
-  tag_head 1.2.0-beta.1
-
-  run releases__release_reach staging 1.2.0-beta.1
-  assert_success
-  assert_equal "$(cat "$PUSHES")" "staging-gitlab 1.2.0-beta.1
-staging-github 1.2.0-beta.1"
-  assert_equal "$(cat "$REACHES")" "forge-branch staging-gitlab main $(head_sha)
-forge-branch staging-github main $(head_sha)"
-}
-
-@test "releases__release_reach: on the shellops ladder, the internal site is origin alone, Forgejo being mirrored" {
-  load_shellops_ladder
+@test "releases__release_reach: an rc tag is pushed to origin, then preview there moves to its commit, the site put at as written" {
   tag_head 1.2.0-rc.1
 
-  run releases__release_reach internal 1.2.0-rc.1
+  run releases__release_reach preview 1.2.0-rc.1
   assert_success
-  assert_output --partial "forgejo is mirrored"
+  assert_output --partial "Pushed 1.2.0-rc.1 to origin (origin)."
+  assert_output --partial "Moved preview on origin: (none) -> $(head_sha)."
   assert_equal "$(cat "$PUSHES")" "origin 1.2.0-rc.1"
-  assert_equal "$(cat "$REACHES")" "forge-branch origin staging $(head_sha)
-forge-branch origin preview $(head_sha)"
+  assert_equal "$(cat "$MOVES")" "origin preview $(head_sha)"
 }
 
-@test "releases__release_reach: on the shellops ladder, an rc tag reaches preview at public" {
-  load_shellops_ladder
+@test "releases__release_reach: a site the rung does not name takes nothing" {
   tag_head 1.2.0-rc.1
 
-  run releases__release_reach public 1.2.0-rc.1
+  run releases__release_reach released 1.2.0-rc.1
   assert_success
-  assert_equal "$(cat "$REACHES")" "forge-branch public-gitlab preview $(head_sha)
-forge-branch public-github preview $(head_sha)"
+  assert_output --partial "A rc tag reaches nothing at released."
+  assert_equal "$(cat "$MOVES")" ""
 }
 
-@test "releases__release_reach: a forge that refuses the tag stops the forges after it" {
-  load_shellops_ladder
-  tag_head 1.2.0-beta.1
-  git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; [ "$1" != staging-gitlab ]; }
+@test "releases__release_reach and releases__release_promote: a project that declares no ladder puts nothing anywhere" {
+  LADDER=""
+  tag_head 1.2.0-rc.1
 
-  run releases__release_reach staging 1.2.0-beta.1
+  run releases__release_reach preview 1.2.0-rc.1
+  assert_success
+  assert_output --partial "No ladder is declared, so nothing is put at preview."
+
+  run releases__release_promote 1.2.0-rc.1
+  assert_success
+  assert_output --partial "No ladder is declared, so a 1.2.0-rc.1 tag is put nowhere."
+  assert_equal "$(cat "$MOVES")" ""
+  assert_equal "$(cat "$PUSHES")" ""
+}
+
+@test "releases__release_reach: on the shellops ladder, a beta tag reaches main on a staging copy, the tag pushed there first" {
+  LADDER=shellops
+  tag_head 1.2.0-beta.1
+
+  run releases__release_reach staging-github-main 1.2.0-beta.1
+  assert_success
+  assert_equal "$(cat "$PUSHES")" "staging-github 1.2.0-beta.1"
+  assert_equal "$(cat "$MOVES")" "staging-github main $(head_sha)"
+}
+
+@test "releases__release_reach: on the shellops ladder, an rc tag reaches preview at a public copy" {
+  LADDER=shellops
+  tag_head 1.2.0-rc.1
+
+  run releases__release_reach public-gitlab-preview 1.2.0-rc.1
+  assert_success
+  assert_equal "$(cat "$MOVES")" "public-gitlab preview $(head_sha)"
+}
+
+@test "releases__release_reach: a repository that refuses the tag stops the put" {
+  LADDER=shellops
+  tag_head 1.2.0-beta.1
+  git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; return 1; }
+
+  run releases__release_reach staging-gitlab-main 1.2.0-beta.1
   assert_failure
   assert_output --partial "gitlab (staging-gitlab) refused the tag 1.2.0-beta.1."
-  assert_equal "$(cat "$PUSHES")" "staging-gitlab 1.2.0-beta.1"
-  assert_equal "$(cat "$REACHES")" ""
+  assert_equal "$(cat "$MOVES")" ""
 }
 
-@test "releases__release_reach: a forge whose token is unset is refused before anything is pushed" {
-  load_shellops_ladder
+@test "releases__release_reach: a repository whose token is unset is refused before anything is pushed" {
+  LADDER=shellops
   tag_head 1.2.0-beta.1
   unset GITLAB_PROMOTION_TOKEN
 
-  run releases__release_reach staging 1.2.0-beta.1
+  run releases__release_reach staging-gitlab-main 1.2.0-beta.1
   assert_failure
   assert_output --partial "GITLAB_PROMOTION_TOKEN is unset"
   assert_equal "$(cat "$PUSHES")" ""
 }
 
-@test "releases__release_reach: a site the ladder declares no forges at is reached as written, and no tag is pushed" {
-  load_short_ladder
-  tag_head 1.2.0-rc.1
+@test "releases__release_reach: a site naming no kind takes nothing, and no tag is pushed" {
+  LADDER=cloud
+  tag_head 1.2.0
 
-  run releases__release_reach internal 1.2.0-rc.1
+  run releases__release_reach production 1.2.0
   assert_success
+  assert_output --partial "production names no kind; nothing is put there."
   assert_equal "$(cat "$PUSHES")" ""
-  assert_equal "$(cat "$REACHES")" "forge-branch origin preview $(head_sha)"
+  assert_equal "$(cat "$MOVES")" ""
 }
 
 @test "releases__release_reach: a version on a rung the ladder does not climb is refused" {
-  load_short_ladder
+  LADDER=short
   tag_head 1.2.0-beta.1
 
-  run releases__release_reach internal 1.2.0-beta.1
+  run releases__release_reach preview 1.2.0-beta.1
   assert_failure
   assert_output --partial "The short ladder climbs dev, rc and stable, not 'beta'."
-  assert_equal "$(cat "$REACHES")" ""
+  assert_equal "$(cat "$MOVES")" ""
 }
 
 @test "releases__release_reach: a version no tag records is refused" {
-  run releases__release_reach internal 9.9.9
+  run releases__release_reach staging 9.9.9
   assert_failure
   assert_output --partial "no tag records 9.9.9"
 }
 
-@test "releases__release_promote: a beta tag reaches the internal and staging sites, in the ladder's order" {
-  load_shellops_ladder
+@test "releases__release_promote: a beta tag reaches staging on origin and main on both staging copies, in the ladder's order" {
+  LADDER=shellops
   tag_head 1.2.0-beta.1
 
   run releases__release_promote 1.2.0-beta.1
   assert_success
-  assert_output --partial "A beta tag reaches internal, staging."
+  assert_output --partial "A beta tag reaches origin-staging, staging-gitlab-main, staging-github-main."
   assert_equal "$(cat "$PUSHES")" "origin 1.2.0-beta.1
 staging-gitlab 1.2.0-beta.1
 staging-github 1.2.0-beta.1"
-  assert_equal "$(cat "$REACHES")" "forge-branch origin staging $(head_sha)
-forge-branch staging-gitlab main $(head_sha)
-forge-branch staging-github main $(head_sha)"
+  assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)
+staging-gitlab main $(head_sha)
+staging-github main $(head_sha)"
 }
 
-@test "releases__release_promote: a stable tag reaches every site, main on the public duo last" {
-  load_shellops_ladder
+@test "releases__release_promote: a stable tag reaches every site, main on the public copies last" {
+  LADDER=shellops
   tag_head 1.2.0
 
   run releases__release_promote 1.2.0
   assert_success
-  assert_equal "$(tail -n1 "$REACHES")" "forge-branch public-github main $(head_sha)"
-  assert_equal "$(wc -l < "$PUSHES")" "5"
+  assert_equal "$(tail -n1 "$MOVES")" "public-github main $(head_sha)"
+  assert_equal "$(wc -l < "$MOVES")" "9"
+}
+
+@test "releases__release_promote: a refused site stops the sites after it" {
+  LADDER=shellops
+  tag_head 1.2.0-beta.1
+  git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; [ "$1" != staging-gitlab ]; }
+
+  run releases__release_promote 1.2.0-beta.1
+  assert_failure
+  assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)"
 }
 
 @test "releases__release_promote: a dev tag reaches no site" {
@@ -211,22 +217,4 @@ forge-branch staging-github main $(head_sha)"
   assert_success
   assert_output --partial "A dev tag reaches no site."
   assert_equal "$(cat "$PUSHES")" ""
-}
-
-@test "releases__release_promote: a refused site stops the sites after it" {
-  load_shellops_ladder
-  tag_head 1.2.0-beta.1
-  git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; [ "$1" != origin ]; }
-
-  run releases__release_promote 1.2.0-beta.1
-  assert_failure
-  assert_equal "$(cat "$PUSHES")" "origin 1.2.0-beta.1"
-}
-
-@test "releases__release_promote: a version on a rung the ladder does not climb is refused" {
-  load_short_ladder
-
-  run releases__release_promote 1.2.0-beta.1
-  assert_failure
-  assert_output --partial "not 'beta'"
 }
