@@ -612,7 +612,7 @@ JSON
   assert_failure
 }
 
-@test "run_impacted: a changed testing config runs every suite in full" {
+@test "run_impacted: a changed testing config with no base to compare against runs every suite in full, and the record says so" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
@@ -629,6 +629,8 @@ JSON
   assert_output --partial "testing config (manifest.json) remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"config_changed","config_edit":"remapping"}'
+  assert_equal "$(record_field '.selection.remapped[0]')" "\"the config at the review's base is unknown\""
 }
 
 @test "run_impacted: a non-config change selects per-area, never run_all" {
@@ -691,6 +693,45 @@ write_head_config() {
   assert_output --partial "changed additively, adding area(s) beta"
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
   assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"impacted_areas","config_edit":"additive"}'
+}
+
+@test "run_impacted: a config edit that remaps an area selects that area with the labels, and the record names the remapping" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config '.areas.alpha.source = "lib"'
+
+  run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
+  assert_success
+  assert_output --partial "remapped: area alpha remapped -- selecting the remapped areas"
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+  assert_equal "$(record_field '.selection | {reason, config_edit, remapped}')" '{"reason":"impacted_areas","config_edit":"remapping","remapped":["area alpha remapped"]}'
+}
+
+@test "run_impacted: a removed area's paths select the area that claims them at head" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config 'del(.areas.alpha) | .areas.lib = { source: "lib", full_suite: false }'
+
+  run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
+  assert_success
+  assert_output --partial "remapped: area alpha removed -- selecting the remapped areas"
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
+  assert_equal "$(record_field '.selection | {config_edit, remapped}')" '{"config_edit":"remapping","remapped":["area alpha removed"]}'
+}
+
+@test "run_impacted: a config edit that changes a suite keeps the full suite, and the record names the edit" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  write_head_config '.suites.unit.glob = "*.sh"'
+
+  run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
+  assert_success
+  assert_output --partial "remapped: suite unit changed -- running the full suite"
+  assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
+  assert_equal "$(record_field '.selection | {reason, config_edit, remapped}')" '{"reason":"config_changed","config_edit":"remapping","remapped":["suite unit changed"]}'
 }
 
 @test "run_impacted: an added area still gains the tests of the existing areas that load it" {
@@ -783,17 +824,20 @@ JSON
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
 }
 
-@test "run_impacted: a config edit that remaps an area runs every suite in full and names the edit" {
+@test "run_impacted: a config edit that remaps an area to a source with no files widens on the untested area, and the record names the edit" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
   write_head_config '.areas.alpha.source = "lib/alpha2"'
 
+  # The remapping reaches alpha alone, so the run selects it; alpha's new
+  # source has no files, so the untested-area invariant widens the run, and
+  # the record still names the edit that led there.
   run testing__run_impacted '["alpha"]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_output --partial "remapped: area alpha remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"config_changed","config_edit":null}'
+  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"untested_area","config_edit":"remapping"}'
 }
 
 @test "run_impacted: a config edit with no base to compare against runs every suite in full" {
