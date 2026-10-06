@@ -3,46 +3,38 @@
 import "$SHELLOPS_DIR/lib/kinds/api.sh"
 
 : <<'MODULE'
-Deployment sites: the places a promotion ladder puts a version. A ladder
-(lib/promotion/api.sh) declares its sites and says which targets a tag at a
-rung points to at each. A site plugin says what a site of its kind does
-with a candidate before the tag exists, and what it does with the tag once
-it does. A site is a struct whose `.kind` names the plugin and whose other
-fields are what that plugin reads: a forges site is a set of forges, each
-reached by a remote; a site of another kind may be a staging deployment
-that proves a candidate with its own checks. The kind reads `.kind` and
-nothing else. A site that names no kind is inert: no candidate is proven
-there, and a release reaches its targets as the ladder wrote them.
+Deployment sites: where a deployment puts a version. A ladder
+(lib/promotion/api.sh) declares its sites and says which a tag at a rung is
+put at; a release puts the tagged commit at each (lib/releases/reach.sh), a
+docs ingest puts a version of a project's pages at the site that keeps
+them, and a certification puts a candidate at the branch a forge runs it on.
+A site is a struct whose `.kind` names the plugin and whose other fields are
+what that plugin reads: a branch site is one branch of a repository
+(lib/git/repository.sh), a homebrew-tap site is a tap that gets the
+release's formula. The kind reads `.kind` and nothing else. A site that
+names no kind is inert: nothing is put through a plugin.
 
 A site plugin is a plugin of kind site (lib/kinds/api.sh says how a kind
 loads), a file named <name>.site.op.sh defining @site.<name>() with these
-roles, each given the site's name on the ladder and the site itself:
+roles:
 
-  @summary                    The kind of site in one line.
-  @stage <name> <site> <sha>  Puts <sha> where the site runs a candidate.
-                              Prints nothing. Fails, saying why, when it
-                              cannot.
-  @prove <name> <site> <sha>  Waits for the site's verdicts on <sha> and
-                              prints them: a struct array of {name, state,
-                              url}, one per run the site made, empty for a
-                              site that ran nothing. A state is success,
-                              failure, none for a run that never happened,
-                              or unanswered for one that could not be
-                              waited for. Fails only when the site could
-                              not be asked at all.
-  @reach <name> <site> <tag> <commit> <targets>
-                              Makes <commit>, which <tag> records, what the
-                              site shows: the tag wherever the site keeps
-                              one, then each of <targets> reached with the
-                              commit through the target kind
-                              (lib/targets/api.sh). Prints nothing. Fails,
-                              saying why, when any part is refused.
+  @summary                      The kind of site in one line.
+  @put <name> <site> <version>  Makes <version> what the site shows. The
+                                version is a struct the plugin reads, as the
+                                site is: for a branch {commit, tag, lease},
+                                the branch moved to the commit. Prints
+                                nothing. Fails, saying why, when the site
+                                refuses it.
+
+Proving a candidate at a site before its tag exists is not a site's role: a
+certification does that at a site (lib/certification/api.sh). Checking a
+site's content out as files is the repository's (lib/git/repository.sh).
 
 Importing this module loads every site plugin under lib/.
 MODULE
 
-__sites__ROLES="summary stage prove reach"
-__sites__REQUIRED="stage prove reach"
+__sites__ROLES="summary put"
+__sites__REQUIRED="put"
 
 : <<'PUB_FUN'
 Loads and registers the site plugin <name>, whose file has been imported.
@@ -107,44 +99,16 @@ sites__kind_of() {
 }
 
 : <<'PUB_FUN'
-Puts <sha> where the site <site>, named <name> on the ladder, runs a
-candidate, through the plugin the site's kind names. Non-zero when the
-site names no known kind or the candidate cannot be staged.
+Makes <version> what the site <site>, named <name> on the ladder, shows,
+through the plugin the site's kind names. Non-zero when the site names no
+known kind or refuses the version.
 
-Usage: sites__stage <name> <site> <sha>
+Usage: sites__put <name> <site> <version>
 PUB_FUN
-sites__stage() {
-  __sites__stage__kind="$(sites__kind_of "$2")" || return 1
+sites__put() {
+  __sites__put__kind="$(sites__kind_of "$2")" || return 1
 
-  kinds__call site "$__sites__stage__kind" stage "$1" "$2" "$3"
-}
-
-: <<'PUB_FUN'
-Prints the verdicts of the site <site>, named <name> on the ladder, on the
-candidate <sha>, through the plugin the site's kind names: a struct array
-of {name, state, url}. Non-zero when the site names no known kind or could
-not be asked.
-
-Usage: sites__prove <name> <site> <sha>
-PUB_FUN
-sites__prove() {
-  __sites__prove__kind="$(sites__kind_of "$2")" || return 1
-
-  kinds__call site "$__sites__prove__kind" prove "$1" "$2" "$3"
-}
-
-: <<'PUB_FUN'
-Makes <commit>, which <tag> records, what the site <site>, named <name> on
-the ladder, shows, with <targets> reached there, through the plugin the
-site's kind names. Non-zero when the site names no known kind or any part
-is refused.
-
-Usage: sites__reach <name> <site> <tag> <commit> <targets>
-PUB_FUN
-sites__reach() {
-  __sites__reach__kind="$(sites__kind_of "$2")" || return 1
-
-  kinds__call site "$__sites__reach__kind" reach "$1" "$2" "$3" "$4" "$5"
+  kinds__call site "$__sites__put__kind" put "$1" "$2" "$3"
 }
 
 : <<'PUB_FUN'

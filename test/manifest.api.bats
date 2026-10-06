@@ -257,9 +257,9 @@ JSON
   assert_equal "$(manifest__present)" false
 }
 
-@test "manifest__get: promotion is default when the manifest is silent, else as declared" {
+@test "manifest__get: promotion is empty when the manifest is silent, else as declared" {
   run manifest__get promotion
-  assert_output "default"
+  assert_output ""
 
   jq '.promotion = "short"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"

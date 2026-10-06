@@ -4,32 +4,37 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/sites/api.sh" \
-  "$SHELLOPS_DIR/lib/targets/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-On release, a deployment site is reached. Given a site and a version, this
-finds the tag that records the version and asks the promotion ladder which
-targets a tag at that rung points to at the site. Then the site is reached
-with the tag's commit the way its kind says (lib/sites/api.sh), with those
-targets following; a site of no kind has its targets reached as the ladder
-wrote them (ADRs 000020, 000026 and 000027). A promotion reaches every site
-the rung points at. So the tag, and the branches that follow it, land
-wherever the rung reaches and nowhere else.
+On release, a version is put at the sites its rung names. Given a site and
+a version, this finds the tag that records the version and asks the
+promotion ladder whether a tag at that rung is put at the site; then the
+version, the tag and its commit, is put there the way the site's kind says
+(lib/sites/api.sh). A site that names no kind takes nothing. A promotion
+puts the version at every site the rung names, in the ladder's order. So
+the tag, and the branches that follow it, land wherever the rung is put and
+nowhere else (ADRs 000020, 000026, 000027, 000051 and 000055). A project
+that declares no ladder puts nothing anywhere.
 MODULE
 
 : <<'PUB_FUN'
-Reaches every deployment site a tag at <version>'s rung points at, in the
-ladder's order. A refused site stops the ones after it. Non-zero when the
-ladder does not climb the rung, or a site is refused (releases__release_reach says
-how).
+Puts <version> at every site a tag at its rung is put at, in the ladder's
+order. A refused site stops the ones after it. A project that declares no
+ladder puts it nowhere, and says so. Non-zero when the ladder does not
+climb the rung, or a site is refused (releases__release_reach says how).
 
 Usage: releases__release_promote <version>
 PUB_FUN
 releases__release_promote() {
-  __releases__release_promote__ladder="$(manifest__get promotion)" || return 1
+  __releases__release_promote__ladder="$(promotion__declared)" || return 1
+  if ! @defined "$__releases__release_promote__ladder"; then
+    log "No ladder is declared, so a ${1} tag is put nowhere."
+    return 0
+  fi
+
   __releases__release_promote__rung="$(promotion__rung_of_version "$1")" || return 1
-  __releases__release_promote__sites="$(promotion__rung_sites "$__releases__release_promote__ladder" "$__releases__release_promote__rung")" || return 1
+  __releases__release_promote__sites="$(promotion__targets "$__releases__release_promote__ladder" "$__releases__release_promote__rung")" || return 1
 
   if @empty "$__releases__release_promote__sites"; then
     log "A ${__releases__release_promote__rung} tag reaches no site."
@@ -43,9 +48,9 @@ releases__release_promote() {
 }
 
 : <<'FUN'
-True when reaching the wrapped <site> for <version> was refused, false when
-it went through: releases__release_reach the other way up, so a walk over the sites
-stops at the first refusal.
+True when putting <version> at the wrapped <site> was refused, false when
+it went through: releases__release_reach the other way up, so a walk over
+the sites stops at the first refusal.
 
   $1 site   $2 version
 FUN
@@ -54,12 +59,13 @@ __releases__reach__site_refused() {
 }
 
 : <<'PUB_FUN'
-Reaches the deployment site <site> for <version>. The tag that records the
-version names the rung, and the ladder says which targets that rung points
-to at the site. A site with a kind is reached the way that kind says, the
-targets following; a site with none has its targets reached as the ladder
-wrote them. Non-zero when no tag records the version, the ladder does not
-climb its rung, or the site or a target is refused.
+Puts <version> at the site <site>: the tag that records the version, and
+its commit, put there the way the site's kind says, when a tag at the
+version's rung is put at that site at all. A site the rung does not name
+takes nothing, and so does one that names no kind; a project that declares
+no ladder puts nothing anywhere. Non-zero when no tag records the version,
+the ladder does not climb its rung or does not declare the site, or the
+site refuses the version.
 
 Usage: releases__release_reach <site> <version>
 PUB_FUN
@@ -73,22 +79,31 @@ releases__release_reach() {
   fi
   __releases__release_reach__commit="$(git rev-parse --verify --quiet "${__releases__release_reach__tag}^{commit}")" || return 1
 
-  __releases__release_reach__ladder="$(manifest__get promotion)" || return 1
-  __releases__release_reach__rung="$(promotion__rung_of_version "$2")" || return 1
-  __releases__release_reach__targets="$(promotion__targets_at "$__releases__release_reach__ladder" "$__releases__release_reach__rung" "$__releases__release_reach__site")" || return 1
+  __releases__release_reach__ladder="$(promotion__declared)" || return 1
+  if ! @defined "$__releases__release_reach__ladder"; then
+    log "No ladder is declared, so nothing is put at ${1}."
+    return 0
+  fi
 
-  if @empty "$__releases__release_reach__targets"; then
+  __releases__release_reach__rung="$(promotion__rung_of_version "$2")" || return 1
+  __releases__release_reach__sites="$(promotion__targets "$__releases__release_reach__ladder" "$__releases__release_reach__rung")" || return 1
+
+  if ! @println "$__releases__release_reach__sites" | grep -qFx -- "$__releases__release_reach__site"; then
     log "A ${__releases__release_reach__rung} tag reaches nothing at ${__releases__release_reach__site}."
     return 0
   fi
 
-  log "A ${__releases__release_reach__rung} tag reaches $(@len "$__releases__release_reach__targets") target(s) at ${__releases__release_reach__site} with ${__releases__release_reach__commit}."
   __releases__release_reach__value="$(promotion__site "$__releases__release_reach__ladder" "$__releases__release_reach__site")" || return 1
-
+  if [ "$__releases__release_reach__value" = "$(@null)" ]; then
+    error "release: the ${__releases__release_reach__ladder} ladder puts a ${__releases__release_reach__rung} tag at ${__releases__release_reach__site}, which it declares no site for."
+    return 1
+  fi
   if @is_false "$(sites__is_kinded "$__releases__release_reach__value")"; then
-    targets__reach_all "$__releases__release_reach__targets" "$__releases__release_reach__commit"
-    return
+    log "${__releases__release_reach__site} names no kind; nothing is put there."
+    return 0
   fi
 
-  sites__reach "$__releases__release_reach__site" "$__releases__release_reach__value" "$__releases__release_reach__tag" "$__releases__release_reach__commit" "$__releases__release_reach__targets"
+  log "A ${__releases__release_reach__rung} tag reaches ${__releases__release_reach__site} with ${__releases__release_reach__commit}."
+  __releases__release_reach__version="$(@obj '.tag' "$__releases__release_reach__tag" '.commit' "$__releases__release_reach__commit")"
+  sites__put "$__releases__release_reach__site" "$__releases__release_reach__value" "$__releases__release_reach__version"
 }

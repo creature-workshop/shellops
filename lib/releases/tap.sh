@@ -3,17 +3,17 @@
 import \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
-  "$SHELLOPS_DIR/lib/targets/api.sh" \
+  "$SHELLOPS_DIR/lib/sites/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
 Publishing a tag's Homebrew formula from a pipeline with no ladder: the tag
 is held to a confidence gate, stable unless the caller says otherwise, and
-the tap is reached as a homebrew-tap target (lib/homebrew/tap.sh) when it
-passes. Homebrew orders versions by rules of its own, which read a counter
-tag as newer than its clean version, so the tap receives stable releases
-alone (ADR.17@global). A repository whose ladder lists the tap needs none of
-this: releases__release_reach puts the tag there through the same target.
+the version is put at the tap as a homebrew-tap site (lib/homebrew/tap.sh)
+when it passes. Homebrew orders versions by rules of its own, which read a
+counter tag as newer than its clean version, so the tap receives stable
+releases alone (ADR.17@global). A repository whose ladder lists the tap as a
+site needs none of this: releases__release_reach puts the tag there.
 MODULE
 
 : <<'PUB_FUN'
@@ -57,7 +57,7 @@ releases__release_tap_pipeline_options() {
 : <<'PUB_FUN'
 Reaches the tap with the tag's commit when the tag is at or above the gate,
 or stable; below it, logs and does nothing. Fails when the tag or the tap is
-missing, or the target refuses the commit.
+missing, or the tap refuses the commit.
 
 Usage: releases__release_publish_tap "$(releases__release_tap_options)"
 PUB_FUN
@@ -79,24 +79,25 @@ releases__release_publish_tap() {
   fi
 
   __releases__release_publish_tap__commit="$(git rev-parse --verify --quiet "${__releases__release_publish_tap__tag}^{commit}")"
-  targets__reach "$(__releases__tap__target "$1")" "$__releases__release_publish_tap__commit"
+  __releases__release_publish_tap__version="$(@obj '.tag' "$__releases__release_publish_tap__tag" '.commit' "$__releases__release_publish_tap__commit")"
+  sites__put tap "$(__releases__tap__site "$1")" "$__releases__release_publish_tap__version"
 }
 
 : <<'FUN'
-Prints the homebrew-tap target the options $1 describe: the tap, plus the
+Prints the homebrew-tap site the options $1 describe: the tap, plus the
 download base, artifact name and outdir where the caller set them.
 
-  __releases__tap__target '{"tap":"https://g/t.git","asset_url":"","artifact":"","outdir":"./dist"}'
+  __releases__tap__site '{"tap":"https://g/t.git","asset_url":"","artifact":"","outdir":"./dist"}'
     ->  {"kind":"homebrew-tap","tap":"https://g/t.git","outdir":"./dist"}
 FUN
-__releases__tap__target() {
-  @let "$1" __releases__tap__target__ tap asset_url artifact outdir
+__releases__tap__site() {
+  @let "$1" __releases__tap__site__ tap asset_url artifact outdir
 
-  @patch "$(@obj '.kind' homebrew-tap '.tap' "$__releases__tap__target__tap")" \
-    '.asset_url' "$__releases__tap__target__asset_url" \
-    '.artifact'  "$__releases__tap__target__artifact" \
-    '.outdir'    "$__releases__tap__target__outdir"
-  __releases__tap__target__status=$?
-  @unlet __releases__tap__target__ tap asset_url artifact outdir
-  return "$__releases__tap__target__status"
+  @patch "$(@obj '.kind' homebrew-tap '.tap' "$__releases__tap__site__tap")" \
+    '.asset_url' "$__releases__tap__site__asset_url" \
+    '.artifact'  "$__releases__tap__site__artifact" \
+    '.outdir'    "$__releases__tap__site__outdir"
+  __releases__tap__site__status=$?
+  @unlet __releases__tap__site__ tap asset_url artifact outdir
+  return "$__releases__tap__site__status"
 }

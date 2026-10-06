@@ -3,37 +3,39 @@
 import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-Promotion ladders: which rungs a repository's tags climb, what a tag at each
-rung points to, and what each site is made of (ADRs 000019 and 000020). A
-target sits at a site, a place a reader is shown a version, and a site holds
-as many targets as the ladder puts there, each a struct whose `.kind` names
-a target plugin (lib/targets/api.sh) and whose other fields are what that
-plugin reads: on shellops's own ladder a site is a set of forges and its
-targets are forge-branch ones, the branches there that move to the tag; on
-another a site may be a region and its target a datacenter to deploy to.
-The kind carries a target as the ladder wrote it and reads nothing into it;
-reaching one is the target kind's. A repository declares the ladder it
-climbs in its manifest, `promotion`, and climbs the default when it declares
-none: staging, preview and released on its own forge. A ladder of its own
-lives with its own scripts, `.scripts/<name>.promotion.op.sh`.
+Promotion ladders: which rungs a repository's tags climb, which sites a tag
+at each rung is put at, and which certifications a candidate for it must
+earn (ADRs 000019, 000020 and 000055). A site is where a deployment puts a
+version (lib/sites/api.sh): on shellops' own ladder a branch of a copy of
+shellops on one of the forges it promotes across; on another ladder a
+region a version is deployed to. A certification is what a candidate must
+earn before its tag exists (lib/certification/api.sh); what it checks, and
+where, is its own. The kind carries a site as the ladder wrote it and reads
+nothing into it. A project declares the ladder it climbs in its manifest,
+`promotion` (promotion__declared); one that declares none climbs no ladder,
+so a release puts its tag nowhere and proves no candidate. A ladder lives
+with the project's own scripts, `.scripts/<name>.promotion.op.sh`.
 
 A ladder is a plugin of kind promotion (lib/kinds/api.sh says how a kind
 loads), a file named <name>.promotion.op.sh defining @promotion.<name>() with
 these roles:
 
-  @summary          The ladder in one line. This is what a listing prints.
-  @sites            What a deployment at each site is made of: a struct
-                    object keyed by site, each site's value what reaching it
-                    needs, as the ladder defines it. Optional; a ladder that
-                    leaves it out declares no sites.
-  @targets <rung>   What a tag at <rung> points to: a struct object keyed by
-                    site, each site's value a struct array of targets, in the
-                    order they are reached. An empty object for a rung that
-                    reaches nothing. Fails for a rung the ladder does not
-                    climb, so the rungs are exactly what @targets answers.
+  @summary           The ladder in one line. This is what a listing prints.
+  @sites             Where a version is put: a struct object keyed by site
+                     name, each as lib/sites/api.sh reads it. Optional; a
+                     ladder that leaves it out declares none.
+  @targets <rung>    The sites a tag at <rung> is put at: a struct array of
+                     site names, in the order they are put. Empty for a rung
+                     put nowhere. Fails for a rung the ladder does not climb,
+                     so the rungs are exactly what @targets answers.
+  @certifies <rung>  The certifications a candidate for <rung> must earn: a
+                     struct array of their names, in the order they are
+                     asked. Empty for a rung that needs none. Optional; a
+                     ladder that leaves it out needs none at any rung.
 
 A ladder carries no order of its rungs: a prerelease sits on its channel and
 a clean version on stable, the versions library's word for it.
@@ -42,10 +44,9 @@ Importing this module loads every ladder under lib/ and, when the project
 has one, every ladder under its .scripts/.
 MODULE
 
-__promotion__ROLES="summary sites targets"
+__promotion__ROLES="summary sites targets certifies"
 __promotion__REQUIRED="targets"
 __promotion__STABLE="stable"
-__promotion__RUNG_SITES="$SHELLOPS_DIR/lib/promotion/rung_sites.jq"
 
 : <<'PUB_FUN'
 Loads and registers the ladder <name>, whose plugin file has been imported.
@@ -77,11 +78,12 @@ promotion__summary() {
 }
 
 : <<'PUB_FUN'
-Prints what a tag at <rung> points to on the ladder <name>: a struct object
-keyed by site, each site's value the targets there as the ladder wrote them.
-Fails when the ladder does not climb the rung.
+Prints the sites a tag at <rung> is put at on the ladder <name>: a struct
+array of site names in the order they are put, empty for a rung put
+nowhere. Fails when the ladder does not climb the rung.
 
-  promotion__targets default beta  ->  {"internal": [{"kind": "forge-branch", "branch": "staging"}], "staging": [{"kind": "forge-branch", "branch": "main"}]}
+  promotion__targets shellops beta  ->  ["origin-staging", "staging-gitlab-main", "staging-github-main"]
+  promotion__targets shellops dev   ->  []
 
 Usage: promotion__targets <name> <rung>
 PUB_FUN
@@ -90,35 +92,24 @@ promotion__targets() {
 }
 
 : <<'PUB_FUN'
-Prints the targets a tag at <rung> points to at <site> on the ladder <name>,
-a struct array in the order they are reached, empty when the rung points at
-nothing there. Fails when the ladder does not climb the rung.
+Prints the certifications a candidate for <rung> must earn on the ladder
+<name>: a struct array of names, in order, empty for a rung that needs none
+and for a ladder that needs none. Fails when the ladder does not climb the
+rung.
 
-  promotion__targets_at default rc internal  ->  [{"kind": "forge-branch", "branch": "staging"}, {"kind": "forge-branch", "branch": "preview"}]
-  promotion__targets_at default rc mirror    ->  []
+  promotion__certifies shellops alpha  ->  ["alpha"]
+  promotion__certifies shellops dev    ->  []
 
-Usage: promotion__targets_at <name> <rung> <site>
+Usage: promotion__certifies <name> <rung>
 PUB_FUN
-promotion__targets_at() {
-  __promotion__targets_at__targets="$(promotion__targets "$1" "$2")" || return 1
+promotion__certifies() {
+  promotion__targets "$1" "$2" > /dev/null || return 1
 
-  @get "$__promotion__targets_at__targets" ".$3" "$(@arr)"
-}
-
-: <<'PUB_FUN'
-Prints the sites a tag at <rung> points at on the ladder <name>: a struct
-array of site names in the order the ladder wrote them, empty for a rung
-that points at nothing. Fails when the ladder does not climb the rung.
-
-  promotion__rung_sites shellops beta  ->  ["internal", "staging"]
-  promotion__rung_sites shellops dev   ->  []
-
-Usage: promotion__rung_sites <name> <rung>
-PUB_FUN
-promotion__rung_sites() {
-  __promotion__rung_sites__targets="$(promotion__targets "$1" "$2")" || return 1
-
-  @jq "$__promotion__RUNG_SITES" "$__promotion__rung_sites__targets"
+  if @is_true "$(kinds__answers promotion "$1" certifies)"; then
+    kinds__call promotion "$1" certifies "$2"
+  else
+    @arr
+  fi
 }
 
 : <<'PUB_FUN'
@@ -126,9 +117,8 @@ Prints the sites of the ladder <name>: a struct object keyed by site, each
 site's value as the ladder wrote it, or an empty object for a ladder that
 declares none. Fails for a ladder no plugin is registered under.
 
-  promotion__sites default  ->  {"forge": {"kind": "forges", "forges": [{"remote": "origin"}]}}
-  promotion__sites cloud    ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
-  promotion__sites short    ->  {}
+  promotion__sites shellops  ->  {"origin-staging": {"kind": "branch", "branch": "staging", "repository": {"kind": "worktree", "remote": "origin", "forge": "gitlab"}}, ...}
+  promotion__sites cloud     ->  {"staging": {"approvers": ["sre"]}, "production": {"approvers": ["sre", "cto"]}}
 
 Usage: promotion__sites <name>
 PUB_FUN
@@ -143,18 +133,29 @@ promotion__sites() {
 }
 
 : <<'PUB_FUN'
-Prints what a deployment at <site> is made of on the ladder <name>, as the
-ladder wrote it, or the struct null for a site the ladder does not declare.
+Prints the site <site> of the ladder <name>, as the ladder wrote it, or the
+struct null for a site the ladder does not declare. Fails for a ladder no
+plugin is registered under.
 
-  promotion__site default forge   ->  {"kind": "forges", "forges": [{"remote": "origin"}]}
-  promotion__site default mirror  ->  null
+  promotion__site shellops origin-staging  ->  {"kind": "branch", "branch": "staging", "repository": {"kind": "worktree", "remote": "origin", "forge": "gitlab"}}
+  promotion__site shellops mirror          ->  null
 
 Usage: promotion__site <name> <site>
 PUB_FUN
 promotion__site() {
   __promotion__site__sites="$(promotion__sites "$1")" || return 1
 
-  @get "$__promotion__site__sites" ".$2" "$(@null)"
+  @get "$__promotion__site__sites" ".\"$2\"" "$(@null)"
+}
+
+: <<'PUB_FUN'
+Prints the name of the ladder the project's manifest declares under
+`promotion`, or nothing when it declares none and so climbs no ladder.
+
+Usage: promotion__declared
+PUB_FUN
+promotion__declared() {
+  manifest__get promotion
 }
 
 : <<'PUB_FUN'

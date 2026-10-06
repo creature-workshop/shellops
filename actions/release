@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/releases/tap.sh" \
-  "$SHELLOPS_DIR/lib/targets/api.sh"
+  "$SHELLOPS_DIR/lib/sites/api.sh"
 
 USAGE="$(cat <<HELP
 Runs the release pipeline: the landing tagged on the default branch, or the
@@ -69,9 +69,10 @@ Subcommands:
             all has nothing to prove and says so.
   move-branch
             Force-move <branch> on <remote> to <target>, a commit this clone
-            holds, the way a rung's branch follows its tag (ADR 000020): a
-            forge-branch target reached through the target kind. The branch
-            is created when the remote has none. Before an existing branch
+            holds, the way a rung's branch follows its tag (ADR 000020): the
+            commit put at the branch as a branch site in the worktree
+            repository on the remote. The branch is created when the remote
+            has none. Before an existing branch
             moves, the provenance rule has to vouch for every commit it holds
             and the target does not (ADR 000021); one it cannot stops the
             move, named with its SHA. A branch already at the target is left
@@ -329,13 +330,14 @@ run_promote() {
 }
 
 : <<'FUN'
-The move-branch arm: the arguments checked, then the branch reached as a
-forge-branch target.
+The move-branch arm: the arguments checked, then the commit put at the
+branch as a branch site in the worktree repository on the remote.
 FUN
 run_move_branch() {
   parse_move_branch_args "$@"
-  run_move_branch__target="$(@obj '.kind' forge-branch '.remote' "$1" '.branch' "$2")"
-  targets__reach "$run_move_branch__target" "$3"
+  run_move_branch__repository="$(@obj '.kind' worktree '.remote' "$1")"
+  run_move_branch__site="$(@obj '.kind' branch '.branch' "$2" '.repository' "$run_move_branch__repository")"
+  sites__put "$2" "$run_move_branch__site" "$(@obj '.commit' "$3")"
 }
 
 : <<'FUN'

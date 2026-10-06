@@ -31,8 +31,7 @@
     },
     "promotion": {
       "type": "string",
-      "default": "default",
-      "description": "The promotion ladder this repository climbs, by the name of a promotion plugin: what a tag at each rung points to at each site (ADR 000020). Absent means default, the five rungs dev to stable."
+      "description": "The promotion ladder this repository climbs, by the name of a promotion plugin: the sites a tag at each rung is put at, and the certifications a candidate for it must earn (ADR 000055). Absent means the repository climbs no ladder: a release puts its tag nowhere and proves no candidate."
     },
     "version-format": {
       "type": "string",

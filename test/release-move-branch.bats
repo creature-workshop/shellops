@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
-# Covers `action release move-branch`: the arguments it checks and the
-# forge-branch target it hands to the target kind, whose behaviour
-# test/targets.forge-branch.bats covers. The action is sourced; its case "$0"
+# Covers `action release move-branch`: the arguments it checks and the branch
+# site in the worktree repository on the remote it puts the commit at, whose
+# behaviour test/sites.branch.bats covers. The action is sourced; its case "$0"
 # guard keeps main from running.
 # shellcheck disable=SC2317
 
@@ -12,13 +12,13 @@ setup() {
 
   MOVES="$BATS_TEST_TMPDIR/moves"
   : > "$MOVES"
-  targets__reach() { printf '%s %s %s %s\n' "$(@get "$1" '.kind')" "$(@get "$1" '.remote')" "$(@get "$1" '.branch')" "$2" >> "$MOVES"; }
+  sites__put() { printf '%s %s %s %s\n' "$(@get "$2" '.kind')" "$(@get "$2" '.repository.remote')" "$(@get "$2" '.branch')" "$(@get "$3" '.commit')" >> "$MOVES"; }
 }
 
-@test "move-branch: hands a forge-branch target on the remote, and the commit, to the target kind" {
+@test "move-branch: puts the commit at the branch site in the worktree repository on the remote" {
   run main move-branch origin released abc123
   assert_success
-  assert_equal "$(cat "$MOVES")" "forge-branch origin released abc123"
+  assert_equal "$(cat "$MOVES")" "branch origin released abc123"
 }
 
 @test "move-branch: fewer than three arguments is a usage error" {

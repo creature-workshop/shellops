@@ -23,16 +23,16 @@ __homebrew__tap__PRERELEASE_SUFFIX="-pre"
 __homebrew__tap__DEFAULT_OUTDIR="./dist"
 
 : <<'FUN'
-Writes the formula for the release at <commit> to the target's tap. The
-target names its `.tap`, and may name `.outdir` (./dist), `.asset_url` (the
-tag's GitHub release) and `.artifact` (the command-name).
+Writes the formula for the release at <commit> to the site's tap. The site
+names its `.tap`, and may name `.outdir` (./dist), `.asset_url` (the tag's
+GitHub release) and `.artifact` (the command-name).
 
-Usage: __homebrew__tap__reach <target> <commit>
+Usage: __homebrew__tap__reach <site> <commit>
 FUN
 __homebrew__tap__reach() {
   __homebrew__tap__reach__tap="$(@get "$1" '.tap' '')"
   if ! @defined "$__homebrew__tap__reach__tap"; then
-    error "homebrew-tap: a target names its tap, and this one does not: $1"
+    error "homebrew-tap: a site names its tap, and this one does not: $1"
     return 1
   fi
 
