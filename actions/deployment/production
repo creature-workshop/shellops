@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/deployment/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/deployment/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 USAGE="$(cat <<HELP
-Deploys the project to production on the selected deployment target.
+Deploys the project to production on every deployment target the
+repository declares, once their programs are on the PATH.
 
 Usage: action deployment production [-h,--help] [project-dir]
 
@@ -15,7 +18,9 @@ Flags:
   -h, --help     Show this help text.
 
 Environment:
-  SHELLOPS_DEPLOY_TARGET   The deployment target (default: vercel).
+  SHELLOPS_DEPLOY_TARGET   One target in place of the declaration's list
+                           (default: the targets of .ops/config/deployment.yaml,
+                           else vercel).
 HELP
 )"
 
@@ -24,7 +29,21 @@ main() {
 
   parse_args "$@"
 
-  deployment__production "$__main__project_dir"
+  __main__targets="$(deployment__targets)" || exit 1
+  @foreach deploy_production "$__main__targets" "$__main__project_dir"
+}
+
+:<<'FUN'
+Deploys the project to production on one target, once its programs are on
+the PATH.
+
+usage: deploy_production <target> <project-dir>, the target wrapped as
+@foreach hands it over
+FUN
+deploy_production() {
+  __deploy_production__target="$(@unwrap "$1")"
+  deployment__assert_needs "$__deploy_production__target" || return 1
+  deployment__production "$__deploy_production__target" "$2"
 }
 
 parse_args() {

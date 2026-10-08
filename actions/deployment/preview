@@ -4,14 +4,15 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/deployment/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/api.sh"
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 USAGE="$(cat <<HELP
-Deploys the project as a short-lived preview on the selected deployment
-target, and posts a comment on the code review pointing at the preview URL,
-a new one on every run so the latest is always the last thing on the
-thread. A run without a review or a forge token still deploys; the comment
-is extra, never a gate.
+Deploys the project as a short-lived preview on every deployment target the
+repository declares, once their programs are on the PATH, and posts a comment on the code review pointing at each
+preview URL, a new one on every run so the latest is always the last thing
+on the thread. A run without a review or a forge token still deploys; the
+comment is extra, never a gate.
 
 Usage: action deployment preview [-h,--help] [project-dir]
 
@@ -22,10 +23,14 @@ Flags:
   -h, --help     Show this help text.
 
 Environment:
-  SHELLOPS_DEPLOY_TARGET   The deployment target (default: vercel).
+  SHELLOPS_DEPLOY_TARGET   One target in place of the declaration's list
+                           (default: the targets of .ops/config/deployment.yaml,
+                           else vercel).
   FORGE_REVIEW_IID         The review to comment on; absent, the forge names
                            the review its run is building, and no comment when
                            it is building a branch.
+  FORGE_REVIEW_PROJECT     The project that review is in, as the forge spells
+                           its path; absent, the project this run builds.
   FORGE_PR_TOKEN           Write-scoped token (falls back to FORGE_ADMIN_TOKEN).
 HELP
 )"
@@ -37,24 +42,39 @@ main() {
 
   parse_args "$@"
 
-  __main__output="$(deployment__preview "$__main__project_dir" | tee /dev/stderr)"
-  __main__url="$(deployment__preview_url "$__main__output")"
+  __main__targets="$(deployment__targets)" || exit 1
+  @foreach deploy_preview "$__main__targets" "$__main__project_dir"
+}
 
-  if ! @defined "$__main__url"; then
-    log "No preview URL in the deploy output; leaving the review comment alone."
+:<<'FUN'
+Deploys the project as a preview on one target, once its programs are on
+the PATH, and posts the preview's location on the review. A deploy whose
+output names no location leaves the review alone.
+
+usage: deploy_preview <target> <project-dir>, the target wrapped as
+@foreach hands it over
+FUN
+deploy_preview() {
+  __deploy_preview__target="$(@unwrap "$1")"
+  deployment__assert_needs "$__deploy_preview__target" || return 1
+  __deploy_preview__output="$(deployment__preview "$__deploy_preview__target" "$2" | tee /dev/stderr)"
+  __deploy_preview__url="$(deployment__preview_url "$__deploy_preview__target" "$__deploy_preview__output")"
+
+  if ! @defined "$__deploy_preview__url"; then
+    log "No preview URL in the $__deploy_preview__target deploy output; leaving the review comment alone."
     return 0
   fi
 
-  post_preview_comment "$__main__url"
+  post_preview_comment "$__deploy_preview__url" "$__deploy_preview__target"
 }
 
 :<<'FUN'
 Posts a comment on the review pointing at URL, marked as the preview's so a
-reader or a tool can tell it from the conversation. A pipeline without a
-review or a token skips quietly, so local runs and branch pipelines still
-deploy.
+reader or a tool can tell it from the conversation, and naming the target
+when one is given. A pipeline without a review or a token skips quietly, so
+local runs and branch pipelines still deploy.
 
-usage: post_preview_comment "$url"
+usage: post_preview_comment "$url" ["$target"]
 FUN
 post_preview_comment() {
   __post_preview_comment__review="${FORGE_REVIEW_IID:-$(forge__current_review)}"
@@ -73,7 +93,8 @@ post_preview_comment() {
     '.review_number' "$__post_preview_comment__review" \
     '.token' "$__post_preview_comment__token"
   )"
-  __post_preview_comment__text="$(comment_body "$1")"
+  __post_preview_comment__options="$(review_project_options "$__post_preview_comment__options")"
+  __post_preview_comment__text="$(comment_body "$1" "${2:-}")"
   __post_preview_comment__body="$(printf '%s\n%s' "$__preview__MARKER" "$__post_preview_comment__text")"
   forge__create_review_comment \
     "$__post_preview_comment__options" \
@@ -84,17 +105,41 @@ post_preview_comment() {
 }
 
 :<<'FUN'
-The comment's body: the preview URL and the commit it serves, read from
-the checkout itself rather than any CI platform's variable.
+Adds the owner and the repository of FORGE_REVIEW_PROJECT to the forge
+options, so the comment lands on a review in another project, the one a
+trigger named; leaves the options alone when it is unset, so the forge
+takes the project this run builds. The path's last segment is the
+repository and the rest its owner, which for a nested group is a path.
 
-usage: comment_body "$url"
+usage: review_project_options "$options"
+FUN
+review_project_options() {
+  if ! @defined "${FORGE_REVIEW_PROJECT:-}"; then
+    println "$1"
+    return 0
+  fi
+  @set \
+    "$(@set "$1" '.owner' "${FORGE_REVIEW_PROJECT%/*}")" \
+    '.repo' "${FORGE_REVIEW_PROJECT##*/}"
+}
+
+:<<'FUN'
+The comment's body: the preview URL, the commit it serves, read from the
+checkout itself rather than any CI platform's variable, and the target when
+one is given.
+
+usage: comment_body "$url" ["$target"]
 FUN
 comment_body() {
   __comment_body__sha="$(git rev-parse --short HEAD 2>/dev/null || true)"
+  __comment_body__where=""
+  if @defined "${2:-}"; then
+    __comment_body__where=" on $2"
+  fi
 
   printf '%s\n\n%s\n' \
     "**Preview deployed:** $1" \
-    "Serving \`${__comment_body__sha:-the latest push}\`."
+    "Serving \`${__comment_body__sha:-the latest push}\`$__comment_body__where."
 }
 
 parse_args() {

@@ -86,3 +86,12 @@ setup() {
   assert_output --partial "**Preview deployed:** https://site-abc123.vercel.app"
   assert_output --partial "abc1234"
 }
+
+@test "comment_body: names the target when one is given" {
+  function git() { echo "abc1234"; }
+  export -f git
+
+  run comment_body "https://site-abc123.vercel.app" vercel
+  assert_success
+  assert_output --partial "Serving \`abc1234\` on vercel."
+}

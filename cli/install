@@ -449,6 +449,10 @@ __tools_api__parse_args() {
       -f|--force)     __tools_api__FLAG_FORCE="$(@true)" ;;
       -u|--uninstall) __tools_api__FLAG_UNINSTALL="$(@true)" ;;
       -h|--help)      __tools_api__usage; exit 0 ;;
+      --needs)
+        __tools_api__add_needs "${2:?--needs takes a kind}" || exit 1
+        shift
+        ;;
       -*)
         error "Unknown option: $1"
         __tools_api__usage
@@ -486,6 +490,29 @@ Space-separated names of every tool registered in the resolver, for the
 FUN
 __tools_api__registered_tools() {
   @join "$(@keys "$(@get "$resolver" '.registry')")" " "
+}
+
+: <<'FUN'
+Registers the programs the plugins of kind <kind> that this repository
+declares run as install targets. The kind's module, lib/<kind>/api.sh,
+prints them as <kind>__declared_needs, a struct array of tool names; a
+program the tools declaration does not pin is an unknown tool, as it is on
+the command line.
+
+args:
+  $1  The kind, e.g. deployment
+FUN
+__tools_api__add_needs() {
+  import "$SHELLOPS_DIR/lib/$1/api.sh" || return 1
+  __tools_api__add_needs__list="$("${1}__declared_needs")" || return 1
+  @foreach __tools_api__add_wrapped_target "$__tools_api__add_needs__list"
+}
+
+: <<'FUN'
+@foreach callback: registers the wrapped <tool> as an install target.
+FUN
+__tools_api__add_wrapped_target() {
+  __tools_api__add_target "$(@unwrap "$1")"
 }
 
 : <<'FUN'
@@ -532,6 +559,10 @@ Arguments:
                     variant, e.g. rustup@nightly for a different toolchain.
 
 Flags:
+  --needs <kind>    Also install the programs the plugins of <kind> this
+                    repository declares run, as the kind's module prints them:
+                    --needs deployment installs what the targets of
+                    .ops/config/deployment.yaml run
   -c, --check       Check install status without installing
   -f, --force       Force re-installation (uninstall first)
   -u, --uninstall   Uninstall specified tools
