@@ -8,19 +8,29 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
-Vercel deployment adaptor.
-
-Implements the deployment contract (lib/deployment/api.sh) for Vercel:
-each deploy pulls the project's remote config, builds in the pipeline,
-and uploads the prebuilt output, printing the deployment URL. Auth is
-VERCEL_TOKEN (secret) plus VERCEL_ORG_ID/VERCEL_PROJECT_ID from the
-environment; the CLI reads the pair itself and the token is passed
+The Vercel library: what the deployment target vercel
+(vercel.deployment.op.sh, beside this file) runs, and what the vercel tool
+installs. Each deploy pulls the project's remote config, builds in the
+pipeline, and uploads the prebuilt output, printing the deployment URL.
+Auth is VERCEL_TOKEN (secret) plus VERCEL_ORG_ID/VERCEL_PROJECT_ID from
+the environment; the CLI reads the pair itself and the token is passed
 explicitly.
 MODULE
 
 fingerprint__secret VERCEL_TOKEN
 fingerprint__input VERCEL_ORG_ID
 fingerprint__input VERCEL_PROJECT_ID
+
+: <<'PUB_FUN'
+Prints the tools this adaptor runs, as a struct array, for the deployment
+facade to install from the repository's tools declaration: the Vercel CLI,
+declared as vercel.
+
+usage: vercel__needs
+PUB_FUN
+vercel__needs() {
+  @arr vercel
+}
 
 : <<'PUB_FUN'
 Installs the pinned CLI under the CLI home and shims `vercel` onto

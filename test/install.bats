@@ -210,6 +210,32 @@ stub_go() {
   assert_equal "$count" "3"
 }
 
+@test "add_needs: registers what the declared deployment targets run, and a program the declaration does not pin is an unknown tool" {
+  reset_state
+  write_lockfile "$FAKE_SHELLOPS" '{}'
+  write_lockfile "$FAKE_PROJ" '{
+    "script": {
+      "vercel": { "version": "59.10.0" }
+    }
+  }'
+  __tools_api__parse_manifest
+  export SHELLOPS_DIR="$REAL_SHELLOPS_DIR"
+  export SHELLOPS_DEPLOY_TARGET=vercel
+
+  __tools_api__add_needs deployment
+  assert_equal "$(jq -c '.tools' <<< "$resolver")" "$(@arr vercel)"
+
+  reset_state
+  write_lockfile "$FAKE_SHELLOPS" '{}'
+  write_lockfile "$FAKE_PROJ" '{}'
+  __tools_api__parse_manifest
+  export SHELLOPS_DIR="$REAL_SHELLOPS_DIR"
+
+  run __tools_api__add_needs deployment
+  assert_failure
+  assert_output --partial "Unknown tool: vercel"
+}
+
 @test "inject_channel_dependencies: cargo-install injects rustup dependency" {
   reset_state
 

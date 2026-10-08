@@ -25,15 +25,15 @@ kinds__lower (lower.sh), which ops compile runs.
 
 Every plugin may declare @needs, the programs it runs, as a struct array; a
 kind's contract need not mention it. kinds__assert_needs holds a plugin to
-them before it runs, naming what to install when one is off the PATH.
+them before it runs, naming what to install when one is off the PATH; the
+installing is a program boundary's work, never a plugin's or its kind's.
 
 A kind's own module names its roles, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
 
 The registry is one variable per kind, __kinds__NAMES__<kind>, its plugins'
-names space-joined in load order. A name holds no whitespace, so a load
-appends and a read splits exactly, neither with a subprocess: a scan at
-import costs the contract loads and a call costs the call.
+names space-joined in load order. Names hold no whitespace, so load appends
+and read splits with no subprocess; a scan costs the loads, a call the call.
 MODULE
 
 : <<'PUB_FUN'
@@ -339,15 +339,23 @@ are not on the PATH, as a struct array. Empty when the plugin can run, and
 for a plugin that declares no needs.
 FUN
 __kinds__needs_missing() {
-  __kinds__fn "$2" needs
-  __kinds__needs_missing__fn="$__kinds__fn__name"
-  if ! command -v "$__kinds__needs_missing__fn" >/dev/null 2>&1; then
-    @arr
-    return 0
-  fi
-
-  @reduce __kinds__collect_missing "$("$__kinds__needs_missing__fn")" "$(@arr)"
+  @reduce __kinds__collect_missing "$(__kinds__needs "$1" "$2")" "$(@arr)"
 }
+
+: <<'FUN'
+Prints the programs the plugin <name> of kind <kind> declares in @needs, as
+a struct array; empty for a plugin that declares none.
+FUN
+__kinds__needs() {
+  __kinds__fn "$2" needs
+  __kinds__needs__fn="$__kinds__fn__name"
+  if command -v "$__kinds__needs__fn" >/dev/null 2>&1; then
+    "$__kinds__needs__fn"
+  else
+    @arr
+  fi
+}
+
 
 : <<'FUN'
 @reduce callback: adds the wrapped <program> to the accumulator unless it is

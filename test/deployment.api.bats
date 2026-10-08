@@ -7,43 +7,100 @@ setup() {
   source "$SHELLOPS_DIR/lib/deployment/api.sh"
 }
 
-@test "selected: defaults to vercel" {
-  run deployment__selected
+@test "targets: vercel alone when nothing is declared and the variable is unset" {
+  run deployment__targets
   assert_success
-  assert_output "vercel"
+  assert_output "$(@arr vercel)"
 }
 
-@test "selected: lowercases a loosely spelled target" {
-  SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment__selected
+@test "targets: the variable names one target, lowercased" {
+  SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment__targets
   assert_success
-  assert_output "vercel"
+  assert_output "$(@arr vercel)"
 }
 
-@test "preview: forwards to the active adaptor with its arguments" {
+@test "targets: the declaration names the list when the variable is unset, an unknown name in it fails naming the targets there are, and the variable wins when set" {
+  TEST_PROJ="$(mktemp -d)"
+  mkdir -p "$TEST_PROJ/.ops/config"
+  printf 'targets:\n  - vercel\n' > "$TEST_PROJ/.ops/config/deployment.yaml"
+
+  PROJ="$TEST_PROJ" run deployment__targets
+  assert_success
+  assert_output "$(@arr vercel)"
+
+  printf 'targets:\n  - vercel\n  - netlify\n' > "$TEST_PROJ/.ops/config/deployment.yaml"
+  PROJ="$TEST_PROJ" run deployment__targets
+  assert_failure
+  assert_output --partial "Unknown deployment target: netlify. Expected one of: vercel."
+
+  PROJ="$TEST_PROJ" SHELLOPS_DEPLOY_TARGET="vercel" run deployment__targets
+  assert_success
+  assert_output "$(@arr vercel)"
+  rm -rf "$TEST_PROJ"
+}
+
+@test "names: lists the loaded targets, vercel first" {
+  run deployment__names
+  assert_success
+  assert_output "$(@arr vercel)"
+}
+
+@test "preview: forwards to the target named with its arguments" {
   function vercel__preview() { echo "ran vercel__preview $*"; }
   export -f vercel__preview
 
-  run deployment__preview path/to/project
+  run deployment__preview vercel path/to/project
   assert_success
   assert_output "ran vercel__preview path/to/project"
 }
 
-@test "production: forwards to the active adaptor with its arguments" {
+@test "production: forwards to the target named with its arguments" {
   function vercel__production() { echo "ran vercel__production $*"; }
   export -f vercel__production
 
-  run deployment__production path/to/project
+  run deployment__production vercel path/to/project
   assert_success
   assert_output "ran vercel__production path/to/project"
 }
 
-@test "import: rejects an unknown SHELLOPS_DEPLOY_TARGET value" {
-  run import_with_target netlify
-  assert_failure
-  assert_output --partial "Unknown SHELLOPS_DEPLOY_TARGET value: netlify"
+@test "preview_url: forwards to the target named" {
+  run deployment__preview_url vercel "$(printf 'building\nhttps://site-abc.vercel.app\n')"
+  assert_success
+  assert_output "https://site-abc.vercel.app"
 }
 
-import_with_target() {
-  export SHELLOPS_DEPLOY_TARGET="$1"
-  source "$SHELLOPS_DIR/lib/deployment/api.sh"
+@test "needs: the programs the target named runs" {
+  function vercel__needs() { @arr vercel node; }
+  export -f vercel__needs
+
+  run deployment__needs vercel
+  assert_success
+  assert_output "$(@arr vercel node)"
+}
+
+@test "declared_needs: the programs every declared target runs, each once" {
+  function vercel__needs() { @arr vercel node vercel; }
+  export -f vercel__needs
+
+  run deployment__declared_needs
+  assert_success
+  assert_output "$(@arr vercel node)"
+}
+
+@test "assert_needs: passes when every program the target runs is on the PATH" {
+  function vercel__needs() { @arr sh; }
+  export -f vercel__needs
+
+  run deployment__assert_needs vercel
+  assert_success
+  assert_output ""
+}
+
+@test "assert_needs: stops a deploy whose program is off the PATH, naming what installs it" {
+  function vercel__needs() { @arr sh no-such-program-for-this-test; }
+  export -f vercel__needs
+
+  run deployment__assert_needs vercel
+  assert_failure
+  assert_output --partial "vercel needs no-such-program-for-this-test; install with ops install no-such-program-for-this-test"
 }
