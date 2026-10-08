@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers lib/time: the display struct carries every field a human-facing date
-# needs, the machine timestamps are ISO-8601 and epoch seconds, and the
-# suffix, meridiem and twelve-hour helpers agree with the calendar.
+# needs, the machine timestamps are ISO-8601 and epoch seconds, the duration
+# type reads 2h30m as seconds and casts to coarser units, and the suffix, meridiem and
+# twelve-hour helpers agree with the calendar.
 
 setup() {
   load helpers/json_setup.bash
@@ -83,4 +84,39 @@ setup() {
   run time__backoff 600 600
   assert_success
   assert_output "600"
+}
+
+@test "@duration: a count of seconds, or hours, minutes and seconds run together, made into seconds" {
+  assert_equal "$(@duration 2h30m)" "9000"
+  assert_equal "$(@duration 45m)" "2700"
+  assert_equal "$(@duration 90s)" "90"
+  assert_equal "$(@duration 1h30s)" "3630"
+  assert_equal "$(@duration 30)" "30"
+  assert_equal "$(@duration)" "0"
+}
+
+@test "@duration: anything else fails, naming the type, rather than reading as zero" {
+  for spelling in "" 2h30 h 2d 2h-1m -5 1.5; do
+    run @duration "$spelling"
+    assert_failure
+    assert_output --partial "not of type duration"
+  done
+}
+
+@test "@is_duration: an int of zero or more is one; a negative, a fraction and a duration spelling are not" {
+  @is_duration 0
+  @is_duration 9000
+  run @is_duration -1
+  assert_failure
+  run @is_duration 4.5
+  assert_failure
+  run @is_duration '"2h30m"'
+  assert_failure
+}
+
+@test "time__duration_minutes and time__duration_hours: cast a duration to the coarser unit, the remainder dropped" {
+  assert_equal "$(time__duration_minutes "$(@duration 2h30m)")" "150"
+  assert_equal "$(time__duration_minutes "$(@duration 90s)")" "1"
+  assert_equal "$(time__duration_hours "$(@duration 2h30m)")" "2"
+  assert_equal "$(time__duration_hours "$(@duration 45m)")" "0"
 }

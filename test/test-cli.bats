@@ -112,6 +112,24 @@ make_unconfigured_proj() {
   assert_output --partial "unexpected argument 'lib'"
 }
 
+@test "cli/test trace with an argument is rejected" {
+  run "$SHELLOPS_DIR/cli/test" trace lib
+  assert_failure
+  assert_output --partial "unexpected argument 'lib'"
+}
+
+@test "cli/test trace --budget without a value is rejected" {
+  run "$SHELLOPS_DIR/cli/test" trace --budget
+  assert_failure
+  assert_output --partial "Missing value for --budget"
+}
+
+@test "cli/test trace --budget that is not a duration is rejected" {
+  run "$SHELLOPS_DIR/cli/test" trace --budget 2h30
+  assert_failure
+  assert_output --partial "takes a duration such as 2h30m"
+}
+
 @test "plan for a mapped path narrows to its area's tests and runs nothing" {
   make_bats_proj
   run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh

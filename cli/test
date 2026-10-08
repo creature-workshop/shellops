@@ -13,7 +13,9 @@ import \
   "$SHELLOPS_DIR/lib/areas/at_ref.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
-  "$SHELLOPS_DIR/lib/testing/frameworks.sh"
+  "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
+  "$SHELLOPS_DIR/lib/args/api.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
 
 USAGE="$(cat <<HELP
 The front door for everything a human or pipeline does with tests.
@@ -60,7 +62,8 @@ Verbs:
                        a job to show as passed with warnings. --markdown
                        emits the short summary a comment carries; with
                        --findings, the findings behind its counts follow.
-  trace                Run every file-keyed suite one test file at a time
+  trace [--budget <duration>]
+                       Run every file-keyed suite one test file at a time
                        under strace and record the trace map the scorecard
                        audits against and the trace selector selects by: as a
                        file in the map directory, and as a note on the commit
@@ -68,7 +71,11 @@ Verbs:
                        caller to push. Starts from the newest map and traces
                        only the files whose entries no longer hold; keeps the
                        map after every file, so a run cut short leaves what it
-                       traced. Needs a host that permits ptrace.
+                       traced. With --budget, stops between two files once
+                       that long has passed (2h30m, 45m, or a count of
+                       seconds), keeps the map it has, and succeeds, so a job
+                       ends on its own before its timeout and the next run
+                       carries on. Needs a host that permits ptrace.
 
 Environment:
   FORGE_REVIEW_IID     Code review identifier (falls back to CI_MERGE_REQUEST_IID)
@@ -561,15 +568,29 @@ the files whose entries no longer hold; it keeps the map in both places
 after every file, so a run cut short leaves what it traced for the next run
 to carry on from. A map recorded off any commit is written and not noted.
 Each test file runs in a fresh process, `ops test suite <name> <file>`, from
-the project root, where every runner runs a suite from. Refuses a repo with
-no testing config, since there is no suite to trace.
+the project root, where every runner runs a suite from. With --budget, the
+run stops between two files once the budget is spent, keeps what it has and
+succeeds, so a job on a timeout ends on its own, pushes its map, and the
+next run carries on. Refuses a repo with no testing config, since there is
+no suite to trace.
 DOC
 cmd_trace() {
-  if ! @is_zero "$#"; then
-    log "ops test trace: unexpected argument '$1'"
-    log "$USAGE"
-    exit 1
-  fi
+  __cmd_trace__budget=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --budget)
+        args__require_value "$@" || exit 1
+        __cmd_trace__budget="$(@duration "$2")" || refuse_budget
+        shift
+        ;;
+      *)
+        log "ops test trace: unexpected argument '$1'"
+        log "$USAGE"
+        exit 1
+        ;;
+    esac
+    shift
+  done
 
   __cmd_trace__config="$(areas__load_areas_config)"
   if ! @defined "$__cmd_trace__config"; then
@@ -591,11 +612,20 @@ cmd_trace() {
   __cmd_trace__map="$(testing__trace__map \
     "$__cmd_trace__suites" \
     "$__cmd_trace__prior" \
+    "$__cmd_trace__budget" \
     "$SHELLOPS_DIR/cli/test" \
     suite
   )" || exit 1
   testing__trace__map_emit "$__cmd_trace__map" || exit 1
   note_map "$__cmd_trace__map"
+}
+
+:<<'FUN'
+Refuses a --budget that is not a duration, saying how one is written.
+FUN
+refuse_budget() {
+  log "ops test trace: --budget takes a duration such as 2h30m, or a count of seconds."
+  exit 1
 }
 
 :<<'DOC'
