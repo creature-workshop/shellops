@@ -10,19 +10,23 @@
 # the first file. The forge and the merge request are taken out of the
 # environment, as the full bats job does, so no traced test reaches the forge.
 #
-# Tracing costs about half a minute of fixed cost per file before its tests
-# run, so the full suite outlasts the job. The run keeps the map after every
-# file it traces, and starts from the newest map on the head's history,
-# tracing only the files whose entries no longer hold. The script is cut off
-# short of the job's own timeout so that the after_script still runs: it
-# pushes the notes ref, so a run cut short leaves what it traced for the next
-# to carry on from, and the artifact keeps the same map. GIT_DEPTH 0 keeps the
+# Tracing costs about a minute of fixed cost per file before its tests run,
+# so the full suite outlasts the job. The run keeps the map after every file
+# it traces, and starts from the newest map on the head's history, tracing
+# only the files whose entries no longer hold. It is given a budget short of
+# the script timeout, so it stops between two files on its own and succeeds:
+# the scorecard runs on the map it has, and the after_script pushes the
+# notes ref from the job's own container, so a run cut short leaves what it
+# traced for the next to carry on from, and the artifact keeps the same map.
+# The script timeout stays as a backstop for a file that outlasts the
+# margin, and leaves the after_script its own time. GIT_DEPTH 0 keeps the
 # history the newest noted commit is found on, and the commits the carried
 # entries are diffed from.
 #
 # The runner starts a new container for the after_script of a script it cut
 # off, and the before_script does not run there. So the after_script installs
-# git and signs in before it pushes.
+# git before the first command that loads .envrc, as the before_script does,
+# installs the rest, and signs in before it pushes.
 
 "shellops/testing/trace":
   extends:
@@ -52,10 +56,11 @@
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
-    - cli/test trace
+    - cli/test trace --budget 2h30m
     - cli/test scorecard --json > .ops/scorecard.json
     - cli/test scorecard --check || [ $? -eq 2 ]
   after_script:
+    - !reference [.git-present, before_script]
     - ./cli/install jq git ca-certificates
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"

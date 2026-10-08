@@ -22,7 +22,8 @@ there, its config and schemas among them, is not the test's dependency.
 The map is kept after every file, so a run cut short leaves the map it
 had; and a run starts from the map it is given, carrying forward every
 entry whose files are unchanged since the commit it was traced at, so the
-next run traces only the rest.
+next run traces only the rest. A run given a budget stops between two
+files once it is spent, so it ends on its own and not by a timeout.
 
   testing__trace__map   the map for a set of suites, every test run traced
 FRAGMENT
@@ -41,18 +42,18 @@ __testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.jq"
 
 : <<'PUB_FUN'
 Records the map for the effective <suites>: every test file of every
-traceable suite (one whose runner joins escapes by file path, with a root
-to enumerate under) run on its own under the tracer by the given command,
+traceable suite run on its own under the tracer by the given command,
 except the files <prior> holds an entry for that still holds: one naming
 the commit it was traced at, none of whose files, the test file among
 them, differ between that commit and this run's. A run recording no commit
 carries nothing forward. The map is kept, as file and note, after every
-file traced, so a run cut short leaves the map it had. Fails when the host
+file traced, so a run cut short leaves the map it had, and a run on a
+budget stops between two files once it is spent. Fails when the host
 cannot trace; stops, keeping what it has, when a test's run ends by a
 signal, since what that test read is incomplete. A failing test still
 records what it read, with its status.
 
-  testing__trace__map "$suites" "$prior" "$SHELLOPS_DIR/cli/test" suite
+  testing__trace__map "$suites" "$prior" "" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
        "tracer": "strace", "suites": {"unit": {"runner": "bats", "tests": {
          "test/string.api.bats": {"commit": "9fa43442...", "status": "passed",
@@ -61,17 +62,20 @@ records what it read, with its status.
 args:
   $1  The effective suites (from testing__effective_suites)
   $2  The map to start from (from testing__trace__latest_map), or empty
+  $3  The budget, in whole seconds, or empty for none
   $@  The command that runs one file of a suite, given the suite name and
       the file as its last two arguments
 PUB_FUN
 testing__trace__map() {
   __testing__trace__map__all="$1"
   __testing__trace__map__prior="${2:-}"
-  shift 2 2>/dev/null || shift $#
+  __testing__trace__map__budget="${3:-}"
+  shift 3 2>/dev/null || shift $#
   if @is_zero "$#"; then
     error "testing/trace: no command to run a test file with."
     return 1
   fi
+  __testing__trace__map__deadline="$(__testing__trace__map__deadline "$__testing__trace__map__budget")" || return 1
   if @is_false "$(__testing__trace__permitted)"; then
     error "testing/trace: this host cannot trace: strace is missing, or ptrace is not permitted here."
     return 1
@@ -98,7 +102,8 @@ testing__trace__map() {
   __testing__trace__map__trace_each \
     "$__testing__trace__map__start" \
     "$(@get "$__testing__trace__map__plan" '.work')" \
-    "$(@arr "$@")"
+    "$(@arr "$@")" \
+    "$__testing__trace__map__deadline"
 }
 
 : <<'FUN'
@@ -110,6 +115,26 @@ __testing__trace__map__commit() {
   else
     @null
   fi
+}
+
+: <<'FUN'
+Prints the deadline a budget sets, as whole seconds since the epoch, from
+now; nothing for no budget. Fails, saying so, for a budget that is not a
+whole number of seconds, so a mistyped budget never reads as none.
+
+args:
+  $1  The budget, in whole seconds, or empty
+FUN
+__testing__trace__map__deadline() {
+  if ! @defined "$1"; then
+    return 0
+  fi
+  if ! [ "$1" -ge 0 ] 2>/dev/null; then
+    error "testing/trace: the budget is a whole number of seconds, not '$1'."
+    return 1
+  fi
+  __testing__trace__map__deadline__now="$(time__epoch_seconds)"
+  println "$((__testing__trace__map__deadline__now + $1))"
 }
 
 : <<'FUN'
@@ -264,18 +289,25 @@ __testing__trace__map__diff() {
 Traces the work items in order, each added to the map and kept, and prints
 the map. Stops at the first file whose trace fails, so what was kept
 stands and nothing is recorded past the failure: the loop a fold cannot
-be, since a fold carries no failure out.
+be, since a fold carries no failure out. Stops before a file, keeping what
+it has and saying how many files are left, once the deadline has passed,
+so a run on a budget ends between two files and not in the middle of one.
 
 args:
   $1  The map to start from
   $2  The work ([{suite, file}])
   $3  The command that runs one file of a suite (struct array)
+  $4  The deadline, in whole seconds since the epoch, or empty for none
 FUN
 __testing__trace__map__trace_each() {
   __testing__trace__map__trace_each__map="$1"
   __testing__trace__map__trace_each__count="$(@len "$2")"
   __testing__trace__map__trace_each__i=0
   while [ "$__testing__trace__map__trace_each__i" -lt "$__testing__trace__map__trace_each__count" ]; do
+    if @is_true "$(__testing__trace__map__deadline_passed "$4")"; then
+      log "testing/trace: the budget is spent; $((__testing__trace__map__trace_each__count - __testing__trace__map__trace_each__i)) of $__testing__trace__map__trace_each__count file(s) are left for the next run."
+      break
+    fi
     __testing__trace__map__trace_each__item="$(@get "$2" ".[$__testing__trace__map__trace_each__i]")"
     __testing__trace__map__trace_each__map="$(__testing__trace__map__test \
       "$__testing__trace__map__trace_each__map" \
@@ -285,6 +317,22 @@ __testing__trace__map__trace_each() {
     __testing__trace__map__trace_each__i=$((__testing__trace__map__trace_each__i + 1))
   done
   println "$__testing__trace__map__trace_each__map"
+}
+
+: <<'FUN'
+Prints true once the deadline <deadline> has passed, false before it; a run
+with no deadline, given empty, never reaches one.
+
+args:
+  $1  The deadline, in whole seconds since the epoch, or empty
+FUN
+__testing__trace__map__deadline_passed() {
+  if ! @defined "$1"; then
+    @false
+    return 0
+  fi
+  __testing__trace__map__deadline_passed__now="$(time__epoch_seconds)"
+  @succeeds [ "$__testing__trace__map__deadline_passed__now" -ge "$1" ]
 }
 
 : <<'FUN'

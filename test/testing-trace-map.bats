@@ -114,7 +114,7 @@ map_with() {
   cd "$TEST_PROJ"
 
   suites="$(testing__effective_suites '{"unit":{"runner":"ttt"},"crate":{"runner":"ppp"}}')"
-  run --separate-stderr testing__trace__map "$suites" "" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$suites" "" "" "$RUN_ONE"
   assert_success
   map="$output"
   assert_equal "$(array_at "$map" '.suites | keys')" '["unit"]'
@@ -141,7 +141,7 @@ map_with() {
   head="$(commit_proj head)"
   cd "$TEST_PROJ"
 
-  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.commit')" "$head"
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
@@ -170,13 +170,13 @@ sh "$RUNNER" "$2"
 exit $?
 SH
 
-  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
-  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" ""
+  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" ""
   assert_failure
   assert_output --partial "no command to run a test file with"
 }
@@ -192,7 +192,7 @@ SH
   track_files lib spec
   cd "$TEST_PROJ"
 
-  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
   assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
@@ -220,7 +220,7 @@ SH
   )"
   cd "$TEST_PROJ"
 
-  CI_COMMIT_SHA="$second" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  CI_COMMIT_SHA="$second" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
   map="$output"
   assert_equal "$(@get "$map" '.commit')" "$second"
@@ -250,7 +250,7 @@ SH
   )"
   cd "$TEST_PROJ"
 
-  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" "$head"
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/b.spec"].commit')" "$head"
@@ -271,7 +271,7 @@ SH
   cd "$TEST_PROJ"
 
   unset CI_COMMIT_SHA
-  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "$RUN_ONE"
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "0 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
@@ -297,13 +297,70 @@ sh "$RUNNER" "$2"
 exit $?
 SH
 
-  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "$RUN_ONE"
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_failure
   grep -q "the run of spec/b.spec ended by signal 15; not recorded" <<< "$stderr"
   [[ "$stderr" != *"tracing spec/c.spec"* ]]
 
   kept="$(testing__trace__latest_map)"
   assert_equal "$(@get "$kept" '.commit')" "$head"
+  assert_equal "$(array_at "$kept" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
+}
+
+@test "map: refuses a budget that is not a whole number of seconds" {
+  run testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" 2h "$RUN_ONE"
+  assert_failure
+  assert_output --partial "the budget is a whole number of seconds, not '2h'"
+}
+
+@test "map: a budget of zero seconds traces no file, and says how many are left" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/a.spec"
+  printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/b.spec"
+  track_files lib spec
+  cd "$TEST_PROJ"
+
+  run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" 0 "$RUN_ONE"
+  assert_success
+  assert_equal "$(array_at "$output" '.suites.unit.tests | keys')" '[]'
+  grep -q "the budget is spent; 2 of 2 file(s) are left for the next run" <<< "$stderr"
+  [[ "$stderr" != *"tracing spec/a.spec"* ]]
+}
+
+@test "map: stops between two files once the budget is spent, keeping what it traced for the next run" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  @is_true "$(__testing__trace__permitted)" || skip "ptrace is not permitted here"
+
+  setup_git_proj
+  mkdir -p "$TEST_PROJ/lib" "$TEST_PROJ/spec"
+  printf 'x\n' > "$TEST_PROJ/lib/a.sh"
+  for spec in a b c; do
+    printf 'lib/a.sh\n0\n' > "$TEST_PROJ/spec/$spec.spec"
+  done
+  head="$(commit_proj head)"
+  cd "$TEST_PROJ"
+  # Each file's run takes five seconds, so a budget of three seconds is spent
+  # once the first file is traced.
+  cat > "$RUN_ONE" <<'SH'
+#!/bin/sh
+sleep 5
+sh "$RUNNER" "$2"
+exit $?
+SH
+
+  CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" 3 "$RUN_ONE"
+  assert_success
+  assert_equal "$(array_at "$output" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  grep -q "the budget is spent; 2 of 3 file(s) are left for the next run" <<< "$stderr"
+  [[ "$stderr" != *"tracing spec/b.spec"* ]]
+
+  kept="$(testing__trace__latest_map)"
   assert_equal "$(array_at "$kept" '.suites.unit.tests | keys')" '["spec/a.spec"]'
   assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
 }

@@ -3,8 +3,11 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 :<<'MODULE'
-API for date/time values.
+API for date/time values, and the duration type: a length of time held as
+whole seconds, with the readers that cast one to minutes and hours.
 MODULE
+
+@load_types "$SHELLOPS_DIR/lib/time"
 
 :<<'PUB_FUN'
 Returns the current UTC date/time as a struct of display-ready fields:
@@ -69,6 +72,88 @@ time__epoch_of() {
   @defined "$1" || return 1
 
   date -u -d "$1" +%s 2>/dev/null
+}
+
+:<<'PUB_FUN'
+Prints the whole minutes a duration holds, the seconds past the last whole
+minute dropped: the cast of a duration to the coarser unit.
+
+  time__duration_minutes "$(@duration 2h30m)"  ->  150
+  time__duration_minutes "$(@duration 90s)"    ->  1
+
+Usage: minutes="$(time__duration_minutes "$duration")"
+PUB_FUN
+time__duration_minutes() {
+  println "$(($1 / 60))"
+}
+
+:<<'PUB_FUN'
+Prints the whole hours a duration holds, the minutes past the last whole
+hour dropped.
+
+  time__duration_hours "$(@duration 2h30m)"  ->  2
+
+Usage: hours="$(time__duration_hours "$duration")"
+PUB_FUN
+time__duration_hours() {
+  println "$(($1 / 3600))"
+}
+
+:<<'FUN'
+Prints the whole seconds a duration stands for, written as counts of hours,
+minutes and seconds run together: 2h30m, 45m, 90s, 1h30s. Fails quietly for
+anything written another way: a bare count after a unit (2h30), a unit with
+no count (h), a unit other than h, m and s (2d), and the empty string. The
+duration type reads a shell value through it.
+
+  __time__duration_seconds 2h30m  ->  9000
+FUN
+__time__duration_seconds() {
+  __time__duration_seconds__rest="$1"
+  __time__duration_seconds__total=0
+  @defined "$__time__duration_seconds__rest" || return 1
+
+  while @defined "$__time__duration_seconds__rest"; do
+    __time__duration_seconds__count="${__time__duration_seconds__rest%%[!0-9]*}"
+    __time__duration_seconds__rest="${__time__duration_seconds__rest#"$__time__duration_seconds__count"}"
+    __time__duration_seconds__unit="${__time__duration_seconds__rest%"${__time__duration_seconds__rest#?}"}"
+    __time__duration_seconds__rest="${__time__duration_seconds__rest#?}"
+    __time__duration_seconds__part="$(__time__duration_part_seconds \
+      "$__time__duration_seconds__count" \
+      "$__time__duration_seconds__unit"
+    )" || return 1
+    __time__duration_seconds__total=$((__time__duration_seconds__total + __time__duration_seconds__part))
+  done
+
+  println "$__time__duration_seconds__total"
+}
+
+:<<'FUN'
+Prints the seconds one part of a duration stands for: <count> of the unit
+<unit>, h, m or s. Fails quietly when the count is empty or the unit is
+none of the three.
+
+  __time__duration_part_seconds 2 h  ->  7200
+FUN
+__time__duration_part_seconds() {
+  @defined "$1" || return 1
+  __time__duration_part_seconds__factor="$(__time__unit_seconds "$2")" || return 1
+  println "$(($1 * __time__duration_part_seconds__factor))"
+}
+
+:<<'FUN'
+Returns the seconds in one of a duration's units: h, m or s. Fails for any
+other unit.
+
+  __time__unit_seconds m  ->  60
+FUN
+__time__unit_seconds() {
+  case "$1" in
+    h) println 3600 ;;
+    m) println 60 ;;
+    s) println 1 ;;
+    *) return 1 ;;
+  esac
 }
 
 :<<'PUB_FUN'
