@@ -60,6 +60,8 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: ask-the-host
         run: |
@@ -85,6 +87,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: true
 
       - name: configure-git
         run: ./action git config "Blizz" "blizz@kernelle-soft.com"
@@ -104,6 +107,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: smoke-test
         run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
