@@ -1226,6 +1226,10 @@
           "source": "README.md",
           "tests": {}
         },
+        "licence": {
+          "source": "LICENSE",
+          "tests": {}
+        },
         "action": {
           "source": "action",
           "tests": {

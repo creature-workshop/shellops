@@ -269,3 +269,7 @@ them, and which yaml files are CI component templates.
 - `SHELLOPS_FORGE` — forge backend for API operations: `gitlab` (default) or `forgejo`
 - `FORGE_ADMIN_TOKEN` — token for release creation and other admin forge operations
 - `FORGEJO_TOKEN`, `GITHUB_TOKEN` — tokens for Forgejo and GitHub when a run on another forge asks them by name
+
+## Licence
+
+Shellops is licensed under the [Apache License, Version 2.0](LICENSE).
