@@ -2,7 +2,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh"
+  "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
 : <<'MODULE'
 The seed an owner's OPX ids are drawn from: the doc seed of the two that

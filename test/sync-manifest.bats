@@ -8,7 +8,7 @@
 
 setup() {
   load helpers/setup.bash
-  import "$SHELLOPS_DIR/lib/self/lock.sh"
+  import "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
   TMPROOT="$(mktemp -d)"
   WORK="$TMPROOT/work"

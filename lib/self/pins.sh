@@ -45,7 +45,7 @@ __self__pins__FILE='.ops/cache/pins.sh'
 __self__pins__LOCK='.ops/lock'
 
 # CONST: The awk that reads the lock's lines by nesting, loaded before every program over the lock.
-__self__pins__LINES_AWK="$SHELLOPS_DIR/lib/self/lock_lines.awk"
+__self__pins__LINES_AWK="$SHELLOPS_DIR/lib/self/lock/lines.awk"
 
 # CONST: The awk that prints the lock's git entries.
 __self__pins__AWK="$SHELLOPS_DIR/lib/self/pins.awk"

@@ -1,4 +1,4 @@
-# The lines of a lock, read by nesting (lib/self/lock.sh). The lock is
+# The lines of a lock, read by nesting (lib/self/lock/api.sh). The lock is
 # pretty JSON with one member per line, so a line is one of: the opening of
 # a map, "<key>": {, the closing of one, }, a scalar member, "<key>": <value>,
 # or something neither (the root braces, an array's elements). These

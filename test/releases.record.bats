@@ -9,7 +9,7 @@ setup() {
   import \
     "$SHELLOPS_DIR/lib/git/fixtures.sh" \
     "$SHELLOPS_DIR/lib/releases/record.sh" \
-    "$SHELLOPS_DIR/lib/self/lock.sh"
+    "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
   TMPROOT="$(mktemp -d)"
   make_repo

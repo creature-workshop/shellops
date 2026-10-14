@@ -1,0 +1,174 @@
+#!/usr/bin/env bats
+# lib/linear/intake: the team and its templates by key, the input an intake
+# is made from, the create and update Linear is sent, and the drift between
+# what Linear holds and what is declared. Each case stubs graphql__request to
+# answer a canned document and record the variables it was handed, so what is
+# under test is what each function sends and how it reads the answer.
+#
+# shellcheck disable=SC2016
+
+setup() {
+  load helpers/json_setup.bash
+}
+
+with_stubbed_linear() {
+  env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<EOT
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/.envrc"
+import "\$SHELLOPS_DIR/lib/linear/intake.sh"
+options="\$(@obj ".token" "test")"
+team="\$(@obj ".id" "team-1" ".key" "ASK" ".templates" "\$(@obj ".nodes" "\$(@arr "\$(@obj ".id" "tpl-1" ".name" "Docs feedback")")")")"
+
+$1
+EOT
+}
+
+@test "linear__intake__team: answers the team with the key, with its templates" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".teams" "$(@obj ".nodes" "$(@arr "$team")")"; }
+
+linear__intake__team ASK "$options" | jq -c "{id, key, templates: [.templates.nodes[].name]}"
+jq -c . "$BATS_TEST_TMPDIR/variables"
+'
+  assert_success
+  assert_line --index 0 '{"id":"team-1","key":"ASK","templates":["Docs feedback"]}'
+  assert_line --index 1 '{"key":"ASK"}'
+}
+
+@test "linear__intake__team: fails naming the key when Linear has no such team" {
+  run with_stubbed_linear '
+graphql__request() { @obj ".teams" "$(@obj ".nodes" "$(@arr)")"; }
+
+linear__intake__team NONE "$options"
+'
+  assert_failure
+  assert_output --partial 'no team with the key NONE'
+}
+
+@test "linear__intake__template_id: the id of the template with the name, and a failure naming the team and the name when there is none" {
+  run with_stubbed_linear '
+linear__intake__template_id "$team" "Docs feedback"
+linear__intake__template_id "$team" "Bug report" || echo "failed: $?"
+'
+  assert_success
+  assert_line --index 0 'tpl-1'
+  assert_output --partial 'the team ASK has no template named Bug report'
+  assert_output --partial 'failed: 1'
+}
+
+@test "linear__intake__input: the custom address, the team and the reply sync, with the template only when given and replies true unless declared false" {
+  run with_stubbed_linear '
+declared="$(@obj ".address" "docs@example.com" ".team" "ASK")"
+linear__intake__input "$declared" team-1 "" | jq -c .
+linear__intake__input "$declared" team-1 tpl-1 | jq -c .
+linear__intake__input "$(@set "$declared" ".replies" false)" team-1 "" | jq -c .repliesEnabled
+'
+  assert_success
+  assert_line --index 0 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true}'
+  assert_line --index 1 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true,"templateId":"tpl-1"}'
+  assert_line --index 2 'false'
+}
+
+@test "linear__intake__create: sends the input as an asks intake and prints the id and the generated address" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddressCreate" "$(@obj ".success" true ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")")"; }
+
+input="$(@obj ".forwardingEmailAddress" "docs@example.com" ".teamId" "team-1" ".repliesEnabled" true)"
+linear__intake__create "$input" "$options" | jq -c .
+jq -c .input "$BATS_TEST_TMPDIR/variables"
+'
+  assert_success
+  assert_line --index 0 '{"id":"in-1","address":"abc@intake.linear.app"}'
+  assert_line --index 1 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true,"type":"asks"}'
+}
+
+@test "linear__intake__create: fails when Linear reports no success" {
+  run with_stubbed_linear '
+graphql__request() { @obj ".emailIntakeAddressCreate" "$(@obj ".success" false)"; }
+
+linear__intake__create "$(@obj ".teamId" "team-1")" "$options"
+'
+  assert_failure
+}
+
+@test "linear__intake__update: sends the id and the input and prints the id and the address" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddressUpdate" "$(@obj ".success" true ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")")"; }
+
+linear__intake__update in-1 "$(@obj ".teamId" "team-2")" "$options" | jq -c .
+jq -c . "$BATS_TEST_TMPDIR/variables"
+'
+  assert_success
+  assert_line --index 0 '{"id":"in-1","address":"abc@intake.linear.app"}'
+  assert_line --index 1 '{"id":"in-1","input":{"teamId":"team-2"}}'
+}
+
+@test "linear__intake__get: answers the intake, and fails naming the id when Linear has none" {
+  run with_stubbed_linear '
+graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")"; }
+linear__intake__get in-1 "$options" | jq -c .
+jq -c . "$BATS_TEST_TMPDIR/variables"
+graphql__request() { @obj ".emailIntakeAddress" null; }
+linear__intake__get in-9 "$options" || echo "failed: $?"
+'
+  assert_success
+  assert_line --index 0 '{"id":"in-1","address":"abc@intake.linear.app"}'
+  assert_line --index 1 '{"id":"in-1"}'
+  assert_output --partial 'no intake with the id in-9'
+}
+
+@test "linear__intake__drift: false when the intake matches the input, true on each difference and when disabled" {
+  run with_stubbed_linear '
+existing="$(@obj ".forwardingEmailAddress" "docs@example.com" ".enabled" true ".repliesEnabled" true ".team" "$(@obj ".id" "team-1")" ".template" "$(@obj ".id" "tpl-1")")"
+input="$(@obj ".forwardingEmailAddress" "docs@example.com" ".teamId" "team-1" ".repliesEnabled" true ".templateId" "tpl-1")"
+linear__intake__drift "$existing" "$input"
+linear__intake__drift "$existing" "$(@set "$input" ".forwardingEmailAddress" "help@example.com")"
+linear__intake__drift "$existing" "$(@set "$input" ".teamId" "team-2")"
+linear__intake__drift "$existing" "$(@set "$input" ".templateId" "tpl-2")"
+linear__intake__drift "$existing" "$(@set "$input" ".repliesEnabled" false)"
+linear__intake__drift "$(@set "$existing" ".enabled" false)" "$input"
+'
+  assert_success
+  assert_line --index 0 'false'
+  assert_line --index 1 'true'
+  assert_line --index 2 'true'
+  assert_line --index 3 'true'
+  assert_line --index 4 'true'
+  assert_line --index 5 'true'
+}
+
+@test "linear__intake__lock_entry: the id and the generated address of an intake, and nothing else it carries" {
+  run with_stubbed_linear '
+linear__intake__lock_entry "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app" ".enabled" true ".team" "$(@obj ".id" "team-1")")" | jq -c .
+'
+  assert_success
+  assert_output '{"id":"in-1","address":"abc@intake.linear.app"}'
+}
+
+@test "linear__intake__resolve: the team and the template resolved into the input, the template left out when none is declared, and a failure for a template the team lacks" {
+  run with_stubbed_linear '
+graphql__request() { @obj ".teams" "$(@obj ".nodes" "$(@arr "$team")")"; }
+linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK" ".template" "Docs feedback")" "$options" | jq -c .
+linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK")" "$options" | jq -c .
+linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK" ".template" "Bug report")" "$options" || echo "failed: $?"
+'
+  assert_success
+  assert_line --index 0 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true,"templateId":"tpl-1"}'
+  assert_line --index 1 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true}'
+  assert_output --partial 'has no template named Bug report'
+  assert_output --partial 'failed: 1'
+}
+
+@test "linear__intake__ready and linear__intake__options: the key from LINEAR_API_KEY, and a refusal naming it when unset" {
+  run with_stubbed_linear '
+export LINEAR_API_KEY=lin_x
+linear__intake__options | jq -r .token
+linear__intake__ready && echo "ready"
+env -u LINEAR_API_KEY bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/linear/intake.sh\"; linear__intake__ready" || echo "failed: $?"
+'
+  assert_success
+  assert_line --index 0 'lin_x'
+  assert_line --index 1 'ready'
+  assert_output --partial 'LINEAR_API_KEY is not set'
+  assert_output --partial 'failed: 1'
+}

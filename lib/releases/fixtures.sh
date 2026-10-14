@@ -3,7 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/releases/record.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh"
+  "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
 : <<'FRAGMENT'
 The on-disk release shapes a test needs standing up before it can assert

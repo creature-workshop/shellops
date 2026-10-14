@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 A repository's declarations under .ops/config/: manifest, ecosystems, tools,
-imports, features, secrets, lint and profiling, each a YAML file that a person or an
+imports, features, secrets, lint, profiling and intake, each a YAML file that a person or an
 agent writes and the resolver derives the lock from (ADR 000049, and
 ADR.21@global for what every repository carries). This module locates a
 declaration and reads it as a struct.
@@ -44,7 +44,7 @@ whether or not the file exists.
 
 args:
   $1  The declaration's name: manifest, ecosystems, tools, imports,
-      features, secrets, lint or profiling
+      features, secrets, lint, profiling or intake
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
 self__config__path() {

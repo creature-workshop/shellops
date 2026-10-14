@@ -1,5 +1,5 @@
 # Prints the scalar at the dotted path WANT of the lock on stdin, "seeds.doc",
-# read by nesting with lib/self/lock_lines.awk, and nothing when the lock
+# read by nesting with lib/self/lock/lines.awk, and nothing when the lock
 # holds no scalar there. The boot reads the seeds this way, before the
 # structs library has loaded. The input is read to its end, so the writer
 # on a pipe is never cut off; the first match is the answer.
