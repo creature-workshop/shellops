@@ -1,5 +1,5 @@
 # The git entries of a lock, one per line, read by nesting with
-# lib/self/lock_lines.awk and no JSON reader: every map under
+# lib/self/lock/lines.awk and no JSON reader: every map under
 # dependencies.git is one entry, and its scalar members are its fields.
 # Each line is the entry's fields separated by "|":
 #

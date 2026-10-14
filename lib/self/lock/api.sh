@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/self/lock/reconcile.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 The lock, .ops/lock: what the resolver derives from the declarations under
@@ -12,11 +14,17 @@ under dependencies.tools, and features, the health report of the
 repository's own features. Beside them sit, under seeds, the doc seed and the line seed the owner's Strata
 ids are drawn from (ADR 000035), and under release the record the release
 job writes: latest, the version the repository last recorded, and stable,
-the last clean release (ADR 000044).
+the last clean release (ADR 000044). After those four comes a section for
+each resolver that derives one from a declaration under .ops/config, named
+after that declaration: intake, for example, is what ops intake derived
+from intake.yaml. This module owns the file's shape and no section's; the
+resolver that writes a section owns what it holds.
 
 Its shape is fixed so that a boot reads what it needs with no JSON reader:
-pretty JSON, one member per line, four maps at the root in this order,
-seeds, release, dependencies, features. self__lock__seed reads a seed by
+pretty JSON, one member per line, the four named maps at the root in this
+order, seeds, release, dependencies, features, the first two only when the
+lock has them, then the resolvers' sections in alphabetical order.
+self__lock__seed reads a seed by
 walking that nesting in awk, before the structs library has loaded.
 
   {
@@ -40,10 +48,10 @@ __self__lock__SEEDS='seeds'
 __self__lock__RELEASE='release'
 
 # CONST: The awk that reads the lock's lines by nesting, which every program over the lock loads first.
-__self__lock__LINES_AWK="$SHELLOPS_DIR/lib/self/lock_lines.awk"
+__self__lock__LINES_AWK="$SHELLOPS_DIR/lib/self/lock/lines.awk"
 
 # CONST: The awk that prints the scalar at a dotted path of the lock.
-__self__lock__PATH_AWK="$SHELLOPS_DIR/lib/self/lock_path.awk"
+__self__lock__PATH_AWK="$SHELLOPS_DIR/lib/self/lock/path.awk"
 
 : <<'PUB_FUN'
 Prints the path of the lock of the repository <root>, whether or not the
@@ -101,7 +109,8 @@ self__lock__empty() {
 : <<'PUB_FUN'
 Writes the lock <lock> for the repository <root>, in the fixed shape: the
 seeds first when the lock has them, then the release record when it has
-one, then dependencies, then features, pretty-printed. Writes a fresh file and moves it into place, so no reader
+one, then dependencies, then features, then the resolvers' sections in
+alphabetical order, pretty-printed. Writes a fresh file and moves it into place, so no reader
 meets a half-written lock, and leaves a lock that already reads so
 untouched.
 
@@ -192,6 +201,39 @@ self__lock__set_record() {
 }
 
 : <<'PUB_FUN'
+Prints the section <name> of the lock of the repository <root>: what the
+resolver of the declaration <name> under .ops/config derived from it, as a
+struct, or the empty map when the lock records none. ops intake, for
+example, keeps under intake, for each custom address, the id of the email
+intake in Linear and the address Linear generated for it.
+
+  self__lock__section intake /p
+    ->  {"docs@example.com":{"id":"3a1c...","address":"2371...@intake.linear.app"}}
+
+args:
+  $1  The section's name, which is the declaration's
+  $2  The repository's root; $PROJ when omitted
+PUB_FUN
+self__lock__section() {
+  @get "$(self__lock__read "${2:-}")" ".$1" "$(@obj)"
+}
+
+: <<'PUB_FUN'
+Sets the section <name> of the lock of the repository <root> to <value> and
+writes it, keeping everything else the lock holds.
+
+args:
+  $1  The section's name, which is the declaration's
+  $2  The section, as a struct
+  $3  The repository's root; $PROJ when omitted
+PUB_FUN
+self__lock__set_section() {
+  __self__lock__set_section__lock="$(self__lock__read "${3:-}")"
+  __self__lock__set_section__lock="$(@set "$__self__lock__set_section__lock" ".$1" "$2")"
+  self__lock__write "$__self__lock__set_section__lock" "${3:-}"
+}
+
+: <<'PUB_FUN'
 Prints the git dependencies the lock of the repository <root> records,
 the map dependencies.git: every repository the resolver reached, at the
 commit it chose, with its scope, the repository it was declared as when
@@ -250,12 +292,13 @@ args:
   $1  The resolver's registry: {<tool>: {channel, version, origin_dir, ...}}
 PUB_FUN
 self__lock__tools_of_registry() {
-  @jq "$SHELLOPS_DIR/lib/self/lock_tools.jq" "$1"
+  @jq "$SHELLOPS_DIR/lib/self/lock/tools.jq" "$1"
 }
 
 : <<'FUN'
 Prints the lock <lock> with its keys in the fixed order: seeds and release
-when the lock has them, then dependencies, then features.
+when the lock has them, then dependencies, then features, then the
+resolvers' sections in alphabetical order.
 
 args:
   $1  The lock, as a struct
@@ -265,7 +308,53 @@ __self__lock__canonical() {
   __self__lock__canonical__lock="$(__self__lock__carry "$__self__lock__canonical__lock" "$1" "$__self__lock__SEEDS")"
   __self__lock__canonical__lock="$(__self__lock__carry "$__self__lock__canonical__lock" "$1" "$__self__lock__RELEASE")"
   __self__lock__canonical__lock="$(@set "$__self__lock__canonical__lock" '.dependencies' "$(@get "$1" '.dependencies' "$(@obj)")")"
-  @set "$__self__lock__canonical__lock" '.features' "$(@get "$1" '.features' "$(@obj)")"
+  __self__lock__canonical__lock="$(@set "$__self__lock__canonical__lock" '.features' "$(@get "$1" '.features' "$(@obj)")")"
+  __self__lock__carry_sections "$__self__lock__canonical__lock" "$1"
+}
+
+: <<'FUN'
+Prints <lock> with every top-level map of <source> that is not one of the
+four named keys set on it, in alphabetical order, so that a resolver's
+section is kept with nothing of this module knowing it.
+
+args:
+  $1  The lock being built, as a struct
+  $2  The lock the sections are read from, as a struct
+FUN
+__self__lock__carry_sections() {
+  @reduce __self__lock__carry_section "$(@keys "$2")" "$1" "$2"
+}
+
+: <<'FUN'
+@reduce callback: sets the top-level map <key> of <source> on <lock> unless
+the key is one of the four named ones, which the canonical order placed.
+
+args:
+  $1  The lock being built, as a struct
+  $2  The key, wrapped
+  $3  The lock the section is read from, as a struct
+FUN
+__self__lock__carry_section() {
+  __self__lock__carry_section__key="$(@unwrap "$2")"
+  if @is_true "$(__self__lock__named_key "$__self__lock__carry_section__key")"; then
+    println "$1"
+  else
+    @set "$1" ".$__self__lock__carry_section__key" "$(@get "$3" ".$__self__lock__carry_section__key")"
+  fi
+}
+
+: <<'FUN'
+Prints true when <key> is one of the four named keys of the lock, seeds,
+release, dependencies or features, and false otherwise.
+
+args:
+  $1  A top-level key
+FUN
+__self__lock__named_key() {
+  case "$1" in
+    seeds|release|dependencies|features) @true ;;
+    *) @false ;;
+  esac
 }
 
 : <<'FUN'

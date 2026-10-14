@@ -4,7 +4,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh" \
+  "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/self/resolve.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \

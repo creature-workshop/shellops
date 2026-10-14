@@ -15,7 +15,7 @@ setup() {
   load helpers/setup.bash
   import \
     "$SHELLOPS_DIR/lib/git/repository.sh" \
-    "$SHELLOPS_DIR/lib/self/lock.sh" \
+    "$SHELLOPS_DIR/lib/self/lock/api.sh" \
     "$SHELLOPS_DIR/lib/sites/api.sh"
 
   TMPROOT="$(mktemp -d)"

@@ -8,7 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh" \
+  "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'

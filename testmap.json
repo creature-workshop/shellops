@@ -368,6 +368,7 @@
               "test/linear-close-mentioned-issues.bats",
               "test/linear-sync-refs.bats",
               "test/linear.api.bats",
+              "test/linear.intake.bats",
               "test/linear.links.bats",
               "test/linear.mentions.bats",
               "test/linear.refs.bats"
@@ -605,6 +606,7 @@
               "test/self.boot.bats",
               "test/self.compiled.bats",
               "test/self.pins.bats",
+              "test/self.lock.reconcile.bats",
               "test/self.resolve.bats",
               "test/install.bats",
               "test/self.config.bats",
@@ -1035,6 +1037,14 @@
               }
             }
           }
+        },
+        "intake": {
+          "source": "lib/intake",
+          "tests": {
+            "unit": [
+              "test/intake.api.bats"
+            ]
+          }
         }
       }
     },
@@ -1067,6 +1077,7 @@
           "test/git-bump.bats",
           "test/git-commit.bats",
           "test/infra-cli.bats",
+          "test/intake-cli.bats",
           "test/install.bats",
           "test/plan-version.bats",
           "test/pr-hygiene.bats",

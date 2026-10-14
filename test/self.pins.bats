@@ -13,7 +13,7 @@
 setup() {
   load helpers/setup.bash
   import "$SHELLOPS_DIR/lib/self/fixtures.sh"
-  import "$SHELLOPS_DIR/lib/self/lock.sh"
+  import "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
   FORGE="$BATS_TEST_TMPDIR/forge"
   mkdir -p "$FORGE"

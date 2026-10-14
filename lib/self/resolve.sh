@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/self/config.sh" \
-  "$SHELLOPS_DIR/lib/self/lock.sh" \
+  "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/git/trees/api.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh" \
   "$SHELLOPS_DIR/lib/args/lines.sh"
