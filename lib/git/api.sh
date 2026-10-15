@@ -3,9 +3,10 @@
 import "$SHELLOPS_DIR/lib/structs/api.sh"
 import "$SHELLOPS_DIR/lib/os/api.sh"
 import "$SHELLOPS_DIR/lib/git/index.sh"
+import "$SHELLOPS_DIR/lib/time/api.sh"
 
 :<<'MODULE'
-Local git repository helpers: shallow fetch and diff operations, worktree
+Local git repository helpers: diff operations, worktree
 detection, and the reading and classification of the git operations a shell
 command performs.
 
@@ -26,7 +27,7 @@ __git__repo() {
   println "${GIT_REPO:-${PROJ:-.}}"
 }
 
-: <<'PUB_FUN'
+:<<'PUB_FUN'
 Prints true when git can read the repository, false otherwise. Git cannot
 read it when git is not installed, when the directory is not a repository,
 and when git refuses the repository because another user owns its files.
@@ -215,30 +216,38 @@ git__current_branch() {
 }
 
 :<<'PUB_FUN'
-Fetch refs needed for a three-dot diff without cloning full history. Prefers
---shallow-since (override with SHELLOPS_DIFF_SINCE or the since argument);
-falls back to a depth-1 fetch of base when it is still missing.
+Prints true when the repository is a shallow clone, one whose history
+stops short of its root, and false otherwise.
 
-Usage: git__ensure_refs_for_diff <base-ref> <head-ref> [since]
+  git__is_shallow   ->  false
+
+Usage: git__is_shallow
 PUB_FUN
-git__ensure_refs_for_diff() {
-  __git__ensure_refs_for_diff__base="$1"
-  __git__ensure_refs_for_diff__head="$2"
-  __git__ensure_refs_for_diff__since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
-  __git__ensure_refs_for_diff__repo="$(__git__repo)"
-  __git__ensure_refs_for_diff__remote="${GIT_REMOTE:-origin}"
+git__is_shallow() {
+  __git__is_shallow__common="$(git -C "$(__git__repo)" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  @succeeds [ -f "$__git__is_shallow__common/shallow" ]
+}
 
-  git__ref_exists "$__git__ensure_refs_for_diff__base" && git__ref_exists "$__git__ensure_refs_for_diff__head" && return 0
+:<<'PUB_FUN'
+Prints true when the history reachable from the checked-out head goes
+back to <since>: always in a full clone, and in a shallow clone when
+every commit at its boundary is dated at or before <since>, so that no
+commit after <since> is missing. Prints false otherwise, and fails when
+<since> is no timestamp. git__remotes__ensure_history_since <since> makes
+it true.
 
-  git -C "$__git__ensure_refs_for_diff__repo" fetch --quiet \
-    --shallow-since="$__git__ensure_refs_for_diff__since" \
-    "$__git__ensure_refs_for_diff__remote" \
-    "$__git__ensure_refs_for_diff__base" "$__git__ensure_refs_for_diff__head" 2>/dev/null || true
+  git__history_reaches 2026-10-07T23:52:13Z   ->  true
 
-  if ! git__ref_exists "$__git__ensure_refs_for_diff__base"; then
-    git -C "$__git__ensure_refs_for_diff__repo" fetch --quiet --depth=1 \
-      "$__git__ensure_refs_for_diff__remote" "$__git__ensure_refs_for_diff__base"
+Usage: git__history_reaches <since>
+PUB_FUN
+git__history_reaches() {
+  if @is_false "$(git__is_shallow)"; then
+    @true
+    return 0
   fi
+  __git__history_reaches__since="$(time__epoch_of "$1")" || return 1
+  __git__history_reaches__boundary="$(git -C "$(__git__repo)" rev-list --max-parents=0 --format=%ct HEAD 2>/dev/null | grep -v '^commit ' | sort -n | tail -n 1)"
+  @succeeds [ "${__git__history_reaches__boundary:-0}" -le "$__git__history_reaches__since" ]
 }
 
 :<<'PUB_FUN'

@@ -153,7 +153,7 @@ cmd_context() {
     return
   fi
 
-  fetch_trace_notes_in_ci
+  fetch_trace_in_ci
   log "ops test: reading the review's labels from the forge..."
   __cmd_context__labels="$(testing__review_labels)" || return 1
   __cmd_context__options="$(options_for_review "$__cmd_context__labels")"
@@ -378,7 +378,7 @@ options_for_review() {
     return 0
   fi
 
-  git__ensure_refs_for_diff "$__options_for_review__base" "$(review_diff_head)"
+  git__remotes__ensure_refs_for_diff "$__options_for_review__base" "$(review_diff_head)"
   __options_for_review__config="$(areas__config_at_ref "$__options_for_review__base")"
   if ! @defined "$__options_for_review__config"; then
     printf '%s\n' "$__options_for_review__options"
@@ -607,7 +607,7 @@ cmd_trace() {
 
   cd "$PROJ" || exit 1
   export SHELLOPS_DIR PROJ
-  fetch_trace_notes_in_ci
+  fetch_trace_in_ci
   __cmd_trace__prior="$(testing__trace__latest_map)" || exit 1
   __cmd_trace__map="$(testing__trace__map \
     "$__cmd_trace__suites" \
@@ -643,12 +643,14 @@ note_map() {
 }
 
 :<<'DOC'
-In CI, fetches the notes ref the trace maps live under from origin, so the
-selection and the scorecard read the newest map main carries; off CI, or in
-a tree with no origin to fetch from, the clone's own notes stand. A fetch
-that fails is a run without the map, not a failed run.
+In CI, fetches what the trace selection needs from origin: the notes ref
+the trace maps live under, so the selection and the scorecard read the
+newest map main carries, and the history back to the map's age limit, so
+a shallow clone can reach that map. Off CI, or in a tree with no origin to
+fetch from, the clone stands as it is. A fetch that fails is a run without
+the map, not a failed run.
 DOC
-fetch_trace_notes_in_ci() {
+fetch_trace_in_ci() {
   if ! @defined "${CI:-}"; then
     return 0
   fi
@@ -658,10 +660,11 @@ fetch_trace_notes_in_ci() {
   if ! testing__trace__notes_fetch; then
     warn "ops test: could not fetch $(testing__trace__notes_ref); selecting without the trace map."
   fi
+  testing__trace__history_fetch
 }
 
 cmd_scorecard() {
-  fetch_trace_notes_in_ci
+  fetch_trace_in_ci
   __cmd_scorecard__mode=""
   __cmd_scorecard__findings="$(@false)"
   __cmd_scorecard__options="$(@obj)"

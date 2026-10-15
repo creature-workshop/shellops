@@ -213,3 +213,33 @@ a_map_at() {
   assert_output --partial "refusing to keep a map"
   assert_equal "$(@get "$(testing__trace__latest_map)" '.commit')" null
 }
+
+@test "map_age_days and map_cutoff: the age limit in days, and the cutoff that many days ago as a UTC timestamp" {
+  run testing__trace__map_age_days
+  assert_output "7"
+  run testing__trace__map_cutoff
+  assert_success
+  [[ "$output" == 20??-??-??T??:??:??Z ]]
+  [[ "$output" < "$(date -u +%Y-%m-%dT%H:%M:%SZ)" ]]
+}
+
+@test "history_fetch: a shallow clone's history reaches back to the map cutoff afterwards, and a full clone is left as it is" {
+  git -C "$TEST_PROJ" commit -q --allow-empty -m N
+  git init -q --bare -b trunk "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" push -q origin HEAD:trunk
+  git clone -q --depth 1 "file://$TEST_TMP/elsewhere.git" "$TEST_TMP/shallow"
+  assert_equal "$(git -C "$TEST_TMP/shallow" rev-list --count HEAD)" "1"
+  GIT_REPO="$TEST_TMP/shallow" run git__history_reaches "$(testing__trace__map_cutoff)"
+  assert_output "false"
+
+  GIT_REPO="$TEST_TMP/shallow" run testing__trace__history_fetch
+  assert_success
+  assert_equal "$(git -C "$TEST_TMP/shallow" rev-list --count HEAD)" "2"
+  GIT_REPO="$TEST_TMP/shallow" run git__history_reaches "$(testing__trace__map_cutoff)"
+  assert_output "true"
+
+  run testing__trace__history_fetch
+  assert_success
+  assert_equal "$(git -C "$TEST_PROJ" rev-list --count HEAD)" "2"
+}

@@ -20,10 +20,6 @@ precision in the safe direction. With no such map the selector claims
 nothing.
 DOC
 
-# The age past which a map is too old to select by, in days: a map that old
-# speaks for a tree that has moved too far.
-__testing__selectors__trace__MAX_AGE_DAYS=7
-
 __testing__selectors__trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.jq"
 
 @selector.trace() {
@@ -82,10 +78,17 @@ that is an ancestor of the checked-out head, no older than the age limit.
 The map noted on the head's own history comes first; the map directory is
 read only when no note qualifies. Prints nothing when none qualifies. A map
 that does not read, names no commit, or was recorded off the head's history
-is passed over with a note.
+is passed over with a note. A clone whose history stops short of the age
+limit, a shallow one nobody deepened, selects by no map and says so with
+a hint, since it cannot see what it would select by.
 FUN
 __testing__selectors__trace__usable_map() {
-  __testing__selectors__trace__usable_map__cutoff="$(time__utc_timestamp_days_ago "$__testing__selectors__trace__MAX_AGE_DAYS")"
+  __testing__selectors__trace__usable_map__cutoff="$(testing__trace__map_cutoff)"
+  if @is_false "$(git__history_reaches "$__testing__selectors__trace__usable_map__cutoff")"; then
+    log "testing/selectors: trace: the clone's history stops short of the map age limit, $(testing__trace__map_age_days) days; not selecting by a map."
+    hint "fetch the history first: git fetch --unshallow origin. In CI, ops test fetches it."
+    return 0
+  fi
   __testing__selectors__trace__usable_map__noted="$(__testing__selectors__trace__usable_noted_map \
     "$__testing__selectors__trace__usable_map__cutoff"
   )" || return 1
@@ -144,7 +147,7 @@ __testing__selectors__trace__usable() {
     return 0
   fi
   if [ "$(@get "$1" '.recorded_at')" \< "$2" ]; then
-    log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is older than $__testing__selectors__trace__MAX_AGE_DAYS days; not selecting by it."
+    log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is older than $(testing__trace__map_age_days) days; not selecting by it."
     @false
     return 0
   fi

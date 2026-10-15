@@ -260,3 +260,38 @@ note_current_map() {
   [[ "$stderr" == *"older than 7 days"* ]]
   assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
 }
+
+@test "trace: a shallow clone whose history stops short of the age limit selects by no map and says how to fetch it, and selects by the map once the history is fetched" {
+  make_repo
+  stage_current_map
+  testing__trace__note_emit "$(cat "$TESTING_TRACE_DIR/20260918T200000Z-current.json")" > /dev/null
+  rm "$TESTING_TRACE_DIR"/*.json
+  for n in one two three; do
+    printf '%s\n' "$n" > "lib/pad-$n.sh"
+    commit_all "pad $n"
+  done
+  printf 'y\n' > lib/a.sh
+  commit_all "edit a"
+  git init -q --bare -b trunk "$TEST_TMP/origin.git"
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/origin.git"
+  git -C "$TEST_PROJ" push -q origin HEAD:trunk "$(testing__trace__notes_ref)"
+  git clone -q --depth 1 "file://$TEST_TMP/origin.git" "$TEST_TMP/shallow"
+  export PROJ="$TEST_TMP/shallow"
+  cd "$PROJ" || return 1
+  testing__trace__notes_fetch
+  assert_equal "$(git rev-list --count HEAD)" "1"
+
+  run --separate-stderr select_for '["lib/a.sh"]'
+  assert_success
+  assert_equal "$(jq -c '.tests' <<< "$output")" '{}'
+  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '["lib/a.sh"]'
+  [[ "$stderr" == *"stops short of the map age limit"* ]]
+  [[ "$stderr" == *"git fetch --unshallow origin"* ]]
+
+  testing__trace__history_fetch
+  run --separate-stderr select_for '["lib/a.sh"]'
+  assert_success
+  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
+  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
+  refute_line --partial "no usable map"
+}
