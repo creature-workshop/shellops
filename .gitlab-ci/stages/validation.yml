@@ -8,3 +8,4 @@ include:
   - local: /.gitlab-ci/jobs/fuzz-regression.yml
   - local: /.gitlab-ci/jobs/testing--impacted.yml
   - local: /.gitlab-ci/jobs/testing--scorecard.yml
+  - local: /.gitlab-ci/jobs/forge--review-run.yml

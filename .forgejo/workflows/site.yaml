@@ -16,9 +16,6 @@ on:
     tags:
       - "*"
 
-# Only a literal survives here: this runner leaves an expression in workflow-level
-# env unexpanded, so each job's setup step names the checkout and the instance
-# serving the run, whose hostname the adaptor's links carry.
 env:
   SHELLOPS_FORGE: forgejo
 
@@ -33,11 +30,7 @@ jobs:
         with:
           submodules: true
 
-      - name: setup-shellops
-        run: |
-          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+      - uses: ./.forgejo/actions/setup-shellops
 
       - name: ask-the-host
         run: |
@@ -62,11 +55,7 @@ jobs:
           fetch-depth: 0
           submodules: true
 
-      - name: setup-shellops
-        run: |
-          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+      - uses: ./.forgejo/actions/setup-shellops
 
       - name: configure-git
         run: ./action git config "Blizz" "blizz@kernelle-soft.com"
@@ -88,11 +77,7 @@ jobs:
         with:
           submodules: true
 
-      - name: setup-shellops
-        run: |
-          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"
+      - uses: ./.forgejo/actions/setup-shellops
 
       - name: smoke-test
         run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
@@ -112,10 +97,9 @@ jobs:
         with:
           submodules: true
 
-      - name: setup-shellops
-        run: |
-          echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      - uses: ./.forgejo/actions/setup-shellops
+        with:
+          host: false
 
       # The suite shells out to the tools the box's preset installs, and the
       # runner image carries none of them; without GNU parallel bats runs

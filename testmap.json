@@ -199,6 +199,7 @@
               "test/forge.wait-for-run.bats",
               "test/forge-wait-for-run.bats",
               "test/forge-report-run.bats",
+              "test/review-run.bats",
               "test/forge-probe.bats",
               "test/forge.registry.bats"
             ]
@@ -1196,7 +1197,8 @@
               "test/install.bats",
               "test/promotion.api.bats",
               "test/releases.candidate.bats",
-              "test/releases.reach.bats"
+              "test/releases.reach.bats",
+              "test/review-run.bats"
             ]
           }
         },

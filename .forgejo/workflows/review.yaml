@@ -1,0 +1,41 @@
+name: Review
+
+on:
+  push:
+    branches:
+      - "review/**"
+
+env:
+  SHELLOPS_FORGE: forgejo
+
+jobs:
+  forge-probe:
+    runs-on: ubuntu-22.04
+    env:
+      FORGE_ADMIN_TOKEN: ${{ secrets.BLIZZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: ./.forgejo/actions/setup-shellops
+
+      - name: ask-the-host
+        run: |
+          ./action forge probe \
+            --forge forgejo \
+            --sha "$GITHUB_SHA" \
+            --owner "${{ github.repository_owner }}" \
+            --repo "${{ github.event.repository.name }}"
+
+  smoke-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: ./.forgejo/actions/setup-shellops
+
+      - name: smoke-test
+        run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
