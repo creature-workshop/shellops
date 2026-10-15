@@ -1,0 +1,19 @@
+name: setup-shellops
+description: Declares where shellops is for the steps after this one, PROJ and SHELLOPS_DIR at the checkout and FORGEJO_API_BASE at the server running the workflow. The runner leaves an expression in workflow-level env unexpanded, so a step declares them at run time.
+inputs:
+  host:
+    description: Declare the server running the workflow as the host the adaptor asks, FORGEJO_API_BASE. A job whose tests speak to a mock says false.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: declare-checkout
+      shell: bash
+      run: |
+        echo "PROJ=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+        echo "SHELLOPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+    - name: declare-host
+      if: inputs.host == 'true'
+      shell: bash
+      run: echo "FORGEJO_API_BASE=$GITHUB_SERVER_URL" >> "$GITHUB_ENV"

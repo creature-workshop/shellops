@@ -1,0 +1,9 @@
+"shellops/forge/review-run":
+  extends:
+    - .shellops
+    - .rules--site-forgejo
+  stage: validation
+  needs: []
+  allow_failure: true
+  script:
+    - ./.scripts/review-run --forge forgejo --user blizz --sha "$CI_COMMIT_SHA"
