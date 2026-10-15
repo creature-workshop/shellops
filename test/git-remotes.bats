@@ -361,3 +361,50 @@ remote_tag() {
   run git__remotes__fetch_tags nowhere
   assert_failure
 }
+
+@test "git__remotes__ensure_history_since: a shallow clone's history reaches back to the date, and a full clone is left as it is" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  for n in one two three; do
+    printf '%s\n' "$n" > "$SEED/$n"
+    git -C "$SEED" add "$n"
+    git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m "$n"
+  done
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+  assert_equal "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" "1"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__remotes__ensure_history_since 1970-01-01T00:00:00Z
+  assert_success
+  assert_equal "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" "3"
+
+  GIT_REPO="$SEED" run git__remotes__ensure_history_since 1970-01-01T00:00:00Z
+  assert_success
+  assert_equal "$(git -C "$SEED" rev-list --count HEAD)" "3"
+}
+
+@test "git__remotes__ensure_history_since: a history older than the date is cut one commit before it, so git__history_reaches prints true" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  for n in 30 20 0; do
+    printf '%s\n' "$n" > "$SEED/days-ago-$n"
+    git -C "$SEED" add "days-ago-$n"
+    GIT_COMMITTER_DATE="$(date -u -d "-$n days" +%Y-%m-%dT%H:%M:%SZ)" \
+      git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m "$n days ago"
+  done
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+  CUTOFF="$(date -u -d '-7 days' +%Y-%m-%dT%H:%M:%SZ)"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$CUTOFF"
+  assert_output "false"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__remotes__ensure_history_since "$CUTOFF"
+  assert_success
+  assert_equal "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" "2"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__is_shallow
+  assert_output "true"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$CUTOFF"
+  assert_output "true"
+}

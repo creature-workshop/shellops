@@ -4,6 +4,7 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/profile/api.sh" \
   "$SHELLOPS_DIR/lib/tui/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
@@ -263,7 +264,7 @@ clone is too shallow to hold it, then measures it as a fresh worktree.
   $1  The commit to measure   $2  The profiling declaration
 FUN
 measure_base() {
-  git__ensure_refs_for_diff "$1" HEAD
+  git__remotes__ensure_refs_for_diff "$1" HEAD
   measure_commit "$1" "$2"
 }
 

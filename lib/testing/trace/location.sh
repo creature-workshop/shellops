@@ -4,7 +4,8 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/notes.sh" \
-  "$SHELLOPS_DIR/lib/git/remotes.sh"
+  "$SHELLOPS_DIR/lib/git/remotes.sh" \
+  "$SHELLOPS_DIR/lib/time/api.sh"
 
 : <<'MODULE'
 Where the trace map lives: in git, as a note on the commit it was recorded
@@ -30,6 +31,9 @@ The notes ref a map is kept under in git, one note per commit a map was
 recorded at.
 CONST
 __testing__trace__NOTES_REF="refs/notes/testing-trace"
+
+# CONST: How old a map may be and still be selected by, in days.
+__testing__trace__MAP_AGE_DAYS=7
 
 : <<'PUB_FUN'
 The directory maps are written to and read from. Defaults under .ops, the
@@ -336,6 +340,41 @@ __testing__trace__write_note() {
     error "testing/trace: could not note the map on $__testing__trace__write_note__commit."
     return 1
   fi
+}
+
+: <<'PUB_FUN'
+Prints how many days old a map may be and still be selected by.
+
+  testing__trace__map_age_days   ->  7
+
+Usage: testing__trace__map_age_days
+PUB_FUN
+testing__trace__map_age_days() {
+  println "$__testing__trace__MAP_AGE_DAYS"
+}
+
+: <<'PUB_FUN'
+Prints the cutoff a map must have been recorded at or after to be selected
+by: the age limit's number of days ago, as a UTC timestamp.
+
+  testing__trace__map_cutoff   ->  2026-10-07T23:52:13Z
+
+Usage: testing__trace__map_cutoff
+PUB_FUN
+testing__trace__map_cutoff() {
+  time__utc_timestamp_days_ago "$__testing__trace__MAP_AGE_DAYS"
+}
+
+: <<'PUB_FUN'
+Makes sure the clone's history reaches back to the map cutoff, so that a
+walk from the head meets every map the selector may select by. A shallow
+clone is deepened from <remote>, origin by default; a full clone is left
+as it is; a remote that cannot be asked leaves the clone as it was.
+
+Usage: testing__trace__history_fetch [remote]
+PUB_FUN
+testing__trace__history_fetch() {
+  git__remotes__ensure_history_since "$(testing__trace__map_cutoff)" "${1:-origin}"
 }
 
 : <<'PUB_FUN'

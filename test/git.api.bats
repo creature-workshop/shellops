@@ -384,3 +384,45 @@ record() {
   run git__files_at nope
   assert_failure
 }
+
+@test "git__is_shallow: true for a clone whose history stops short of its root, and false for a full one" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  printf 'one\n' > "$SEED/one"
+  git -C "$SEED" add one
+  git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m one
+  printf 'two\n' > "$SEED/two"
+  git -C "$SEED" add two
+  git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m two
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__is_shallow
+  assert_output "true"
+  GIT_REPO="$SEED" run git__is_shallow
+  assert_output "false"
+}
+
+@test "git__history_reaches: a full clone reaches any date, and a shallow clone only a date its boundary is at or before" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  printf 'one\n' > "$SEED/one"
+  git -C "$SEED" add one
+  git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m one
+  printf 'two\n' > "$SEED/two"
+  git -C "$SEED" add two
+  git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m two
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+
+  GIT_REPO="$SEED" run git__history_reaches 1970-01-01T00:00:00Z
+  assert_output "true"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches 1970-01-01T00:00:00Z
+  assert_output "false"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$(date -u -d '+1 day' +%Y-%m-%dT%H:%M:%SZ)"
+  assert_output "true"
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches not-a-date
+  assert_failure
+}

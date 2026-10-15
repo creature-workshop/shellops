@@ -225,6 +225,101 @@ git__remotes__fetch_ref() {
 }
 
 : <<'PUB_FUN'
+Fetches each of <ref...> from <remote> with its history back to <since>,
+so that a shallow clone reaches that far. Non-zero when the remote cannot
+be asked or does not hold a ref.
+
+  git__remotes__fetch_since origin 2026-10-07T23:52:13Z 04ebe6f9... 810836d2...
+
+Usage: git__remotes__fetch_since <remote> <since> <ref...>
+PUB_FUN
+git__remotes__fetch_since() {
+  __git__remotes__fetch_since__remote="$1"
+  __git__remotes__fetch_since__since="$2"
+  shift 2
+  git -C "$(__git__repo)" fetch --quiet \
+    --shallow-since="$__git__remotes__fetch_since__since" \
+    "$__git__remotes__fetch_since__remote" \
+    "$@"
+}
+
+: <<'PUB_FUN'
+Makes sure the history of the checked-out head reaches back to <since>:
+every commit since that date is in the clone, and so is one commit before
+it on every line, so that git__history_reaches <since> prints true
+afterwards. A full clone already does, and is left as it is. A shallow
+clone is deepened from <remote>, origin by default. A remote that cannot
+be asked leaves the clone as it was, since the caller can still walk what
+the clone holds.
+
+  git__remotes__ensure_history_since 2026-10-07T23:52:13Z
+
+Usage: git__remotes__ensure_history_since <since> [remote]
+PUB_FUN
+git__remotes__ensure_history_since() {
+  __git__remotes__ensure_history_since__since="$1"
+  __git__remotes__ensure_history_since__remote="${2:-${GIT_REMOTE:-origin}}"
+  if @is_false "$(git__is_shallow)"; then
+    return 0
+  fi
+  __git__remotes__ensure_history_since__head="$(git__commit_of HEAD)" || return 0
+  git__remotes__fetch_since \
+    "$__git__remotes__ensure_history_since__remote" \
+    "$__git__remotes__ensure_history_since__since" \
+    "$__git__remotes__ensure_history_since__head" \
+    2>/dev/null \
+    || return 0
+  if @is_false "$(git__is_shallow)"; then
+    return 0
+  fi
+  __git__remotes__past_boundary "$__git__remotes__ensure_history_since__remote" "$__git__remotes__ensure_history_since__head"
+}
+
+: <<'FUN'
+Fetches one more commit beyond every boundary of a shallow clone from
+<remote>, for the head <ref>. A fetch since a date stops at the first
+commit after it, with the commit before it left out; this brings that
+commit in, so a date at or before <since> is on every line of the history.
+A remote that cannot be asked leaves the clone as it was.
+
+Usage: __git__remotes__past_boundary <remote> <ref>
+FUN
+__git__remotes__past_boundary() {
+  git -C "$(__git__repo)" fetch --quiet --deepen=1 "$1" "$2" 2>/dev/null || true
+}
+
+: <<'PUB_FUN'
+Fetches the refs a three-dot diff between <base> and <head> needs, without
+cloning the full history: both refs with their history back to <since>,
+90 days ago by default, or SHELLOPS_DIFF_SINCE. When the base is still
+missing after that, fetches it alone at depth one. Does nothing when the
+clone already holds both.
+
+  git__remotes__ensure_refs_for_diff 04ebe6f9... HEAD
+
+Usage: git__remotes__ensure_refs_for_diff <base-ref> <head-ref> [since]
+PUB_FUN
+git__remotes__ensure_refs_for_diff() {
+  __git__remotes__ensure_refs_for_diff__base="$1"
+  __git__remotes__ensure_refs_for_diff__head="$2"
+  __git__remotes__ensure_refs_for_diff__since="${3:-${SHELLOPS_DIFF_SINCE:-90.days.ago}}"
+  __git__remotes__ensure_refs_for_diff__remote="${GIT_REMOTE:-origin}"
+
+  git__ref_exists "$__git__remotes__ensure_refs_for_diff__base" && git__ref_exists "$__git__remotes__ensure_refs_for_diff__head" && return 0
+
+  git__remotes__fetch_since \
+    "$__git__remotes__ensure_refs_for_diff__remote" \
+    "$__git__remotes__ensure_refs_for_diff__since" \
+    "$__git__remotes__ensure_refs_for_diff__base" \
+    "$__git__remotes__ensure_refs_for_diff__head" 2>/dev/null || true
+
+  if ! git__ref_exists "$__git__remotes__ensure_refs_for_diff__base"; then
+    git -C "$(__git__repo)" fetch --quiet --depth=1 \
+      "$__git__remotes__ensure_refs_for_diff__remote" "$__git__remotes__ensure_refs_for_diff__base"
+  fi
+}
+
+: <<'PUB_FUN'
 Pushes <ref> to <remote> under the same name, so the remote holds what the
 clone does; a remote already holding it is nothing to do. Non-zero when the
 remote refuses it, as it does a ref moved past what the clone holds, or
