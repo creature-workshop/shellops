@@ -547,16 +547,18 @@ render_plan_suite() {
     "$__render_plan_suite__key" \
     "$(@len "$__render_plan_suite__files")"
   @unlet __render_plan_suite__ key value
-  @foreach render_plan_file "$__render_plan_suite__files"
+  render_plan_files "$__render_plan_suite__files"
 }
 
 :<<'FUN'
-@foreach callback: one selected test file, indented under its suite heading.
+One suite's selected test files, one per line, indented under the suite's
+heading. One call prints them all, so a plan of three hundred files costs
+no more to print than a plan of one.
 
-  $1 file (wrapped)
+  $1 files (struct array)
 FUN
-render_plan_file() {
-  printf '  %s\n' "$(@unwrap "$1")"
+render_plan_files() {
+  @println "$1" | sed 's/^/  /'
 }
 
 :<<'DOC'
