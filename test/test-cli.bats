@@ -141,6 +141,21 @@ make_unconfigured_proj() {
   [ ! -d "$TESTING_METRICS_DIR" ]
 }
 
+@test "plan prints each of a suite's selected files on its own line, indented" {
+  make_bats_proj
+  touch "$TEST_PROJ/test/also-covered.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": {
+  "suites": { "unit": { "runner": "bats", "root": "test", "glob": "*.bats" } },
+  "areas": { "lib": { "source": "lib", "tests": { "unit": ["test/covered.bats", "test/also-covered.bats"] } } } } }
+JSON
+  run "$SHELLOPS_DIR/cli/test" plan lib/covered.sh
+  assert_success
+  assert_output --partial "suite unit (2 file(s)):"
+  assert_output --partial "  test/also-covered.bats"
+  assert_output --partial "  test/covered.bats"
+}
+
 @test "plan for a path in a full_suite area names the area and the file that reached it" {
   make_bats_proj
   cat > "$TEST_PROJ/manifest.json" <<'JSON'
