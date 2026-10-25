@@ -44,8 +44,11 @@ import \
   "$SHELLOPS_DIR/lib/linear/reviews.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh"
 
-# CONST: The Linear states that mean work on the issue is in progress. An issue in any other state is never read.
-__close_merged__STATES="$(@arr "In Progress" "In Review" "Landing")"
+: <<'CONST'
+The Linear states that mean work on the issue is in progress, by Linear's own
+names. An issue in any other state is never read.
+CONST
+@enum __close_merged__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING=Landing
 
 # CONST: Whether the run prints the moves in place of writing them; --dry-run sets it.
 ARG_DRY_RUN="$(@false)"
@@ -214,7 +217,8 @@ on the forge at $1.
 Usage: issue_filter "$base"
 FUN
 issue_filter() {
-  __issue_filter__names="$(@obj '.in' "$__close_merged__STATES")"
+  __issue_filter__states="$(@enum_values __close_merged__STATE)"
+  __issue_filter__names="$(@obj '.in' "$__issue_filter__states")"
   __issue_filter__state="$(@obj '.name' "$__issue_filter__names")"
   __issue_filter__url="$(@obj '.contains' "$1")"
   __issue_filter__attachments="$(@obj '.url' "$__issue_filter__url")"

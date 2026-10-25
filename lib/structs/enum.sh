@@ -26,14 +26,24 @@ FRAGMENT
 __structs__enum__UPPER=ABCDEFGHIJKLMNOPQRSTUVWXYZ
 __structs__enum__LOWER=abcdefghijklmnopqrstuvwxyz
 
+: <<'CONST'
+The newline that joins an enum's words in the variable that keeps them. A
+word may hold a space, so a space cannot be the separator; a word never
+holds a newline.
+CONST
+__structs__enum__NL='
+'
+
 :<<'PUB_FUN'
 Declare the enum PREFIX with the members that follow, binding PREFIX_MEMBER
 to each member's word in the calling shell. A member is NAME, an upper-case
 identifier whose word is its lower case, or NAME=word for a word of its
-own. Declaring a prefix again with the same members is harmless; with
-different ones it fails.
+own, which may hold spaces when the word comes from outside, such as the
+name of a Linear state. Declaring a prefix again with the same members is
+harmless; with different ones it fails.
 
   @enum __pool__TAG FUZZ=fuzz-runner LANDING  ->  __pool__TAG_FUZZ=fuzz-runner, __pool__TAG_LANDING=landing
+  @enum __board__STATE IN_REVIEW="In Review"  ->  __board__STATE_IN_REVIEW="In Review"
 
 Usage: @enum <PREFIX> <MEMBER>[=<word>]...
 PUB_FUN
@@ -47,7 +57,8 @@ PUB_FUN
   __structs__enum__words "$@" || return 1
   __structs__enum__declared "$__structs__enum__prefix"
   if [ -n "$__structs__enum__declared__words" ] && [ "$__structs__enum__declared__words" != "$__structs__enum__words__words" ]; then
-    error "@enum: $__structs__enum__prefix is already declared with values: $__structs__enum__declared__words"
+    __structs__enum__listed "$__structs__enum__declared__words"
+    error "@enum: $__structs__enum__prefix is already declared with values: $__structs__enum__listed__words"
     return 1
   fi
   __structs__enum__bind "$__structs__enum__prefix" "$@"
@@ -94,11 +105,16 @@ PUB_FUN
 }
 
 :<<'FUN'
-Prints the space-joined <words> as a struct array, one element per word.
+Prints the newline-joined <words> as a struct array, one element per word.
+The split is on the newline alone, in the calling shell, so a word with a
+space stays one element and nothing forks.
 FUN
 __structs__enum__values_of() {
-  # shellcheck disable=SC2086  # a word never holds whitespace or a glob character, so the split is exact
+  __structs__enum__values_of__ifs="$IFS"
+  IFS="$__structs__enum__NL"
+  # shellcheck disable=SC2086  # a word never holds a newline or a glob character, so the split is exact
   set -- $1
+  IFS="$__structs__enum__values_of__ifs"
   @arr "$@"
 }
 
@@ -118,7 +134,8 @@ PUB_FUN
     return 1
   fi
   if ! __structs__enum__holds "$__structs__enum__declared__words" "$2"; then
-    error "@enum_check: not a value of $1: $2 (values: $__structs__enum__declared__words)"
+    __structs__enum__listed "$__structs__enum__declared__words"
+    error "@enum_check: not a value of $1: $2 (values: $__structs__enum__listed__words)"
     return 1
   fi
   println "$2"
@@ -128,8 +145,8 @@ PUB_FUN
 Prints the rank of <word> in the enum PREFIX: its place in the order the
 members were declared in, the first member ranking 0. An enum whose order
 means something, a ladder of tiers or of severities, is compared by rank. A
-word is matched whole, so a spelled word with digits or punctuation ranks
-like any other, and a word outside the set fails naming the set.
+word is matched whole, so a spelled word with digits, punctuation or spaces
+ranks like any other, and a word outside the set fails naming the set.
 
   @enum_rank versions__TIER beta  ->  2
 
@@ -145,28 +162,37 @@ PUB_FUN
 }
 
 :<<'FUN'
-Prints the rank of <word> among the space-joined <words> of the enum
+Prints the rank of <word> among the newline-joined <words> of the enum
 <prefix>, the first word ranking 0, and fails naming the prefix and the
 words when <word> is not among them.
 
 Usage: __structs__enum__rank_of <prefix> <word> <words>
 FUN
 __structs__enum__rank_of() {
+  __structs__enum__rank_of__prefix="$1"
+  __structs__enum__rank_of__word="$2"
+  __structs__enum__rank_of__words="$3"
+  __structs__enum__rank_of__ifs="$IFS"
+  IFS="$__structs__enum__NL"
+  # shellcheck disable=SC2086  # a word never holds a newline or a glob character, so the split is exact
+  set -- $3
+  IFS="$__structs__enum__rank_of__ifs"
   __structs__enum__rank_of__rank=0
-  for __structs__enum__rank_of__each in $3; do
-    if [ "$__structs__enum__rank_of__each" = "$2" ]; then
+  for __structs__enum__rank_of__each in "$@"; do
+    if [ "$__structs__enum__rank_of__each" = "$__structs__enum__rank_of__word" ]; then
       println "$__structs__enum__rank_of__rank"
       return 0
     fi
     __structs__enum__rank_of__rank=$((__structs__enum__rank_of__rank + 1))
   done
-  error "@enum_rank: not a value of $1: $2 (values: $3)"
+  __structs__enum__listed "$__structs__enum__rank_of__words"
+  error "@enum_rank: not a value of $__structs__enum__rank_of__prefix: $__structs__enum__rank_of__word (values: $__structs__enum__listed__words)"
   return 1
 }
 
 :<<'FUN'
 Sets __structs__enum__declared__words to the words of the enum <prefix>,
-space-joined in declaration order, or to nothing when no enum was declared
+newline-joined in declaration order, or to nothing when no enum was declared
 under it.
 FUN
 __structs__enum__declared() {
@@ -178,13 +204,33 @@ __structs__enum__declared() {
 
 :<<'FUN'
 Sets __structs__enum__words__words to the words of the members "$@",
-space-joined in order, failing on the first member that is not well formed.
+newline-joined in order, failing on the first member that is not well
+formed.
 FUN
 __structs__enum__words() {
   __structs__enum__words__words=""
   for __structs__enum__words__member in "$@"; do
     __structs__enum__member "$__structs__enum__words__member" || return 1
-    __structs__enum__words__words="$__structs__enum__words__words${__structs__enum__words__words:+ }$__structs__enum__member__word"
+    __structs__enum__words__words="$__structs__enum__words__words${__structs__enum__words__words:+$__structs__enum__NL}$__structs__enum__member__word"
+  done
+}
+
+:<<'FUN'
+Sets __structs__enum__listed__words to the newline-joined <words> joined
+with a comma and a space instead, the form an error message lists them in,
+where a word with a space would otherwise read as two.
+
+  __structs__enum__listed "tagged<newline>recorded"  ->  tagged, recorded
+FUN
+__structs__enum__listed() {
+  __structs__enum__listed__ifs="$IFS"
+  IFS="$__structs__enum__NL"
+  # shellcheck disable=SC2086  # a word never holds a newline or a glob character, so the split is exact
+  set -- $1
+  IFS="$__structs__enum__listed__ifs"
+  __structs__enum__listed__words=""
+  for __structs__enum__listed__each in "$@"; do
+    __structs__enum__listed__words="$__structs__enum__listed__words${__structs__enum__listed__words:+, }$__structs__enum__listed__each"
   done
 }
 
@@ -233,13 +279,16 @@ __structs__enum__require_name() {
 }
 
 :<<'FUN'
-Succeeds quietly when <word> is one word, letters, digits and _ - . : / + =,
-the shape of a member's word; fails naming the member <name> otherwise.
+Succeeds quietly when <word> is letters, digits, spaces and _ - . : / + =,
+the shape of a member's word; fails naming the member <name> otherwise. A
+newline, a tab or a glob character is outside the shape, which is what
+keeps the newline-joined list exact.
 FUN
 __structs__enum__require_word() {
   case "$2" in
-    ""|*[!A-Za-z0-9_.:/+=-]*)
-      error "@enum: not a member value for $1: '$2' (one word)"
+    # structs-lint: allow -- the enum's own word shape, which no type spells for it
+    ""|*[!A-Za-z0-9_.:/+=' '-]*)
+      error "@enum: not a member value for $1: '$2' (letters, digits, spaces and _ - . : / + =)"
       return 1
       ;;
   esac
@@ -247,14 +296,13 @@ __structs__enum__require_word() {
 }
 
 :<<'FUN'
-Succeeds quietly when the space-joined <words> hold <word>.
+Succeeds quietly when the newline-joined <words> hold <word>, matched whole
+between two newlines, so a word that is part of another is not it.
 FUN
 __structs__enum__holds() {
-  for __structs__enum__holds__word in $1; do
-    if [ "$__structs__enum__holds__word" = "$2" ]; then
-      return 0
-    fi
-  done
+  case "$__structs__enum__NL$1$__structs__enum__NL" in
+    *"$__structs__enum__NL$2$__structs__enum__NL"*) return 0 ;;
+  esac
   return 1
 }
 

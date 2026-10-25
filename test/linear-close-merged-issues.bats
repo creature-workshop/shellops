@@ -84,6 +84,16 @@ sort "$BATS_TEST_TMPDIR/reviews-asked"
   assert_line "999 ksoft/operations/agents"
 }
 
+@test "close-merged-issues: reads the issues in the three started states, by the names Linear gives them" {
+  run with_action '
+linear__list_issues() { printf "states: %s\n" "$(printf "%s" "$1" | jq -c .filter.state.name.in)" >&2; @arr; }
+main --dry-run
+'
+  assert_success
+  assert_line 'states: ["In Progress","In Review","Landing"]'
+  assert_line "Finished: 0. Left for a person: 0."
+}
+
 @test "close-merged-issues: asks the forge for each code review under its own owner and repository" {
   run with_action '
 main --dry-run > /dev/null 2>&1
