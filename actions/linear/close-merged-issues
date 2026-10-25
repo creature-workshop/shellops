@@ -48,7 +48,7 @@ import \
 The Linear states that mean work on the issue is in progress, by Linear's own
 names. An issue in any other state is never read.
 CONST
-@enum __close_merged__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING=Landing
+@enum __close_merged__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING="Landing"
 
 # CONST: Whether the run prints the moves in place of writing them; --dry-run sets it.
 ARG_DRY_RUN="$(@false)"

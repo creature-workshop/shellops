@@ -26,7 +26,7 @@ setup() {
 }
 
 @test "@enum: MEMBER=value may hold spaces, so a set of names from outside is an enum" {
-  @enum __t__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING=Landing
+  @enum __t__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING="Landing"
   assert_equal "$__t__STATE_IN_PROGRESS" 'In Progress'
   assert_equal "$__t__STATE_IN_REVIEW" 'In Review'
   assert_equal "$__t__STATE_LANDING" 'Landing'
