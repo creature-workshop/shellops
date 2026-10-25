@@ -36,6 +36,7 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 import \
+  "$SHELLOPS_DIR/lib/releases/record.sh" \
   "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
@@ -170,7 +171,7 @@ version is left as it is, and a project whose manifest carries no record
 gets none. From then on the release job writes the lock (ADR 000049).
 FUN
 function install_record() {
-  if @defined "$(self__lock__record latest "$PROJ")"; then
+  if @defined "$(releases__record__from_lock latest "$PROJ")"; then
     return 0
   fi
   if ! @is_true "$(self__config__present manifest "$PROJ")"; then
@@ -181,10 +182,10 @@ function install_record() {
   for field in latest stable releases; do
     value="$(@get "$manifest" ".$field" '')"
     if @defined "$value"; then
-      self__lock__set_record "$field" "$value" "$PROJ"
+      releases__record__set "$field" "$value" "$PROJ"
     fi
   done
-  if @defined "$(self__lock__record latest "$PROJ")"; then
+  if @defined "$(releases__record__from_lock latest "$PROJ")"; then
     log "  Copied the release record into the lock"
   fi
 }

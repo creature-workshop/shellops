@@ -15,7 +15,7 @@ setup() {
   ORIGIN="$(git__fixture_bare_remote "$BATS_TEST_TMPDIR/origin.git")"
   WORK="$(git__fixture_clone "$ORIGIN" "$BATS_TEST_TMPDIR/work")"
   jq '."version-format" = "counter"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
-  self__lock__set_record latest 0.67.0-dev "$WORK"
+  releases__record__set latest 0.67.0-dev "$WORK"
   git_w add manifest.json .ops/lock
   git_w commit -q -m "merge: the candidate"
   git_w push -q origin main

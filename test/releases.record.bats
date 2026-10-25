@@ -8,8 +8,7 @@ setup() {
 
   import \
     "$SHELLOPS_DIR/lib/git/fixtures.sh" \
-    "$SHELLOPS_DIR/lib/releases/record.sh" \
-    "$SHELLOPS_DIR/lib/self/lock/api.sh"
+    "$SHELLOPS_DIR/lib/releases/record.sh"
 
   TMPROOT="$(mktemp -d)"
   make_repo
@@ -30,11 +29,11 @@ make_repo() {
   WORK="$TMPROOT/work"
   git init -q -b main "$WORK"
   echo seed > "$WORK/file"
-  self__lock__set_record latest 1.1.0 "$WORK"
+  releases__record__set latest 1.1.0 "$WORK"
   git_w add file .ops/lock
   git_w commit -q -m "merge: the work"
   MERGE="$(git_w rev-parse HEAD)"
-  self__lock__set_record latest 1.2.0-dev.7 "$WORK"
+  releases__record__set latest 1.2.0-dev.7 "$WORK"
   git_w add .ops/lock
   git_w commit -q -m "chore: release 1.2.0-dev.7 (!12)" -m "$(releases__record__trailer 1.2.0-dev.7)"
 }
@@ -46,7 +45,7 @@ make_origin_repo() {
   ORIGIN="$(git__fixture_bare_remote "$TMPROOT/origin.git")"
   WORK="$(git__fixture_clone "$ORIGIN" "$TMPROOT/clone")"
   cp "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json"
-  self__lock__set_record latest 1.2.0-dev "$WORK"
+  releases__record__set latest 1.2.0-dev "$WORK"
   git_w add manifest.json .ops/lock
   git_w commit -q -m "merge: the candidate"
   git_w push -q origin main
@@ -86,11 +85,27 @@ origin_tag_commit() {
   assert_failure
 }
 
+@test "releases__record__from_lock: each field reads back from the lock's release section, beside what the lock already holds, and nothing reads from no lock" {
+  EMPTY="$TMPROOT/empty"
+  mkdir -p "$EMPTY"
+  run releases__record__from_lock latest "$EMPTY"
+  assert_success
+  assert_output ""
+
+  self__lock__set_seeds 42 43 "$EMPTY"
+  releases__record__set latest 1.2.0-dev.3 "$EMPTY"
+  releases__record__set stable 1.1.0 "$EMPTY"
+
+  assert_equal "$(releases__record__from_lock latest "$EMPTY")" "1.2.0-dev.3"
+  assert_equal "$(releases__record__from_lock stable "$EMPTY")" "1.1.0"
+  assert_equal "$(self__lock__seed doc "$EMPTY")" "42"
+}
+
 @test "releases__record__set: writes the field to the lock, and the manifest.json beside it is left alone" {
   printf '{"latest":"0.9.0"}\n' > "$WORK/manifest.json"
   releases__record__set latest 1.3.0
 
-  assert_equal "$(self__lock__record latest "$WORK")" "1.3.0"
+  assert_equal "$(releases__record__from_lock latest "$WORK")" "1.3.0"
   assert_equal "$(releases__record__field latest)" "1.3.0"
   assert_equal "$(cat "$WORK/manifest.json")" '{"latest":"0.9.0"}'
 }

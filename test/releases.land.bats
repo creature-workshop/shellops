@@ -48,8 +48,8 @@ write_manifest() {
 
 # The lock recording <latest>, with the stable at 0.65.0.
 write_record() {
-  self__lock__set_record latest "$1" "$WORK"
-  self__lock__set_record stable 0.65.0 "$WORK"
+  releases__record__set latest "$1" "$WORK"
+  releases__record__set stable 0.65.0 "$WORK"
 }
 
 # A landing on the trunk: one commit changing a file that is no version

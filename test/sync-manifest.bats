@@ -8,7 +8,7 @@
 
 setup() {
   load helpers/setup.bash
-  import "$SHELLOPS_DIR/lib/self/lock/api.sh"
+  import "$SHELLOPS_DIR/lib/releases/record.sh"
 
   TMPROOT="$(mktemp -d)"
   WORK="$TMPROOT/work"
@@ -22,8 +22,8 @@ teardown() {
 
 # A lock recording version $1 as latest and stable alike.
 write_record_at() {
-  self__lock__set_record latest "$1" "$WORK"
-  self__lock__set_record stable "$1" "$WORK"
+  releases__record__set latest "$1" "$WORK"
+  releases__record__set stable "$1" "$WORK"
 }
 
 releases__sync_manifest() {
@@ -31,7 +31,7 @@ releases__sync_manifest() {
 }
 
 manifest_field() {
-  self__lock__record "$1" "$WORK"
+  releases__record__from_lock "$1" "$WORK"
 }
 
 @test "main: a release sets latest and stable" {

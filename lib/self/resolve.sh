@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/self/config.sh" \
+  "$SHELLOPS_DIR/lib/self/dependencies/api.sh" \
   "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/git/trees/api.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh" \
@@ -264,7 +265,7 @@ args:
   $1  The parent's tree
 FUN
 __self__resolve__queue_lock_of() {
-  __self__resolve__queue_lock_of__git="$(self__lock__git "$1")"
+  __self__resolve__queue_lock_of__git="$(self__dependencies__git "$1")"
   @foreach __self__resolve__queue_lock_entry "$(@keys "$__self__resolve__queue_lock_of__git")"
 }
 
