@@ -303,6 +303,7 @@ forge__mention()              { __forge__dispatch mention "$@"; }
 forge__review_ref()           { __forge__dispatch review_ref "$@"; }
 forge__review_from_url()      { __forge__dispatch review_from_url "$@"; }
 forge__repository()           { __forge__dispatch repository "$@"; }
+forge__review_range()         { __forge__dispatch review_range "$@"; }
 forge__review_for_branch()    { __forge__dispatch review_for_branch "$@"; }
 forge__review_pipeline()      { __forge__dispatch review_pipeline "$@"; }
 forge__download_job_artifacts() { __forge__dispatch download_job_artifacts "$@"; }

@@ -634,6 +634,22 @@ FUN
   }
 
   :<<'FUN'
+The commit range the pull-request run builds, as <base>..<head>, and nothing
+outside one: a pull_request event carries both ends in the payload at
+$GITHUB_EVENT_PATH, under .pull_request.base.sha and .pull_request.head.sha.
+
+Usage: range="$(github_review_range)"   # -> abc123..def456, or ""
+FUN
+  @review_range() {
+    __github_review_range__event="$(__github__event)"
+    @defined "$__github_review_range__event" || return 0
+
+    forge__base__range \
+      "$(@get "$__github_review_range__event" '.pull_request.base.sha' '')" \
+      "$(@get "$__github_review_range__event" '.pull_request.head.sha' '')"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask GitHub to run nothing for a push:
 none, since GitHub offers no such option, so a push there runs whatever
 the ref's workflows say.
