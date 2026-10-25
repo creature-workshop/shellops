@@ -2,7 +2,8 @@
 
 import \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh"
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh"
 
 : <<'MODULE'
 Telling an orphaned tag from a release. A release above dev is recorded on a

@@ -564,6 +564,7 @@
               "test/releases.prepare.bats",
               "test/releases.reach.bats",
               "test/releases.record.bats",
+              "test/releases.record.commit.bats",
               "test/releases.tap.bats",
               "test/releases.tested.bats"
             ]

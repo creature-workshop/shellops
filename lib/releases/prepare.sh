@@ -8,7 +8,8 @@ import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/releases/_land.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
@@ -127,7 +128,7 @@ releases__check_stable_earned_from_rc() {
     return 0
   fi
 
-  __releases__check_stable_earned_from_rc__rc="$(releases__record__field latest)"
+  __releases__check_stable_earned_from_rc__rc="$(releases__record__get_latest)"
   __releases__check_stable_earned_from_rc__tag="$(versions__tag_for_version "$__releases__check_stable_earned_from_rc__rc")"
   if ! @defined "$__releases__check_stable_earned_from_rc__tag"; then
     fatal "release prepare: refusing to cut $1: no tag records $__releases__check_stable_earned_from_rc__rc, the version the tip declares, so there is no rc for it to stand at."
@@ -212,7 +213,7 @@ releases__release_recorded_tag() {
     return 0
   fi
 
-  __releases__release_recorded_tag__latest="$(releases__record__field latest)"
+  __releases__release_recorded_tag__latest="$(releases__record__get_latest)"
   __releases__release_recorded_tag__tag="$(versions__tag_for_version "$__releases__release_recorded_tag__latest")"
   if ! @defined "$__releases__release_recorded_tag__tag"; then
     error "no tag records the lock's latest version ($__releases__release_recorded_tag__latest); tried $__releases__release_recorded_tag__latest and v$__releases__release_recorded_tag__latest"
@@ -350,7 +351,7 @@ releases__tip_state() {
     println "$__releases__TIP_TAGGED"
     return 0
   fi
-  if [ "$(releases__record__field latest)" = "$1" ]; then
+  if [ "$(releases__record__get_latest)" = "$1" ]; then
     println "$__releases__TIP_RECORDED"
     return 0
   fi
@@ -459,7 +460,7 @@ __releases__review_ref() {
 Prints the release commit's message: the version, the merge requests it
 covers when there are any, and the trailer that marks the commit as the
 record of that version, which a reader of the line tells the record by
-(lib/releases/record.sh). The message asks the forge for nothing: the tag
+(lib/releases/record/commit.sh). The message asks the forge for nothing: the tag
 points at this commit, so a skip marker here would hold back the tag's run
 along with the branch's. Keeping the branch push quiet is releases__push_release_commit's.
 

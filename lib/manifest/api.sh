@@ -5,7 +5,7 @@ Reading the project's manifest: the declaration a person writes, read
 through the config module and checked against manifest.schema.json. The
 release record, latest and stable, lives in the lock (ADR 000049); a
 manifest.json that still carries it, in a repository that has not
-converted, is read here for compatibility, by lib/releases/record.sh.
+converted, is read here for compatibility, by lib/releases/record/api.sh.
 
 Schema entries are either jq paths (start with . or [) or function names.
 Function-valued entries are called to compute the value on first access.

@@ -18,7 +18,7 @@ stub_manifest() {
   STUB_CHANNEL="${2:-dev}"
   STUB_UNTIL="${3:-stable}"
   manifest__present() { @true; }
-  releases__record__field() { echo "$STUB_LATEST"; }
+  releases__record__get_latest() { echo "$STUB_LATEST"; }
   manifest__get() {
     case "$1" in
       bump__default_channel) echo "$STUB_CHANNEL" ;;

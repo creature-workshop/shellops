@@ -4,7 +4,7 @@ set -euo pipefail
 
 import \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh"
+  "$SHELLOPS_DIR/lib/releases/record/api.sh"
 
 USAGE="$(cat <<HELP
 Writes a release name into the release record, which lives in the lock, .ops/lock.
@@ -35,9 +35,9 @@ main() {
   parse_args "$@"
   validate_version
 
-  releases__record__set_latest "$ARG_VERSION"
+  releases__record__set_version "$ARG_VERSION"
 
-  log "Recorded v$(releases__record__field latest) in the lock"
+  log "Recorded v$(releases__record__get_latest) in the lock"
 }
 
 validate_version() {

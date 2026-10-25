@@ -36,7 +36,7 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 import \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
@@ -165,27 +165,11 @@ function install_boot() {
 }
 
 : <<'FUN'
-Copies the release record, latest, stable and releases, into the lock from
-a manifest.json that still carries it, once: a lock that already records a
-version is left as it is, and a project whose manifest carries no record
-gets none. From then on the release job writes the lock (ADR 000049).
+Copies the release record into the lock from a manifest that still carries
+it, once (releases__record__copy_from_manifest), and says so when it did.
 FUN
 function install_record() {
-  if @defined "$(releases__record__from_lock latest "$PROJ")"; then
-    return 0
-  fi
-  if ! @is_true "$(self__config__present manifest "$PROJ")"; then
-    return 0
-  fi
-  local manifest field value
-  manifest="$(self__config__load manifest "$PROJ")" || return 1
-  for field in latest stable releases; do
-    value="$(@get "$manifest" ".$field" '')"
-    if @defined "$value"; then
-      releases__record__set "$field" "$value" "$PROJ"
-    fi
-  done
-  if @defined "$(releases__record__from_lock latest "$PROJ")"; then
+  if @is_true "$(releases__record__copy_from_manifest "$PROJ")"; then
     log "  Copied the release record into the lock"
   fi
 }

@@ -101,7 +101,7 @@ setup() {
   make_repo_with_crate .
   cd "$WORK"
   stub_cargo_writer
-  releases__record__field() { echo ""; }
+  releases__record__get_latest() { echo ""; }
   ARG_BRANCH="main"
 
   run main --push --from-manifest
