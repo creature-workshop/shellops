@@ -121,3 +121,46 @@ EOF
   assert_output '["OPS-10"]'
 }
 
+
+@test "mentions: linear__review_mention_records says where and how each id was named, and leaves the prompt comment out" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/linear/mentions.sh"
+export CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feat/ops-99-branch"
+
+review="$(@obj '.title' 'touch OPS-10' '.body' 'Closes OPS-51. See OPS-84.')"
+managed="$(@obj '.body' "$(linear__prompt_marker)
+- [OPS-77](https://example/OPS-77)")"
+answer="$(@obj '.body' 'OPS-84')"
+comments="$(@arr "$managed" "$answer")"
+threads="$(@arr "$(@obj '.body' 'OPS-412')")"
+commits="$(@arr "fix: it
+
+Closes:
+- OPS-13")"
+
+linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS" | jq -r '.[] | [.id, .where, .how] | join(" ")'
+EOF
+  assert_success
+  assert_line "OPS-10 title mention"
+  assert_line "OPS-51 description clause"
+  assert_line "OPS-84 description mention"
+  assert_line "OPS-99 branch mention"
+  assert_line "OPS-13 commit list"
+  assert_line "OPS-84 comment reply"
+  assert_line "OPS-412 thread mention"
+  refute_output --partial "OPS-77"
+}
+
+@test "mentions: linear__review_mention_records names nothing without a team key" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/.envrc"
+import "$SHELLOPS_DIR/lib/linear/mentions.sh"
+review="$(@obj '.title' 'touch OPS-10' '.body' 'Closes OPS-51')"
+linear__review_mention_records "$review" "$(@arr)" "$(@arr)" "$(@arr)" "" | jq -c .
+EOF
+  assert_success
+  assert_output '[]'
+}

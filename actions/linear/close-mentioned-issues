@@ -100,23 +100,27 @@ main() {
 }
 
 : <<'FUN'
-Prints the issue IDs this merge declares closed, as a struct array.
-
-Two ways to declare one, unioned: a closing keyword in a text whose author wrote
-it as the author (see declaring_texts), or a comment that is nothing but issue
-IDs. The second exists so that answering linear/sync-refs with a bare "OPS-1"
-does what the prompt implies, without letting prose that merely names an issue
-close it.
+Prints the issue IDs this merge declares closed, as a struct array: the ids
+of the mention records that close (linear__mention_closes). A declaring text,
+a commit message or a review's description, is read as a description, since
+the two close the same way: by a closing keyword. A comment is read as a
+comment, where only a text of nothing but issue IDs closes, so that answering
+linear/sync-refs with a bare "OPS-1" does what the prompt implies without
+letting prose that merely names an issue close it.
 
 Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
 FUN
 declared_closed() {
-  __declared_closed__declared="$(linear__closings_in_texts "$1" "$3")"
-  __declared_closed__answered="$(refs_only_comment_ids "$2" "$3")"
-
-  @unique "$(
-    @concat "$__declared_closed__declared" "$__declared_closed__answered"
+  __declared_closed__declaring="$(
+    linear__mention_records_of "$1" "$linear__refs__WHERE_DESCRIPTION" "$3"
   )"
+  __declared_closed__texts="$(comment_texts "$2")"
+  __declared_closed__commented="$(
+    linear__mention_records_of "$__declared_closed__texts" "$linear__refs__WHERE_COMMENT" "$3"
+  )"
+  __declared_closed__records="$(@concat "$__declared_closed__declaring" "$__declared_closed__commented")"
+
+  linear__closing_ids "$__declared_closed__records"
 }
 
 : <<'FUN'
@@ -133,24 +137,6 @@ mention_texts() {
   __mention_texts__spoken="$(@concat "$1" "$__mention_texts__conversation")"
 
   @concat "$__mention_texts__spoken" "$__mention_texts__threads"
-}
-
-: <<'FUN'
-Prints the IDs declared by comments that consist of nothing but issue IDs.
-
-Usage: refs_only_comment_ids "$comments" "$team_key"
-FUN
-refs_only_comment_ids() {
-  @unique "$(@reduce collect_refs_only_ids "$1" "$(@arr)" "$2")"
-}
-
-collect_refs_only_ids() {
-  __collect_refs_only_ids__text="$(authored_text "$2")"
-  __collect_refs_only_ids__ids="$(
-    linear__extract_refs_only_ids "$__collect_refs_only_ids__text" "$3"
-  )"
-
-  @concat "$1" "$__collect_refs_only_ids__ids"
 }
 
 : <<'FUN'

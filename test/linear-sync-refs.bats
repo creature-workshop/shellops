@@ -136,15 +136,20 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
 
+unset CI_MERGE_REQUEST_DIFF_BASE_SHA CI_COMMIT_SHA
 options="\$(@obj '.review_number' '42' '.token' 'test')"
 review="\$(@obj '.title' 'feat' '.body' 'Closes OPS-322')"
-mentioned_issues "\$options" "\$review" "\$(@arr)" "OPS" | jq -c .
+records="\$(mention_records "\$options" "\$review" "\$(@arr)" "OPS")"
+linear__mentioned_ids "\$records" | jq -c .
+jq -r '.[] | select(.where == "thread") | .how' <<<"\$records" | sort -u
 EOF
   assert_success
   # The conversation was handed in empty, so everything past OPS-322 came off
   # the diff: OPS-51 sits on the conversation in the fixture and is not read
-  # here, since the conversation is the caller's to pass.
-  assert_output '["OPS-322","OPS-412","OPS-413","OPS-415"]'
+  # here, since the conversation is the caller's to pass. A thread never
+  # answers, so every record off the diff is a mention.
+  assert_line --index 0 '["OPS-322","OPS-412","OPS-413","OPS-415"]'
+  assert_line --index 1 'mention'
 }
 
 @test "sync-refs (gitlab): no prompt when the MR notes carry no marker" {
@@ -218,15 +223,17 @@ issue="$(@obj \
   '.identifier' 'OPS-51' \
   '.url' 'https://linear.app/example/issue/OPS-51' \
   '.title' 'Auto-close on merge')"
-ids="$(@split "OPS-51")"
+records="$(@arr "$(@obj '.id' 'OPS-51' '.where' 'description' '.how' 'clause')")"
 issues="$(@push "$(@arr)" "$issue")"
 
-managed_comment_body "$ids" "$issues"
+managed_comment_body "$records" "$issues"
 EOF
   assert_success
   assert_output --partial "Linear issues referenced"
+  assert_output --partial "Closes on merge:"
   assert_output --partial "[OPS-51](https://linear.app/example/issue/OPS-51)"
-  assert_output --partial "Auto-close on merge"
+  assert_output --partial "Auto-close on merge (a closing clause in the description)"
+  assert_output --partial "Reply with more identifiers to add them."
   refute_output --partial "What Linear issue"
 }
 
@@ -239,13 +246,15 @@ issue="$(@obj \
   '.identifier' 'OPS-51' \
   '.url' 'https://linear.app/example/issue/OPS-51' \
   '.title' 'Auto-close on merge')"
-ids="$(@split "OPS-51
-OPS-84")"
+records="$(@arr \
+  "$(@obj '.id' 'OPS-51' '.where' 'description' '.how' 'clause')" \
+  "$(@obj '.id' 'OPS-84' '.where' 'comment' '.how' 'mention')")"
 issues="$(@push "$(@arr)" "$issue")"
 
-managed_comment_body "$ids" "$issues"
+managed_comment_body "$records" "$issues"
 EOF
   assert_success
   assert_output --partial "[OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
-  assert_output --partial "[OPS-84](https://linear.app/example/issue/OPS-84)"
+  assert_output --partial "Mentioned:"
+  assert_output --partial "[OPS-84](https://linear.app/example/issue/OPS-84) (named in a comment)"
 }

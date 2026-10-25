@@ -205,8 +205,8 @@ source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-# Comments are fetched before the description now, so refs_only_comment_ids can
-# weigh each comment on its own.
+# Comments are fetched before the description, and declared_closed reads each
+# comment on its own.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-body.json"
 

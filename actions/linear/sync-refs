@@ -9,13 +9,16 @@ and, when a Linear key is present, onto those issues.
 
 A managed comment (<!-- shellops:linear-prompt -->) lists every referenced
 issue as a link, rewritten as the set changes, or asks for identifiers
-when none have been named yet. Each referenced issue gets an attachment
-whose URL is the code review; the same URL is idempotent, so a rerun
-does not duplicate. Bare identifiers in the description become markdown
-links.
+when none have been named yet. The list has two parts: the issues the merge
+closes, by the rules linear/close-mentioned-issues applies at landing, and
+the issues merely mentioned, each line saying where and how the issue was
+named. Each referenced issue gets an attachment whose URL is the code
+review; the same URL is idempotent, so a rerun does not duplicate. Bare
+identifiers in the description become markdown links.
 
 Every mention counts, wherever it appears: the title, the description, the
-head branch, the conversation, and the threads on the diff.
+head branch, the commit messages the pipeline builds, the conversation, and
+the threads on the diff.
 
 The projection runs one way. An attachment is not removed if a mention
 disappears, and mentions that live only on the Linear issue are not
@@ -38,7 +41,8 @@ import \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/string/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
-  "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
+  "$SHELLOPS_DIR/lib/forge/managed_comment.sh" \
+  "$SHELLOPS_DIR/lib/git/api.sh"
 
 __sync_refs__MARKER="$(linear__prompt_marker)"
 
@@ -71,18 +75,19 @@ main() {
   __main__review="$(read_review "$__main__forge_options")" || return 1
   __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
 
-  __main__mentioned="$(mentioned_issues \
+  __main__records="$(mention_records \
     "$__main__forge_options" \
     "$__main__review" \
     "$__main__comments" \
     "$__main__team_key"
   )"
+  __main__mentioned="$(linear__mentioned_ids "$__main__records")"
   __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__team_key")"
 
   sync_managed_comment \
     "$__main__forge_options" \
     "$__main__comments" \
-    "$__main__mentioned" \
+    "$__main__records" \
     "$__main__resolved"
 
   project_onto_issues \
@@ -102,21 +107,46 @@ team_key() {
 }
 
 :<<'FUN'
-Prints the issues the code review names, as a struct array: in its title,
-description and branch, in its conversation, and in the threads on its diff.
-The threads are read here, beside the conversation the managed comment lives
-in, because a mention is a mention wherever it was made.
+Prints one record per mention on the code review, {id, where, how}: its
+title, description and branch, the conversation, the threads on its diff and
+the commit messages the pipeline builds. The threads are read here, beside
+the conversation the managed comment lives in, because a mention is a mention
+wherever it was made; the commits because the landing reads them
+(linear/close-mentioned-issues), so the panel can say what the landing will
+do.
 
-Usage: mentioned_issues "$forge_options" "$review" "$comments" "$team_key"
+Usage: mention_records "$forge_options" "$review" "$comments" "$team_key"
 FUN
-mentioned_issues() {
-  __mentioned_issues__number="$(@get "$1" '.review_number')"
-  __mentioned_issues__threads="$(
-    forge__code_review_thread_comments "$1" "$__mentioned_issues__number"
+mention_records() {
+  __mention_records__number="$(@get "$1" '.review_number')"
+  __mention_records__threads="$(
+    forge__code_review_thread_comments "$1" "$__mention_records__number"
   )"
-  __mentioned_issues__spoken="$(@concat "$3" "$__mentioned_issues__threads")"
+  __mention_records__commits="$(review_commit_texts)"
 
-  linear__review_mentions "$2" "$__mentioned_issues__spoken" "$4"
+  linear__review_mention_records "$2" "$3" "$__mention_records__threads" "$__mention_records__commits" "$4"
+}
+
+:<<'FUN'
+Prints the commit messages the code-review pipeline builds, as a struct array
+of one text, and an empty array outside such a pipeline or when git cannot
+resolve the range, which a clone too shallow to reach the base leaves it
+unable to.
+FUN
+review_commit_texts() {
+  __review_commit_texts__range="$(forge__review_range)"
+  if ! @defined "$__review_commit_texts__range"; then
+    @arr
+    return 0
+  fi
+
+  __review_commit_texts__text="$(git__commit_text "$__review_commit_texts__range")"
+  if ! @defined "$__review_commit_texts__text"; then
+    @arr
+    return 0
+  fi
+
+  @arr "$__review_commit_texts__text"
 }
 
 :<<'FUN'
@@ -160,8 +190,10 @@ sync_managed_comment() {
 }
 
 :<<'FUN'
-Prints the managed comment's body: the list of references, or the ask when
-nothing has been named yet.
+Prints the managed comment's body: the panel of the mention records, or the
+ask when nothing has been named yet.
+
+Usage: managed_comment_body "$records" "$resolved_issues"
 FUN
 managed_comment_body() {
   if [ "$(@len "$1")" -eq 0 ]; then
