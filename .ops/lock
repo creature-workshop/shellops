@@ -3,11 +3,6 @@
     "doc": 335499942,
     "line": 2686094465
   },
-  "release": {
-    "latest": "0.66.0-dev.154",
-    "stable": "0.65.0",
-    "releases": 141
-  },
   "dependencies": {
     "git": {
       "strata": {
@@ -227,5 +222,10 @@
       }
     }
   },
-  "features": {}
+  "features": {},
+  "release": {
+    "latest": "0.66.0-dev.155",
+    "stable": "0.65.0",
+    "releases": 141
+  }
 }
