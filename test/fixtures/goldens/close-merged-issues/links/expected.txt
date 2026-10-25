@@ -1,0 +1,29 @@
+## review_link https://gitlab.example.com/ksoft/shellops/-/merge_requests/645
+{
+  "owner": "ksoft",
+  "repo": "shellops",
+  "review_number": 645,
+  "ref": "ksoft/shellops!645"
+}
+## review_link "https://gitlab.example.com/ksoft/operations/agents/-/merge_requests/30#note_12"
+{
+  "owner": "ksoft/operations",
+  "repo": "agents",
+  "review_number": 30,
+  "ref": "ksoft/operations/agents!30"
+}
+## review_link "https://gitlab.example.com/ksoft/operations/agents/-/merge_requests/30/diffs?x=1"
+{
+  "owner": "ksoft/operations",
+  "repo": "agents",
+  "review_number": 30,
+  "ref": "ksoft/operations/agents!30"
+}
+## review_link https://gitlab.example.com/ksoft/shellops/-/jobs/54018
+
+## review_link https://gitlab.elsewhere.example/ksoft/shellops/-/merge_requests/645
+
+## as attachments attachments_of page-1/page-1.json
+[{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"}]
+## review_links @attachments
+[{"owner":"ksoft","repo":"shellops","review_number":645,"ref":"ksoft/shellops!645"},{"owner":"ksoft","repo":"shellops","review_number":650,"ref":"ksoft/shellops!650"}]

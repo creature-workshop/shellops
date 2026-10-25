@@ -1,0 +1,10 @@
+{"data":{"issues":{"pageInfo":{"hasNextPage":true,"endCursor":"cursor-page-1"},"nodes":[
+{"id":"issue-ops-1-uuid","identifier":"OPS-1","title":"A finished issue","state":{"name":"In Review","type":"started"},"team":{"key":"OPS"},"attachments":{"nodes":[
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"}]}},
+{"id":"issue-ops-2-uuid","identifier":"OPS-2","title":"An issue with a merge request closed without merging","state":{"name":"In Progress","type":"started"},"team":{"key":"OPS"},"attachments":{"nodes":[
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/495"},
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/507"},
+  {"url":"https://app.notion.com/p/3f964bb41da681318a49c92bc9faf238"}]}}
+]}}}

@@ -1,0 +1,18 @@
+board page-1/page-1.json page-2/page-2.json
+
+# A dry run reads the board, asks the forge, and writes nothing
+main --dry-run
+asked
+written
+
+# The real run moves the finished issue to Done and comments on it
+main
+written
+
+# A team with no Done state keeps its finished issue
+without_done_state main
+
+# No key is a skip; a rejected key is a failure
+without LINEAR_API_KEY main
+without FORGE_ADMIN_TOKEN main
+rejecting_the_key main

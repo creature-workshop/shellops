@@ -1,0 +1,10 @@
+# A merge request's page on this forge, and what is not one
+review_link https://gitlab.example.com/ksoft/shellops/-/merge_requests/645
+review_link "https://gitlab.example.com/ksoft/operations/agents/-/merge_requests/30#note_12"
+review_link "https://gitlab.example.com/ksoft/operations/agents/-/merge_requests/30/diffs?x=1"
+review_link https://gitlab.example.com/ksoft/shellops/-/jobs/54018
+review_link https://gitlab.elsewhere.example/ksoft/shellops/-/merge_requests/645
+
+# The attachments of one issue: a merge request linked twice is listed once, and a Notion page is not
+as attachments attachments_of page-1/page-1.json
+review_links @attachments
