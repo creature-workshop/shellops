@@ -643,3 +643,50 @@ Fixes:
   assert_success
   assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
 }
+
+@test "linear__keys_pattern: every key as one alternation, and nothing for no keys" {
+  run linear__keys_pattern "$(@arr OPS BIZ)"
+
+  assert_success
+  assert_output "(OPS|BIZ)"
+
+  run linear__keys_pattern "$(@arr)"
+
+  assert_success
+  assert_output ""
+}
+
+@test "linear__issue_team_key: the text before the dash" {
+  run linear__issue_team_key "KAITOS-12"
+
+  assert_success
+  assert_output "KAITOS"
+}
+
+@test "linear__extract_mentioned_ids: reads the identifiers of every team in the pattern, and nothing that only looks like one" {
+  run linear__extract_mentioned_ids "OPS-1 and BIZ-2, hashed with SHA-256." "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__extract_closing_ids: a clause chains identifiers of different teams" {
+  run linear__extract_closing_ids "Closes OPS-1 and BIZ-2" "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__extract_refs_only_ids: identifiers of two teams are still nothing but identifiers" {
+  run linear__extract_refs_only_ids "OPS-1, BIZ-2" "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__linkify_refs: links the identifiers of every team in the pattern, and leaves another team's alone" {
+  run linear__linkify_refs "See OPS-51 and BIZ-7; KAITOS-3 is not ours." "(OPS|BIZ)" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) and [BIZ-7](https://linear.app/example/issue/BIZ-7); KAITOS-3 is not ours."
+}

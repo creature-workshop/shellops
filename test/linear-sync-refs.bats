@@ -44,10 +44,7 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 unset GITHUB_HEAD_REF
 
-manifest__get() { echo "OPS"; }
-export -f manifest__get
-
-build_prompt
+build_prompt "OPS"
 EOF
   assert_success
   assert_output --partial "ABC-###"
@@ -60,10 +57,7 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 export GITHUB_HEAD_REF="jeff/ops-99-big-feature"
 
-manifest__get() { echo "OPS"; }
-export -f manifest__get
-
-build_prompt
+build_prompt "OPS"
 EOF
   assert_success
   assert_output --partial "OPS-99"
@@ -205,10 +199,7 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-manifest__get() { echo "OPS"; }
-export -f manifest__get
-
-managed_comment_body "$(@arr)" "$(@arr)"
+managed_comment_body "$(@arr)" "$(@arr)" "OPS"
 EOF
   assert_success
   assert_output --partial "What Linear issue"
@@ -226,7 +217,7 @@ issue="$(@obj \
 records="$(@arr "$(@obj '.id' 'OPS-51' '.where' 'description' '.how' 'clause')")"
 issues="$(@push "$(@arr)" "$issue")"
 
-managed_comment_body "$records" "$issues"
+managed_comment_body "$records" "$issues" "OPS"
 EOF
   assert_success
   assert_output --partial "Linear issues referenced"
@@ -251,10 +242,59 @@ records="$(@arr \
   "$(@obj '.id' 'OPS-84' '.where' 'comment' '.how' 'mention')")"
 issues="$(@push "$(@arr)" "$issue")"
 
-managed_comment_body "$records" "$issues"
+managed_comment_body "$records" "$issues" "OPS"
 EOF
   assert_success
   assert_output --partial "[OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
   assert_output --partial "Mentioned:"
   assert_output --partial "[OPS-84](https://linear.app/example/issue/OPS-84) (named in a comment)"
+}
+
+@test "sync-refs: team_keys reads every team Linear lists when the key is present, and never the manifest" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="test-linear"
+source "$SHELLOPS_DIR/actions/linear/sync-refs"
+
+ops="$(@obj ".key" OPS)"
+kaitos="$(@obj ".key" KAITOS)"
+linear__list_teams() { @arr "$ops" "$kaitos"; }
+manifest__get() { echo "BIZ"; }
+
+team_keys
+EOF
+  assert_success
+  assert_output "(OPS|KAITOS)"
+}
+
+@test "sync-refs: team_keys falls back to the one team the manifest names without a Linear key, and to nothing when it names none" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+unset LINEAR_API_KEY
+source "$SHELLOPS_DIR/actions/linear/sync-refs"
+
+linear__list_teams() { echo "asked Linear"; return 1; }
+manifest__get() { echo "OPS"; }
+team_keys
+manifest__get() { return 1; }
+team_keys
+echo "end"
+EOF
+  assert_success
+  assert_line --index 0 "(OPS)"
+  assert_line --index 1 "end"
+  refute_output --partial "asked Linear"
+}
+
+@test "sync-refs: team_keys fails loudly when Linear rejects the key" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+export LINEAR_API_KEY="bad-token"
+source "$SHELLOPS_DIR/actions/linear/sync-refs"
+
+linear__list_teams() { return 1; }
+team_keys
+EOF
+  assert_failure
+  assert_output --partial "Linear rejected LINEAR_API_KEY"
 }

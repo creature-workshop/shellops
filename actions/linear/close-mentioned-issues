@@ -5,7 +5,10 @@ set -euo pipefail
 
 USAGE="$(cat <<'HELP'
 Transitions the Linear issues a pushed commit range declares closed to their
-team's Done state. The team is the manifest's linear-team.
+team's Done state. An issue's team is the prefix of its identifier, and a
+text can name an issue of any team Linear lists, so a merge in one repository
+closes another team's ticket too. Nothing else shaped like an identifier,
+such as SHA-256, is read as one.
 
 A declaration is a closing keyword followed by the issue ID, using a superset of
 GitLab's own keyword set: "Closes OPS-1", "fixes OPS-1, OPS-2 and OPS-3", or a
@@ -27,7 +30,6 @@ HELP
 )"
 
 import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
@@ -58,10 +60,6 @@ main() {
     log "LINEAR_API_KEY not set, skipping."; return 0
   fi
 
-  __main__team_key="$(manifest__get linear_team)" || {
-    log "No linear-team in manifest.json, skipping."; return 0
-  }
-
   __main__review_numbers="$(collect_review_numbers)"
   __main__linear_options="$(@obj '.token' "${LINEAR_API_KEY:-}")"
   __main__forge_options="$(@obj '.token' "${FORGE_ADMIN_TOKEN:-}")"
@@ -70,6 +68,11 @@ main() {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
     return 1
   }
+  __main__team_keys="$(linear__team_keys "$__main__teams_json")"
+  __main__keys="$(linear__keys_pattern "$__main__team_keys")"
+  if ! @defined "$__main__keys"; then
+    log "Linear lists no teams, skipping."; return 0
+  fi
 
   __main__comments="$(review_comments "$__main__review_numbers" "$__main__forge_options")"
   __main__threads="$(review_thread_comments "$__main__review_numbers" "$__main__forge_options")"
@@ -79,7 +82,7 @@ main() {
   __main__sources="$(
     mention_sources "$__main__declaring" "$__main__comments" "$__main__threads"
   )"
-  __main__records="$(linear__mention_records_in "$__main__sources" "$__main__team_key")"
+  __main__records="$(linear__mention_records_in "$__main__sources" "$__main__keys")"
 
   __main__closing="$(linear__closing_ids "$__main__records")"
   __main__mentioned="$(linear__mentioned_ids "$__main__records")"
@@ -94,7 +97,7 @@ main() {
   fi
 
   log "Declared closed: $(@join "$__main__closing" ", ")"
-  close_mentioned_issues "$__main__closing" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
+  close_mentioned_issues "$__main__closing" "$__main__teams_json" "$__main__linear_options"
 }
 
 : <<'FUN'
@@ -297,18 +300,30 @@ collect_review_thread_comments() {
   @concat "$1" "$(forge__code_review_thread_comments "$3" "$(@unwrap "$2")")"
 }
 
-close_mentioned_issues() {
-  __close_mentioned_issues__done_state_id="$(linear__find_done_state "$3" "$2")"
-  if ! @defined "$__close_mentioned_issues__done_state_id"; then
-    log "Could not find Done state for team ${2}, skipping."
-    return 0
-  fi
+: <<'FUN'
+Moves each declared issue to the Done state of its own team, the team its
+identifier names among TEAMS, the array linear__list_teams prints.
 
-  @foreach try_close_issue "$1" "$__close_mentioned_issues__done_state_id" "$4"
+Usage: close_mentioned_issues "$closing" "$teams" "$linear_options"
+FUN
+close_mentioned_issues() {
+  @foreach try_close_issue "$1" "$2" "$3"
 }
 
+: <<'FUN'
+@foreach callback: moves the wrapped issue $1 to Done in its own team, found
+among the teams $2, with the Linear options $3, and says why when it cannot:
+a team with no Done state, an issue Linear does not answer for, or one that
+is already completed or cancelled.
+FUN
 try_close_issue() {
   __try_close_issue__issue_ref="$(@unwrap "$1")"
+  __try_close_issue__team_key="$(linear__issue_team_key "$__try_close_issue__issue_ref")"
+  __try_close_issue__done_state_id="$(linear__find_done_state "$2" "$__try_close_issue__team_key")"
+  if ! @defined "$__try_close_issue__done_state_id"; then
+    log "  Could not find Done state for team ${__try_close_issue__team_key}, skipping ${__try_close_issue__issue_ref}."
+    return 0
+  fi
 
   __try_close_issue__issue_json="$(linear__get_issue "$__try_close_issue__issue_ref" "$3" 2>/dev/null)" || {
     log "  Could not fetch ${__try_close_issue__issue_ref}, skipping."
@@ -324,7 +339,7 @@ try_close_issue() {
   esac
 
   __try_close_issue__issue_id="$(@get "$__try_close_issue__issue_json" '.id')"
-  if linear__update_issue_state "$__try_close_issue__issue_id" "$2" "$3" 2>/dev/null; then
+  if linear__update_issue_state "$__try_close_issue__issue_id" "$__try_close_issue__done_state_id" "$3" 2>/dev/null; then
     log "  Closed ${__try_close_issue__issue_ref}"
   else
     log "  Failed to close ${__try_close_issue__issue_ref}"

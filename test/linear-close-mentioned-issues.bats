@@ -624,3 +624,55 @@ EOF
   assert_failure
   assert_output --partial "Linear rejected LINEAR_API_KEY"
 }
+
+@test "declared_closed: a declaration of another team's ticket is read when that team is among the keys" {
+  source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+  texts="$(@arr "Closes BIZ-7 and OPS-1")"
+
+  run declared_closed "$texts" "$(@arr)" "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-7","OPS-1"]'
+}
+
+@test "close_mentioned_issues: moves each issue to the Done state of its own team, and says which team has none" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+ops_done="$(@obj ".id" state-ops-done ".name" Done ".type" completed)"
+ops_states="$(@obj ".nodes" "$(@arr "$ops_done")")"
+ops="$(@obj ".key" OPS ".states" "$ops_states")"
+biz_done="$(@obj ".id" state-biz-done ".name" Done ".type" completed)"
+biz_states="$(@obj ".nodes" "$(@arr "$biz_done")")"
+biz="$(@obj ".key" BIZ ".states" "$biz_states")"
+kaitos_states="$(@obj ".nodes" "$(@arr)")"
+kaitos="$(@obj ".key" KAITOS ".states" "$kaitos_states")"
+teams="$(@arr "$ops" "$biz" "$kaitos")"
+
+linear__get_issue() { @obj ".id" "uuid-$1" ".state" "$(@obj ".type" started)"; }
+linear__update_issue_state() { echo "moved $1 to $2"; }
+
+close_mentioned_issues "$(@arr OPS-1 BIZ-2 KAITOS-3)" "$teams" "$(@obj ".token" t)"
+EOF
+  assert_success
+  assert_output --partial "moved uuid-OPS-1 to state-ops-done"
+  assert_output --partial "moved uuid-BIZ-2 to state-biz-done"
+  assert_output --partial "Could not find Done state for team KAITOS, skipping KAITOS-3."
+  refute_output --partial "moved uuid-KAITOS-3"
+}
+
+@test "close-mentioned-issues: skips when Linear lists no teams, since no text can then name an issue" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
+export PROJ="$SHELLOPS_DIR"
+export FORGE_ADMIN_TOKEN="test-token"
+export LINEAR_API_KEY="test-linear"
+source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
+
+collect_review_numbers() { @arr; }
+linear__list_teams() { @arr; }
+main
+EOF
+  assert_success
+  assert_output --partial "Linear lists no teams, skipping."
+}

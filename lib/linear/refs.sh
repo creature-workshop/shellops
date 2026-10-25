@@ -6,6 +6,10 @@ text names, and which it declares closed.
 
 Its own module because nothing here talks to Linear -- the IDs are text until
 lib/linear/api.sh is asked to do something with them.
+
+Every reader of prose takes the team keys as the pattern linear__keys_pattern
+prints, "$keys" in the usages below, and reads an identifier of any team in
+it. One bare key, such as OPS, is the pattern for that team alone.
 MODULE
 
 import \
@@ -26,14 +30,46 @@ __linear__refs__CLOSING_VERBS='(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed
 __linear__refs__NL='
 '
 
+:<<'PUB_FUN'
+Prints the extended regex matching any one of the team keys in KEYS, a struct
+array of strings, and nothing for an empty array: with no team, no text can
+name an issue.
+
+  linear__keys_pattern "$(@arr OPS BIZ)"  ->  (OPS|BIZ)
+
+Usage: linear__keys_pattern "$keys"
+PUB_FUN
+linear__keys_pattern() {
+  if [ "$(@len "$1")" -eq 0 ]; then
+    return 0
+  fi
+
+  __linear__keys_pattern__joined="$(@join "$1" "|")"
+
+  println "($__linear__keys_pattern__joined)"
+}
+
+:<<'PUB_FUN'
+Prints the key of the team an issue identifier belongs to: the text before
+its dash.
+
+  linear__issue_team_key OPS-12  ->  OPS
+
+Usage: linear__issue_team_key "$id"
+PUB_FUN
+linear__issue_team_key() {
+  println "${1%%-*}"
+}
+
 :<<'FUN'
-Prints the extended regex matching a whole closing clause for a team key: a
-verb, an optional colon, an optional "issue"/"issues", then references chained
+Prints the extended regex matching a whole closing clause for the teams in
+KEYS: a verb, an optional colon, an optional "issue"/"issues", then references
+chained
 with commas or "and", each optionally wrapped as a markdown link.
 
 Assembled from named pieces because the finished expression is unreadable.
 
-Usage: __linear__refs__closing_clause_pattern "OPS"
+Usage: __linear__refs__closing_clause_pattern "$keys"
 FUN
 __linear__refs__closing_clause_pattern() {
   __linear__refs__closing_clause_pattern__ref="$1-[0-9]+"
@@ -95,7 +131,7 @@ An ID merely mentioned is not returned -- see linear__extract_mentioned_ids.
 Expects code to be gone already, via markdown__strip_code: a keyword shown as
 an example declares nothing.
 
-Usage: linear__extract_closing_ids "$text" "OPS"
+Usage: linear__extract_closing_ids "$text" "$keys"
 PUB_FUN
 linear__extract_closing_ids() {
   # Bullets first, rewritten inline, so everything downstream has one shape.
@@ -121,7 +157,7 @@ declaration of its own. Each grep ends in `|| true` because grep exits 1 on
 no match, which under pipefail reads as a failure rather than as "this text
 declares nothing".
 
-Usage: __linear__refs__clause_ids "$text" "OPS"
+Usage: __linear__refs__clause_ids "$text" "$keys"
 FUN
 __linear__refs__clause_ids() {
   __linear__refs__clause_ids__clause="$(__linear__refs__closing_clause_pattern "$2")"
@@ -145,7 +181,7 @@ Prints every issue ID a text names, declared closed or not, as a struct array.
 Reads un-normalized text on purpose: normalization discards a bullet's tail,
 and an ID mentioned there is still worth knowing about.
 
-Usage: linear__extract_mentioned_ids "$text" "OPS"
+Usage: linear__extract_mentioned_ids "$text" "$keys"
 PUB_FUN
 linear__extract_mentioned_ids() {
   __linear__extract_mentioned_ids__found="$(
@@ -165,7 +201,7 @@ comment, a branch name. Each is read as prose -- fenced blocks and backtick
 spans are dropped first, so an identifier shown as an example is an example --
 and an ID named in several of them is one ID.
 
-Usage: linear__mentions_in_texts "$texts" "OPS"
+Usage: linear__mentions_in_texts "$texts" "$keys"
 PUB_FUN
 linear__mentions_in_texts() {
   __linear__mentions_in_texts__found="$(
@@ -188,7 +224,7 @@ one string: a clause and the references it chains are a single sentence or a
 single bulleted list, so a "Closes:" ending one author's text must not collect
 the bullets that open the next one's.
 
-Usage: linear__closings_in_texts "$texts" "OPS"
+Usage: linear__closings_in_texts "$texts" "$keys"
 PUB_FUN
 linear__closings_in_texts() {
   __linear__closings_in_texts__found="$(
@@ -207,7 +243,7 @@ Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
 stripped of code first: both extractors want prose, and an identifier shown as
 an example is an example either way.
 
-Usage: __linear__refs__add_text_ids "$ids" "$text" "OPS" linear__extract_closing_ids
+Usage: __linear__refs__add_text_ids "$ids" "$text" "$keys" linear__extract_closing_ids
 FUN
 __linear__refs__add_text_ids() {
   __linear__refs__add_text_ids__text="$(@unwrap "$2")"
@@ -222,14 +258,15 @@ __linear__refs__add_text_ids() {
 }
 
 :<<'FUN'
-Prints true when TEXT holds nothing but references to team KEY and the
+Prints true when TEXT holds nothing but references to the teams in KEYS and
+the
 punctuation joining them, false when it says anything else.
 
 Decided by removal -- take the references and their separators out, then see
 whether anything is left -- so the separator grammar is spelled once. The guard
 either side of AND keeps it a whole word, leaving "understand" as residue.
 
-Usage: __linear__refs__is_refs_only "$text" "OPS"
+Usage: __linear__refs__is_refs_only "$text" "$keys"
 FUN
 __linear__refs__is_refs_only() {
   __linear__refs__is_refs_only__residue="$(
@@ -253,7 +290,7 @@ The one place a bare ID declares a closure, and narrow enough to be safe: a
 comment reading only "OPS-1" answers which issues a change closes, while "we
 should revisit OPS-1 later" is prose that happens to name one.
 
-Usage: linear__extract_refs_only_ids "$text" "OPS"
+Usage: linear__extract_refs_only_ids "$text" "$keys"
 PUB_FUN
 linear__extract_refs_only_ids() {
   __linear__extract_refs_only_ids__ids="$(linear__extract_mentioned_ids "$1" "$2")"
@@ -271,7 +308,7 @@ linear__extract_refs_only_ids() {
 }
 
 :<<'PUB_FUN'
-Prints TEXT with each bare reference to team KEY rewritten as a markdown
+Prints TEXT with each bare reference to a team in KEYS rewritten as a markdown
 link under PREFIX.
 
 A reference that is already a link, or that lives in a fenced block or a
@@ -279,7 +316,7 @@ backtick span, is left alone -- so a second pass is a no-op, and an
 identifier shown as an example stays an example. Another team's
 identifier is not ours.
 
-Usage: linear__linkify_refs "$text" "OPS" "https://linear.app/example/issue"
+Usage: linear__linkify_refs "$text" "$keys" "https://linear.app/example/issue"
 PUB_FUN
 linear__linkify_refs() {
   __linear__linkify_refs__prefix="${3%/}"
@@ -335,7 +372,7 @@ as an example is an example.
     -> [{"id": "OPS-1", "where": "description", "how": "clause"},
         {"id": "OPS-2", "where": "description", "how": "mention"}]
 
-Usage: linear__mention_records "$text" "$where" "OPS"
+Usage: linear__mention_records "$text" "$where" "$keys"
 PUB_FUN
 linear__mention_records() {
   __linear__mention_records__prose="$(println "$1" | markdown__strip_code)"
@@ -365,7 +402,7 @@ is a comment on the conversation: identifiers alone, or a closing clause or
 list and nothing else. An empty array for a text from anywhere else: a title
 or a branch name that is only an id is not an answer.
 
-Usage: __linear__refs__reply_ids "$prose" "$where" "OPS"
+Usage: __linear__refs__reply_ids "$prose" "$where" "$keys"
 FUN
 __linear__refs__reply_ids() {
   if [ "$2" != "$linear__refs__WHERE_COMMENT" ]; then
@@ -388,7 +425,7 @@ __linear__refs__is_refs_only decides: the lists rewritten inline, the clauses
 taken out, and whatever is left is residue, so a quoted "> Closes OPS-1" is
 prose by its quote mark.
 
-Usage: __linear__refs__is_declaration_only "$text" "OPS"
+Usage: __linear__refs__is_declaration_only "$text" "$keys"
 FUN
 __linear__refs__is_declaration_only() {
   __linear__refs__is_declaration_only__inlined="$(
@@ -488,7 +525,7 @@ linear__mention_records_in() {
 
 :<<'FUN'
 @reduce callback: the records so far plus the source $2's, its text read at
-its where for team $3.
+its where for the team keys $3, as linear__keys_pattern prints them.
 FUN
 __linear__refs__add_source_records() {
   @let "$2" __linear__refs__add_source_records__ where text

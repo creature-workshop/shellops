@@ -15,7 +15,8 @@ about them.
 Every identifier in the title, the description, the head branch name, a
 commit message, or a comment as its author wrote it, on the conversation or
 on a line of the diff, is a record: the id, where it was named and how, as
-linear__mention_records reads them. Nothing here weighs whether a record
+linear__mention_records reads them, for the teams whose keys KEYS names
+as linear__keys_pattern prints them. Nothing here weighs whether a record
 closes the issue; linear__mention_closes does, for the action that closes
 and the panel that promises alike. The one comment left out is the prompt
 linear/sync-refs maintains, which is a projection of this set and would pin
@@ -45,7 +46,7 @@ linear__review_head_branch() {
 
 :<<'PUB_FUN'
 Prints one record per mention on the code review, {id, where, how}, as a
-struct array, and an empty array when TEAM_KEY is empty: without a team no
+struct array, and an empty array when KEYS is empty: without a team no
 text can name an issue. The title, the description and the head branch name
 are read from REVIEW. COMMENTS are the conversation and THREADS the comments
 in threads on the diff, each read as its author wrote it, the prompt comment
@@ -54,7 +55,7 @@ left out. COMMITS are commit message texts, a struct array of strings.
   linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS"
     -> [{"id": "OPS-10", "where": "title", "how": "mention"}, ...]
 
-Usage: linear__review_mention_records "$review" "$comments" "$threads" "$commits" "$team_key"
+Usage: linear__review_mention_records "$review" "$comments" "$threads" "$commits" "$keys"
 PUB_FUN
 linear__review_mention_records() {
   if ! @defined "$5"; then
@@ -102,7 +103,7 @@ linear__review_mention_records, with no threads and no commits read.
 
   linear__review_mentions "$review" "$comments" "OPS"  ->  ["OPS-10","OPS-51"]
 
-Usage: linear__review_mentions "$review" "$comments" "$team_key"
+Usage: linear__review_mentions "$review" "$comments" "$keys"
 PUB_FUN
 linear__review_mentions() {
   __linear__review_mentions__none="$(@arr)"
@@ -146,7 +147,7 @@ Prints the issues Linear knows about among the mentioned identifiers, and an
 empty array when nothing can be asked: no LINEAR_API_KEY, no team, or no
 mentions. An identifier Linear will not answer for is left out.
 
-Usage: linear__resolve_mentions "$mentioned" "$team_key"
+Usage: linear__resolve_mentions "$mentioned" "$keys"
 PUB_FUN
 linear__resolve_mentions() {
   if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then

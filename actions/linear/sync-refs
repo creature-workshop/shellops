@@ -16,6 +16,10 @@ named. Each referenced issue gets an attachment whose URL is the code
 review; the same URL is idempotent, so a rerun does not duplicate. Bare
 identifiers in the description become markdown links.
 
+An identifier is one of any team Linear lists, so a review in one repository
+can name another team's ticket. Without a Linear key, it is one of the single
+team the manifest names.
+
 Every mention counts, wherever it appears: the title, the description, the
 head branch, the commit messages the pipeline builds, the conversation, and
 the threads on the diff.
@@ -70,7 +74,7 @@ main() {
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
   )"
-  __main__team_key="$(team_key)"
+  __main__keys="$(team_keys)" || return 1
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
   __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
@@ -79,31 +83,72 @@ main() {
     "$__main__forge_options" \
     "$__main__review" \
     "$__main__comments" \
-    "$__main__team_key"
+    "$__main__keys"
   )"
   __main__mentioned="$(linear__mentioned_ids "$__main__records")"
-  __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__team_key")"
+  __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__keys")"
 
   sync_managed_comment \
     "$__main__forge_options" \
     "$__main__comments" \
     "$__main__records" \
-    "$__main__resolved"
+    "$__main__resolved" \
+    "$__main__keys"
 
   project_onto_issues \
     "$__main__forge_options" \
     "$__main__review" \
-    "$__main__team_key" \
+    "$__main__keys" \
     "$__main__mentioned" \
     "$__main__resolved"
 }
 
 :<<'FUN'
-Prints the Linear team whose identifiers this repository uses, and nothing when
-the manifest names none -- in which case no text can name an issue.
+Prints the teams whose identifiers a text can name, as the pattern the
+reference grammar takes: every team Linear lists when LINEAR_API_KEY is
+present, and otherwise the one team the manifest names, so the comment still
+lists bare identifiers without a key. Nothing when neither names a team, in
+which case no text can name an issue. A Linear request rejected with the key
+present fails the run.
+
+Usage: team_keys
 FUN
-team_key() {
-  manifest__get linear_team || true
+team_keys() {
+  if @defined "${LINEAR_API_KEY:-}"; then
+    linear_team_keys
+    return
+  fi
+
+  manifest_team_keys
+}
+
+:<<'FUN'
+Prints the pattern for every team Linear lists, failing loudly when Linear
+rejects the key.
+FUN
+linear_team_keys() {
+  __linear_team_keys__options="$(linear__key_options)"
+  __linear_team_keys__teams="$(linear__list_teams "$__linear_team_keys__options")" || {
+    error "Linear rejected LINEAR_API_KEY (HTTP status above)."
+    return 1
+  }
+  __linear_team_keys__keys="$(linear__team_keys "$__linear_team_keys__teams")"
+
+  linear__keys_pattern "$__linear_team_keys__keys"
+}
+
+:<<'FUN'
+Prints the pattern for the one team the manifest names, and nothing when it
+names none.
+FUN
+manifest_team_keys() {
+  __manifest_team_keys__key="$(manifest__get linear_team)" || return 0
+  if ! @defined "$__manifest_team_keys__key"; then
+    return 0
+  fi
+  __manifest_team_keys__keys="$(@arr "$__manifest_team_keys__key")"
+
+  linear__keys_pattern "$__manifest_team_keys__keys"
 }
 
 :<<'FUN'
@@ -115,7 +160,7 @@ wherever it was made; the commits because the landing reads them
 (linear/close-mentioned-issues), so the panel can say what the landing will
 do.
 
-Usage: mention_records "$forge_options" "$review" "$comments" "$team_key"
+Usage: mention_records "$forge_options" "$review" "$comments" "$keys"
 FUN
 mention_records() {
   __mention_records__number="$(@get "$1" '.review_number')"
@@ -163,9 +208,11 @@ read_review() {
 :<<'FUN'
 Writes the managed comment so it matches the current references, and says in
 the log which comment now carries them.
+
+Usage: sync_managed_comment "$forge_options" "$comments" "$records" "$resolved" "$keys"
 FUN
 sync_managed_comment() {
-  __sync_managed_comment__body="$(managed_comment_body "$3" "$4")"
+  __sync_managed_comment__body="$(managed_comment_body "$3" "$4" "$5")"
   __sync_managed_comment__written="$(
     forge__sync_managed_comment \
       "$1" \
@@ -193,11 +240,11 @@ sync_managed_comment() {
 Prints the managed comment's body: the panel of the mention records, or the
 ask when nothing has been named yet.
 
-Usage: managed_comment_body "$records" "$resolved_issues"
+Usage: managed_comment_body "$records" "$resolved_issues" "$keys"
 FUN
 managed_comment_body() {
   if [ "$(@len "$1")" -eq 0 ]; then
-    build_prompt
+    build_prompt "$3"
     return 0
   fi
 
@@ -332,14 +379,15 @@ description_is_unchanged() {
 
 :<<'FUN'
 Prints the comment asking which issues the review addresses, naming any
-identifier the branch already hints at.
+identifier of the teams in KEYS the branch already hints at.
+
+Usage: build_prompt "$keys"
 FUN
 build_prompt() {
-  __build_prompt__team_key="$(team_key)"
-  __build_prompt__detected="$(detect_branch_ref "$__build_prompt__team_key")"
+  __build_prompt__detected="$(detect_branch_ref "$1")"
 
   __build_prompt__hint=""
-  if @defined "$__build_prompt__team_key"; then
+  if @defined "$1"; then
     __build_prompt__hint=" (e.g. \`ABC-###\`)"
   fi
 
