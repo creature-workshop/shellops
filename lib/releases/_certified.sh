@@ -4,7 +4,8 @@ import \
   "$SHELLOPS_DIR/lib/git/commits.sh" \
   "$SHELLOPS_DIR/lib/git/branches.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh"
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh"
 
 : <<'MODULE'
 certified: the branch on the box that publishes the top record of each

@@ -7,7 +7,8 @@ import \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/releases/_certified.sh" \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
@@ -16,7 +17,7 @@ ADR.4@global, ADR.44@shellops). It runs the tiers above dev, in order, up
 to the tier auto-promote-until names. For each tier it proves the
 candidate at the tier's sites (lib/releases/candidate.sh) and, on green,
 earns the tier with a record off the candidate, published with its tag
-(lib/releases/record.sh). What lands on the trunk during the attempt does
+(lib/releases/record/commit.sh). What lands on the trunk during the attempt does
 not change it: the candidate is fixed when the attempt starts.
 
 The attempt is stateless. A tier is earned exactly when origin holds a tag

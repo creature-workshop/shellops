@@ -44,7 +44,7 @@ bump__plan_bump() {
 
 bump__use_project_manifest() {
   __bump__use_project_manifest__git_version="$(versions__latest_version)"
-  __bump__use_project_manifest__manifest_version="$(releases__record__field latest)"
+  __bump__use_project_manifest__manifest_version="$(releases__record__get_latest)"
 
   if @is_true "$(versions__version_is_newer \
     "$__bump__use_project_manifest__manifest_version" \

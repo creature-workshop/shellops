@@ -2,7 +2,8 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh"
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh"
 
 : <<'FRAGMENT'
 The on-disk release shapes a test needs standing up before it can assert
@@ -93,7 +94,7 @@ __releases__fixture__record() {
   __releases__fixture__record__version="${4#v}"
 
   git -C "$1" checkout -q --detach "$3"
-  releases__record__set latest "$__releases__fixture__record__version" "$1"
+  releases__record__set_latest "$__releases__fixture__record__version" "$1"
   git -C "$1" add .ops/lock
   __releases__fixture__commit \
     "$1" \

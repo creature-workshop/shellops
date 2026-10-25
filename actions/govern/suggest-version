@@ -4,7 +4,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
 import \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
@@ -59,7 +59,7 @@ main() {
     exit 1
   fi
 
-  if ! __main__recorded="$(releases__record__field latest)"; then
+  if ! __main__recorded="$(releases__record__get_latest)"; then
     error "could not read the recorded latest version (see log above)"
     exit 1
   fi

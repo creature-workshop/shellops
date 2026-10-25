@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/releases/_tested.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -87,7 +87,7 @@ the lock carries no count and no other tier (ADR.44@shellops).
 Usage: releases__land__manifest_version
 PUB_FUN
 releases__land__manifest_version() {
-  __releases__land__manifest_version__latest="$(releases__record__field latest)" || return 1
+  __releases__land__manifest_version__latest="$(releases__record__get_latest)" || return 1
   __releases__land__manifest_version__version="$(versions__version_of "$__releases__land__manifest_version__latest")" || return 1
   __releases__land__manifest_version__trunk="$(versions__format__trunk_name "$__releases__land__manifest_version__version" "$__releases__land__TIER")" || return 1
 

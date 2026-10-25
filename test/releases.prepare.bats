@@ -67,7 +67,7 @@ advance_origin() {
 make_release_tree() {
   make_origin_and_clone
   mkdir -p "$WORK/engine"
-  releases__record__set latest 1.2.2 "$WORK"
+  releases__record__set_latest 1.2.2 "$WORK"
   printf '[workspace]\nmembers = []\n' > "$WORK/engine/Cargo.toml"
   : > "$WORK/engine/Cargo.lock"
   git -C "$WORK" add -A
@@ -121,8 +121,8 @@ write_manifest_at() {
 
 # A lock recording version $1 as latest and stable alike.
 write_record_at() {
-  releases__record__set latest "$1" "$WORK"
-  releases__record__set stable "$1" "$WORK"
+  releases__record__set_latest "$1" "$WORK"
+  releases__record__set_stable "$1" "$WORK"
 }
 
 # A repository whose merges plan a dev prerelease (ADR 000029), so a clean
@@ -133,7 +133,7 @@ make_promoted_rc_tree() {
   make_manifest_tree
   jq 'del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
   mv "$WORK/manifest.next" "$WORK/manifest.json"
-  releases__record__set latest 1.2.3-rc.1 "$WORK"
+  releases__record__set_latest 1.2.3-rc.1 "$WORK"
   git -C "$WORK" add manifest.json .ops/lock
   git -C "$WORK" commit -q -m "chore: release 1.2.3-rc.1"
   git -C "$WORK" tag -a 1.2.3-rc.1 -m 1.2.3-rc.1
@@ -234,7 +234,7 @@ advance_past_the_rc() {
   stub_crate_ecosystem
   stub_forge_reads
   # What the sync wrote...
-  releases__record__set latest 1.2.3 "$WORK"
+  releases__record__set_latest 1.2.3 "$WORK"
   printf '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "1.2.3"\n' > engine/Cargo.toml
   echo 'version = 4' > engine/Cargo.lock
   # ...and what the job left behind: the toolchain it provisioned, and output.
@@ -423,7 +423,7 @@ EOF
   assert_output ".ops/lock"
   run git -C "$ORIGIN" tag -l 1.2.3
   assert_output "1.2.3"
-  run releases__record__from_lock latest "$WORK"
+  run releases__record__get_latest "$WORK"
   assert_output "1.2.3"
 }
 
@@ -690,7 +690,7 @@ Release-Record: 1.2.3"
   cd "$WORK"
   jq '."version-format" = "counter" | del(."default-channel")' manifest.json > manifest.next
   mv manifest.next manifest.json
-  releases__record__set latest 0.67.0-dev "$WORK"
+  releases__record__set_latest 0.67.0-dev "$WORK"
   git commit -q -am "the trunk's name"
   git push -q origin main
   __manifest__API_CACHE="$(@obj)"

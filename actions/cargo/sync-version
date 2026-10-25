@@ -4,7 +4,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
-  "$SHELLOPS_DIR/lib/releases/record.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/rust/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -98,7 +98,7 @@ treats that as nothing to sync. A non-empty value must be semver.
 Usage: resolve_version_from_manifest
 FUN
 resolve_version_from_manifest() {
-  if ! ARG_VERSION="$(releases__record__field latest)"; then
+  if ! ARG_VERSION="$(releases__record__get_latest)"; then
     error "could not read the recorded latest version (see log above)"
     exit 1
   fi
