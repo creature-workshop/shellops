@@ -13,8 +13,9 @@ import \
 
 : <<'MODULE'
 The release record: the fields the release job writes, latest and stable,
-which live in the lock, .ops/lock (ADR 000049), and the version record as
-a reader tells it: a commit whose message carries a trailer naming the
+which live in the lock, .ops/lock, under release, the section this module
+reads and writes (ADR 000049), and the version record as a reader tells
+it: a commit whose message carries a trailer naming the
 version it records. A record sits off the trunk, its parent a landing on
 it (ADR 000044), and the trailer is how a reader tells a record from the
 landing under it. An attempt writes one record per tier it earns
@@ -31,6 +32,25 @@ record's own commit.
     ->  {"name": "0.67.0-6.rc", "candidate": "9a02...", "commit": "3f1c..."}
 MODULE
 
+# CONST: The section of the lock the record sits under.
+__releases__record__SECTION='release'
+
+: <<'PUB_FUN'
+Prints the field <field> of the release record the lock of <root> carries,
+latest or stable, and nothing when the repository has no lock or the lock
+records no such field. Reads the lock alone; releases__record__field also
+reads a manifest.json that still carries the record.
+
+  releases__record__from_lock latest /repo   ->  0.66.0-dev.122
+
+args:
+  $1  The field: latest or stable
+  $2  The repository's root; $PROJ when omitted
+PUB_FUN
+releases__record__from_lock() {
+  @get "$(self__lock__get_section "$__releases__record__SECTION" "${2:-}")" ".$1" ''
+}
+
 : <<'PUB_FUN'
 Prints the field <field> of the release record, latest or stable: from
 the lock, and from the manifest.json of a repository that has not
@@ -43,7 +63,7 @@ args:
   $1  The field: latest or stable
 PUB_FUN
 releases__record__field() {
-  __releases__record__field__value="$(self__lock__record "$1")" || return 1
+  __releases__record__field__value="$(releases__record__from_lock "$1")" || return 1
   if @defined "$__releases__record__field__value"; then
     println "$__releases__record__field__value"
     return 0
@@ -53,7 +73,8 @@ releases__record__field() {
 
 : <<'PUB_FUN'
 Sets the field <field> of the release record, latest or stable, to
-<value> in the lock of <root>, $PROJ when omitted.
+<value> in the lock of <root>, $PROJ when omitted, and writes it, keeping
+everything else the lock holds.
 
   releases__record__set latest 0.66.0-dev.123
   releases__record__set latest 0.67.0-6.rc /tmp/record
@@ -64,7 +85,9 @@ args:
   $3  The repository's root; $PROJ when omitted
 PUB_FUN
 releases__record__set() {
-  self__lock__set_record "$1" "$2" "${3:-}"
+  __releases__record__set__record="$(self__lock__get_section "$__releases__record__SECTION" "${3:-}")"
+  __releases__record__set__record="$(@set "$__releases__record__set__record" ".$1" "$2")"
+  self__lock__set_section "$__releases__record__SECTION" "$__releases__record__set__record" "${3:-}"
 }
 
 : <<'PUB_FUN'

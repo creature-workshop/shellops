@@ -10,14 +10,14 @@
 setup() {
   load helpers/setup.bash
   import "$SHELLOPS_DIR/lib/self/fixtures.sh"
-  import "$SHELLOPS_DIR/lib/self/lock/api.sh"
+  import "$SHELLOPS_DIR/lib/self/dependencies/api.sh"
 
   FORGE="$BATS_TEST_TMPDIR/forge"
   mkdir -p "$FORGE"
   TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
   HOST="$BATS_TEST_TMPDIR/host"
   git__trees__fixture_host "$HOST" "$FORGE"
-  self__lock__set_git "$(@obj '.tool' "$(@obj '.commit' "$TOOL" '.scope' dev-time '.repository' ../tool.git)")" "$HOST"
+  self__dependencies__set_git "$(@obj '.tool' "$(@obj '.commit' "$TOOL" '.scope' dev-time '.repository' ../tool.git)")" "$HOST"
   export PROJ="$HOST"
 }
 

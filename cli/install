@@ -4,7 +4,7 @@ set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
-  "$SHELLOPS_DIR/lib/self/lock/api.sh" \
+  "$SHELLOPS_DIR/lib/self/dependencies/api.sh" \
   "$SHELLOPS_DIR/lib/self/resolve.sh" \
   "$SHELLOPS_DIR/lib/system_packages/api.sh" \
   "$SHELLOPS_DIR/lib/shell_rc/api.sh" \
@@ -135,9 +135,9 @@ walked, under dependencies.git (ADR 000050).
 FUN
 __tools_api__record_lock() {
   __tools_api__record_lock__registry="$(@get "$resolver" '.registry')"
-  self__lock__set_tools "$(self__lock__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
+  self__dependencies__set_tools "$(self__dependencies__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
   __tools_api__record_lock__git="$(self__resolve__git "$PROJ")" || return 1
-  self__lock__set_git "$__tools_api__record_lock__git" "$PROJ"
+  self__dependencies__set_git "$__tools_api__record_lock__git" "$PROJ"
 }
 
 : <<'FUN'

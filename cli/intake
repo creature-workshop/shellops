@@ -99,7 +99,7 @@ args:
 FUN
 context() {
   __context__declared="$(intake__declared)"
-  __context__recorded="$(self__lock__section "$SECTION" "$PROJ")"
+  __context__recorded="$(self__lock__get_section "$SECTION" "$PROJ")"
   __context__callbacks="$(@obj \
     '.input' intake__input \
     '.read' intake__read \

@@ -611,7 +611,8 @@
               "test/self.resolve.bats",
               "test/install.bats",
               "test/self.config.bats",
-              "test/self.lock.bats"
+              "test/self.lock.bats",
+              "test/self.dependencies.bats"
             ]
           }
         },

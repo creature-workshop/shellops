@@ -15,7 +15,7 @@ setup() {
   load helpers/setup.bash
   import \
     "$SHELLOPS_DIR/lib/git/repository.sh" \
-    "$SHELLOPS_DIR/lib/self/lock/api.sh" \
+    "$SHELLOPS_DIR/lib/releases/record.sh" \
     "$SHELLOPS_DIR/lib/sites/api.sh"
 
   TMPROOT="$(mktemp -d)"
@@ -182,11 +182,11 @@ released_site() {
 }
 
 @test "put: moves a branch off a version record the commit rewrote in the release files alone" {
-  self__lock__set_record latest 1.0.0 "$WORK"
+  releases__record__set latest 1.0.0 "$WORK"
   git_w add .ops/lock
   commit_dated -m "record 1"
   git_w push -q origin "main:refs/heads/released"
-  self__lock__set_record latest 2.0.0 "$WORK"
+  releases__record__set latest 2.0.0 "$WORK"
   git_w add .ops/lock
   git_w commit -q --amend -m "record 2"
   git_w push -q --force origin main
