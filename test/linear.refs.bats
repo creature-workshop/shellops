@@ -531,3 +531,94 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_success
   assert_output "[]"
 }
+
+# Prints the mention records of $1 read at $2 as compact JSON.
+records() {
+  linear__mention_records "$1" "$2" "OPS" | jq -c .
+}
+
+@test "linear__mention_records: a clause, a list and a mention, each with its where and how" {
+  run records "Closes OPS-1. See OPS-2.
+
+Fixes:
+- OPS-3" description
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"description","how":"clause"},{"id":"OPS-3","where":"description","how":"list"},{"id":"OPS-2","where":"description","how":"mention"}]'
+}
+
+@test "linear__mention_records: an id named twice takes the strongest how" {
+  run records "See OPS-1 first, then OPS-1 again. Closes OPS-1." commit
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"}]'
+}
+
+@test "linear__mention_records: a comment of nothing but identifiers is a reply, prose around one is a mention" {
+  run records "OPS-51, OPS-84" comment
+  assert_success
+  assert_output '[{"id":"OPS-51","where":"comment","how":"reply"},{"id":"OPS-84","where":"comment","how":"reply"}]'
+
+  run records "we should revisit OPS-51 later" comment
+  assert_success
+  assert_output '[{"id":"OPS-51","where":"comment","how":"mention"}]'
+}
+
+@test "linear__mention_records: only a comment answers, so a bare id in a thread, a title or a branch is a mention" {
+  run records "OPS-412" thread
+  assert_output '[{"id":"OPS-412","where":"thread","how":"mention"}]'
+
+  run records "OPS-10" title
+  assert_output '[{"id":"OPS-10","where":"title","how":"mention"}]'
+
+  run records "feat/ops-99-branch" branch
+  assert_output '[{"id":"OPS-99","where":"branch","how":"mention"}]'
+}
+
+@test "linear__mention_records: a keyword in a comment is a clause there, and whether it closes is another question" {
+  run records "This also closes OPS-84 as a side effect." comment
+
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+}
+
+@test "linear__mention_records: code is an example, and no ids is no records" {
+  run records 'Write `Closes OPS-51` like this. Refs OPS-10.' description
+  assert_output '[{"id":"OPS-10","where":"description","how":"mention"}]'
+
+  run records "nothing named here" description
+  assert_output '[]'
+}
+
+@test "linear__mention_closes: a clause or a list closes in the description or a commit, a reply closes in a comment, and nothing else does" {
+  closes() {
+    linear__mention_closes "$(@obj ".id" "OPS-1" ".where" "$1" ".how" "$2")"
+  }
+  assert_equal "$(closes description clause)" true
+  assert_equal "$(closes commit list)" true
+  assert_equal "$(closes comment reply)" true
+  assert_equal "$(closes comment clause)" false
+  assert_equal "$(closes thread clause)" false
+  assert_equal "$(closes thread reply)" false
+  assert_equal "$(closes title mention)" false
+  assert_equal "$(closes description mention)" false
+}
+
+@test "linear__closing_ids and linear__mentioned_ids: canonical, each once, the closing ones by linear__mention_closes" {
+  records="$(@arr \
+    "$(@obj ".id" "OPS-84" ".where" "description" ".how" "mention")" \
+    "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
+    "$(@obj ".id" "OPS-84" ".where" "comment" ".how" "reply")" \
+    "$(@obj ".id" "OPS-412" ".where" "thread" ".how" "mention")")"
+
+  assert_equal "$(linear__closing_ids "$records")" '["OPS-51","OPS-84"]'
+  assert_equal "$(linear__mentioned_ids "$records")" '["OPS-412","OPS-51","OPS-84"]'
+  assert_equal "$(linear__closing_ids "$(@arr)")" '[]'
+}
+
+@test "linear__mention_records_of: reads every text at the same where, in order" {
+  run bash -c 'linear__mention_records_of "$(@arr "Closes OPS-1" "see OPS-2")" commit OPS | jq -c .'
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"commit","how":"mention"}]'
+}
