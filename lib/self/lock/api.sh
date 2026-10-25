@@ -19,8 +19,9 @@ today are:
 - release: the record the release job writes. latest is the version the
   repository last recorded, and stable is the last clean release
   (ADR 000044).
-- dependencies: the resolved graph. dependencies.git lists the git
-  repositories, and dependencies.tools lists the tools by channel.
+- dependencies: the resolved graph. dependencies.imports lists the
+  run-time trees, and dependencies.tools lists the tools by channel, the
+  git channel's trees among them.
 - features: the health report of the repository's own features.
 - intake: what ops intake derived from intake.yaml.
 
@@ -48,9 +49,6 @@ The shape of the file is fixed, for two reasons:
     "features": {},
     "release": { "latest": "0.66.0-dev.122", "stable": "0.65.0" }
   }
-
-  self__lock__seed doc /repo             ->  335499942
-  self__lock__get_section release /repo  ->  {"latest": "0.66.0-dev.122", "stable": "0.65.0"}
 MODULE
 
 # CONST: The lock's path under a repository.

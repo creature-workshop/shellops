@@ -9,5 +9,11 @@
       "musl": true,
       "args": "--disable-strategies compile"
     }
+  },
+  "git": {
+    "shell-scan": {
+      "version": "da3ddd31b8dd705898931470d675ca4c35aaf730",
+      "repository": "https://forge/libraries/shell-scan.git"
+    }
   }
 }

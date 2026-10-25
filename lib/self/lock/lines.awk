@@ -36,7 +36,7 @@ function value(line, __v) {
 
 # Keeps the path of the map the line sits in: enter() on an opening line,
 # leave() on a closing one, and path() for the dotted path of the current
-# map, "dependencies.git".
+# map, "dependencies.imports".
 function enter(line) {
   depth++
   names[depth] = key(line)

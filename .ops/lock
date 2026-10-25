@@ -4,39 +4,12 @@
     "line": 2686094465
   },
   "dependencies": {
-    "git": {
+    "imports": {
       "strata": {
-        "commit": "73e61986a6b809a25798dadd9d90d620b6d25490",
-        "scope": "run-time"
-      },
-      "shell-docs": {
-        "commit": "f8e0ce7198a580971b0933fa20680d39a80ea1ae",
-        "scope": "dev-time",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git"
-      },
-      "shell-goldens": {
-        "commit": "0bed61d8fa953740366e1418591d355e05f6e87a",
-        "scope": "dev-time",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git"
-      },
-      "shell-lint": {
-        "commit": "6bb8baf3915fd940dea47627c1387af0b9511a35",
-        "scope": "dev-time",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git"
-      },
-      "shell-scan": {
-        "commit": "da3ddd31b8dd705898931470d675ca4c35aaf730",
-        "scope": "dev-time",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git"
-      },
-      "shell-tree": {
-        "commit": "0d2e619720c88827da18005539225a6bf3b0b16d",
-        "scope": "dev-time",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git"
+        "commit": "73e61986a6b809a25798dadd9d90d620b6d25490"
       },
       "shell-logs": {
         "commit": "7f3dd9d59cd09d237c70e50bb68e795ebf56dc57",
-        "scope": "run-time",
         "repository": "../shell-logs.git",
         "via": "strata",
         "mount": "shell/.logs"
@@ -89,6 +62,43 @@
           "version": "0.22.1",
           "needs": [
             "cargo-binstall"
+          ]
+        }
+      },
+      "git": {
+        "shell-docs": {
+          "version": "f8e0ce7198a580971b0933fa20680d39a80ea1ae",
+          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git",
+          "needs": [
+            "git"
+          ]
+        },
+        "shell-goldens": {
+          "version": "0bed61d8fa953740366e1418591d355e05f6e87a",
+          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git",
+          "needs": [
+            "git"
+          ]
+        },
+        "shell-lint": {
+          "version": "6bb8baf3915fd940dea47627c1387af0b9511a35",
+          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git",
+          "needs": [
+            "git"
+          ]
+        },
+        "shell-scan": {
+          "version": "da3ddd31b8dd705898931470d675ca4c35aaf730",
+          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git",
+          "needs": [
+            "git"
+          ]
+        },
+        "shell-tree": {
+          "version": "0d2e619720c88827da18005539225a6bf3b0b16d",
+          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git",
+          "needs": [
+            "git"
           ]
         }
       },

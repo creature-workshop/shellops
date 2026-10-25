@@ -2,7 +2,7 @@
 # pinned at a commit (ADR 000050): strata, for the SILT library structs
 # runs on and the YAML translator the config module reads with (ADR 000048).
 # The resolver walks what strata pins in turn, shell-logs today, and records
-# the whole graph under dependencies.git of .ops/lock. A pin moves in a
+# the whole graph under dependencies.imports of .ops/lock. A pin moves in a
 # merge request of its own.
 strata:
   commit: 73e61986a6b809a25798dadd9d90d620b6d25490

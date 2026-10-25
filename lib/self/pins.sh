@@ -84,9 +84,10 @@ self__pins__root() {
 }
 
 : <<'PUB_FUN'
-Prints the git entries of the lock <lock>, one per line, as
-"<name>|<commit>|<scope>|<repository>|<via>|<mount>", and nothing when
-the lock names none or does not exist.
+Prints the git trees of the lock <lock>, one per line, as
+"<name>|<commit>|<repository>|<via>|<mount>": the git channel's trees
+first and the imports last. Prints nothing when the lock names none or
+does not exist.
 
 Usage: self__pins__entries <lock>
 PUB_FUN
@@ -226,18 +227,17 @@ args:
   $1  The repository's root
   $2  The dependency's name
   $3  The commit it is pinned at
-  $4  The scope, run-time or dev-time
-  $5  The repository it is fetched from, when declared
-  $6  The parent it is reached through, when it has one
-  $7  The path it is mounted at inside the parent, when it has one
+  $4  The repository it is fetched from, when declared
+  $5  The parent it is reached through, when it has one
+  $6  The path it is mounted at inside the parent, when it has one
 FUN
 __self__pins__pin() {
   __self__pins__pin__root="$1"
   __self__pins__pin__name="${2:-}"
   __self__pins__pin__commit="${3:-}"
-  __self__pins__pin__repository="${5:-}"
-  __self__pins__pin__via="${6:-}"
-  __self__pins__pin__mount="${7:-}"
+  __self__pins__pin__repository="${4:-}"
+  __self__pins__pin__via="${5:-}"
+  __self__pins__pin__mount="${6:-}"
 
   __self__pins__pin__url="$(self__pins__url "$__self__pins__pin__root" "$__self__pins__pin__name" "$__self__pins__pin__repository" "$__self__pins__pin__via")" || return 1
   git__trees__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1

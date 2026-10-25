@@ -13,5 +13,11 @@
     "musl": true,
     "args": "--disable-strategies compile",
     "origin_dir": "/p/shell/.ops"
+  },
+  "shell-scan": {
+    "channel": "git",
+    "version": "da3ddd31b8dd705898931470d675ca4c35aaf730",
+    "repository": "https://forge/libraries/shell-scan.git",
+    "origin_dir": "/p"
   }
 }

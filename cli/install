@@ -130,14 +130,15 @@ __tools_api__detect_host() {
 : <<'FUN'
 Records what the resolver derived from the declarations in the project's
 lock (ADR 000049), keeping everything else the lock holds: the tools by
-channel under dependencies.tools, and the git repositories, fetched and
-walked, under dependencies.git (ADR 000050).
+channel under dependencies.tools, the git channel's trees among them, and
+the run-time trees, fetched and walked, under dependencies.imports
+(ADR 000050).
 FUN
 __tools_api__record_lock() {
   __tools_api__record_lock__registry="$(@get "$resolver" '.registry')"
   self__dependencies__set_tools "$(self__dependencies__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
-  __tools_api__record_lock__git="$(self__resolve__git "$PROJ")" || return 1
-  self__dependencies__set_git "$__tools_api__record_lock__git" "$PROJ"
+  __tools_api__record_lock__imports="$(self__resolve__imports "$PROJ")" || return 1
+  self__dependencies__set_imports "$__tools_api__record_lock__imports" "$PROJ"
 }
 
 : <<'FUN'
