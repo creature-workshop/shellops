@@ -8,8 +8,8 @@ import \
 Channel plugin for a git repository taken at a commit as a dev-time tree
 (ADR 000050): a test, a lint or CI reads it, and nothing under lib/, cli/
 or actions/ sources it. The tree is fetched into the project's cache, and
-the resolver records it under dependencies.git of the lock, beside the
-run-time trees, so the pins file names it like any other.
+the lock records it under dependencies.tools.git like every channel, so
+the pins file names it like any other.
 
 Every tool of the channel needs git, which the system channel provides.
 

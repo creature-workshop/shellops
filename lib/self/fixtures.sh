@@ -16,9 +16,9 @@ FRAGMENT
 : <<'PUB_FUN'
 Builds two bare repositories under <dir>, standing in for a forge where a
 dependency has converted: <dir>/helper.git, holding one file, and
-<dir>/tool.git, holding a lock that records helper as a run-time
-dependency at its commit and shellops as a dev-time one at a commit the
-forge does not hold. Prints the tool commit.
+<dir>/tool.git, holding a lock that records helper as a run-time import
+at its commit and shellops as a git-channel tool at a commit the forge
+does not hold. Prints the tool commit.
 
 Usage: self__fixture_locked_forge "$BATS_TEST_TMPDIR/forge"  ->  9c2a...
 PUB_FUN
@@ -28,7 +28,7 @@ self__fixture_locked_forge() {
   git init -q -b main "$1/tool.seed"
   git__trees__fixture_identity "$1/tool.seed"
   mkdir -p "$1/tool.seed/.ops"
-  printf '{\n  "dependencies": {\n    "git": {\n      "helper": {\n        "commit": "%s",\n        "scope": "run-time"\n      },\n      "shellops": {\n        "commit": "0000000000000000000000000000000000000002",\n        "scope": "dev-time"\n      }\n    }\n  },\n  "features": {}\n}\n' \
+  printf '{\n  "dependencies": {\n    "imports": {\n      "helper": {\n        "commit": "%s"\n      }\n    },\n    "tools": {\n      "git": {\n        "shellops": {\n          "version": "0000000000000000000000000000000000000002"\n        }\n      }\n    }\n  },\n  "features": {}\n}\n' \
     "$__self__fixture_locked_forge__helper" > "$1/tool.seed/.ops/lock"
   git -C "$1/tool.seed" add -A
   git -C "$1/tool.seed" commit -q -m tool

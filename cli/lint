@@ -4,7 +4,7 @@ set -euo pipefail
 
 USAGE="$(cat <<HELP
 Runs the house-style lint over a repository. The lint is shell-lint, taken
-at the commit the lock pins under dependencies.git and reached through
+at the commit the lock pins under dependencies.tools.git and reached through
 SHELL_LINT_DIR, which .envrc exports from .ops/cache/pins.sh. Every argument
 goes to shell-lint's cli/lint, whose usage follows this one under --help.
 
