@@ -239,7 +239,6 @@
             "unit": [
               "test/git.repository.bats",
               "test/git.forge.bats",
-              "test/git.trees.bats",
               "test/git.api.bats",
               "test/git.index.bats",
               "test/git-push-class.bats",
@@ -265,6 +264,15 @@
               "tests": {
                 "unit": [
                   "test/git-attributes.bats"
+                ]
+              }
+            },
+            "trees": {
+              "source": "lib/git/trees",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/git.trees.bats"
                 ]
               }
             }
@@ -1351,6 +1359,15 @@
               "test/profile.declaration.bats"
             ]
           }
+        },
+        "lock": {
+          "source": ".ops/lock",
+          "tests": {
+            "unit": [
+              "test/action-bootstrap.bats",
+              "test/action-dispatch.bats"
+            ]
+          }
         }
       }
     },
@@ -1409,6 +1426,14 @@
               "tests": {
                 "unit": [
                   "test/ci-git-present.bats"
+                ]
+              }
+            },
+            "testing": {
+              "source": ".gitlab-ci/testing",
+              "tests": {
+                "unit": [
+                  "test/ci-landing-rules.bats"
                 ]
               }
             }
