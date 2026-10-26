@@ -202,7 +202,8 @@
               "test/review-run.bats",
               "test/forge-probe.bats",
               "test/forge.registry.bats",
-              "test/forge-review-links.bats"
+              "test/forge-review-links.bats",
+              "test/linear.reviews.bats"
             ]
           }
         },
@@ -385,7 +386,8 @@
               "test/linear.intake.bats",
               "test/linear.links.bats",
               "test/linear.mentions.bats",
-              "test/linear.refs.bats"
+              "test/linear.refs.bats",
+              "test/linear.reviews.bats"
             ]
           },
           "areas": {
@@ -397,7 +399,8 @@
                   "test/gitlab.api.bats",
                   "test/linear-close-mentioned-issues.bats",
                   "test/linear-sync-refs.bats",
-                  "test/linear.mentions.bats"
+                  "test/linear.mentions.bats",
+                  "test/linear.reviews.bats"
                 ]
               }
             }
