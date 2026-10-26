@@ -1025,6 +1025,36 @@ FUN
   }
 
   :<<'FUN'
+Prints the merge request a page URL on this GitLab points at, as
+{owner, repo, review_number}, and nothing for any other URL: a page on
+another host, or a page of a project that is not a merge request. The owner
+is the project's group path, nested groups included. What follows the iid,
+a tab of the page or a note on it, is not part of it.
+
+  gitlab_review_from_url https://gitlab.example.com/org/sub/tool/-/merge_requests/7#note_1
+    -> {"owner": "org/sub", "repo": "tool", "review_number": 7}
+
+Usage: gitlab_review_from_url "$url"
+FUN
+  @review_from_url() {
+    forge__base__review_from_url "$1" "$__gitlab__BASE" "$__gitlab__MERGE_REQUEST_PAGE"
+  }
+
+  :<<'FUN'
+Prints the page of the merge request OPTIONS name on this GitLab, the inverse
+of gitlab_review_from_url: the project path .owner/.repo, the owner being the
+group path, then the iid .review_number. Fails without an iid.
+
+  gitlab_review_page '{"owner": "org/sub", "repo": "tool", "review_number": 7}'
+    -> https://gitlab.example.com/org/sub/tool/-/merge_requests/7
+
+Usage: gitlab_review_page "$options"
+FUN
+  @review_page() {
+    forge__base__review_page "$1" "$__gitlab__BASE" "$__gitlab__MERGE_REQUEST_PAGE"
+  }
+
+  :<<'FUN'
 Prints the push options that ask GitLab to create no pipeline for the push
 they travel with: ci.skip, which GitLab reads off the push and applies to
 that push alone.

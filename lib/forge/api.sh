@@ -301,6 +301,8 @@ forge__request_review()       { __forge__dispatch request_review "$@"; }
 forge__reviews_awaiting_author() { __forge__dispatch reviews_awaiting_author "$@"; }
 forge__mention()              { __forge__dispatch mention "$@"; }
 forge__review_ref()           { __forge__dispatch review_ref "$@"; }
+forge__review_from_url()      { __forge__dispatch review_from_url "$@"; }
+forge__review_page()          { __forge__dispatch review_page "$@"; }
 forge__review_for_branch()    { __forge__dispatch review_for_branch "$@"; }
 forge__review_pipeline()      { __forge__dispatch review_pipeline "$@"; }
 forge__download_job_artifacts() { __forge__dispatch download_job_artifacts "$@"; }
@@ -383,6 +385,33 @@ Usage: forge__review_url "$review"
 PUB_FUN
 forge__review_url() {
   @get "$1" '.webUrl' '.html_url' '.url' ''
+}
+
+:<<'PUB_FUN'
+Prints the state code review $1 is in, as a forge__REVIEW_STATE word, under
+whichever keys the backend spells it: merged when its state says so or its
+merged flag is set, open while it is open, or locked while GitLab merges it,
+and closed otherwise. Nothing for a review that names no state.
+
+  forge__review_state '{"state": "opened"}'                  ->  open
+  forge__review_state '{"state": "closed", "merged": true}'  ->  merged
+
+Usage: forge__review_state "$review"
+PUB_FUN
+forge__review_state() {
+  __forge__review_state__state="$(@get "$1" '.state' '')"
+  __forge__review_state__merged="$(@get "$1" '.merged' '')"
+  if [ "$__forge__review_state__state" = "$forge__REVIEW_STATE_MERGED" ] \
+    || @is_true "$__forge__review_state__merged"; then
+    println "$forge__REVIEW_STATE_MERGED"
+    return 0
+  fi
+
+  case "$__forge__review_state__state" in
+    "") return 0 ;;
+    open|opened|locked) println "$forge__REVIEW_STATE_OPEN" ;;
+    *) println "$forge__REVIEW_STATE_CLOSED" ;;
+  esac
 }
 
 :<<'PUB_FUN'

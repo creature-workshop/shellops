@@ -591,6 +591,36 @@ FUN
   }
 
   :<<'FUN'
+Prints the pull request a page URL on GitHub points at, as
+{owner, repo, review_number}, and nothing for any other URL: a page on
+another host, or a page of a repository that is not a pull request. Pages
+are under github.com, not under the API this adaptor asks. What follows
+the number, a tab of the page or a comment on it, is not part of it.
+
+  github_review_from_url https://github.com/org/tool/pull/7#issuecomment-1
+    -> {"owner": "org", "repo": "tool", "review_number": 7}
+
+Usage: github_review_from_url "$url"
+FUN
+  @review_from_url() {
+    forge__base__review_from_url "$1" "$__github__WEB" "$__github__PULL_PAGE"
+  }
+
+  :<<'FUN'
+Prints the page of the pull request OPTIONS name on GitHub, the inverse of
+github_review_from_url: .owner/.repo under github.com, then the number
+.review_number. Fails without a number.
+
+  github_review_page '{"owner": "org", "repo": "tool", "review_number": 7}'
+    -> https://github.com/org/tool/pull/7
+
+Usage: github_review_page "$options"
+FUN
+  @review_page() {
+    forge__base__review_page "$1" "$__github__WEB" "$__github__PULL_PAGE"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask GitHub to run nothing for a push:
 none, since GitHub offers no such option, so a push there runs whatever
 the ref's workflows say.

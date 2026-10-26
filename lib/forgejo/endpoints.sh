@@ -10,6 +10,9 @@ FORGEJO_API_BASE names another instance, and a site names the host it runs on.
 CONST
 __forgejo__BASE="${FORGEJO_API_BASE:-https://staging.creature-workshop.com}"
 
+# CONST: The part of a pull request's page URL between the repository and the number.
+__forgejo__PULL_PAGE="/pulls/"
+
 # CONST: The releases of a repository.
 __forgejo__RELEASE_ENDPOINT="/api/v1/repos/:owner:/:repo:/releases"
 

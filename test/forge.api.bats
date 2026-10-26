@@ -564,6 +564,111 @@ forge__token_env_for github
   assert_output "#12"
 }
 
+@test "forge__review_from_url (gitlab): the merge request a page points at, its group path nested or not, and nothing for another page or host" {
+  run on_forge gitlab '
+export GITLAB_API_BASE=https://gl.example
+forge__review_from_url https://gl.example/org/sub/tool/-/merge_requests/7#note_1 | jq -c .
+forge__review_from_url "https://gl.example/org/tool/-/merge_requests/8/diffs?x=1" | jq -c .
+forge__review_from_url https://gl.example/org/tool/-/jobs/9
+forge__review_from_url https://gl.example/org/tool/-/merge_requests/new
+forge__review_from_url https://elsewhere.example/org/tool/-/merge_requests/7
+println end
+'
+  assert_success
+  assert_line --index 0 '{"owner":"org/sub","repo":"tool","review_number":7}'
+  assert_line --index 1 '{"owner":"org","repo":"tool","review_number":8}'
+  assert_line --index 2 "end"
+}
+
+@test "forge__review_from_url (forgejo): the pull request a page points at, and nothing for another page or host" {
+  run on_forge forgejo '
+export FORGEJO_API_BASE=https://fj.example
+forge__review_from_url https://fj.example/org/tool/pulls/7#issuecomment-1 | jq -c .
+forge__review_from_url https://fj.example/org/tool/pulls/8/files | jq -c .
+forge__review_from_url https://fj.example/org/tool/issues/9
+forge__review_from_url https://fj.example/org/tool/pulls
+forge__review_from_url https://elsewhere.example/org/tool/pulls/7
+println end
+'
+  assert_success
+  assert_line --index 0 '{"owner":"org","repo":"tool","review_number":7}'
+  assert_line --index 1 '{"owner":"org","repo":"tool","review_number":8}'
+  assert_line --index 2 "end"
+}
+
+@test "forge__review_from_url (github): the pull request a page points at, under github.com rather than the API" {
+  run on_forge gitlab '
+forge__review_from_url "{\"forge\":\"github\"}" >/dev/null 2>&1 || true
+github_review_from_url https://github.com/org/tool/pull/7#issuecomment-1 | jq -c .
+github_review_from_url https://github.com/org/tool/issues/9
+github_review_from_url https://api.github.com/repos/org/tool/pulls/7
+println end
+'
+  assert_success
+  assert_line --index 0 '{"owner":"org","repo":"tool","review_number":7}'
+  assert_line --index 1 "end"
+}
+
+@test "forge__review_page: the page of a code review on each forge, and the inverse of forge__review_from_url" {
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  run on_forge gitlab '
+export GITLAB_API_BASE=https://gl.example
+forge__review_page "{\"owner\":\"org/sub\",\"repo\":\"tool\",\"review_number\":7}"
+page="$(forge__review_page "{\"owner\":\"org\",\"repo\":\"tool\",\"review_number\":8}")"
+forge__review_from_url "$page" | jq -c .
+forge__review_page "{\"owner\":\"org\",\"repo\":\"tool\"}" 2>/dev/null || println refused
+'
+  assert_success
+  assert_line --index 0 "https://gl.example/org/sub/tool/-/merge_requests/7"
+  assert_line --index 1 '{"owner":"org","repo":"tool","review_number":8}'
+  assert_line --index 2 "refused"
+
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  run on_forge forgejo '
+export FORGEJO_API_BASE=https://fj.example
+forge__review_page "{\"owner\":\"org\",\"repo\":\"tool\",\"review_number\":7}"
+page="$(forge__review_page "{\"owner\":\"org\",\"repo\":\"tool\",\"review_number\":8}")"
+forge__review_from_url "$page" | jq -c .
+'
+  assert_success
+  assert_line --index 0 "https://fj.example/org/tool/pulls/7"
+  assert_line --index 1 '{"owner":"org","repo":"tool","review_number":8}'
+
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  run on_forge gitlab '
+forge__load_adaptor github
+github_review_page "{\"owner\":\"org\",\"repo\":\"tool\",\"review_number\":7}"
+page="$(github_review_page "{\"owner\":\"org\",\"repo\":\"tool\",\"review_number\":8}")"
+github_review_from_url "$page" | jq -c .
+'
+  assert_success
+  assert_line --index 0 "https://github.com/org/tool/pull/7"
+  assert_line --index 1 '{"owner":"org","repo":"tool","review_number":8}'
+}
+
+@test "forge__review_state: open, merged or closed under whichever keys the backend spells it, and nothing without a state" {
+  run on_forge gitlab '
+forge__review_state "{\"state\":\"opened\"}"
+forge__review_state "{\"state\":\"locked\"}"
+forge__review_state "{\"state\":\"merged\"}"
+forge__review_state "{\"state\":\"closed\"}"
+forge__review_state "{\"state\":\"open\"}"
+forge__review_state "{\"state\":\"closed\",\"merged\":true}"
+forge__review_state "{\"state\":\"closed\",\"merged\":false}"
+forge__review_state "{\"iid\":7}"
+println end
+'
+  assert_success
+  assert_line --index 0 "open"
+  assert_line --index 1 "open"
+  assert_line --index 2 "merged"
+  assert_line --index 3 "closed"
+  assert_line --index 4 "open"
+  assert_line --index 5 "merged"
+  assert_line --index 6 "closed"
+  assert_line --index 7 "end"
+}
+
 @test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
   run on_forge gitlab 'forge__no_run_push_options'
   assert_success

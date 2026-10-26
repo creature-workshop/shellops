@@ -39,6 +39,7 @@ to as forge_<op>:
   <forge>_request_review        <forge>_review_merge_command
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
+  <forge>_review_from_url       <forge>_review_page
   <forge>_download_job_artifacts <forge>_no_run_push_options
   <forge>_create_commit_status  <forge>_current_user
 
@@ -123,6 +124,14 @@ Returns:
       The code review .review_number, open or merged, in the same shape. A
       merged review's branch is gone but its pipeline is not, so this is how a
       later pipeline reads the archives it left.
+  <forge>_review_from_url "$url"
+      The code review the page URL points at on this forge, as
+      {owner, repo, review_number}, the keys <forge>_get_review takes, and
+      nothing for a URL that is not a code review's page here. What follows
+      the number, a tab of the page or a comment on it, is not part of it.
+  <forge>_review_page "$options"
+      The page URL of the code review .review_number in .owner/.repo on this
+      forge, the inverse of <forge>_review_from_url.
   <forge>_download_job_artifacts "$options" "$dest"
       The artifacts archive job .job_id kept, downloaded as the forge serves
       it to the file <dest>.
@@ -153,6 +162,13 @@ an outcome all dispatch on the same words.
 PUB_CONST
 @enum forge__OUTCOME SUCCESS FAILURE NONE
 
+: <<'PUB_CONST'
+The three states a code review is in, in the words forge__review_state
+answers with whichever words the backend uses: open while it can still
+merge, merged once it has, and closed when it was closed without merging.
+PUB_CONST
+@enum forge__REVIEW_STATE OPEN MERGED CLOSED
+
 : <<'CONST'
 Both forges spell "there was no previous commit" as an all-zero SHA in the
 variable they push it through, so the adaptors read it from here.
@@ -172,6 +188,94 @@ forge__base__range() {
   fi
 
   printf '%s..%s\n' "$1" "$2"
+}
+
+
+:<<'PUB_FUN'
+Prints the whole number that opens the path REST, the part before a slash, a
+fragment or a query, and nothing when REST opens with anything else. For
+adaptors implementing <forge>_review_from_url, where REST is what a page URL
+carries after the review's place in it: a tab of the page or a comment on it
+follows the number and is not part of it.
+
+  forge__base__page_number "7#note_1"     ->  7
+  forge__base__page_number "7/diffs?x=1"  ->  7
+  forge__base__page_number "new"          ->  nothing
+
+Usage: forge__base__page_number "$rest"
+PUB_FUN
+forge__base__page_number() {
+  __forge__base__page_number__number="${1%%/*}"
+  __forge__base__page_number__number="${__forge__base__page_number__number%%\#*}"
+  __forge__base__page_number__number="${__forge__base__page_number__number%%\?*}"
+  if @is_int "$__forge__base__page_number__number"; then
+    println "$__forge__base__page_number__number"
+  fi
+}
+
+:<<'PUB_FUN'
+Parses the page URL $1 of a code review on the forge at $2 into
+{owner, repo, review_number}, and prints nothing for any other URL: a page
+on another host, or a page that is not a code review's. A review's page is
+the repository's path, then the segment $3, then the number; what follows
+the number is not part of it. The owner is everything before the
+repository's last segment, so a nested group on GitLab is one owner.
+
+For adaptors implementing <forge>_review_from_url: each passes its own base
+and segment, and the shape is read here once.
+
+  forge__base__review_from_url https://gl.example/org/sub/tool/-/merge_requests/7#note_1 https://gl.example /-/merge_requests/
+    -> {"owner": "org/sub", "repo": "tool", "review_number": 7}
+
+Usage: forge__base__review_from_url "$url" "$base" "$segment"
+PUB_FUN
+forge__base__review_from_url() {
+  case "$1" in
+    "$2"/*/*"$3"*) ;;
+    *) return 0 ;;
+  esac
+
+  __forge__base__review_from_url__rest="${1#"$2"/}"
+  __forge__base__review_from_url__path="${__forge__base__review_from_url__rest%%"$3"*}"
+  __forge__base__review_from_url__number="$(
+    forge__base__page_number "${__forge__base__review_from_url__rest#*"$3"}"
+  )"
+  @defined "$__forge__base__review_from_url__number" || return 0
+
+  @obj \
+    '.owner' "${__forge__base__review_from_url__path%/*}" \
+    '.repo' "${__forge__base__review_from_url__path##*/}" \
+    '.review_number' "$__forge__base__review_from_url__number"
+}
+
+:<<'PUB_FUN'
+Prints the page URL of the code review OPTIONS name, .review_number in
+.owner/.repo, on the forge at $2 whose reviews' pages put the segment $3
+between the repository's path and the number: the inverse of
+forge__base__review_from_url. Fails without a number.
+
+For adaptors implementing <forge>_review_page.
+
+  forge__base__review_page '{"owner": "org", "repo": "tool", "review_number": 7}' https://fj.example /pulls/
+    -> https://fj.example/org/tool/pulls/7
+
+Usage: forge__base__review_page "$options" "$base" "$segment"
+PUB_FUN
+forge__base__review_page() {
+  @let "$1" __forge__base__review_page__ owner repo review_number
+  __forge__base__review_page__path="$__forge__base__review_page__owner/$__forge__base__review_page__repo"
+  __forge__base__review_page__number="$__forge__base__review_page__review_number"
+  @unlet __forge__base__review_page__ owner repo review_number
+  if ! @defined "$__forge__base__review_page__number"; then
+    error "Cannot name a code review's page. Missing review_number."
+    return 1
+  fi
+
+  printf '%s/%s%s%s\n' \
+    "$2" \
+    "$__forge__base__review_page__path" \
+    "$3" \
+    "$__forge__base__review_page__number"
 }
 
 :<<'PUB_FUN'
