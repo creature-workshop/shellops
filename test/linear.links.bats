@@ -42,7 +42,7 @@ linear__reference_panel "$records" "$issues"
   assert_line --index 6 "- [OPS-84](https://linear.app/example/issue/OPS-84) (named in the branch name; named in a thread on the diff)"
 }
 
-@test "linear links: a heading with nothing under it is left out, and a reply of identifiers in a comment closes" {
+@test "linear links: a heading with nothing under it is left out, and a reply in a comment closes" {
   run with_links '
 records="$(@arr \
   "$(@obj ".id" "OPS-51" ".where" "comment" ".how" "reply")" \
@@ -54,7 +54,7 @@ linear__reference_panel "$records" "$(@push "$(@arr)" "$issue")"
   assert_success
   assert_line "Closes on merge:"
   assert_line "- [OPS-13](https://linear.app/example/issue/OPS-13) (a Closes list in a commit message)"
-  assert_line "- [OPS-51](https://linear.app/example/issue/OPS-51) (a reply of identifiers in a comment)"
+  assert_line "- [OPS-51](https://linear.app/example/issue/OPS-51) (a reply in a comment)"
   refute_output --partial "Mentioned:"
 }
 

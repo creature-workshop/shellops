@@ -442,6 +442,13 @@ as_comments() {
   assert_output "[]"
 }
 
+@test "declared_closed: a comment that is nothing but a closing clause or list closes, as a bare reference does" {
+  run declared "" '["Closes OPS-7.","Closes:\n- OPS-8\n- OPS-9"]'
+
+  assert_success
+  assert_output '["OPS-7","OPS-8","OPS-9"]'
+}
+
 @test "comment_texts: a comment is still read for mentions" {
   # Left out of the closures, not out of the log: report_unclaimed names what a
   # review brought up, and a comment is where most of that happens.

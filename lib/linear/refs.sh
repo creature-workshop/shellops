@@ -315,8 +315,9 @@ PUB_CONST
 : <<'PUB_CONST'
 How a text names an issue. A clause is a closing keyword before the id,
 "Closes OPS-1". A list is the id under a bare "Closes:" bullet list. A reply
-is a comment that is nothing but identifiers, the answer linear/sync-refs asks
-for. A mention is the id in prose with no keyword.
+is a comment that is nothing but an answer to what the change closes, the one
+linear/sync-refs asks for: identifiers alone, or a closing clause or list and
+nothing else. A mention is the id in prose with no keyword.
 PUB_CONST
 @enum linear__refs__HOW CLAUSE LIST REPLY MENTION
 
@@ -324,9 +325,11 @@ PUB_CONST
 Prints one record per issue a text names, {id, where, how}, as a struct
 array. WHERE is the linear__refs__WHERE word for the text. An id named more
 than once in the text gets one record, with the strongest how: a clause,
-then a list, then a reply, then a mention. Only a comment can be a reply, so
-a text from anywhere else never answers. Code is dropped first: an
-identifier or a keyword shown as an example is an example.
+then a list, then a reply, then a mention. A comment that is nothing but an
+answer, identifiers alone or a closing clause or list and nothing else, is a
+reply as a whole, and only a comment can be one, so a text from anywhere
+else never answers. Code is dropped first: an identifier or a keyword shown
+as an example is an example.
 
   linear__mention_records "Closes OPS-1. See OPS-2." description OPS
     -> [{"id": "OPS-1", "where": "description", "how": "clause"},
@@ -336,11 +339,12 @@ Usage: linear__mention_records "$text" "$where" "OPS"
 PUB_FUN
 linear__mention_records() {
   __linear__mention_records__prose="$(println "$1" | markdown__strip_code)"
-  __linear__mention_records__clause="$(__linear__refs__clause_ids "$__linear__mention_records__prose" "$3")"
-  __linear__mention_records__closing="$(linear__extract_closing_ids "$__linear__mention_records__prose" "$3")"
-  __linear__mention_records__list="$(@difference "$__linear__mention_records__closing" "$__linear__mention_records__clause")"
   __linear__mention_records__reply="$(__linear__refs__reply_ids "$__linear__mention_records__prose" "$2" "$3")"
-  __linear__mention_records__reply="$(@difference "$__linear__mention_records__reply" "$__linear__mention_records__closing")"
+  __linear__mention_records__clause="$(__linear__refs__clause_ids "$__linear__mention_records__prose" "$3")"
+  __linear__mention_records__clause="$(@difference "$__linear__mention_records__clause" "$__linear__mention_records__reply")"
+  __linear__mention_records__closing="$(linear__extract_closing_ids "$__linear__mention_records__prose" "$3")"
+  __linear__mention_records__closing="$(@difference "$__linear__mention_records__closing" "$__linear__mention_records__reply")"
+  __linear__mention_records__list="$(@difference "$__linear__mention_records__closing" "$__linear__mention_records__clause")"
   __linear__mention_records__named="$(linear__extract_mentioned_ids "$__linear__mention_records__prose" "$3")"
   __linear__mention_records__named="$(@difference "$__linear__mention_records__named" "$__linear__mention_records__closing")"
   __linear__mention_records__named="$(@difference "$__linear__mention_records__named" "$__linear__mention_records__reply")"
@@ -356,9 +360,10 @@ linear__mention_records() {
 }
 
 :<<'FUN'
-Prints the ids a text declares by being nothing but identifiers, when the
-text is a comment on the conversation, and an empty array for a text from
-anywhere else: a title or a branch name that is only an id is not an answer.
+Prints the ids a text declares by being nothing but an answer, when the text
+is a comment on the conversation: identifiers alone, or a closing clause or
+list and nothing else. An empty array for a text from anywhere else: a title
+or a branch name that is only an id is not an answer.
 
 Usage: __linear__refs__reply_ids "$prose" "$where" "OPS"
 FUN
@@ -367,8 +372,46 @@ __linear__refs__reply_ids() {
     @arr
     return 0
   fi
+  if @is_true "$(__linear__refs__is_declaration_only "$1" "$3")"; then
+    linear__extract_closing_ids "$1" "$3"
+    return 0
+  fi
 
   linear__extract_refs_only_ids "$1" "$3"
+}
+
+:<<'FUN'
+Prints true when TEXT is nothing but closing clauses or lists for the teams
+in KEYS, with only whitespace and full stops between them, and false when it
+says anything else or declares nothing. Decided the way
+__linear__refs__is_refs_only decides: the lists rewritten inline, the clauses
+taken out, and whatever is left is residue, so a quoted "> Closes OPS-1" is
+prose by its quote mark.
+
+Usage: __linear__refs__is_declaration_only "$text" "OPS"
+FUN
+__linear__refs__is_declaration_only() {
+  __linear__refs__is_declaration_only__inlined="$(
+    println "$1" | __linear__refs__normalize_closing_lists
+  )"
+  __linear__refs__is_declaration_only__pattern="$(__linear__refs__closing_clause_pattern "$2")"
+  __linear__refs__is_declaration_only__clauses="$(
+    println "$__linear__refs__is_declaration_only__inlined" \
+      | grep -oiE "$__linear__refs__is_declaration_only__pattern" || true
+  )"
+  if ! @defined "$__linear__refs__is_declaration_only__clauses"; then
+    @false
+    return 0
+  fi
+  __linear__refs__is_declaration_only__said="$(
+    printf '%s' "$__linear__refs__is_declaration_only__inlined" | tr -d '[:space:].'
+  )"
+  __linear__refs__is_declaration_only__declared="$(
+    printf '%s' "$__linear__refs__is_declaration_only__clauses" | tr -d '[:space:].'
+  )"
+
+  # structs-lint: allow -- two texts compared, neither a boolean
+  @succeeds [ "$__linear__refs__is_declaration_only__said" = "$__linear__refs__is_declaration_only__declared" ]
 }
 
 :<<'FUN'
@@ -423,9 +466,10 @@ __linear__refs__add_text_records() {
 Prints true when the record says the merge closes its issue, false otherwise.
 A clause or a list closes in the description or in a commit message, where
 the author speaks as the author. A reply closes on the conversation, where a
-bare identifier answers what the change closes. A mention closes nothing,
-wherever it is, and neither does a keyword in a comment or a thread, which
-describes work rather than claims it.
+comment of nothing but identifiers, or of nothing but a closing clause or
+list, answers what the change closes. A mention closes nothing, wherever it
+is, and neither does a keyword in a sentence of a comment or in a thread,
+which describes work rather than claims it.
 
   linear__mention_closes '{"id": "OPS-1", "where": "commit", "how": "clause"}'  ->  true
   linear__mention_closes '{"id": "OPS-1", "where": "thread", "how": "clause"}'  ->  false

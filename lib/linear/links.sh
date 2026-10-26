@@ -150,7 +150,7 @@ __linear__links__how_phrase() {
   case "$1" in
     "$linear__refs__HOW_CLAUSE") println "a closing clause" ;;
     "$linear__refs__HOW_LIST") println "a Closes list" ;;
-    "$linear__refs__HOW_REPLY") println "a reply of identifiers" ;;
+    "$linear__refs__HOW_REPLY") println "a reply" ;;
     *) println "named" ;;
   esac
 }

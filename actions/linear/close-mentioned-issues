@@ -11,8 +11,9 @@ A declaration is a closing keyword followed by the issue ID, using a superset of
 GitLab's own keyword set: "Closes OPS-1", "fixes OPS-1, OPS-2 and OPS-3", or a
 bulleted list beneath a bare "Closes:" line. Only the commit messages and each
 referenced review's description can carry one; a comment on the review's
-conversation declares only by being nothing but issue IDs, the reply
-linear/sync-refs asks for. A comment in a thread on the diff never declares:
+conversation declares only by being nothing but an answer, issue IDs alone
+or a closing clause or list and nothing else, the reply linear/sync-refs
+asks for. A comment in a thread on the diff never declares:
 an identifier on a line points at the issue the line relates to, so it is
 read for mentions alone. Anything merely mentioned, wherever it is mentioned,
 is reported and left alone.
@@ -104,9 +105,10 @@ Prints the issue IDs this merge declares closed, as a struct array: the ids
 of the mention records that close (linear__mention_closes). A declaring text,
 a commit message or a review's description, is read as a description, since
 the two close the same way: by a closing keyword. A comment is read as a
-comment, where only a text of nothing but issue IDs closes, so that answering
-linear/sync-refs with a bare "OPS-1" does what the prompt implies without
-letting prose that merely names an issue close it.
+comment, where only a text that is nothing but an answer closes, "OPS-1"
+alone or "Closes OPS-1" and nothing else, so that answering linear/sync-refs
+does what the prompt implies without letting prose that merely names an
+issue close it.
 
 Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
 FUN

@@ -575,9 +575,23 @@ Fixes:
   assert_output '[{"id":"OPS-99","where":"branch","how":"mention"}]'
 }
 
-@test "linear__mention_records: a keyword in a comment is a clause there, and whether it closes is another question" {
+@test "linear__mention_records: a keyword in a sentence of a comment is a clause there, and whether it closes is another question" {
   run records "This also closes OPS-84 as a side effect." comment
 
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+}
+
+@test "linear__mention_records: a comment that is nothing but a closing clause or list is a reply, as one of bare identifiers is, and a quoted clause is not" {
+  run records "Closes OPS-84." comment
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"}]'
+
+  run records "$(printf 'Closes:\n\n* OPS-84\n* OPS-85')" comment
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"},{"id":"OPS-85","where":"comment","how":"reply"}]'
+
+  run records "> Closes OPS-84" comment
   assert_success
   assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
 }
