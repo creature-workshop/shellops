@@ -166,6 +166,38 @@ linear__list_untriaged_issues() {
 }
 
 :<<'PUB_FUN'
+Lists the issues the options' .filter selects, with each issue's id,
+identifier, title, state, team key and attachment URLs. Paginated.
+
+.filter is an IssueFilter struct in Linear's own shape, sent as it is, so a
+caller says what it wants in the filter's words: states by name, a team by
+key, an attachment by what its URL contains. Without one, every issue.
+
+  filter='{"state": {"name": {"in": ["In Review"]}}, "attachments": {"url": {"contains": "https://gitlab.example.com"}}}'
+  linear__list_issues "$(@obj '.token' "$key" '.filter' "$filter")"
+    -> [{"id": "...", "identifier": "OPS-12", "title": "...",
+         "state": {"name": "In Review", "type": "started"}, "team": {"key": "OPS"},
+         "attachments": {"nodes": [{"url": "https://gitlab.example.com/org/tool/-/merge_requests/7"}]}}]
+
+Usage: linear__list_issues "$options"
+PUB_FUN
+linear__list_issues() {
+  __linear__list_issues__token="$(__linear__validate_token "$1")" || return 1
+  __linear__list_issues__http_opts="$(__linear__http_opts "$__linear__list_issues__token")"
+  __linear__list_issues__query="$(graphql__load "$__linear__SERVICE" "list-issues")" || return 1
+  __linear__list_issues__everything="$(@obj)"
+  __linear__list_issues__filter="$(@get "$1" '.filter' "$__linear__list_issues__everything")"
+  __linear__list_issues__variables="$(@obj '.filter' "$__linear__list_issues__filter")"
+
+  graphql__paginate \
+    "$__linear__ENDPOINT" \
+    "$__linear__list_issues__http_opts" \
+    "$__linear__list_issues__query" \
+    "$__linear__list_issues__variables" \
+    '.issues'
+}
+
+:<<'PUB_FUN'
 Returns the current labels attached to an issue.
 
 Returns a JSON array of {id, name} objects.
