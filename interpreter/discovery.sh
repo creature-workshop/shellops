@@ -322,7 +322,7 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
   list_labels create_label edit_label reconcile_review_labels review_labels \
   list_org_repos get_raw_file default_branch \
   merged_reviews_since code_review_refs current_review comment_is_reply pushed_range \
-  request_review reviews_awaiting_author mention review_ref review_from_url review_url \
+  request_review reviews_awaiting_author mention review_ref review_from_url review_url repository \
   review_for_branch review_pipeline download_job_artifacts no_run_push_options \
   create_commit_status \
   current_run branch_head running_runs cancel_run landing_at \

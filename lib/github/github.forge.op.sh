@@ -618,6 +618,21 @@ FUN
   }
 
   :<<'FUN'
+The repository this run is in, as {owner, repo}: the one GitHub Actions names
+in GITHUB_REPOSITORY, or the manifest's org and repo outside a run.
+
+Usage: github_repository
+FUN
+  @repository() {
+    __github_repository__path="${GITHUB_REPOSITORY:-}"
+    if ! @defined "$__github_repository__path"; then
+      __github_repository__path="$(forge__base__manifest_repository)" || return 1
+    fi
+
+    forge__base__repository_of "$__github_repository__path"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask GitHub to run nothing for a push:
 none, since GitHub offers no such option, so a push there runs whatever
 the ref's workflows say.

@@ -1053,6 +1053,22 @@ FUN
   }
 
   :<<'FUN'
+The project this run is in, as {owner, repo}: the project path GitLab names
+for the pipeline, or the one the remote or the manifest gives, with the group
+path as the owner.
+
+  gitlab_repository  ->  {"owner": "org/sub", "repo": "tool"}
+
+Usage: gitlab_repository
+FUN
+  @repository() {
+    __gitlab_repository__nothing="$(@obj)"
+    __gitlab_repository__path="$(__gitlab__project_path "$__gitlab_repository__nothing")" || return 1
+
+    forge__base__repository_of "$__gitlab_repository__path"
+  }
+
+  :<<'FUN'
 Prints the push options that ask GitLab to create no pipeline for the push
 they travel with: ci.skip, which GitLab reads off the push and applies to
 that push alone.

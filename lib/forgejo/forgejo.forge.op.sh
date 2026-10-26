@@ -646,6 +646,22 @@ FUN
   }
 
   :<<'FUN'
+The repository this run is in, as {owner, repo}: the one Forgejo Actions
+names in GITHUB_REPOSITORY, the variable it mirrors from GitHub, or the
+manifest's org and repo outside a run.
+
+Usage: forgejo_repository
+FUN
+  @repository() {
+    __forgejo_repository__path="${GITHUB_REPOSITORY:-}"
+    if ! @defined "$__forgejo_repository__path"; then
+      __forgejo_repository__path="$(forge__base__manifest_repository)" || return 1
+    fi
+
+    forge__base__repository_of "$__forgejo_repository__path"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask Forgejo to run nothing for a push:
 none, since Forgejo offers no such option, so a push there runs whatever
 the ref's workflows say.
