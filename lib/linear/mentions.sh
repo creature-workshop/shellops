@@ -69,7 +69,7 @@ linear__review_mention_records() {
   __linear__review_mention_records__branched="$(linear__mention_records "$__linear__review_mention_records__branch" "$linear__refs__WHERE_BRANCH" "$5")"
   __linear__review_mention_records__commented="$(__linear__mentions__comment_records "$2" "$linear__refs__WHERE_COMMENT" "$5")"
   __linear__review_mention_records__threaded="$(__linear__mentions__comment_records "$3" "$linear__refs__WHERE_THREAD" "$5")"
-  __linear__review_mention_records__committed="$(linear__mention_records_of "$4" "$linear__refs__WHERE_COMMIT" "$5")"
+  __linear__review_mention_records__committed="$(linear__mention_records_in_texts "$4" "$linear__refs__WHERE_COMMIT" "$5")"
   @unlet __linear__review_mention_records__ title body
 
   __linear__review_mention_records__records="$(@concat "$__linear__review_mention_records__titled" "$__linear__review_mention_records__described")"

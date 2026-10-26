@@ -635,7 +635,8 @@ FUN
 
   :<<'FUN'
 The commit range the pull-request run builds, as <base>..<head>, and nothing
-outside one: a pull_request event carries both ends in the payload at
+outside a pull-request run: a pull_request event carries both ends in the
+payload at
 $GITHUB_EVENT_PATH, under .pull_request.base.sha and .pull_request.head.sha.
 
 Usage: range="$(github_review_range)"   # -> abc123..def456, or ""

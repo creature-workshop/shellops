@@ -439,13 +439,13 @@ __linear__refs__record_of() {
 Prints the records of every text in TEXTS, a struct array of strings, each
 read at WHERE: linear__mention_records over the array, in order.
 
-  linear__mention_records_of "$(@arr "Closes OPS-1" "see OPS-2")" commit OPS
+  linear__mention_records_in_texts "$(@arr "Closes OPS-1" "see OPS-2")" commit OPS
     -> [{"id": "OPS-1", "where": "commit", "how": "clause"},
         {"id": "OPS-2", "where": "commit", "how": "mention"}]
 
-Usage: linear__mention_records_of "$texts" "$where" "OPS"
+Usage: linear__mention_records_in_texts "$texts" "$where" "OPS"
 PUB_FUN
-linear__mention_records_of() {
+linear__mention_records_in_texts() {
   @reduce __linear__refs__add_text_records "$1" "$(@arr)" "$2" "$3"
 }
 

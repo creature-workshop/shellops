@@ -1071,7 +1071,7 @@ FUN
 
   :<<'FUN'
 The commit range the merge-request pipeline builds, as <base>..<head>, and
-nothing outside one. GitLab gives both ends directly: the target branch's
+nothing outside a merge-request pipeline. GitLab gives both ends directly: the
 commit when the pipeline started in CI_MERGE_REQUEST_DIFF_BASE_SHA, which is
 set on merge-request pipelines alone, and the commit under review in
 CI_COMMIT_SHA.

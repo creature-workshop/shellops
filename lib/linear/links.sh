@@ -50,7 +50,8 @@ linear__reference_panel() {
   __linear__reference_panel__named="$(linear__mentioned_ids "$1")"
   __linear__reference_panel__mentioned="$(@difference "$__linear__reference_panel__named" "$__linear__reference_panel__closing")"
 
-  __linear__reference_panel__doc="$(@arr "**Linear issues referenced**")"
+  __linear__reference_panel__doc="$(@arr)"
+  __linear__reference_panel__doc="$(markdown__line "$__linear__reference_panel__doc" "**Linear issues referenced**")"
   __linear__reference_panel__doc="$(
     __linear__links__append_group \
       "$__linear__reference_panel__doc" \
@@ -82,8 +83,8 @@ __linear__links__append_group() {
     return 0
   fi
 
-  __linear__links__append_group__doc="$(@push "$1" "")"
-  __linear__links__append_group__doc="$(@push "$__linear__links__append_group__doc" "$2")"
+  __linear__links__append_group__doc="$(markdown__nl "$1")"
+  __linear__links__append_group__doc="$(markdown__line "$__linear__links__append_group__doc" "$2")"
 
   @reduce __linear__links__append_issue_line "$3" "$__linear__links__append_group__doc" "$4"
 }
@@ -111,7 +112,7 @@ __linear__links__append_issue_line() {
     __linear__links__named_as "$__linear__links__append_issue_line__records" "$__linear__links__append_issue_line__ref"
   )"
 
-  @push "$1" "- $__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)"
+  markdown__bullet "$1" "$__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)"
 }
 
 :<<'FUN'
