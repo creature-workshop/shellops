@@ -388,10 +388,11 @@ forge__review_url() {
 }
 
 :<<'PUB_FUN'
-Prints the state code review $1 is in, as a forge__REVIEW_STATE word, under
-whichever keys the backend spells it: merged when its state says so or its
-merged flag is set, open while it is open, or locked while GitLab merges it,
-and closed otherwise. Nothing for a review that names no state.
+Prints the state the code review $1 is in, as one of the forge__REVIEW_STATE
+words, whatever fields the backend uses. A review is merged when its state
+says merged or its merged flag is true. It is open when its state is open,
+opened or locked, which is GitLab's word for a merge in progress. Any other
+state is closed. Prints nothing when the review has no state field.
 
   forge__review_state '{"state": "opened"}'                  ->  open
   forge__review_state '{"state": "closed", "merged": true}'  ->  merged

@@ -1,0 +1,14 @@
+on forgejo
+
+# A pull request's page, with a comment or a tab after the number ignored
+forge__review_from_url https://fj.example/org/tool/pulls/7#issuecomment-1
+forge__review_from_url https://fj.example/org/tool/pulls/8/files
+
+# A page that is not a pull request's, and a page on another host
+forge__review_from_url https://fj.example/org/tool/issues/9
+forge__review_from_url https://fj.example/org/tool/pulls
+forge__review_from_url https://elsewhere.example/org/tool/pulls/7
+
+# The page of a pull request, and read back
+forge__review_page '{"owner":"org","repo":"tool","review_number":7}'
+round_trip '{"owner":"org","repo":"tool","review_number":8}'

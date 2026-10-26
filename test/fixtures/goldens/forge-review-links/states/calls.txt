@@ -1,0 +1,15 @@
+on gitlab
+
+# GitLab's words: opened and locked are open, merged is merged, closed is closed
+forge__review_state '{"state":"opened"}'
+forge__review_state '{"state":"locked"}'
+forge__review_state '{"state":"merged"}'
+forge__review_state '{"state":"closed"}'
+
+# Forgejo's and GitHub's words: open, and closed with or without the merged flag
+forge__review_state '{"state":"open"}'
+forge__review_state '{"state":"closed","merged":true}'
+forge__review_state '{"state":"closed","merged":false}'
+
+# A review without a state
+forge__review_state '{"iid":7}'

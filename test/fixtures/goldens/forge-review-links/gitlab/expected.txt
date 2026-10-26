@@ -1,0 +1,32 @@
+## on gitlab
+
+## forge__review_from_url https://gl.example/org/sub/tool/-/merge_requests/7#note_1
+{
+  "owner": "org/sub",
+  "repo": "tool",
+  "review_number": 7
+}
+## forge__review_from_url "https://gl.example/org/tool/-/merge_requests/8/diffs?x=1"
+{
+  "owner": "org",
+  "repo": "tool",
+  "review_number": 8
+}
+## forge__review_from_url https://gl.example/org/tool/-/jobs/9
+
+## forge__review_from_url https://gl.example/org/tool/-/merge_requests/new
+
+## forge__review_from_url https://elsewhere.example/org/tool/-/merge_requests/7
+
+## forge__review_page '{"owner":"org/sub","repo":"tool","review_number":7}'
+https://gl.example/org/sub/tool/-/merge_requests/7
+## round_trip '{"owner":"org","repo":"tool","review_number":8}'
+https://gl.example/org/tool/-/merge_requests/8
+{
+  "owner": "org",
+  "repo": "tool",
+  "review_number": 8
+}
+## forge__review_page '{"owner":"org","repo":"tool"}'
+ERROR: Cannot name a code review's page. Missing review_number.
+!! 1 

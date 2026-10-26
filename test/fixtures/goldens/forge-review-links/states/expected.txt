@@ -1,0 +1,18 @@
+## on gitlab
+
+## forge__review_state '{"state":"opened"}'
+open
+## forge__review_state '{"state":"locked"}'
+open
+## forge__review_state '{"state":"merged"}'
+merged
+## forge__review_state '{"state":"closed"}'
+closed
+## forge__review_state '{"state":"open"}'
+open
+## forge__review_state '{"state":"closed","merged":true}'
+merged
+## forge__review_state '{"state":"closed","merged":false}'
+closed
+## forge__review_state '{"iid":7}'
+

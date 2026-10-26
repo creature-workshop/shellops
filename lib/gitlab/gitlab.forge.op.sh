@@ -1025,11 +1025,11 @@ FUN
   }
 
   :<<'FUN'
-Prints the merge request a page URL on this GitLab points at, as
-{owner, repo, review_number}, and nothing for any other URL: a page on
-another host, or a page of a project that is not a merge request. The owner
-is the project's group path, nested groups included. What follows the iid,
-a tab of the page or a note on it, is not part of it.
+Reads the group path, the project and the merge request iid out of the page
+URL $1 of a merge request on this GitLab, as {owner, repo, review_number}.
+The owner is the full group path, nested groups included. Prints nothing
+when the URL is on another host or is not a merge request's page. Anything
+after the iid, such as /diffs or a note anchor, is ignored.
 
   gitlab_review_from_url https://gitlab.example.com/org/sub/tool/-/merge_requests/7#note_1
     -> {"owner": "org/sub", "repo": "tool", "review_number": 7}
@@ -1041,9 +1041,9 @@ FUN
   }
 
   :<<'FUN'
-Prints the page of the merge request OPTIONS name on this GitLab, the inverse
-of gitlab_review_from_url: the project path .owner/.repo, the owner being the
-group path, then the iid .review_number. Fails without an iid.
+Prints the page URL of the merge request .review_number in the project
+.owner/.repo on this GitLab, where .owner is the group path. The inverse of
+gitlab_review_from_url. Fails when OPTIONS has no review_number.
 
   gitlab_review_page '{"owner": "org/sub", "repo": "tool", "review_number": 7}'
     -> https://gitlab.example.com/org/sub/tool/-/merge_requests/7
