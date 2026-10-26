@@ -1,4 +1,6 @@
-# Close mentioned Linear issues after a release.
+# Close the Linear issues a landing finished: the ones its commits and merge
+# request declare closed, and the ones whose attached merge requests have all
+# merged, across the group.
 
 "shellops/linear/close-issues":
   extends:
@@ -14,3 +16,4 @@
     GIT_STRATEGY: clone
   script:
     - ./action linear close-mentioned-issues
+    - ./action linear close-merged-issues

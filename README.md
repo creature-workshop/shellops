@@ -87,7 +87,7 @@ all of it:
   `govern suggest-version`, `github release-catchup`
 - Git and forge: `git auth`/`config`/`sign`/`tags`/`version-guard`, and
   `forge` for label sync, artifacts, packages and a run's report
-- Tracker: `linear sync-refs` and `close-mentioned-issues`
+- Tracker: `linear sync-refs`, `close-mentioned-issues` and `close-merged-issues`
 - Build and test: `rust build-release`/`test`/`lint`/`coverage`/`fuzz`/`security`,
   `node install`/`lint`/`build`, `deployment preview`/`production`, and
   `testing` for the selection records and the scorecard

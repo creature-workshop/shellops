@@ -387,7 +387,8 @@
               "test/linear.links.bats",
               "test/linear.mentions.bats",
               "test/linear.refs.bats",
-              "test/linear.reviews.bats"
+              "test/linear.reviews.bats",
+              "test/linear-close-merged-issues.bats"
             ]
           },
           "areas": {
@@ -400,7 +401,8 @@
                   "test/linear-close-mentioned-issues.bats",
                   "test/linear-sync-refs.bats",
                   "test/linear.mentions.bats",
-                  "test/linear.reviews.bats"
+                  "test/linear.reviews.bats",
+                  "test/linear-close-merged-issues.bats"
                 ]
               }
             }
@@ -1162,7 +1164,8 @@
           "test/rust-coverage.bats",
           "test/testing-collect-records.bats",
           "test/testing-record-escapes.bats",
-          "test/testing-report-scorecard.bats"
+          "test/testing-report-scorecard.bats",
+          "test/linear-close-merged-issues.bats"
         ]
       }
     },
