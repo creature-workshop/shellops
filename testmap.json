@@ -381,6 +381,7 @@
               "test/linear-close-mentioned-issues.bats",
               "test/linear-sync-refs.bats",
               "test/linear.api.bats",
+              "test/linear-api-goldens.bats",
               "test/linear.intake.bats",
               "test/linear.links.bats",
               "test/linear.mentions.bats",
