@@ -8,8 +8,6 @@
   needs: []
   allow_failure: true
   variables:
-    # The panel reads the merge request's commit messages, so the clone has to
-    # reach the target branch's commit.
     GIT_DEPTH: "0"
   script:
     - ./action linear sync-refs
