@@ -426,3 +426,13 @@ record() {
   GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches not-a-date
   assert_failure
 }
+
+@test "git__commit_count: the commits a walk from the ref meets, and non-zero for a ref that resolves to none" {
+  commit "initial"
+  commit "second"
+  run git__commit_count HEAD
+  assert_success
+  assert_output "2"
+  run git__commit_count no-such-ref
+  assert_failure
+}

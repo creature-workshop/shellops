@@ -384,15 +384,20 @@ remote_tag() {
   assert_equal "$(git -C "$SEED" rev-list --count HEAD)" "3"
 }
 
-@test "git__remotes__ensure_history_since: a history older than the date is cut one commit before it, so git__history_reaches prints true" {
+# A commit in <repo> dated <days> days ago, with <name> as its file and message.
+commit_days_ago() {
+  printf '%s\n' "$3" > "$1/$3"
+  git -C "$1" add "$3"
+  GIT_COMMITTER_DATE="$(date -u -d "-$2 days" +%Y-%m-%dT%H:%M:%SZ)" \
+    git -C "$1" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m "$3"
+}
+
+@test "git__remotes__ensure_history_since: fetches older commits until git__history_reaches prints true when the history is younger than the date" {
   SEED="$BATS_TEST_TMPDIR/seed"
   git init -q -b trunk "$SEED"
-  for n in 30 20 0; do
-    printf '%s\n' "$n" > "$SEED/days-ago-$n"
-    git -C "$SEED" add "days-ago-$n"
-    GIT_COMMITTER_DATE="$(date -u -d "-$n days" +%Y-%m-%dT%H:%M:%SZ)" \
-      git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false commit -q -m "$n days ago"
-  done
+  commit_days_ago "$SEED" 30 thirty
+  commit_days_ago "$SEED" 20 twenty
+  commit_days_ago "$SEED" 0 today
   git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
   git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
   git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
@@ -402,9 +407,51 @@ remote_tag() {
 
   GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__remotes__ensure_history_since "$CUTOFF"
   assert_success
-  assert_equal "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" "2"
-  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__is_shallow
-  assert_output "true"
+  assert [ "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" -ge 2 ]
   GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$CUTOFF"
   assert_output "true"
+}
+
+@test "git__remotes__ensure_history_since: fetches past a merge after the date with an older parent, so the commits behind it are on the walk" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  commit_days_ago "$SEED" 30 base
+  git -C "$SEED" checkout -q -b topic
+  commit_days_ago "$SEED" 1 topic-one
+  commit_days_ago "$SEED" 1 topic-two
+  git -C "$SEED" checkout -q trunk
+  GIT_COMMITTER_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    git -C "$SEED" -c user.email=t@t -c user.name=t -c commit.gpgSign=false merge -q --no-ff -m merge topic
+  TOPIC="$(git -C "$SEED" rev-parse topic)"
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+  CUTOFF="$(date -u -d '-7 days' +%Y-%m-%dT%H:%M:%SZ)"
+  refute git -C "$BATS_TEST_TMPDIR/shallow" merge-base --is-ancestor "$TOPIC" HEAD
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$CUTOFF"
+  assert_output "false"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__remotes__ensure_history_since "$CUTOFF"
+  assert_success
+  assert git -C "$BATS_TEST_TMPDIR/shallow" merge-base --is-ancestor "$TOPIC" HEAD
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__history_reaches "$CUTOFF"
+  assert_output "true"
+}
+
+@test "git__remotes__fetch_older_commits: a shallow clone reaches that many more commits, and a full clone is left as it is" {
+  SEED="$BATS_TEST_TMPDIR/seed"
+  git init -q -b trunk "$SEED"
+  commit_days_ago "$SEED" 3 one
+  commit_days_ago "$SEED" 2 two
+  commit_days_ago "$SEED" 1 three
+  git init -q --bare -b trunk "$BATS_TEST_TMPDIR/origin.git"
+  git -C "$SEED" push -q "$BATS_TEST_TMPDIR/origin.git" trunk
+  git clone -q --depth 1 "file://$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/shallow"
+
+  GIT_REPO="$BATS_TEST_TMPDIR/shallow" run git__remotes__fetch_older_commits origin HEAD 1
+  assert_success
+  assert_equal "$(git -C "$BATS_TEST_TMPDIR/shallow" rev-list --count HEAD)" "2"
+
+  GIT_REPO="$SEED" run git__remotes__fetch_older_commits origin HEAD 1
+  assert_failure
 }

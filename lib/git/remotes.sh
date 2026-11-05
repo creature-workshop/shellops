@@ -9,6 +9,14 @@ branch that carries one empty commit. A tag the remote already holds at the
 same commit is a quiet success; at another commit it is a refusal.
 MODULE
 
+: <<'CONST'
+How many older commits one round fetches beyond every boundary. A round
+is a round trip to the remote, and a hundred commits is a small fetch, so
+the step is large enough that a week of a busy repository's history
+arrives in one round.
+CONST
+__git__remotes__HISTORY_FETCH_STEP=100
+
 : <<'PUB_FUN'
 Points the remote <name> at <url>, adding the remote when the clone has none
 by that name and moving it when it has. Prints nothing.
@@ -244,48 +252,72 @@ git__remotes__fetch_since() {
 }
 
 : <<'PUB_FUN'
-Makes sure the history of the checked-out head reaches back to <since>:
-every commit since that date is in the clone, and so is one commit before
-it on every line, so that git__history_reaches <since> prints true
-afterwards. A full clone already does, and is left as it is. A shallow
-clone is deepened from <remote>, origin by default. A remote that cannot
-be asked leaves the clone as it was, since the caller can still walk what
-the clone holds.
+Makes sure a walk from the checked-out head meets every commit since
+<since>, so that git__history_reaches <since> prints true afterwards. A
+full clone already does, and is left as it is. A shallow clone fetches older
+commits from <remote>, origin by default, a step beyond every boundary at a
+time, until no boundary is newer than the date. A remote that cannot be
+asked leaves the clone as it was.
+
+The older commits are fetched by count, not by date, because a fetch by
+date can break the clone. It stops at the first merge after the date that
+has a parent older than the date, and makes that merge the edge of the
+clone. Every commit behind the merge is then missing from the walk, even
+the ones newer than the date, and git fails every later fetch of older
+commits, and --unshallow as well, with "error in object: unshallow".
 
   git__remotes__ensure_history_since 2026-10-07T23:52:13Z
 
 Usage: git__remotes__ensure_history_since <since> [remote]
 PUB_FUN
 git__remotes__ensure_history_since() {
-  __git__remotes__ensure_history_since__since="$1"
-  __git__remotes__ensure_history_since__remote="${2:-${GIT_REMOTE:-origin}}"
   if @is_false "$(git__is_shallow)"; then
     return 0
   fi
   __git__remotes__ensure_history_since__head="$(git__commit_of HEAD)" || return 0
-  git__remotes__fetch_since \
-    "$__git__remotes__ensure_history_since__remote" \
-    "$__git__remotes__ensure_history_since__since" \
+  __git__remotes__fetch_history_until \
+    "${2:-${GIT_REMOTE:-origin}}" \
     "$__git__remotes__ensure_history_since__head" \
-    2>/dev/null \
-    || return 0
-  if @is_false "$(git__is_shallow)"; then
-    return 0
-  fi
-  __git__remotes__past_boundary "$__git__remotes__ensure_history_since__remote" "$__git__remotes__ensure_history_since__head"
+    "$1"
 }
 
 : <<'FUN'
-Fetches one more commit beyond every boundary of a shallow clone from
-<remote>, for the head <ref>. A fetch since a date stops at the first
-commit after it, with the commit before it left out; this brings that
-commit in, so a date at or before <since> is on every line of the history.
-A remote that cannot be asked leaves the clone as it was.
+Fetches older commits of the head <ref> from <remote> into a shallow
+clone, a step beyond every boundary at a time, until git__history_reaches
+<since> prints true. Stops when a round brings no commit, or when the
+remote cannot be asked, and leaves the clone as it stands then.
 
-Usage: __git__remotes__past_boundary <remote> <ref>
+Usage: __git__remotes__fetch_history_until <remote> <ref> <since>
 FUN
-__git__remotes__past_boundary() {
-  git -C "$(__git__repo)" fetch --quiet --deepen=1 "$1" "$2" 2>/dev/null || true
+__git__remotes__fetch_history_until() {
+  __git__remotes__fetch_history_until__remote="$1"
+  __git__remotes__fetch_history_until__ref="$2"
+  __git__remotes__fetch_history_until__since="$3"
+  while @is_false "$(git__history_reaches "$__git__remotes__fetch_history_until__since")"; do
+    __git__remotes__fetch_history_until__before="$(git__commit_count HEAD)"
+    git__remotes__fetch_older_commits \
+      "$__git__remotes__fetch_history_until__remote" \
+      "$__git__remotes__fetch_history_until__ref" \
+      "$__git__remotes__HISTORY_FETCH_STEP" \
+      2>/dev/null \
+      || return 0
+    if [ "$(git__commit_count HEAD)" -eq "$__git__remotes__fetch_history_until__before" ]; then
+      return 0
+    fi
+  done
+}
+
+: <<'PUB_FUN'
+Fetches <count> older commits beyond every boundary of a shallow clone,
+on the history of <ref>, from <remote>. Non-zero when the remote cannot
+be asked. A full clone is left as it is.
+
+  git__remotes__fetch_older_commits origin HEAD 20
+
+Usage: git__remotes__fetch_older_commits <remote> <ref> <count>
+PUB_FUN
+git__remotes__fetch_older_commits() {
+  git -C "$(__git__repo)" fetch --quiet --deepen="$3" "$1" "$2"
 }
 
 : <<'PUB_FUN'
