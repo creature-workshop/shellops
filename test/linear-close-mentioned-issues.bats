@@ -184,8 +184,9 @@ unset GITHUB_EVENT_BEFORE GITHUB_SHA
 forge_options="$(@obj '.token' 'test-gitlab')"
 reviews="$(@arr)"
 comments="$(review_comments "$reviews" "$forge_options")"
-texts="$(declaring_texts "$reviews" "$forge_options")"
-declared_closed "$texts" "$comments" "OPS" | jq -r '.[]'
+declaring="$(declaring_sources "$reviews" "$forge_options")"
+sources="$(mention_sources "$declaring" "$comments" "$(@arr)")"
+linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
   assert_success
@@ -205,8 +206,8 @@ source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 forge__load_adaptor forgejo
 source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
-# Comments are fetched before the description, and declared_closed reads each
-# comment on its own.
+# Comments are fetched before the description, and each comment is read as a
+# source of its own.
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-body.json"
 
@@ -229,8 +230,9 @@ unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 forge_options="\$(@obj '.token' 'test-forgejo')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-texts="\$(declaring_texts "\$reviews" "\$forge_options")"
-declared_closed "\$texts" "\$comments" "OPS" | jq -r '.[]'
+declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
+sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 rm -rf "\$TMPGIT"
 EOF
   assert_success
@@ -272,8 +274,9 @@ unset GITHUB_EVENT_BEFORE GITHUB_SHA
 forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
-texts="\$(declaring_texts "\$reviews" "\$forge_options")"
-declared_closed "\$texts" "\$comments" "OPS" | jq -r '.[]'
+declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
+sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 
 http_mock_request_log
 rm -rf "\$TMPGIT"
@@ -322,9 +325,11 @@ forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.rep
 reviews="\$(@arr 42)"
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 threads="\$(review_thread_comments "\$reviews" "\$forge_options")"
-texts="\$(declaring_texts "\$reviews" "\$forge_options")"
-closing="\$(declared_closed "\$texts" "\$comments" "OPS")"
-mentioned="\$(linear__mentions_in_texts "\$(mention_texts "\$texts" "\$comments" "\$threads")" "OPS")"
+declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
+sources="\$(mention_sources "\$declaring" "\$comments" "\$threads")"
+records="\$(linear__mention_records_in "\$sources" "OPS")"
+closing="\$(linear__closing_ids "\$records")"
+mentioned="\$(linear__mentioned_ids "\$records")"
 @join "\$closing" ","
 @join "\$mentioned" ","
 report_unclaimed "\$(@difference "\$mentioned" "\$closing")"
@@ -340,18 +345,18 @@ EOF
   assert_line --index 2 "Mentioned without a closing keyword, left open: OPS-412, OPS-413, OPS-415"
 }
 
-@test "mention_texts: a thread comment counts toward the mentions, after the conversation" {
+@test "mention_sources: the declaring sources, then the conversation, then the threads, each text with its where" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-declaring="$(@arr 'Closes OPS-1')"
+declaring="$(linear__sources_at commit "$(@arr 'Closes OPS-1')")"
 comments="$(printf '%s' '["OPS-2"]' | jq -c 'map({body: .})')"
 threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})')"
-mention_texts "$declaring" "$comments" "$threads" | jq -c .
+mention_sources "$declaring" "$comments" "$threads" | jq -c '[.[] | [.where, .text]]'
 EOF
   assert_success
-  assert_output '["Closes OPS-1","OPS-2","Filed OPS-3 for this line."]'
+  assert_output '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
 }
 
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
@@ -366,28 +371,30 @@ EOF
 # it is covered where that is the subject: test/forge.api.bats.
 declared() {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  declared_closed "$(@arr "$1")" "$(as_comments "${2:-[]}")" "OPS" | jq -c .
+  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$(@arr "$1")")"
+  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$(@arr)")"
+  linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 }
 
 as_comments() {
   printf '%s' "$1" | jq -c 'map({body: .})'
 }
 
-@test "declared_closed: a keyword in the prose closes" {
+@test "closes on merge: a keyword in the prose closes" {
   run declared "Closes OPS-1"
 
   assert_success
   assert_output '["OPS-1"]'
 }
 
-@test "declared_closed: a bare mention in the prose closes nothing" {
+@test "closes on merge: a bare mention in the prose closes nothing" {
   run declared "This is unrelated to OPS-319."
 
   assert_success
   assert_output "[]"
 }
 
-@test "declared_closed: a comment that is only a reference closes it" {
+@test "closes on merge: a comment that is only a reference closes it" {
   # The sync-refs path: someone answers "which issues does this address?" with
   # a bare identifier, and that counts.
   run declared "no declarations here" '["OPS-320"]'
@@ -396,14 +403,14 @@ as_comments() {
   assert_output '["OPS-320"]'
 }
 
-@test "declared_closed: a comment with prose around a reference closes nothing" {
+@test "closes on merge: a comment with prose around a reference closes nothing" {
   run declared "no declarations here" '["we should revisit OPS-1 later"]'
 
   assert_success
   assert_output "[]"
 }
 
-@test "declared_closed: a comment needs no keyword, but prose still does" {
+@test "closes on merge: a comment needs no keyword, but prose still does" {
   # Same text in both places, opposite outcomes -- which is the whole point of
   # scoping the bare-reference rule to a comment that says nothing else.
   run declared "OPS-1" '["OPS-2"]'
@@ -412,21 +419,21 @@ as_comments() {
   assert_output '["OPS-2"]'
 }
 
-@test "declared_closed: both forms union, without duplicates" {
+@test "closes on merge: both forms union, without duplicates" {
   run declared "Closes OPS-1" '["OPS-1","OPS-2"]'
 
   assert_success
   assert_output '["OPS-1","OPS-2"]'
 }
 
-@test "declared_closed: one refs-only comment among several still counts" {
+@test "closes on merge: one refs-only comment among several still counts" {
   run declared "" '["looks good to me","OPS-5","thanks!"]'
 
   assert_success
   assert_output '["OPS-5"]'
 }
 
-@test "declared_closed: a keyword a comment writes into a sentence closes nothing" {
+@test "closes on merge: a keyword a comment writes into a sentence closes nothing" {
   # The bug this rule exists for: a reviewer describing a neighbouring ticket
   # transitioned it on merge. Same words in a commit or a description still do.
   run declared "" '["Nice — this also closes OPS-84 as a side effect."]'
@@ -435,21 +442,21 @@ as_comments() {
   assert_output "[]"
 }
 
-@test "declared_closed: a keyword a comment quotes from the description closes nothing" {
+@test "closes on merge: a keyword a comment quotes from the description closes nothing" {
   run declared "" '["> Closes OPS-84","","Did that land?"]'
 
   assert_success
   assert_output "[]"
 }
 
-@test "declared_closed: a comment that is nothing but a closing clause or list closes, as a bare reference does" {
+@test "closes on merge: a comment that is nothing but a closing clause or list closes, as a bare reference does" {
   run declared "" '["Closes OPS-7.","Closes:\n- OPS-8\n- OPS-9"]'
 
   assert_success
   assert_output '["OPS-7","OPS-8","OPS-9"]'
 }
 
-@test "comment_texts: a comment is still read for mentions" {
+@test "conversation_sources: a comment is still read for mentions" {
   # Left out of the closures, not out of the log: report_unclaimed names what a
   # review brought up, and a comment is where most of that happens.
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
@@ -457,8 +464,8 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 comments="$(printf '%s' '["Filed OPS-342 for the wider fix."]' | jq -c 'map({body: .})')"
-texts="$(comment_texts "$comments")"
-linear__mentions_in_texts "$texts" "OPS" | jq -c .
+sources="$(conversation_sources "$comments")"
+linear__mentioned_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 EOF
   assert_success
   assert_output '["OPS-342"]'
@@ -470,7 +477,8 @@ declared_on() {
   env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE="$1" bash -euo pipefail <<EOF
 export PROJ="\$SHELLOPS_DIR"
 source "\$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-declared_closed '$2' '$3' 'OPS' | jq -c .
+sources="\$(conversation_sources '$3')"
+linear__closing_ids "\$(linear__mention_records_in "\$sources" OPS)" | jq -c .
 EOF
 }
 
@@ -479,7 +487,7 @@ one_comment() {
   jq -cn --arg body "$(printf '%s\n' "$@")" '[{body: $body}]'
 }
 
-@test "declared_closed (forgejo): a quote-reply with only a reference closes it" {
+@test "closes on merge (forgejo): a quote-reply with only a reference closes it" {
   # Answering sync-refs on Forgejo means quoting it, since there are no reply
   # threads to answer into. The quoted prompt is not the replier's words, so
   # what they actually said is the bare reference -- and that declares it.
@@ -490,7 +498,7 @@ one_comment() {
   assert_output '["OPS-320"]'
 }
 
-@test "declared_closed (forgejo): a quote-reply that says something else closes nothing" {
+@test "closes on merge (forgejo): a quote-reply that says something else closes nothing" {
   run declared_on forgejo "" \
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'not sure, maybe OPS-320')"
 
@@ -498,7 +506,7 @@ one_comment() {
   assert_output "[]"
 }
 
-@test "declared_closed (gitlab): a threaded reply of one reference closes it" {
+@test "closes on merge (gitlab): a threaded reply of one reference closes it" {
   run declared_on gitlab "" \
     "$(jq -cn '[{type: "DiscussionNote", body: "OPS-320"}]')"
 
@@ -506,7 +514,7 @@ one_comment() {
   assert_output '["OPS-320"]'
 }
 
-@test "declared_closed (gitlab): a quotation outside a thread is prose, not a reply" {
+@test "closes on merge (gitlab): a quotation outside a thread is prose, not a reply" {
   # Nothing marks this as answering anything, so the quoted question counts as
   # text the author wrote -- which makes the comment prose rather than a bare
   # reference, and prose needs a keyword.
@@ -517,7 +525,7 @@ one_comment() {
   assert_output "[]"
 }
 
-@test "declared_closed: a comment too long to have been written is not read" {
+@test "closes on merge: a comment too long to have been written is not read" {
   # Six hundred lines of references is a paste, and a paste declares nothing.
   # The skip is announced on stderr, which `run` folds into the output here.
   run declared_on gitlab "" \
@@ -550,27 +558,29 @@ one_comment() {
   assert_output --partial "Skipping a comment of 600 lines"
 }
 
-@test "declared_closed: a keyword quoted in a backtick span declares nothing" {
+@test "closes on merge: a keyword quoted in a backtick span declares nothing" {
   # The incident this guards: review comments on the matcher itself wrote
   # `Closes OPS-1` as an example of the syntax, and the merge closed OPS-1.
   # The text goes in raw, because stripping code is the library's job now.
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     texts=\"\$(@arr 'A description reading \`Closes OPS-1\` declares it.')\"
-    declared_closed \"\$texts\" '[]' OPS | jq -c .
+    sources=\"\$(linear__sources_at description \"\$texts\")\"
+    linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
 
   assert_success
   assert_output "[]"
 }
 
-@test "declared_closed: a quoted job log declares nothing" {
+@test "closes on merge: a quoted job log declares nothing" {
   fence='```'
 
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     log_text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence')\"
-    declared_closed \"\$(@arr \"\$log_text\")\" '[]' OPS | jq -c .
+    sources=\"\$(linear__sources_at description \"\$(@arr \"\$log_text\")\")\"
+    linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
 
   assert_success
@@ -583,7 +593,8 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     mentioned=\"\$(linear__extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
-    closing=\"\$(declared_closed \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\" '[]' OPS)\"
+    sources=\"\$(linear__sources_at description \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\")\"
+    closing=\"\$(linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\")\"
     report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
   "
 

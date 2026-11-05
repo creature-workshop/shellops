@@ -639,15 +639,15 @@ outside a pull-request run: a pull_request event carries both ends in the
 payload at
 $GITHUB_EVENT_PATH, under .pull_request.base.sha and .pull_request.head.sha.
 
-Usage: range="$(github_review_range)"   # -> abc123..def456, or ""
+Usage: range="$(github_review_commit_range)"   # -> abc123..def456, or ""
 FUN
-  @review_range() {
-    __github_review_range__event="$(__github__event)"
-    @defined "$__github_review_range__event" || return 0
+  @review_commit_range() {
+    __github_review_commit_range__event="$(__github__event)"
+    @defined "$__github_review_commit_range__event" || return 0
 
     forge__base__range \
-      "$(@get "$__github_review_range__event" '.pull_request.base.sha' '')" \
-      "$(@get "$__github_review_range__event" '.pull_request.head.sha' '')"
+      "$(@get "$__github_review_commit_range__event" '.pull_request.base.sha' '')" \
+      "$(@get "$__github_review_commit_range__event" '.pull_request.head.sha' '')"
   }
 
   :<<'FUN'

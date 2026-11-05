@@ -134,7 +134,7 @@ resolve the range, which a clone too shallow to reach the base leaves it
 unable to.
 FUN
 review_commit_texts() {
-  __review_commit_texts__range="$(forge__review_range)"
+  __review_commit_texts__range="$(forge__review_commit_range)"
   if ! @defined "$__review_commit_texts__range"; then
     @arr
     return 0

@@ -630,9 +630,16 @@ Fixes:
   assert_equal "$(linear__closing_ids "$(@arr)")" '[]'
 }
 
-@test "linear__mention_records_in_texts: reads every text at the same where, in order" {
-  run bash -c 'linear__mention_records_in_texts "$(@arr "Closes OPS-1" "see OPS-2")" commit OPS | jq -c .'
+@test "linear__sources_at: one source per text, all written at the same where" {
+  run bash -c 'linear__sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")" | jq -c .'
 
   assert_success
-  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"commit","how":"mention"}]'
+  assert_output '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
+}
+
+@test "linear__mention_records_in: reads every source at its own where, in order" {
+  run bash -c 'linear__mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS | jq -c .'
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
 }

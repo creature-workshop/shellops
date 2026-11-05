@@ -62,22 +62,37 @@ linear__review_mention_records() {
     return 0
   fi
 
-  @let "$1" __linear__review_mention_records__ title body
-  __linear__review_mention_records__branch="$(linear__review_head_branch)"
-  __linear__review_mention_records__titled="$(linear__mention_records "$__linear__review_mention_records__title" "$linear__refs__WHERE_TITLE" "$5")"
-  __linear__review_mention_records__described="$(linear__mention_records "$__linear__review_mention_records__body" "$linear__refs__WHERE_DESCRIPTION" "$5")"
-  __linear__review_mention_records__branched="$(linear__mention_records "$__linear__review_mention_records__branch" "$linear__refs__WHERE_BRANCH" "$5")"
-  __linear__review_mention_records__commented="$(__linear__mentions__comment_records "$2" "$linear__refs__WHERE_COMMENT" "$5")"
-  __linear__review_mention_records__threaded="$(__linear__mentions__comment_records "$3" "$linear__refs__WHERE_THREAD" "$5")"
-  __linear__review_mention_records__committed="$(linear__mention_records_in_texts "$4" "$linear__refs__WHERE_COMMIT" "$5")"
-  @unlet __linear__review_mention_records__ title body
+  __linear__review_mention_records__sources="$(__linear__mentions__review_sources "$1" "$2" "$3" "$4")"
 
-  __linear__review_mention_records__records="$(@concat "$__linear__review_mention_records__titled" "$__linear__review_mention_records__described")"
-  __linear__review_mention_records__records="$(@concat "$__linear__review_mention_records__records" "$__linear__review_mention_records__branched")"
-  __linear__review_mention_records__records="$(@concat "$__linear__review_mention_records__records" "$__linear__review_mention_records__committed")"
-  __linear__review_mention_records__records="$(@concat "$__linear__review_mention_records__records" "$__linear__review_mention_records__commented")"
+  linear__mention_records_in "$__linear__review_mention_records__sources" "$5"
+}
 
-  @concat "$__linear__review_mention_records__records" "$__linear__review_mention_records__threaded"
+:<<'FUN'
+Prints every text of the code review paired with where it was written, as a
+struct array of {where, text}, in the order the records are listed: the
+title, the description, the head branch name, the commit messages, then
+each comment as its author wrote it, on the conversation and then in the
+threads on the diff. The prompt comment is left out.
+
+Usage: __linear__mentions__review_sources "$review" "$comments" "$threads" "$commits"
+FUN
+__linear__mentions__review_sources() {
+  @let "$1" __linear__mentions__review_sources__ title body
+  __linear__mentions__review_sources__branch="$(linear__review_head_branch)"
+  __linear__mentions__review_sources__own="$(@arr \
+    "$(linear__source "$linear__refs__WHERE_TITLE" "$__linear__mentions__review_sources__title")" \
+    "$(linear__source "$linear__refs__WHERE_DESCRIPTION" "$__linear__mentions__review_sources__body")" \
+    "$(linear__source "$linear__refs__WHERE_BRANCH" "$__linear__mentions__review_sources__branch")"
+  )"
+  @unlet __linear__mentions__review_sources__ title body
+  __linear__mentions__review_sources__committed="$(linear__sources_at "$linear__refs__WHERE_COMMIT" "$4")"
+  __linear__mentions__review_sources__commented="$(__linear__mentions__comment_sources "$2" "$linear__refs__WHERE_COMMENT")"
+  __linear__mentions__review_sources__threaded="$(__linear__mentions__comment_sources "$3" "$linear__refs__WHERE_THREAD")"
+
+  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__own" "$__linear__mentions__review_sources__committed")"
+  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__commented")"
+
+  @concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__threaded"
 }
 
 :<<'PUB_FUN'
@@ -99,31 +114,31 @@ linear__review_mentions() {
 }
 
 :<<'FUN'
-Prints the records of every comment in COMMENTS, each read as its author
-wrote it and placed at WHERE. The prompt comment adds nothing.
+Prints one source per comment in COMMENTS, each as its author wrote it and
+written at WHERE. The prompt comment adds nothing.
 
-Usage: __linear__mentions__comment_records "$comments" comment "$team_key"
+Usage: __linear__mentions__comment_sources "$comments" comment
 FUN
-__linear__mentions__comment_records() {
-  @reduce __linear__mentions__add_comment_records "$1" "$(@arr)" "$2" "$3"
+__linear__mentions__comment_sources() {
+  @reduce __linear__mentions__add_comment_source "$1" "$(@arr)" "$2"
 }
 
 :<<'FUN'
-@reduce callback: the records so far plus one comment's, as its author wrote
-it, at $3 for team $4. The prompt comment adds nothing.
+@reduce callback: the sources so far plus one comment's, as its author wrote
+it, written at $3. The prompt comment adds nothing.
 FUN
-__linear__mentions__add_comment_records() {
+__linear__mentions__add_comment_source() {
   if forge__is_managed_comment "$2" "$__linear__mentions__PROMPT_MARKER"; then
     println "$1"
     return 0
   fi
 
-  __linear__mentions__add_comment_records__body="$(forge__comment_authored_body "$2")"
-  __linear__mentions__add_comment_records__records="$(
-    linear__mention_records "$__linear__mentions__add_comment_records__body" "$3" "$4"
+  __linear__mentions__add_comment_source__body="$(forge__comment_authored_body "$2")"
+  __linear__mentions__add_comment_source__source="$(
+    linear__source "$3" "$__linear__mentions__add_comment_source__body"
   )"
 
-  @concat "$1" "$__linear__mentions__add_comment_records__records"
+  @push "$1" "$__linear__mentions__add_comment_source__source"
 }
 
 :<<'PUB_FUN'

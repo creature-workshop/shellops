@@ -1076,9 +1076,9 @@ commit when the pipeline started in CI_MERGE_REQUEST_DIFF_BASE_SHA, which is
 set on merge-request pipelines alone, and the commit under review in
 CI_COMMIT_SHA.
 
-Usage: range="$(gitlab_review_range)"   # -> abc123..def456, or ""
+Usage: range="$(gitlab_review_commit_range)"   # -> abc123..def456, or ""
 FUN
-  @review_range() {
+  @review_commit_range() {
     forge__base__range "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" "${CI_COMMIT_SHA:-HEAD}"
   }
 

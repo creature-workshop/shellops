@@ -40,34 +40,72 @@ run that resolved nothing at all leaves identifiers bare.
 Usage: linear__reference_panel "$records" "$issues"
 PUB_FUN
 linear__reference_panel() {
-  __linear__reference_panel__prefix="$(linear__issues_url_prefix "$2")"
-  __linear__reference_panel__context="$(@obj \
-    '.records' "$1" \
-    '.issues' "$2" \
-    '.prefix' "$__linear__reference_panel__prefix"
-  )"
-  __linear__reference_panel__closing="$(linear__closing_ids "$1")"
-  __linear__reference_panel__named="$(linear__mentioned_ids "$1")"
-  __linear__reference_panel__mentioned="$(@difference "$__linear__reference_panel__named" "$__linear__reference_panel__closing")"
+  __linear__reference_panel__context="$(__linear__links__panel_context "$1" "$2")"
 
-  __linear__reference_panel__doc="$(@arr)"
-  __linear__reference_panel__doc="$(markdown__line "$__linear__reference_panel__doc" "**Linear issues referenced**")"
+  __linear__reference_panel__doc="$(__linear__links__panel_heading)"
   __linear__reference_panel__doc="$(
-    __linear__links__append_group \
-      "$__linear__reference_panel__doc" \
-      "Closes on merge:" \
-      "$__linear__reference_panel__closing" \
-      "$__linear__reference_panel__context"
+    __linear__links__closes_on_merge_section "$__linear__reference_panel__doc" "$__linear__reference_panel__context"
   )"
   __linear__reference_panel__doc="$(
-    __linear__links__append_group \
-      "$__linear__reference_panel__doc" \
-      "Mentioned:" \
-      "$__linear__reference_panel__mentioned" \
-      "$__linear__reference_panel__context"
+    __linear__links__mentioned_section "$__linear__reference_panel__doc" "$__linear__reference_panel__context"
   )"
 
   markdown__render "$__linear__reference_panel__doc"
+}
+
+:<<'FUN'
+Prints what every section of the panel reads, as {records, issues, prefix}:
+the mention RECORDS, the ISSUES Linear answered for, and the URL prefix an
+identifier links under.
+
+Usage: __linear__links__panel_context "$records" "$issues"
+FUN
+__linear__links__panel_context() {
+  __linear__links__panel_context__prefix="$(linear__issues_url_prefix "$2")"
+
+  @obj \
+    '.records' "$1" \
+    '.issues' "$2" \
+    '.prefix' "$__linear__links__panel_context__prefix"
+}
+
+:<<'FUN'
+Prints the panel's document with only its heading in it.
+FUN
+__linear__links__panel_heading() {
+  __linear__links__panel_heading__doc="$(@arr)"
+
+  markdown__line "$__linear__links__panel_heading__doc" "**Linear issues referenced**"
+}
+
+:<<'FUN'
+Prints the document DOC with the "Closes on merge" section added: one line
+per issue that any of its records closes (linear__mention_closes), or DOC as
+it is when none does. CONTEXT is the panel's {records, issues, prefix}.
+
+Usage: __linear__links__closes_on_merge_section "$doc" "$context"
+FUN
+__linear__links__closes_on_merge_section() {
+  __linear__links__closes_on_merge_section__records="$(@get "$2" '.records')"
+  __linear__links__closes_on_merge_section__ids="$(linear__closing_ids "$__linear__links__closes_on_merge_section__records")"
+
+  __linear__links__append_group "$1" "Closes on merge:" "$__linear__links__closes_on_merge_section__ids" "$2"
+}
+
+:<<'FUN'
+Prints the document DOC with the "Mentioned" section added: one line per
+issue that was named but that no record closes, or DOC as it is when there
+is none. CONTEXT is the panel's {records, issues, prefix}.
+
+Usage: __linear__links__mentioned_section "$doc" "$context"
+FUN
+__linear__links__mentioned_section() {
+  __linear__links__mentioned_section__records="$(@get "$2" '.records')"
+  __linear__links__mentioned_section__closing="$(linear__closing_ids "$__linear__links__mentioned_section__records")"
+  __linear__links__mentioned_section__named="$(linear__mentioned_ids "$__linear__links__mentioned_section__records")"
+  __linear__links__mentioned_section__ids="$(@difference "$__linear__links__mentioned_section__named" "$__linear__links__mentioned_section__closing")"
+
+  __linear__links__append_group "$1" "Mentioned:" "$__linear__links__mentioned_section__ids" "$2"
 }
 
 :<<'FUN'
@@ -109,7 +147,7 @@ __linear__links__append_issue_line() {
       "$__linear__links__append_issue_line__prefix"
   )"
   __linear__links__append_issue_line__named="$(
-    __linear__links__named_as "$__linear__links__append_issue_line__records" "$__linear__links__append_issue_line__ref"
+    __linear__links__mention_phrases "$__linear__links__append_issue_line__records" "$__linear__links__append_issue_line__ref"
   )"
 
   markdown__bullet "$1" "$__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)"
@@ -119,15 +157,15 @@ __linear__links__append_issue_line() {
 Prints how the issue ID was named, one phrase per record of it in RECORDS,
 joined by a semicolon.
 
-  __linear__links__named_as "$records" OPS-51  ->  a closing clause in the description; named in a comment
+  __linear__links__mention_phrases "$records" OPS-51  ->  a closing clause in the description; named in a comment
 
-Usage: __linear__links__named_as "$records" "OPS-51"
+Usage: __linear__links__mention_phrases "$records" "OPS-51"
 FUN
-__linear__links__named_as() {
-  __linear__links__named_as__mine="$(@filter "$1" ".id == \"$2\"")"
-  __linear__links__named_as__phrases="$(@map __linear__links__phrase "$__linear__links__named_as__mine")"
+__linear__links__mention_phrases() {
+  __linear__links__mention_phrases__mine="$(@filter "$1" ".id == \"$2\"")"
+  __linear__links__mention_phrases__phrases="$(@map __linear__links__phrase "$__linear__links__mention_phrases__mine")"
 
-  @join "$__linear__links__named_as__phrases" "; "
+  @join "$__linear__links__mention_phrases__phrases" "; "
 }
 
 :<<'FUN'

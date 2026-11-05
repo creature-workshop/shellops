@@ -436,30 +436,68 @@ __linear__refs__record_of() {
 }
 
 :<<'PUB_FUN'
-Prints the records of every text in TEXTS, a struct array of strings, each
-read at WHERE: linear__mention_records over the array, in order.
+Prints one source, {where, text}: a text paired with the place it was
+written, which is what linear__mention_records_in reads. WHERE is a
+linear__refs__WHERE word.
 
-  linear__mention_records_in_texts "$(@arr "Closes OPS-1" "see OPS-2")" commit OPS
-    -> [{"id": "OPS-1", "where": "commit", "how": "clause"},
-        {"id": "OPS-2", "where": "commit", "how": "mention"}]
+  linear__source commit "Closes OPS-1"  ->  {"where": "commit", "text": "Closes OPS-1"}
 
-Usage: linear__mention_records_in_texts "$texts" "$where" "OPS"
+Usage: linear__source "$where" "$text"
 PUB_FUN
-linear__mention_records_in_texts() {
-  @reduce __linear__refs__add_text_records "$1" "$(@arr)" "$2" "$3"
+linear__source() {
+  @obj \
+    '.where' "$1" \
+    '.text' "$2"
+}
+
+:<<'PUB_FUN'
+Prints one source per text in TEXTS, a struct array of strings, all of them
+written at WHERE.
+
+  linear__sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")"
+    -> [{"where": "commit", "text": "Closes OPS-1"}, {"where": "commit", "text": "see OPS-2"}]
+
+Usage: linear__sources_at "$where" "$texts"
+PUB_FUN
+linear__sources_at() {
+  @map __linear__refs__source_at "$2" "$1"
 }
 
 :<<'FUN'
-@reduce callback: the records so far plus the wrapped text $2's, read at $3
-for team $4.
+@map callback: the source for the wrapped text $1, written at $2.
 FUN
-__linear__refs__add_text_records() {
-  __linear__refs__add_text_records__text="$(@unwrap "$2")"
-  __linear__refs__add_text_records__records="$(
-    linear__mention_records "$__linear__refs__add_text_records__text" "$3" "$4"
-  )"
+__linear__refs__source_at() {
+  linear__source "$2" "$(@unwrap "$1")"
+}
 
-  @concat "$1" "$__linear__refs__add_text_records__records"
+:<<'PUB_FUN'
+Prints the records of every source in SOURCES, {where, text} each, in
+order: linear__mention_records over each text at its own where. A caller
+pairs each text with its place when it collects the text, and reads them
+all here in one call.
+
+  linear__mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS
+    -> [{"id": "OPS-1", "where": "commit", "how": "clause"},
+        {"id": "OPS-2", "where": "comment", "how": "mention"}]
+
+Usage: linear__mention_records_in "$sources" "OPS"
+PUB_FUN
+linear__mention_records_in() {
+  @reduce __linear__refs__add_source_records "$1" "$(@arr)" "$2"
+}
+
+:<<'FUN'
+@reduce callback: the records so far plus the source $2's, its text read at
+its where for team $3.
+FUN
+__linear__refs__add_source_records() {
+  @let "$2" __linear__refs__add_source_records__ where text
+  __linear__refs__add_source_records__records="$(
+    linear__mention_records "$__linear__refs__add_source_records__text" "$__linear__refs__add_source_records__where" "$3"
+  )"
+  @unlet __linear__refs__add_source_records__ where text
+
+  @concat "$1" "$__linear__refs__add_source_records__records"
 }
 
 :<<'PUB_FUN'

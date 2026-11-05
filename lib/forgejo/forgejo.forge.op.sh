@@ -668,16 +668,16 @@ event carries
 both ends in the payload at $GITHUB_EVENT_PATH, under .pull_request.base.sha
 and .pull_request.head.sha.
 
-Usage: range="$(forgejo_review_range)"   # -> abc123..def456, or ""
+Usage: range="$(forgejo_review_commit_range)"   # -> abc123..def456, or ""
 FUN
-  @review_range() {
+  @review_commit_range() {
     @defined "${GITHUB_EVENT_PATH:-}" || return 0
     [ -f "$GITHUB_EVENT_PATH" ] || return 0
 
-    __forgejo_review_range__event="$(cat "$GITHUB_EVENT_PATH")"
+    __forgejo_review_commit_range__event="$(cat "$GITHUB_EVENT_PATH")"
     forge__base__range \
-      "$(@get "$__forgejo_review_range__event" '.pull_request.base.sha' '')" \
-      "$(@get "$__forgejo_review_range__event" '.pull_request.head.sha' '')"
+      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.base.sha' '')" \
+      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.head.sha' '')"
   }
 
   :<<'FUN'
