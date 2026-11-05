@@ -630,15 +630,27 @@ Fixes:
   assert_equal "$(linear__closing_ids "$(@arr)")" '[]'
 }
 
+# Prints the sources linear__sources_at writes for $1 and the texts $2, as
+# compact JSON.
+sources_at() {
+  linear__sources_at "$1" "$2" | jq -c .
+}
+
+# Prints the records linear__mention_records_in reads from the sources $1
+# for the team keys $2, as compact JSON.
+mention_records_in() {
+  linear__mention_records_in "$1" "$2" | jq -c .
+}
+
 @test "linear__sources_at: one source per text, all written at the same where" {
-  run bash -c 'linear__sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")" | jq -c .'
+  run sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")"
 
   assert_success
   assert_output '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
 }
 
 @test "linear__mention_records_in: reads every source at its own where, in order" {
-  run bash -c 'linear__mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS | jq -c .'
+  run mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS
 
   assert_success
   assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'

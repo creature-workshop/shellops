@@ -19,7 +19,7 @@ EOF
 }
 
 @test "linear links: the panel groups the issues the merge closes apart from the ones it mentions, each a titled link saying where and how" {
-  run with_links '
+  run --keep-empty-lines with_links '
 issue="$(@obj \
   ".identifier" "OPS-51" \
   ".url" "https://linear.app/example/issue/OPS-51" \
