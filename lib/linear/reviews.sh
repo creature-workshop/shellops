@@ -11,10 +11,10 @@ tell whether the issue's work has merged.
 
 An issue's attachments are URLs. Some of them are the pages of code reviews
 on this forge. This module picks those out, asks the forge what state each
-review is in, and reads the states together as one verdict on the issue's
-work, one of the linear__reviews__VERDICT words.
+review is in, and reads the states together as one status of the issue's
+work, one of the linear__reviews__STATUS words.
 
-The verdict says what the reviews show. What to do about it is the caller's
+The status says what the reviews show. What to do about it is the caller's
 decision: the action that moves issues to Done applies its own policy on
 top.
 
@@ -24,7 +24,7 @@ about it.
 MODULE
 
 : <<'PUB_CONST'
-The verdict linear__reviews__verdict gives an issue: what the code reviews
+The status linear__reviews__status gives an issue: what the code reviews
 the issue links to say, taken together, about whether its work has merged.
 
   finished      every review has merged
@@ -33,7 +33,7 @@ the issue links to say, taken together, about whether its work has merged.
   for_a_person  no review is open, but one was closed without merging, or
                 the forge did not answer for one
 PUB_CONST
-@enum linear__reviews__VERDICT FINISHED LEFT_ALONE FOR_A_PERSON
+@enum linear__reviews__STATUS FINISHED LEFT_ALONE FOR_A_PERSON
 
 : <<'CONST'
 The state word for a code review the forge refuses to answer for, because it
@@ -43,12 +43,12 @@ CONST
 __linear__reviews__UNANSWERED="unknown"
 
 : <<'PUB_FUN'
-Judges an issue's attachments in one call: prints the verdict, the refs of
+Judges an issue's attachments in one call: prints the status, the refs of
 the reviews that have merged, and each other review with its state. The
 forge is asked with the options $2.
 
   linear__reviews__judgement "$attachments" "$forge_options"
-    -> {"verdict": "for_a_person", "merged": ["org/tool!7"],
+    -> {"status": "for_a_person", "merged": ["org/tool!7"],
         "unmerged": [{"ref": "org/tool!5", "state": "closed"}]}
 
 Usage: linear__reviews__judgement "$attachments" "$forge_options"
@@ -58,7 +58,7 @@ linear__reviews__judgement() {
   __linear__reviews__judgement__reviews="$(linear__reviews__states "$__linear__reviews__judgement__links" "$2")"
 
   @obj \
-    '.verdict' "$(linear__reviews__verdict "$__linear__reviews__judgement__reviews")" \
+    '.status' "$(linear__reviews__status "$__linear__reviews__judgement__reviews")" \
     '.merged' "$(__linear__reviews__merged_refs "$__linear__reviews__judgement__reviews")" \
     '.unmerged' "$(__linear__reviews__unmerged "$__linear__reviews__judgement__reviews")"
 }
@@ -173,18 +173,18 @@ __linear__reviews__state() {
 }
 
 : <<'PUB_FUN'
-Prints the verdict the reviews $1, as linear__reviews__states prints them,
-give their issue: one of the linear__reviews__VERDICT words.
+Prints the status the reviews $1, as linear__reviews__states prints them,
+give their issue: one of the linear__reviews__STATUS words.
 
-Usage: linear__reviews__verdict "$reviews"
+Usage: linear__reviews__status "$reviews"
 PUB_FUN
-linear__reviews__verdict() {
+linear__reviews__status() {
   if @empty "$1" || @is_true "$(@any __linear__reviews__is_open "$1")"; then
-    println "$linear__reviews__VERDICT_LEFT_ALONE"
+    println "$linear__reviews__STATUS_LEFT_ALONE"
   elif @is_true "$(@all __linear__reviews__is_merged "$1")"; then
-    println "$linear__reviews__VERDICT_FINISHED"
+    println "$linear__reviews__STATUS_FINISHED"
   else
-    println "$linear__reviews__VERDICT_FOR_A_PERSON"
+    println "$linear__reviews__STATUS_FOR_A_PERSON"
   fi
 }
 

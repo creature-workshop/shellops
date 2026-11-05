@@ -1,0 +1,12 @@
+# Every review merged is finished
+linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" merged)")"
+
+# A review still open leaves the issue alone, whatever the others are
+linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" open)" "$(@obj ".ref" c ".state" closed)")"
+
+# No review on this forge leaves the issue alone
+linear__reviews__status "$(@arr)"
+
+# None open and one closed without merging, or one unknown, is for a person
+linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" closed)")"
+linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" unknown)")"
