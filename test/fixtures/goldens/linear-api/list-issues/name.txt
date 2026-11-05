@@ -1,0 +1,1 @@
+linear__list_issues follows the cursor through every page and sends the filter as it is

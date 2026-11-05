@@ -1,0 +1,1 @@
+linear__list_issues sends the options' filter unchanged as the query's filter variable, with a null cursor first and then the cursor each page ends with, and prints the issues of every page as one list.

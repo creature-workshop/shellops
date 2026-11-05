@@ -1,0 +1,10 @@
+# The filter, in Linear's own shape: issues whose state is In Review or Landing
+as names @obj ".in" "$(@arr "In Review" Landing)"
+as state @obj ".name" "$(golden__register_of names)"
+as filter @obj ".state" "$(golden__register_of state)"
+as options @obj ".token" test ".filter" "$(golden__register_of filter)"
+
+# Linear answers two pages, and the cursor of the first is sent for the second
+answers page-1/page-1.json page-2/page-2.json
+linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
+sent

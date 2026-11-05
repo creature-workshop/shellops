@@ -1,0 +1,48 @@
+## as names @obj ".in" "$(@arr "In Review" Landing)"
+{
+  "in": [
+    "In Review",
+    "Landing"
+  ]
+}
+## as state @obj ".name" "$(golden__register_of names)"
+{
+  "name": {
+    "in": [
+      "In Review",
+      "Landing"
+    ]
+  }
+}
+## as filter @obj ".state" "$(golden__register_of state)"
+{
+  "state": {
+    "name": {
+      "in": [
+        "In Review",
+        "Landing"
+      ]
+    }
+  }
+}
+## as options @obj ".token" test ".filter" "$(golden__register_of filter)"
+{
+  "token": "test",
+  "filter": {
+    "state": {
+      "name": {
+        "in": [
+          "In Review",
+          "Landing"
+        ]
+      }
+    }
+  }
+}
+## answers page-1/page-1.json page-2/page-2.json
+
+## linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
+["OPS-1","OPS-2","OPS-3","SITE-4","OPS-5","OPS-6"]
+## sent
+{"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":null}
+{"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":"cursor-page-1"}

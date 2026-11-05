@@ -1,0 +1,13 @@
+{"data":{"issues":{"pageInfo":{"hasNextPage":false,"endCursor":"cursor-page-2"},"nodes":[
+{"id":"issue-ops-3-uuid","identifier":"OPS-3","title":"An issue with a merge request still open","state":{"name":"In Review","type":"started"},"team":{"key":"OPS"},"attachments":{"nodes":[
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/643"},
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/642"}]}},
+{"id":"issue-site-4-uuid","identifier":"SITE-4","title":"An issue whose only link is on another host","state":{"name":"In Review","type":"started"},"team":{"key":"SITE"},"attachments":{"nodes":[
+  {"url":"https://gitlab.elsewhere.example/ksoft/site/-/merge_requests/42"},
+  {"url":"https://gitlab.example.com/ksoft/site/-/jobs/54018"}]}},
+{"id":"issue-ops-5-uuid","identifier":"OPS-5","title":"An issue with a merge request the forge does not answer for","state":{"name":"Landing","type":"started"},"team":{"key":"OPS"},"attachments":{"nodes":[
+  {"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/507"},
+  {"url":"https://gitlab.example.com/ksoft/operations/agents/-/merge_requests/999"}]}},
+{"id":"issue-ops-6-uuid","identifier":"OPS-6","title":"An issue whose only merge request is another repository's","state":{"name":"In Review","type":"started"},"team":{"key":"OPS"},"attachments":{"nodes":[
+  {"url":"https://gitlab.example.com/ksoft/strata/-/merge_requests/12"}]}}
+]}}}
