@@ -18,7 +18,7 @@
 
 ## forge__review_from_url https://elsewhere.example/org/tool/pulls/7
 
-## forge__review_page '{"owner":"org","repo":"tool","review_number":7}'
+## forge__review_url '{"owner":"org","repo":"tool","review_number":7}'
 https://fj.example/org/tool/pulls/7
 ## round_trip '{"owner":"org","repo":"tool","review_number":8}'
 https://fj.example/org/tool/pulls/8

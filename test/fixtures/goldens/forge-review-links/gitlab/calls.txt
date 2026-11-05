@@ -9,7 +9,10 @@ forge__review_from_url https://gl.example/org/tool/-/jobs/9
 forge__review_from_url https://gl.example/org/tool/-/merge_requests/new
 forge__review_from_url https://elsewhere.example/org/tool/-/merge_requests/7
 
-# The page of a merge request, read back, and refused without an iid
-forge__review_page '{"owner":"org/sub","repo":"tool","review_number":7}'
+# The URL of a merge request, read back, and nothing without an iid
+forge__review_url '{"owner":"org/sub","repo":"tool","review_number":7}'
 round_trip '{"owner":"org","repo":"tool","review_number":8}'
-forge__review_page '{"owner":"org","repo":"tool"}'
+forge__review_url '{"owner":"org","repo":"tool"}'
+
+# A merge request the forge returned carries its URL
+forge__review_url '{"iid":7,"webUrl":"https://gl.example/org/tool/-/merge_requests/7"}'

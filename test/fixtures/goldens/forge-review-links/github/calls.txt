@@ -7,6 +7,6 @@ github_review_from_url https://github.com/org/tool/pull/7#issuecomment-1
 github_review_from_url https://github.com/org/tool/issues/9
 github_review_from_url https://api.github.com/repos/org/tool/pulls/7
 
-# The page of a pull request, and read back
-github_review_page '{"owner":"org","repo":"tool","review_number":7}'
+# The URL of a pull request, and read back
+github_review_url '{"owner":"org","repo":"tool","review_number":7}'
 round_trip '{"owner":"org","repo":"tool","review_number":8}'

@@ -1043,13 +1043,13 @@ FUN
 Given an object {owner, repo, review_number}, prints the URL of the merge
 request on this GitLab. The owner is the group path.
 
-  gitlab_review_page '{"owner": "org/sub", "repo": "tool", "review_number": 7}'
+  gitlab_review_url '{"owner": "org/sub", "repo": "tool", "review_number": 7}'
     -> https://gitlab.example.com/org/sub/tool/-/merge_requests/7
 
-Usage: gitlab_review_page "$options"
+Usage: gitlab_review_url "$options"
 FUN
-  @review_page() {
-    forge__base__review_page "$1" "$__gitlab__BASE" "$__gitlab__MERGE_REQUEST_PAGE"
+  @review_url() {
+    forge__base__review_url "$1" "$__gitlab__BASE" "$__gitlab__MERGE_REQUEST_PAGE"
   }
 
   :<<'FUN'

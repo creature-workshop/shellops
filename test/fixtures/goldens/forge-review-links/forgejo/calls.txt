@@ -9,6 +9,6 @@ forge__review_from_url https://fj.example/org/tool/issues/9
 forge__review_from_url https://fj.example/org/tool/pulls
 forge__review_from_url https://elsewhere.example/org/tool/pulls/7
 
-# The page of a pull request, and read back
-forge__review_page '{"owner":"org","repo":"tool","review_number":7}'
+# The URL of a pull request, and read back
+forge__review_url '{"owner":"org","repo":"tool","review_number":7}'
 round_trip '{"owner":"org","repo":"tool","review_number":8}'

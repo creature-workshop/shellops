@@ -608,13 +608,13 @@ FUN
 Given an object {owner, repo, review_number}, prints the URL of the pull
 request on github.com.
 
-  github_review_page '{"owner": "org", "repo": "tool", "review_number": 7}'
+  github_review_url '{"owner": "org", "repo": "tool", "review_number": 7}'
     -> https://github.com/org/tool/pull/7
 
-Usage: github_review_page "$options"
+Usage: github_review_url "$options"
 FUN
-  @review_page() {
-    forge__base__review_page "$1" "$__github__WEB" "$__github__PULL_PAGE"
+  @review_url() {
+    forge__base__review_url "$1" "$__github__WEB" "$__github__PULL_PAGE"
   }
 
   :<<'FUN'

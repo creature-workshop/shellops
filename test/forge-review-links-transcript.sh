@@ -15,8 +15,8 @@ other verbs are this harness's:
   on <forge>            load the facade on gitlab or forgejo for the calls
                         that follow, or the github adaptor beside the gitlab
                         facade
-  round_trip <options>  the page of the code review the options name, then
-                        the code review read back out of that page
+  round_trip <options>  the URL of the code review the options name, then
+                        the code review read back out of that URL
 
 Usage: bash test/forge-review-links-transcript.sh <calls>
 HELP
@@ -71,25 +71,26 @@ run_call() {
 }
 
 : <<'FUN'
-Prints the shell that runs a round trip: the page of the code review the
-options name, printed, then the code review read back out of that page.
+Prints the shell that runs a round trip: the URL of the code review the
+options name, printed, then the code review read back out of that URL.
 FUN
 round_trip_script() {
   # shellcheck disable=SC2016  # the $-expressions are for the eval that runs the call
-  printf 'page="$(%s %s)" && println "$page" && %s "$page"\n' \
-    "$(page_function)" \
+  printf 'url="$(%s %s)" && println "$url" && %s "$url"\n' \
+    "$(url_function)" \
     "$1" \
     "$(from_url_function)"
 }
 
 : <<'FUN'
-Prints the function that names a code review's page on the current forge.
+Prints the function that prints the URL of a code review on the current
+forge.
 FUN
-page_function() {
+url_function() {
   if [ "$FORGE" = github ]; then
-    println github_review_page
+    println github_review_url
   else
-    println forge__review_page
+    println forge__review_url
   fi
 }
 

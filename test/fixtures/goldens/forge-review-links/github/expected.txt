@@ -10,7 +10,7 @@
 
 ## github_review_from_url https://api.github.com/repos/org/tool/pulls/7
 
-## github_review_page '{"owner":"org","repo":"tool","review_number":7}'
+## github_review_url '{"owner":"org","repo":"tool","review_number":7}'
 https://github.com/org/tool/pull/7
 ## round_trip '{"owner":"org","repo":"tool","review_number":8}'
 https://github.com/org/tool/pull/8

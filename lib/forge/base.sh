@@ -39,7 +39,7 @@ to as forge_<op>:
   <forge>_request_review        <forge>_review_merge_command
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
-  <forge>_review_from_url       <forge>_review_page
+  <forge>_review_from_url       <forge>_review_url
   <forge>_download_job_artifacts <forge>_no_run_push_options
   <forge>_create_commit_status  <forge>_current_user
 
@@ -128,7 +128,7 @@ Returns:
       Parses the owner, repository, and review ID number from a review URL,
       in the form {owner, repo, review_number}. Prints nothing when the page
       is unrecognized.
-  <forge>_review_page "$options"
+  <forge>_review_url "$options"
       Given an object {owner, repo, review_number}, prints the URL of the
       review.
   <forge>_download_job_artifacts "$options" "$dest"
@@ -269,29 +269,28 @@ __forge__base__is_review_page() {
 Given an object {owner, repo, review_number} as $1, prints the URL of the
 review on the forge whose base URL is $2 and whose path segment between the
 repository and the number is $3. This is the inverse of
-forge__base__review_from_url. Fails when the object has no review_number.
-For adaptors that implement <forge>_review_page.
+forge__base__review_from_url. Prints nothing when the object has no
+review_number. For adaptors that implement <forge>_review_url.
 
-  forge__base__review_page '{"owner": "org", "repo": "tool", "review_number": 7}' https://fj.example /pulls/
+  forge__base__review_url '{"owner": "org", "repo": "tool", "review_number": 7}' https://fj.example /pulls/
     -> https://fj.example/org/tool/pulls/7
 
-Usage: forge__base__review_page "$options" "$base" "$segment"
+Usage: forge__base__review_url "$options" "$base" "$segment"
 PUB_FUN
-forge__base__review_page() {
-  @let "$1" __forge__base__review_page__ owner repo review_number
-  __forge__base__review_page__path="$__forge__base__review_page__owner/$__forge__base__review_page__repo"
-  __forge__base__review_page__number="$__forge__base__review_page__review_number"
-  @unlet __forge__base__review_page__ owner repo review_number
-  if ! @defined "$__forge__base__review_page__number"; then
-    error "Cannot name a code review's page. Missing review_number."
-    return 1
+forge__base__review_url() {
+  @let "$1" __forge__base__review_url__ owner repo review_number
+  __forge__base__review_url__path="$__forge__base__review_url__owner/$__forge__base__review_url__repo"
+  __forge__base__review_url__number="$__forge__base__review_url__review_number"
+  @unlet __forge__base__review_url__ owner repo review_number
+  if ! @defined "$__forge__base__review_url__number"; then
+    return 0
   fi
 
   printf '%s/%s%s%s\n' \
     "$2" \
-    "$__forge__base__review_page__path" \
+    "$__forge__base__review_url__path" \
     "$3" \
-    "$__forge__base__review_page__number"
+    "$__forge__base__review_url__number"
 }
 
 :<<'PUB_FUN'

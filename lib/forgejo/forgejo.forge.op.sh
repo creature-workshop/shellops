@@ -636,13 +636,13 @@ FUN
 Given an object {owner, repo, review_number}, prints the URL of the pull
 request on this Forgejo.
 
-  forgejo_review_page '{"owner": "org", "repo": "tool", "review_number": 7}'
+  forgejo_review_url '{"owner": "org", "repo": "tool", "review_number": 7}'
     -> https://forge.example.com/org/tool/pulls/7
 
-Usage: forgejo_review_page "$options"
+Usage: forgejo_review_url "$options"
 FUN
-  @review_page() {
-    forge__base__review_page "$1" "$__forgejo__BASE" "$__forgejo__PULL_PAGE"
+  @review_url() {
+    forge__base__review_url "$1" "$__forgejo__BASE" "$__forgejo__PULL_PAGE"
   }
 
   :<<'FUN'
