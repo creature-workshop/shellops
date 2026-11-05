@@ -564,40 +564,6 @@ forge__token_env_for github
   assert_output "#12"
 }
 
-@test "forge__repository (gitlab): reads the runner's project path as {owner, repo}, with a nested group as the owner" {
-  run on_forge gitlab '
-export CI_PROJECT_PATH=org/sub/tool
-forge__repository | jq -c .
-'
-  assert_success
-  assert_output '{"owner":"org/sub","repo":"tool"}'
-}
-
-@test "forge__repository (forgejo): reads the repository the runner names, and falls back to the manifest when the runner names none" {
-  # shellcheck disable=SC2016  # the $-expressions are for the child shell
-  run on_forge forgejo '
-export GITHUB_REPOSITORY=org/tool
-forge__repository | jq -c .
-unset GITHUB_REPOSITORY
-export PROJ="$BATS_TEST_TMPDIR"
-println "{\"name\": \"Tool\", \"description\": \"A tool\", \"org\": \"org\", \"repo\": \"manifest-tool\"}" > "$PROJ/manifest.json"
-forge__repository | jq -c .
-'
-  assert_success
-  assert_line --index 0 '{"owner":"org","repo":"tool"}'
-  assert_line --index 1 '{"owner":"org","repo":"manifest-tool"}'
-}
-
-@test "forge__repository (github): reads the repository the runner names, as the Forgejo adaptor does" {
-  run on_forge gitlab '
-forge__load_adaptor github
-export GITHUB_REPOSITORY=org/tool
-github_repository | jq -c .
-'
-  assert_success
-  assert_output '{"owner":"org","repo":"tool"}'
-}
-
 @test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
   run on_forge gitlab 'forge__no_run_push_options'
   assert_success

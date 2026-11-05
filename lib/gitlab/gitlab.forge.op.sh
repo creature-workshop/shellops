@@ -1053,9 +1053,10 @@ FUN
   }
 
   :<<'FUN'
-The project this run is in, as {owner, repo}: the project path GitLab names
-for the pipeline, or the one the remote or the manifest gives, with the group
-path as the owner.
+Prints the project this adaptor is working in, as {owner, repo}, with the
+group path as the owner: the project GitLab names in CI_PROJECT_PATH for its
+own pipeline, else the one the origin remote points at, else the manifest's
+org and repo.
 
   gitlab_repository  ->  {"owner": "org/sub", "repo": "tool"}
 

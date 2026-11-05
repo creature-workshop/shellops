@@ -618,8 +618,9 @@ FUN
   }
 
   :<<'FUN'
-The repository this run is in, as {owner, repo}: the one GitHub Actions names
-in GITHUB_REPOSITORY, or the manifest's org and repo outside a run.
+Prints the repository this adaptor is working in, as {owner, repo}: the one
+GitHub Actions names in GITHUB_REPOSITORY, or the manifest's org and repo
+when that variable is unset.
 
 Usage: github_repository
 FUN

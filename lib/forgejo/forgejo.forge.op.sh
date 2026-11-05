@@ -646,9 +646,9 @@ FUN
   }
 
   :<<'FUN'
-The repository this run is in, as {owner, repo}: the one Forgejo Actions
-names in GITHUB_REPOSITORY, the variable it mirrors from GitHub, or the
-manifest's org and repo outside a run.
+Prints the repository this adaptor is working in, as {owner, repo}: the one
+Forgejo Actions names in GITHUB_REPOSITORY, the variable it mirrors from
+GitHub, or the manifest's org and repo when that variable is unset.
 
 Usage: forgejo_repository
 FUN

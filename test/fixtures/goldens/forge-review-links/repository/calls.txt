@@ -1,0 +1,15 @@
+on gitlab
+
+# GitLab reads the pipeline's project path, and a nested group is one owner
+with CI_PROJECT_PATH=org/sub/tool forge__repository
+
+on forgejo
+
+# Forgejo reads the variable it mirrors from GitHub, and the manifest without it
+with GITHUB_REPOSITORY=org/tool forge__repository
+in manifest forge__repository
+
+on github
+
+# GitHub reads the same variable
+with GITHUB_REPOSITORY=org/tool github_repository
