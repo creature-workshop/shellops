@@ -125,14 +125,12 @@ Returns:
       merged review's branch is gone but its pipeline is not, so this is how a
       later pipeline reads the archives it left.
   <forge>_review_from_url "$url"
-      Reads the owner, the repository and the review number out of the page
-      URL of a code review on this forge, as {owner, repo, review_number},
-      the same keys <forge>_get_review takes. Prints nothing when the URL is
-      not a code review's page on this forge. Anything after the number,
-      such as a tab of the page or a comment anchor, is ignored.
+      Parses the owner, repository, and review ID number from a review URL,
+      in the form {owner, repo, review_number}. Prints nothing when the page
+      is unrecognized.
   <forge>_review_page "$options"
-      The inverse: prints the page URL of the code review .review_number in
-      .owner/.repo on this forge.
+      Given an object {owner, repo, review_number}, prints the URL of the
+      review.
   <forge>_download_job_artifacts "$options" "$dest"
       The artifacts archive job .job_id kept, downloaded as the forge serves
       it to the file <dest>.
@@ -215,13 +213,13 @@ forge__base__page_number() {
 }
 
 :<<'PUB_FUN'
-Reads the owner, the repository and the review number out of the page URL
-$1 of a code review, as {owner, repo, review_number}. $2 is the forge's base
-URL and $3 is the path segment the forge puts between the repository and
-the number, for example /-/merge_requests/ on GitLab. Prints nothing when
-the URL is on another host or is not a code review's page. The owner is
-everything before the repository's last path segment, so a nested group on
-GitLab is one owner.
+Parses the owner, repository, and review ID number from the review URL $1,
+in the form {owner, repo, review_number}. $2 is the forge's base URL and $3
+is the path segment the forge puts between the repository and the number,
+for example /-/merge_requests/ on GitLab. Prints nothing when the page is
+unrecognized: a URL on another host, or one that is not a review's page.
+The owner is everything before the repository's last path segment, so a
+nested group on GitLab is one owner.
 
 Adaptors that implement <forge>_review_from_url call this with their own
 base and segment, so the URL is parsed in one place.
@@ -232,10 +230,9 @@ base and segment, so the URL is parsed in one place.
 Usage: forge__base__review_from_url "$url" "$base" "$segment"
 PUB_FUN
 forge__base__review_from_url() {
-  case "$1" in
-    "$2"/*/*"$3"*) ;;
-    *) return 0 ;;
-  esac
+  if ! @is_true "$(__forge__base__is_review_page "$1" "$2" "$3")"; then
+    return 0
+  fi
 
   __forge__base__review_from_url__rest="${1#"$2"/}"
   __forge__base__review_from_url__path="${__forge__base__review_from_url__rest%%"$3"*}"
@@ -250,12 +247,30 @@ forge__base__review_from_url() {
     '.review_number' "$__forge__base__review_from_url__number"
 }
 
+:<<'FUN'
+Prints true when the URL $1 has the shape of a review page on the forge
+whose base URL is $2 and whose path segment is $3: the base, then an owner
+and a repository, then the segment and whatever follows it. False for any
+other URL.
+
+  __forge__base__is_review_page https://fj.example/org/tool/pulls/7 https://fj.example /pulls/   ->  true
+  __forge__base__is_review_page https://fj.example/org/tool/issues/9 https://fj.example /pulls/  ->  false
+
+Usage: __forge__base__is_review_page "$url" "$base" "$segment"
+FUN
+__forge__base__is_review_page() {
+  case "$1" in
+    "$2"/*/*"$3"*) @true ;;
+    *) @false ;;
+  esac
+}
+
 :<<'PUB_FUN'
-Prints the page URL of the code review .review_number in .owner/.repo in
-OPTIONS, on the forge whose base URL is $2 and whose path segment between
-the repository and the number is $3. This is the inverse of
-forge__base__review_from_url. Fails when OPTIONS has no review_number. For
-adaptors that implement <forge>_review_page.
+Given an object {owner, repo, review_number} as $1, prints the URL of the
+review on the forge whose base URL is $2 and whose path segment between the
+repository and the number is $3. This is the inverse of
+forge__base__review_from_url. Fails when the object has no review_number.
+For adaptors that implement <forge>_review_page.
 
   forge__base__review_page '{"owner": "org", "repo": "tool", "review_number": 7}' https://fj.example /pulls/
     -> https://fj.example/org/tool/pulls/7

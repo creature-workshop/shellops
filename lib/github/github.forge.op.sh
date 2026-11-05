@@ -591,11 +591,9 @@ FUN
   }
 
   :<<'FUN'
-Reads the owner, the repository and the pull request number out of the page
-URL $1 of a pull request on GitHub, as {owner, repo, review_number}. Pages
-are under github.com, not under the API host this adaptor calls. Prints
-nothing when the URL is on another host or is not a pull request's page.
-Anything after the number, such as /files or a comment anchor, is ignored.
+Parses the owner, repository, and pull request number from a pull request
+URL on github.com, in the form {owner, repo, review_number}. Prints nothing
+when the page is unrecognized.
 
   github_review_from_url https://github.com/org/tool/pull/7#issuecomment-1
     -> {"owner": "org", "repo": "tool", "review_number": 7}
@@ -607,9 +605,8 @@ FUN
   }
 
   :<<'FUN'
-Prints the page URL of the pull request .review_number in .owner/.repo on
-github.com. The inverse of github_review_from_url. Fails when OPTIONS has no
-review_number.
+Given an object {owner, repo, review_number}, prints the URL of the pull
+request on github.com.
 
   github_review_page '{"owner": "org", "repo": "tool", "review_number": 7}'
     -> https://github.com/org/tool/pull/7

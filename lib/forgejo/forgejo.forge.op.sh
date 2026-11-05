@@ -619,11 +619,9 @@ FUN
   }
 
   :<<'FUN'
-Reads the owner, the repository and the pull request number out of the page
-URL $1 of a pull request on this Forgejo, as {owner, repo, review_number}.
-Prints nothing when the URL is on another host or is not a pull request's
-page. Anything after the number, such as /files or a comment anchor, is
-ignored.
+Parses the owner, repository, and pull request number from a pull request
+URL on this Forgejo, in the form {owner, repo, review_number}. Prints
+nothing when the page is unrecognized.
 
   forgejo_review_from_url https://forge.example.com/org/tool/pulls/7#issuecomment-1
     -> {"owner": "org", "repo": "tool", "review_number": 7}
@@ -635,9 +633,8 @@ FUN
   }
 
   :<<'FUN'
-Prints the page URL of the pull request .review_number in .owner/.repo on
-this Forgejo. The inverse of forgejo_review_from_url. Fails when OPTIONS has
-no review_number.
+Given an object {owner, repo, review_number}, prints the URL of the pull
+request on this Forgejo.
 
   forgejo_review_page '{"owner": "org", "repo": "tool", "review_number": 7}'
     -> https://forge.example.com/org/tool/pulls/7
