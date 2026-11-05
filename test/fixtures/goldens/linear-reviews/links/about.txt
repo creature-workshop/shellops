@@ -1,0 +1,1 @@
+linear__reviews__links keeps the attachments that are the page of a merge request on this GitLab, as {owner, repo, review_number, ref}, with the ref written as GitLab writes it. A nested group is the owner. A note anchor or a tab after the number is not part of the review, so the same review linked twice is listed once. A link to a job, or to another host, is left out.
