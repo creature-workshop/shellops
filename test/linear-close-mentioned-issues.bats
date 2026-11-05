@@ -625,11 +625,11 @@ EOF
   assert_output --partial "Linear rejected LINEAR_API_KEY"
 }
 
-@test "declared_closed: a declaration of another team's ticket is read when that team is among the keys" {
+@test "closes on merge: a declaration of another team's ticket is read when that team is among the keys" {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  texts="$(@arr "Closes BIZ-7 and OPS-1")"
+  sources="$(linear__sources_at description "$(@arr "Closes BIZ-7 and OPS-1")")"
 
-  run declared_closed "$texts" "$(@arr)" "(OPS|BIZ)"
+  run linear__closing_ids "$(linear__mention_records_in "$sources" "(OPS|BIZ)")"
 
   assert_success
   assert_output '["BIZ-7","OPS-1"]'
