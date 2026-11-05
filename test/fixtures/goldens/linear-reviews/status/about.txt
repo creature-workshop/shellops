@@ -1,1 +1,1 @@
-linear__reviews__status reads the states together: finished when every review is merged; left_alone when one is still open, or when there are none; for_a_person when none is open but one was closed without merging or is unknown.
+linear__reviews__status reads the states together: merged when every review is merged; open when one is still open, or when there are none; closed when none is open but one was closed without merging or is unknown.

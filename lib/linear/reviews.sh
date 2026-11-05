@@ -27,13 +27,13 @@ MODULE
 The status linear__reviews__status gives an issue: what the code reviews
 the issue links to say, taken together, about whether its work has merged.
 
-  finished      every review has merged
-  left_alone    a review is still open, or the issue links to no review on
-                this forge
-  for_a_person  no review is open, but one was closed without merging, or
-                the forge did not answer for one
+  merged  every review has merged
+  open    a review is still open, or the issue links to no review on this
+          forge
+  closed  no review is open and not every one has merged: one was closed
+          without merging, or the forge did not answer for one
 PUB_CONST
-@enum linear__reviews__STATUS FINISHED LEFT_ALONE FOR_A_PERSON
+@enum linear__reviews__STATUS MERGED OPEN CLOSED
 
 : <<'CONST'
 The state word for a code review the forge refuses to answer for, because it
@@ -48,7 +48,7 @@ the reviews that have merged, and each other review with its state. The
 forge is asked with the options $2.
 
   linear__reviews__judgement "$attachments" "$forge_options"
-    -> {"status": "for_a_person", "merged": ["org/tool!7"],
+    -> {"status": "closed", "merged": ["org/tool!7"],
         "unmerged": [{"ref": "org/tool!5", "state": "closed"}]}
 
 Usage: linear__reviews__judgement "$attachments" "$forge_options"
@@ -180,11 +180,11 @@ Usage: linear__reviews__status "$reviews"
 PUB_FUN
 linear__reviews__status() {
   if @empty "$1" || @is_true "$(@any __linear__reviews__is_open "$1")"; then
-    println "$linear__reviews__STATUS_LEFT_ALONE"
+    println "$linear__reviews__STATUS_OPEN"
   elif @is_true "$(@all __linear__reviews__is_merged "$1")"; then
-    println "$linear__reviews__STATUS_FINISHED"
+    println "$linear__reviews__STATUS_MERGED"
   else
-    println "$linear__reviews__STATUS_FOR_A_PERSON"
+    println "$linear__reviews__STATUS_CLOSED"
   fi
 }
 
