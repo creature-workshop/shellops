@@ -160,8 +160,8 @@ ones to Done, or says what it would move under --dry-run, and sums the run up.
 Usage: report_and_move "$judged" "$teams" "$linear_options"
 FUN
 report_and_move() {
-  __report_and_move__for_a_person="$(with_status "$1" "$linear__reviews__STATUS_FOR_A_PERSON")"
-  __report_and_move__finished="$(with_status "$1" "$linear__reviews__STATUS_FINISHED")"
+  __report_and_move__for_a_person="$(with_status "$1" "$linear__reviews__STATUS_CLOSED")"
+  __report_and_move__finished="$(with_status "$1" "$linear__reviews__STATUS_MERGED")"
 
   @foreach report_for_a_person "$__report_and_move__for_a_person"
   move_finished "$__report_and_move__finished" "$2" "$3"
@@ -230,7 +230,7 @@ to on this forge, and prints the issue with its status, the refs of its
 merged code reviews and the state of each of the others.
 
   judge_issue "$issue" "$forge_options"
-    -> {"status": "for_a_person", "merged": ["org/tool!7"],
+    -> {"status": "closed", "merged": ["org/tool!7"],
         "unmerged": [{"ref": "org/tool!5", "state": "closed"}],
         "identifier": "OPS-12", "id": "...", "team": "OPS"}
 
