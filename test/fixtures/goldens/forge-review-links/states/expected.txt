@@ -15,4 +15,3 @@ merged
 ## forge__review_state '{"state":"closed","merged":false}'
 closed
 ## forge__review_state '{"iid":7}'
-
