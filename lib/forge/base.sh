@@ -40,6 +40,7 @@ to as forge_<op>:
   <forge>_run_status
   <forge>_review_for_branch     <forge>_review_pipeline
   <forge>_review_from_url       <forge>_review_url
+  <forge>_repository
   <forge>_download_job_artifacts <forge>_no_run_push_options
   <forge>_create_commit_status  <forge>_current_user
 
@@ -131,6 +132,11 @@ Returns:
   <forge>_review_url "$options"
       Given an object {owner, repo, review_number}, prints the URL of the
       review.
+  <forge>_repository
+      Prints the repository this adaptor is working in, as {owner, repo},
+      the keys the other ops take: the one the forge's CI names for its own
+      pipeline, or the manifest's org and repo when no pipeline names one.
+      On GitLab the owner is the group path, nested groups included.
   <forge>_download_job_artifacts "$options" "$dest"
       The artifacts archive job .job_id kept, downloaded as the forge serves
       it to the file <dest>.
@@ -291,6 +297,35 @@ forge__base__review_url() {
     "$__forge__base__review_url__path" \
     "$3" \
     "$__forge__base__review_url__number"
+}
+
+:<<'PUB_FUN'
+Splits the repository path $1, <owner>/<repo>, into {owner, repo}. The
+owner is everything before the last slash, so a nested group on GitLab is
+one owner. For adaptors that implement <forge>_repository.
+
+  forge__base__repository_of org/sub/tool  ->  {"owner": "org/sub", "repo": "tool"}
+
+Usage: forge__base__repository_of "$path"
+PUB_FUN
+forge__base__repository_of() {
+  @obj \
+    '.owner' "${1%/*}" \
+    '.repo' "${1##*/}"
+}
+
+:<<'PUB_FUN'
+Prints the repository the manifest names, as <org>/<repo>. Adaptors that
+implement <forge>_repository fall back to this when the forge's CI does not
+name one. Fails when the manifest has no org or repo.
+
+Usage: forge__base__manifest_repository
+PUB_FUN
+forge__base__manifest_repository() {
+  __forge__base__manifest_repository__org="$(manifest__get org)" || return 1
+  __forge__base__manifest_repository__repo="$(manifest__get repo)" || return 1
+
+  printf '%s/%s\n' "$__forge__base__manifest_repository__org" "$__forge__base__manifest_repository__repo"
 }
 
 :<<'PUB_FUN'

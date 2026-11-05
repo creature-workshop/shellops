@@ -1,0 +1,1 @@
+forge__repository prints the repository the adaptor is working in, as {owner, repo}. GitLab reads CI_PROJECT_PATH, and a nested group is one owner. Forgejo and GitHub read GITHUB_REPOSITORY, and fall back to the manifest's org and repo when it is unset.

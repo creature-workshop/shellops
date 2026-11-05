@@ -3,20 +3,25 @@ set -euo pipefail
 
 USAGE="$(cat <<'HELP'
 Writes the transcript of one calls file over the forge facade. No forge is
-asked anything: the calls read and write page URLs and review states, which
-need no network. GitLab is at https://gl.example, Forgejo at
-https://fj.example, and GitHub's pages are under github.com.
+asked anything: the calls read and write page URLs and review states, and
+name the repository an adaptor is working in, which need no network. GitLab
+is at https://gl.example, Forgejo at https://fj.example, and GitHub's pages
+are under github.com. The variables a pipeline sets for its own repository
+are unset, so a call sees only what it sets for itself.
 
 A call is a facade or adaptor function and its arguments, run as written in
 a shell of its own, with the facade loaded on the forge the last "on" line
 named. What the call prints and what it logs are the answer together. The
 other verbs are this harness's:
 
-  on <forge>            load the facade on gitlab or forgejo for the calls
-                        that follow, or the github adaptor beside the gitlab
-                        facade
-  round_trip <options>  the URL of the code review the options name, then
-                        the code review read back out of that URL
+  on <forge>              load the facade on gitlab or forgejo for the calls
+                          that follow, or the github adaptor beside the
+                          gitlab facade
+  round_trip <options>    the URL of the code review the options name, then
+                          the code review read back out of that URL
+  with NAME=VALUE <call>  the call with that variable exported for it alone
+  in <document> <call>    the call with the fileset's document directory as
+                          the project, so the manifest there is the one read
 
 Usage: bash test/forge-review-links-transcript.sh <calls>
 HELP
@@ -39,7 +44,16 @@ FORGE=gitlab
 
 main() {
   require_usage "$@"
+  forget_pipeline_variables
   golden__transcribe run_call "$1"
+}
+
+: <<'FUN'
+Unsets the variables a pipeline sets for its own repository, so that a
+repository call reads only the variable a "with" line sets for it.
+FUN
+forget_pipeline_variables() {
+  unset CI_PROJECT_PATH GITHUB_REPOSITORY
 }
 
 : <<'FUN'
@@ -66,8 +80,34 @@ run_call() {
   case "${1%% *}" in
     on) FORGE="$(golden__argument_of "$1")" ;;
     round_trip) answer_in_facade "$(round_trip_script "$(golden__argument_of "$1")")" ;;
+    with) answer_in_facade "$(with_variable_script "$(golden__argument_of "$1")")" ;;
+    in) answer_in_facade "$(in_project_script "$(golden__argument_of "$1")")" ;;
     *) answer_in_facade "$1" ;;
   esac
+}
+
+: <<'FUN'
+Prints the shell that runs a call with one variable set for it: the
+NAME=VALUE at the start of the text, exported, then the rest of the text as
+the call.
+
+  with_variable_script "CI_PROJECT_PATH=org/tool forge__repository"
+    -> export CI_PROJECT_PATH=org/tool; forge__repository
+FUN
+with_variable_script() {
+  printf 'export %s; %s\n' "${1%% *}" "$(golden__argument_of "$1")"
+}
+
+: <<'FUN'
+Prints the shell that runs a call with a document directory of the fileset
+as the project, so the manifest there is the one the call reads: the
+document's name at the start of the text, then the call.
+
+  in_project_script "manifest forge__repository"
+    -> export PROJ='<calls dir>/manifest'; forge__repository
+FUN
+in_project_script() {
+  printf "export PROJ='%s'; %s\\n" "$(golden__file_of "${1%% *}")" "$(golden__argument_of "$1")"
 }
 
 : <<'FUN'

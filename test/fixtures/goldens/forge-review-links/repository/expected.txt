@@ -1,0 +1,26 @@
+## on gitlab
+
+## with CI_PROJECT_PATH=org/sub/tool forge__repository
+{
+  "owner": "org/sub",
+  "repo": "tool"
+}
+## on forgejo
+
+## with GITHUB_REPOSITORY=org/tool forge__repository
+{
+  "owner": "org",
+  "repo": "tool"
+}
+## in manifest forge__repository
+{
+  "owner": "org",
+  "repo": "manifest-tool"
+}
+## on github
+
+## with GITHUB_REPOSITORY=org/tool github_repository
+{
+  "owner": "org",
+  "repo": "tool"
+}

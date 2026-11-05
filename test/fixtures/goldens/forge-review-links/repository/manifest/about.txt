@@ -1,0 +1,1 @@
+The manifest of a project whose org is org and whose repo is manifest-tool, read when no pipeline variable names the repository.
