@@ -662,6 +662,25 @@ FUN
   }
 
   :<<'FUN'
+The commit range the pull-request run builds, as <base>..<head>, and nothing
+outside a pull-request run. Forgejo Actions mirrors GitHub: a pull_request
+event carries
+both ends in the payload at $GITHUB_EVENT_PATH, under .pull_request.base.sha
+and .pull_request.head.sha.
+
+Usage: range="$(forgejo_review_commit_range)"   # -> abc123..def456, or ""
+FUN
+  @review_commit_range() {
+    @defined "${GITHUB_EVENT_PATH:-}" || return 0
+    [ -f "$GITHUB_EVENT_PATH" ] || return 0
+
+    __forgejo_review_commit_range__event="$(cat "$GITHUB_EVENT_PATH")"
+    forge__base__range \
+      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.base.sha' '')" \
+      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.head.sha' '')"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask Forgejo to run nothing for a push:
 none, since Forgejo offers no such option, so a push there runs whatever
 the ref's workflows say.

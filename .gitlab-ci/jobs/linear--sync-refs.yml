@@ -7,5 +7,7 @@
   stage: governance
   needs: []
   allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
   script:
     - ./action linear sync-refs

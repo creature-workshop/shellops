@@ -1,0 +1,3 @@
+# Four reviews: merged, open, closed, and one the forge does not answer for
+as links linear__reviews__links "$(@arr "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/645")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/643")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/495")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/999")")"
+linear__reviews__states "$(golden__register_of links)" "$(@obj ".token" t)" | jq -c .

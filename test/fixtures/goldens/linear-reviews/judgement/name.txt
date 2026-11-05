@@ -1,0 +1,1 @@
+an issue's attachments judged in one call: the status, the merged refs, and each other review with its state

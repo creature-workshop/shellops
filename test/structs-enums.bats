@@ -25,7 +25,23 @@ setup() {
   assert_equal "$(@enum_values __t__TAG)" '["fuzz-runner","landing"]'
 }
 
-@test "@enum: no members, a prefix that is not an identifier, a lower-case member, or a value with a space is refused" {
+@test "@enum: MEMBER=value may hold spaces, so a set of names from outside is an enum" {
+  @enum __t__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING="Landing"
+  assert_equal "$__t__STATE_IN_PROGRESS" 'In Progress'
+  assert_equal "$__t__STATE_IN_REVIEW" 'In Review'
+  assert_equal "$__t__STATE_LANDING" 'Landing'
+  assert_equal "$(@enum_values __t__STATE)" '["In Progress","In Review","Landing"]'
+  assert_equal "$(@enum_check __t__STATE "In Review")" 'In Review'
+  assert_equal "$(@enum_rank __t__STATE Landing)" 2
+
+  run @enum_check __t__STATE Progress
+  assert_failure
+  assert_output --partial "not a value of __t__STATE: Progress (values: In Progress, In Review, Landing)"
+  run @enum_check __t__STATE "In"
+  assert_failure
+}
+
+@test "@enum: no members, a prefix that is not an identifier, a lower-case member, or a value with a character outside the shape is refused" {
   run @enum __t__TIP
   assert_failure
   assert_output --partial "at least one member"
@@ -34,7 +50,11 @@ setup() {
   run @enum __t__TIP tagged
   assert_failure
   assert_output --partial "not a member name: tagged"
-  run @enum __t__TIP "TAGGED=two words"
+  run @enum __t__TIP "TAGGED=two*words"
+  assert_failure
+  assert_output --partial "not a member value for TAGGED"
+  run @enum __t__TIP "TAGGED=two
+words"
   assert_failure
   assert_output --partial "not a member value for TAGGED"
 }
@@ -45,7 +65,7 @@ setup() {
   assert_success
   run @enum __t__TIP TAGGED RECORDED
   assert_failure
-  assert_output --partial "already declared with values: tagged recorded unreleased"
+  assert_output --partial "already declared with values: tagged, recorded, unreleased"
 }
 
 @test "@enum_values: an enum nobody declared fails by name" {
@@ -59,7 +79,7 @@ setup() {
   assert_equal "$(@enum_check __t__TIP recorded)" 'recorded'
   run @enum_check __t__TIP taged
   assert_failure
-  assert_output --partial "not a value of __t__TIP: taged (values: tagged recorded unreleased)"
+  assert_output --partial "not a value of __t__TIP: taged (values: tagged, recorded, unreleased)"
 }
 
 @test "@enum_rank: a member's place in declaration order, and a word outside the set fails naming the values" {
@@ -69,7 +89,7 @@ setup() {
 
   run @enum_rank __t__TIER stable
   assert_failure
-  assert_output --partial "not a value of __t__TIER: stable (values: dev alpha beta rc)"
+  assert_output --partial "not a value of __t__TIER: stable (values: dev, alpha, beta, rc)"
 
   run @enum_rank __t__NOBODY dev
   assert_failure
@@ -100,6 +120,20 @@ setup() {
   assert_equal "$(arm_for tagged)" 'skip'
   assert_equal "$(arm_for recorded)" 'tag'
   assert_equal "$(arm_for unreleased)" 'cut'
+}
+
+@test "a case over an enum whose words hold spaces still reads its arms through the constants" {
+  @enum __t__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review"
+  arm_for() {
+    case "$1" in
+      "$__t__STATE_IN_PROGRESS") printf 'working\n' ;;
+      "$__t__STATE_IN_REVIEW") printf 'reviewing\n' ;;
+      *) printf 'other\n' ;;
+    esac
+  }
+  assert_equal "$(arm_for "In Progress")" 'working'
+  assert_equal "$(arm_for "In Review")" 'reviewing'
+  assert_equal "$(arm_for "In")" 'other'
 }
 
 @test "two enums keep their own values" {

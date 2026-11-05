@@ -18,47 +18,54 @@ $1
 EOF
 }
 
-@test "linear links: the panel lists a resolved issue as a titled link" {
-  run with_links '
+@test "linear links: the panel groups the issues the merge closes apart from the ones it mentions, each a titled link saying where and how" {
+  run --keep-empty-lines with_links '
 issue="$(@obj \
   ".identifier" "OPS-51" \
   ".url" "https://linear.app/example/issue/OPS-51" \
   ".title" "Auto-close on merge")"
-ids="$(@split "OPS-51")"
+records="$(@arr \
+  "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
+  "$(@obj ".id" "OPS-84" ".where" "branch" ".how" "mention")" \
+  "$(@obj ".id" "OPS-84" ".where" "thread" ".how" "mention")")"
 issues="$(@push "$(@arr)" "$issue")"
 
-linear__reference_panel "$ids" "$issues"
+linear__reference_panel "$records" "$issues"
 '
   assert_success
-  assert_output --partial "**Linear issues referenced**"
-  assert_output --partial "- [OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
+  assert_line --index 0 "**Linear issues referenced**"
+  assert_line --index 1 ""
+  assert_line --index 2 "Closes on merge:"
+  assert_line --index 3 "- [OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge (a closing clause in the description)"
+  assert_line --index 4 ""
+  assert_line --index 5 "Mentioned:"
+  assert_line --index 6 "- [OPS-84](https://linear.app/example/issue/OPS-84) (named in the branch name; named in a thread on the diff)"
 }
 
-@test "linear links: the panel links an identifier no fetch answered for" {
+@test "linear links: a heading with nothing under it is left out, and a reply in a comment closes" {
   run with_links '
-issue="$(@obj \
-  ".identifier" "OPS-51" \
-  ".url" "https://linear.app/example/issue/OPS-51" \
-  ".title" "Auto-close on merge")"
-ids="$(@split "OPS-51
-OPS-84")"
-issues="$(@push "$(@arr)" "$issue")"
+records="$(@arr \
+  "$(@obj ".id" "OPS-51" ".where" "comment" ".how" "reply")" \
+  "$(@obj ".id" "OPS-13" ".where" "commit" ".how" "list")")"
+issue="$(@obj ".identifier" "OPS-51" ".url" "https://linear.app/example/issue/OPS-51")"
 
-linear__reference_panel "$ids" "$issues"
+linear__reference_panel "$records" "$(@push "$(@arr)" "$issue")"
 '
   assert_success
-  assert_output --partial "- [OPS-51](https://linear.app/example/issue/OPS-51) — Auto-close on merge"
-  assert_output --partial "- [OPS-84](https://linear.app/example/issue/OPS-84)"
+  assert_line "Closes on merge:"
+  assert_line "- [OPS-13](https://linear.app/example/issue/OPS-13) (a Closes list in a commit message)"
+  assert_line "- [OPS-51](https://linear.app/example/issue/OPS-51) (a reply in a comment)"
+  refute_output --partial "Mentioned:"
 }
 
 @test "linear links: the panel leaves identifiers bare when nothing resolved" {
   run with_links '
-ids="$(@split "OPS-51")"
+records="$(@arr "$(@obj ".id" "OPS-51" ".where" "title" ".how" "mention")")"
 
-linear__reference_panel "$ids" "$(@arr)"
+linear__reference_panel "$records" "$(@arr)"
 '
   assert_success
-  assert_output --partial "- OPS-51"
+  assert_line "- OPS-51 (named in the title)"
   refute_output --partial "]("
 }
 

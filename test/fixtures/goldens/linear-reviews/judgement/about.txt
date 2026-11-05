@@ -1,0 +1,1 @@
+linear__reviews__judgement does the three steps in one call over an issue's attachments as Linear lists them: OPS-1's two reviews are both merged, so it is merged, with both refs; OPS-2 has one merged and one closed without merging, so it is closed, with the closed one listed under unmerged.

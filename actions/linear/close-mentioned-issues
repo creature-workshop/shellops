@@ -5,17 +5,21 @@ set -euo pipefail
 
 USAGE="$(cat <<'HELP'
 Transitions the Linear issues a pushed commit range declares closed to their
-team's Done state. The team is the manifest's linear-team.
+team's Done state. An issue's team is the prefix of its identifier, and a
+text can name an issue of any team Linear lists, so a merge in one repository
+closes another team's ticket too. Nothing else shaped like an identifier,
+such as SHA-256, is read as one.
 
 A declaration is a closing keyword followed by the issue ID, using a superset of
 GitLab's own keyword set: "Closes OPS-1", "fixes OPS-1, OPS-2 and OPS-3", or a
-bulleted list beneath a bare "Closes:" line. Only the commit messages and each
-referenced review's description can carry one; a comment on the review's
-conversation declares only by being nothing but issue IDs, the reply
-linear/sync-refs asks for. A comment in a thread on the diff never declares:
-an identifier on a line points at the issue the line relates to, so it is
-read for mentions alone. Anything merely mentioned, wherever it is mentioned,
-is reported and left alone.
+bulleted list beneath a bare "Closes:" line. A commit message and a
+referenced review's description can declare anywhere in their text. A comment
+on the review's conversation declares only when the whole comment is the
+answer linear/sync-refs asks for: issue IDs alone, or a closing clause or
+list and nothing else. A comment in a thread on the diff never declares: an
+identifier on a line points at the issue the line relates to, so it is read
+for mentions alone. Anything merely mentioned, wherever it is mentioned, is
+reported and left alone.
 
 Fenced code blocks and backtick spans are not read, and neither is a comment or
 description too long to be anything but a paste.
@@ -26,7 +30,6 @@ HELP
 )"
 
 import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
@@ -57,10 +60,6 @@ main() {
     log "LINEAR_API_KEY not set, skipping."; return 0
   fi
 
-  __main__team_key="$(manifest__get linear_team)" || {
-    log "No linear-team in manifest.json, skipping."; return 0
-  }
-
   __main__review_numbers="$(collect_review_numbers)"
   __main__linear_options="$(@obj '.token' "${LINEAR_API_KEY:-}")"
   __main__forge_options="$(@obj '.token' "${FORGE_ADMIN_TOKEN:-}")"
@@ -69,22 +68,24 @@ main() {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
     return 1
   }
+  __main__team_keys="$(linear__team_keys "$__main__teams_json")"
+  __main__keys="$(linear__keys_pattern "$__main__team_keys")"
+  if ! @defined "$__main__keys"; then
+    log "Linear lists no teams, skipping."; return 0
+  fi
 
   __main__comments="$(review_comments "$__main__review_numbers" "$__main__forge_options")"
   __main__threads="$(review_thread_comments "$__main__review_numbers" "$__main__forge_options")"
   __main__declaring="$(
-    declaring_texts "$__main__review_numbers" "$__main__forge_options"
+    declaring_sources "$__main__review_numbers" "$__main__forge_options"
   )"
-  __main__mention_texts="$(
-    mention_texts "$__main__declaring" "$__main__comments" "$__main__threads"
+  __main__sources="$(
+    mention_sources "$__main__declaring" "$__main__comments" "$__main__threads"
   )"
+  __main__records="$(linear__mention_records_in "$__main__sources" "$__main__keys")"
 
-  __main__closing="$(
-    declared_closed "$__main__declaring" "$__main__comments" "$__main__team_key"
-  )"
-  __main__mentioned="$(
-    linear__mentions_in_texts "$__main__mention_texts" "$__main__team_key"
-  )"
+  __main__closing="$(linear__closing_ids "$__main__records")"
+  __main__mentioned="$(linear__mentioned_ids "$__main__records")"
 
   report_unclaimed "$(@difference "$__main__mentioned" "$__main__closing")"
 
@@ -96,61 +97,25 @@ main() {
   fi
 
   log "Declared closed: $(@join "$__main__closing" ", ")"
-  close_mentioned_issues "$__main__closing" "$__main__team_key" "$__main__teams_json" "$__main__linear_options"
+  close_mentioned_issues "$__main__closing" "$__main__teams_json" "$__main__linear_options"
 }
 
 : <<'FUN'
-Prints the issue IDs this merge declares closed, as a struct array.
+Prints every text a mention counts in, each paired with where it was
+written, as a struct array of {where, text}: the declaring sources, then
+what each comment's author wrote, on the conversation and then in the
+threads on the diff. Where a text was written is what decides whether a
+keyword in it closes an issue (linear__mention_closes), so the closures and
+the mention report are both read from this one list.
 
-Two ways to declare one, unioned: a closing keyword in a text whose author wrote
-it as the author (see declaring_texts), or a comment that is nothing but issue
-IDs. The second exists so that answering linear/sync-refs with a bare "OPS-1"
-does what the prompt implies, without letting prose that merely names an issue
-close it.
-
-Usage: declared_closed "$declaring_texts" "$comments" "$team_key"
+Usage: mention_sources "$declaring_sources" "$comments" "$thread_comments"
 FUN
-declared_closed() {
-  __declared_closed__declared="$(linear__closings_in_texts "$1" "$3")"
-  __declared_closed__answered="$(refs_only_comment_ids "$2" "$3")"
+mention_sources() {
+  __mention_sources__conversation="$(conversation_sources "$2")"
+  __mention_sources__threads="$(thread_sources "$3")"
+  __mention_sources__spoken="$(@concat "$1" "$__mention_sources__conversation")"
 
-  @unique "$(
-    @concat "$__declared_closed__declared" "$__declared_closed__answered"
-  )"
-}
-
-: <<'FUN'
-Prints every text a mention counts in, as a struct array: the declaring texts,
-then what each comment's author wrote, on the conversation and in the threads
-on the diff alike. A thread comment reaches nothing else: the mention report is
-the one place it is read.
-
-Usage: mention_texts "$declaring_texts" "$comments" "$thread_comments"
-FUN
-mention_texts() {
-  __mention_texts__conversation="$(comment_texts "$2")"
-  __mention_texts__threads="$(comment_texts "$3")"
-  __mention_texts__spoken="$(@concat "$1" "$__mention_texts__conversation")"
-
-  @concat "$__mention_texts__spoken" "$__mention_texts__threads"
-}
-
-: <<'FUN'
-Prints the IDs declared by comments that consist of nothing but issue IDs.
-
-Usage: refs_only_comment_ids "$comments" "$team_key"
-FUN
-refs_only_comment_ids() {
-  @unique "$(@reduce collect_refs_only_ids "$1" "$(@arr)" "$2")"
-}
-
-collect_refs_only_ids() {
-  __collect_refs_only_ids__text="$(authored_text "$2")"
-  __collect_refs_only_ids__ids="$(
-    linear__extract_refs_only_ids "$__collect_refs_only_ids__text" "$3"
-  )"
-
-  @concat "$1" "$__collect_refs_only_ids__ids"
+  @concat "$__mention_sources__spoken" "$__mention_sources__threads"
 }
 
 : <<'FUN'
@@ -227,24 +192,26 @@ collect_review_numbers() {
 }
 
 : <<'FUN'
-Prints the texts whose author can declare a closure, as a struct array: the
-commit messages the push introduced, and the description of each referenced code
-review.
+Prints the texts whose author speaks as the author, each paired with where
+it was written, as a struct array of {where, text}: the commit messages the
+push introduced, and the description of each referenced code review. A
+closing keyword in one of these declares the issue closed.
 
-A comment is not among them. Review is a conversation, and a keyword inside
-somebody's sentence about a neighbouring ticket describes work rather than
-claiming this merge did it. Comment text comes from comment_texts, which feeds
-the mention report.
-
-Usage: declaring_texts "$review_numbers" "$forge_options"
+Usage: declaring_sources "$review_numbers" "$forge_options"
 FUN
-declaring_texts() {
-  __declaring_texts__commits="$(commit_text)"
-  __declaring_texts__texts="$(@arr "$__declaring_texts__commits")"
+declaring_sources() {
+  __declaring_sources__commits="$(commit_text)"
+  __declaring_sources__committed="$(linear__source "$linear__refs__WHERE_COMMIT" "$__declaring_sources__commits")"
+  __declaring_sources__sources="$(@arr "$__declaring_sources__committed")"
 
-  @reduce collect_review_description "$1" "$__declaring_texts__texts" "$2"
+  @reduce collect_review_description "$1" "$__declaring_sources__sources" "$2"
 }
 
+: <<'FUN'
+@reduce callback: the sources so far plus the description of the code review
+whose number is wrapped in $2, read from the forge with the options $3, when
+it is short enough to read.
+FUN
 collect_review_description() {
   __collect_review_description__number="$(@unwrap "$2")"
   __collect_review_description__body="$(
@@ -255,26 +222,54 @@ collect_review_description() {
       "$__collect_review_description__body" \
       "the description of review ${__collect_review_description__number}"
   )"
+  __collect_review_description__source="$(
+    linear__source "$linear__refs__WHERE_DESCRIPTION" "$__collect_review_description__text"
+  )"
 
-  @push "$1" "$__collect_review_description__text"
+  @push "$1" "$__collect_review_description__source"
 }
 
 : <<'FUN'
-Prints what each comment's author wrote, as a struct array.
+Prints one source per comment on the conversation, {where, text}, each what
+its author wrote.
 
-Kept per comment rather than concatenated: whether a comment is nothing but IDs
-is a question about that one comment, which a blob cannot answer.
-
-Usage: comment_texts "$comments"
+Usage: conversation_sources "$comments"
 FUN
-comment_texts() {
-  @reduce collect_comment_text "$1" "$(@arr)"
+conversation_sources() {
+  comment_sources "$1" "$linear__refs__WHERE_COMMENT"
 }
 
-collect_comment_text() {
-  __collect_comment_text__text="$(authored_text "$2")"
+: <<'FUN'
+Prints one source per comment in a thread on the diff, {where, text}, each
+what its author wrote.
 
-  @push "$1" "$__collect_comment_text__text"
+Usage: thread_sources "$thread_comments"
+FUN
+thread_sources() {
+  comment_sources "$1" "$linear__refs__WHERE_THREAD"
+}
+
+: <<'FUN'
+Prints one source per comment, each what its author wrote, written at WHERE.
+
+Kept per comment rather than concatenated: whether a comment is nothing but
+IDs is a question about that one comment, which a blob cannot answer.
+
+Usage: comment_sources "$comments" "$where"
+FUN
+comment_sources() {
+  @reduce collect_comment_source "$1" "$(@arr)" "$2"
+}
+
+: <<'FUN'
+@reduce callback: the sources so far plus the comment $2's, as its author
+wrote it, written at $3.
+FUN
+collect_comment_source() {
+  __collect_comment_source__text="$(authored_text "$2")"
+  __collect_comment_source__source="$(linear__source "$3" "$__collect_comment_source__text")"
+
+  @push "$1" "$__collect_comment_source__source"
 }
 
 : <<'FUN'
@@ -305,18 +300,30 @@ collect_review_thread_comments() {
   @concat "$1" "$(forge__code_review_thread_comments "$3" "$(@unwrap "$2")")"
 }
 
-close_mentioned_issues() {
-  __close_mentioned_issues__done_state_id="$(linear__find_done_state "$3" "$2")"
-  if ! @defined "$__close_mentioned_issues__done_state_id"; then
-    log "Could not find Done state for team ${2}, skipping."
-    return 0
-  fi
+: <<'FUN'
+Moves each declared issue to the Done state of its own team, the team its
+identifier names among TEAMS, the array linear__list_teams prints.
 
-  @foreach try_close_issue "$1" "$__close_mentioned_issues__done_state_id" "$4"
+Usage: close_mentioned_issues "$closing" "$teams" "$linear_options"
+FUN
+close_mentioned_issues() {
+  @foreach try_close_issue "$1" "$2" "$3"
 }
 
+: <<'FUN'
+@foreach callback: moves the wrapped issue $1 to Done in its own team, found
+among the teams $2, with the Linear options $3, and says why when it cannot:
+a team with no Done state, an issue Linear does not answer for, or one that
+is already completed or cancelled.
+FUN
 try_close_issue() {
   __try_close_issue__issue_ref="$(@unwrap "$1")"
+  __try_close_issue__team_key="$(linear__issue_team_key "$__try_close_issue__issue_ref")"
+  __try_close_issue__done_state_id="$(linear__find_done_state "$2" "$__try_close_issue__team_key")"
+  if ! @defined "$__try_close_issue__done_state_id"; then
+    log "  Could not find Done state for team ${__try_close_issue__team_key}, skipping ${__try_close_issue__issue_ref}."
+    return 0
+  fi
 
   __try_close_issue__issue_json="$(linear__get_issue "$__try_close_issue__issue_ref" "$3" 2>/dev/null)" || {
     log "  Could not fetch ${__try_close_issue__issue_ref}, skipping."
@@ -332,7 +339,7 @@ try_close_issue() {
   esac
 
   __try_close_issue__issue_id="$(@get "$__try_close_issue__issue_json" '.id')"
-  if linear__update_issue_state "$__try_close_issue__issue_id" "$2" "$3" 2>/dev/null; then
+  if linear__update_issue_state "$__try_close_issue__issue_id" "$__try_close_issue__done_state_id" "$3" 2>/dev/null; then
     log "  Closed ${__try_close_issue__issue_ref}"
   else
     log "  Failed to close ${__try_close_issue__issue_ref}"

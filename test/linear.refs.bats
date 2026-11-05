@@ -531,3 +531,174 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   assert_success
   assert_output "[]"
 }
+
+# Prints the mention records of $1 read at $2 as compact JSON.
+records() {
+  linear__mention_records "$1" "$2" "OPS" | jq -c .
+}
+
+@test "linear__mention_records: a clause, a list and a mention, each with its where and how" {
+  run records "Closes OPS-1. See OPS-2.
+
+Fixes:
+- OPS-3" description
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"description","how":"clause"},{"id":"OPS-3","where":"description","how":"list"},{"id":"OPS-2","where":"description","how":"mention"}]'
+}
+
+@test "linear__mention_records: an id named twice takes the strongest how" {
+  run records "See OPS-1 first, then OPS-1 again. Closes OPS-1." commit
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"}]'
+}
+
+@test "linear__mention_records: a comment of nothing but identifiers is a reply, prose around one is a mention" {
+  run records "OPS-51, OPS-84" comment
+  assert_success
+  assert_output '[{"id":"OPS-51","where":"comment","how":"reply"},{"id":"OPS-84","where":"comment","how":"reply"}]'
+
+  run records "we should revisit OPS-51 later" comment
+  assert_success
+  assert_output '[{"id":"OPS-51","where":"comment","how":"mention"}]'
+}
+
+@test "linear__mention_records: only a comment answers, so a bare id in a thread, a title or a branch is a mention" {
+  run records "OPS-412" thread
+  assert_output '[{"id":"OPS-412","where":"thread","how":"mention"}]'
+
+  run records "OPS-10" title
+  assert_output '[{"id":"OPS-10","where":"title","how":"mention"}]'
+
+  run records "feat/ops-99-branch" branch
+  assert_output '[{"id":"OPS-99","where":"branch","how":"mention"}]'
+}
+
+@test "linear__mention_records: a keyword in a sentence of a comment is a clause there, and whether it closes is another question" {
+  run records "This also closes OPS-84 as a side effect." comment
+
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+}
+
+@test "linear__mention_records: a comment that is nothing but a closing clause or list is a reply, as one of bare identifiers is, and a quoted clause is not" {
+  run records "Closes OPS-84." comment
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"}]'
+
+  run records "$(printf 'Closes:\n\n* OPS-84\n* OPS-85')" comment
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"},{"id":"OPS-85","where":"comment","how":"reply"}]'
+
+  run records "> Closes OPS-84" comment
+  assert_success
+  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+}
+
+@test "linear__mention_records: code is an example, and no ids is no records" {
+  run records 'Write `Closes OPS-51` like this. Refs OPS-10.' description
+  assert_output '[{"id":"OPS-10","where":"description","how":"mention"}]'
+
+  run records "nothing named here" description
+  assert_output '[]'
+}
+
+@test "linear__mention_closes: a clause or a list closes in the description or a commit, a reply closes in a comment, and nothing else does" {
+  closes() {
+    linear__mention_closes "$(@obj ".id" "OPS-1" ".where" "$1" ".how" "$2")"
+  }
+  assert_equal "$(closes description clause)" true
+  assert_equal "$(closes commit list)" true
+  assert_equal "$(closes comment reply)" true
+  assert_equal "$(closes comment clause)" false
+  assert_equal "$(closes thread clause)" false
+  assert_equal "$(closes thread reply)" false
+  assert_equal "$(closes title mention)" false
+  assert_equal "$(closes description mention)" false
+}
+
+@test "linear__closing_ids and linear__mentioned_ids: canonical, each once, the closing ones by linear__mention_closes" {
+  records="$(@arr \
+    "$(@obj ".id" "OPS-84" ".where" "description" ".how" "mention")" \
+    "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
+    "$(@obj ".id" "OPS-84" ".where" "comment" ".how" "reply")" \
+    "$(@obj ".id" "OPS-412" ".where" "thread" ".how" "mention")")"
+
+  assert_equal "$(linear__closing_ids "$records")" '["OPS-51","OPS-84"]'
+  assert_equal "$(linear__mentioned_ids "$records")" '["OPS-412","OPS-51","OPS-84"]'
+  assert_equal "$(linear__closing_ids "$(@arr)")" '[]'
+}
+
+# Prints the sources linear__sources_at writes for $1 and the texts $2, as
+# compact JSON.
+sources_at() {
+  linear__sources_at "$1" "$2" | jq -c .
+}
+
+# Prints the records linear__mention_records_in reads from the sources $1
+# for the team keys $2, as compact JSON.
+mention_records_in() {
+  linear__mention_records_in "$1" "$2" | jq -c .
+}
+
+@test "linear__sources_at: one source per text, all written at the same where" {
+  run sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")"
+
+  assert_success
+  assert_output '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
+}
+
+@test "linear__mention_records_in: reads every source at its own where, in order" {
+  run mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS
+
+  assert_success
+  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
+}
+
+@test "linear__keys_pattern: every key as one alternation, and nothing for no keys" {
+  run linear__keys_pattern "$(@arr OPS BIZ)"
+
+  assert_success
+  assert_output "(OPS|BIZ)"
+
+  run linear__keys_pattern "$(@arr)"
+
+  assert_success
+  assert_output ""
+}
+
+@test "linear__issue_team_key: the text before the dash" {
+  run linear__issue_team_key "KAITOS-12"
+
+  assert_success
+  assert_output "KAITOS"
+}
+
+@test "linear__extract_mentioned_ids: reads the identifiers of every team in the pattern, and nothing that only looks like one" {
+  run linear__extract_mentioned_ids "OPS-1 and BIZ-2, hashed with SHA-256." "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__extract_closing_ids: a clause chains identifiers of different teams" {
+  run linear__extract_closing_ids "Closes OPS-1 and BIZ-2" "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__extract_refs_only_ids: identifiers of two teams are still nothing but identifiers" {
+  run linear__extract_refs_only_ids "OPS-1, BIZ-2" "(OPS|BIZ)"
+
+  assert_success
+  assert_output '["BIZ-2","OPS-1"]'
+}
+
+@test "linear__linkify_refs: links the identifiers of every team in the pattern, and leaves another team's alone" {
+  run linear__linkify_refs "See OPS-51 and BIZ-7; KAITOS-3 is not ours." "(OPS|BIZ)" "$OPS_ISSUE_PREFIX"
+
+  assert_success
+  assert_output "See [OPS-51](https://linear.app/example/issue/OPS-51) and [BIZ-7](https://linear.app/example/issue/BIZ-7); KAITOS-3 is not ours."
+}

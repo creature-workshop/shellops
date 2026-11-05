@@ -17,43 +17,196 @@ import \
   "$SHELLOPS_DIR/lib/linear/refs.sh"
 
 :<<'PUB_FUN'
-Prints a markdown list of every mentioned identifier as a link, titled by the
-issue behind it where one resolved.
+Prints the panel a bot posts for the mention RECORDS, as linear__mention_records
+reads them: a markdown list of every issue named, each as a link titled by the
+issue behind it where one resolved, under "Closes on merge" when any of its
+records closes (linear__mention_closes) and under "Mentioned" otherwise, each
+line saying where and how the issue was named. A heading with nothing under it
+is left out.
 
-MENTIONS is the identifiers to list; ISSUES is whatever was fetched for them,
-which may be fewer. An identifier no fetch answered for still links, built from
-ISSUES' own URLs, so the list reads the same whether or not one lookup happened
-to fail -- and only a run that resolved nothing at all leaves identifiers bare.
+ISSUES is whatever was fetched for the issues, which may be fewer. An
+identifier no fetch answered for still links, built from ISSUES' own URLs, so
+the list reads the same whether or not one lookup happened to fail, and only a
+run that resolved nothing at all leaves identifiers bare.
 
-Usage: linear__reference_panel "$mentions" "$issues"
+  **Linear issues referenced**
+
+  Closes on merge:
+  - [OPS-12](url) — Auto-close on merge (a closing clause in the description)
+
+  Mentioned:
+  - [OPS-51](url) — The follow-up (named in the branch name; named in a comment)
+
+Usage: linear__reference_panel "$records" "$issues"
 PUB_FUN
 linear__reference_panel() {
-  __linear__reference_panel__lines="$(@arr "**Linear issues referenced**" "")"
-  __linear__reference_panel__prefix="$(linear__issues_url_prefix "$2")"
-  __linear__reference_panel__listed="$(
-    @reduce __linear__links__append_issue_line \
-      "$1" \
-      "$__linear__reference_panel__lines" \
-      "$2" \
-      "$__linear__reference_panel__prefix"
+  __linear__reference_panel__context="$(__linear__links__panel_context "$1" "$2")"
+
+  __linear__reference_panel__doc="$(__linear__links__panel_heading)"
+  __linear__reference_panel__doc="$(
+    __linear__links__closes_on_merge_section "$__linear__reference_panel__doc" "$__linear__reference_panel__context"
+  )"
+  __linear__reference_panel__doc="$(
+    __linear__links__mentioned_section "$__linear__reference_panel__doc" "$__linear__reference_panel__context"
   )"
 
-  markdown__render "$__linear__reference_panel__listed"
+  markdown__render "$__linear__reference_panel__doc"
 }
 
+:<<'FUN'
+Prints what every section of the panel reads, as {records, issues, prefix}:
+the mention RECORDS, the ISSUES Linear answered for, and the URL prefix an
+identifier links under.
+
+Usage: __linear__links__panel_context "$records" "$issues"
+FUN
+__linear__links__panel_context() {
+  __linear__links__panel_context__prefix="$(linear__issues_url_prefix "$2")"
+
+  @obj \
+    '.records' "$1" \
+    '.issues' "$2" \
+    '.prefix' "$__linear__links__panel_context__prefix"
+}
+
+:<<'FUN'
+Prints the panel's document with only its heading in it.
+FUN
+__linear__links__panel_heading() {
+  __linear__links__panel_heading__doc="$(@arr)"
+
+  markdown__line "$__linear__links__panel_heading__doc" "**Linear issues referenced**"
+}
+
+:<<'FUN'
+Prints the document DOC with the "Closes on merge" section added: one line
+per issue that any of its records closes (linear__mention_closes), or DOC as
+it is when none does. CONTEXT is the panel's {records, issues, prefix}.
+
+Usage: __linear__links__closes_on_merge_section "$doc" "$context"
+FUN
+__linear__links__closes_on_merge_section() {
+  __linear__links__closes_on_merge_section__records="$(@get "$2" '.records')"
+  __linear__links__closes_on_merge_section__ids="$(linear__closing_ids "$__linear__links__closes_on_merge_section__records")"
+
+  __linear__links__append_group "$1" "Closes on merge:" "$__linear__links__closes_on_merge_section__ids" "$2"
+}
+
+:<<'FUN'
+Prints the document DOC with the "Mentioned" section added: one line per
+issue that was named but that no record closes, or DOC as it is when there
+is none. CONTEXT is the panel's {records, issues, prefix}.
+
+Usage: __linear__links__mentioned_section "$doc" "$context"
+FUN
+__linear__links__mentioned_section() {
+  __linear__links__mentioned_section__records="$(@get "$2" '.records')"
+  __linear__links__mentioned_section__closing="$(linear__closing_ids "$__linear__links__mentioned_section__records")"
+  __linear__links__mentioned_section__named="$(linear__mentioned_ids "$__linear__links__mentioned_section__records")"
+  __linear__links__mentioned_section__ids="$(@difference "$__linear__links__mentioned_section__named" "$__linear__links__mentioned_section__closing")"
+
+  __linear__links__append_group "$1" "Mentioned:" "$__linear__links__mentioned_section__ids" "$2"
+}
+
+:<<'FUN'
+Prints the document DOC with a blank line, the heading HEADING and one line
+per id in IDS added, and DOC as it is when IDS is empty. CONTEXT is the
+panel's {records, issues, prefix}.
+
+Usage: __linear__links__append_group "$doc" "Mentioned:" "$ids" "$context"
+FUN
+__linear__links__append_group() {
+  if @empty "$3"; then
+    println "$1"
+    return 0
+  fi
+
+  __linear__links__append_group__doc="$(markdown__nl "$1")"
+  __linear__links__append_group__doc="$(markdown__line "$__linear__links__append_group__doc" "$2")"
+
+  @reduce __linear__links__append_issue_line "$3" "$__linear__links__append_group__doc" "$4"
+}
+
+:<<'FUN'
+@reduce callback: the document $1 with the line for the wrapped id $2 added,
+the id as a link titled by its issue, then where and how it was named, read
+from the panel's context $3.
+FUN
 __linear__links__append_issue_line() {
   __linear__links__append_issue_line__ref="$(@unwrap "$2")"
+  __linear__links__append_issue_line__issues="$(@get "$3" '.issues')"
+  __linear__links__append_issue_line__records="$(@get "$3" '.records')"
+  __linear__links__append_issue_line__prefix="$(@get "$3" '.prefix' '')"
   __linear__links__append_issue_line__issue="$(
-    __linear__links__issue_by_identifier "$3" "$__linear__links__append_issue_line__ref"
+    __linear__links__issue_by_identifier "$__linear__links__append_issue_line__issues" "$__linear__links__append_issue_line__ref"
   )"
   __linear__links__append_issue_line__item="$(
     linear__issue_link \
       "$__linear__links__append_issue_line__ref" \
       "$__linear__links__append_issue_line__issue" \
-      "$4"
+      "$__linear__links__append_issue_line__prefix"
+  )"
+  __linear__links__append_issue_line__named="$(
+    __linear__links__mention_phrases "$__linear__links__append_issue_line__records" "$__linear__links__append_issue_line__ref"
   )"
 
-  @push "$1" "- $__linear__links__append_issue_line__item"
+  markdown__bullet "$1" "$__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)"
+}
+
+:<<'FUN'
+Prints how the issue ID was named, one phrase per record of it in RECORDS,
+joined by a semicolon.
+
+  __linear__links__mention_phrases "$records" OPS-51  ->  a closing clause in the description; named in a comment
+
+Usage: __linear__links__mention_phrases "$records" "OPS-51"
+FUN
+__linear__links__mention_phrases() {
+  __linear__links__mention_phrases__mine="$(@filter "$1" ".id == \"$2\"")"
+  __linear__links__mention_phrases__phrases="$(@map __linear__links__phrase "$__linear__links__mention_phrases__mine")"
+
+  @join "$__linear__links__mention_phrases__phrases" "; "
+}
+
+:<<'FUN'
+@map callback: the phrase for the record $1, how it was named and where,
+wrapped for the array it joins.
+
+  __linear__links__phrase '{"id": "OPS-1", "where": "thread", "how": "mention"}'  ->  "named in a thread on the diff"
+FUN
+__linear__links__phrase() {
+  __linear__links__phrase__how="$(__linear__links__how_phrase "$(@get "$1" '.how')")"
+  __linear__links__phrase__where="$(__linear__links__where_phrase "$(@get "$1" '.where')")"
+
+  @wrap "$__linear__links__phrase__how $__linear__links__phrase__where"
+}
+
+:<<'FUN'
+Prints the words for how an issue was named: the linear__refs__HOW word $1
+as a reader says it.
+FUN
+__linear__links__how_phrase() {
+  case "$1" in
+    "$linear__refs__HOW_CLAUSE") println "a closing clause" ;;
+    "$linear__refs__HOW_LIST") println "a Closes list" ;;
+    "$linear__refs__HOW_REPLY") println "a reply" ;;
+    *) println "named" ;;
+  esac
+}
+
+:<<'FUN'
+Prints the words for where an issue was named: the linear__refs__WHERE word
+$1 as a reader says it.
+FUN
+__linear__links__where_phrase() {
+  case "$1" in
+    "$linear__refs__WHERE_TITLE") println "in the title" ;;
+    "$linear__refs__WHERE_DESCRIPTION") println "in the description" ;;
+    "$linear__refs__WHERE_BRANCH") println "in the branch name" ;;
+    "$linear__refs__WHERE_COMMIT") println "in a commit message" ;;
+    "$linear__refs__WHERE_THREAD") println "in a thread on the diff" ;;
+    *) println "in a comment" ;;
+  esac
 }
 
 :<<'PUB_FUN'

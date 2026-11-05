@@ -142,6 +142,18 @@ linear__list_teams() {
 }
 
 :<<'PUB_FUN'
+Prints the key of every team in TEAMS, the array linear__list_teams prints,
+as a struct array: every prefix an issue identifier can carry.
+
+  linear__team_keys "$teams"  ->  ["OPS","KAITOS"]
+
+Usage: linear__team_keys "$teams"
+PUB_FUN
+linear__team_keys() {
+  @pluck "$1" '.key'
+}
+
+:<<'PUB_FUN'
 Lists untriaged issues scoped to the given team IDs. Paginated.
 
 Excludes issues that are completed, cancelled, started, or already

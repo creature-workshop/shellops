@@ -564,6 +564,38 @@ forge__token_env_for github
   assert_output "#12"
 }
 
+@test "forge__review_commit_range (gitlab): the merge request's base and the commit under review, and nothing outside a merge-request pipeline" {
+  run on_forge gitlab '
+    export CI_MERGE_REQUEST_DIFF_BASE_SHA=abc123 CI_COMMIT_SHA=def456
+    forge__review_commit_range
+    unset CI_MERGE_REQUEST_DIFF_BASE_SHA
+    forge__review_commit_range
+    println end'
+
+  assert_success
+  assert_line --index 0 "abc123..def456"
+  assert_line --index 1 "end"
+}
+
+@test "forge__review_commit_range (forgejo, github): both ends come from the pull_request event, and nothing without one" {
+  printf '%s' '{"pull_request":{"base":{"sha":"abc123"},"head":{"sha":"def456"}}}' > "$BATS_TEST_TMPDIR/event.json"
+  # shellcheck disable=SC2016  # the $-expressions are for the child shell
+  run on_forge forgejo '
+    export GITHUB_EVENT_PATH="$BATS_TEST_TMPDIR/event.json"
+    forge__review_commit_range
+    forge__load_adaptor github
+    github_review_commit_range
+    unset GITHUB_EVENT_PATH
+    forge__review_commit_range
+    github_review_commit_range
+    println end'
+
+  assert_success
+  assert_line --index 0 "abc123..def456"
+  assert_line --index 1 "abc123..def456"
+  assert_line --index 2 "end"
+}
+
 @test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
   run on_forge gitlab 'forge__no_run_push_options'
   assert_success

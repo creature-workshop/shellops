@@ -1,0 +1,1 @@
+linear__reviews__states asks the forge for each review and prints {ref, state} for each: merged, open or closed in the forge's one word, and unknown for a review the forge refuses, with the forge's own error line logged.

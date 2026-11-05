@@ -1,0 +1,1 @@
+issue_filter is the IssueFilter the run sends to Linear: the started states by name, and an attachment whose URL contains the forge's base. comment_body is the recordkeeper's dated line that names every merged code review in backticks.

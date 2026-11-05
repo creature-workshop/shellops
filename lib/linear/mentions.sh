@@ -9,14 +9,18 @@ import \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh"
 
 :<<'MODULE'
-Which Linear issues a code review names, and what Linear knows about them.
+Which Linear issues a code review names, where and how, and what Linear knows
+about them.
 
-A mention is a mention: every identifier in the title, the description, the
-head branch name, or a comment as its author wrote it, on the conversation or
-on a line of the diff, counts, and nothing here weighs whether it deserves
-to. The one comment left out is the prompt linear/sync-refs maintains, which
-is a projection of this set and would pin an identifier the author had since
-removed.
+Every identifier in the title, the description, the head branch name, a
+commit message, or a comment as its author wrote it, on the conversation or
+on a line of the diff, is a record: the id, where it was named and how, as
+linear__mention_records reads them, for the teams whose keys KEYS names
+as linear__keys_pattern prints them. Nothing here weighs whether a record
+closes the issue; linear__mention_closes does, for the action that closes
+and the panel that promises alike. The one comment left out is the prompt
+linear/sync-refs maintains, which is a projection of this set and would pin
+an identifier the author had since removed.
 MODULE
 
 __linear__mentions__PROMPT_MARKER="<!-- shellops:linear-prompt -->"
@@ -41,64 +45,101 @@ linear__review_head_branch() {
 }
 
 :<<'PUB_FUN'
-Prints the issue IDs the code review names, as a canonical struct array, and
-an empty array when TEAM_KEY is empty: without a team no text can name an
-issue.
+Prints one record per mention on the code review, {id, where, how}, as a
+struct array, and an empty array when KEYS is empty: without a team no
+text can name an issue. The title, the description and the head branch name
+are read from REVIEW. COMMENTS are the conversation and THREADS the comments
+in threads on the diff, each read as its author wrote it, the prompt comment
+left out. COMMITS are commit message texts, a struct array of strings.
 
-  linear__review_mentions "$review" "$comments" "OPS"  ->  ["OPS-10","OPS-51"]
+  linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS"
+    -> [{"id": "OPS-10", "where": "title", "how": "mention"}, ...]
 
-Usage: linear__review_mentions "$review" "$comments" "$team_key"
+Usage: linear__review_mention_records "$review" "$comments" "$threads" "$commits" "$keys"
 PUB_FUN
-linear__review_mentions() {
-  if ! @defined "$3"; then
+linear__review_mention_records() {
+  if ! @defined "$5"; then
     @arr
     return 0
   fi
 
-  __linear__review_mentions__texts="$(__linear__mentions__sources "$1" "$2")"
+  __linear__review_mention_records__sources="$(__linear__mentions__review_sources "$1" "$2" "$3" "$4")"
 
-  linear__mentions_in_texts "$__linear__review_mentions__texts" "$3"
+  linear__mention_records_in "$__linear__review_mention_records__sources" "$5"
 }
 
 :<<'FUN'
-Prints every text on the code review a mention can appear in, as a struct
-array: its title, its description, the head branch name, and each comment as
-its author wrote it, the prompt comment left out.
-FUN
-__linear__mentions__sources() {
-  @let "$1" __linear__mentions__sources__ title body
-  __linear__mentions__sources__branch="$(linear__review_head_branch)"
-  __linear__mentions__sources__comments="$(__linear__mentions__comment_bodies "$2")"
+Prints every text of the code review paired with where it was written, as a
+struct array of {where, text}, in the order the records are listed: the
+title, the description, the head branch name, the commit messages, then
+each comment as its author wrote it, on the conversation and then in the
+threads on the diff. The prompt comment is left out.
 
-  __linear__mentions__sources__review="$(@arr \
-    "$__linear__mentions__sources__title" \
-    "$__linear__mentions__sources__body" \
-    "$__linear__mentions__sources__branch"
+Usage: __linear__mentions__review_sources "$review" "$comments" "$threads" "$commits"
+FUN
+__linear__mentions__review_sources() {
+  @let "$1" __linear__mentions__review_sources__ title body
+  __linear__mentions__review_sources__branch="$(linear__review_head_branch)"
+  __linear__mentions__review_sources__own="$(@arr \
+    "$(linear__source "$linear__refs__WHERE_TITLE" "$__linear__mentions__review_sources__title")" \
+    "$(linear__source "$linear__refs__WHERE_DESCRIPTION" "$__linear__mentions__review_sources__body")" \
+    "$(linear__source "$linear__refs__WHERE_BRANCH" "$__linear__mentions__review_sources__branch")"
+  )"
+  @unlet __linear__mentions__review_sources__ title body
+  __linear__mentions__review_sources__committed="$(linear__sources_at "$linear__refs__WHERE_COMMIT" "$4")"
+  __linear__mentions__review_sources__commented="$(__linear__mentions__comment_sources "$2" "$linear__refs__WHERE_COMMENT")"
+  __linear__mentions__review_sources__threaded="$(__linear__mentions__comment_sources "$3" "$linear__refs__WHERE_THREAD")"
+
+  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__own" "$__linear__mentions__review_sources__committed")"
+  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__commented")"
+
+  @concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__threaded"
+}
+
+:<<'PUB_FUN'
+Prints the issue IDs the code review names in its title, its description, its
+head branch name and COMMENTS, as a canonical struct array: the ids of
+linear__review_mention_records, with no threads and no commits read.
+
+  linear__review_mentions "$review" "$comments" "OPS"  ->  ["OPS-10","OPS-51"]
+
+Usage: linear__review_mentions "$review" "$comments" "$keys"
+PUB_FUN
+linear__review_mentions() {
+  __linear__review_mentions__none="$(@arr)"
+  __linear__review_mentions__records="$(
+    linear__review_mention_records "$1" "$2" "$__linear__review_mentions__none" "$__linear__review_mentions__none" "$3"
   )"
 
-  @concat "$__linear__mentions__sources__review" "$__linear__mentions__sources__comments"
-  __linear__mentions__sources__status=$?
-  @unlet __linear__mentions__sources__ title body
-  return "$__linear__mentions__sources__status"
-}
-
-__linear__mentions__comment_bodies() {
-  @reduce __linear__mentions__add_authored_body "$1" "$(@arr)"
+  linear__mentioned_ids "$__linear__review_mentions__records"
 }
 
 :<<'FUN'
-@reduce callback: the bodies so far plus one comment's, as its author wrote
-it. The prompt comment adds nothing.
+Prints one source per comment in COMMENTS, each as its author wrote it and
+written at WHERE. The prompt comment adds nothing.
+
+Usage: __linear__mentions__comment_sources "$comments" comment
 FUN
-__linear__mentions__add_authored_body() {
+__linear__mentions__comment_sources() {
+  @reduce __linear__mentions__add_comment_source "$1" "$(@arr)" "$2"
+}
+
+:<<'FUN'
+@reduce callback: the sources so far plus one comment's, as its author wrote
+it, written at $3. The prompt comment adds nothing.
+FUN
+__linear__mentions__add_comment_source() {
   if forge__is_managed_comment "$2" "$__linear__mentions__PROMPT_MARKER"; then
     println "$1"
     return 0
   fi
 
-  __linear__mentions__add_authored_body__body="$(forge__comment_authored_body "$2")"
+  __linear__mentions__add_comment_source__body="$(forge__comment_authored_body "$2")"
+  __linear__mentions__add_comment_source__source="$(
+    linear__source "$3" "$__linear__mentions__add_comment_source__body"
+  )"
 
-  @push "$1" "$__linear__mentions__add_authored_body__body"
+  @push "$1" "$__linear__mentions__add_comment_source__source"
 }
 
 :<<'PUB_FUN'
@@ -106,7 +147,7 @@ Prints the issues Linear knows about among the mentioned identifiers, and an
 empty array when nothing can be asked: no LINEAR_API_KEY, no team, or no
 mentions. An identifier Linear will not answer for is left out.
 
-Usage: linear__resolve_mentions "$mentioned" "$team_key"
+Usage: linear__resolve_mentions "$mentioned" "$keys"
 PUB_FUN
 linear__resolve_mentions() {
   if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then

@@ -1,10 +1,11 @@
 # Rewrites bare Linear issue IDs in prose into markdown links, leaving fenced
 # blocks and backtick spans as they are.
 #
-# team is the team key (e.g. OPS). prefix is the directory an issue URL
-# sits in; each mention becomes PREFIX/ID. An ID that is already a link
-# label or sits inside a link URL is left alone, so a second pass is a
-# no-op.
+# team is the pattern matching any team key, as linear__keys_pattern prints
+# it, for example (OPS|BIZ); one bare key such as OPS is that team alone.
+# prefix is the directory an issue URL sits in; each mention becomes
+# PREFIX/ID. An ID that is already a link label or sits inside a link URL is
+# left alone, so a second pass is a no-op.
 
 function already_link_label(before, after) {
   return (before ~ /\[$/ && after ~ /^\]\(/)
@@ -45,7 +46,7 @@ function rewrite_prose(text, __out, __id, __key, __before, __after) {
     __key = toupper(__id)
     __before = substr(text, 1, RSTART - 1)
     __after = substr(text, RSTART + RLENGTH)
-    if (index(__key, toupper(team) "-") != 1) {
+    if (__key !~ ("^" toupper(team) "-")) {
       __out = __out __before __id
       text = __after
       continue

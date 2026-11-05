@@ -1,0 +1,5 @@
+# What the run asks Linear for: the started states by name, and a link to this forge
+issue_filter https://gitlab.example.com
+
+# What a finished issue is told: the recordkeeper's dated line naming every merged review
+comment_body '["ksoft/shellops!645","ksoft/shellops!650"]'

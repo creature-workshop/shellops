@@ -41,6 +41,7 @@ to as forge_<op>:
   <forge>_review_for_branch     <forge>_review_pipeline
   <forge>_review_from_url       <forge>_review_url
   <forge>_repository
+  <forge>_review_commit_range
   <forge>_download_job_artifacts <forge>_no_run_push_options
   <forge>_create_commit_status  <forge>_current_user
 
@@ -137,6 +138,11 @@ Returns:
       the keys the other ops take: the one the forge's CI names for its own
       pipeline, or the manifest's org and repo when no pipeline names one.
       On GitLab the owner is the group path, nested groups included.
+  <forge>_review_commit_range
+      Prints the commits a code review adds, as the range <base>..<head>:
+      from the review's target as it was when the pipeline started, to the
+      commit under review. Prints nothing outside a code-review pipeline, or
+      when the pipeline gives no base.
   <forge>_download_job_artifacts "$options" "$dest"
       The artifacts archive job .job_id kept, downloaded as the forge serves
       it to the file <dest>.

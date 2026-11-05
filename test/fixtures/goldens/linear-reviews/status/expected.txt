@@ -1,0 +1,10 @@
+## linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" merged)")"
+merged
+## linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" open)" "$(@obj ".ref" c ".state" closed)")"
+open
+## linear__reviews__status "$(@arr)"
+open
+## linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" closed)")"
+closed
+## linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" unknown)")"
+closed

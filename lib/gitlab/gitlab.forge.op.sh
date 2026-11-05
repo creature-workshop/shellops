@@ -1070,6 +1070,19 @@ FUN
   }
 
   :<<'FUN'
+The commit range the merge-request pipeline builds, as <base>..<head>, and
+nothing outside a merge-request pipeline. GitLab gives both ends directly: the
+commit when the pipeline started in CI_MERGE_REQUEST_DIFF_BASE_SHA, which is
+set on merge-request pipelines alone, and the commit under review in
+CI_COMMIT_SHA.
+
+Usage: range="$(gitlab_review_commit_range)"   # -> abc123..def456, or ""
+FUN
+  @review_commit_range() {
+    forge__base__range "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" "${CI_COMMIT_SHA:-HEAD}"
+  }
+
+  :<<'FUN'
 Prints the push options that ask GitLab to create no pipeline for the push
 they travel with: ci.skip, which GitLab reads off the push and applies to
 that push alone.

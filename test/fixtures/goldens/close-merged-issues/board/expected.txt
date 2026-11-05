@@ -1,0 +1,47 @@
+## board page-1/page-1.json page-2/page-2.json
+
+## main --dry-run
+Read 6 issues with a link to https://gitlab.example.com.
+4 of them link to a code review of ksoft/shellops.
+ERROR: GitLab merge request not found
+Left for a person: OPS-2. Not merged: ksoft/shellops!495 closed. Merged: ksoft/shellops!507.
+Left for a person: OPS-5. Not merged: ksoft/operations/agents!999 unknown. Merged: ksoft/shellops!507.
+Would move OPS-1 to Done: ksoft/shellops!645, ksoft/shellops!650.
+Finished: 1. Left for a person: 2.
+## asked
+495 ksoft/shellops
+507 ksoft/shellops
+507 ksoft/shellops
+642 ksoft/shellops
+643 ksoft/shellops
+645 ksoft/shellops
+650 ksoft/shellops
+999 ksoft/operations/agents
+## written
+
+## main
+Read 6 issues with a link to https://gitlab.example.com.
+4 of them link to a code review of ksoft/shellops.
+ERROR: GitLab merge request not found
+Left for a person: OPS-2. Not merged: ksoft/shellops!495 closed. Merged: ksoft/shellops!507.
+Left for a person: OPS-5. Not merged: ksoft/operations/agents!999 unknown. Merged: ksoft/shellops!507.
+Moved OPS-1 to Done: ksoft/shellops!645, ksoft/shellops!650.
+Finished: 1. Left for a person: 2.
+## written
+state issue-ops-1-uuid state-done
+comment issue-ops-1-uuid recordkeeper, 2026-10-25: every code review on this ticket is merged: `ksoft/shellops!645`, `ksoft/shellops!650`. Done.
+## without_done_state main
+Read 6 issues with a link to https://gitlab.example.com.
+4 of them link to a code review of ksoft/shellops.
+ERROR: GitLab merge request not found
+Left for a person: OPS-2. Not merged: ksoft/shellops!495 closed. Merged: ksoft/shellops!507.
+Left for a person: OPS-5. Not merged: ksoft/operations/agents!999 unknown. Merged: ksoft/shellops!507.
+Left as it is: OPS-1. Team OPS has no Done state.
+Finished: 1. Left for a person: 2.
+## without LINEAR_API_KEY main
+LINEAR_API_KEY not set, skipping.
+## without FORGE_ADMIN_TOKEN main
+FORGE_ADMIN_TOKEN not set, skipping.
+## rejecting_the_key main
+ERROR: Linear rejected LINEAR_API_KEY (HTTP status above).
+!! 1 
