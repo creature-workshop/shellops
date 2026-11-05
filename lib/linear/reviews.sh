@@ -11,17 +11,12 @@ tell whether the issue's work has merged.
 
 An issue's attachments are URLs. Some of them are the pages of code reviews
 on this forge. This module picks those out, asks the forge what state each
-review is in, and reads the states together as one verdict:
+review is in, and reads the states together as one verdict on the issue's
+work, one of the linear__reviews__VERDICT words.
 
-  finished      every review has merged
-  left_alone    a review is still open, or the issue links to no review on
-                this forge
-  for_a_person  no review is open, but one was closed without merging, or
-                the forge did not answer for one
-
-The verdict is a fact about the reviews. What to do about it is the
-caller's decision: the action that moves issues to Done applies its own
-policy on top.
+The verdict says what the reviews show. What to do about it is the caller's
+decision: the action that moves issues to Done applies its own policy on
+top.
 
 The module is separate from lib/linear/api.sh because that module talks to
 Linear, and this one only reads what Linear answered and asks the forge
@@ -29,7 +24,14 @@ about it.
 MODULE
 
 : <<'PUB_CONST'
-The three verdicts linear__reviews__verdict can give an issue.
+The verdict linear__reviews__verdict gives an issue: what the code reviews
+the issue links to say, taken together, about whether its work has merged.
+
+  finished      every review has merged
+  left_alone    a review is still open, or the issue links to no review on
+                this forge
+  for_a_person  no review is open, but one was closed without merging, or
+                the forge did not answer for one
 PUB_CONST
 @enum linear__reviews__VERDICT FINISHED LEFT_ALONE FOR_A_PERSON
 
@@ -172,10 +174,7 @@ __linear__reviews__state() {
 
 : <<'PUB_FUN'
 Prints the verdict the reviews $1, as linear__reviews__states prints them,
-give their issue, as one of the linear__reviews__VERDICT words: finished
-when every review is merged; left_alone when one is still open, or when
-there are none; for_a_person otherwise, when none is open but one was
-closed without merging or is unknown.
+give their issue: one of the linear__reviews__VERDICT words.
 
 Usage: linear__reviews__verdict "$reviews"
 PUB_FUN
