@@ -94,7 +94,7 @@ linear__list_untriaged_issues "$(@obj ".token" "test")" "$(@arr "team-1" "team-2
   assert_output '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
 }
 
-@test "linear__team_keys: the key of every team Linear lists, in Linear'"'"'s order" {
+@test "linear__team_keys: the key of every team Linear lists, in Linear's order" {
   run with_stubbed_linear '
 ops="$(@obj ".key" OPS ".name" Operations)"
 kaitos="$(@obj ".key" KAITOS ".name" "Kaitos Toolchain")"
