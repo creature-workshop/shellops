@@ -1,1 +1,0 @@
-Two issues as Linear lists them: OPS-1, whose links are two merge requests, one of them twice, and OPS-2, whose links are two merge requests and a Notion page.

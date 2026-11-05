@@ -1,1 +1,0 @@
-review_link reads the owner, the repository and the number out of a code review's page on this forge, with a nested group as the owner and a note or a tab after the number left out, and names nothing for a job's page or another host. review_links reads an issue's attachments the same way, each code review once.

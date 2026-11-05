@@ -1,0 +1,19 @@
+## issue_filter https://gitlab.example.com
+{
+  "state": {
+    "name": {
+      "in": [
+        "In Progress",
+        "In Review",
+        "Landing"
+      ]
+    }
+  },
+  "attachments": {
+    "url": {
+      "contains": "https://gitlab.example.com"
+    }
+  }
+}
+## comment_body '["ksoft/shellops!645","ksoft/shellops!650"]'
+recordkeeper, 2026-10-25: every code review on this ticket is merged: `ksoft/shellops!645`, `ksoft/shellops!650`. Done.

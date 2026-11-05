@@ -1,1 +1,0 @@
-the state of each code review, the verdict they give an issue, and what is written

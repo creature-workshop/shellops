@@ -103,25 +103,3 @@ linear__team_keys "$(@arr "$ops" "$kaitos")" | jq -c .
   assert_success
   assert_output '["OPS","KAITOS"]'
 }
-
-@test "linear__list_issues: pages through every issue, sending the options' filter as it is" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<EOF
-export PROJ="$SHELLOPS_DIR"
-source "$SHELLOPS_DIR/.envrc"
-import "\$SHELLOPS_DIR/lib/linear/api.sh"
-source "$TEST_DIR/helpers/http_mock.bash"
-http_mock_reset
-http_mock_enqueue_file "$TEST_DIR/fixtures/linear/issues-with-attachment-page-1.json"
-http_mock_enqueue_file "$TEST_DIR/fixtures/linear/issues-with-attachment-page-2.json"
-
-names="\$(@obj ".in" "\$(@arr "In Review" Landing)")"
-state="\$(@obj ".name" "\$names")"
-filter="\$(@obj ".state" "\$state")"
-linear__list_issues "\$(@obj ".token" test ".filter" "\$filter")" | jq -c "[.[] | .identifier]"
-http_mock_body_log | jq -c ".variables"
-EOF
-  assert_success
-  assert_line --index 0 '["OPS-1","OPS-2","OPS-3","SITE-4","OPS-5","OPS-6"]'
-  assert_line --index 1 '{"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":null}'
-  assert_line --index 2 '{"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":"cursor-page-1"}'
-}

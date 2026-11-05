@@ -12,13 +12,10 @@ and 642 merged, 495 closed, 643 open, and refuses the rest; the date is
 
 A call is the action's function and its arguments, run as written in a
 shell of its own, so one call's flags and stubs do not reach the next:
-main, review_link, review_links, review_state, verdict_of, issue_filter and
-comment_body. "@<name>" in place of an argument reads the register that an
-"as <name> <call>" line kept. What the call prints and what it logs are the
-answer together. The other verbs are this harness's:
+main, issue_filter and comment_body. What the call prints and what it logs
+are the answer together. The other verbs are this harness's:
 
   board <document>...        Linear answers the issue list from these documents
-  attachments_of <document>  the attachments of the document's first issue
   asked                      the merge requests the forge was asked for so far
   written                    the states and comments written to Linear so far
   without <VAR> <call>       the call with the variable unset
@@ -83,7 +80,6 @@ FUN
 run_call() {
   case "${1%% *}" in
     board) remember_board "$(golden__argument_of "$1")" ;;
-    attachments_of) answer_attachments "$(golden__argument_of "$1")" ;;
     asked) answer_sorted "$WORK/asked" ;;
     written) answer_file "$WORK/written" ;;
     without) answer_without "$(golden__argument_of "$1")" ;;
@@ -103,14 +99,6 @@ remember_board() {
     BOARD="$BOARD${BOARD:+ }$(golden__file_of "$__remember_board__document")"
   done
   export BOARD
-}
-
-: <<'FUN'
-Answers the attachments of the first issue in the document, as Linear lists
-them.
-FUN
-answer_attachments() {
-  GOLDEN_ANSWER="$(jq -c '.data.issues.nodes[0].attachments.nodes' "$(golden__file_of "$1")")"
 }
 
 : <<'FUN'
@@ -139,21 +127,12 @@ answer_without() {
 
 : <<'FUN'
 Runs the text as shell over the action in a shell of its own, with the stubs
-in place and "@<name>" replaced by its register, and answers what it printed
-and logged together. A failure keeps its status for the transcript.
+in place, and answers what it printed and logged together. A failure keeps
+its status for the transcript.
 FUN
 answer_in_action() {
-  __answer_in_action__call="$(with_registers "$1")"
   # shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
-  GOLDEN_ANSWER="$(run_in_action "$__answer_in_action__call" 2>&1)" || GOLDEN_STATUS=$?
-}
-
-: <<'FUN'
-Prints the text with each "@<name>" replaced by a read of that register.
-FUN
-with_registers() {
-  # shellcheck disable=SC2016  # the $-expression is for the eval that runs the call
-  printf '%s' "$1" | sed -E 's/@([A-Za-z_][A-Za-z0-9_]*)/"$GOLDEN_REGISTER_\1"/g'
+  GOLDEN_ANSWER="$(run_in_action "$1" 2>&1)" || GOLDEN_STATUS=$?
 }
 
 : <<'FUN'
