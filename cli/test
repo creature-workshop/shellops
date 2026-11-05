@@ -338,7 +338,8 @@ plan_for_paths() {
 
 :<<'FUN'
 The plan for the current context, rendered: the review's area/* labels when one
-is in scope, the full-suite fallback otherwise.
+is in scope, the full-suite fallback otherwise. In CI it fetches the trace
+notes and history first, as the run does, so it selects by the same map.
 FUN
 plan_for_context() {
   if @is_false "$(areas__has_areas_config)"; then
@@ -347,6 +348,7 @@ plan_for_context() {
     return
   fi
 
+  fetch_trace_in_ci
   __plan_for_context__labels="$(testing__review_labels)" || return 1
   __plan_for_context__options="$(options_for_review "$__plan_for_context__labels")"
   __plan_for_context__names="$(testing__areas_from_labels "$__plan_for_context__labels")"

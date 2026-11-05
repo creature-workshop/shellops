@@ -67,6 +67,16 @@ git__commit_of() {
 }
 
 :<<'PUB_FUN'
+How many commits a walk from <ref> meets: in a shallow clone, the ones
+down to its boundary. Non-zero when <ref> resolves to none.
+
+Usage: git__commit_count HEAD   # -> 27
+PUB_FUN
+git__commit_count() {
+  git -C "$(__git__repo)" rev-list --count "${1}^{commit}" 2>/dev/null
+}
+
+:<<'PUB_FUN'
 The tree <ref> points at. Non-zero when the ref resolves to none.
 
 Usage: git__tree_of origin/main   # -> 4b825dc6...
