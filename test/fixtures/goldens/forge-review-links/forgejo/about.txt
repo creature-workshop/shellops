@@ -1,0 +1,1 @@
+forge__review_from_url reads the owner, the repository and the number out of a pull request's page URL on this Forgejo. A tab of the page or a comment anchor after the number is ignored. An issue's page, the pull request list and a page on another host read as nothing. forge__review_url writes the page URL back.

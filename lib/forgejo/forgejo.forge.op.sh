@@ -619,6 +619,33 @@ FUN
   }
 
   :<<'FUN'
+Parses the owner, repository, and pull request number from a pull request
+URL on this Forgejo, in the form {owner, repo, review_number}. Prints
+nothing when the page is unrecognized.
+
+  forgejo_review_from_url https://forge.example.com/org/tool/pulls/7#issuecomment-1
+    -> {"owner": "org", "repo": "tool", "review_number": 7}
+
+Usage: forgejo_review_from_url "$url"
+FUN
+  @review_from_url() {
+    forge__base__review_from_url "$1" "$__forgejo__BASE" "$__forgejo__PULL_PAGE"
+  }
+
+  :<<'FUN'
+Given an object {owner, repo, review_number}, prints the URL of the pull
+request on this Forgejo.
+
+  forgejo_review_url '{"owner": "org", "repo": "tool", "review_number": 7}'
+    -> https://forge.example.com/org/tool/pulls/7
+
+Usage: forgejo_review_url "$options"
+FUN
+  @review_url() {
+    forge__base__review_url "$1" "$__forgejo__BASE" "$__forgejo__PULL_PAGE"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask Forgejo to run nothing for a push:
 none, since Forgejo offers no such option, so a push there runs whatever
 the ref's workflows say.

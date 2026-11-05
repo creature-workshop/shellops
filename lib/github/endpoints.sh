@@ -7,6 +7,12 @@ FRAGMENT
 # CONST: The API's origin.
 __github__BASE="https://api.github.com"
 
+# CONST: Where GitHub serves its pages, apart from the API; a pull request's page is under it.
+__github__WEB="https://github.com"
+
+# CONST: The part of a pull request's page URL between the repository and the number.
+__github__PULL_PAGE="/pull/"
+
 # CONST: The origin release assets are uploaded to.
 __github__UPLOAD_BASE="https://uploads.github.com"
 

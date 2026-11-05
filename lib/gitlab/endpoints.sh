@@ -29,6 +29,9 @@ __gitlab__MERGE_REQUEST_LABEL_EVENTS_ENDPOINT="/api/v4/projects/:project_id:/mer
 __gitlab__MERGE_REQUEST_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:"
 __gitlab__MERGE_REQUEST_MERGE_ENDPOINT="/api/v4/projects/:project_id:/merge_requests/:iid:/merge"
 
+# CONST: The part of a merge request's page URL between the project path and the iid.
+__gitlab__MERGE_REQUEST_PAGE="/-/merge_requests/"
+
 :<<'FUN'
 The instance a request goes to: the .host the options name, or this run's own
 GitLab when they name none.

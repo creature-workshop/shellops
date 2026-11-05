@@ -1,0 +1,1 @@
+the merge request a GitLab page URL names, and the page of a merge request

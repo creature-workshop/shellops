@@ -301,6 +301,7 @@ forge__request_review()       { __forge__dispatch request_review "$@"; }
 forge__reviews_awaiting_author() { __forge__dispatch reviews_awaiting_author "$@"; }
 forge__mention()              { __forge__dispatch mention "$@"; }
 forge__review_ref()           { __forge__dispatch review_ref "$@"; }
+forge__review_from_url()      { __forge__dispatch review_from_url "$@"; }
 forge__review_for_branch()    { __forge__dispatch review_for_branch "$@"; }
 forge__review_pipeline()      { __forge__dispatch review_pipeline "$@"; }
 forge__download_job_artifacts() { __forge__dispatch download_job_artifacts "$@"; }
@@ -374,15 +375,51 @@ forge__token_for() {
 }
 
 :<<'PUB_FUN'
-Prints the page a reader opens code review $1 at, under whichever key the
-backend spells it, and nothing for a review that names no page.
+Prints the URL of the page a reader opens code review $1 at. A review the
+forge returned carries it, under whichever key the backend spells it. An
+object {owner, repo, review_number} has it built by the adaptor, the inverse
+of forge__review_from_url. Prints nothing when $1 carries neither.
 
   forge__review_url '{"iid": 7, "webUrl": "https://gl/-/merge_requests/7"}'  ->  https://gl/-/merge_requests/7
+  forge__review_url '{"owner": "org", "repo": "tool", "review_number": 7}'   ->  https://gl.example/org/tool/-/merge_requests/7 on a GitLab at gl.example
 
 Usage: forge__review_url "$review"
 PUB_FUN
 forge__review_url() {
-  @get "$1" '.webUrl' '.html_url' '.url' ''
+  __forge__review_url__given="$(@get "$1" '.webUrl' '.html_url' '.url' '')"
+  if @defined "$__forge__review_url__given"; then
+    println "$__forge__review_url__given"
+  else
+    __forge__dispatch review_url "$1"
+  fi
+}
+
+:<<'PUB_FUN'
+Prints the state the code review $1 is in, as one of the forge__REVIEW_STATE
+words, whatever fields the backend uses. A review is merged when its state
+says merged or its merged flag is true. It is open when its state is open,
+opened or locked, which is GitLab's word for a merge in progress. Any other
+state is closed. Prints nothing when the review has no state field.
+
+  forge__review_state '{"state": "opened"}'                  ->  open
+  forge__review_state '{"state": "closed", "merged": true}'  ->  merged
+
+Usage: forge__review_state "$review"
+PUB_FUN
+forge__review_state() {
+  __forge__review_state__state="$(@get "$1" '.state' '')"
+  __forge__review_state__merged="$(@get "$1" '.merged' '')"
+  if [ "$__forge__review_state__state" = "$forge__REVIEW_STATE_MERGED" ] \
+    || @is_true "$__forge__review_state__merged"; then
+    println "$forge__REVIEW_STATE_MERGED"
+    return 0
+  fi
+
+  case "$__forge__review_state__state" in
+    "") return 0 ;;
+    open|opened|locked) println "$forge__REVIEW_STATE_OPEN" ;;
+    *) println "$forge__REVIEW_STATE_CLOSED" ;;
+  esac
 }
 
 :<<'PUB_FUN'

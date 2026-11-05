@@ -1,0 +1,1 @@
+forge__review_state reads a code review as a backend returns it and prints open, merged or closed. GitLab says opened, or locked while it merges; Forgejo and GitHub say open or closed and set a merged flag. A review without a state field prints nothing.

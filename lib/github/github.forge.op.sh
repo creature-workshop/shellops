@@ -591,6 +591,33 @@ FUN
   }
 
   :<<'FUN'
+Parses the owner, repository, and pull request number from a pull request
+URL on github.com, in the form {owner, repo, review_number}. Prints nothing
+when the page is unrecognized.
+
+  github_review_from_url https://github.com/org/tool/pull/7#issuecomment-1
+    -> {"owner": "org", "repo": "tool", "review_number": 7}
+
+Usage: github_review_from_url "$url"
+FUN
+  @review_from_url() {
+    forge__base__review_from_url "$1" "$__github__WEB" "$__github__PULL_PAGE"
+  }
+
+  :<<'FUN'
+Given an object {owner, repo, review_number}, prints the URL of the pull
+request on github.com.
+
+  github_review_url '{"owner": "org", "repo": "tool", "review_number": 7}'
+    -> https://github.com/org/tool/pull/7
+
+Usage: github_review_url "$options"
+FUN
+  @review_url() {
+    forge__base__review_url "$1" "$__github__WEB" "$__github__PULL_PAGE"
+  }
+
+  :<<'FUN'
 Prints the push options that would ask GitHub to run nothing for a push:
 none, since GitHub offers no such option, so a push there runs whatever
 the ref's workflows say.
