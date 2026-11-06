@@ -1,0 +1,197 @@
+#!/usr/bin/env bats
+# What only the SILT backend does (lib/structs/silt/backend.sh): it reads a
+# value written as SILT, as SILT on one line, or as JSON; it prints a map or
+# a list as a SILT document and a scalar in its JSON spelling; it starts no
+# jq; it carries the verbs beyond the ported list that SILT has a verb for;
+# it validates through strata, following a reference to another schema
+# file; it refuses a jq expression by name; and its own splits leave the
+# caller's IFS as they found it. That it answers as the jq backend does is
+# test/structs-differential.bats.
+
+# The case programs are single-quoted on purpose: they expand inside the
+# child shell the backend runs in, never here.
+# shellcheck disable=SC2016
+
+setup() {
+  load helpers/setup.bash
+}
+
+# Runs one structs program in a fresh shell on the SILT backend.
+on_silt() {
+  STRUCTS_BACKEND=silt bash -c ". '$SHELLOPS_DIR/.envrc'; $1"
+}
+
+@test "a value written as JSON, as SILT, and as SILT on one line reads as the same struct" {
+  run on_silt '
+    json="{\"a\":[1,2]}"
+    silt="$(@compact "$json")"
+    flat="$(__structs__each "[$json]")"
+    printf "%s|%s|%s\n" "$(@get "$json" ".a[1]")" "$(@get "$silt" ".a[1]")" "$(@get "$flat" ".a[1]")"
+  '
+  assert_success
+  assert_output "2|2|2"
+}
+
+@test "a map or a list prints as a SILT document, and a scalar in its JSON spelling" {
+  run on_silt '@obj ".name" bats ".tags" "[\"a\"]"; @first "[\"x\"]"; @first "[3]"; @first "[null]"'
+  assert_success
+  assert_output "$(printf '0."name":str="bats"\n0."tags":list\n1.0:str="a"\n"x"\n3\nnull')"
+}
+
+@test "a map or a list of one member prints as its one-line document, and reads back" {
+  run on_silt 'o="$(@obj ".a" "[1]")"; a="$(@get "$o" ".a")"; printf "%s|%s|%s\n" "$a" "$(@len "$a")" "$(@typeof "$a")"'
+  assert_success
+  assert_output '0.0:int=1|1|array'
+}
+
+@test "a JSON number that opens like a SILT line is read as the number" {
+  run on_silt '@push "[]" 0.5'
+  assert_success
+  assert_output '0.0:float=0.5'
+}
+
+@test "text that is no struct joins a list as a string, a quote and a backslash inside it kept" {
+  run on_silt '@get "$(@push "[]" "say \"hi\" \\ there")" ".[0]"'
+  assert_success
+  assert_output 'say "hi" \ there'
+}
+
+@test "the verbs start no jq" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  run strace -f -qq -e trace=execve -o "$BATS_TEST_TMPDIR/trace" \
+    env STRUCTS_BACKEND=silt bash -c ". '$SHELLOPS_DIR/.envrc'"'
+      o="$(@obj ".name" bats ".n" 3)"
+      o="$(@set "$o" ".tags" "$(@arr a b)")"
+      @get "$o" ".name"; @typeof "$o"; @len "$(@get "$o" ".tags")"; @join "$(@get "$o" ".tags")" ,
+      @let "$o" __t__ name n
+      @merge "$o" "$(@obj ".n" 4)"
+    '
+  assert_success
+  run grep -c 'execve("[^"]*/jq"' "$BATS_TEST_TMPDIR/trace"
+  assert_output 0
+}
+
+@test "let: binds in the caller's shell without a subshell, so the bindings outlive the call" {
+  run on_silt '@let "{\"name\":\"bats\",\"n\":{\"x\":1}}" __t__ name n.x; printf "%s|%s\n" "$__t__name" "$__t__n_x"'
+  assert_success
+  assert_output 'bats|1'
+}
+
+@test "validate: a struct that meets the schema passes, and one that does not fails with each error on stderr" {
+  printf '%s\n' '{"type":"object","required":["name"],"properties":{"n":{"type":"integer"}}}' > "$BATS_TEST_TMPDIR/schema.json"
+
+  run on_silt "@validate '{\"name\":\"x\",\"n\":1}' '$BATS_TEST_TMPDIR/schema.json'"
+  assert_success
+  assert_output ""
+
+  run on_silt "@validate '{\"n\":\"one\"}' '$BATS_TEST_TMPDIR/schema.json'"
+  assert_failure
+  assert_line '$: missing required field '"'name'"
+  assert_line '$.n: expected integer, got string'
+}
+
+@test "validate: a reference to another schema file resolves relative to the schema's directory, and through it" {
+  mkdir -p "$BATS_TEST_TMPDIR/schema/parts"
+  printf '%s\n' '{"type":"object","properties":{"n":{"$ref":"parts/num.json#/$defs/num"}}}' > "$BATS_TEST_TMPDIR/schema/root.json"
+  printf '%s\n' '{"$defs":{"num":{"$ref":"../base.json#/$defs/whole"}}}' > "$BATS_TEST_TMPDIR/schema/parts/num.json"
+  printf '%s\n' '{"$defs":{"whole":{"type":"integer"}}}' > "$BATS_TEST_TMPDIR/schema/base.json"
+
+  run on_silt "@validate '{\"n\":1}' '$BATS_TEST_TMPDIR/schema/root.json'"
+  assert_success
+
+  run on_silt "@validate '{\"n\":\"one\"}' '$BATS_TEST_TMPDIR/schema/root.json'"
+  assert_failure
+  assert_line '$.n: expected integer, got string'
+}
+
+@test "validate: a missing schema file is refused by name" {
+  run on_silt "@validate '{}' '$BATS_TEST_TMPDIR/none.json'"
+  assert_failure
+  assert_output --partial "@validate: schema file not found: $BATS_TEST_TMPDIR/none.json"
+}
+
+@test "merge: the right map wins a key, and the arrays option combines two lists" {
+  run on_silt '
+    @merge "{\"a\":1,\"b\":2}" "{\"b\":3,\"c\":4}"
+    @merge "{\"t\":[1]}" "{\"t\":[1,2]}" "$(@obj ".arrays" concat)"
+    @merge "{\"t\":[1]}" "{\"t\":[1,2]}" "$(@obj ".arrays" union)"
+  '
+  assert_success
+  assert_output "$(printf '0."a":int=1\n0."b":int=3\n0."c":int=4\n0."t":list\n1.0:int=1\n1.1:int=1\n1.2:int=2\n0."t":list\n1.0:int=1\n1.1:int=2')"
+}
+
+@test "deepmerge: nested maps merge, and the arrays option reaches every depth" {
+  run on_silt '
+    @deepmerge "{\"a\":{\"x\":1}}" "{\"a\":{\"y\":2}}"
+    @deepmerge "{\"a\":{\"t\":[1]}}" "{\"a\":{\"t\":[2]}}" "$(@obj ".arrays" concat)"
+  '
+  assert_success
+  assert_output "$(printf '0."a":map\n1."x":int=1\n1."y":int=2\n0."a":map\n1."t":list\n2.0:int=1\n2.1:int=2')"
+}
+
+@test "pluck: the field of each element, null where an element lacks it" {
+  run on_silt '@pluck "[{\"name\":\"a\"},{\"name\":\"b\"},{}]" .name'
+  assert_success
+  assert_output "$(printf '0.0:str="a"\n0.1:str="b"\n0.2:null')"
+}
+
+@test "project: the keys a constructor names, in its order" {
+  run on_silt '@project "[{\"name\":\"a\",\"x\":1,\"y\":2}]" "{x, name}"'
+  assert_success
+  assert_output "$(printf '0.0:map\n1."x":int=1\n1."name":str="a"')"
+}
+
+@test "flatten: a tree of named nodes as one map keyed by the path to each" {
+  run on_silt '@flatten "{\"lib\":{\"owner\":\"a\",\"areas\":{\"log\":{\"owner\":\"b\"}}}}" areas'
+  assert_success
+  assert_output "$(printf '0."lib":map\n1."owner":str="a"\n0."lib.log":map\n1."owner":str="b"')"
+}
+
+@test "dump: a struct as JSON over several lines, as jq prints it" {
+  run on_silt '@dump "{\"a\":[1]}"'
+  assert_success
+  assert_output "$(printf '{\n  "a": [\n    1\n  ]\n}')"
+}
+
+@test "a verb that takes a jq expression refuses by name" {
+  run on_silt '@join "[\"a\"]" , ".x"'
+  assert_failure
+  assert_output --partial "@join with a template: needs the jq backend"
+
+  run on_silt '@dump "{}" "del(.a)"'
+  assert_failure
+  assert_output --partial "@dump with a filter: needs the jq backend"
+
+  run on_silt '@project "[{}]" "{label: .name}"'
+  assert_failure
+  assert_output --partial "@project with a computed member: needs the jq backend"
+
+  run on_silt '@filter "[1]" ". > 0"'
+  assert_failure
+  assert_output --partial "this verb needs the jq backend"
+}
+
+@test "push and sum refuse the wrong kind of value in the jq backend's words" {
+  run on_silt '@push "{}" ".tags" 1'
+  assert_failure
+  assert_output --partial "append: expected array at '.tags', got 'null'"
+
+  run on_silt '@sum "{\"a\":1}"'
+  assert_failure
+  assert_output --partial "@sum: expected array, got 'object'"
+}
+
+@test "the backend's own splits leave IFS as they found it, unset or set" {
+  run on_silt '
+    set -u
+    run="$(printf "\036a\036{\"k\":1}")"
+    unset IFS
+    __structs__silt__collect "$run" >/dev/null
+    printf "%s|" "${IFS-unset}"
+    IFS=":"
+    __structs__silt__collect "$run" >/dev/null
+    printf "%s\n" "$IFS"
+  '
+  assert_success
+  assert_output "unset|:"
+}

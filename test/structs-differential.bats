@@ -2,15 +2,18 @@
 
 # The differential suite: one table of rows, each a verb, a structs
 # program, and the literal answer each backend must print. Each row runs
-# twice -- once under STRUCTS_BACKEND=jq and once under
-# STRUCTS_BACKEND=awk, in separate shells. Most rows declare one shared
-# literal and assert three legs: the jq backend answers the literal, the
-# awk backend answers the literal, and the two backends agree. The
-# absolute legs validate each backend independently, so agreement can
-# never rot into two backends sharing the same wrong answer; the
-# agreement leg names a drift as a drift.
+# three times, under STRUCTS_BACKEND=jq, awk and silt, in separate
+# shells. Most rows declare one shared literal and assert each backend
+# answers the literal and that the backends agree. The absolute legs
+# validate each backend independently, so agreement can never rot into
+# backends sharing the same wrong answer; the agreement leg names a drift
+# as a drift.
 #
-# A row may instead declare two literals, pinning an answer per backend
+# The SILT backend prints a map or a list as a SILT document, so a value
+# row reads its answer back as JSON before comparing, and a raw row that
+# prints a map or a list declares the document the SILT backend prints.
+#
+# A row may instead declare a literal per backend, pinning an answer
 # where the backends intentionally diverge; the agreement leg is
 # deliberately absent there, because the divergence is the row's point.
 # Only version-stable divergence qualifies: behavior that shifts with the
@@ -19,14 +22,16 @@
 # lives in the backend-specific suites.
 #
 # The registry case at the bottom pins the table to
-# __structs__PORTED_VERBS: a verb ported to the awk backend without a row
-# in the table fails that case, so a new port cannot silently dodge
-# differential coverage.
+# __structs__PORTED_VERBS: a verb ported to the awk and the SILT backend
+# without a row in the table fails that case, so a new port cannot
+# silently dodge differential coverage.
 #
 # That the jq backend answers per the structs contract is also
 # test/structs.api.bats; behavior only the awk backend has (the jq-verb
 # refusal, error and warning paths, number notation, the bare-machine
-# install) is test/structs-awk-backend.bats.
+# install) is test/structs-awk-backend.bats, and behavior only the SILT
+# backend has (the forms it reads, the verbs beyond the ported list, the
+# jq-verb refusal) is test/structs-silt-backend.bats.
 #
 # Structured answers are compared semantically, not bytewise: both
 # backends' answers and the expected literals re-parse through one
@@ -41,6 +46,8 @@
 
 setup() {
   load helpers/setup.bash
+  # shellcheck source=/dev/null  # SILT_DIR is where .envrc fetched strata
+  . "$SILT_DIR/api.sh"
   command -v jq >/dev/null 2>&1 \
     || skip "differential comparison needs jq for the reference backend"
 }
@@ -53,7 +60,7 @@ program, the child verifies the forcing actually took: a broken override
 would otherwise run every case on one backend and pass vacuously.
 
 args:
-  $1  The backend to force (jq | awk)
+  $1  The backend to force (jq | awk | silt)
   $2  The program (a bash snippet speaking only structs verbs)
 DOC
 run_on_backend() {
@@ -77,14 +84,29 @@ reserialize() {
 }
 
 : <<'DOC'
-The assertion for one table row: runs the program under the jq backend
-and the awk backend, then fails unless each backend's answer matches its
-expected literal. When the row declares one shared literal, the two
+Prints a SILT backend's answer as JSON: a document through strata's
+translator, and a scalar, which the backend prints in its JSON spelling
+already, as it is.
+DOC
+as_json() {
+  case "$1" in
+    [0-9]*.:* | [0-9]*.\"* | [0-9]*.[0-9]*:*)
+      silt__to_json __as_json__text "$1"
+      printf '%s\n' "$__as_json__text"
+      ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+: <<'DOC'
+The assertion for one table row: runs the program under the jq, the awk
+and the SILT backend, then fails unless each backend's answer matches
+its expected literal. When the row declares one shared literal, the
 backends must also agree with each other -- that leg is implied by the
 absolute ones and asserted anyway, so a stale literal and a backend
-drift surface as distinct failures. When the row declares two literals,
-the agreement leg is deliberately absent: the divergence is the row's
-point.
+drift surface as distinct failures. Where the row declares a literal of
+its own for a backend, that backend's agreement leg is deliberately
+absent: the divergence is the row's point.
 
 $2 picks the comparison -- "value" re-parses both answers and the
 literals through the reference serializer (semantic equality for
@@ -97,38 +119,51 @@ args:
   $2  The comparison (value | raw)
   $3  The program (a bash snippet speaking only structs verbs)
   $4  The answer the jq backend must print, literal
-  $5  The answer the awk backend must print, literal; omit it when both
-      backends answer $4
+  $5  The answer the awk backend must print, literal; omit it when it
+      answers $4
+  $6  The answer the SILT backend must print, literal; omit it when it
+      answers $4
 DOC
 differential() {
   __differential__mode="$2"
   __differential__prog="$3"
   __differential__want_jq="$4"
   __differential__want_awk="${5-$4}"
+  __differential__want_silt="${6-$4}"
 
-  { [ -n "$__differential__want_jq" ] && [ -n "$__differential__want_awk" ]; } \
+  { [ -n "$__differential__want_jq" ] && [ -n "$__differential__want_awk" ] && [ -n "$__differential__want_silt" ]; } \
     || fail "the row declares no expected answer; the case would prove nothing"
 
   __differential__jq="$(run_on_backend jq "$__differential__prog")" \
     || fail "the jq backend refused the program"
   __differential__awk="$(run_on_backend awk "$__differential__prog")" \
     || fail "the awk backend refused the program"
+  __differential__silt="$(run_on_backend silt "$__differential__prog")" \
+    || fail "the SILT backend refused the program"
 
   if [ "$__differential__mode" = value ]; then
     __differential__jq="$(reserialize "$__differential__jq")" \
       || fail "the jq backend's answer does not re-parse"
     __differential__awk="$(reserialize "$__differential__awk")" \
       || fail "the awk backend's answer does not re-parse"
+    __differential__silt="$(reserialize "$(as_json "$__differential__silt")")" \
+      || fail "the SILT backend's answer does not re-parse"
     __differential__want_jq="$(reserialize "$__differential__want_jq")" \
       || fail "the jq expectation does not re-parse"
     __differential__want_awk="$(reserialize "$__differential__want_awk")" \
       || fail "the awk expectation does not re-parse"
+    __differential__want_silt="$(reserialize "$__differential__want_silt")" \
+      || fail "the SILT expectation does not re-parse"
   fi
 
   assert_equal "$__differential__jq" "$__differential__want_jq"
   assert_equal "$__differential__awk" "$__differential__want_awk"
+  assert_equal "$__differential__silt" "$__differential__want_silt"
   if [ "$__differential__want_jq" = "$__differential__want_awk" ]; then
     assert_equal "$__differential__awk" "$__differential__jq"
+  fi
+  if [ "$__differential__want_jq" = "$__differential__want_silt" ]; then
+    assert_equal "$__differential__silt" "$__differential__jq"
   fi
 }
 
@@ -181,15 +216,17 @@ differential() {
   differential get value '@get "{\"a\":{\"b\":{\"c\":1}}}" ".a"' '{"b":{"c":1}}'
 }
 
-# The divergent row: one value, two prints. The jq backend pretty-prints
-# a structured answer where the awk backend prints compact -- the
-# formatting divergence the value rows wash out through the reference
-# serializer, pinned here per backend by comparing the raw bytes.
-@test "get: a structured answer pretty-prints on jq, compact on awk" {
+# The divergent row: one value, three prints. The jq backend pretty-prints
+# a structured answer, the awk backend prints it compact, and the SILT
+# backend prints the document -- the formatting divergence the value rows
+# wash out through the reference serializer, pinned here per backend by
+# comparing the raw bytes.
+@test "get: a structured answer pretty-prints on jq, compact on awk, and is a document on SILT" {
   differential get raw \
     '@get "{\"a\":{\"b\":1}}" ".a"' \
     "$(printf '{\n  "b": 1\n}')" \
-    '{"b":1}'
+    '{"b":1}' \
+    '0."b":int=1'
 }
 
 @test "get: an array index" {
@@ -251,11 +288,17 @@ differential() {
 }
 
 @test "pop: the last element, then the remainder" {
-  differential pop raw '@pop "[1,2,3]"' "$(printf '3\n[1,2]')"
+  differential pop raw '@pop "[1,2,3]"' \
+    "$(printf '3\n[1,2]')" \
+    "$(printf '3\n[1,2]')" \
+    "$(printf '3\n0.0:int=1\n0.1:int=2')"
 }
 
 @test "shift: the first element, then the remainder" {
-  differential shift raw '@shift "[1,2,3]"' "$(printf '1\n[2,3]')"
+  differential shift raw '@shift "[1,2,3]"' \
+    "$(printf '1\n[2,3]')" \
+    "$(printf '1\n[2,3]')" \
+    "$(printf '1\n0.0:int=2\n0.1:int=3')"
 }
 
 @test "take: a prefix of the array" {
@@ -266,8 +309,10 @@ differential() {
   differential sum raw '@sum "[1,2,3]"' '6'
 }
 
-@test "unique: sorted, duplicates dropped" {
-  differential unique value '@unique "[3,1,2,1]"' '[1,2,3]'
+# The SILT backend keeps the elements in the order they are first met,
+# where jq sorts them.
+@test "unique: duplicates dropped, sorted on jq and awk, in first-met order on SILT" {
+  differential unique value '@unique "[3,1,2,1]"' '[1,2,3]' '[1,2,3]' '[3,1,2]'
 }
 
 @test "difference: the first array minus the second" {
@@ -286,23 +331,30 @@ differential() {
   differential typeof raw '@typeof "{\"a\":[1]}" ".a"' 'array'
 }
 
-@test "compact: a pretty document reserializes to one line" {
-  differential compact raw '@compact "$(printf "{\n  \"a\": 1\n}")"' '{"a":1}'
+@test "compact: a pretty document reserializes to one line, and to its document on SILT" {
+  differential compact raw '@compact "$(printf "{\n  \"a\": 1\n}")"' \
+    '{"a":1}' \
+    '{"a":1}' \
+    '0."a":int=1'
 }
 
-@test "let: binds text, compact JSON and the empty string the same on both backends" {
+@test "let: binds text, a structured value and the empty string the same on every backend" {
   differential let raw \
     '@let "{\"a\":\"x y\",\"b\":{\"c\":[1,2]},\"n\":7}" __t__ a b n z; printf "%s|%s|%s|%s" "$__t__a" "$__t__b" "$__t__n" "$__t__z"' \
-    'x y|{"c":[1,2]}|7|'
+    'x y|{"c":[1,2]}|7|' \
+    'x y|{"c":[1,2]}|7|' \
+    "$(printf 'x y|0."c":list\n1.0:int=1\n1.1:int=2|7|')"
 }
 
-@test "let: a dotted key binds the same on both backends" {
+@test "let: a dotted key binds the same on every backend" {
   differential let raw \
     '@let "{\"s\":{\"t\":\"deep\"},\"o\":{\"n\":{\"x\":1}}}" __t__ s.t o.n s.missing; printf "%s|%s|%s" "$__t__s_t" "$__t__o_n" "$__t__s_missing"' \
-    'deep|{"x":1}|'
+    'deep|{"x":1}|' \
+    'deep|{"x":1}|' \
+    'deep|0."x":int=1|'
 }
 
-@test "let: a quote in a value binds as written on both backends" {
+@test "let: a quote in a value binds as written on every backend" {
   differential let raw \
     '@let "$(@obj ".v" "it'"'"'s")" __t__ v; printf "%s" "$__t__v"' \
     "it's"
@@ -410,7 +462,10 @@ differential() {
     o="$(@set "$o" ".tags" "[]")"
     o="$(@push "$o" ".tags" "$(@wrap fast)")"
     printf "%s|%s|%s|%s\n" "$(@get "$o" ".name")" "$(@get "$o" ".ver")" "$(@len "$(@get "$o" ".tags")")" "$(@keys "$o")"
-  ' 'jq|1.6|1|["name","tags","ver"]'
+  ' \
+    'jq|1.6|1|["name","tags","ver"]' \
+    'jq|1.6|1|["name","tags","ver"]' \
+    "$(printf 'jq|1.6|1|0.0:str="name"\n0.1:str="tags"\n0.2:str="ver"')"
 }
 
 : <<'DOC'

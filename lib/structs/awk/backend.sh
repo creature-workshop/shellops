@@ -18,10 +18,11 @@ FRAGMENT
 : <<'CONST'
 Every verb this backend ports, one name per word. api.sh generates each
 public @<verb> from this list as a call to the live backend's
-implementation -- __structs_jq__<verb> in api.sh, or __structs_awk__<verb>
-here. Porting a verb is exactly: write the two implementations and add its
-name here. A name missing from this list means no @<verb> is defined at
-all, which fails loudly on first use.
+implementation -- __structs_jq__<verb> in api.sh, __structs_awk__<verb>
+here, or __structs__silt__<verb> in silt/backend.sh. Porting a verb is
+exactly: write the three implementations and add its name here. A name
+missing from this list means no @<verb> is defined at all, which fails
+loudly on first use.
 CONST
 __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
@@ -38,12 +39,12 @@ __structs__awk() {
 }
 
 : <<'FUN'
-Passes on the jq backend; fails the named refusal on the awk one. Unported
+Passes on the jq backend; fails the named refusal on any other. Unported
 verbs need no guard -- the jq shadow in api.sh catches them -- so this is
 for refusing a specific argument form by name, like @join with a template.
 FUN
 __structs__require_jq() {
-  if [ "$__structs__BACKEND" != "awk" ]; then
+  if [ "$__structs__BACKEND" = "jq" ]; then
     return 0
   fi
   fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
@@ -174,14 +175,15 @@ __structs__awk__collect() {
 }
 
 : <<'FUN'
-The awk half of @let: one awk binds every key. Key marshaling happens in a
-subshell so the SP_* exports die with the call.
+The awk half of @let: one awk prints an assignment per key, and eval binds
+them in the caller's shell. Key marshaling happens in a subshell so the
+SP_* exports die with the call.
 FUN
 __structs__awk__let() {
   __structs__awk__let__json="$1"
   __structs__awk__let__prefix="$2"
   shift 2
-  (
+  __structs__awk__let__assignments="$(
     __structs__awk__let__i=0
     for __structs__awk__let__key in "$@"; do
       export "SP_KEY_$__structs__awk__let__i=$__structs__awk__let__key"
@@ -190,7 +192,8 @@ __structs__awk__let() {
     export SP_N="$__structs__awk__let__i"
     export SP_PREFIX="$__structs__awk__let__prefix"
     println "$__structs__awk__let__json" | __structs__awk let
-  )
+  )" || return 1
+  eval "$__structs__awk__let__assignments"
 }
 
 : <<'FUN'

@@ -49,8 +49,9 @@
         "areas": {
           "type": "object",
           "description": "Nested sub-areas; each inherits this area's full_suite/coverage as defaults. Keys are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" reserved).",
+          "properties": { "new": false },
           "patternProperties": {
-            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
+            "^[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
           },
           "additionalProperties": false
         }
@@ -85,8 +86,9 @@
     "areas": {
       "type": "object",
       "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
+      "properties": { "new": false },
       "patternProperties": {
-        "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
+        "^[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
       },
       "additionalProperties": false
     },

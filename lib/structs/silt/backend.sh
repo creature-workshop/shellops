@@ -1,0 +1,945 @@
+#!/bin/sh
+
+: <<'FRAGMENT'
+The SILT backend: the structs verbs run on strata's SILT library, in the
+calling shell, with no jq behind them (ADR 000048).
+
+api.sh picks this backend when STRUCTS_BACKEND=silt names it. It covers
+every verb the awk backend covers, and the verbs beyond them that SILT has
+a verb for: @merge, @deepmerge, @pluck, @project, @flatten, @dump and
+@validate. A verb whose argument is a jq expression has no meaning
+without jq and refuses by name, as it does on the awk backend.
+
+What a value looks like under this backend:
+
+  a map or a list   a SILT document, one node per line
+  a scalar          its JSON spelling: "text", 3, true, null
+
+A scalar keeps its JSON spelling because that is what a SILT leaf holds
+after its "=", and what every caller compares against. A verb reads a
+value in any argument as SILT, as SILT on one line, or as JSON, so a
+value read from a file or a forge needs no translating by its caller.
+Reading JSON that holds a map or a list starts one awk. The verbs that
+strata itself runs in awk, among them @unique, @keys, @merge and
+@validate, start one too. Every other verb runs in the calling shell.
+
+  @obj .name bats       ->  0."name":str="bats"
+  @get "$doc" .name     ->  bats
+  @typeof "$doc" .name  ->  string
+FRAGMENT
+
+:<<'DOC'
+strata's SILT library, loaded here when nothing loaded it earlier.
+SILT_DIR names it, set by .envrc once the pins are present.
+DOC
+if ! command -v silt__read >/dev/null 2>&1; then
+  # shellcheck source=/dev/null  # SILT_DIR is known only when .envrc runs
+  . "$SILT_DIR/api.sh"
+fi
+
+: <<'CONST'
+The verbs this backend carries beyond __structs__PORTED_VERBS, one name
+per word. api.sh defines each public @<verb> again under this backend as
+a call to __structs__silt__<verb>. Under the other backends the verb
+keeps its jq definition, which refuses through the jq shadow where there
+is no jq.
+CONST
+__structs__silt__VERBS='merge deepmerge pluck project flatten dump validate'
+
+: <<'FUN'
+Keeps the caller's IFS aside before a split: what it held, and whether it
+was set at all, since a caller may have unset it to split on the shell's
+default characters. __structs__silt__give_back_ifs puts it back. No
+callback runs between the two, so one pair of registers serves.
+FUN
+__structs__silt__keep_ifs() {
+  __structs__silt__IFS_WAS="${IFS+set}"
+  __structs__silt__IFS_VALUE="${IFS-}"
+}
+
+: <<'FUN'
+Puts the caller's IFS back as __structs__silt__keep_ifs found it, unset
+when it was unset.
+FUN
+__structs__silt__give_back_ifs() {
+  if [ "$__structs__silt__IFS_WAS" = set ]; then
+    IFS="$__structs__silt__IFS_VALUE"
+  else
+    unset IFS
+  fi
+}
+
+: <<'FUN'
+Sets __structs__silt__read__doc to the document the struct <value>
+spells. Fails, naming the verb <who>, when <value> is no struct.
+
+Usage: __structs__silt__read "@sum" "$value" || return 1
+FUN
+__structs__silt__read() {
+  if ! silt__read __structs__silt__read__doc "$2"; then
+    fatal "$1: not a struct: $2"
+    return 1
+  fi
+}
+
+: <<'FUN'
+Sets __structs__silt__value__doc to the document an argument of @set or
+@push stands for: the value it spells when it is SILT or JSON, and a str
+holding its text otherwise, which is how the jq backend reads an
+argument.
+
+  __structs__silt__value 'lib/a.sh'  ->  0.:str="lib/a.sh"
+  __structs__silt__value '3'         ->  0.:int=3
+FUN
+__structs__silt__value() {
+  if ! silt__read __structs__silt__value__doc "$1"; then
+    silt__str __structs__silt__value__doc "$1"
+  fi
+}
+
+: <<'FUN'
+Sets __structs__silt__list_of__doc to a list of the documents the
+arguments stand for, each read as __structs__silt__value reads it, in
+their order. No arguments give the empty list.
+
+Usage: __structs__silt__list_of <text>...
+FUN
+__structs__silt__list_of() {
+  __structs__silt__list_of__count=$#
+  __structs__silt__list_of__i=0
+  while [ "$__structs__silt__list_of__i" -lt "$__structs__silt__list_of__count" ]; do
+    __structs__silt__value "$1"
+    shift
+    set -- "$@" "$__structs__silt__value__doc"
+    __structs__silt__list_of__i=$((__structs__silt__list_of__i + 1))
+  done
+  silt__arr __structs__silt__list_of__doc "$@"
+}
+
+: <<'FUN'
+Sets __structs__silt__struct__text to the document <doc> as a struct
+value: a map or a list as the document, a scalar in its JSON spelling. A
+scalar is the one keyless line; every other document is a collection,
+one line or many.
+
+  __structs__silt__struct '0.:str="bats"'  ->  "bats"
+FUN
+__structs__silt__struct() {
+  case "$1" in
+    0.:null) __structs__silt__struct__text=null ;;
+    0.:map | 0.:list) __structs__silt__struct__text="$1" ;;
+    0.:*) silt__scalar __structs__silt__struct__text "$1" ;;
+    *) __structs__silt__struct__text="$1" ;;
+  esac
+}
+
+: <<'FUN'
+Sets __structs__silt__raw__text to the document <doc> as jq -r prints a
+value: a str as its text, another scalar in its spelling, a null as the
+word, and a map or a list as the document.
+
+  __structs__silt__raw '0.:str="a b"'  ->  a b
+FUN
+__structs__silt__raw() {
+  case "$1" in
+    0.:str=*) silt__unwrap __structs__silt__raw__text "${1#0.:str=}" ;;
+    *)
+      __structs__silt__struct "$1"
+      __structs__silt__raw__text="$__structs__silt__struct__text"
+      ;;
+  esac
+}
+
+: <<'FUN'
+Prints the document <doc> as a struct value, and null for the empty
+string, which is what an end of an empty list answers.
+FUN
+__structs__silt__element() {
+  if [ -z "$1" ]; then
+    @null
+    return 0
+  fi
+  __structs__silt__struct "$1"
+  println "$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+Sets __structs__silt__at__value to the document the struct <value>
+spells and __structs__silt__at__doc to the document at <path> inside it.
+Both are the empty string when <value> is no struct, and the second is
+when the path holds nothing.
+
+Usage: __structs__silt__at <value> <path>
+FUN
+__structs__silt__at() {
+  __structs__silt__at__doc=''
+  if ! silt__read __structs__silt__at__value "$1"; then
+    __structs__silt__at__value=''
+    return 0
+  fi
+  silt__get __structs__silt__at__doc "$__structs__silt__at__value" "$2" 2>/dev/null \
+    || __structs__silt__at__doc=''
+}
+
+: <<'FUN'
+Sets __structs__silt__kind__name to the name jq gives the kind of the
+document <doc>: object, array, string, number, boolean or null. The empty
+string, which is what a path nothing holds answers, is null.
+
+  __structs__silt__kind '0."a":int=1'  ->  object
+FUN
+__structs__silt__kind() {
+  __structs__silt__kind__name=null
+  if [ -z "$1" ]; then
+    return 0
+  fi
+  silt__type __structs__silt__kind__silt "$1" || return 1
+  case "$__structs__silt__kind__silt" in
+    map) __structs__silt__kind__name=object ;;
+    list) __structs__silt__kind__name=array ;;
+    str | time-rfc3339-utc) __structs__silt__kind__name=string ;;
+    int | float) __structs__silt__kind__name=number ;;
+    bool) __structs__silt__kind__name=boolean ;;
+  esac
+}
+
+: <<'FUN'
+Fails, in the words the jq backend refuses with, unless the struct
+<value> is of the kind <kind>, object or array. Leaves the registers of
+__structs__silt__at set for the caller.
+
+Usage: __structs__silt__require_root "@sum" "$value" array || return 1
+FUN
+__structs__silt__require_root() {
+  __structs__silt__at "$2" .
+  __structs__silt__kind "$__structs__silt__at__doc"
+  if [ "$__structs__silt__kind__name" != "$3" ]; then
+    fatal "$1: expected $3, got '$__structs__silt__kind__name'"
+    return 1
+  fi
+}
+
+: <<'FUN'
+Fails, in the words the jq backend refuses with, unless the struct
+<value> holds a list at <path>. Leaves the registers of
+__structs__silt__at set for the caller.
+
+Usage: __structs__silt__require_list_at append "$value" '.tags' || return 1
+FUN
+__structs__silt__require_list_at() {
+  __structs__silt__at "$2" "$3"
+  __structs__silt__kind "$__structs__silt__at__doc"
+  if [ "$__structs__silt__kind__name" != array ]; then
+    fatal "$1: expected array at '$3', got '$__structs__silt__kind__name'"
+    return 1
+  fi
+}
+
+: <<'FUN'
+What jq -r prints for the value at path $2 of the struct $1: null when
+the path holds nothing.
+FUN
+__structs__silt__query_raw() {
+  __structs__silt__at "$1" "$2"
+  if [ -z "$__structs__silt__at__doc" ]; then
+    @null
+    return 0
+  fi
+  __structs__silt__raw "$__structs__silt__at__doc"
+  println "$__structs__silt__raw__text"
+}
+
+: <<'FUN'
+The jq type name of the value at path $2 of the struct $1, null when the
+path holds nothing.
+FUN
+__structs__silt__query_type() {
+  __structs__silt__at "$1" "$2"
+  __structs__silt__kind "$__structs__silt__at__doc"
+  println "$__structs__silt__kind__name"
+}
+
+: <<'FUN'
+The SILT half of __structs__query_first: what jq -r prints for the first
+of the paths $3... at which the struct $1 holds a value that is not a
+null, and the default $2 when no path does, in one read of the document.
+FUN
+__structs__silt__query_first() {
+  __structs__silt__query_first__json="$1"
+  __structs__silt__query_first__default="$2"
+  shift 2
+
+  __structs__silt__first_defined "$__structs__silt__query_first__json" "$@"
+  if [ -z "$__structs__silt__first_defined__doc" ]; then
+    println "$__structs__silt__query_first__default"
+    return 0
+  fi
+  __structs__silt__raw "$__structs__silt__first_defined__doc"
+  println "$__structs__silt__raw__text"
+}
+
+: <<'FUN'
+Sets __structs__silt__first_defined__doc to the value at the first of
+the paths <path>... at which the struct <value> holds a value that is not
+a null, and to the empty string when no path does or <value> is no
+struct.
+
+Usage: __structs__silt__first_defined <value> <path>...
+FUN
+__structs__silt__first_defined() {
+  __structs__silt__first_defined__doc=''
+  silt__read __structs__silt__first_defined__value "$1" || return 0
+  shift
+  silt__get __structs__silt__first_defined__doc "$__structs__silt__first_defined__value" "$@" 2>/dev/null \
+    || __structs__silt__first_defined__doc=''
+  case "$__structs__silt__first_defined__doc" in
+    0.:null) __structs__silt__first_defined__doc='' ;;
+  esac
+}
+
+: <<'FUN'
+Sets __structs__silt__root__doc to the document @set starts from: the
+struct <value>, or the empty map when <value> is empty or null, which is
+where the jq backend starts too. Fails, naming the verb <who>, when
+<value> is no struct.
+
+Usage: __structs__silt__root <value> <who>
+FUN
+__structs__silt__root() {
+  case "$1" in
+    '' | null)
+      silt__obj __structs__silt__root__doc
+      return 0
+      ;;
+  esac
+  __structs__silt__read "$2" "$1" || return 1
+  __structs__silt__root__doc="$__structs__silt__read__doc"
+}
+
+: <<'FUN'
+The SILT half of @set: places each value at its path in the struct $1,
+one pair after the other, and prints the document. A later pair sees what
+an earlier pair placed. Refuses, naming the path, a path that runs
+through a scalar and a list index the list does not have.
+FUN
+__structs__silt__set() {
+  __structs__silt__root "$1" put || return 1
+  __structs__silt__set__doc="$__structs__silt__root__doc"
+  shift
+
+  while [ $# -ge 2 ]; do
+    __structs__silt__place "$1" "$2" || return 1
+    shift 2
+  done
+  println "$__structs__silt__set__doc"
+}
+
+: <<'FUN'
+Places the value <text> at <path> in __structs__silt__set__doc, reading
+both as @set takes them. Fails, naming the path, when SILT refuses the
+place.
+
+Usage: __structs__silt__place <path> <text>
+FUN
+__structs__silt__place() {
+  __structs__normalized_path "$1"
+  __structs__silt__place__path="$__structs__normalized_path__value"
+  __structs__silt__value "$2"
+  if ! silt__set __structs__silt__set__doc "$__structs__silt__set__doc" "$__structs__silt__place__path" "$__structs__silt__value__doc" 2>/dev/null; then
+    fatal "put: cannot set field at '$__structs__silt__place__path'"
+    return 1
+  fi
+}
+
+: <<'FUN'
+The SILT half of @push: appends the values to the list at the root of
+the struct $1, or at the path $2 when more than one argument follows the
+struct, and prints the document. Refuses, as the jq backend does, a path
+that holds no list.
+FUN
+__structs__silt__push() {
+  __structs__silt__push__json="$1"
+  __structs__silt__push__path=.
+  shift
+  if [ $# -ge 2 ]; then
+    __structs__normalized_path "$1"
+    __structs__silt__push__path="$__structs__normalized_path__value"
+    shift
+  fi
+
+  __structs__silt__require_list_at append "$__structs__silt__push__json" "$__structs__silt__push__path" || return 1
+  __structs__silt__list_of "$@"
+  silt__concat __structs__silt__push__doc "$__structs__silt__at__doc" "$__structs__silt__list_of__doc" || return 1
+  if [ "$__structs__silt__push__path" != . ]; then
+    silt__set __structs__silt__push__doc "$__structs__silt__at__value" "$__structs__silt__push__path" "$__structs__silt__push__doc" || return 1
+  fi
+  println "$__structs__silt__push__doc"
+}
+
+: <<'FUN'
+The SILT half of __structs__is_json: whether <value> is a struct, in any
+form this backend reads.
+FUN
+__structs__silt__is_json() {
+  silt__read __structs__silt__is_json__doc "$1"
+}
+
+: <<'FUN'
+The SILT half of __structs__each: each member of the struct $1 on a line
+of its own, a scalar in its JSON spelling and a collection as its
+document on one line. A value with no members, a scalar or no struct
+among them, yields no lines and succeeds.
+FUN
+__structs__silt__each() {
+  silt__read __structs__silt__each__doc "$1" || return 0
+  case "$__structs__silt__each__doc" in
+    0.:*) return 0 ;;
+  esac
+  silt__each "$__structs__silt__each__doc" __structs__silt__each__line
+}
+
+: <<'FUN'
+__structs__silt__each's callback: prints the member <value> on one line.
+
+Usage: __structs__silt__each__line <key> <value>
+FUN
+__structs__silt__each__line() {
+  __structs__silt__struct "$2"
+  silt__to_line __structs__silt__each__line__text "$__structs__silt__struct__text"
+  println "$__structs__silt__each__line__text"
+}
+
+: <<'FUN'
+The SILT half of __structs__collect: the list of the values in the run
+$1, each preceded by the record separator, a value that is a struct
+joining as that value and any other as a str.
+FUN
+__structs__silt__collect() {
+  __structs__silt__keep_ifs
+  IFS="$__structs__RS"
+  set -f
+  # shellcheck disable=SC2086  # the split on the separator is the point
+  set -- ${1#"$__structs__RS"}
+  set +f
+  __structs__silt__give_back_ifs
+
+  __structs__silt__list_of "$@"
+  println "$__structs__silt__list_of__doc"
+}
+
+: <<'FUN'
+The SILT half of @let: binds the keys in the caller's shell through
+silt__bind, which binds a str as its text, a map or a list as its
+document, another scalar as its spelling, and an absent or null field as
+the empty string. A value that is no struct binds every key empty.
+FUN
+__structs__silt__let() {
+  if ! silt__read __structs__silt__let__doc "$1"; then
+    silt__null __structs__silt__let__doc
+  fi
+  __structs__silt__let__prefix="$2"
+  shift 2
+  silt__bind "$__structs__silt__let__prefix" "$__structs__silt__let__doc" "$@"
+}
+
+: <<'FUN'
+The SILT half of @unwrap. The options object goes unread: a map or a
+list prints as its document either way.
+FUN
+__structs__silt__unwrap() {
+  __structs__silt__read "@unwrap" "$1" || return 1
+  __structs__silt__raw "$__structs__silt__read__doc"
+  println "$__structs__silt__raw__text"
+}
+
+: <<'FUN'
+The SILT half of @scalar: a list yields its first element, a str its
+text, a null or a missing field nothing, and any other value its
+spelling, a map as one line of JSON.
+FUN
+__structs__silt__scalar() {
+  __structs__normalized_path "${2:-.}"
+  __structs__silt__at "$1" "$__structs__normalized_path__value"
+  __structs__silt__kind "$__structs__silt__at__doc"
+  case "$__structs__silt__kind__name" in
+    null) printf '\n' ;;
+    array) __structs__silt__scalar__first "$__structs__silt__at__doc" ;;
+    object) __structs__silt__scalar__json "$__structs__silt__at__doc" ;;
+    *) __structs__silt__scalar__raw "$__structs__silt__at__doc" ;;
+  esac
+}
+
+: <<'FUN'
+Prints the first element of the list <doc> as @scalar prints it: nothing
+for an empty list, and for a null or a false first element.
+FUN
+__structs__silt__scalar__first() {
+  silt__first __structs__silt__scalar__first__doc "$1" || return 1
+  case "$__structs__silt__scalar__first__doc" in
+    '' | 0.:null | 0.:bool=false) printf '\n' ;;
+    *) __structs__silt__scalar__raw "$__structs__silt__scalar__first__doc" ;;
+  esac
+}
+
+: <<'FUN'
+Prints the map <doc> as one line of JSON, which is how @scalar
+stringifies a map.
+FUN
+__structs__silt__scalar__json() {
+  silt__to_json __structs__silt__scalar__json__text "$1" || return 1
+  println "$__structs__silt__scalar__json__text"
+}
+
+: <<'FUN'
+Prints the scalar <doc> as jq -r prints it.
+FUN
+__structs__silt__scalar__raw() {
+  __structs__silt__raw "$1"
+  println "$__structs__silt__raw__text"
+}
+
+: <<'FUN'
+The SILT half of @first.
+FUN
+__structs__silt__first() {
+  __structs__silt__read "@first" "$1" || return 1
+  silt__first __structs__silt__first__doc "$__structs__silt__read__doc" || return 1
+  __structs__silt__element "$__structs__silt__first__doc"
+}
+
+: <<'FUN'
+The SILT half of @last.
+FUN
+__structs__silt__last() {
+  __structs__silt__read "@last" "$1" || return 1
+  silt__last __structs__silt__last__doc "$__structs__silt__read__doc" || return 1
+  __structs__silt__element "$__structs__silt__last__doc"
+}
+
+: <<'FUN'
+The SILT half of @pop: the last element, then the list without it.
+FUN
+__structs__silt__pop() {
+  __structs__silt__read "@pop" "$1" || return 1
+  silt__pop __structs__silt__pop__last __structs__silt__pop__rest "$__structs__silt__read__doc" || return 1
+  __structs__silt__element "$__structs__silt__pop__last"
+  println "$__structs__silt__pop__rest"
+}
+
+: <<'FUN'
+The SILT half of @shift: the first element, then the list without it.
+FUN
+__structs__silt__shift() {
+  __structs__silt__read "@shift" "$1" || return 1
+  silt__shift __structs__silt__shift__first __structs__silt__shift__rest "$__structs__silt__read__doc" || return 1
+  __structs__silt__element "$__structs__silt__shift__first"
+  println "$__structs__silt__shift__rest"
+}
+
+: <<'FUN'
+The SILT half of @take: the first $2 elements of the list $1, and the
+whole list with a warning when it has fewer. Refuses, in the words the jq
+backend uses, a count that is not a whole number of 0 or more and a value
+that is not a list.
+FUN
+__structs__silt__take() {
+  case "$2" in
+    '' | *[!0-9]*)
+      fatal "@take: n must be a non-negative integer, got '$2'"
+      return 1
+      ;;
+  esac
+  __structs__silt__require_root "@take" "$1" array || return 1
+  silt__take __structs__silt__take__doc "$__structs__silt__at__value" "$2" || return 1
+  println "$__structs__silt__take__doc"
+}
+
+: <<'FUN'
+The SILT half of @compact: a document has one spelling, so the value
+prints as it reads.
+FUN
+__structs__silt__compact() {
+  __structs__silt__read "@compact" "$1" || return 1
+  __structs__silt__struct "$__structs__silt__read__doc"
+  println "$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+The SILT half of @sum.
+FUN
+__structs__silt__sum() {
+  __structs__silt__require_root "@sum" "$1" array || return 1
+  silt__sum __structs__silt__sum__doc "$__structs__silt__at__value" || return 1
+  __structs__silt__struct "$__structs__silt__sum__doc"
+  println "$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+Runs the SILT verb silt__<verb> over the two lists <list> and <other>,
+and prints the list it answers.
+
+Usage: __structs__silt__of_two concat "$list" "$other"
+FUN
+__structs__silt__of_two() {
+  __structs__silt__read "@$1" "$2" || return 1
+  __structs__silt__of_two__left="$__structs__silt__read__doc"
+  __structs__silt__read "@$1" "$3" || return 1
+  "silt__$1" __structs__silt__of_two__doc "$__structs__silt__of_two__left" "$__structs__silt__read__doc" || return 1
+  println "$__structs__silt__of_two__doc"
+}
+
+: <<'FUN'
+The SILT half of @intersect.
+FUN
+__structs__silt__intersect() {
+  __structs__silt__of_two intersect "$1" "$2"
+}
+
+: <<'FUN'
+The SILT half of @difference.
+FUN
+__structs__silt__difference() {
+  __structs__silt__of_two difference "$1" "$2"
+}
+
+: <<'FUN'
+The SILT half of @concat.
+FUN
+__structs__silt__concat() {
+  __structs__silt__of_two concat "$1" "$2"
+}
+
+: <<'FUN'
+The SILT half of @unique: the elements in the order they are first met,
+where the jq backend sorts them.
+FUN
+__structs__silt__unique() {
+  __structs__silt__read "@unique" "$1" || return 1
+  silt__unique __structs__silt__unique__doc "$__structs__silt__read__doc" || return 1
+  println "$__structs__silt__unique__doc"
+}
+
+: <<'FUN'
+The SILT half of @entries: one {key, value} map per member, in the
+map's order.
+FUN
+__structs__silt__entries() {
+  __structs__silt__require_root "@entries" "$1" object || return 1
+  silt__entries __structs__silt__entries__doc "$__structs__silt__at__value" || return 1
+  println "$__structs__silt__entries__doc"
+}
+
+: <<'FUN'
+The SILT half of @keys: a map's keys in sorted order, as the jq backend
+gives them, and a list's indices. The order is one awk.
+FUN
+__structs__silt__keys() {
+  __structs__silt__read "@keys" "$1" || return 1
+  silt__canon __structs__silt__keys__doc "$__structs__silt__read__doc" || return 1
+  silt__keys __structs__silt__keys__doc "$__structs__silt__keys__doc" || return 1
+  println "$__structs__silt__keys__doc"
+}
+
+: <<'FUN'
+The SILT half of @values: a map's values as a list, in the map's order.
+FUN
+__structs__silt__values() {
+  __structs__silt__read "@values" "$1" || return 1
+  silt__values __structs__silt__values__doc "$__structs__silt__read__doc" || return 1
+  println "$__structs__silt__values__doc"
+}
+
+: <<'FUN'
+The SILT half of @join. A template argument is a jq expression, which
+only the jq backend can evaluate, so one refuses by name here.
+FUN
+__structs__silt__join() {
+  if [ "${3:-.}" != "." ]; then
+    __structs__require_jq "@join with a template" || return 1
+  fi
+  __structs__silt__read "@join" "$1" || return 1
+  silt__join __structs__silt__join__text "$__structs__silt__read__doc" "${2:-}" || return 1
+  println "$__structs__silt__join__text"
+}
+
+: <<'FUN'
+The SILT half of @split. SILT cuts on newlines when the delimiter is
+omitted or empty, as @split does.
+FUN
+__structs__silt__split() {
+  silt__split __structs__silt__split__doc "$1" "${2-}" || return 1
+  println "$__structs__silt__split__doc"
+}
+
+: <<'FUN'
+The SILT half of @is_valid.
+FUN
+__structs__silt__is_valid() {
+  silt__read __structs__silt__is_valid__doc "$1"
+}
+
+: <<'FUN'
+The SILT half of @encode_string.
+FUN
+__structs__silt__encode_string() {
+  silt__wrap __structs__silt__encode_string__text "$1" || return 1
+  println "$__structs__silt__encode_string__text"
+}
+
+: <<'FUN'
+The SILT half of @len.
+FUN
+__structs__silt__len() {
+  __structs__silt__read "@len" "$1" || return 1
+  silt__len __structs__silt__len__n "$__structs__silt__read__doc" || return 1
+  println "$__structs__silt__len__n"
+}
+
+: <<'FUN'
+Sets __structs__silt__arrays__how to what the options <opts> of @merge
+or @deepmerge say two lists under one key do: replace, concat or union.
+Empty options, and options that say nothing, mean replace.
+FUN
+__structs__silt__arrays() {
+  __structs__silt__arrays__how=replace
+  silt__read __structs__silt__arrays__doc "$1" || return 0
+  silt__option __structs__silt__arrays__how "$__structs__silt__arrays__doc" arrays replace
+}
+
+: <<'FUN'
+The SILT face of @merge: the map $1 with the map $2 laid over it, one
+level deep, two lists under one key combined as the options $3 say.
+FUN
+__structs__silt__merge() {
+  __structs__silt__read "@merge" "$1" || return 1
+  __structs__silt__MERGED="$__structs__silt__read__doc"
+  __structs__silt__read "@merge" "$2" || return 1
+  __structs__silt__arrays "${3:-}"
+  silt__each "$__structs__silt__read__doc" __structs__silt__merge__lay "$__structs__silt__arrays__how" || return 1
+  println "$__structs__silt__MERGED"
+}
+
+: <<'FUN'
+__structs__silt__merge's callback: lays the member <key> <value> of the
+second map on __structs__silt__MERGED, two lists under the key combined
+as <how> says.
+
+Usage: __structs__silt__merge__lay <key> <value> <how>
+FUN
+__structs__silt__merge__lay() {
+  silt__wrap __structs__silt__merge__lay__key "$1"
+  __structs__silt__merge__lay__path=".$__structs__silt__merge__lay__key"
+  __structs__silt__merge__combined "$__structs__silt__merge__lay__path" "$2" "$3"
+  silt__set __structs__silt__MERGED "$__structs__silt__MERGED" "$__structs__silt__merge__lay__path" "$__structs__silt__merge__combined__doc"
+}
+
+: <<'FUN'
+Sets __structs__silt__merge__combined__doc to the value to place at
+<path> of __structs__silt__MERGED: the list already there with the list
+<value> after it when both are lists and <how> is concat, the same with
+every repeated value dropped when <how> is union, and <value> otherwise.
+
+Usage: __structs__silt__merge__combined <path> <value> <how>
+FUN
+__structs__silt__merge__combined() {
+  __structs__silt__merge__combined__doc="$2"
+  if [ "$3" = replace ]; then
+    return 0
+  fi
+  silt__get __structs__silt__merge__combined__had "$__structs__silt__MERGED" "$1" 2>/dev/null || return 0
+  case "$__structs__silt__merge__combined__had" in
+    0.0* | 0.:list) ;;
+    *) return 0 ;;
+  esac
+  case "$2" in
+    0.0* | 0.:list) ;;
+    *) return 0 ;;
+  esac
+
+  silt__concat __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__had" "$2"
+  if [ "$3" = union ]; then
+    silt__unique __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__doc"
+  fi
+}
+
+: <<'FUN'
+The SILT face of @deepmerge: the map $1 with the map $2 laid over it at
+every depth, two lists under one key combined as the options $3 say.
+FUN
+__structs__silt__deepmerge() {
+  __structs__silt__read "@deepmerge" "$1" || return 1
+  __structs__silt__deepmerge__under="$__structs__silt__read__doc"
+  __structs__silt__read "@deepmerge" "$2" || return 1
+  __structs__silt__arrays "${3:-}"
+  silt__deepmerge __structs__silt__deepmerge__doc "$__structs__silt__deepmerge__under" "$__structs__silt__read__doc" --lists "$__structs__silt__arrays__how" || return 1
+  println "$__structs__silt__deepmerge__doc"
+}
+
+: <<'FUN'
+The SILT face of @pluck: the value at the path $2 inside each element of
+$1, as a list, null where an element holds nothing there.
+FUN
+__structs__silt__pluck() {
+  __structs__silt__read "@pluck" "$1" || return 1
+  __structs__normalized_path "$2"
+  silt__pluck __structs__silt__pluck__doc "$__structs__silt__read__doc" "$__structs__normalized_path__value" || return 1
+  println "$__structs__silt__pluck__doc"
+}
+
+: <<'FUN'
+The SILT face of @project: each element of the list $1 as a map of the
+keys the constructor $2 names, "{name, color}". A constructor that
+computes a member, "{label: .name}", is a jq expression and refuses by
+name.
+FUN
+__structs__silt__project() {
+  __structs__silt__project__keys="$2"
+  case "$__structs__silt__project__keys" in
+    '{'?*'}') ;;
+    *)
+      fatal "@project: expected object constructor (e.g. {name, color}), got '$2'"
+      return 1
+      ;;
+  esac
+  __structs__silt__project__keys="${__structs__silt__project__keys#\{}"
+  __structs__silt__project__keys="${__structs__silt__project__keys%\}}"
+  case "$__structs__silt__project__keys" in
+    *[!A-Za-z0-9_,\ ]*) __structs__require_jq "@project with a computed member" || return 1 ;;
+  esac
+  __structs__silt__require_root "@project" "$1" array || return 1
+
+  __structs__silt__keep_ifs
+  IFS=', '
+  set -f
+  # shellcheck disable=SC2086  # the split on the commas is the point
+  set -- $__structs__silt__project__keys
+  set +f
+  __structs__silt__give_back_ifs
+
+  silt__project __structs__silt__project__doc "$__structs__silt__at__value" "$@" || return 1
+  println "$__structs__silt__project__doc"
+}
+
+: <<'FUN'
+The SILT face of @flatten.
+FUN
+__structs__silt__flatten() {
+  __structs__silt__read "@flatten" "$1" || return 1
+  silt__flatten __structs__silt__flatten__doc "$__structs__silt__read__doc" "$2" "${3:-.}" || return 1
+  println "$__structs__silt__flatten__doc"
+}
+
+: <<'FUN'
+The SILT face of @dump: the struct $1 as JSON over several lines, as jq
+prints a value. A filter $2 other than "." is a jq expression and refuses
+by name.
+FUN
+__structs__silt__dump() {
+  if [ "${2:-.}" != "." ]; then
+    __structs__require_jq "@dump with a filter" || return 1
+  fi
+  __structs__silt__read "@dump" "$1" || return 1
+  SILT_DUMP=json silt__dump __structs__silt__dump__text "$__structs__silt__read__doc" || return 1
+  println "$__structs__silt__dump__text"
+}
+
+: <<'FUN'
+The SILT face of @validate: checks the struct $1 against the JSON Schema
+in the file $2 through strata's validator, with every schema document the
+schema refers to read from the file its reference names, relative to the
+schema file's directory. Returns 0 when the struct meets the schema, and
+1 with every error on stderr, one per line, when it does not.
+FUN
+__structs__silt__validate() {
+  __structs__silt__read "@validate" "$1" || return 1
+  __structs__silt__validate__doc="$__structs__silt__read__doc"
+  if [ ! -f "$2" ]; then
+    error "@validate: schema file not found: $2"
+    return 1
+  fi
+  silt__from_json __structs__silt__validate__schema < "$2" || return 1
+  __structs__silt__validate__dir="${2%/*}"
+  if [ "$__structs__silt__validate__dir" = "$2" ]; then
+    __structs__silt__validate__dir=.
+  fi
+
+  __structs__silt__check "$__structs__silt__validate__doc" "$__structs__silt__validate__schema" "$__structs__silt__validate__dir"
+}
+
+: <<'FUN'
+Validates the document <doc> against the schema document <schema> and
+the closure of the schema documents it refers to, each read from
+<dir>/<key> as the closure grows, and reports the errors as @validate
+does. A referenced file that is missing or holds no JSON is left out, so
+the validator reports the reference that names it.
+
+Usage: __structs__silt__check <doc> <schema> <dir>
+FUN
+__structs__silt__check() {
+  __structs__silt__check__dir="$3"
+  __structs__silt__KEYS_SEEN="$__structs__NL"
+  silt__references __structs__silt__check__pending "$2"
+  set -- "$1" "$2"
+
+  while [ "$__structs__silt__check__pending" != 0.:list ]; do
+    silt__shift __structs__silt__check__key __structs__silt__check__pending "$__structs__silt__check__pending"
+    silt__unwrap __structs__silt__check__key "${__structs__silt__check__key#0.:str=}"
+    __structs__silt__first_sight "$__structs__silt__check__key" || continue
+    __structs__silt__referenced "$__structs__silt__check__dir" "$__structs__silt__check__key" || continue
+    set -- "$@" "$__structs__silt__check__key" "$__structs__silt__referenced__doc"
+    silt__references __structs__silt__check__more "$__structs__silt__referenced__doc" "$__structs__silt__check__key"
+    silt__concat __structs__silt__check__pending "$__structs__silt__check__pending" "$__structs__silt__check__more"
+  done
+
+  silt__validate __structs__silt__check__errors "$@" || return 1
+  __structs__silt__report "$__structs__silt__check__errors"
+}
+
+: <<'FUN'
+Succeeds the first time it sees <key>, noting it in
+__structs__silt__KEYS_SEEN, and fails every time after, so a closure that
+refers to a document twice reads it once and one that refers back to a
+document it came from ends.
+FUN
+__structs__silt__first_sight() {
+  case "$__structs__silt__KEYS_SEEN" in
+    *"$__structs__NL$1$__structs__NL"*) return 1 ;;
+  esac
+  __structs__silt__KEYS_SEEN="$__structs__silt__KEYS_SEEN$1$__structs__NL"
+}
+
+: <<'FUN'
+Sets __structs__silt__referenced__doc to the schema document in the JSON
+file <dir>/<key>. Fails, quietly, when the file is missing or holds no
+JSON.
+
+Usage: __structs__silt__referenced <dir> <key>
+FUN
+__structs__silt__referenced() {
+  if [ ! -f "$1/$2" ]; then
+    return 1
+  fi
+  silt__from_json __structs__silt__referenced__doc < "$1/$2" 2>/dev/null
+}
+
+: <<'FUN'
+Prints every error in the list <errors> on stderr, one per line, and
+fails when there is one. Succeeds, printing nothing, for the empty list.
+FUN
+__structs__silt__report() {
+  case "$1" in
+    0.:list) return 0 ;;
+  esac
+  silt__each "$1" __structs__silt__report__line
+  return 1
+}
+
+: <<'FUN'
+__structs__silt__report's callback: prints the error <value> on stderr.
+
+Usage: __structs__silt__report__line <key> <value>
+FUN
+__structs__silt__report__line() {
+  silt__unwrap __structs__silt__report__line__text "${2#0.:str=}"
+  println "$__structs__silt__report__line__text" >&2
+}

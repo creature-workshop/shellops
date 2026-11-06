@@ -87,7 +87,9 @@ __structs__NL="
 :<<'DOC'
 The active backend: jq when installed, the awk engine when not, so ops
 install can run before jq exists and install it. STRUCTS_BACKEND overrides
-either way; tests pin it, nothing else should.
+either way; tests pin it, nothing else should. STRUCTS_BACKEND=silt picks
+the SILT backend, the verbs on strata's SILT library in the calling shell
+(ADR 000048).
 DOC
 # Chosen once, and sticky: this file is sourced more than once per process
 # (.envrc and imports both reach it), and a later pass must not re-detect --
@@ -106,13 +108,21 @@ fi
 . "$__structs__DIR/awk/backend.sh"
 
 :<<'DOC'
-Under the awk backend, jq itself is shadowed by a function that refuses, so
-a verb this backend does not port fails loudly the moment it reaches for
-jq -- no per-verb guard to write, and none to forget. The shadow lives for
-the whole process: the backend is chosen once at load, even when a jq gets
-installed along the way.
+The SILT backend loads only where it is the one chosen, since it loads
+strata's library with it.
 DOC
-if [ "$__structs__BACKEND" = "awk" ]; then
+if [ "$__structs__BACKEND" = "silt" ]; then
+  . "$__structs__DIR/silt/backend.sh"
+fi
+
+:<<'DOC'
+Under a backend that is not jq, jq itself is shadowed by a function that
+refuses, so a verb this backend does not port fails loudly the moment it
+reaches for jq -- no per-verb guard to write, and none to forget. The
+shadow lives for the whole process: the backend is chosen once at load,
+even when a jq gets installed along the way.
+DOC
+if [ "$__structs__BACKEND" != "jq" ]; then
   jq() {  # public-name-check: allow -- a stand-in shadowing the jq command
     fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
     return 127
@@ -202,14 +212,24 @@ __structs__filter() {
 }
 
 :<<'FUN'
-Wraps a bare key in quoted-index form (foo -> ."foo") so keys with hyphens or
-dots work; paths already starting with . or [ pass through untouched.
+Sets __structs__normalized_path__value to <path> with a bare key wrapped
+in quoted-index form (foo -> ."foo"), so keys with hyphens or dots work;
+a path already starting with . or [ passes through untouched. A setter,
+so a verb that forks nothing reads its path without a subshell.
+FUN
+__structs__normalized_path() {
+  case "$1" in
+    .* | '['*) __structs__normalized_path__value="$1" ;;
+    *) __structs__normalized_path__value=".\"$1\"" ;;
+  esac
+}
+
+:<<'FUN'
+Prints <path> as __structs__normalized_path spells it.
 FUN
 __structs__normalize_path() {
-  case "$1" in
-    .* | '['*) printf '%s\n' "$1" ;;
-    *) printf '%s\n' ".\"$1\"" ;;
-  esac
+  __structs__normalized_path "$1"
+  println "$__structs__normalized_path__value"
 }
 
 : <<'FUN'
@@ -225,8 +245,8 @@ Echoes the jq type at <path> in <json> and returns non-zero unless it matches
 <type_rgx>; used to guard mutations against the wrong container type.
 FUN
 __structs__validate_path_type() {
-  __structs__validate_path_type__path="$(__structs__normalize_path "$2")"
-  __structs__validate_path_type__type="$(__structs__query_type "$1" "$__structs__validate_path_type__path" 2>/dev/null)"
+  __structs__normalized_path "$2"
+  __structs__validate_path_type__type="$(__structs__query_type "$1" "$__structs__normalized_path__value" 2>/dev/null)"
   if printf '%s' "$__structs__validate_path_type__type" | grep -Eq "$3"; then
     return 0
   else
@@ -378,8 +398,8 @@ PUB_FUN
   shift
 
   if [ $# -eq 1 ]; then
-    __structs__get__query="$(__structs__normalize_path "$1")"
-    __structs__query_raw "$__structs__get__json" "$__structs__get__query"
+    __structs__normalized_path "$1"
+    __structs__query_raw "$__structs__get__json" "$__structs__normalized_path__value"
     return
   fi
 
@@ -388,7 +408,8 @@ PUB_FUN
   __structs__get__count=$(($# - 1))
   __structs__get__i=0
   while [ "$__structs__get__i" -lt "$__structs__get__count" ]; do
-    set -- "$@" "$(__structs__normalize_path "$1")"
+    __structs__normalized_path "$1"
+    set -- "$@" "$__structs__normalized_path__value"
     shift
     __structs__get__i=$((__structs__get__i + 1))
   done
@@ -520,29 +541,30 @@ PUB_FUN
   __structs__require_prefix "@let" "$__structs__let__prefix" || return 1
   __structs__require_keys "@let" "$@" || return 1
 
-  __structs__let__assignments="$(
-    "__structs__${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
-  )" || return 1
-  eval "$__structs__let__assignments"
+  "__structs__${__structs__BACKEND}__let" "$__structs__let__json" "$__structs__let__prefix" "$@"
 }
 
 :<<'FUN'
-The jq half of @let: one jq binds every key. Called directly rather than
-through __structs__filter because --args has to come last, after the
-program file, for the keys to reach it as positional arguments.
+The jq half of @let: one jq prints an assignment per key, and eval binds
+them in the caller's shell. jq is called directly rather than through
+__structs__filter because --args has to come last, after the program
+file, for the keys to reach it as positional arguments.
 FUN
 __structs__jq__let() {
   __structs__jq__let__json="$1"
   __structs__jq__let__prefix="$2"
   shift 2
 
-  println "$__structs__jq__let__json" \
-    | jq \
-      -L "$__structs__JQLIB" \
-      -r \
-      --arg prefix "$__structs__jq__let__prefix" \
-      -f "$__structs__DIR/let.jq" \
-      --args "$@"
+  __structs__jq__let__assignments="$(
+    println "$__structs__jq__let__json" \
+      | jq \
+        -L "$__structs__JQLIB" \
+        -r \
+        --arg prefix "$__structs__jq__let__prefix" \
+        -f "$__structs__DIR/let.jq" \
+        --args "$@"
+  )" || return 1
+  eval "$__structs__jq__let__assignments"
 }
 
 :<<'PUB_FUN'
@@ -1813,7 +1835,8 @@ Usage: @typeof "$struct"
 Returns one of: object, array, string, number, boolean, null
 PUB_FUN
 @typeof() {
-  __structs__query_type "$1" "$(__structs__normalize_path "${2:-.}")"
+  __structs__normalized_path "${2:-.}"
+  __structs__query_type "$1" "$__structs__normalized_path__value"
 }
 
 :<<'FUN'
@@ -2153,12 +2176,27 @@ PUB_FUN
 The ported verbs' public faces, generated: for each name in
 __structs__PORTED_VERBS (declared beside the awk engine in awk/backend.sh),
 @<verb> is defined here as a call to the implementation belonging to the
-backend chosen at load -- __structs_jq__<verb> above or __structs_awk__<verb>
-in backend.sh. One definition site instead of a backend branch in every verb,
-so a ported verb cannot forget to consult the backend; a verb missing from
-the list has no @<verb> at all and fails loudly on first use.
+backend chosen at load -- __structs_jq__<verb> above, __structs_awk__<verb>
+in awk/backend.sh or __structs__silt__<verb> in silt/backend.sh. One
+definition site instead of a backend branch in every verb, so a ported verb
+cannot forget to consult the backend; a verb missing from the list has no
+@<verb> at all and fails loudly on first use.
 DOC
 # shellcheck disable=SC2086  # the list is one word per verb; splitting is the iteration
 for __structs__verb in $__structs__PORTED_VERBS; do
   eval "@${__structs__verb}() { __structs__${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done
+
+:<<'DOC'
+The verbs the SILT backend carries beyond the ported list, named in
+__structs__silt__VERBS beside it: under that backend each @<verb> defined
+above is defined again as a call to __structs__silt__<verb>. Under the
+other backends the verb keeps the definition above, which refuses through
+the jq shadow where there is no jq.
+DOC
+if [ "$__structs__BACKEND" = "silt" ]; then
+  # shellcheck disable=SC2086  # the list is one word per verb; splitting is the iteration
+  for __structs__verb in $__structs__silt__VERBS; do
+    eval "@${__structs__verb}() { __structs__silt__${__structs__verb} \"\$@\"; }"
+  done
+fi

@@ -732,6 +732,7 @@
               "test/structs-lint-string-tests.bats",
               "test/structs-lint.bats",
               "test/structs-numbers.bats",
+              "test/structs-silt-backend.bats",
               "test/structs-types.bats",
               "test/structs.api.bats"
             ]
