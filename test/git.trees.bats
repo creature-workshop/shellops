@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # lib/git/trees: git__trees__ensure fetches a commit of a repository into
 # the cache as plain files, with the submodules it pins listed beside it;
-# asked again it fetches nothing; a second commit replaces the first; a
+# asked again it fetches nothing; a second commit sits beside the first,
+# and git__trees__prune removes the trees a caller no longer names; a
 # commit the forge does not hold fails, naming it, and leaves nothing
 # behind; a mount links one tree into another by a relative path; a
 # repository resolves against the one that named it; and a dependency's
@@ -16,6 +17,16 @@ setup() {
   COMMIT="$(git__trees__fixture_strata_forge "$FORGE")"
   CACHE="$BATS_TEST_TMPDIR/cache"
   mkdir -p "$CACHE"
+}
+
+# The names of the entries under the cache directory $1, sorted and space-joined.
+entries_under() {
+  find "$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | tr '\n' ' '
+}
+
+# The names $@, sorted and space-joined the way entries_under prints them.
+sorted() {
+  printf '%s\n' "$@" | sort | tr '\n' ' '
 }
 
 @test "git__trees__ensure: fetches the commit as plain files, lists the submodules it pins beside it, and sets the entry" {
@@ -44,16 +55,23 @@ setup() {
   assert [ -f "$CACHE/strata/$COMMIT/marker" ]
 }
 
-@test "git__trees__ensure: a second commit is fetched and the first one's tree and gitlinks are removed" {
+@test "git__trees__ensure: a second commit is fetched beside the first, and git__trees__prune keeps the commits it names and another shell's fetch in flight" {
   git__trees__ensure "$CACHE" strata "$FORGE/strata.git" "$COMMIT"
   rm -rf "$FORGE"
   mkdir -p "$FORGE/again"
   __second="$(git__trees__fixture_strata_forge "$FORGE/again")"
 
   git__trees__ensure "$CACHE" strata "$FORGE/again/strata.git" "$__second"
-
   assert_equal "$__git__trees__entry__dir" "$CACHE/strata/$__second"
-  assert_equal "$(find "$CACHE/strata" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | tr '\n' ' ')" "$__second $__second.gitlinks "
+  assert_equal "$(entries_under "$CACHE/strata")" "$(sorted "$COMMIT" "$COMMIT.gitlinks" "$__second" "$__second.gitlinks")"
+
+  mkdir "$CACHE/strata/$COMMIT.4242"
+  touch "$CACHE/strata/$COMMIT.4242.gitlinks"
+  git__trees__prune "$CACHE" strata "$COMMIT" "$__second"
+  assert_equal "$(entries_under "$CACHE/strata")" "$(sorted "$COMMIT" "$COMMIT.gitlinks" "$COMMIT.4242" "$COMMIT.4242.gitlinks" "$__second" "$__second.gitlinks")"
+
+  git__trees__prune "$CACHE" strata "$__second"
+  assert_equal "$(entries_under "$CACHE/strata")" "$(sorted "$COMMIT.4242" "$COMMIT.4242.gitlinks" "$__second" "$__second.gitlinks")"
 }
 
 @test "git__trees__ensure: a commit the forge does not hold fails, naming the commit and the repository, and leaves nothing in the cache" {

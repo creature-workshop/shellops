@@ -40,6 +40,27 @@ self__fixture_locked_forge() {
 }
 
 : <<'PUB_FUN'
+Adds a commit to <dir>/strata.git, the strata of
+git__trees__fixture_strata_forge, that holds a lock recording one tool and
+no imports: a repository that keeps a lock for its tools and has not
+declared its run-time dependencies, its submodules still pinned. Prints
+the new commit.
+
+Usage: self__fixture_tools_locked_strata "$BATS_TEST_TMPDIR/forge"  ->  7d0b...
+PUB_FUN
+self__fixture_tools_locked_strata() {
+  git clone -q "$1/strata.git" "$1/strata.seed"
+  git__trees__fixture_identity "$1/strata.seed"
+  mkdir -p "$1/strata.seed/.ops"
+  printf '{\n  "dependencies": {\n    "tools": {\n      "system": {\n        "jq": {\n          "version": "1.6"\n        }\n      }\n    }\n  },\n  "features": {}\n}\n' > "$1/strata.seed/.ops/lock"
+  git -C "$1/strata.seed" add -A
+  git -C "$1/strata.seed" commit -q -m 'strata with a lock for its tools'
+  git -C "$1/strata.seed" push -q origin main
+  git -C "$1/strata.seed" rev-parse HEAD
+  rm -rf "$1/strata.seed"
+}
+
+: <<'PUB_FUN'
 Builds a bare repository at <remote>, standing in for a dependency that
 carries one command: its main holds cli/<command>, an executable that
 prints the command's name and then each argument on a line of its own.
