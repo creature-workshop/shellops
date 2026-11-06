@@ -168,7 +168,8 @@
               "test/kinds.api.bats",
               "test/profile-cli.bats",
               "test/profile-report.bats",
-              "test/profile.api.bats"
+              "test/profile.api.bats",
+              "test/profile.measure.bats"
             ]
           }
         },
@@ -214,6 +215,7 @@
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
               "test/profile-report.bats",
+              "test/profile.comment.bats",
               "test/testing-record-escapes.bats",
               "test/testing-report-scorecard.bats",
               "test/attach-artifacts.bats",
@@ -583,7 +585,11 @@
             "unit": [
               "test/profile-report.bats",
               "test/profile.api.bats",
-              "test/profile.declaration.bats"
+              "test/profile.columns.bats",
+              "test/profile.comment.bats",
+              "test/profile.declaration.bats",
+              "test/profile.gate.bats",
+              "test/profile.measure.bats"
             ]
           }
         },
@@ -849,6 +855,7 @@
               "test/profile-cli.bats",
               "test/profile-report.bats",
               "test/profile.api.bats",
+              "test/profile.comment.bats",
               "test/tui.api.bats"
             ]
           }
