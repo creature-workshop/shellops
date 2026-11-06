@@ -17,11 +17,11 @@ what ops install derives the lock's dependencies.imports from.
 A run-time dependency is an entry of imports.yaml. It names the commit it
 is pinned at, and may name the repository it is fetched from, as
 .gitmodules writes one, relative to the repository that declares it. The
-resolver fetches each tree and walks it: a dependency with a lock
-contributes the imports of its lock, reached through it; one without a
-lock, since it has not converted, contributes the submodules it pins,
-each recorded with the path it is mounted at, except a vendored shellops,
-which is this resolver. The git channel of tools.yaml is not the
+resolver fetches each tree and walks it: a dependency whose lock records
+imports contributes them, reached through it; one whose lock records
+none, or that has no lock, has not declared its run-time dependencies
+yet and contributes the submodules it pins, each recorded with the path
+it is mounted at, except a vendored shellops, which is this resolver. The git channel of tools.yaml is not the
 resolver's: the toolchain fetches a dev-time tree when it installs it,
 and the lock records it under dependencies.tools.git like every channel.
 
@@ -216,8 +216,10 @@ __self__resolve__record() {
 
 : <<'FUN'
 Queues what the dependency of the entry <entry> pins in turn: the imports
-of its lock when it has one, and otherwise the submodules it pins, except
-a vendored shellops.
+its lock records when it records any, and otherwise the submodules it
+pins, except a vendored shellops. A lock that records no imports is one
+the repository keeps for its tools before it declares its run-time
+dependencies, so its submodules still stand for them.
 
 args:
   $1  The entry, as a struct
@@ -225,22 +227,38 @@ FUN
 __self__resolve__queue_pins_of() {
   __self__resolve__PARENT="$1"
   __self__resolve__queue_pins_of__tree="$(git__trees__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$(@get "$1" '.name')" "$(@get "$1" '.commit')")"
-  if @is_true "$(self__lock__present "$__self__resolve__queue_pins_of__tree")"; then
-    __self__resolve__queue_lock_of "$__self__resolve__queue_pins_of__tree"
+  __self__resolve__queue_pins_of__imports="$(__self__resolve__recorded_imports "$__self__resolve__queue_pins_of__tree")"
+  if [ "$(@len "$__self__resolve__queue_pins_of__imports")" -gt 0 ]; then
+    __self__resolve__queue_lock_of "$__self__resolve__queue_pins_of__imports"
   else
     __self__resolve__queue_gitlinks_of "$__self__resolve__queue_pins_of__tree"
   fi
 }
 
 : <<'FUN'
-Queues the imports of the lock of the parent being walked, whose tree
-stands at <tree>, each reached through it.
+Prints the imports the lock of the tree <tree> records, and the empty map
+when the tree has no lock or its lock records none.
 
 args:
-  $1  The parent's tree
+  $1  The tree
+FUN
+__self__resolve__recorded_imports() {
+  if @is_true "$(self__lock__present "$1")"; then
+    self__dependencies__imports "$1"
+  else
+    @obj
+  fi
+}
+
+: <<'FUN'
+Queues the imports <imports> the lock of the parent being walked records,
+each reached through it.
+
+args:
+  $1  The imports, as the lock records them
 FUN
 __self__resolve__queue_lock_of() {
-  __self__resolve__queue_lock_of__imports="$(self__dependencies__imports "$1")"
+  __self__resolve__queue_lock_of__imports="$1"
   @foreach __self__resolve__queue_lock_entry "$(@keys "$__self__resolve__queue_lock_of__imports")"
 }
 

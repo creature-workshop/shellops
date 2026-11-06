@@ -6,9 +6,12 @@
 # every tree the lock names, mounting the ones a dependency pins, writing
 # the pins file with one exported variable per repository, sourcing it,
 # fetching nothing on a second shell, and fetching again a tree the cache
-# lost. A host that names a git dependency of its own still boots on the
-# trees shellops' lock names. A dependency's repository resolves beside the
-# one that named it, or from <NAME>_URL.
+# lost. A dependency the lock names twice, as a tool and through strata,
+# keeps both trees, the tool's takes the variable and the other is a
+# mounted line the boot checks, and a tree the lock stops naming goes. A
+# host that names a git dependency of its own still boots on the trees
+# shellops' lock names. A dependency's repository resolves beside the one
+# that named it, or from <NAME>_URL.
 
 setup() {
   load helpers/setup.bash
@@ -126,6 +129,39 @@ write_host_lock() {
   run self__pins__ensure
   assert_failure
   assert_output --partial "shell-logs at $LOGS could not be fetched"
+}
+
+@test "self__pins__ensure: a dependency the lock names twice, as a tool and through strata, keeps both trees, the tool's takes the variable and the other is a mounted line a boot checks, a second shell rewrites nothing, and the tree of a pin the lock drops goes" {
+  export PROJ="$HOST"
+  __later="$(git__trees__fixture_later "$FORGE/shell-logs.git" shell/log/later.sh '# a later logger')"
+  self__dependencies__set_tools "$(@obj '.git' "$(@obj '."shell-logs"' "$(@obj '.version' "$__later" '.repository' ../shell-logs.git)")")" "$HOST"
+  write_host_lock
+
+  self__pins__ensure
+  assert [ -f "$CACHE/shell-logs/$LOGS/shell/log/api.sh" ]
+  assert [ -f "$CACHE/shell-logs/$__later/shell/log/later.sh" ]
+  assert_equal "$(readlink "$CACHE/strata/$STRATA/shell/.logs")" "../../../shell-logs/$LOGS"
+  assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$__later"
+  run cat "$CACHE/pins.sh"
+  assert_line "# mounted: $CACHE/shell-logs/$LOGS"
+  refute_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+  assert_equal "$(self__pins__trees "$CACHE/pins.sh" | grep -c '/shell-logs/')" 2
+
+  touch -t 200001010000 "$HOST/.ops/lock"
+  touch "$CACHE/strata/$STRATA/marker"
+  run self__pins__ensure
+  assert_success
+  assert_output ""
+  assert [ ! "$CACHE/pins.sh" -nt "$CACHE/strata/$STRATA/marker" ]
+
+  rm -rf "$CACHE/shell-logs/$LOGS"
+  self__pins__ensure
+  assert [ -f "$CACHE/shell-logs/$LOGS/shell/log/api.sh" ]
+
+  self__dependencies__set_tools "$(@obj '.git' "$(@obj)")" "$HOST"
+  self__pins__ensure
+  assert [ -d "$CACHE/shell-logs/$LOGS" ]
+  assert [ ! -d "$CACHE/shell-logs/$__later" ]
 }
 
 @test "self__pins__ensure: a lock that changed is read again" {

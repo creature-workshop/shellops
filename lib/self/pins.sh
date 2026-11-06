@@ -5,9 +5,11 @@ The pins, .ops/cache/pins.sh: where each git dependency's tree is, derived
 from the lock and sourced by .envrc, one exported variable per repository
 (ADR 000049, ADR 000050). The boot reads the lock's git entries by walking
 the lock's nesting in awk, makes each tree present, mounts the ones a
-dependency pins as submodules, and writes the pins file, so a first boot
-fetches every tree before the structs library loads and a later shell pays
-one file test per tree.
+dependency pins as submodules, removes the trees the lock no longer
+names, and writes the pins file, so a first boot fetches every tree before
+the structs library loads and a later shell pays one file test per tree.
+A dependency the lock names as a tool and through another keeps both
+trees: the tool's takes the variable, and the other is a mounted line.
 
 A consumer runs on the run-time trees shellops' own lock names, strata
 and shell-logs, from shellops' cache, whether or not its own lock names a
@@ -28,7 +30,9 @@ PROJ's trees before shellops' own.
 
   self__pins__ensure
     ->  .ops/cache/pins.sh:
+          export SHELL_GOLDENS_DIR="/p/.ops/cache/shell-goldens/0bed..."
           export STRATA_DIR="/p/.ops/cache/strata/73e6..."
+          # mounted: /p/.ops/cache/shell-goldens/5cbd...
           export SHELL_LOGS_DIR="/p/.ops/cache/shell-logs/7f3d..."
 
   self__pins__command lint
@@ -171,8 +175,9 @@ __self__pins__dirs_present() {
 
 : <<'FUN'
 Fetches every tree the lock <lock> names into the cache of <root>, mounts
-the ones a dependency pins, and writes the pins file <file> whole, beside
-the standing one and moved into place.
+the ones a dependency pins, removes the trees of each named dependency at
+the commits the lock does not name, and writes the pins file <file>
+whole, beside the standing one and moved into place.
 
 Usage: __self__pins__write <root> <lock> <file>
 FUN
@@ -194,17 +199,39 @@ __self__pins__write() {
     rm -f "$__self__pins__write__fresh"
     return 1
   fi
+  __self__pins__prune_each "$__self__pins__write__root"
   mv "$__self__pins__write__fresh" "$__self__pins__write__file"
 }
 
 : <<'FUN'
-Pins each entry <entry...> under the cache of <root> and appends the export
-line it prints to <file>. Fails at the first entry whose tree cannot be
+Removes, under the cache of <root>, the trees of every dependency pinned
+in this run at the commits the run did not pin, so a pin that moved
+leaves no tree behind and a dependency pinned at two commits keeps both.
+
+Usage: __self__pins__prune_each <root>
+FUN
+__self__pins__prune_each() {
+  __self__pins__prune_each__cache="$(self__pins__cache "$1")"
+  __self__pins__prune_each__done=""
+  for __self__pins__prune_each__word in $__self__pins__COMMITS; do
+    __self__pins__prune_each__name="${__self__pins__prune_each__word%%=*}"
+    case " $__self__pins__prune_each__done " in
+      *" $__self__pins__prune_each__name "*) continue ;;
+    esac
+    __self__pins__prune_each__done="$__self__pins__prune_each__done $__self__pins__prune_each__name"
+    # shellcheck disable=SC2046  # one commit per word, on purpose
+    git__trees__prune "$__self__pins__prune_each__cache" "$__self__pins__prune_each__name" $(__self__pins__commit_of "$__self__pins__prune_each__name")
+  done
+}
+
+: <<'FUN'
+Pins each entry <entry...> under the cache of <root> and appends the line
+it prints to <file>. Fails at the first entry whose tree cannot be
 fetched.
 
 args:
   $1  The repository's root
-  $2  The file the export lines are appended to
+  $2  The file the lines are appended to
   $@  The entries, after those two, as self__pins__entries prints them
 FUN
 __self__pins__pin_each() {
@@ -219,9 +246,11 @@ __self__pins__pin_each() {
 : <<'FUN'
 Makes the tree of the dependency <name> at <commit> present under the
 cache of <root>, mounts it at <mount> inside the tree of <via> when the
-entry has a parent, and prints the export line that names it. Fails,
-saying which, when the tree cannot be fetched. The fields are one lock
-entry as self__pins__entries prints it, and the ones it lacks are empty.
+entry has a parent, and prints the line the pins file carries for it: the
+export that names it, or a mounted line when the entry is shadowed
+(__self__pins__shadowed). Fails, saying which, when the tree cannot be
+fetched. The fields are one lock entry as self__pins__entries prints it,
+and the ones it lacks are empty.
 
 args:
   $1  The repository's root
@@ -238,6 +267,7 @@ __self__pins__pin() {
   __self__pins__pin__repository="${4:-}"
   __self__pins__pin__via="${5:-}"
   __self__pins__pin__mount="${6:-}"
+  __self__pins__pin__shadowed="$(__self__pins__shadowed "$__self__pins__pin__name" "$__self__pins__pin__via")"
 
   __self__pins__pin__url="$(self__pins__url "$__self__pins__pin__root" "$__self__pins__pin__name" "$__self__pins__pin__repository" "$__self__pins__pin__via")" || return 1
   git__trees__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1
@@ -249,7 +279,44 @@ __self__pins__pin() {
     git__trees__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
   fi
 
-  printf 'export %s="%s"\n' "$(git__trees__variable "$__self__pins__pin__name")" "$__self__pins__pin__dir"
+  __self__pins__line "$__self__pins__pin__name" "$__self__pins__pin__dir" "$__self__pins__pin__shadowed"
+}
+
+: <<'FUN'
+Prints true when the entry for the dependency <name>, reached through
+<via>, exports no variable: an entry under the same name has been pinned
+before it in this run, and that entry's variable stands. The git channel
+is pinned first (self__pins__entries), so a tool the repository pins
+itself wins over the tree a dependency pins. Prints false for an entry
+with no parent, and for the first entry under a name.
+
+Usage: __self__pins__shadowed <name> <via>
+FUN
+__self__pins__shadowed() {
+  if [ -n "$2" ] && [ -n "$(__self__pins__commit_of "$1")" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+: <<'FUN'
+Prints the line the pins file carries for the tree <dir> of the
+dependency <name>: the export that names it, or, when <shadowed> is true,
+a mounted line that lists the tree under no variable, which
+self__pins__trees reads like an export.
+
+  __self__pins__line shell-logs /p/.ops/cache/shell-logs/7f3d... false  ->  export SHELL_LOGS_DIR="/p/.ops/cache/shell-logs/7f3d..."
+  __self__pins__line shell-logs /p/.ops/cache/shell-logs/7f3d... true   ->  # mounted: /p/.ops/cache/shell-logs/7f3d...
+
+Usage: __self__pins__line <name> <dir> <shadowed>
+FUN
+__self__pins__line() {
+  if [ "$3" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    printf '# mounted: %s\n' "$2"
+  else
+    printf 'export %s="%s"\n' "$(git__trees__variable "$1")" "$2"
+  fi
 }
 
 : <<'PUB_FUN'
@@ -357,15 +424,20 @@ __self__pins__lookup() {
 
 : <<'PUB_FUN'
 Prints the trees the pins file <file> names, one per line, in the order it
-names them.
+names them: the ones its variables name and the ones its mounted lines
+list alike.
 
   self__pins__trees /p/.ops/cache/pins.sh  ->  /p/.ops/cache/strata/73e6...
+                                               /p/.ops/cache/shell-goldens/5cbd...
                                                /p/.ops/cache/shell-logs/7f3d...
 
 Usage: self__pins__trees <file>
 PUB_FUN
 self__pins__trees() {
-  sed -n 's/^export [A-Z_]*_DIR="\(.*\)"$/\1/p' "$1"
+  sed -n \
+    -e 's/^export [A-Z_]*_DIR="\(.*\)"$/\1/p' \
+    -e 's/^# mounted: \(.*\)$/\1/p' \
+    "$1"
 }
 
 : <<'PUB_FUN'

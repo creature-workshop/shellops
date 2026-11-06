@@ -87,6 +87,24 @@ git__trees__fixture_published() {
 }
 
 : <<'PUB_FUN'
+Adds one commit to main of the bare repository at <remote>: <path>
+holding <text>, on top of what main holds. Prints the commit.
+
+Usage: git__trees__fixture_later <remote> <path> <text>
+PUB_FUN
+git__trees__fixture_later() {
+  git clone -q "$1" "$1.later"
+  git__trees__fixture_identity "$1.later"
+  mkdir -p "$(dirname "$1.later/$2")"
+  println "$3" > "$1.later/$2"
+  git -C "$1.later" add -A
+  git -C "$1.later" commit -q -m later
+  git -C "$1.later" push -q "$1" main
+  git -C "$1.later" rev-parse HEAD
+  rm -rf "$1.later"
+}
+
+: <<'PUB_FUN'
 Gives the repository at <dir> a test identity and no signing, so a commit
 needs no key and names no person.
 

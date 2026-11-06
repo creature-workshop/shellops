@@ -49,9 +49,11 @@ git__trees__dir() {
 : <<'PUB_FUN'
 Makes the tree of the commit <commit> of the dependency <name>, fetched
 from <url>, present under the cache <cache>, and sets
-__git__trees__entry__dir to it. Fetches the tree when it is absent and
-removes the trees of other commits of <name>. Fails, naming the commit and
-the repository, when the tree is absent and cannot be fetched.
+__git__trees__entry__dir to it. Fetches the tree when it is absent, and
+leaves the trees of other commits of <name> as they are: a lock may name
+one dependency at two commits, and git__trees__prune removes the trees a
+caller no longer names. Fails, naming the commit and the repository, when
+the tree is absent and cannot be fetched.
 
 Usage: git__trees__ensure <cache> <name> <url> <commit>
 PUB_FUN
@@ -179,8 +181,8 @@ git__trees__origin() {
 
 : <<'FUN'
 Fetches the tree of the commit <commit> of <name> from <url> into the
-cache <cache>, writes the submodules it pins beside it, and removes the
-trees of other commits of <name>. Fails, saying why, when the fetch fails.
+cache <cache>, and writes the submodules it pins beside it. Fails, saying
+why, when the fetch fails.
 
 Usage: __git__trees__install <cache> <name> <url> <commit>
 FUN
@@ -198,7 +200,6 @@ __git__trees__install() {
     > "$__git__trees__install__fresh.gitlinks"
   rm -rf "${__git__trees__install__fresh:?}/.git"
   __git__trees__publish "$__git__trees__install__fresh"
-  __git__trees__prune
 }
 
 : <<'FUN'
@@ -278,23 +279,70 @@ __git__trees__publish() {
   mv "$1" "$__git__trees__entry__dir"
 }
 
-: <<'FUN'
-Removes every tree of the dependency, and its gitlinks, but the entry
-git__trees__entry named. A tree another shell is still fetching, named
-with its pid, is left to it.
+: <<'PUB_FUN'
+Removes every tree of the dependency <name> under the cache <cache>, and
+its gitlinks, but the ones at the commits <commit...>, so the cache keeps
+the trees a lock names and no more. A tree another shell is still
+fetching, named with its pid, and its gitlinks are left to it.
 
-Usage: __git__trees__prune
-FUN
-__git__trees__prune() {
-  for __git__trees__prune__entry in "${__git__trees__entry__dir%/*}"/*; do
+  git__trees__prune /p/.ops/cache shell-goldens 0bed... 5cbd...
+    ->  /p/.ops/cache/shell-goldens holds 0bed..., 5cbd... and their gitlinks
+
+Usage: git__trees__prune <cache> <name> <commit...>
+PUB_FUN
+git__trees__prune() {
+  __git__trees__prune__dir="$1/$2"
+  shift 2
+  for __git__trees__prune__entry in "$__git__trees__prune__dir"/*; do
     [ -e "$__git__trees__prune__entry" ] || continue
-    case "${__git__trees__prune__entry##*/}" in
-      "${__git__trees__entry__dir##*/}" | "${__git__trees__entry__dir##*/}.gitlinks") continue ;;
-      *.gitlinks) rm -f "$__git__trees__prune__entry" ;;
-      *.*) continue ;;
-      *) rm -rf "$__git__trees__prune__entry" ;;
-    esac
+    __git__trees__prune__commit="$(__git__trees__commit_of_entry "${__git__trees__prune__entry##*/}")"
+    if [ -z "$__git__trees__prune__commit" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+      continue
+    fi
+    if [ "$(__git__trees__kept "$__git__trees__prune__commit" "$@")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
+      continue
+    fi
+    rm -rf "$__git__trees__prune__entry"
   done
+}
+
+: <<'FUN'
+Prints the commit the cache entry <entry> belongs to: the entry's own
+name for a tree, and the name before .gitlinks for a gitlinks file.
+Prints nothing for a tree another shell is still fetching, named with its
+pid, or for that tree's gitlinks.
+
+  __git__trees__commit_of_entry 5cbd...           ->  5cbd...
+  __git__trees__commit_of_entry 5cbd....gitlinks  ->  5cbd...
+  __git__trees__commit_of_entry 5cbd....4242      ->  (nothing)
+
+Usage: __git__trees__commit_of_entry <entry>
+FUN
+__git__trees__commit_of_entry() {
+  case "$1" in
+    *.*.gitlinks) ;;
+    *.gitlinks) println "${1%.gitlinks}" ;;
+    *.*) ;;
+    *) println "$1" ;;
+  esac
+}
+
+: <<'FUN'
+Prints true when the commit <commit> is among <commit...>, false
+otherwise.
+
+Usage: __git__trees__kept <commit> <commit...>
+FUN
+__git__trees__kept() {
+  __git__trees__kept__commit="$1"
+  shift
+  for __git__trees__kept__each in "$@"; do
+    if [ "$__git__trees__kept__each" = "$__git__trees__kept__commit" ]; then
+      println true
+      return 0
+    fi
+  done
+  println false
 }
 
 : <<'FUN'

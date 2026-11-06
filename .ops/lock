@@ -6,11 +6,17 @@
   "dependencies": {
     "imports": {
       "strata": {
-        "commit": "73e61986a6b809a25798dadd9d90d620b6d25490"
+        "commit": "47a68cc8baaf3460f2cddc9e44ce1a6995a42e76"
+      },
+      "shell-goldens": {
+        "commit": "5cbd5bcfdd1e9c3b08ae51ae0e36ffc6ac5debe7",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git",
+        "via": "strata",
+        "mount": "shell/.golden"
       },
       "shell-logs": {
         "commit": "7f3dd9d59cd09d237c70e50bb68e795ebf56dc57",
-        "repository": "../shell-logs.git",
+        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-logs.git",
         "via": "strata",
         "mount": "shell/.logs"
       }

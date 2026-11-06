@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # lib/self/resolve: self__resolve__imports reads imports.yaml, fetches
-# each tree, walks a dependency through its lock when it has one and
-# through the submodules it pins otherwise, leaving a vendored shellops
-# out, leaves the git channel of tools.yaml to the toolchain, and refuses
+# each tree, walks a dependency through the imports its lock records when
+# it records any and through the submodules it pins otherwise, leaving a
+# vendored shellops out, leaves the git channel of tools.yaml to the toolchain, and refuses
 # a repository reached at two commits or an entry with no commit, naming
 # them.
 
@@ -58,6 +58,20 @@ declare_tools_git() {
   assert_equal "$(@get "$output" '.helper.commit')" "$HELPER"
   assert_equal "$(@get "$output" '.helper.via')" "tool"
   assert_equal "$(@get "$output" '.helper.mount' none)" "none"
+  assert_equal "$(@get "$output" '.shellops' none)" "none"
+  assert_equal "$(@len "$output")" 2
+}
+
+@test "self__resolve__imports: a dependency whose lock records no imports contributes the submodules it pins, as one without a lock does" {
+  TOOLS_ONLY="$(self__fixture_tools_locked_strata "$FORGE")"
+  declare_imports "strata:" "  commit: $TOOLS_ONLY"
+
+  run self__resolve__imports
+  assert_success
+  assert_equal "$(@get "$output" '.strata.commit')" "$TOOLS_ONLY"
+  assert_equal "$(@get "$output" '."shell-logs".commit')" "$LOGS"
+  assert_equal "$(@get "$output" '."shell-logs".via')" "strata"
+  assert_equal "$(@get "$output" '."shell-logs".mount')" "shell/.logs"
   assert_equal "$(@get "$output" '.shellops' none)" "none"
   assert_equal "$(@len "$output")" 2
 }
