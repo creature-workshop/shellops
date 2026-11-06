@@ -141,6 +141,7 @@ setup() {
   assert_equal "$(@get "$output" '.forks[0].command')" "install --check"
   assert_equal "$(@get "$output" '.forks[1].command')" "lint"
   assert_equal "$(@get "$output" '.forks[2].forks')" 10
+  assert_equal "$(@get "$output" '.forks[0].status')" 0
 }
 
 @test "shellops_of: the tree itself when it is shellops, this shellops otherwise" {
@@ -279,4 +280,103 @@ setup() {
   run --separate-stderr measure_base "$(git -C "$GIT_REPO" rev-parse HEAD)" "$DECL"
   assert_success
   assert_output "present"
+}
+
+@test "measure_command: the row carries the command's exit status, and the command runs under the assignment" {
+  function profile__run() { printf '%s\n' "$4" > "$BATS_TEST_TMPDIR/first_word"; return 3; }
+  function profile__totals() { printf '{"forks":10,"starts":3}\n'; }
+  export -f profile__run profile__totals
+
+  __measure_tree__UNDER=STRUCTS_BACKEND=silt run measure_command '"lint"' forks "$BATS_TEST_TMPDIR"
+  assert_success
+  assert_equal "$(@get "$output" '.status')" 3
+  assert_equal "$(@get "$output" '.command')" lint
+  assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "STRUCTS_BACKEND=silt"
+
+  __measure_tree__UNDER="" run measure_command '"lint"' forks "$BATS_TEST_TMPDIR"
+  assert_success
+  assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$SHELLOPS_DIR"
+}
+
+@test "measure_columns: without the variant, the merge base is the base column and this head the head column" {
+  function measure_head() { println "$HEAD"; }
+  function measure_base() { println "$BASE"; }
+  export -f measure_head measure_base
+  export FORGE_REVIEW_BASE_SHA=abc1234567890
+
+  run --separate-stderr measure_columns "$DECL"
+  assert_success
+  assert_equal "$(@get "$output" '.base_sha')" "abc1234567890"
+  assert_equal "$(@get "$output" '.base.forks[0].forks')" 9248
+  assert_equal "$(@get "$output" '.head.forks[0].forks')" 9500
+}
+
+@test "measure_columns: under the variant, this head is measured as is and under the assignment, on the same commit" {
+  function git__worktree_head() { echo "def5678abcdef0123"; }
+  function measure_commit() { printf '{"forks":[{"command":"lint","forks":7,"starts":2,"status":0,"under":"%s"}]}\n' "${3-}"; }
+  export -f git__worktree_head measure_commit
+  export PROFILE_VARIANT=STRUCTS_BACKEND=silt
+
+  run --separate-stderr measure_columns "$DECL"
+  assert_success
+  assert_equal "$(@get "$output" '.base_sha')" "def5678abcdef0123"
+  assert_equal "$(@get "$output" '.base.forks[0].under')" ""
+  assert_equal "$(@get "$output" '.head.forks[0].under')" "STRUCTS_BACKEND=silt"
+}
+
+@test "breaches: a command that exits non-zero where the base's run exited zero is a breach" {
+  __base='{"forks":[{"command":"lint","forks":2674,"starts":783,"status":0}]}'
+  __head='{"forks":[{"command":"lint","forks":12,"starts":3,"status":1}]}'
+  run breaches "$__base" "$__head" "$(@obj)"
+  assert_success
+  assert_equal "$(@len "$output")" 1
+  assert_equal "$(@get "$output" '.[0]')" "ops lint: exits 1, and 0 on the merge base"
+
+  run breaches '{"forks":[{"command":"lint","forks":2674,"starts":783,"status":2}]}' "$__head" "$(@obj)"
+  assert_success
+  assert_equal "$(@len "$output")" 0
+}
+
+@test "breaches: under the variant, the lines name the assignment" {
+  export PROFILE_VARIANT=STRUCTS_BACKEND=silt
+  __base='{"forks":[{"command":"lint","forks":2674,"starts":783,"status":0}]}'
+  __head='{"forks":[{"command":"lint","forks":3500,"starts":783,"status":1}]}'
+  run breaches "$__base" "$__head" "$(@obj)"
+  assert_success
+  assert_equal "$(@len "$output")" 2
+  assert_equal "$(@get "$output" '.[0]')" "ops lint: 3500 forks, above 2674 without STRUCTS_BACKEND=silt by more than 10%"
+  assert_equal "$(@get "$output" '.[1]')" "ops lint: exits 1 under STRUCTS_BACKEND=silt, and 0 without"
+}
+
+@test "comment_body: under the variant, both columns are this head's, the verdict names it, and the status is no row" {
+  function git() { echo "def5678abcdef0123"; }
+  export -f git
+  export PROFILE_VARIANT=STRUCTS_BACKEND=silt
+
+  run comment_body '{"forks":[{"command":"lint","forks":2674,"starts":783,"status":0}]}' '{"forks":[{"command":"lint","forks":12,"starts":3,"status":0}]}' "" "$NONE"
+  assert_success
+  assert_output --partial 'on this head `def5678`: the base column as is, the head column under `STRUCTS_BACKEND=silt`'
+  assert_output --partial 'Within this head without STRUCTS_BACKEND=silt and `.ops/config/profiling.yaml`'"'"'s ceilings.'
+  assert_output --partial 'when `STRUCTS_BACKEND=silt` makes a command cost more'
+  refute_output --partial '| status |'
+}
+
+@test "marker: the plain report's, or one that names the variant" {
+  run marker
+  assert_output "<!-- shellops:profile-report -->"
+  PROFILE_VARIANT=STRUCTS_BACKEND=silt run marker
+  assert_output "<!-- shellops:profile-report:STRUCTS_BACKEND=silt -->"
+}
+
+@test "sync_comment: under the variant, the comment is marked with the assignment" {
+  export FORGE_REVIEW_IID=42
+  export FORGE_PR_TOKEN=tok
+  export PROFILE_VARIANT=STRUCTS_BACKEND=silt
+  function forge__list_review_comments() { @arr; }
+  function forge__sync_managed_comment() { echo "synced marker=$3" >&2; echo "77"; }
+  export -f forge__list_review_comments forge__sync_managed_comment
+
+  run sync_comment "$BASE" "$HEAD" "" "$NONE"
+  assert_success
+  assert_output --partial "synced marker=<!-- shellops:profile-report:STRUCTS_BACKEND=silt -->"
 }

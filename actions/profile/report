@@ -17,7 +17,8 @@ measured on a fresh worktree of its own commit, prepared alike: its
 submodules checked out and one boot before the first command, so the two
 columns differ in the trees alone. Keeps one managed comment on the review
 with the measurements, and fails when a command costs more than it did on
-the base, or more than the declaration allows.
+the base, fails where the base's run passed, or costs more than the
+declaration allows.
 
 The declaration is .ops/config/profiling.yaml: one object per profiler, under
 it one object per command, under that a ceiling per measure the profiler
@@ -30,6 +31,13 @@ base older than the profilers still gets a column. A run without a base
 reports the head alone and holds it to the ceilings only; one without a review
 or a forge token prints the report and posts nothing.
 
+PROFILE_VARIANT names one NAME=value for the commands to run under, and
+turns the two columns into this head as is and this head under it, on
+fresh worktrees of the same commit, so they differ in the assignment
+alone. The merge base goes unmeasured, the comment is a second one marked
+with the assignment, and the gate fails the job when the assignment makes
+a command cost more, or fail where it passed.
+
 Usage: action profile report [-h,--help]
 
 Environment:
@@ -38,6 +46,9 @@ Environment:
   FORGE_REVIEW_IID               The review to comment on (CI_MERGE_REQUEST_IID on
                                  GitLab); absent, no comment
   FORGE_PR_TOKEN                 Write-scoped token (falls back to FORGE_ADMIN_TOKEN)
+  PROFILE_VARIANT                One NAME=value the commands run under, measured
+                                 against this head as is; absent, the merge
+                                 base is the base column
 
 Flags:
   -h, --help     Show this help text.
@@ -45,6 +56,9 @@ HELP
 )"
 
 __report__MARKER="<!-- shellops:profile-report -->"
+
+# CONST: The NAME=value the commands of the tree being measured run under, or nothing; measure_tree sets it for warm_tree and measure_command.
+__measure_tree__UNDER=""
 
 # CONST: The breach lines found so far, a struct array; breaches fills it through its callbacks.
 __breaches__FOUND=""
@@ -71,14 +85,10 @@ main() {
   fi
   @foreach require_need "$__main__profilers" || return 0
 
-  __main__head="$(measure_head "$__main__declaration")"
-  __main__base_sha="$(review_base)"
-  __main__base="$(@obj)"
-  if @defined "$__main__base_sha"; then
-    __main__base="$(measure_base "$__main__base_sha" "$__main__declaration")"
-  else
-    log "No merge base in context; reporting this head alone."
-  fi
+  __main__columns="$(measure_columns "$__main__declaration")" || return 1
+  __main__base_sha="$(@get "$__main__columns" '.base_sha' '')"
+  __main__base="$(@get "$__main__columns" '.base')"
+  __main__head="$(@get "$__main__columns" '.head')"
 
   __main__breaches="$(breaches "$__main__base" "$__main__head" "$__main__declaration")"
   print_tables "$__main__base" "$__main__head" >&2
@@ -107,7 +117,7 @@ report_breaches() {
   fi
 
   @foreach report_breach "$1"
-  error "profile report: a command costs more than the merge base or .ops/config/profiling.yaml allows; lower the cost, or raise its ceiling there in a merge request that says why."
+  error "profile report: a command costs more than $(base_name) or .ops/config/profiling.yaml allows, or fails where it passed; lower the cost, or raise its ceiling there in a merge request that says why."
   return 1
 }
 
@@ -156,7 +166,7 @@ profiler_breaches() {
 @foreachi callback: adds the breaches of the head measurement <row> at
 <index> under <profiler>: each measure against the base row at the same
 index and against its ceiling, then each ceiling that names a measure the
-row does not report.
+row does not report, then its exit status against the base row's.
 
   $1  Head row   $2  Index   $3  The profiler   $4  Base rows   $5  The declaration
 FUN
@@ -165,18 +175,20 @@ command_breaches() {
   __command_breaches__ceilings="$(profile__ceilings "$5" "$3" "$__command_breaches__command")"
   @foreach measure_breaches "$(@keys "$1")" "$1" "$2" "$4" "$__command_breaches__ceilings"
   @foreach unreported_ceiling "$(@keys "$__command_breaches__ceilings")" "$1" "$3"
+  exit_breach "$1" "$2" "$4"
 }
 
 :<<'FUN'
 @foreach callback: adds the breach lines of the wrapped <measure> of the
 head row <row> at <index>: above the base row's value, and above the
-ceiling. The command's name is a key of the row and not a measure.
+ceiling. The command's name and its exit status are keys of the row and
+not measures.
 
   $1  The measure, wrapped   $2  Head row   $3  Index   $4  Base rows   $5  The ceilings
 FUN
 measure_breaches() {
   __measure_breaches__measure="$(@unwrap "$1")"
-  if [ "$__measure_breaches__measure" = command ]; then
+  if @is_false "$(is_measure "$__measure_breaches__measure")"; then
     return 0
   fi
   __measure_breaches__command="$(@get "$2" '.command')"
@@ -185,7 +197,8 @@ measure_breaches() {
   __measure_breaches__ceiling="$(@get "$5" "$__measure_breaches__measure" '')"
 
   if @defined "$__measure_breaches__base" && @is_true "$(above_slack "$__measure_breaches__head" "$__measure_breaches__base")"; then
-    add_breach "$(breach_line "$__measure_breaches__command" "$__measure_breaches__head" "$__measure_breaches__measure" "the merge base's $__measure_breaches__base by more than $__report__SLACK_PERCENT%")"
+    __measure_breaches__above="$(base_count_phrase "$__measure_breaches__base")"
+    add_breach "$(breach_line "$__measure_breaches__command" "$__measure_breaches__head" "$__measure_breaches__measure" "$__measure_breaches__above by more than $__report__SLACK_PERCENT%")"
   fi
   if @defined "$__measure_breaches__ceiling" && [ "$__measure_breaches__head" -gt "$__measure_breaches__ceiling" ]; then
     add_breach "$(breach_line "$__measure_breaches__command" "$__measure_breaches__head" "$__measure_breaches__measure" "profiling.yaml's $__measure_breaches__ceiling")"
@@ -241,10 +254,154 @@ breach_line() {
 }
 
 :<<'FUN'
+Prints true when a key of a measured row is a measure, false for the
+command's name and its exit status, which the row carries beside them.
+FUN
+is_measure() {
+  if [ "$1" = command ] || [ "$1" = status ]; then
+    println false
+  else
+    println true
+  fi
+}
+
+:<<'FUN'
+What the base column measures, named for a verdict: the merge base, or,
+under the variant, this head without it.
+FUN
+base_name() {
+  if @defined "$(variant)"; then
+    println "this head without $(variant)"
+  else
+    println "the merge base"
+  fi
+}
+
+:<<'FUN'
+What a head's count is above when it is above the base column's <count>.
+
+  base_count_phrase 2657  ->  the merge base's 2657
+  PROFILE_VARIANT=STRUCTS_BACKEND=silt base_count_phrase 2657  ->  2657 without STRUCTS_BACKEND=silt
+FUN
+base_count_phrase() {
+  if @defined "$(variant)"; then
+    println "$1 without $(variant)"
+  else
+    println "the merge base's $1"
+  fi
+}
+
+:<<'FUN'
+How a breach says that a command exits <status> where the base column's
+run exited zero.
+
+  exit_phrase 1  ->  exits 1, and 0 on the merge base
+  PROFILE_VARIANT=STRUCTS_BACKEND=silt exit_phrase 1  ->  exits 1 under STRUCTS_BACKEND=silt, and 0 without
+FUN
+exit_phrase() {
+  if @defined "$(variant)"; then
+    println "exits $1 under $(variant), and 0 without"
+  else
+    println "exits $1, and 0 on the merge base"
+  fi
+}
+
+:<<'FUN'
+Adds a breach when the head row <row> at <index> exits non-zero where the
+base row at the same index exited zero: a command that fails runs less
+than one that finishes, so its count is no saving. A row without a
+status, no base row, and a base that failed too add nothing.
+
+  $1  Head row   $2  Index   $3  Base rows
+FUN
+exit_breach() {
+  __exit_breach__head="$(@get "$1" '.status' '')"
+  __exit_breach__base="$(@get "$3" ".[$2].status" '')"
+  if ! @defined "$__exit_breach__head" || [ "$__exit_breach__head" = 0 ] || [ "$__exit_breach__base" != 0 ]; then
+    return 0
+  fi
+  __exit_breach__how="$(exit_phrase "$__exit_breach__head")"
+  add_breach "ops $(@get "$1" '.command'): $__exit_breach__how"
+}
+
+:<<'FUN'
 The merge base the review context names, or nothing outside a review.
 FUN
 review_base() {
   println "${FORGE_REVIEW_BASE_SHA:-${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}}"
+}
+
+:<<'FUN'
+The NAME=value PROFILE_VARIANT names for the commands to run under, or
+nothing.
+FUN
+variant() {
+  println "${PROFILE_VARIANT:-}"
+}
+
+:<<'FUN'
+The columns the report compares, as a struct {base_sha, base, head}: the
+merge base against this head, or, under the variant, this head as is
+against this head under it.
+
+  $1  The profiling declaration
+FUN
+measure_columns() {
+  if @defined "$(variant)"; then
+    measure_against_variant "$1"
+  else
+    measure_against_base "$1"
+  fi
+}
+
+:<<'FUN'
+This head's measurements as the head column and the merge base's as the
+base column. Without a merge base in context, the base column is empty
+and the head is reported alone.
+
+  $1  The profiling declaration
+FUN
+measure_against_base() {
+  __measure_against_base__head="$(measure_head "$1")" || return 1
+  __measure_against_base__sha="$(review_base)"
+  __measure_against_base__base="$(@obj)"
+  if @defined "$__measure_against_base__sha"; then
+    __measure_against_base__base="$(measure_base "$__measure_against_base__sha" "$1")" || return 1
+  else
+    log "No merge base in context; reporting this head alone."
+  fi
+
+  columns "$__measure_against_base__sha" "$__measure_against_base__base" "$__measure_against_base__head"
+}
+
+:<<'FUN'
+This head's measurements as is as the base column and under the variant
+as the head column, on fresh worktrees of the same commit, so the two
+differ in the assignment alone. The merge base goes unmeasured.
+
+  $1  The profiling declaration
+FUN
+measure_against_variant() {
+  __measure_against_variant__under="$(variant)"
+  __measure_against_variant__sha="$(git__worktree_head "$PROJ")"
+  log "Measuring this head as is and under $__measure_against_variant__under."
+  __measure_against_variant__base="$(measure_commit "$__measure_against_variant__sha" "$1")" || return 1
+  __measure_against_variant__head="$(measure_commit "$__measure_against_variant__sha" "$1" "$__measure_against_variant__under")" || return 1
+
+  columns "$__measure_against_variant__sha" "$__measure_against_variant__base" "$__measure_against_variant__head"
+}
+
+:<<'FUN'
+The report's columns as one struct {base_sha, base, head}.
+
+  $1  The base column's sha, or nothing   $2  Base measurements   $3  Head measurements
+FUN
+columns() {
+  __columns__sha="$(@wrap "$1")"
+  @obj \
+    '.base_sha' "$__columns__sha" \
+    '.base' "$2" \
+    '.head' "$3"
 }
 
 :<<'FUN'
@@ -279,6 +436,7 @@ measurement succeeded or not, and a failed one fails this call; a checkout
 that cannot be made leaves nothing behind either.
 
   $1  The commit to measure   $2  The profiling declaration
+  $3  One NAME=value the commands run under, or nothing
 FUN
 measure_commit() {
   __measure_commit__dir="$(mktemp -d)"
@@ -289,7 +447,7 @@ measure_commit() {
   checkout_submodules "$__measure_commit__dir"
 
   __measure_commit__status=0
-  measure_tree "$__measure_commit__dir" "$2" || __measure_commit__status=$?
+  measure_tree "$__measure_commit__dir" "$2" "${3-}" || __measure_commit__status=$?
 
   git__worktree_remove "$__measure_commit__dir"
   return "$__measure_commit__status"
@@ -312,17 +470,20 @@ checkout_submodules() {
 
 :<<'FUN'
 Measures the declared commands on the tree at <dir>: a struct object by
-profiler, each a struct array of rows {command, <measure>...} in the
-declaration's order. A command runs as the tree's own ops, through the tree
-itself when it is shellops and through this shellops otherwise, so an older
-tree answers for itself.
+profiler, each a struct array of rows {command, status, <measure>...} in
+the declaration's order, the status the command's own exit status. A
+command runs as the tree's own ops, through the tree itself when it is
+shellops and through this shellops otherwise, so an older tree answers for
+itself, and under <assignment> when one is given.
 
   measure_tree /path/to/shellops "$declaration"
-    ->  {"forks":[{"command":"test plan","forks":2506,"starts":684}, ...]}
+    ->  {"forks":[{"command":"test plan","forks":2506,"starts":684,"status":0}, ...]}
 
   $1  The tree   $2  The profiling declaration
+  $3  One NAME=value the commands run under, or nothing
 FUN
 measure_tree() {
+  __measure_tree__UNDER="${3-}"
   warm_tree "$1"
   __measure_tree__MEASURED="$(@obj)"
   @foreach measure_profiler "$(profile__declared_profilers "$2")" "$1" "$2"
@@ -333,12 +494,13 @@ measure_tree() {
 Boots the tree at <dir> once before anything is measured on it, so the
 compiled tree and the fetched dependencies it lays down on first use are
 not counted against the first command. A fresh worktree of the merge base
-would otherwise measure its own boot.
+would otherwise measure its own boot. The boot runs under the assignment
+the tree is measured under, so what it lays down is what the commands use.
 FUN
 warm_tree() {
   __warm_tree__shellops="$(shellops_of "$1")"
-  # shellcheck disable=SC2016  # the inner shell expands SHELLOPS_DIR from the environment it is given
-  env SHELLOPS_DIR="$__warm_tree__shellops" PROJ="$1" \
+  # shellcheck disable=SC2016,SC2086  # the inner shell expands SHELLOPS_DIR from the environment it is given; the assignment is one word or none
+  env $__measure_tree__UNDER SHELLOPS_DIR="$__warm_tree__shellops" PROJ="$1" \
     bash -c '. "$SHELLOPS_DIR/.envrc"' >/dev/null 2>&1 || true
 }
 
@@ -360,8 +522,10 @@ measure_profiler() {
 
 :<<'FUN'
 @map callback: the totals of one command (wrapped) under <profiler> on the
-tree <dir>, with the command named. The words are the declaration's, and
-splitting them into the command's arguments is the point.
+tree <dir>, with the command named and its exit status kept, since a
+command that fails measures as cheap. The words are the declaration's, and
+splitting them into the command's arguments is the point; the command runs
+under the assignment measure_tree was given, when one was.
 
   $1  The command's cli words, wrapped   $2  The profiler   $3  The tree
 FUN
@@ -369,15 +533,18 @@ measure_command() {
   __measure_command__words="$(@unwrap "$1")"
   __measure_command__trace="$(mktemp)"
   __measure_command__shellops="$(shellops_of "$3")"
+  __measure_command__status=0
 
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2086  # the words split into the command's arguments, and the assignment is one word or none
   profile__run "$2" "$__measure_command__trace" \
-    env SHELLOPS_DIR="$__measure_command__shellops" PROJ="$3" "$__measure_command__shellops/cli/"$__measure_command__words \
-    2>/dev/null || true
+    env $__measure_tree__UNDER SHELLOPS_DIR="$__measure_command__shellops" PROJ="$3" "$__measure_command__shellops/cli/"$__measure_command__words \
+    2>/dev/null || __measure_command__status=$?
 
   __measure_command__totals="$(profile__totals "$2" "$__measure_command__trace")"
   rm -f "$__measure_command__trace"
-  @set "$__measure_command__totals" '.command' "$__measure_command__words"
+  @set "$__measure_command__totals" \
+    '.command' "$__measure_command__words" \
+    '.status' "$__measure_command__status"
 }
 
 :<<'FUN'
@@ -434,7 +601,7 @@ print_rows() {
 FUN
 print_row() {
   __print_row__measure="$(@unwrap "$1")"
-  if [ "$__print_row__measure" = command ]; then
+  if @is_false "$(is_measure "$__print_row__measure")"; then
     return 0
   fi
   __print_row__base="$(@get "$4" ".[$3].\"$__print_row__measure\"" '')"
@@ -465,6 +632,22 @@ delta() {
     printf '+%d\n' "$__delta__diff"
   else
     printf '%d\n' "$__delta__diff"
+  fi
+}
+
+:<<'FUN'
+The marker of the review's managed profile comment: the plain report's,
+or one that names the variant, so a variant's report is a comment of its
+own beside the plain report's.
+
+  marker  ->  <!-- shellops:profile-report -->
+  PROFILE_VARIANT=STRUCTS_BACKEND=silt marker  ->  <!-- shellops:profile-report:STRUCTS_BACKEND=silt -->
+FUN
+marker() {
+  if @defined "$(variant)"; then
+    println "<!-- shellops:profile-report:$(variant) -->"
+  else
+    println "$__report__MARKER"
   fi
 }
 
@@ -500,7 +683,7 @@ sync_comment() {
   forge__sync_managed_comment \
     "$__sync_comment__options" \
     "$__sync_comment__comments" \
-    "$__report__MARKER" \
+    "$(marker)" \
     "$(comment_body "$1" "$2" "$3" "$4")" \
     > /dev/null
 
@@ -520,7 +703,23 @@ comment_body() {
 
   @foreach comment_table "$(@keys "$2")" "$1" "$2"
   comment_verdict "$4"
-  printf '\n%s\n' "Counted by the profilers \`.ops/config/profiling.yaml\` names, on the merge base \`$(printf '%.7s' "$3")\` and this head \`${__comment_body__head_sha:-HEAD}\`; rewritten on every pipeline of this review. The job fails the pipeline when a command costs more than it did on the merge base or more than the declaration allows."
+  printf '\n'
+  comment_source "$3" "${__comment_body__head_sha:-HEAD}"
+}
+
+:<<'FUN'
+The comment's last paragraph: where the numbers came from and what fails
+the job. Under the variant both columns are this head's, and the base sha
+goes unread.
+
+  $1  The base sha   $2  This head's short sha
+FUN
+comment_source() {
+  if @defined "$(variant)"; then
+    println "Counted by the profilers \`.ops/config/profiling.yaml\` names, on this head \`$2\`: the base column as is, the head column under \`$(variant)\`; rewritten on every pipeline of this review. The job fails the pipeline when \`$(variant)\` makes a command cost more, or fail where it passed, or when a command costs more than the declaration allows."
+  else
+    println "Counted by the profilers \`.ops/config/profiling.yaml\` names, on the merge base \`$(printf '%.7s' "$1")\` and this head \`$2\`; rewritten on every pipeline of this review. The job fails the pipeline when a command costs more than it did on the merge base, fails where the merge base's run passed, or costs more than the declaration allows."
+  fi
 }
 
 :<<'FUN'
@@ -556,7 +755,7 @@ row.
 FUN
 comment_row() {
   __comment_row__measure="$(@unwrap "$1")"
-  if [ "$__comment_row__measure" = command ]; then
+  if @is_false "$(is_measure "$__comment_row__measure")"; then
     return 0
   fi
   __comment_row__base="$(@get "$4" ".[$3].\"$__comment_row__measure\"" '')"
@@ -578,7 +777,7 @@ merge base and the ceilings, otherwise one bullet per breach.
 FUN
 comment_verdict() {
   if [ "$(@len "$1")" -eq 0 ]; then
-    println "Within the merge base and \`.ops/config/profiling.yaml\`'s ceilings."
+    println "Within $(base_name) and \`.ops/config/profiling.yaml\`'s ceilings."
     return 0
   fi
 
