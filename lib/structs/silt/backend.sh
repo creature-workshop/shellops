@@ -37,15 +37,6 @@ if ! command -v silt__read >/dev/null 2>&1; then
   . "$SILT_DIR/api.sh"
 fi
 
-: <<'CONST'
-The verbs this backend carries beyond __structs__PORTED_VERBS, one name
-per word. api.sh defines each public @<verb> again under this backend as
-a call to __structs__silt__<verb>. Under the other backends the verb
-keeps its jq definition, which refuses through the jq shadow where there
-is no jq.
-CONST
-__structs__silt__VERBS='merge deepmerge pluck project flatten dump validate'
-
 : <<'FUN'
 Keeps the caller's IFS aside before a split: what it held, and whether it
 was set at all, since a caller may have unset it to split on the shell's

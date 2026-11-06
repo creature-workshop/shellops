@@ -1243,8 +1243,15 @@ __structs__jq__take() {
   Usage: @dump <struct> [filter]
 PUB_FUN
 @dump() {
-  __structs__dump__filter="${2:-.}"
-  println "$1" | jq "$__structs__dump__filter"
+  __structs__dispatch dump "$@"
+}
+
+:<<'FUN'
+The jq half of @dump.
+FUN
+__structs__jq__dump() {
+  __structs__jq__dump__filter="${2:-.}"
+  println "$1" | jq "$__structs__jq__dump__filter"
 }
 
 :<<'FUN'
@@ -1608,8 +1615,15 @@ Usage: @pluck "$array" '.name'
        @pluck "$array" '.user.id'
 PUB_FUN
 @pluck() {
-  __structs__pluck__field="$(__structs__normalize_path "$2")"
-  println "$1" | jq -c "[.[] | $__structs__pluck__field]"
+  __structs__dispatch pluck "$@"
+}
+
+:<<'FUN'
+The jq half of @pluck.
+FUN
+__structs__jq__pluck() {
+  __structs__jq__pluck__field="$(__structs__normalize_path "$2")"
+  println "$1" | jq -c "[.[] | $__structs__jq__pluck__field]"
 }
 
 :<<'PUB_FUN'
@@ -1619,23 +1633,30 @@ Usage: @project "$array" "{name, color, description}"
        @project "$array" "{label: .name, hex: .color}"
 PUB_FUN
 @project() {
-  __structs__project__projection="$2"
+  __structs__dispatch project "$@"
+}
 
-  case "$__structs__project__projection" in
+:<<'FUN'
+The jq half of @project.
+FUN
+__structs__jq__project() {
+  __structs__jq__project__projection="$2"
+
+  case "$__structs__jq__project__projection" in
     '{'?*'}') : ;;
     *)
-      fatal "@project: expected object constructor (e.g. {name, color}), got '$__structs__project__projection'"
+      fatal "@project: expected object constructor (e.g. {name, color}), got '$__structs__jq__project__projection'"
       return 1
       ;;
   esac
 
-  __structs__project__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
-  if [ -n "$__structs__project__unexpected_type" ]; then
-    fatal "@project: expected array, got '$__structs__project__unexpected_type'"
+  __structs__jq__project__unexpected_type="$(__structs__validate_path_type "$1" "." "^array$")"
+  if [ -n "$__structs__jq__project__unexpected_type" ]; then
+    fatal "@project: expected array, got '$__structs__jq__project__unexpected_type'"
     return 1
   fi
 
-  println "$1" | jq -c "[.[] | $__structs__project__projection]"
+  println "$1" | jq -c "[.[] | $__structs__jq__project__projection]"
 }
 
 :<<'FUN'
@@ -1710,12 +1731,19 @@ Usage:
   @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 PUB_FUN
 @merge() {
-  __structs__merge__opts="${3:-}"
-  if [ -z "$__structs__merge__opts" ]; then
-    __structs__merge__opts='{}'
+  __structs__dispatch merge "$@"
+}
+
+:<<'FUN'
+The jq half of @merge.
+FUN
+__structs__jq__merge() {
+  __structs__jq__merge__opts="${3:-}"
+  if [ -z "$__structs__jq__merge__opts" ]; then
+    __structs__jq__merge__opts='{}'
   fi
   __structs__filter merge.jq -cn \
-    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__merge__opts" --arg depth shallow
+    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__jq__merge__opts" --arg depth shallow
 }
 
 :<<'PUB_FUN'
@@ -1730,12 +1758,19 @@ Usage:
   @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 PUB_FUN
 @deepmerge() {
-  __structs__deepmerge__opts="${3:-}"
-  if [ -z "$__structs__deepmerge__opts" ]; then
-    __structs__deepmerge__opts='{}'
+  __structs__dispatch deepmerge "$@"
+}
+
+:<<'FUN'
+The jq half of @deepmerge.
+FUN
+__structs__jq__deepmerge() {
+  __structs__jq__deepmerge__opts="${3:-}"
+  if [ -z "$__structs__jq__deepmerge__opts" ]; then
+    __structs__jq__deepmerge__opts='{}'
   fi
   __structs__filter merge.jq -cn \
-    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__deepmerge__opts" --arg depth deep
+    --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__jq__deepmerge__opts" --arg depth deep
 }
 
 :<<'FUN'
@@ -1771,6 +1806,13 @@ Usage:
   @flatten "$tree" "children" "/"
 PUB_FUN
 @flatten() {
+  __structs__dispatch flatten "$@"
+}
+
+:<<'FUN'
+The jq half of @flatten.
+FUN
+__structs__jq__flatten() {
   println "$1" | __structs__filter flatten.jq -c \
     --arg child_key "$2" --arg sep "${3:-.}"
 }
@@ -2036,32 +2078,39 @@ any size validates; a jq argument stops at 128 KB.
 Usage: @validate "$struct" "$schema_file"
 PUB_FUN
 @validate() {
-  __structs__validate__json="$1"
-  __structs__validate__schema_file="$2"
+  __structs__dispatch validate "$@"
+}
 
-  if [ ! -f "$__structs__validate__schema_file" ]; then
-    echo "@validate: schema file not found: $__structs__validate__schema_file" >&2
+:<<'FUN'
+The jq half of @validate.
+FUN
+__structs__jq__validate() {
+  __structs__jq__validate__json="$1"
+  __structs__jq__validate__schema_file="$2"
+
+  if [ ! -f "$__structs__jq__validate__schema_file" ]; then
+    echo "@validate: schema file not found: $__structs__jq__validate__schema_file" >&2
     return 1
   fi
 
-  __structs__validate__schema="$(cat "$__structs__validate__schema_file")"
+  __structs__jq__validate__schema="$(cat "$__structs__jq__validate__schema_file")"
 
-  __structs__validate__schema_dir="$(dirname -- "$__structs__validate__schema_file")"
+  __structs__jq__validate__schema_dir="$(dirname -- "$__structs__jq__validate__schema_file")"
 
   # shellcheck disable=SC2016
-  case "$__structs__validate__schema" in
+  case "$__structs__jq__validate__schema" in
     *'"$ref"'*)
-      __structs__validate__docs="$(__structs__ref_documents "$__structs__validate__schema" "$__structs__validate__schema_dir")"
+      __structs__jq__validate__docs="$(__structs__ref_documents "$__structs__jq__validate__schema" "$__structs__jq__validate__schema_dir")"
       ;;
     *)
-      __structs__validate__docs='[]'
+      __structs__jq__validate__docs='[]'
       ;;
   esac
 
-  println "$__structs__validate__json" \
+  println "$__structs__jq__validate__json" \
     | __structs__filter jsonschema.jq \
-      --argjson schema "$__structs__validate__schema" \
-      --argjson docs "$__structs__validate__docs" >/dev/null
+      --argjson schema "$__structs__jq__validate__schema" \
+      --argjson docs "$__structs__jq__validate__docs" >/dev/null
 }
 
 :<<'FUN'
@@ -2172,11 +2221,31 @@ PUB_FUN
     "$@"
 }
 
+:<<'FUN'
+Runs the backend chosen at load's implementation of the verb <verb>,
+__structs__<backend>__<verb>, with the arguments after it, and the jq
+backend's when the chosen backend has none: that one refuses through the
+jq shadow where there is no jq. A verb the SILT backend carries beyond the
+ported list, @merge for one, is defined above as a call to this, so its jq
+half runs under jq and under awk, and the SILT half under silt.
+
+  __structs__dispatch merge "$a" "$b"  ->  __structs__silt__merge "$a" "$b" under silt
+FUN
+__structs__dispatch() {
+  __structs__dispatch__verb="$1"
+  shift
+  if command -v "__structs__${__structs__BACKEND}__${__structs__dispatch__verb}" >/dev/null 2>&1; then
+    "__structs__${__structs__BACKEND}__${__structs__dispatch__verb}" "$@"
+  else
+    "__structs__jq__${__structs__dispatch__verb}" "$@"
+  fi
+}
+
 :<<'DOC'
 The ported verbs' public faces, generated: for each name in
 __structs__PORTED_VERBS (declared beside the awk engine in awk/backend.sh),
 @<verb> is defined here as a call to the implementation belonging to the
-backend chosen at load -- __structs_jq__<verb> above, __structs_awk__<verb>
+backend chosen at load -- __structs__jq__<verb> above, __structs__awk__<verb>
 in awk/backend.sh or __structs__silt__<verb> in silt/backend.sh. One
 definition site instead of a backend branch in every verb, so a ported verb
 cannot forget to consult the backend; a verb missing from the list has no
@@ -2186,17 +2255,3 @@ DOC
 for __structs__verb in $__structs__PORTED_VERBS; do
   eval "@${__structs__verb}() { __structs__${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
 done
-
-:<<'DOC'
-The verbs the SILT backend carries beyond the ported list, named in
-__structs__silt__VERBS beside it: under that backend each @<verb> defined
-above is defined again as a call to __structs__silt__<verb>. Under the
-other backends the verb keeps the definition above, which refuses through
-the jq shadow where there is no jq.
-DOC
-if [ "$__structs__BACKEND" = "silt" ]; then
-  # shellcheck disable=SC2086  # the list is one word per verb; splitting is the iteration
-  for __structs__verb in $__structs__silt__VERBS; do
-    eval "@${__structs__verb}() { __structs__silt__${__structs__verb} \"\$@\"; }"
-  done
-fi
