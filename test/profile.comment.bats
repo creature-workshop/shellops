@@ -3,8 +3,8 @@
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 # shellcheck disable=SC2016  # the backticks in the expectations are markdown, not commands
 
-# The profile report as a reader sees it: the tables, the managed comment's
-# body, its marker, and the sync with the review.
+# The profile report as the review's managed comment: its body, its marker,
+# and the sync with the review.
 
 setup() {
   load helpers/json_setup.bash
@@ -14,32 +14,6 @@ setup() {
   HEAD='{"forks":[{"command":"install --check","forks":9500,"starts":2600},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'
   DECL='{"forks":{"install --check":{"forks":9000,"starts":2600},"lint":{"forks":3000,"starts":800},"test plan":{"forks":2600,"starts":700}}}'
   NONE="$(@arr)"
-}
-
-@test "__profile__comment__delta: signed head minus base, a dash without a base" {
-  run __profile__comment__delta 2510 2343
-  assert_output -- "-167"
-  run __profile__comment__delta 100 120
-  assert_output "+20"
-  run __profile__comment__delta 5 5
-  assert_output "0"
-  run __profile__comment__delta "" 120
-  assert_output -- "-"
-}
-
-@test "profile__print_tables: one table per profiler, a row per command and measure with base, head and delta" {
-  run profile__print_tables "$BASE" "$HEAD"
-  assert_success
-  assert_line --index 1 --regexp '^ forks +measure +base +head +delta$'
-  assert_line --index 3 --regexp '^ ops install --check +forks +9248 +9500 +\+252$'
-  assert_line --index 4 --regexp '^ ops install --check +starts +2541 +2600 +\+59$'
-  assert_line --index 7 --regexp '^ ops test plan +forks +2510 +2343 +-167$'
-}
-
-@test "profile__print_tables: without a base the base and delta columns are dashes" {
-  run profile__print_tables "$(@obj)" "$HEAD"
-  assert_success
-  assert_line --index 3 --regexp '^ ops install --check +forks +- +9500 +-$'
 }
 
 @test "profile__comment__body: a markdown table per profiler, the verdict and the shas" {

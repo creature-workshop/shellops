@@ -589,7 +589,8 @@
               "test/profile.comment.bats",
               "test/profile.declaration.bats",
               "test/profile.gate.bats",
-              "test/profile.measure.bats"
+              "test/profile.measure.bats",
+              "test/profile.tables.bats"
             ]
           }
         },
@@ -855,7 +856,7 @@
               "test/profile-cli.bats",
               "test/profile-report.bats",
               "test/profile.api.bats",
-              "test/profile.comment.bats",
+              "test/profile.tables.bats",
               "test/tui.api.bats"
             ]
           }

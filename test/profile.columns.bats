@@ -4,7 +4,8 @@
 # shellcheck disable=SC2016  # the backticks in the expectations are markdown, not commands
 
 # The columns a profile report compares: the merge base against this head,
-# or this head as is against this head under PROFILE_VARIANT.
+# or this head as is against this head under PROFILE_VARIANT, and the
+# difference between them.
 
 setup() {
   load helpers/json_setup.bash
@@ -39,4 +40,15 @@ setup() {
   assert_equal "$(@get "$output" '.base_sha')" "def5678abcdef0123"
   assert_equal "$(@get "$output" '.base.forks[0].under')" ""
   assert_equal "$(@get "$output" '.head.forks[0].under')" "STRUCTS_BACKEND=silt"
+}
+
+@test "profile__delta: signed head minus base, a dash without a base" {
+  run profile__delta 2510 2343
+  assert_output -- "-167"
+  run profile__delta 100 120
+  assert_output "+20"
+  run profile__delta 5 5
+  assert_output "0"
+  run profile__delta "" 120
+  assert_output -- "-"
 }

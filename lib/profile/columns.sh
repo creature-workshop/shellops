@@ -83,6 +83,28 @@ profile__exit_phrase() {
   fi
 }
 
+: <<'PUB_FUN'
+The signed difference between the head column's <head> and the base
+column's <base>, or "-" when there is no base column.
+
+  profile__delta 2510 2343  ->  -167
+  profile__delta 100 120    ->  +20
+  profile__delta "" 120     ->  -
+PUB_FUN
+profile__delta() {
+  if ! @defined "$1"; then
+    printf -- '-\n'
+    return 0
+  fi
+
+  profile__delta__diff=$(($2 - $1))
+  if [ "$profile__delta__diff" -gt 0 ]; then
+    printf '+%d\n' "$profile__delta__diff"
+  else
+    printf '%d\n' "$profile__delta__diff"
+  fi
+}
+
 : <<'FUN'
 This head's measurements as the head column and the merge base's as the
 base column. Without a merge base in context, the base column is empty

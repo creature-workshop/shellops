@@ -6,7 +6,8 @@ import \
   "$SHELLOPS_DIR/lib/profile/api.sh" \
   "$SHELLOPS_DIR/lib/profile/columns.sh" \
   "$SHELLOPS_DIR/lib/profile/comment.sh" \
-  "$SHELLOPS_DIR/lib/profile/gate.sh"
+  "$SHELLOPS_DIR/lib/profile/gate.sh" \
+  "$SHELLOPS_DIR/lib/profile/tables.sh"
 
 USAGE="$(cat <<HELP
 Measures what the repository's profiling declaration names: each command
