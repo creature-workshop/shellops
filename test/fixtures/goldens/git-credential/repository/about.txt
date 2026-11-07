@@ -1,0 +1,1 @@
+git__credential__command prints the command git runs, with the account and the variable name as its arguments. git__credential__helper_set names it on the repository's own configuration, where git__credential__helper reads it back while the global configuration stays empty, and replaces a helper the repository already names. Before any is named, the reader prints nothing.

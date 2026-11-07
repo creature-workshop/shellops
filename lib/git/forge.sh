@@ -131,8 +131,9 @@ git__forge__candidate_branch() {
 Prints the remote this clone reaches <repository> by, with the clone ready
 to push there. A repository naming only a remote is reached as it is. One
 naming a host has its remote pointed at the repository on that host, and
-the host authorized with the token its variable holds. Fails when the
-repository names no remote, or names a token variable that is unset.
+the host authorized to sign in with the token in the variable it names.
+Fails when the repository names no remote, or names a token variable that
+is unset.
 
   git__forge__ready '{"kind": "worktree", "remote": "origin"}'  ->  origin
   git__forge__ready '{"kind": "worktree", "remote": "staging-github", "host": "https://github.com", "owner": "creature-workshop", "repo": "shellops-staging", "user": "x-access-token", "token_env": "GITHUB_PROMOTION_TOKEN"}'
@@ -150,9 +151,9 @@ git__forge__ready() {
   fi
 
   if @defined "$__git__forge__ready__host"; then
-    __git__forge__ready__token="$(__git__forge__token "$1")" || return 1
+    __git__forge__ready__token_env="$(__git__forge__token_env "$1")" || return 1
     git__remote_set "$__git__forge__ready__remote" "$(__git__forge__url "$1")"
-    git__authorize_host "$__git__forge__ready__host" "$(@get "$1" '.user' '')" "$__git__forge__ready__token"
+    git__authorize_host "$__git__forge__ready__host" "$(@get "$1" '.user' '')" "$__git__forge__ready__token_env"
   fi
 
   println "$__git__forge__ready__remote"
@@ -169,23 +170,24 @@ __git__forge__url() {
 }
 
 : <<'FUN'
-Prints the token in the variable <repository> names. Fails, naming the
-variable, when the repository names none or the variable is unset: a push
-to a repository with a host never goes unauthenticated.
+Prints the name of the variable <repository> keeps its token in, once that
+variable holds one. Fails, naming the variable, when the repository names
+none or the variable is unset: a push to a repository with a host never
+goes unauthenticated.
 FUN
-__git__forge__token() {
-  __git__forge__token__env="$(@get "$1" '.token_env' '')"
+__git__forge__token_env() {
+  __git__forge__token_env__env="$(@get "$1" '.token_env' '')"
 
-  if ! @defined "$__git__forge__token__env"; then
+  if ! @defined "$__git__forge__token_env__env"; then
     error "repository: a repository with a host names the variable its token is in, and this one does not: $1"
     return 1
   fi
 
-  eval "__git__forge__token__value=\"\${${__git__forge__token__env}:-}\""
-  if ! @defined "$__git__forge__token__value"; then
-    error "repository: ${__git__forge__token__env} is unset; nothing is pushed to $(git__forge__name "$1") without it."
+  eval "__git__forge__token_env__value=\"\${${__git__forge__token_env__env}:-}\""
+  if ! @defined "$__git__forge__token_env__value"; then
+    error "repository: ${__git__forge__token_env__env} is unset; nothing is pushed to $(git__forge__name "$1") without it."
     return 1
   fi
 
-  println "$__git__forge__token__value"
+  println "$__git__forge__token_env__env"
 }

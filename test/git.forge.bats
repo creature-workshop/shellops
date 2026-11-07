@@ -68,12 +68,12 @@ github() {
   assert_equal "$(cat "$GIT")" ""
 }
 
-@test "ready: a repository naming a host has its remote pointed at the repository there and the host authorized with its token" {
+@test "ready: a repository naming a host has its remote pointed at the repository there and the host authorized with its token variable" {
   run git__forge__ready "$(github)"
   assert_success
   assert_output staging-github
   assert_equal "$(cat "$GIT")" "remote staging-github https://github.com/creature-workshop/shellops-staging.git
-authorize https://github.com x-access-token gh"
+authorize https://github.com x-access-token GITHUB_PROMOTION_TOKEN"
 }
 
 @test "ready: a subgroup's path is the owner" {
@@ -81,7 +81,7 @@ authorize https://github.com x-access-token gh"
   assert_success
   assert_output staging-gitlab
   assert_equal "$(cat "$GIT")" "remote staging-gitlab https://gitlab.com/creature-workshop/staging/shellops.git
-authorize https://gitlab.com oauth2 gl"
+authorize https://gitlab.com oauth2 GITLAB_PROMOTION_TOKEN"
 }
 
 @test "ready: a repository naming no remote is refused" {

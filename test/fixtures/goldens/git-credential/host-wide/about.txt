@@ -1,0 +1,1 @@
+git__credential__helper_set_global names the helper in the global configuration, where git__credential__helper_global reads it back, and the repository reads it too, since nothing of its own hides it. It replaces a helper the global configuration already names. Before any is named, the reader prints nothing.

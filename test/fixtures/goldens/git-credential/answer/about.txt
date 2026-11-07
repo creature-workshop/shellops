@@ -1,0 +1,1 @@
+git__credential__answer answers a get with the account and the token the variable holds, on the two lines git reads back. With the variable unset or empty it answers nothing, which leaves git to its own prompt rules. store and erase are read and answered with nothing, token or not.

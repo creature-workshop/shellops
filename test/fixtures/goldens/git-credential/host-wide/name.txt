@@ -1,0 +1,1 @@
+a helper named for a server in the global git configuration

@@ -1,0 +1,12 @@
+# The global configuration names no helper for the server yet
+git__credential__helper_global "$SERVER"
+
+# Named in the global configuration, so the repository sees it too
+git__credential__helper_set_global "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+git__credential__helper_global "$SERVER"
+git config --global --get "credential.$SERVER.helper"
+git__credential__helper "$SERVER"
+
+# A helper the global configuration already names is replaced
+git__credential__helper_set_global "$SERVER" /elsewhere/helper
+git__credential__helper_global "$SERVER"
