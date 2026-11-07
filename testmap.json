@@ -172,6 +172,16 @@
             ]
           }
         },
+        "flatpak": {
+          "source": "lib/flatpak",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/flatpak.api.bats",
+              "test/toolchain.channel.bats"
+            ]
+          }
+        },
         "forge": {
           "source": "lib/forge",
           "full_suite": false,

@@ -161,8 +161,8 @@ modules there, and the lint reads each of the three homes as it reads
 `ops.lock` at the project root while the project has not converted (ADR
 000049), layered on top of shellops' own; project entries win where both
 name the same tool. Channels are top-level keys — `system`, `script` (aliased
-`local`), `cargo-install`, `cargo-binstall`, `go-install`, `npm` — and each
-tool is an object with at least a `version`:
+`local`), `cargo-install`, `cargo-binstall`, `go-install`, `npm`, `flatpak`,
+`git` — and each tool is an object with at least a `version`:
 
 ```json
 {
@@ -190,6 +190,13 @@ says what the roles are. Otherwise it runs the tool's `<tool>.installer.sh`
 and then `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`), with the
 project's winning. Project-specific channels live beside them in
 `shell/channels/`.
+The `flatpak` channel installs a Flathub application, named by its
+application id, into the user's own Flatpak installation, and puts the
+installation's exports directory on PATH so the application runs by its id.
+Flathub serves one current build, so the install checks the version it ended
+at against the pin and fails naming the one served; an entry's `commit` holds
+an older build. The channel depends on `flatpak` from the `system` channel.
+
 `ops install tool@variant` selects a non-default variant (e.g.
 `rustup@nightly`).
 
