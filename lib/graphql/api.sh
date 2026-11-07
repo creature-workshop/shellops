@@ -10,16 +10,18 @@ MODULE
 
 import "$SHELLOPS_DIR/lib/http/api.sh"
 
-__graphql__QUERIES_DIR="$SHELLOPS_DIR/lib/graphql"
+# CONST: The variables a request sends when the caller gives none: an empty object.
 __graphql__EMPTY_VARS="$(@obj)"
 
 :<<'PUB_FUN'
-Reads a .graphql file from lib/graphql/<service>/<operation>.graphql.
+Prints the GraphQL document <operation>.graphql from the directory <dir>. A
+service's library keeps its documents beside its code, so each passes its
+own directory.
 
-Usage: graphql__load "linear" "get-issue"
+Usage: graphql__load "$SHELLOPS_DIR/lib/linear" "get-issue"
 PUB_FUN
 graphql__load() {
-  __graphql__load__filepath="$__graphql__QUERIES_DIR/$1/$2.graphql"
+  __graphql__load__filepath="$1/$2.graphql"
 
   if [ ! -f "$__graphql__load__filepath" ]; then
     error "GraphQL document not found: $__graphql__load__filepath"
