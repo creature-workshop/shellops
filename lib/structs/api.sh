@@ -36,7 +36,7 @@ if [ "${__structs__SOURCING:-0}" = 1 ]; then
 fi
 __structs__SOURCING=1
 
-if ! command -v import >/dev/null 2>&1; then
+if [ "${import__DEFINED:-0}" != 1 ]; then
   . "$SHELLOPS_DIR/lib/import.api.sh"
 fi
 

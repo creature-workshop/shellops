@@ -23,6 +23,14 @@ import() {  # public-name-check: allow -- .envrc loads import into every process
   esac
 }
 
+: <<'PUB_CONST'
+Set once import above is this loader. A module that may be reached without
+.envrc reads it before sourcing this file, because a command lookup is also
+satisfied by a binary of the same name, such as ImageMagick's.
+PUB_CONST
+# shellcheck disable=SC2034  # read by lib/structs/api.sh
+import__DEFINED=1
+
 # CONST: Where an owner's compiled tree stands, under the folder shellops manages (ADR 000011), derived from its sources (ADR 000047).
 __import__COMPILED=".ops/__compiled__"  # private-name-check: allow -- .ops/__compiled__ is the tree's path, no name (ADR 000047)
 
