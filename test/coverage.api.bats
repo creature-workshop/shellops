@@ -205,3 +205,21 @@ report() {
   assert_failure
   assert_output --partial "Coverage 11.11% (lines) is below the 50% threshold"
 }
+
+@test "file_entry: one file's counts, attributed to its suite and runner" {
+  entry="$(coverage__file_entry 8 9 unit python)"
+
+  assert_equal "$(@get "$entry" '.covered')" "8"
+  assert_equal "$(@get "$entry" '.total')" "9"
+  assert_equal "$(@get "$entry" '.suite')" "unit"
+  assert_equal "$(@get "$entry" '.runner')" "python"
+}
+
+@test "report: the metric, the files and the totals, in the shape the gate reads" {
+  files="$(@obj '."src/lib.py"' "$(coverage__file_entry 8 9 unit python)")"
+  built="$(coverage__report lines "$files" 8 9)"
+
+  assert_equal "$(coverage__metric "$built")" "lines"
+  assert_equal "$(coverage__percent "$built")" "88.89"
+  assert_equal "$(@get "$built" '.files."src/lib.py".runner')" "python"
+}

@@ -146,13 +146,3 @@ FUN
   }
 }
 
-: <<'DOC'
-Desugars @runner.node_test into the flat node_test_<role> functions, then
-registers it under "node_test". Guarded so a re-import sources the
-interpreter, desugars, and registers at most once.
-DOC
-command -v interpreter__load_runner >/dev/null 2>&1 \
-  || import "$SHELLOPS_DIR/interpreter/api.sh"
-command -v node_test_run_selected >/dev/null 2>&1 \
-  || interpreter__load_runner node_test @runner.node_test
-@is_true "$(testing__adapter_registered node_test)" || testing__register_adapter node_test

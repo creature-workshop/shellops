@@ -147,3 +147,34 @@ coverage__gate() {
   error "Coverage $__coverage__gate__percent% ($(coverage__metric "$1")) is below the $__coverage__gate__threshold% threshold"
   return 1
 }
+
+: <<'PUB_FUN'
+Prints one file's entry of a report: what was covered out of what could be,
+attributed to the suite and runner that measured it. A runner building its
+report with structs puts these under the file's path, as lib/coverage/jq's
+file_entry does for one built with jq.
+
+  coverage__file_entry 8 9 unit python  ->  {"covered":8,"total":9,"suite":"unit","runner":"python"}
+PUB_FUN
+coverage__file_entry() {
+  @obj \
+    '.covered' "$1" \
+    '.total' "$2" \
+    '.suite' "$3" \
+    '.runner' "$4"
+}
+
+: <<'PUB_FUN'
+Prints a report: the metric the counts count, the files object of entries
+keyed by workspace-relative path, and the workspace totals. The structs twin
+of lib/coverage/jq's report.
+
+  coverage__report lines "$files" 10 12
+    ->  {"metric":"lines","files":{...},"totals":{"covered":10,"total":12}}
+PUB_FUN
+coverage__report() {
+  @obj \
+    '.metric' "$1" \
+    '.files' "$2" \
+    '.totals' "$(@obj '.covered' "$3" '.total' "$4")"
+}

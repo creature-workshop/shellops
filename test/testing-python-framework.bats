@@ -12,6 +12,7 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/python/python.runner.op.sh"
+  testing__load_runner python
 }
 
 teardown() {
@@ -59,12 +60,13 @@ STUB
   export COVERAGE_JSON='{"files":{"workshop/plan.py":{"summary":{"covered_lines":8,"num_statements":10}},"workshop/ops.py":{"summary":{"covered_lines":2,"num_statements":2}}},"totals":{"covered_lines":10,"num_statements":12}}'
 }
 
-@test "register: the python adapter self-registers on import" {
+@test "register: the python plugin loads under its id, with no registration of its own" {
   assert_equal "$(testing__adapter_registered python)" true
 }
 
-@test "register: re-importing the adapter does not double-register" {
+@test "register: loading the plugin again does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/python/python.runner.op.sh"
+  testing__load_runner python
 
   run testing__adapter_ids
   assert_success
@@ -123,6 +125,29 @@ STUB
   assert_line "$TEST_PROJ/app"
 }
 
+@test "run_selected: runs the files through pytest when the suite names it, under coverage too" {
+  setup_proj
+  write_python_stub
+  cfg="$(@set "$(python_suite_defaults)" '.framework' "pytest")"
+  cfg="$(@set "$cfg" '.source' "$(@arr workshop)")"
+
+  run python_run_selected "$cfg" tests/test_plan.py
+  assert_success
+
+  run cat "$ARGV_LOG"
+  assert_line "python3 -m coverage run --source=workshop -m pytest tests/test_plan.py"
+}
+
+@test "run_selected: a framework that is neither unittest nor pytest is refused, naming it" {
+  setup_proj
+  write_python_stub
+  cfg="$(@set "$(python_suite_defaults)" '.framework' "nose")"
+
+  run python_run_selected "$cfg" tests/test_plan.py
+  assert_failure
+  assert_output --partial "framework must be unittest or pytest, not 'nose'"
+}
+
 @test "run_selected: fails when no test files are given" {
   setup_proj
 
@@ -141,6 +166,18 @@ STUB
 
   run cat "$ARGV_LOG"
   assert_line "python3 -m unittest discover -s spec -t . -p test_*.py"
+}
+
+@test "run_all: pytest collects the whole suite from the root by its own rules" {
+  setup_proj
+  write_python_stub
+  cfg="$(@set "$(python_suite_defaults)" '.framework' "pytest")"
+
+  run python_run_all "$cfg"
+  assert_success
+
+  run cat "$ARGV_LOG"
+  assert_line "python3 -m pytest tests"
 }
 
 @test "coverage_summary: normalizes coverage.py's report to lines, keyed by workspace path" {
@@ -188,14 +225,16 @@ STUB
   assert_equal "$(@get "$frag" '.properties.runner.const')" "python"
   assert_equal "$(@get "$frag" '.additionalProperties')" "false"
   assert_equal "$(@get "$frag" '.properties.interpreter.type')" "string"
+  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.framework.enum')" '["unittest","pytest"]'
   assert_equal "$(@get "$frag" '.properties.source.type')" "array"
   assert_equal "$(@get "$frag" '.properties.report_dir.type')" "string"
 }
 
-@test "suite_defaults: tests under tests/ as test_<stem>.py, python3, nothing measured" {
+@test "suite_defaults: tests under tests/ as test_<stem>.py, python3 through unittest, nothing measured" {
   local d
   d="$(python_suite_defaults)"
   assert_equal "$(@get "$d" '.runner')" "python"
+  assert_equal "$(@get "$d" '.framework')" "unittest"
   assert_equal "$(@get "$d" '.root')" "tests"
   assert_equal "$(@get "$d" '.glob')" "test_*.py"
   assert_equal "$(@get "$d" '.interpreter')" "python3"

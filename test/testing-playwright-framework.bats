@@ -11,6 +11,7 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/playwright/playwright.runner.op.sh"
+  testing__load_runner playwright
 }
 
 teardown() {
@@ -37,12 +38,13 @@ write_playwright_stub() {
   chmod +x "$TEST_PROJ/$dir/node_modules/.bin/playwright"
 }
 
-@test "register: the playwright adapter self-registers on import" {
+@test "register: the playwright plugin loads under its id, with no registration of its own" {
   assert_equal "$(testing__adapter_registered playwright)" true
 }
 
-@test "register: re-importing the adapter does not double-register" {
+@test "register: loading the plugin again does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/playwright/playwright.runner.op.sh"
+  testing__load_runner playwright
 
   run testing__adapter_ids
   assert_success

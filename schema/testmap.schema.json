@@ -459,6 +459,10 @@
                   }
                 ]
               },
+              "framework": {
+                "enum": ["unittest", "pytest"],
+                "description": "The test framework the files run through, as the module `python -m` runs: \"unittest\" by default, the standard library's, or \"pytest\", which runs unittest suites unchanged and collects the whole suite by its own rules."
+              },
               "interpreter": {
                 "type": "string",
                 "description": "The command that runs Python, one or several words: \"python3\" by default, or \"uv run python\" for a project whose environment uv keeps."

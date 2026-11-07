@@ -11,6 +11,7 @@ setup() {
 
   import "$SHELLOPS_DIR/lib/testing/api.sh"
   import "$SHELLOPS_DIR/lib/testing/frameworks/node_test/node_test.runner.op.sh"
+  testing__load_runner node_test
 }
 
 teardown() {
@@ -37,12 +38,13 @@ write_node_stub() {
   export PATH="$STUB_BIN:$PATH"
 }
 
-@test "register: the node_test adapter self-registers on import" {
+@test "register: the node_test plugin loads under its id, with no registration of its own" {
   assert_equal "$(testing__adapter_registered node_test)" true
 }
 
-@test "register: re-importing the adapter does not double-register" {
+@test "register: loading the plugin again does not double-register" {
   import "$SHELLOPS_DIR/lib/testing/frameworks/node_test/node_test.runner.op.sh"
+  testing__load_runner node_test
 
   run testing__adapter_ids
   assert_success

@@ -128,13 +128,3 @@ FUN
   }
 }
 
-: <<'DOC'
-Desugars @runner.playwright into the flat playwright_<role> functions, then
-registers it under "playwright". Guarded so a re-import sources the
-interpreter, desugars, and registers at most once.
-DOC
-command -v interpreter__load_runner >/dev/null 2>&1 \
-  || import "$SHELLOPS_DIR/interpreter/api.sh"
-command -v playwright_run_selected >/dev/null 2>&1 \
-  || interpreter__load_runner playwright @runner.playwright
-@is_true "$(testing__adapter_registered playwright)" || testing__register_adapter playwright
