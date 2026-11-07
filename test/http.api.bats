@@ -42,6 +42,15 @@ setup() {
   grep -q -- '-X POST ' "$BATS_TEST_TMPDIR/argv"
 }
 
+@test "http__request: a struct body goes on the wire as JSON whatever the backend holds, and any other body as written" {
+  curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
+  http__post "https://example.test/x" "$(@obj '.a' 1)" > /dev/null
+  http__post "https://example.test/x" "grant_type=x" > /dev/null
+  grep -q -- '--data {' "$BATS_TEST_TMPDIR/argv"
+  grep -q '"a": 1' "$BATS_TEST_TMPDIR/argv"
+  grep -q -- '--data grant_type=x' "$BATS_TEST_TMPDIR/argv"
+}
+
 @test "http__request: the options' further headers reach curl, and naming none adds nothing" {
   curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
   http__get "https://example.test/models" "$(@obj '.headers' "$(@obj '."x-api-key"' 'k' '."anthropic-version"' '2023-06-01')")" > /dev/null

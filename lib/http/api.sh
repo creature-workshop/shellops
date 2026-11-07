@@ -306,6 +306,22 @@ __http__download_attempt() {
   return 1
 }
 
+:<<'FUN'
+Prints the request body <body> as it goes on the wire: a struct as JSON,
+whatever form the structs backend holds it in, since JSON is what a server
+reads; any other text as written.
+
+  __http__body_on_the_wire "$(@obj .a 1)"  ->  {"a": 1}, over lines
+  __http__body_on_the_wire 'grant_type=x'  ->  grant_type=x
+FUN
+__http__body_on_the_wire() {
+  if __http__body_on_the_wire__json="$(@dump "$1" 2>/dev/null)"; then
+    println "$__http__body_on_the_wire__json"
+  else
+    println "$1"
+  fi
+}
+
 :<<'PUB_FUN'
 Low-level HTTP request with automatic retry on server errors.
 
@@ -350,6 +366,7 @@ http__request() {
   fi
 
   if [ -n "$__http__request__body" ]; then
+    __http__request__body="$(__http__body_on_the_wire "$__http__request__body")"
     set -- "$@" --data "$__http__request__body"
   fi
 

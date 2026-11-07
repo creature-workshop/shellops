@@ -27,7 +27,9 @@ Prints the loads among the tracked <files> (a struct array of $PROJ-relative
 paths) as a struct array of {from, to} edges, sorted and unique. Each
 language with a provider is read in one pass by that provider, and an edge
 to a file outside <files> is dropped; a file of a language with no provider
-loads nothing as far as this graph knows.
+loads nothing as far as this graph knows. The tracked tree is as large as
+the repository, past what one jq argument may hold, so it follows the edges
+on the filter's stdin as a second document, a blank line between them.
 
   testing__imports__import_edges '["lib/git/api.sh", "lib/structs/api.sh", "engine/cli/Cargo.toml", "engine/parser/Cargo.toml"]'
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"},
@@ -47,9 +49,7 @@ testing__imports__import_edges() {
     "$__testing__imports__TESTING_IMPORT_EDGES_LINES"
   )" || return 1
 
-  # The tracked tree is as large as the repository, past what one jq argument
-  # may hold, so it follows the edges on the filter's stdin as a second document.
-  @jq "$__testing__imports__EDGES_AMONG" "$__testing__imports__TESTING_IMPORT_EDGES_READ$__testing__imports__NL$1"
+  @jq "$__testing__imports__EDGES_AMONG" "$__testing__imports__TESTING_IMPORT_EDGES_READ$__testing__imports__NL$__testing__imports__NL$1"
 }
 
 : <<'FUN'

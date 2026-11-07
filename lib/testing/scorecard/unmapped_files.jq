@@ -1,6 +1,6 @@
 # Tracked source files no area covers, plus a top-level rollup.
 #
-# Input: two documents, one per line: the manifest `areas` object (see
+# Input: two documents, a blank line between them: the manifest `areas` object (see
 #        schema/testmap.schema.json), then the tracked tree, repo-relative
 #        ([<file>, ...]).
 # Args:  --argjson suites {<suite>: {...}}  the effective suites

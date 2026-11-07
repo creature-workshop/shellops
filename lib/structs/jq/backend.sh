@@ -4,7 +4,8 @@
 The jq backend: the verbs run jq over JSON text, one process per verb.
 
 api.sh imports this fragment when STRUCTS_BACKEND names jq, as it imports
-awk/backend.sh and silt/backend.sh for theirs. It defines
+awk/backend.sh and silt/backend.sh for theirs, and silt/backend.sh imports
+it for the jq form of the verbs it carries. It defines
 __structs__jq__<verb> for each verb that has an implementation per
 backend, and the jq half of each helper api.sh runs on whichever backend
 is live. jq is reached as the command it is, so no stand-in shadows it.

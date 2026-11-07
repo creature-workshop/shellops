@@ -2,7 +2,7 @@
 # (test, file) pair in the trace map where a change to the file would not
 # select the test, grouped by file and naming the area the file falls under.
 #
-#   input:   two documents, one per line: the trace map
+#   input:   two documents, a blank line between them: the trace map
 #            (schema/testing-trace.schema.json), then the attached areas,
 #            every area's tests filled the way selection fills them,
 #            importers included

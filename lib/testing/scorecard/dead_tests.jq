@@ -1,7 +1,7 @@
 # Explicit test entries (the manifest's per-area .tests overrides) that name
 # nothing in the tracked tree, as an array of {area, suite, entry} findings.
 #
-# Input: two documents, one per line: the areas object (pre-attach, so .tests
+# Input: two documents, a blank line between them: the areas object (pre-attach, so .tests
 #        is exactly what the manifest declared), then the tracked tree,
 #        repo-relative ([<file>, ...]).
 #

@@ -469,7 +469,7 @@ args:
 FUN
 __testing__scorecard__unmapped() {
   @jq "$__testing__scorecard__UNMAPPED" \
-    "$1$__testing__scorecard__NL$3" \
+    "$1$__testing__scorecard__NL$__testing__scorecard__NL$3" \
     -L "$__testing__scorecard__JQLIB" \
     --argjson suites "$2"
 }
@@ -517,7 +517,7 @@ args:
 FUN
 __testing__scorecard__dead_tests() {
   @jq "$__testing__scorecard__DEAD_TESTS" \
-    "$1$__testing__scorecard__NL$2" \
+    "$1$__testing__scorecard__NL$__testing__scorecard__NL$2" \
     -L "$__testing__scorecard__JQLIB"
 }
 
@@ -535,7 +535,7 @@ args:
 FUN
 __testing__scorecard__orphans() {
   @jq "$__testing__scorecard__ORPHANS" \
-    "$1$__testing__scorecard__NL$3" \
+    "$1$__testing__scorecard__NL$__testing__scorecard__NL$3" \
     -L "$__testing__scorecard__JQLIB" \
     --argjson suites "$2"
 }

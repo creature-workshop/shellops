@@ -96,20 +96,22 @@ __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compac
 
 :<<'CONST'
 The backend the verbs run on, as STRUCTS_BACKEND names it: jq, awk or
-silt. The boot chooses before this file loads, jq when it is installed and
-the awk engine when it is not, so ops install can run before jq exists
-and install it; a test pins it (lib/self/structs.sh). A caller that reaches
-this file without the boot runs on jq. Chosen once, and sticky: this file
-is sourced more than once per process, and a later pass keeps the first
-choice.
+silt. The boot chooses before this file loads: silt where the strata tree
+it fetched holds the SILT library, jq where it does not and jq is
+installed, and the awk engine where neither is, so ops install can run
+before jq exists and install it; a test pins it (lib/self/structs.sh). A
+caller that reaches this file without the boot runs on jq. Chosen once,
+and sticky: this file is sourced more than once per process, and a later
+pass keeps the first choice.
 CONST
 __structs__BACKEND="${__structs__BACKEND:-${STRUCTS_BACKEND:-jq}}"
 
 :<<'DOC'
 The chosen backend's fragment, lib/structs/<backend>/backend.sh: its
-implementations of the verbs, and under a backend that is not jq, the
-stand-in that shadows jq. A backend nothing provides fails here, naming
-the file.
+implementations of the verbs, and under a backend that is not jq, what
+shadows the jq command: under awk a stand-in that refuses, under silt an
+adapter that runs the installed jq on a translated document. A backend
+nothing provides fails here, naming the file.
 DOC
 . "$__structs__DIR/$__structs__BACKEND/backend.sh"
 
@@ -1774,6 +1776,10 @@ A filter that exits non-zero produced no answer, so this reports the failure
 and returns that status rather than printing nothing: an empty result is a
 value a caller will happily carry on with, and the failure would vanish.
 
+The input may hold several documents, a blank line between one and the
+next, for a script that reads the second with input: that is how a value
+too large for an argument reaches a script.
+
 Usage:
   @jq "$script_file" "$struct"
   @jq "$script_file" "$struct" --arg name "value"
@@ -1854,18 +1860,51 @@ __structs__no_jq() {
 }
 
 :<<'FUN'
-Passes on the jq backend; fails the named refusal <what> on any other.
-A verb the backend does not carry at all needs no guard, since the jq
-stand-in catches it; this is for a backend that carries the verb but not
-one form of its arguments, so the form is refused by name.
+Passes where the jq form of a verb can run: on the jq backend, and on a
+backend whose fragment reaches an installed jq; fails the named refusal
+<what> elsewhere. A verb the backend does not carry at all needs no
+guard, since what shadows jq catches it; this is for a backend that
+carries the verb but not one form of its arguments, so the form is
+refused by name.
 
   __structs__require_jq "@join with a template"
-    ->  @join with a template: needs the jq backend; ..., under awk or silt
+    ->  @join with a template: needs the jq backend; ..., under awk
 FUN
 __structs__require_jq() {
-  if [ "$__structs__BACKEND" = "jq" ]; then
+  if [ "$(__structs__backend_has_jq)" = true ]; then
     return 0
   fi
   fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
   return 1
+}
+
+:<<'FUN'
+Runs the jq backend's implementation of the verb <verb>,
+__structs__jq__<verb>, with the arguments after it: the jq form of a verb
+another backend carries, a template, a filter or a computed member, once
+__structs__require_jq has passed. A backend that hands a form here
+imports the jq fragment, so the implementation is defined.
+
+  __structs__jq_form dump "$doc" 'del(.a)'  ->  __structs__jq__dump "$doc" 'del(.a)'
+FUN
+__structs__jq_form() {
+  __structs__jq_form__verb="$1"
+  shift
+  "__structs__jq__${__structs__jq_form__verb}" "$@"
+}
+
+:<<'FUN'
+Prints true when the live backend can run a jq expression: the jq
+backend always, and another backend when its fragment defines
+__structs__<backend>__has_jq and that prints true. Prints false
+otherwise.
+FUN
+__structs__backend_has_jq() {
+  if [ "$__structs__BACKEND" = "jq" ]; then
+    println true
+  elif command -v "__structs__${__structs__BACKEND}__has_jq" >/dev/null 2>&1; then
+    "__structs__${__structs__BACKEND}__has_jq"
+  else
+    println false
+  fi
 }

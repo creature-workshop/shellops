@@ -4,9 +4,10 @@
 # a list as a SILT document and a scalar in its JSON spelling; it starts no
 # jq; it carries the verbs beyond the ported list that SILT has a verb for;
 # it validates through strata, following a reference to another schema
-# file; it refuses a jq expression by name; and its own splits leave the
-# caller's IFS as they found it. That it answers as the jq backend does is
-# test/structs-differential.bats.
+# file; it runs a jq expression through the installed jq with the document
+# translated, and refuses it by name when none is installed; and its own
+# splits leave the caller's IFS as they found it. That it answers as the jq
+# backend does is test/structs-differential.bats.
 
 # The case programs are single-quoted on purpose: they expand inside the
 # child shell the backend runs in, never here.
@@ -153,20 +154,80 @@ on_silt() {
   assert_output "$(printf '{\n  "a": [\n    1\n  ]\n}')"
 }
 
-@test "a verb that takes a jq expression refuses by name" {
-  run on_silt '@join "[\"a\"]" , ".x"'
+@test "a verb that takes a jq expression runs through the installed jq, the document translated" {
+  run on_silt '@filter "$(@arr 1 2 3)" ". > 1"'
+  assert_success
+  assert_output '[2,3]'
+
+  run on_silt '@dump "$(@obj .a 1 .b 2)" "del(.a)"'
+  assert_success
+  assert_output '{
+  "b": 2
+}'
+
+  run on_silt '@join "$(@arr "$(@obj .x a)" "$(@obj .x b)")" , ".x"'
+  assert_success
+  assert_output 'a,b'
+}
+
+@test "a path that is a jq expression reaches jq, and a plain path never does" {
+  run on_silt '@get "$(@obj .glob "*.rs")" ".glob | if type == \"array\" then . else [.] end" "$(@arr)"'
+  assert_success
+  assert_output '[
+  "*.rs"
+]'
+
+  run on_silt '@get "$(@arr "$(@obj .id 3)")" ".[0].id // empty"'
+  assert_success
+  assert_output '3'
+
+  run on_silt '@typeof "$(@obj .a "$(@arr 1 2)")" ".a | length"'
+  assert_success
+  assert_output 'number'
+
+  run on_silt '__structs__silt__plain_path ".a.\"b-c\".[0]"; println "$__structs__silt__plain_path__answer"; __structs__silt__plain_path ".[]"; println "$__structs__silt__plain_path__answer"; __structs__silt__plain_path "."; println "$__structs__silt__plain_path__answer"'
+  assert_success
+  assert_output 'true
+false
+true'
+}
+
+@test "jq: a SILT document on stdin and a SILT --argjson value reach the script as JSON, and raw input as written" {
+  run on_silt 'println "$(@obj .n 1)" | jq -c --argjson other "$(@arr 2 3)" "[.n, \$other[]]"'
+  assert_success
+  assert_output '[1,2,3]'
+
+  run on_silt 'println "$(@obj .n 1)" | jq -c ".n"'
+  assert_success
+  assert_output '1'
+
+  run on_silt 'printf "%s\n\n%s\n" "$(@obj .n 1)" "$(@arr 2 3)" | jq -c "[.n, input[]]"'
+  assert_success
+  assert_output '[1,2,3]'
+
+  run on_silt '@from_codeblock "$(printf "%s\n" "\`\`\`json" "{\"a\": 1}" "\`\`\`")"'
+  assert_success
+  assert_output '{"a":1}'
+
+  run on_silt 'printf "x" | jq -n "2"'
+  assert_success
+  assert_output '2'
+}
+
+@test "a verb that takes a jq expression refuses by name when no jq is installed" {
+  mkdir -p "$BATS_TEST_TMPDIR/nojq"
+  for __f in /usr/bin/* /bin/*; do
+    __b="$(basename "$__f")"
+    [ "$__b" = jq ] && continue
+    [ -e "$BATS_TEST_TMPDIR/nojq/$__b" ] || ln -s "$__f" "$BATS_TEST_TMPDIR/nojq/$__b" 2>/dev/null || true
+  done
+  PATH="$BATS_TEST_TMPDIR/nojq" command -v jq >/dev/null && skip "host jq outside /usr/bin and /bin"
+
+  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@join "[\"a\"]" , ".x"'
   assert_failure
   assert_output --partial "@join with a template: needs the jq backend"
 
-  run on_silt '@dump "{}" "del(.a)"'
-  assert_failure
-  assert_output --partial "@dump with a filter: needs the jq backend"
-
-  run on_silt '@project "[{}]" "{label: .name}"'
-  assert_failure
-  assert_output --partial "@project with a computed member: needs the jq backend"
-
-  run on_silt '@filter "[1]" ". > 0"'
+  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@filter "[1]" ". > 0"'
   assert_failure
   assert_output --partial "this verb needs the jq backend"
 }

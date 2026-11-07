@@ -695,7 +695,7 @@ cmd_scorecard() {
   __cmd_scorecard__report="$(testing__scorecard__scorecard "$__cmd_scorecard__options")" || exit 1
 
   if @is_true "$__cmd_scorecard__json"; then
-    printf '%s\n' "$__cmd_scorecard__report"
+    @dump "$__cmd_scorecard__report"
     return 0
   fi
 
