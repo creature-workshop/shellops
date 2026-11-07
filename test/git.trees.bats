@@ -121,6 +121,15 @@ sorted() {
   assert_equal "$(git__trees__url https://elsewhere/strata.git https://forge/ksoft/shellops.git)" "https://elsewhere/strata.git"
 }
 
+@test "git__trees__sibling: the repository beside another on the same host and owner, with its .git ending, and -staging on the name beside a staging copy" {
+  assert_equal "$(git__trees__sibling https://forge/ksoft/strata.git shell-logs)" "https://forge/ksoft/shell-logs.git"
+  assert_equal "$(git__trees__sibling https://forge/ksoft/libraries/shell-logs.git shell-goldens)" "https://forge/ksoft/libraries/shell-goldens.git"
+  assert_equal "$(git__trees__sibling https://github.com/org/shellops-staging.git strata)" "https://github.com/org/strata-staging.git"
+  assert_equal "$(git__trees__sibling https://gitlab.com/org/staging/shellops.git strata)" "https://gitlab.com/org/staging/strata.git"
+  assert_equal "$(git__trees__sibling git@forge:ksoft/strata shell-logs)" "git@forge:ksoft/shell-logs"
+  assert_equal "$(git__trees__sibling /forges/ksoft/strata.git shell-logs)" "/forges/ksoft/shell-logs.git"
+}
+
 @test "git__trees__fetch_url: in a CI job a URL on the CI server carries the job token, and every other URL, or any URL outside a job, is as it is" {
   CI_SERVER_URL=https://forge CI_JOB_TOKEN=t run git__trees__fetch_url https://forge/ksoft/strata.git
   assert_output "https://gitlab-ci-token:t@forge/ksoft/strata.git"

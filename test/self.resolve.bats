@@ -42,7 +42,7 @@ declare_tools_git() {
   assert_equal "$(@get "$output" '."shell-logs".commit')" "$LOGS"
   assert_equal "$(@get "$output" '."shell-logs".via')" "strata"
   assert_equal "$(@get "$output" '."shell-logs".mount')" "shell/.logs"
-  assert_equal "$(@get "$output" '."shell-logs".repository')" "../shell-logs.git"
+  assert_equal "$(@get "$output" '."shell-logs".repository' none)" "none"
   assert_equal "$(@get "$output" '.shellops' none)" "none"
   assert_equal "$(@len "$output")" 2
   assert [ -f "$HOST/.ops/cache/strata/$STRATA/shell/silt/api.sh" ]

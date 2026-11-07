@@ -112,16 +112,11 @@ go-install:
 git:
   shell-scan:
     version: da3ddd31b8dd705898931470d675ca4c35aaf730
-    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git
   shell-tree:
     version: 0d2e619720c88827da18005539225a6bf3b0b16d
-    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git
   shell-docs:
     version: f8e0ce7198a580971b0933fa20680d39a80ea1ae
-    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git
   shell-goldens:
     version: 0bed61d8fa953740366e1418591d355e05f6e87a
-    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git
   shell-lint:
     version: 6bb8baf3915fd940dea47627c1387af0b9511a35
-    repository: https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git

@@ -220,14 +220,19 @@ write_host_lock() {
   assert_line "export STRATA_DIR=\"$SHELLOPS_DIR/.ops/cache/strata/$STRATA\""
 }
 
-@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a relative one resolves beside the parent's, and a dependency with none is beside the host's origin" {
+@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a dependency reached through a parent is beside the parent's whatever it declared, and one with no repository is beside the host's origin" {
   assert_equal "$(self__pins__url "$HOST" strata '' '')" "$FORGE/strata.git"
   assert_equal "$(STRATA_URL=/elsewhere/strata.git self__pins__url "$HOST" strata '' '')" "/elsewhere/strata.git"
 
   self__pins__forget
   self__pins__remember strata "https://forge/ksoft/strata.git" "$STRATA"
   assert_equal "$(self__pins__url "$HOST" shell-logs ../shell-logs.git strata)" "https://forge/ksoft/shell-logs.git"
-  assert_equal "$(self__pins__url "$HOST" shell-goldens ../libraries/shell-goldens.git strata)" "https://forge/ksoft/libraries/shell-goldens.git"
+  assert_equal "$(self__pins__url "$HOST" shell-goldens https://forge/ksoft/libraries/shell-goldens.git strata)" "https://forge/ksoft/shell-goldens.git"
+  assert_equal "$(self__pins__url "$HOST" shell-goldens '' strata)" "https://forge/ksoft/shell-goldens.git"
+
+  self__pins__forget
+  self__pins__remember strata "https://github.com/org/strata-staging.git" "$STRATA"
+  assert_equal "$(self__pins__url "$HOST" shell-logs '' strata)" "https://github.com/org/shell-logs-staging.git"
 
   run self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool '' ''
   assert_failure
