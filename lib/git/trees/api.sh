@@ -132,34 +132,6 @@ git__trees__url() {
 }
 
 : <<'PUB_FUN'
-Prints the URL of the repository named <name> beside the repository at
-<base>: the same host and owner, with the same .git ending, and -staging
-on the name when the repository at <base> carries it, since a host
-without groups marks its staging copies that way.
-
-  git__trees__sibling https://forge/ksoft/strata.git shell-logs             ->  https://forge/ksoft/shell-logs.git
-  git__trees__sibling https://github.com/org/shellops-staging.git strata   ->  https://github.com/org/strata-staging.git
-  git__trees__sibling git@forge:ksoft/strata shell-logs                    ->  git@forge:ksoft/shell-logs
-
-Usage: git__trees__sibling <base> <name>
-PUB_FUN
-git__trees__sibling() {
-  __git__trees__sibling__owner="${1%/*}"
-  __git__trees__sibling__self="${1##*/}"
-  __git__trees__sibling__ending=""
-  case "$__git__trees__sibling__self" in
-    *.git)
-      __git__trees__sibling__ending=".git"
-      __git__trees__sibling__self="${__git__trees__sibling__self%.git}"
-      ;;
-  esac
-  case "$__git__trees__sibling__self" in
-    *-staging) printf '%s/%s-staging%s\n' "$__git__trees__sibling__owner" "$2" "$__git__trees__sibling__ending" ;;
-    *)         printf '%s/%s%s\n' "$__git__trees__sibling__owner" "$2" "$__git__trees__sibling__ending" ;;
-  esac
-}
-
-: <<'PUB_FUN'
 Prints true when <url> names a repository on its own: a URL with a
 scheme, an absolute path, or git's scp-like "user@host:path" form. Prints
 false for a path such as "../strata.git", which git resolves against the

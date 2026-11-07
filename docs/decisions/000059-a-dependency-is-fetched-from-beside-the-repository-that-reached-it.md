@@ -15,21 +15,18 @@ repository's declaration, which for the libraries was an absolute URL on
 the box, so a copy of shellops on github.com still fetched strata's
 dependencies from the box. The box is the development forge, and no
 download target for a stranger. shellops is promoted across three forges
-([ADR.25@shellops](000025-a-rung-is-earned-before-its-tag.md)), and
-GitHub has no groups inside an organisation, so a staging copy there is
-the repository's name with `-staging` on it.
+([ADR.25@shellops](000025-a-rung-is-earned-before-its-tag.md)), so a
+copy of it on another forge has the same libraries beside it there.
 
 ## Decision
 
 A dependency is fetched from beside the repository that reached it: beside
 the consumer's own origin for a direct entry that names no repository, and
 beside the parent's repository for one reached through another, whatever
-the parent's declaration names. Beside means the same host and owner and
-the dependency's name, with `-staging` on the name when the repository it
-sits beside carries it. The lock records a dependency reached through
-another without a repository; `<NAME>_URL` in the environment still names
-one by hand. A direct entry may still name a repository of its own, which
-is taken as written.
+the parent's declaration names: `../<name>.git` as git resolves it. The
+lock records a dependency reached through another without a repository;
+`<NAME>_URL` in the environment still names one by hand. A direct entry
+may still name a repository of its own, which is taken as written.
 
 Every dependency therefore has a copy beside every copy of its consumer,
 on every forge the ladder reaches, kept current until it has a ladder of
@@ -44,3 +41,8 @@ its own.
   keeping each current.
 - The `repository` a lock recorded for a tree reached through another is
   ignored when read and dropped on the next write.
+- A copy whose siblings are not named as it is names them through
+  `<NAME>_URL` itself. shellops' staging copy on GitHub, `shellops-staging`
+  because GitHub has no groups inside an organisation, does so in its own
+  workflow, from the names its lock records; the library knows nothing of
+  it.

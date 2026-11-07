@@ -230,10 +230,6 @@ write_host_lock() {
   assert_equal "$(self__pins__url "$HOST" shell-goldens https://forge/ksoft/libraries/shell-goldens.git strata)" "https://forge/ksoft/shell-goldens.git"
   assert_equal "$(self__pins__url "$HOST" shell-goldens '' strata)" "https://forge/ksoft/shell-goldens.git"
 
-  self__pins__forget
-  self__pins__remember strata "https://github.com/org/strata-staging.git" "$STRATA"
-  assert_equal "$(self__pins__url "$HOST" shell-logs '' strata)" "https://github.com/org/shell-logs-staging.git"
-
   run self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool '' ''
   assert_failure
   assert_output --partial "has no origin"

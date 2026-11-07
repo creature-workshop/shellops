@@ -17,11 +17,11 @@ git dependency (ADR 000048): a consumer declares no strata. When its lock
 names any, the consumer's trees are made present from its own cache after
 shellops', and a name both locks carry is the consumer's.
 
-A dependency is fetched from beside the repository that reached it: this
-repository's origin for a direct entry naming no repository, the parent's
-for one reached through it, whatever the parent declared. One lock then
-serves every host that holds the siblings (git__trees__sibling).
-<NAME>_URL in the environment names the repository instead.
+A dependency is fetched from beside the repository that reached it, as
+git resolves "../<name>.git": this repository's origin for a direct entry
+naming no repository, the parent's for one reached through it, whatever
+the parent declared. One lock then serves every host that holds the
+siblings. <NAME>_URL in the environment names the repository instead.
 
 A tree the pins name carries the command <name> when it has an executable
 cli/<name>. The ops dispatcher runs that command when shellops has no
@@ -343,7 +343,7 @@ self__pins__url() {
     return 0
   fi
   if [ -n "$4" ]; then
-    git__trees__sibling "$(__self__pins__url_of "$4")" "$2"
+    git__trees__url "../$2.git" "$(__self__pins__url_of "$4")"
     return 0
   fi
   if [ -n "${3:-}" ]; then
@@ -351,7 +351,7 @@ self__pins__url() {
     return
   fi
   __self__pins__url__base="$(git__trees__origin "$1")" || return 1
-  git__trees__sibling "$__self__pins__url__base" "$2"
+  git__trees__url "../$2.git" "$__self__pins__url__base"
 }
 
 : <<'FUN'
