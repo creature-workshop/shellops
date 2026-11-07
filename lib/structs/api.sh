@@ -1776,9 +1776,12 @@ A filter that exits non-zero produced no answer, so this reports the failure
 and returns that status rather than printing nothing: an empty result is a
 value a caller will happily carry on with, and the failure would vanish.
 
-Input: the value may hold several documents, a blank line between one and the
-next, for a script that reads the second with input: that is how a value too
-large for an argument reaches a script.
+Parameters:
+  $1   The .jq script file.
+  $2   The input struct. It may hold several documents, a blank line between
+       one and the next, for a script that reads the second with input: that
+       is how a value too large for an argument reaches a script.
+  ...  Extra jq flags, --arg and --argjson among them.
 
 Usage:
   @jq "$script_file" "$struct"
