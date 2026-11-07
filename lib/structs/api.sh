@@ -1857,6 +1857,17 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
+Prints a struct as YAML, the inverse of @from_yaml, for a file a person
+reads and edits. The YAML is written through yq, which ops.lock provisions,
+the same program @from_yaml reads with.
+
+Usage: @to_yaml "$struct"
+PUB_FUN
+@to_yaml() {
+  println "$1" | yq -p=json -o=yaml '.'
+}
+
+:<<'PUB_FUN'
 Wraps a valid struct in a markdown fenced block. Pretty-prints before wrapping.
 Fails if the input is not a valid struct.
 
