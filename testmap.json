@@ -677,7 +677,8 @@
               "test/install.bats",
               "test/self.config.bats",
               "test/self.lock.bats",
-              "test/self.dependencies.bats"
+              "test/self.dependencies.bats",
+              "test/self.structs.bats"
             ]
           }
         },

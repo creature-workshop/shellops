@@ -84,50 +84,34 @@ __structs__ARGV_SAFE_CHARS=32767
 __structs__NL="
 "
 
-:<<'DOC'
-The active backend: jq when installed, the awk engine when not, so ops
-install can run before jq exists and install it. STRUCTS_BACKEND overrides
-either way; tests pin it, nothing else should. STRUCTS_BACKEND=silt picks
-the SILT backend, the verbs on strata's SILT library in the calling shell
-(ADR 000048).
-DOC
-# Chosen once, and sticky: this file is sourced more than once per process
-# (.envrc and imports both reach it), and a later pass must not re-detect --
-# under the awk backend, `command -v jq` would find the shadow function below
-# and flip the backend onto an engine that is deliberately not there.
-if [ -z "${__structs__BACKEND:-}" ]; then
-  if [ -n "${STRUCTS_BACKEND:-}" ]; then
-    __structs__BACKEND="$STRUCTS_BACKEND"
-  elif command -v jq >/dev/null 2>&1; then
-    __structs__BACKEND="jq"
-  else
-    __structs__BACKEND="awk"
-  fi
-fi
+:<<'CONST'
+Every verb with an implementation per backend, one name per word: @<verb>
+is defined below as a call to __structs__dispatch, which runs the chosen
+backend's __structs__<backend>__<verb>. The awk engine and the SILT backend
+carry each of these, and the differential suite holds their answers to
+jq's. Porting a verb is exactly: write its implementation in each backend
+and add its name here.
+CONST
+__structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
-. "$__structs__DIR/awk/backend.sh"
+:<<'CONST'
+The backend the verbs run on, as STRUCTS_BACKEND names it: jq, awk or
+silt. The boot chooses before this file loads, jq when it is installed and
+the awk engine when it is not, so ops install can run before jq exists
+and install it; a test pins it (lib/self/structs.sh). A caller that reaches
+this file without the boot runs on jq. Chosen once, and sticky: this file
+is sourced more than once per process, and a later pass keeps the first
+choice.
+CONST
+__structs__BACKEND="${__structs__BACKEND:-${STRUCTS_BACKEND:-jq}}"
 
 :<<'DOC'
-The SILT backend loads only where it is the one chosen, since it loads
-strata's library with it.
+The chosen backend's fragment, lib/structs/<backend>/backend.sh: its
+implementations of the verbs, and under a backend that is not jq, the
+stand-in that shadows jq. A backend nothing provides fails here, naming
+the file.
 DOC
-if [ "$__structs__BACKEND" = "silt" ]; then
-  . "$__structs__DIR/silt/backend.sh"
-fi
-
-:<<'DOC'
-Under a backend that is not jq, jq itself is shadowed by a function that
-refuses, so a verb this backend does not port fails loudly the moment it
-reaches for jq -- no per-verb guard to write, and none to forget. The
-shadow lives for the whole process: the backend is chosen once at load,
-even when a jq gets installed along the way.
-DOC
-if [ "$__structs__BACKEND" != "jq" ]; then
-  jq() {  # public-name-check: allow -- a stand-in shadowing the jq command
-    fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
-    return 127
-  }
-fi
+. "$__structs__DIR/$__structs__BACKEND/backend.sh"
 
 :<<'FUN'
 What jq -r prints for path $2 of document $1, on whichever backend is live.
@@ -595,7 +579,7 @@ PUB_FUN
   unset $__structs__unlet__names
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Decodes a single struct value to raw shell text. Strings are emitted verbatim
 (unquoted); by default structured values pretty-print like `jq -r '.'`.
 
@@ -610,6 +594,13 @@ one-line text form, e.g. for dropping into a template.
 Usage:
   @unwrap "$fragment"
   @unwrap "$struct" "$(@obj '.compact' true)"
+PUB_FUN
+@unwrap() {
+  __structs__dispatch unwrap "$@"
+}
+
+:<<'FUN'
+The jq backend's @unwrap.
 FUN
 __structs__jq__unwrap() {
   __structs__jq__unwrap__opts="${2:-}"
@@ -619,7 +610,7 @@ __structs__jq__unwrap() {
   println "$1" | __structs__filter unwrap.jq -r --argjson opts "$__structs__jq__unwrap__opts"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Reads a field coerced to a single scalar string: arrays yield their first
 element, strings pass through, null/missing yield "", and anything else is
 stringified. Path defaults to the root.
@@ -627,6 +618,13 @@ stringified. Path defaults to the root.
 Usage:
   @scalar "$struct"
   @scalar "$struct" '.field'
+PUB_FUN
+@scalar() {
+  __structs__dispatch scalar "$@"
+}
+
+:<<'FUN'
+The jq backend's @scalar.
 FUN
 __structs__jq__scalar() {
   __structs__jq__scalar__query="$(__structs__normalize_path "${2:-.}")"
@@ -922,10 +920,17 @@ __structs__jq__unspill() {
   fi
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Variadic setter.
 
 Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
+PUB_FUN
+@set() {
+  __structs__dispatch set "$@"
+}
+
+:<<'FUN'
+The jq backend's @set.
 FUN
 __structs__jq__set() {
   __structs__jq__set__json="$1"
@@ -1060,7 +1065,7 @@ PUB_FUN
   @push '[]' '.' "$@"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Variadic append for struct arrays.
 
 Usage: @push "$struct" '{"a":1}' '{"b":2}' ...
@@ -1068,6 +1073,13 @@ Usage: @push "$struct" '{"a":1}' '{"b":2}' ...
 
 When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the path.
+PUB_FUN
+@push() {
+  __structs__dispatch push "$@"
+}
+
+:<<'FUN'
+The jq backend's @push.
 FUN
 __structs__jq__push() {
   __structs__jq__push__json="$1"
@@ -1111,25 +1123,39 @@ __structs__jq__push() {
   return "$__structs__jq__push__status"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns the last element of a struct array.
 
 Usage: @last "$array"
+PUB_FUN
+@last() {
+  __structs__dispatch last "$@"
+}
+
+:<<'FUN'
+The jq backend's @last.
 FUN
 __structs__jq__last() {
   println "$1" | __structs__filter last.jq -c
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns the first element of a struct array.
 
 Usage: @first "$array"
+PUB_FUN
+@first() {
+  __structs__dispatch first "$@"
+}
+
+:<<'FUN'
+The jq backend's @first.
 FUN
 __structs__jq__first() {
   println "$1" | __structs__filter first.jq -c
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Removes and returns the last element of a struct array.
 
 Outputs two lines: the removed element, then the remaining array.
@@ -1137,19 +1163,33 @@ Capture with: read -r element && read -r rest
 
 Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
+PUB_FUN
+@pop() {
+  __structs__dispatch pop "$@"
+}
+
+:<<'FUN'
+The jq backend's @pop.
 FUN
 __structs__jq__pop() {
   println "$1" | __structs__filter last.jq -c
   println "$1" | __structs__filter init.jq -c
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Removes and returns the first element of a struct array.
 
 Outputs two lines: the removed element, then the remaining array.
 
 Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
+PUB_FUN
+@shift() {
+  __structs__dispatch shift "$@"
+}
+
+:<<'FUN'
+The jq backend's @shift.
 FUN
 __structs__jq__shift() {
   println "$1" | __structs__filter first.jq -c
@@ -1225,12 +1265,19 @@ __structs__take_guard() {
   __structs__warn_take_overrun "$2" "$(@len "$1")"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns the first N elements of a struct array.
 
 If N exceeds the array length, returns the whole array. If N is 0, returns [].
 
 Usage: @take "$array" "$n"
+PUB_FUN
+@take() {
+  __structs__dispatch take "$@"
+}
+
+:<<'FUN'
+The jq backend's @take.
 FUN
 __structs__jq__take() {
   __structs__take_guard "$1" "$2" || return 1
@@ -1254,10 +1301,17 @@ __structs__jq__dump() {
   println "$1" | jq "$__structs__jq__dump__filter"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns compact single-line form. Fails if the input is not a valid struct.
 
 Usage: @compact "$struct"
+PUB_FUN
+@compact() {
+  __structs__dispatch compact "$@"
+}
+
+:<<'FUN'
+The jq backend's @compact.
 FUN
 __structs__jq__compact() {
   __structs__require_valid "@compact" "$1" || return 1
@@ -1659,11 +1713,18 @@ __structs__jq__project() {
   println "$1" | jq -c "[.[] | $__structs__jq__project__projection]"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Sums numeric values in a struct array. Returns 0 for empty arrays.
 
 Usage: @sum "$array"
        @sum "$(@pluck "$objects" '.score')"
+PUB_FUN
+@sum() {
+  __structs__dispatch sum "$@"
+}
+
+:<<'FUN'
+The jq backend's @sum.
 FUN
 __structs__jq__sum() {
   __structs__require_root_type "@sum" "$1" array || return 1
@@ -1680,28 +1741,49 @@ PUB_FUN
   println "$1" | jq -c "[.[] | select($2)]"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns elements present in both struct arrays.
 
 Usage: @intersect "$array_a" "$array_b"
+PUB_FUN
+@intersect() {
+  __structs__dispatch intersect "$@"
+}
+
+:<<'FUN'
+The jq backend's @intersect.
 FUN
 __structs__jq__intersect() {
   println "$1" | __structs__filter intersect.jq -c --argjson b "$2"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns elements in the first struct array that are not in the second.
 
 Usage: @difference "$array_a" "$array_b"
+PUB_FUN
+@difference() {
+  __structs__dispatch difference "$@"
+}
+
+:<<'FUN'
+The jq backend's @difference.
 FUN
 __structs__jq__difference() {
   println "$1" | __structs__filter difference.jq -c --argjson b "$2"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Concatenates two struct arrays.
 
 Usage: @concat "$array_a" "$array_b"
+PUB_FUN
+@concat() {
+  __structs__dispatch concat "$@"
+}
+
+:<<'FUN'
+The jq backend's @concat.
 FUN
 __structs__jq__concat() {
   # Stream both arrays through stdin (slurped) rather than passing one via
@@ -1710,11 +1792,18 @@ __structs__jq__concat() {
   printf '%s\n%s\n' "$1" "$2" | __structs__filter concat.jq -cs
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns a struct array with duplicate elements removed (and sorted, per jq's
 `unique`).
 
 Usage: @unique "$array"
+PUB_FUN
+@unique() {
+  __structs__dispatch unique "$@"
+}
+
+:<<'FUN'
+The jq backend's @unique.
 FUN
 __structs__jq__unique() {
   println "$1" | __structs__filter unique.jq -c
@@ -1773,22 +1862,36 @@ __structs__jq__deepmerge() {
     --argjson a "$1" --argjson b "$2" --argjson opts "$__structs__jq__deepmerge__opts" --arg depth deep
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Converts a struct object into an array of {key, value} entries.
 
 Usage: @entries "$object"
 
 Returns: [{"key":"k1","value":"v1"}, ...]
+PUB_FUN
+@entries() {
+  __structs__dispatch entries "$@"
+}
+
+:<<'FUN'
+The jq backend's @entries.
 FUN
 __structs__jq__entries() {
   __structs__require_root_type "@entries" "$1" object || return 1
   println "$1" | __structs__filter entries.jq -c
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns a struct array of an object's keys (sorted), or an array's indices.
 
 Usage: @keys "$object"
+PUB_FUN
+@keys() {
+  __structs__dispatch keys "$@"
+}
+
+:<<'FUN'
+The jq backend's @keys.
 FUN
 __structs__jq__keys() {
   println "$1" | __structs__filter keys.jq -c
@@ -1817,22 +1920,36 @@ __structs__jq__flatten() {
     --arg child_key "$2" --arg sep "${3:-.}"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns a struct array of an object's values (or an array's elements).
 
 Usage: @values "$object"
+PUB_FUN
+@values() {
+  __structs__dispatch values "$@"
+}
+
+:<<'FUN'
+The jq backend's @values.
 FUN
 __structs__jq__values() {
   println "$1" | __structs__filter values.jq -c
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Joins a struct string array into a single string.
 
 Usage: @join "\$array" ", "
        @join "\$array" " " '"\`\(.)\`"'
 
 Optional third arg is a jq expression applied to each element before joining.
+PUB_FUN
+@join() {
+  __structs__dispatch join "$@"
+}
+
+:<<'FUN'
+The jq backend's @join.
 FUN
 __structs__jq__join() {
   println "$1" | jq -r --arg sep "${2:-}" "map(${3:-.}) | join(\$sep)"
@@ -1856,12 +1973,19 @@ __structs__split_delimiter() {
   fi
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Splits a string on a delimiter and returns a struct string array.
 Defaults to newline if no delimiter is given.
 
 Usage: @split "$lines"
        @split "a,b,c" ","
+PUB_FUN
+@split() {
+  __structs__dispatch split "$@"
+}
+
+:<<'FUN'
+The jq backend's @split.
 FUN
 __structs__jq__split() {
   __structs__split_delimiter "${2-}"
@@ -1881,13 +2005,20 @@ PUB_FUN
   __structs__query_type "$1" "$__structs__normalized_path__value"
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns 0 if the string parses as a single valid struct value (object, array,
 string, number, boolean, or null). Returns 1 on parse failure.
 
 Unlike `jq -e .`, root `null` is accepted.
 
 Usage: @is_valid "$string"
+PUB_FUN
+@is_valid() {
+  __structs__dispatch is_valid "$@"
+}
+
+:<<'FUN'
+The jq backend's @is_valid.
 FUN
 __structs__jq__is_valid() {
   println "$1" | __structs__filter is_valid.jq -e >/dev/null 2>&1
@@ -2113,11 +2244,18 @@ __structs__jq__validate() {
       --argjson docs "$__structs__jq__validate__docs" >/dev/null
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Encodes a bash string as a struct string value (quoted, escaped). @wrap
 delegates here.
 
 Usage: @encode_string "$bash_string"
+PUB_FUN
+@encode_string() {
+  __structs__dispatch encode_string "$@"
+}
+
+:<<'FUN'
+The jq backend's @encode_string.
 FUN
 __structs__jq__encode_string() {
   __structs__filter encode_string.jq -n --arg v "$1"
@@ -2154,10 +2292,17 @@ PUB_FUN
   esac
 }
 
-:<<'FUN'
+:<<'PUB_FUN'
 Returns the length of a struct array, object (key count), or string.
 
 Usage: @len "$struct"
+PUB_FUN
+@len() {
+  __structs__dispatch len "$@"
+}
+
+:<<'FUN'
+The jq backend's @len.
 FUN
 __structs__jq__len() {
   println "$1" | __structs__filter len.jq
@@ -2222,12 +2367,13 @@ PUB_FUN
 }
 
 :<<'FUN'
-Runs the backend chosen at load's implementation of the verb <verb>,
+Runs the chosen backend's implementation of the verb <verb>,
 __structs__<backend>__<verb>, with the arguments after it, and the jq
 backend's when the chosen backend has none: that one refuses through the
-jq shadow where there is no jq. A verb the SILT backend carries beyond the
-ported list, @merge for one, is defined above as a call to this, so its jq
-half runs under jq and under awk, and the SILT half under silt.
+jq stand-in where there is no jq. Every verb with an implementation per
+backend is defined as a call to this, @len among the ported verbs and
+@merge among the ones SILT carries beyond them, so a verb cannot forget to
+consult the backend.
 
   __structs__dispatch merge "$a" "$b"  ->  __structs__silt__merge "$a" "$b" under silt
 FUN
@@ -2241,17 +2387,14 @@ __structs__dispatch() {
   fi
 }
 
-:<<'DOC'
-The ported verbs' public faces, generated: for each name in
-__structs__PORTED_VERBS (declared beside the awk engine in awk/backend.sh),
-@<verb> is defined here as a call to the implementation belonging to the
-backend chosen at load -- __structs__jq__<verb> above, __structs__awk__<verb>
-in awk/backend.sh or __structs__silt__<verb> in silt/backend.sh. One
-definition site instead of a backend branch in every verb, so a ported verb
-cannot forget to consult the backend; a verb missing from the list has no
-@<verb> at all and fails loudly on first use.
-DOC
-# shellcheck disable=SC2086  # the list is one word per verb; splitting is the iteration
-for __structs__verb in $__structs__PORTED_VERBS; do
-  eval "@${__structs__verb}() { __structs__${__structs__BACKEND}__${__structs__verb} \"\$@\"; }"
-done
+:<<'FUN'
+Fails, saying the verb needs the jq backend. The awk and the SILT fragment
+define jq as a call to this, so a verb those backends do not carry fails
+loudly the moment it reaches for jq, with no guard to write in each verb
+and none to forget. The stand-in lasts the whole process: the backend is
+chosen once at load, even when a jq gets installed along the way.
+FUN
+__structs__no_jq() {
+  fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
+  return 127
+}

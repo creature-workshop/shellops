@@ -3,11 +3,12 @@
 : <<'FRAGMENT'
 The awk backend: the structs verbs ops install needs, with no jq behind them.
 
-api.sh picks this backend when jq is absent (or when STRUCTS_BACKEND=awk
-forces it), which is what lets ops install run on a machine that has nothing
-yet and install jq like any other pinned package. It covers the path and
-callback verbs -- the ones whose arguments are data. A verb whose argument is
-a jq expression has no meaning without jq and refuses loudly instead.
+The boot picks this backend when jq is absent, or when STRUCTS_BACKEND=awk
+forces it, and api.sh imports this fragment for it; that is what lets ops
+install run on a machine that has nothing yet and install jq like any other
+pinned package. It covers the path and callback verbs -- the ones whose
+arguments are data. A verb whose argument is a jq expression has no meaning
+without jq and refuses loudly instead, through the stand-in below.
 
 Two knowing divergences from the jq backend, both formatting: structured
 values print compact where jq -r would pretty-print, and object keys keep
@@ -15,16 +16,13 @@ insertion order in serialized output (keys are still sorted by @keys).
 Values re-parse identically either way.
 FRAGMENT
 
-: <<'CONST'
-Every verb this backend ports, one name per word. api.sh generates each
-public @<verb> from this list as a call to the live backend's
-implementation -- __structs_jq__<verb> in api.sh, __structs_awk__<verb>
-here, or __structs__silt__<verb> in silt/backend.sh. Porting a verb is
-exactly: write the three implementations and add its name here. A name
-missing from this list means no @<verb> is defined at all, which fails
-loudly on first use.
-CONST
-__structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
+: <<'PUB_FUN'
+jq, as a verb reaches it under this backend: a refusal, through
+__structs__no_jq, so a verb this backend does not carry fails loudly.
+PUB_FUN
+jq() {  # public-name-check: allow -- a stand-in shadowing the jq command
+  __structs__no_jq "$@"
+}
 
 : <<'FUN'
 Runs one awk op (a program file in awk/ beside the engine) under @awk, which

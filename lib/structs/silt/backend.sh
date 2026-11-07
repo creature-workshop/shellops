@@ -4,11 +4,14 @@
 The SILT backend: the structs verbs run on strata's SILT library, in the
 calling shell, with no jq behind them (ADR 000048).
 
-api.sh picks this backend when STRUCTS_BACKEND=silt names it. It covers
-every verb the awk backend covers, and the verbs beyond them that SILT has
-a verb for: @merge, @deepmerge, @pluck, @project, @flatten, @dump and
-@validate. A verb whose argument is a jq expression has no meaning
-without jq and refuses by name, as it does on the awk backend.
+api.sh imports this fragment when STRUCTS_BACKEND names silt, with SILT's
+verbs present already: the boot sources strata's library when it settles
+on this backend (lib/self/structs.sh). It covers every verb the awk
+backend covers, and the verbs beyond them that SILT has a verb for:
+@merge, @deepmerge, @pluck, @project, @flatten, @dump and @validate. A
+verb whose argument is a jq expression has no meaning without jq and
+refuses by name, as it does on the awk backend, through the stand-in
+below.
 
 What a value looks like under this backend:
 
@@ -28,14 +31,13 @@ strata itself runs in awk, among them @unique, @keys, @merge and
   @typeof "$doc" .name  ->  string
 FRAGMENT
 
-:<<'DOC'
-strata's SILT library, loaded here when nothing loaded it earlier.
-SILT_DIR names it, set by .envrc once the pins are present.
-DOC
-if ! command -v silt__read >/dev/null 2>&1; then
-  # shellcheck source=/dev/null  # SILT_DIR is known only when .envrc runs
-  . "$SILT_DIR/api.sh"
-fi
+: <<'PUB_FUN'
+jq, as a verb reaches it under this backend: a refusal, through
+__structs__no_jq, so a verb this backend does not carry fails loudly.
+PUB_FUN
+jq() {  # public-name-check: allow -- a stand-in shadowing the jq command
+  __structs__no_jq "$@"
+}
 
 : <<'FUN'
 Keeps the caller's IFS aside before a split: what it held, and whether it

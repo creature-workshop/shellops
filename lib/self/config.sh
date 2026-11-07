@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/self/structs.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 A repository's declarations under .ops/config/: manifest, ecosystems, tools,
@@ -173,7 +175,7 @@ args:
   $1  The YAML file
 FUN
 __self__config__read_yaml() {
-  __self__config__silt || return 1
+  self__structs__silt || return 1
 
   if ! silt__from_yaml __self__config__read_yaml__doc < "$1"; then
     error "$1 does not read as YAML"
@@ -200,20 +202,4 @@ __self__config__read_legacy() {
   else
     cat "$2"
   fi
-}
-
-: <<'FUN'
-Makes SILT's verbs present in this shell, sourcing the library from the
-strata tree SILT_DIR names when they are not yet. Fails, saying so, when
-SILT_DIR is unset or names no library.
-FUN
-__self__config__silt() {
-  if command -v silt__from_yaml >/dev/null 2>&1; then
-    return 0
-  fi
-  if [ -z "${SILT_DIR:-}" ] || [ ! -f "$SILT_DIR/api.sh" ]; then
-    error "SILT_DIR does not name the SILT library; boot fetches strata before the shell loads (ADR 000048)"
-    return 1
-  fi
-  . "$SILT_DIR/api.sh"
 }
