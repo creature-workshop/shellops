@@ -94,16 +94,17 @@ main() {
 }
 
 : <<'FUN'
-Installs jq through the host's package manager and starts this run over on
-the jq backend when the structs library loaded without one. The toolchain
-reads a lock in one jq, so jq is the one tool that has to exist before any
-lock is read; its version is the one the locks pin under the system channel,
-the project's winning. The backend is chosen once at load, so the run
-restarts rather than switches. A restart that still finds no jq fails
-rather than restarting again.
+Installs jq through the host's package manager and starts this run over
+when the structs library has no jq to run a jq expression on: on the awk
+backend, and on silt with no jq on the PATH. The toolchain reads a lock in
+one jq, so jq is the one tool that has to exist before any lock is read;
+its version is the one the locks pin under the system channel, the
+project's winning. The backend's view of jq is settled once at load, so
+the run restarts rather than switches. A restart that still finds no jq
+fails rather than restarting again.
 FUN
 __tools_api__bootstrap_jq() {
-  if [ "$__structs__BACKEND" != "awk" ]; then
+  if @is_true "$(__structs__backend_has_jq)"; then
     return 0
   fi
 
