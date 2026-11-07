@@ -28,7 +28,7 @@ write_project() {
   cat > "$TMP/testmap.json" <<'MAP'
 {
   "coverage": {"min": 80},
-  "suites": {"unit": {"runner": "python", "source": ["pkg"]}, "pane": {"runner": "playwright"}},
+  "suites": {"unit": {"runner": "unittest", "source": ["pkg"]}, "pane": {"runner": "playwright"}},
   "areas": {"pkg": {"source": "pkg", "tests": {"unit": ["tests/test_pkg.py"]}}}
 }
 MAP
@@ -65,7 +65,7 @@ coverage() {
   export PROJ="$TMP"
   cfg="$(suite_config "$(cat "$TMP/testmap.json")" unit)"
 
-  assert_equal "$(@get "$cfg" '.runner')" "python"
+  assert_equal "$(@get "$cfg" '.runner')" "unittest"
   assert_equal "$(@get "$cfg" '.suite')" "unit"
   assert_equal "$(@get "$cfg" '.root')" "tests"
   assert_equal "$(printf '%s' "$cfg" | jq -c '.source')" '["pkg"]'

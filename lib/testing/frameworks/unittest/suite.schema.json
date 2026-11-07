@@ -1,16 +1,16 @@
 {
   "type": "object",
-  "description": "Python suite: unittest run by file, under coverage.py when the suite names the packages it measures. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
+  "description": "unittest suite: the standard library's runner by file, under coverage.py when the suite names the packages it measures. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
   "required": ["runner"],
   "properties": {
-    "runner": { "const": "python" },
+    "runner": { "const": "unittest" },
     "project_dir": {
       "type": "string",
-      "description": "The directory the tests import from and run in, relative to the repository root; \".\" by default. unittest's discovery takes it as the top-level directory."
+      "description": "The directory the tests import from and run in, relative to the repository root; \".\" by default."
     },
     "root": {
       "type": "string",
-      "description": "Directory under which the \"filename\" strategy looks for centralized tests, and discovery starts from when the whole suite runs. Defaults to \"tests\"."
+      "description": "Directory under which the \"filename\" strategy looks for centralized tests, and the whole suite is collected from. Defaults to \"tests\"."
     },
     "glob": {
       "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"test_*.py\".",
@@ -26,10 +26,6 @@
         { "type": "array", "items": { "type": "string" }, "minItems": 1 }
       ]
     },
-    "framework": {
-      "enum": ["unittest", "pytest"],
-      "description": "The test framework the files run through, as the module `python -m` runs: \"unittest\" by default, the standard library's, or \"pytest\", which runs unittest suites unchanged and collects the whole suite by its own rules."
-    },
     "interpreter": {
       "type": "string",
       "description": "The command that runs Python, one or several words: \"python3\" by default, or \"uv run python\" for a project whose environment uv keeps."
@@ -41,7 +37,7 @@
     },
     "report_dir": {
       "type": "string",
-      "description": "Where coverage.py's JSON report is written, relative to the repository root. Defaults to \".ops/cache/coverage/python\"."
+      "description": "Where coverage.py's JSON report is written, relative to the repository root. Defaults to \".ops/cache/coverage/unittest\"."
     }
   },
   "additionalProperties": false

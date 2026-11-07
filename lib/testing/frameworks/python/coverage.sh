@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 
 : <<'MODULE'
-Python runner plugin for Test Impact Analysis (TIA): unittest by file, under
-coverage.py when the suite names the packages to measure.
+What the unittest and pytest runners share: the suite config's project dir,
+interpreter and coverage sources, the run under coverage.py that writes the
+JSON report, and the report normalized to the shape lib/coverage/api.sh gates
+on. A runner adds the framework's own arguments and its suite schema.
 MODULE
 
 import \
@@ -34,42 +36,6 @@ __testing__frameworks__python__interpreter() {
 }
 
 :<<'FUN'
-Echoes the test framework the suite runs its files through, unittest or
-pytest, from the suite config's `framework`, or unittest when it names none.
-Fails, naming the value, on anything else, since the name becomes the module
-`python -m` runs.
-
-  __testing__frameworks__python__framework '{"framework": "pytest"}'  ->  pytest
-FUN
-__testing__frameworks__python__framework() {
-  __testing__frameworks__python__framework__name="$(@get "${1:-$(@obj)}" '.framework' "unittest")"
-  case "$__testing__frameworks__python__framework__name" in
-    unittest|pytest) println "$__testing__frameworks__python__framework__name" ;;
-    *)
-      error "python: framework must be unittest or pytest, not '$__testing__frameworks__python__framework__name'"
-      return 1
-      ;;
-  esac
-}
-
-:<<'FUN'
-Echoes the arguments that run the whole suite under the framework: unittest's
-discovery from the suite's root with the project dir as the top level, or
-pytest over the root, which collects by its own rules.
-
-args:
-  $1  The effective suite config
-FUN
-__testing__frameworks__python__whole_suite_args() {
-  if [ "$(__testing__frameworks__python__framework "$1")" = pytest ]; then
-    println "$(@get "$1" '.root' 'tests')"
-    return 0
-  fi
-
-  printf 'discover\n-s\n%s\n-t\n.\n-p\n%s\n' "$(@get "$1" '.root' 'tests')" "$(@get "$1" '.glob' 'test_*.py')"
-}
-
-:<<'FUN'
 Echoes the packages the suite measures coverage over, comma-joined for
 coverage.py's --source, or nothing when the suite names none, in which case
 the tests run without coverage.
@@ -83,13 +49,15 @@ __testing__frameworks__python__sources() {
 :<<'FUN'
 The absolute path coverage.py writes the suite's JSON report to: coverage.json
 inside the suite's report_dir, joined under $PROJ. Shared by the run roles and
-coverage_summary, so the writer and the reader agree on the location.
+coverage_summary, so the writer and the reader agree on the location. The
+default keeps the runner's id in the path, so two suites of the two runners
+never write over each other's report.
 
 args:
   $1  The effective suite config
 FUN
 __testing__frameworks__python__report_path() {
-  printf '%s/%s/coverage.json' "$PROJ" "$(@get "$1" '.report_dir' '.ops/cache/coverage/python')"
+  printf '%s/%s/coverage.json' "$PROJ" "$(@get "$1" '.report_dir' ".ops/cache/coverage/$(@get "$1" '.runner' python)")"
 }
 
 :<<'FUN'
@@ -117,6 +85,7 @@ args:
   $2  One entry of coverage.py's files: {key: <path>, value: {summary: {covered_lines, num_statements}}}
   $3  The suite's project dir
   $4  The suite's name
+  $5  The runner's id, unittest or pytest
 FUN
 __testing__frameworks__python__file_entry() {
   __testing__frameworks__python__file_entry__path="$(__testing__frameworks__python__rooted "$3" "$(@get "$2" '.key')")"
@@ -124,7 +93,7 @@ __testing__frameworks__python__file_entry() {
     "$(@get "$2" '.value.summary.covered_lines' 0)" \
     "$(@get "$2" '.value.summary.num_statements' 0)" \
     "$4" \
-    python
+    "$5"
   )"
   @set "$1" ".\"$__testing__frameworks__python__file_entry__path\"" "$__testing__frameworks__python__file_entry__entry"
 }
@@ -138,13 +107,15 @@ args:
   $1  coverage.py's report, as it wrote it
   $2  The suite's project dir
   $3  The suite's name
+  $4  The runner's id, unittest or pytest
 FUN
 __testing__frameworks__python__normalized() {
   __testing__frameworks__python__normalized__files="$(@reduce __testing__frameworks__python__file_entry \
     "$(@entries "$(@get "$1" '.files' "$(@obj)")")" \
     "$(@obj)" \
     "$2" \
-    "$3"
+    "$3" \
+    "$4"
   )"
   coverage__report lines \
     "$__testing__frameworks__python__normalized__files" \
@@ -152,23 +123,24 @@ __testing__frameworks__python__normalized() {
     "$(@get "$1" '.totals.num_statements' 0)"
 }
 
-:<<'FUN'
-Runs the suite's framework in the suite's project dir with the arguments
-given, under coverage.py when the suite names sources, and then writes the
-JSON report coverage_summary reads. Passes the framework's exit code through;
-the report is written whether or not the tests passed, since a failing run is
-one a reader wants the numbers of.
+:<<'PUB_FUN'
+Runs the framework module <module> in the suite's project dir with the
+arguments given, under coverage.py when the suite names sources, and then
+writes the JSON report coverage_summary reads. Passes the framework's exit
+code through; the report is written whether or not the tests passed, since a
+failing run is one a reader wants the numbers of.
 
 args:
   $1  The effective suite config
-  $@  The arguments to `python -m <framework>`
-FUN
-__testing__frameworks__python__run() {
+  $2  The module `python -m` runs: unittest or pytest
+  $@  The arguments to the module
+PUB_FUN
+testing__frameworks__python__run() {
   __testing__frameworks__python__run__cfg="$1"
-  shift
+  __testing__frameworks__python__run__framework="$2"
+  shift 2
   __testing__frameworks__python__run__dir="$(__testing__frameworks__python__project_dir "$__testing__frameworks__python__run__cfg")"
   __testing__frameworks__python__run__interpreter="$(__testing__frameworks__python__interpreter "$__testing__frameworks__python__run__cfg")"
-  __testing__frameworks__python__run__framework="$(__testing__frameworks__python__framework "$__testing__frameworks__python__run__cfg")" || return 1
   __testing__frameworks__python__run__sources="$(__testing__frameworks__python__sources "$__testing__frameworks__python__run__cfg")"
   if ! @defined "$__testing__frameworks__python__run__sources"; then
     (
@@ -194,86 +166,26 @@ __testing__frameworks__python__run() {
   )
 }
 
-:<<'DOC'
-The python framework runner; inner @-roles re-home to python_<role> on load.
-DOC
-@runner.python() {
-  :<<'FUN'
-Runs the given $PROJ-relative test files through the suite's framework; both
-take a file path as a test module. Zero files fail loudly, so a stale
-selection never passes silently.
-FUN
-  @run_selected() {
-    __python_run_selected__cfg="$1"
-    shift
-    if [ "$#" -eq 0 ]; then
-      error "python_run_selected: no test files specified"
-      return 1
-    fi
-
-    __testing__frameworks__python__run "$__python_run_selected__cfg" "$@"
-  }
-
-  :<<'FUN'
-Runs the whole suite: unittest's discovery from the suite's root with the
-project dir as the top level, or pytest over the root.
-FUN
-  @run_all() {
-    mapfile -t __python_run_all__args < <(__testing__frameworks__python__whole_suite_args "$1")
-    __testing__frameworks__python__run "$1" "${__python_run_all__args[@]}"
-  }
-
-  :<<'FUN'
-The manifest-facing JSON Schema fragment for a python suite.
-FUN
-  @suite_schema() {
-    cat "$SHELLOPS_DIR/lib/testing/frameworks/python/suite.schema.json"
-  }
-
-  :<<'FUN'
-The resolver-owned discovery strategies python opts into.
-FUN
-  @strategies() {
-    @arr sibling filename
-  }
-
-  :<<'FUN'
-python's default suite config: tests under tests/ named test_<stem>.py, run by
-python3 through unittest, measuring nothing until the suite names its sources.
-FUN
-  @suite_defaults() {
-    @obj \
-      '.runner' "python" \
-      '.project_dir' "." \
-      '.root' "tests" \
-      '.glob' "test_*.py" \
-      '.interpreter' "python3" \
-      '.framework' "unittest" \
-      '.source' "$(@arr)" \
-      '.report_dir' ".ops/cache/coverage/python" \
-      '.discovery' "$(@arr sibling filename)"
-  }
-
-  :<<'FUN'
+:<<'PUB_FUN'
 Prints the last run's coverage report, normalized to the shape lib/coverage/api.sh
 works on (metric "lines"), with every file attributed to the suite the config
-names (defaulting to this runner's id). Fails when no report exists yet, or
-when the suite names no sources and so measured nothing.
+names, defaulting to the runner's id. Fails when no report exists yet, or when
+the suite names no sources and so measured nothing. The coverage_summary role
+of both runners.
 
 args:
   $1  The effective suite config
-FUN
-  @coverage_summary() {
-    __python_coverage_summary__report="$(__testing__frameworks__python__report_path "$1")"
-    if [ ! -f "$__python_coverage_summary__report" ]; then
-      error "python: no coverage report at $__python_coverage_summary__report; run a suite that names its source first"
-      return 1
-    fi
+PUB_FUN
+testing__frameworks__python__summary() {
+  __testing__frameworks__python__summary__report="$(__testing__frameworks__python__report_path "$1")"
+  if [ ! -f "$__testing__frameworks__python__summary__report" ]; then
+    error "$(@get "$1" '.runner' python): no coverage report at $__testing__frameworks__python__summary__report; run a suite that names its source first"
+    return 1
+  fi
 
-    __testing__frameworks__python__normalized \
-      "$(cat "$__python_coverage_summary__report")" \
-      "$(__testing__frameworks__python__project_dir "$1")" \
-      "$(@get "$1" '.suite' 'python')"
-  }
+  __testing__frameworks__python__normalized \
+    "$(cat "$__testing__frameworks__python__summary__report")" \
+    "$(__testing__frameworks__python__project_dir "$1")" \
+    "$(@get "$1" '.suite' "$(@get "$1" '.runner' python)")" \
+    "$(@get "$1" '.runner' python)"
 }
-

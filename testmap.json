@@ -845,7 +845,8 @@
               "test/testmap-full-suite.bats",
               "test/testing-node-test-framework.bats",
               "test/testing-playwright-framework.bats",
-              "test/testing-python-framework.bats"
+              "test/testing-pytest-framework.bats",
+            "test/testing-unittest-framework.bats"
             ]
           }
         },
