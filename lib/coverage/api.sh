@@ -28,6 +28,12 @@ meet it. A metric with no threshold is informational.
   coverage__gate "$report" "$(@obj '.regions' 90)"
   # Total coverage: 88.89% (regions)
   # ERROR: Coverage 88.89% (regions) is below the 90% threshold
+
+Several suites' reports of one metric merge into one (coverage__merge), and
+a merged report is gated area by area (coverage__gate_areas) against the
+floors the testing config's areas carry, as areas__compute_areas resolves
+them: an area's files are the report's files under its paths, nested areas
+included, and an inert area or one with no floor is left alone.
 MODULE
 
 __coverage__DIR="$SHELLOPS_DIR/lib/coverage"
@@ -177,4 +183,210 @@ coverage__report() {
     '.metric' "$1" \
     '.files' "$2" \
     '.totals' "$(@obj '.covered' "$3" '.total' "$4")"
+}
+
+: <<'PUB_FUN'
+Prints one report from several of the same metric: the union of their files,
+and the totals summed over that union. A file two suites both measured counts
+once, at the entry with more covered, since the counts alone cannot say which
+lines each suite reached. Fails when the reports' metrics differ, naming them,
+and when there is no report at all.
+
+  coverage__merge "$(@arr "$unit" "$pane")"
+PUB_FUN
+coverage__merge() {
+  if @empty "$1"; then
+    error "coverage__merge: no report to merge"
+    return 1
+  fi
+  __coverage__merge__metric="$(coverage__metric "$(@first "$1")")"
+  __coverage__merge__other="$(@find __coverage__metric_differs "$1" "$__coverage__merge__metric")"
+  if @defined "$__coverage__merge__other"; then
+    error "coverage__merge: a report measures $(coverage__metric "$__coverage__merge__other") where the first measures $__coverage__merge__metric; reports of one metric merge"
+    return 1
+  fi
+  __coverage__merge__files="$(@reduce __coverage__merge_report "$1" "$(@obj)")"
+  coverage__report \
+    "$__coverage__merge__metric" \
+    "$__coverage__merge__files" \
+    "$(__coverage__sum "$__coverage__merge__files" covered)" \
+    "$(__coverage__sum "$__coverage__merge__files" total)"
+}
+
+: <<'FUN'
+Succeeds when the report's metric is not <metric>; the callback @find runs
+over the reports to merge.
+FUN
+__coverage__metric_differs() {
+  [ "$(coverage__metric "$1")" != "$2" ]
+}
+
+: <<'FUN'
+@reduce callback: folds one report's files into the merged files object.
+
+args:
+  $1  The merged files so far
+  $2  One report
+FUN
+__coverage__merge_report() {
+  @reduce __coverage__merge_file "$(@entries "$(@get "$2" '.files' "$(@obj)")")" "$1"
+}
+
+: <<'FUN'
+@reduce callback: writes one file's entry into the merged files, keeping the
+entry already there when it covers more.
+
+args:
+  $1  The merged files so far
+  $2  One file's entry of a report, as {key, value}
+FUN
+__coverage__merge_file() {
+  __coverage__merge_file__key="$(@get "$2" '.key')"
+  __coverage__merge_file__kept="$(@get "$1" ".\"$__coverage__merge_file__key\".covered" "")"
+  if @defined "$__coverage__merge_file__kept" && [ "$__coverage__merge_file__kept" -ge "$(@get "$2" '.value.covered' 0)" ]; then
+    println "$1"
+    return 0
+  fi
+  @set "$1" ".\"$__coverage__merge_file__key\"" "$(@get "$2" '.value')"
+}
+
+: <<'FUN'
+Prints the sum of one count, covered or total, over a files object.
+
+  __coverage__sum "$files" covered  ->  18
+FUN
+__coverage__sum() {
+  @reduce __coverage__add "$(@entries "$1")" 0 "$2"
+}
+
+: <<'FUN'
+@reduce callback: adds one file's count to the running sum.
+
+args:
+  $1  The sum so far
+  $2  One file's entry, as {key, value}
+  $3  The count, covered or total
+FUN
+__coverage__add() {
+  println "$(( $1 + $(@get "$2" ".value.$3" 0) ))"
+}
+
+: <<'PUB_FUN'
+Prints the report cut to the files under the given paths: a file is under a
+path when it is that path or lies below it as a directory. The totals are
+summed over the files kept.
+
+  coverage__under "$report" "$(@arr workshop dashboard)"
+PUB_FUN
+coverage__under() {
+  __coverage__under__files="$(@reduce __coverage__keep_under "$(@entries "$(@get "$1" '.files' "$(@obj)")")" "$(@obj)" "$2")"
+  coverage__report \
+    "$(coverage__metric "$1")" \
+    "$__coverage__under__files" \
+    "$(__coverage__sum "$__coverage__under__files" covered)" \
+    "$(__coverage__sum "$__coverage__under__files" total)"
+}
+
+: <<'FUN'
+@reduce callback: keeps one file's entry when the file is under any of the paths.
+
+args:
+  $1  The files kept so far
+  $2  One file's entry, as {key, value}
+  $3  The paths, a struct array
+FUN
+__coverage__keep_under() {
+  if @is_true "$(@any __coverage__path_covers "$3" "$(@get "$2" '.key')")"; then
+    @set "$1" ".\"$(@get "$2" '.key')\"" "$(@get "$2" '.value')"
+    return 0
+  fi
+  println "$1"
+}
+
+: <<'FUN'
+Succeeds when the struct string <path> is the file <file> or a directory above
+it; the callback @any runs over an area's paths.
+FUN
+__coverage__path_covers() {
+  __coverage__path_covers__path="$(@unwrap "$1")"
+  case "$2" in
+    "$__coverage__path_covers__path"|"$__coverage__path_covers__path"/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+: <<'PUB_FUN'
+Gates a report area by area: for every area of the computed set that is not
+inert and carries a floor, prints one line with the area's percent over the
+report's files under its paths and its floor, and after the last returns 1
+when any area was below its floor, naming them. An area none of whose files
+the report measured prints that and passes, since another report may hold
+them. An area's mode must fit the report's metric: line takes lines or
+regions, branch takes branches; a mismatch is an error.
+
+  coverage__gate_areas "$report" "$(areas__compute_areas "$config")"
+  # workshop: 93.10% (lines), floor 90
+  # workshop.plan: 97.44% (lines), floor 97.5
+  # ERROR: Coverage below the floor in: workshop.plan
+
+args:
+  $1  The report
+  $2  The areas, as areas__compute_areas prints them
+PUB_FUN
+coverage__gate_areas() {
+  __coverage__gate_areas__failed="$(@reduce __coverage__gate_area "$(@entries "$2")" "$(@arr)" "$1")" || return 1
+  if @empty "$__coverage__gate_areas__failed"; then
+    return 0
+  fi
+  error "Coverage below the floor in: $(@join "$__coverage__gate_areas__failed" ", ")"
+  return 1
+}
+
+: <<'FUN'
+@reduce callback: gates one area and prints its line; the accumulator collects
+the names of the areas below their floor.
+
+args:
+  $1  The names below their floor so far
+  $2  One area, as {key, value}
+  $3  The report
+FUN
+__coverage__gate_area() {
+  __coverage__gate_area__name="$(@get "$2" '.key')"
+  __coverage__gate_area__floor="$(@get "$2" '.value.coverage.min' "")"
+  if @is_true "$(@get "$2" '.value.inert' false)" || ! @defined "$__coverage__gate_area__floor"; then
+    println "$1"
+    return 0
+  fi
+  __coverage__assert_mode_fits "$__coverage__gate_area__name" "$(@get "$2" '.value.coverage.mode' line)" "$(coverage__metric "$3")" || return 1
+  __coverage__gate_area__report="$(coverage__under "$3" "$(@get "$2" '.value.paths' "$(@arr)")")"
+  if [ "$(@get "$__coverage__gate_area__report" '.totals.total' 0)" -eq 0 ]; then
+    println "$__coverage__gate_area__name: no measured files" >&2
+    println "$1"
+    return 0
+  fi
+  __coverage__gate_area__percent="$(coverage__percent "$__coverage__gate_area__report")"
+  println "$__coverage__gate_area__name: $__coverage__gate_area__percent% ($(coverage__metric "$3")), floor $__coverage__gate_area__floor" >&2
+  if @is_true "$(coverage__meets_threshold "$__coverage__gate_area__percent" "$__coverage__gate_area__floor")"; then
+    println "$1"
+    return 0
+  fi
+  @push "$1" "$(@wrap "$__coverage__gate_area__name")"
+}
+
+: <<'FUN'
+Fails, naming the area, when its coverage mode does not fit the report's
+metric: line fits lines and regions, branch fits branches.
+
+args:
+  $1  The area's name
+  $2  The area's mode
+  $3  The report's metric
+FUN
+__coverage__assert_mode_fits() {
+  case "$2:$3" in
+    line:lines|line:regions|branch:branches) return 0 ;;
+  esac
+  error "coverage: area $1 asks for $2 coverage and the report measures $3"
+  return 1
 }

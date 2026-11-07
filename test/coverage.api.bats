@@ -223,3 +223,91 @@ report() {
   assert_equal "$(coverage__percent "$built")" "88.89"
   assert_equal "$(@get "$built" '.files."src/lib.py".runner')" "python"
 }
+
+# A report of one metric over the files given as path=covered/total pairs, from suite demo.
+report_of() {
+  local metric="$1" files covered=0 total=0 pair
+  shift
+  files="$(@obj)"
+  for pair in "$@"; do
+    files="$(@set "$files" ".\"${pair%%=*}\"" "$(coverage__file_entry "$(echo "${pair#*=}" | cut -d/ -f1)" "$(echo "${pair#*=}" | cut -d/ -f2)" demo demo)")"
+    covered=$((covered + $(echo "${pair#*=}" | cut -d/ -f1)))
+    total=$((total + $(echo "${pair#*=}" | cut -d/ -f2)))
+  done
+  coverage__report "$metric" "$files" "$covered" "$total"
+}
+
+@test "merge: unions the files of several reports and sums the totals over the union" {
+  merged="$(coverage__merge "$(@arr "$(report_of lines a.py=8/10)" "$(report_of lines b.py=2/2)")")"
+
+  assert_equal "$(coverage__metric "$merged")" "lines"
+  assert_equal "$(@get "$merged" '.totals.covered')" "10"
+  assert_equal "$(@get "$merged" '.totals.total')" "12"
+  assert_equal "$(@get "$merged" '.files."b.py".covered')" "2"
+}
+
+@test "merge: a file two reports measured counts once, at the entry that covers more" {
+  merged="$(coverage__merge "$(@arr "$(report_of lines a.py=3/10)" "$(report_of lines a.py=8/10)" "$(report_of lines a.py=5/10)")")"
+
+  assert_equal "$(@get "$merged" '.files."a.py".covered')" "8"
+  assert_equal "$(@get "$merged" '.totals.total')" "10"
+}
+
+@test "merge: reports of different metrics are refused, naming both" {
+  run coverage__merge "$(@arr "$(report_of lines a.py=8/10)" "$(report_of regions b.rs=2/2)")"
+  assert_failure
+  assert_output --partial "measures regions where the first measures lines"
+}
+
+@test "merge: nothing to merge is an error" {
+  run coverage__merge "$(@arr)"
+  assert_failure
+  assert_output --partial "no report to merge"
+}
+
+@test "under: cuts a report to the files under the paths, a directory or the file itself" {
+  whole="$(report_of lines workshop/plan.py=8/10 workshop/ops.py=1/2 dashboard/api.py=4/4 README.md=0/1)"
+  cut="$(coverage__under "$whole" "$(@arr workshop dashboard/api.py)")"
+
+  assert_equal "$(@get "$cut" '.totals.covered')" "13"
+  assert_equal "$(@get "$cut" '.totals.total')" "16"
+  assert_equal "$(@get "$cut" '.files."README.md"' absent)" "absent"
+}
+
+# Areas as areas__compute_areas prints them: workshop at 90, its plan at 97.5, dashboard at 90, docs inert.
+areas() {
+  @obj \
+    '.workshop' "$(@obj '.paths' "$(@arr workshop)" '.inert' false '.coverage' "$(@obj '.min' 90)")" \
+    '."workshop.plan"' "$(@obj '.paths' "$(@arr workshop/plan.py)" '.inert' false '.coverage' "$(@obj '.min' 97.5)")" \
+    '.dashboard' "$(@obj '.paths' "$(@arr dashboard)" '.inert' false '.coverage' "$(@obj '.min' 90)")" \
+    '.docs' "$(@obj '.paths' "$(@arr README.md)" '.inert' true '.coverage' "$(@obj '.min' 90)")"
+}
+
+@test "gate_areas: prints each gated area's percent and floor, and passes when all hold" {
+  run coverage__gate_areas "$(report_of lines workshop/plan.py=40/41 workshop/ops.py=18/20 dashboard/api.py=9/10 README.md=0/1)" "$(areas)"
+  assert_success
+  assert_line "workshop: 95.08% (lines), floor 90"
+  assert_line "workshop.plan: 97.56% (lines), floor 97.5"
+  assert_line "dashboard: 90.00% (lines), floor 90"
+  refute_output --partial "docs:"
+}
+
+@test "gate_areas: fails after the last line, naming every area below its floor" {
+  run coverage__gate_areas "$(report_of lines workshop/plan.py=38/41 workshop/ops.py=18/20 dashboard/api.py=8/10)" "$(areas)"
+  assert_failure
+  assert_line "workshop.plan: 92.68% (lines), floor 97.5"
+  assert_output --partial "Coverage below the floor in: workshop.plan, dashboard"
+}
+
+@test "gate_areas: an area the report measured nothing of says so and passes" {
+  run coverage__gate_areas "$(report_of lines workshop/plan.py=41/41)" "$(areas)"
+  assert_success
+  assert_line "dashboard: no measured files"
+}
+
+@test "gate_areas: an area asking for branch coverage against a lines report is an error" {
+  branchy="$(@obj '.pane' "$(@obj '.paths' "$(@arr desktop)" '.inert' false '.coverage' "$(@obj '.min' 90 '.mode' branch)")")"
+  run coverage__gate_areas "$(report_of lines desktop/a.js=1/1)" "$branchy"
+  assert_failure
+  assert_output --partial "area pane asks for branch coverage and the report measures lines"
+}

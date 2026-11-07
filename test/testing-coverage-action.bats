@@ -21,21 +21,38 @@ teardown() {
   return 0
 }
 
-# A project with a testmap naming a python suite that measures `pkg`, and a
-# coverage floor of 80.
+# A project with a testmap naming two python suites that measure `pkg`, a
+# playwright suite that measures nothing, and a coverage floor of 80 that the
+# area pkg inherits; the area docs is inert.
 write_project() {
   mkdir -p "$TMP/tests"
   cat > "$TMP/testmap.json" <<'MAP'
 {
   "coverage": {"min": 80},
-  "suites": {"unit": {"runner": "unittest", "source": ["pkg"]}, "pane": {"runner": "playwright"}},
-  "areas": {"pkg": {"source": "pkg", "tests": {"unit": ["tests/test_pkg.py"]}}}
+  "suites": {
+    "unit": {"runner": "unittest", "source": ["pkg"]},
+    "api": {"runner": "unittest", "root": "api_tests", "source": ["pkg"], "report_dir": ".ops/cache/coverage/api"},
+    "pane": {"runner": "playwright"}
+  },
+  "areas": {"pkg": {"source": "pkg", "tests": {"unit": ["tests/test_pkg.py"]}}, "docs": {"source": "README.md", "tests": {}}}
 }
 MAP
 }
 
-# A fake python3 first on PATH: logs its argv and writes a coverage.py report
-# at 83.33 percent when asked for `coverage json`.
+# A testmap with suites and a floor, and no areas, so the whole report is gated.
+write_project_without_areas() {
+  cat > "$TMP/testmap.json" <<'MAP'
+{
+  "coverage": {"min": 80},
+  "suites": {"unit": {"runner": "unittest", "source": ["pkg"]}}
+}
+MAP
+}
+
+# A fake python3 first on PATH: logs its argv and, asked for `coverage json`,
+# writes a coverage.py report: 5 of 6 lines of pkg/a.py for the unit suite,
+# and for the api suite (told apart by its report path) 2 of 6 of pkg/a.py
+# with 2 of 2 of pkg/b.py, so the merge keeps a.py from unit and adds b.py.
 write_python_stub() {
   STUB_BIN="$(mktemp -d)"
   cat > "$STUB_BIN/python3" <<'STUB'
@@ -45,7 +62,12 @@ case "$*" in
   "-m coverage json"*)
     prev=""
     for arg in "$@"; do
-      if [ "$prev" = "-o" ]; then printf '%s\n' '{"files":{"pkg/a.py":{"summary":{"covered_lines":5,"num_statements":6}}},"totals":{"covered_lines":5,"num_statements":6}}' > "$arg"; fi
+      if [ "$prev" = "-o" ]; then
+        case "$arg" in
+          */api/*) printf '%s\n' '{"files":{"pkg/a.py":{"summary":{"covered_lines":2,"num_statements":6}},"pkg/b.py":{"summary":{"covered_lines":2,"num_statements":2}}},"totals":{"covered_lines":4,"num_statements":8}}' > "$arg" ;;
+          *) printf '%s\n' '{"files":{"pkg/a.py":{"summary":{"covered_lines":5,"num_statements":6}}},"totals":{"covered_lines":5,"num_statements":6}}' > "$arg" ;;
+        esac
+      fi
       prev="$arg"
     done
     ;;
@@ -63,7 +85,7 @@ coverage() {
 
 @test "suite_config: the named suite's effective config, with its name under .suite" {
   export PROJ="$TMP"
-  cfg="$(suite_config "$(cat "$TMP/testmap.json")" unit)"
+  cfg="$(suite_config "$(@wrap unit)" "$(cat "$TMP/testmap.json")")"
 
   assert_equal "$(@get "$cfg" '.runner')" "unittest"
   assert_equal "$(@get "$cfg" '.suite')" "unit"
@@ -73,10 +95,18 @@ coverage() {
 
 @test "suite_config: a name the config lacks exits naming the suites it has" {
   export PROJ="$TMP"
-  run suite_config "$(cat "$TMP/testmap.json")" nope
+  run suite_config "$(@wrap nope)" "$(cat "$TMP/testmap.json")"
   assert_failure
   assert_output --partial "no suite named 'nope'"
-  assert_output --partial "pane unit"
+  assert_output --partial "api pane unit"
+}
+
+@test "measuring_suites: every suite whose runner measures coverage, named, and no other" {
+  export PROJ="$TMP"
+  suites="$(measuring_suites "$(cat "$TMP/testmap.json")")"
+
+  assert_equal "$(@len "$suites")" "2"
+  assert_equal "$(printf '%s' "$suites" | jq -c '[.[].suite]')" '["unit","api"]'
 }
 
 @test "threshold_of: the flag first, then the config's coverage.min, then 0" {
@@ -85,20 +115,57 @@ coverage() {
   assert_equal "$(threshold_of '{}' "")" "0"
 }
 
-@test "run: runs the suite whole, prints the summary, passes at the config's floor" {
+@test "run: one named suite runs whole, prints the summary, and its area is gated at the inherited floor" {
   coverage --suite unit
   assert_success
   assert_line "Total coverage: 83.33% (lines)"
+  assert_line "pkg: 83.33% (lines), floor 80"
+  refute_output --partial "docs:"
 
   run cat "$ARGV_LOG"
   assert_line "python3 -m coverage run --source=pkg -m unittest discover -s tests -t . -p test_*.py"
 }
 
-@test "run: fails below a floor the flag raises, after printing the summary" {
+@test "run: without --suite every measuring suite runs and the reports merge, a file counted once at its best" {
+  coverage
+  assert_success
+  assert_line "Total coverage: 87.50% (lines)"
+  assert_line "pkg: 87.50% (lines), floor 80"
+
+  run cat "$ARGV_LOG"
+  assert_line "python3 -m coverage run --source=pkg -m unittest discover -s api_tests -t . -p test_*.py"
+  assert_line "python3 -m coverage run --source=pkg -m unittest discover -s tests -t . -p test_*.py"
+}
+
+@test "run: the flag gates the whole report at its percent instead of the areas" {
   coverage --suite unit --threshold 90
   assert_failure
   assert_line "Total coverage: 83.33% (lines)"
   assert_output --partial "Coverage 83.33% (lines) is below the 90% threshold"
+  refute_output --partial "pkg:"
+}
+
+@test "run: with no areas the whole report is gated at the config's floor" {
+  write_project_without_areas
+  coverage
+  assert_success
+  assert_line "Total coverage: 83.33% (lines)"
+  refute_output --partial "pkg:"
+}
+
+@test "run: an area below its floor fails the run, naming it" {
+  cat > "$TMP/testmap.json" <<'MAP'
+{
+  "coverage": {"min": 80},
+  "suites": {"api": {"runner": "unittest", "root": "api_tests", "source": ["pkg"], "report_dir": ".ops/cache/coverage/api"}},
+  "areas": {"pkg": {"source": "pkg", "tests": {"unit": ["tests/test_pkg.py"]}, "areas": {"a": {"source": "pkg/a.py", "coverage": {"min": 50}}}}}
+}
+MAP
+  coverage
+  assert_failure
+  assert_line "pkg: 50.00% (lines), floor 80"
+  assert_line "pkg.a: 33.33% (lines), floor 50"
+  assert_output --partial "Coverage below the floor in: pkg, pkg.a"
 }
 
 @test "run: a suite whose runner measures no coverage fails naming the runner" {
@@ -111,8 +178,11 @@ coverage() {
   assert_output --partial "runner 'playwright' measures no coverage"
 }
 
-@test "run: without --suite it exits with the usage" {
+@test "run: with no suite named and none measuring, it exits with the usage" {
+  cat > "$TMP/testmap.json" <<'MAP'
+{"suites": {"pane": {"runner": "playwright"}}}
+MAP
   coverage
   assert_failure
-  assert_output --partial "--suite is required"
+  assert_output --partial "no suite measures coverage"
 }

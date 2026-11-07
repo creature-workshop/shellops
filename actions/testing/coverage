@@ -8,67 +8,172 @@ import \
   "$SHELLOPS_DIR/lib/coverage/api.sh"
 
 USAGE="$(cat <<HELP
-Runs one suite of the testing config whole, reads the coverage its runner
-measured, prints the summary line and fails below the floor. The floor is
-the testing config's coverage.min, the default every area inherits, unless
---threshold names another. A suite whose runner measures no coverage fails,
-naming the runner.
+Runs the suites of the testing config whole, merges the coverage their
+runners measured into one report, prints the summary line and fails below
+the floor. Without --suite it runs every suite whose runner measures
+coverage; with one or more, those alone. The floor is the testing config's
+coverage block: when its areas carry floors (coverage.min at the top is
+the one every area inherits), each area is gated on the report's files
+under its paths; with no area floors, the whole report is gated on
+coverage.min, or on 0. --threshold gates the whole report at that percent
+instead, whatever the config says. A named suite whose runner measures no
+coverage fails, naming the runner.
 
-Usage: action testing coverage --suite NAME [-t,--threshold PERCENT] [-h,--help]
+Usage: action testing coverage [-s,--suite NAME]... [-t,--threshold PERCENT] [-h,--help]
 
 Flags:
-  -s, --suite        The suite, as the testing config's suites block names it.
-  -t, --threshold    Minimum coverage percent; the testing config's coverage.min
-                     when omitted, and 0 when the config names none either.
+  -s, --suite        A suite, as the testing config's suites block names it;
+                     repeatable. Every coverage-measuring suite when omitted.
+  -t, --threshold    Minimum percent for the whole report, in place of the
+                     config's floors.
   -h, --help         Show this help text.
 HELP
 )"
 
 main() {
-  ARG_SUITE=""
+  ARG_SUITES="$(@arr)"
   ARG_THRESHOLD=""
   parse_args "$@"
-  require_suite
   __main__config="$(areas__load_areas_config)"
-  __main__suite_config="$(suite_config "$__main__config" "$ARG_SUITE")"
-  __main__runner="$(@get "$__main__suite_config" '.runner')"
-  __main__threshold="$(threshold_of "$__main__config" "$ARG_THRESHOLD")"
-
-  testing__run "$__main__runner" "$__main__suite_config"
-  __main__report="$(testing__coverage_summary "$__main__runner" "$__main__suite_config")"
-  coverage__gate "$__main__report" "$(thresholds_for "$__main__report" "$__main__threshold")"
+  __main__suites="$(suites_to_run "$__main__config")"
+  require_suites "$__main__suites"
+  __main__reports="$(@map run_suite "$__main__suites")" || exit 1
+  __main__report="$(coverage__merge "$__main__reports")" || exit 1
+  gate "$__main__config" "$__main__report" "$ARG_THRESHOLD"
 }
 
 : <<'FUN'
-Exits, printing the usage, when no suite was named.
+Prints the effective configs of the suites to run, as a struct array: the ones
+--suite named, each with its name under .suite, or every suite of the config
+whose runner measures coverage when none was named.
+
+args:
+  $1  The testing config
 FUN
-require_suite() {
-  if @defined "$ARG_SUITE"; then
+suites_to_run() {
+  if @empty "$ARG_SUITES"; then
+    measuring_suites "$1"
     return 0
   fi
-  error "testing coverage: --suite is required"
+  @map suite_config "$ARG_SUITES" "$1"
+}
+
+: <<'FUN'
+Prints the effective configs of every suite of the config whose runner has a
+coverage_summary role, as a struct array.
+
+args:
+  $1  The testing config
+FUN
+measuring_suites() {
+  @reduce keep_measuring "$(@entries "$(testing__effective_suites "$(@get "$1" '.suites' "$(@obj)")")")" "$(@arr)"
+}
+
+: <<'FUN'
+@reduce callback: adds one suite's effective config, named under .suite, when
+its runner measures coverage.
+
+args:
+  $1  The configs so far
+  $2  One suite's entry, as {key, value}
+FUN
+keep_measuring() {
+  if ! command -v "$(@get "$2" '.value.runner')_coverage_summary" >/dev/null 2>&1; then
+    println "$1"
+    return 0
+  fi
+  @push "$1" "$(@set "$(@get "$2" '.value')" '.suite' "$(@get "$2" '.key')")"
+}
+
+: <<'FUN'
+Exits, printing the usage, when there is no suite to run: none named and none
+of the config's suites measures coverage.
+FUN
+require_suites() {
+  if ! @empty "$1"; then
+    return 0
+  fi
+  error "testing coverage: no suite measures coverage; name one with --suite, or give a suite a runner that does"
   log "$USAGE"
   exit 2
+}
+
+: <<'FUN'
+@map callback: runs one suite whole and prints its coverage report. Fails when
+the run fails or the runner measures no coverage.
+
+args:
+  $1  The suite's effective config
+FUN
+run_suite() {
+  __run_suite__runner="$(@get "$1" '.runner')"
+  testing__run "$__run_suite__runner" "$1" >&2 || return 1
+  testing__coverage_summary "$__run_suite__runner" "$1"
+}
+
+: <<'FUN'
+Prints the merged report's summary line and gates it: on --threshold when
+given, else area by area when the config's areas carry floors, else on the
+config's coverage.min or 0.
+
+args:
+  $1  The testing config
+  $2  The merged report
+  $3  The --threshold value, or ""
+FUN
+gate() {
+  if @defined "$3"; then
+    coverage__gate "$2" "$(thresholds_for "$2" "$3")"
+    return
+  fi
+  __gate__areas="$(areas__compute_areas "$1")"
+  if @is_true "$(has_floors "$__gate__areas")"; then
+    coverage__summary_line "$2"
+    coverage__gate_areas "$2" "$__gate__areas"
+    return
+  fi
+  coverage__gate "$2" "$(thresholds_for "$2" "$(threshold_of "$1" "")")"
+}
+
+: <<'FUN'
+Prints true when any area of the computed set carries a floor and is not
+inert, false otherwise.
+
+args:
+  $1  The areas, as areas__compute_areas prints them
+FUN
+has_floors() {
+  @any gated_area "$(@entries "$1")"
+}
+
+: <<'FUN'
+Succeeds when the area entry {key, value} is not inert and carries a floor;
+the callback @any runs over the areas.
+FUN
+gated_area() {
+  ! @is_true "$(@get "$1" '.value.inert' false)" && @defined "$(@get "$1" '.value.coverage.min' "")"
 }
 
 : <<'FUN'
 Prints the effective config of the suite named in the testing config: its
 runner's defaults overlaid with the config's overrides, with the suite's
 name under .suite so the report attributes its files to it. Exits naming the
-suites the config has when the name matches none.
+suites the config has when the name matches none. A @map callback over the
+names --suite gave.
 
 args:
-  $1  The testing config
-  $2  The suite's name
+  $1  The suite's name, as a struct string
+  $2  The testing config
 FUN
 suite_config() {
-  __suite_config__suites="$(testing__effective_suites "$(@get "$1" '.suites' "$(@obj)")")"
-  __suite_config__cfg="$(@get "$__suite_config__suites" ".\"$2\"" "")"
+  __suite_config__name="$(@unwrap "$1")"
+  __suite_config__suites="$(testing__effective_suites "$(@get "$2" '.suites' "$(@obj)")")"
+  __suite_config__cfg="$(@get "$__suite_config__suites" ".\"$__suite_config__name\"" "")"
   if ! @defined "$__suite_config__cfg"; then
-    error "testing coverage: no suite named '$2' in the testing config; it has: $(@join "$(@keys "$__suite_config__suites")" " ")"
+    error "testing coverage: no suite named '$__suite_config__name' in the testing config; it has: $(@join "$(@keys "$__suite_config__suites")" " ")"
     exit 1
   fi
-  @set "$__suite_config__cfg" '.suite' "$2"
+  @set "$__suite_config__cfg" '.suite' "$__suite_config__name"
 }
 
 : <<'FUN'
@@ -99,7 +204,7 @@ parse_args() {
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -s|--suite)
-        ARG_SUITE="${2:?--suite requires a value}"
+        ARG_SUITES="$(@push "$ARG_SUITES" "$(@wrap "${2:?--suite requires a value}")")"
         shift
         ;;
       -t|--threshold)
