@@ -13,8 +13,8 @@ it was declared as, and a direct declaration without one resolves beside
 the consumer's origin. A tree reached through another repository took that
 repository's declaration, which for the libraries was an absolute URL on
 the box, so a copy of shellops on github.com still fetched strata's
-dependencies from the box. The box is a family computer and no download
-target for a stranger. shellops is promoted across three forges
+dependencies from the box. The box is the development forge, and no
+download target for a stranger. shellops is promoted across three forges
 ([ADR.25@shellops](000025-a-rung-is-earned-before-its-tag.md)), and
 GitHub has no groups inside an organisation, so a staging copy there is
 the repository's name with `-staging` on it.
