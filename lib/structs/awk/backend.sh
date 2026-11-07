@@ -37,19 +37,6 @@ __structs__awk() {
 }
 
 : <<'FUN'
-Passes on the jq backend; fails the named refusal on any other. Unported
-verbs need no guard -- the stand-in above catches them -- so this is
-for refusing a specific argument form by name, like @join with a template.
-FUN
-__structs__require_jq() {
-  if [ "$__structs__BACKEND" = "jq" ]; then
-    return 0
-  fi
-  fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
-  return 1
-}
-
-: <<'FUN'
 What jq -r prints for the value at path $2 of document $1.
 FUN
 __structs__awk__query_raw() {

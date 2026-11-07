@@ -2398,3 +2398,20 @@ __structs__no_jq() {
   fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
   return 127
 }
+
+:<<'FUN'
+Passes on the jq backend; fails the named refusal <what> on any other.
+A verb the backend does not carry at all needs no guard, since the jq
+stand-in catches it; this is for a backend that carries the verb but not
+one form of its arguments, so the form is refused by name.
+
+  __structs__require_jq "@join with a template"
+    ->  @join with a template: needs the jq backend; ..., under awk or silt
+FUN
+__structs__require_jq() {
+  if [ "$__structs__BACKEND" = "jq" ]; then
+    return 0
+  fi
+  fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
+  return 1
+}
