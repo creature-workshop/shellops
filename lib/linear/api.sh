@@ -5,8 +5,8 @@
 Linear API client for issue queries, label management, and workflow operations.
 Built on graphql/api.sh for query execution.
 
-Operations are defined in lib/graphql/linear/*.graphql and loaded at
-call time via graphql__load.
+Operations are the .graphql documents beside this file, loaded at call
+time via graphql__load.
 MODULE
 
 import \
@@ -15,7 +15,9 @@ import \
   "$SHELLOPS_DIR/lib/structs/api.sh"
 
 __linear__ENDPOINT="https://api.linear.app/graphql"
-__linear__SERVICE="linear"
+
+# CONST: The directory of the Linear operations, the .graphql documents beside this file.
+__linear__GRAPHQL_DIR="$SHELLOPS_DIR/lib/linear"
 
 # The token reaches this client as an option, but LINEAR_API_KEY is where it
 # comes from: an action reads that variable in order to call the operations
@@ -77,7 +79,7 @@ PUB_FUN
 linear__get_issue() {
   __linear__get_issue__token="$(__linear__validate_token "$2")" || return 1
   __linear__get_issue__http_opts="$(__linear__http_opts "$__linear__get_issue__token")"
-  __linear__get_issue__query="$(graphql__load "$__linear__SERVICE" "get-issue")" || return 1
+  __linear__get_issue__query="$(graphql__load "$__linear__GRAPHQL_DIR" "get-issue")" || return 1
   __linear__get_issue__variables="$(@obj '.id' "$1")"
 
   __linear__get_issue__result="$(
@@ -129,7 +131,7 @@ PUB_FUN
 linear__list_teams() {
   __linear__list_teams__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_teams__http_opts="$(__linear__http_opts "$__linear__list_teams__token")"
-  __linear__list_teams__query="$(graphql__load "$__linear__SERVICE" "list-teams")" || return 1
+  __linear__list_teams__query="$(graphql__load "$__linear__GRAPHQL_DIR" "list-teams")" || return 1
 
   __linear__list_teams__result="$(
     graphql__request \
@@ -166,7 +168,7 @@ PUB_FUN
 linear__list_untriaged_issues() {
   __linear__list_untriaged_issues__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_untriaged_issues__http_opts="$(__linear__http_opts "$__linear__list_untriaged_issues__token")"
-  __linear__list_untriaged_issues__query="$(graphql__load "$__linear__SERVICE" "list-untriaged-issues")" || return 1
+  __linear__list_untriaged_issues__query="$(graphql__load "$__linear__GRAPHQL_DIR" "list-untriaged-issues")" || return 1
   __linear__list_untriaged_issues__variables="$(@obj '.teamIds' "$2")"
 
   graphql__paginate \
@@ -196,7 +198,7 @@ PUB_FUN
 linear__list_issues() {
   __linear__list_issues__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_issues__http_opts="$(__linear__http_opts "$__linear__list_issues__token")"
-  __linear__list_issues__query="$(graphql__load "$__linear__SERVICE" "list-issues")" || return 1
+  __linear__list_issues__query="$(graphql__load "$__linear__GRAPHQL_DIR" "list-issues")" || return 1
   __linear__list_issues__everything="$(@obj)"
   __linear__list_issues__filter="$(@get "$1" '.filter' "$__linear__list_issues__everything")"
   __linear__list_issues__variables="$(@obj '.filter' "$__linear__list_issues__filter")"
@@ -219,7 +221,7 @@ PUB_FUN
 linear__get_issue_labels() {
   __linear__get_issue_labels__token="$(__linear__validate_token "$2")" || return 1
   __linear__get_issue_labels__http_opts="$(__linear__http_opts "$__linear__get_issue_labels__token")"
-  __linear__get_issue_labels__query="$(graphql__load "$__linear__SERVICE" "get-issue-labels")" || return 1
+  __linear__get_issue_labels__query="$(graphql__load "$__linear__GRAPHQL_DIR" "get-issue-labels")" || return 1
   __linear__get_issue_labels__variables="$(@obj '.id' "$1")"
 
   __linear__get_issue_labels__result="$(
@@ -243,7 +245,7 @@ PUB_FUN
 linear__list_labels() {
   __linear__list_labels__token="$(__linear__validate_token "$1")" || return 1
   __linear__list_labels__http_opts="$(__linear__http_opts "$__linear__list_labels__token")"
-  __linear__list_labels__query="$(graphql__load "$__linear__SERVICE" "list-labels")" || return 1
+  __linear__list_labels__query="$(graphql__load "$__linear__GRAPHQL_DIR" "list-labels")" || return 1
 
   graphql__paginate \
     "$__linear__ENDPOINT" \
@@ -261,7 +263,7 @@ PUB_FUN
 linear__add_comment() {
   __linear__add_comment__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_comment__http_opts="$(__linear__http_opts "$__linear__add_comment__token")"
-  __linear__add_comment__query="$(graphql__load "$__linear__SERVICE" "comment-create")" || return 1
+  __linear__add_comment__query="$(graphql__load "$__linear__GRAPHQL_DIR" "comment-create")" || return 1
   __linear__add_comment__variables="$(@obj '.issueId' "$1" '.body' "$2")"
 
   __linear__add_comment__result="$(
@@ -288,7 +290,7 @@ PUB_FUN
 linear__create_issue() {
   __linear__create_issue__token="$(__linear__validate_token "$4")" || return 1
   __linear__create_issue__http_opts="$(__linear__http_opts "$__linear__create_issue__token")"
-  __linear__create_issue__query="$(graphql__load "$__linear__SERVICE" "issue-create")" || return 1
+  __linear__create_issue__query="$(graphql__load "$__linear__GRAPHQL_DIR" "issue-create")" || return 1
   __linear__create_issue__variables="$(__linear__create_issue_variables "$1" "$2" "$3" "$4")"
 
   __linear__create_issue__result="$(
@@ -343,7 +345,7 @@ PUB_FUN
 linear__add_attachment() {
   __linear__add_attachment__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_attachment__http_opts="$(__linear__http_opts "$__linear__add_attachment__token")"
-  __linear__add_attachment__query="$(graphql__load "$__linear__SERVICE" "attachment-create")" || return 1
+  __linear__add_attachment__query="$(graphql__load "$__linear__GRAPHQL_DIR" "attachment-create")" || return 1
   __linear__add_attachment__variables="$(@set "$2" '.issueId' "$1")"
 
   __linear__add_attachment__result="$(
@@ -367,7 +369,7 @@ PUB_FUN
 linear__create_label() {
   __linear__create_label__token="$(__linear__validate_token "$3")" || return 1
   __linear__create_label__http_opts="$(__linear__http_opts "$__linear__create_label__token")"
-  __linear__create_label__query="$(graphql__load "$__linear__SERVICE" "label-create")" || return 1
+  __linear__create_label__query="$(graphql__load "$__linear__GRAPHQL_DIR" "label-create")" || return 1
   __linear__create_label__variables="$(@obj '.name' "$1" '.color' "$2")"
 
   __linear__create_label__result="$(
@@ -397,7 +399,7 @@ linear__add_labels() {
 
   __linear__add_labels__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_labels__http_opts="$(__linear__http_opts "$__linear__add_labels__token")"
-  __linear__add_labels__query="$(graphql__load "$__linear__SERVICE" "issue-update-labels")" || return 1
+  __linear__add_labels__query="$(graphql__load "$__linear__GRAPHQL_DIR" "issue-update-labels")" || return 1
   __linear__add_labels__variables="$(@obj '.id' "$1" '.labelIds' "$__linear__add_labels__combined")"
 
   __linear__add_labels__result="$(
@@ -419,7 +421,7 @@ PUB_FUN
 linear__update_issue_state() {
   __linear__update_issue_state__token="$(__linear__validate_token "$3")" || return 1
   __linear__update_issue_state__http_opts="$(__linear__http_opts "$__linear__update_issue_state__token")"
-  __linear__update_issue_state__query="$(graphql__load "$__linear__SERVICE" "issue-update-state")" || return 1
+  __linear__update_issue_state__query="$(graphql__load "$__linear__GRAPHQL_DIR" "issue-update-state")" || return 1
   __linear__update_issue_state__variables="$(@obj '.id' "$1" '.stateId' "$2")"
 
   __linear__update_issue_state__result="$(
@@ -462,7 +464,7 @@ PUB_FUN
 linear__move_issue_to_team() {
   __linear__move_issue_to_team__token="$(__linear__validate_token "$4")" || return 1
   __linear__move_issue_to_team__http_opts="$(__linear__http_opts "$__linear__move_issue_to_team__token")"
-  __linear__move_issue_to_team__query="$(graphql__load "$__linear__SERVICE" "issue-move-team")" || return 1
+  __linear__move_issue_to_team__query="$(graphql__load "$__linear__GRAPHQL_DIR" "issue-move-team")" || return 1
   __linear__move_issue_to_team__variables="$(@obj '.id' "$1" '.teamId' "$2" '.stateId' "$3")"
 
   __linear__move_issue_to_team__result="$(
@@ -486,7 +488,7 @@ PUB_FUN
 linear__find_open_issue_by_title() {
   __linear__find_open_issue_by_title__token="$(__linear__validate_token "$3")" || return 1
   __linear__find_open_issue_by_title__http_opts="$(__linear__http_opts "$__linear__find_open_issue_by_title__token")"
-  __linear__find_open_issue_by_title__query="$(graphql__load "$__linear__SERVICE" "find-open-issue-by-title")" || return 1
+  __linear__find_open_issue_by_title__query="$(graphql__load "$__linear__GRAPHQL_DIR" "find-open-issue-by-title")" || return 1
   __linear__find_open_issue_by_title__variables="$(@obj '.title' "$1" '.teamKey' "$2")"
 
   __linear__find_open_issue_by_title__result="$(

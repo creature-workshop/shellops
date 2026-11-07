@@ -37,9 +37,8 @@ __gitlab__iid_var() {
 }
 
 :<<'FUN'
-Read a sibling .graphql file. Mirrors graphql__load but resolves to the
-folder-style barrel layout (siblings of api.sh) instead of the central
-lib/graphql/<service>/ directory used by older clients.
+Read a sibling .graphql file, the way graphql__load reads one from the
+directory a service's library keeps its documents in.
 FUN
 __gitlab__load_graphql() {
   __gitlab__load_graphql__filepath="$__gitlab__GRAPHQL_DIR/$1.graphql"

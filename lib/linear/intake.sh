@@ -283,14 +283,14 @@ Runs the Linear document <operation> with <variables> and prints the data it
 answers.
 
 args:
-  $1  The document's name under lib/graphql/linear
+  $1  The document's name, a .graphql file beside lib/linear/api.sh
   $2  The variables, as a struct
   $3  The Linear options ({token})
 FUN
 __linear__intake__request() {
   __linear__intake__request__token="$(__linear__validate_token "$3")" || return 1
   __linear__intake__request__http_opts="$(__linear__http_opts "$__linear__intake__request__token")"
-  __linear__intake__request__query="$(graphql__load "$__linear__SERVICE" "$1")" || return 1
+  __linear__intake__request__query="$(graphql__load "$__linear__GRAPHQL_DIR" "$1")" || return 1
   graphql__request \
     "$__linear__ENDPOINT" \
     "$__linear__intake__request__http_opts" \

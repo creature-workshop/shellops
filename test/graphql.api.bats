@@ -159,13 +159,13 @@ graphql_nth_request_body() {
 }
 
 @test "graphql__load: returns the contents of a .graphql document" {
-  run graphql__load "linear" "get-issue"
+  run graphql__load "$SHELLOPS_DIR/lib/linear" "get-issue"
   assert_success
-  assert_output "$(cat "$SHELLOPS_DIR/lib/graphql/linear/get-issue.graphql")"
+  assert_output "$(cat "$SHELLOPS_DIR/lib/linear/get-issue.graphql")"
 }
 
 @test "graphql__load: fails when the document does not exist" {
-  run graphql__load "linear" "no-such-operation"
+  run graphql__load "$SHELLOPS_DIR/lib/linear" "no-such-operation"
   assert_failure
   assert_output --partial "GraphQL document not found"
 }
