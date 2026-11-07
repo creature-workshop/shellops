@@ -3,7 +3,8 @@
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
-  "$SHELLOPS_DIR/lib/profile/api.sh"
+  "$SHELLOPS_DIR/lib/profile/api.sh" \
+  "$SHELLOPS_DIR/lib/self/shellops.sh"
 
 : <<'MODULE'
 Measuring what a repository's profiling declaration names on a tree: each
@@ -74,9 +75,9 @@ profile__measure__commit() {
 Measures the declared commands on the tree at <dir>: a struct object by
 profiler, each a struct array of rows {command, status, <measure>...} in
 the declaration's order, the status the command's own exit status. A
-command runs as the tree's own ops, through the tree itself when it is
-shellops and through this shellops otherwise, so an older tree answers for
-itself, and under <assignment> when one is given.
+command runs as the tree's own ops, through the shellops the tree vendors
+or the tree itself when it is shellops (self__shellops__of), so an older
+tree answers for itself, and under <assignment> when one is given.
 
   profile__measure__tree /path/to/shellops "$declaration"
     ->  {"forks":[{"command":"test plan","forks":2506,"starts":684,"status":0}, ...]}
@@ -127,7 +128,7 @@ would otherwise measure its own boot. The boot runs under the assignment
 the tree is measured under, so what it lays down is what the commands use.
 FUN
 __profile__measure__warm_tree() {
-  __profile__measure__warm_tree__shellops="$(__profile__measure__shellops_of "$1")"
+  __profile__measure__warm_tree__shellops="$(self__shellops__of "$1")"
   # shellcheck disable=SC2016,SC2086  # the inner shell expands SHELLOPS_DIR from the environment it is given; the assignment is one word or none
   env $__profile__measure__UNDER SHELLOPS_DIR="$__profile__measure__warm_tree__shellops" PROJ="$1" \
     bash -c '. "$SHELLOPS_DIR/.envrc"' >/dev/null 2>&1 || true
@@ -161,7 +162,7 @@ FUN
 __profile__measure__command() {
   __profile__measure__command__words="$(@unwrap "$1")"
   __profile__measure__command__trace="$(mktemp)"
-  __profile__measure__command__shellops="$(__profile__measure__shellops_of "$3")"
+  __profile__measure__command__shellops="$(self__shellops__of "$3")"
   __profile__measure__command__status=0
 
   # shellcheck disable=SC2086  # the words split into the command's arguments, and the assignment is one word or none
@@ -174,16 +175,4 @@ __profile__measure__command() {
   @set "$__profile__measure__command__totals" \
     '.command' "$__profile__measure__command__words" \
     '.status' "$__profile__measure__command__status"
-}
-
-: <<'FUN'
-The shellops a command on the tree <dir> runs through: the tree itself when
-it is a shellops checkout, this shellops otherwise.
-FUN
-__profile__measure__shellops_of() {
-  if [ -f "$1/cli/profile" ]; then
-    println "$1"
-  else
-    println "$SHELLOPS_DIR"
-  fi
 }

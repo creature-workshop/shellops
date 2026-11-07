@@ -686,7 +686,8 @@
               "test/self.lock.bats",
               "test/self.dependencies.bats",
               "test/self.structs.bats",
-              "test/self.cache.bats"
+              "test/self.cache.bats",
+              "test/self.shellops.bats"
             ]
           }
         },

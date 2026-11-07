@@ -32,13 +32,6 @@ setup() {
   assert_equal "$(@get "$output" '.forks[0].status')" 0
 }
 
-@test "__profile__measure__shellops_of: the tree itself when it is shellops, this shellops otherwise" {
-  run __profile__measure__shellops_of "$SHELLOPS_DIR"
-  assert_output "$SHELLOPS_DIR"
-  run __profile__measure__shellops_of "$BATS_TEST_TMPDIR"
-  assert_output "$SHELLOPS_DIR"
-}
-
 @test "profile__measure__head: this head is measured as a fresh worktree with its submodules checked out, and stdout is the measurement alone" {
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
   import "$SHELLOPS_DIR/lib/git/fixtures.sh"
@@ -86,7 +79,7 @@ setup() {
   assert_output "present"
 }
 
-@test "__profile__measure__command: the row carries the command's exit status, and the command runs under the assignment" {
+@test "__profile__measure__command: the row carries the command's exit status, and the command runs under the assignment, through the shellops the tree vendors or the tree itself" {
   function profile__run() { printf '%s\n' "$4" > "$BATS_TEST_TMPDIR/first_word"; return 3; }
   function profile__totals() { printf '{"forks":10,"starts":3}\n'; }
   export -f profile__run profile__totals
@@ -99,5 +92,11 @@ setup() {
 
   __profile__measure__UNDER="" run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
   assert_success
-  assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$SHELLOPS_DIR"
+  assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$BATS_TEST_TMPDIR"
+
+  mkdir -p "$BATS_TEST_TMPDIR/consumer"
+  printf '[submodule "shell/.ops"]\n\tpath = shell/.ops\n\turl = ../../shellops.git\n' > "$BATS_TEST_TMPDIR/consumer/.gitmodules"
+  __profile__measure__UNDER="" run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR/consumer"
+  assert_success
+  assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$BATS_TEST_TMPDIR/consumer/shell/.ops"
 }

@@ -8,6 +8,7 @@ import \
   "$SHELLOPS_DIR/lib/self/lock/api.sh" \
   "$SHELLOPS_DIR/lib/self/cache.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh" \
+  "$SHELLOPS_DIR/lib/self/shellops.sh" \
   "$SHELLOPS_DIR/lib/args/lines.sh"
 
 : <<'MODULE'
@@ -40,9 +41,6 @@ refusal to name. The lock keeps the entry without its name and path.
     ->  {"strata":{"commit":"73e6..."},
          "shell-logs":{"commit":"7f3d...","repository":"../shell-logs.git","via":"strata","mount":"shell/.logs"}}
 MODULE
-
-# CONST: The name a vendored copy of this resolver has in a dependency's .gitmodules, which is never a dependency of its own.
-__self__resolve__SELF='shellops'
 
 # CONST: The entries queued for the next round, as a struct array.
 __self__resolve__QUEUE=""
@@ -335,7 +333,7 @@ __self__resolve__queue_gitlink() {
   fi
   __self__resolve__queue_gitlink__name="${__self__resolve__queue_gitlink__url##*/}"
   __self__resolve__queue_gitlink__name="${__self__resolve__queue_gitlink__name%.git}"
-  if [ "$__self__resolve__queue_gitlink__name" = "$__self__resolve__SELF" ]; then
+  if @is_true "$(self__shellops__is_vendored "$1" "$__self__resolve__queue_gitlink__path")"; then
     return 0
   fi
   __self__resolve__push "$(__self__resolve__child \
