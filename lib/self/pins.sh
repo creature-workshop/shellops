@@ -88,6 +88,34 @@ self__pins__root() {
 }
 
 : <<'PUB_FUN'
+Sets __self__pins__own__dir to the tree shellops' own lock names for the
+dependency <name>, read from shellops' pins file as self__pins__ensure
+left it, whatever PROJ's lock names under the same name: what shellops
+itself runs on, the SILT library among it (ADR 000048), is pinned by
+shellops and not by the host. Empty when shellops' lock names no such
+dependency. Sets a variable rather than printing, so the boot forks once,
+for the variable's name, and not again.
+
+  self__pins__own strata  ->  __self__pins__own__dir=/s/.ops/cache/strata/47a6...
+
+Usage: self__pins__own <name>
+PUB_FUN
+self__pins__own() {
+  __self__pins__own__dir=""
+  __self__pins__own__file="$SHELLOPS_DIR/$__self__pins__FILE"
+  [ -f "$__self__pins__own__file" ] || return 0  # structs-lint: allow -- plain shell, loaded before structs
+  __self__pins__own__prefix="export $(__self__pins__variable "$1")=\""
+  while IFS= read -r __self__pins__own__line; do
+    case "$__self__pins__own__line" in
+      "$__self__pins__own__prefix"*)
+        __self__pins__own__dir="${__self__pins__own__line#"$__self__pins__own__prefix"}"
+        __self__pins__own__dir="${__self__pins__own__dir%\"}"
+        ;;
+    esac
+  done < "$__self__pins__own__file"
+}
+
+: <<'PUB_FUN'
 Prints the git trees of the lock <lock>, one per line, as
 "<name>|<commit>|<repository>|<via>|<mount>": the git channel's trees
 first and the imports last. Prints nothing when the lock names none or

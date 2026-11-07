@@ -10,7 +10,8 @@
 # keeps both trees, the tool's takes the variable and the other is a
 # mounted line the boot checks, and a tree the lock stops naming goes. A
 # host that names a git dependency of its own still boots on the trees
-# shellops' lock names. A dependency's repository resolves beside the one
+# shellops' lock names, and self__pins__own reads the tree shellops' own
+# lock names whatever the host pins. A dependency's repository resolves beside the one
 # that named it, or from <NAME>_URL, and its variable is its name in upper
 # case with _DIR after it.
 
@@ -219,6 +220,25 @@ write_host_lock() {
   refute_line --partial "STRATA_DIR"
   run cat "$SHELLOPS_DIR/.ops/cache/pins.sh"
   assert_line "export STRATA_DIR=\"$SHELLOPS_DIR/.ops/cache/strata/$STRATA\""
+}
+
+@test "self__pins__own: the tree shellops' own lock names for a dependency, whatever the host's lock names under the same name, and nothing for one it does not name" {
+  export PROJ="$HOST"
+  export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
+  git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
+  git init -q -b main "$SHELLOPS_DIR"
+  git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
+  self__dependencies__set_imports "$(@obj '.strata' "$(@obj '.commit' "$STRATA")")" "$SHELLOPS_DIR"
+  self__dependencies__set_tools "$(@obj '.git' "$(@obj '.strata' "$(@obj '.version' "$STRATA" '.repository' ../strata.git)")")" "$HOST"
+
+  self__pins__ensure
+  assert_equal "$STRATA_DIR" "$CACHE/strata/$STRATA"
+
+  self__pins__own strata
+  assert_equal "$__self__pins__own__dir" "$SHELLOPS_DIR/.ops/cache/strata/$STRATA"
+
+  self__pins__own shell-lint
+  assert_equal "$__self__pins__own__dir" ""
 }
 
 @test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a relative one resolves beside the parent's, and a dependency with none is beside the host's origin" {
