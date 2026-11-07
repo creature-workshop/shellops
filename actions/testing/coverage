@@ -9,9 +9,13 @@ import \
 
 USAGE="$(cat <<HELP
 Runs the suites of the testing config whole, merges the coverage their
-runners measured into one report, prints the summary line and fails below
-the floor. Without --suite it runs every suite whose runner measures
-coverage; with one or more, those alone. The floor is the testing config's
+runners measured into one report, writes it, prints the summary line and
+fails below the floor. Without --suite it runs every suite whose runner
+measures coverage; with one or more, those alone, and then the report
+gated is a baseline, the last full report, with those suites' files
+replaced by this run's, so a partial run is read as the full report would
+be with those suites re-run; without a baseline a partial run gates on
+what it measured alone, and says so. The floor is the testing config's
 coverage block: when its areas carry floors (coverage.min at the top is
 the one every area inherits), each area is gated on the report's files
 under its paths; with no area floors, the whole report is gated on
@@ -19,11 +23,16 @@ coverage.min, or on 0. --threshold gates the whole report at that percent
 instead, whatever the config says. A named suite whose runner measures no
 coverage fails, naming the runner.
 
-Usage: action testing coverage [-s,--suite NAME]... [-t,--threshold PERCENT] [-h,--help]
+Usage: action testing coverage [-s,--suite NAME]... [-b,--baseline FILE] [-o,--out FILE]
+                               [-t,--threshold PERCENT] [-h,--help]
 
 Flags:
   -s, --suite        A suite, as the testing config's suites block names it;
                      repeatable. Every coverage-measuring suite when omitted.
+  -b, --baseline     The last full report, as --out wrote it, that a run of
+                     some suites overlays before the gate.
+  -o, --out          Where the gated report is written, for the next run's
+                     baseline; .ops/cache/coverage/report.json by default.
   -t, --threshold    Minimum percent for the whole report, in place of the
                      config's floors.
   -h, --help         Show this help text.
@@ -32,6 +41,8 @@ HELP
 
 main() {
   ARG_SUITES="$(@arr)"
+  ARG_BASELINE=""
+  ARG_OUT="$PROJ/.ops/cache/coverage/report.json"
   ARG_THRESHOLD=""
   parse_args "$@"
   __main__config="$(areas__load_areas_config)"
@@ -39,7 +50,47 @@ main() {
   require_suites "$__main__suites"
   __main__reports="$(@map run_suite "$__main__suites")" || exit 1
   __main__report="$(coverage__merge "$__main__reports")" || exit 1
+  __main__report="$(over_baseline "$__main__report")" || exit 1
+  write_report "$__main__report" "$ARG_OUT"
   gate "$__main__config" "$__main__report" "$ARG_THRESHOLD"
+}
+
+: <<'FUN'
+Prints the report to gate: the run's report as it is for a full run, or
+when suites were named, the baseline with the run's files written over it.
+A partial run with no baseline is gated on what it measured, with a note.
+
+args:
+  $1  The run's merged report
+FUN
+over_baseline() {
+  if @empty "$ARG_SUITES"; then
+    println "$1"
+    return 0
+  fi
+  if ! @defined "$ARG_BASELINE"; then
+    log "testing coverage: no --baseline; the suites named are gated on what they measured alone, not as the full report"
+    println "$1"
+    return 0
+  fi
+  if [ ! -f "$ARG_BASELINE" ]; then
+    error "testing coverage: no baseline report at $ARG_BASELINE"
+    return 1
+  fi
+  coverage__overlay "$(cat "$ARG_BASELINE")" "$1"
+}
+
+: <<'FUN'
+Writes the report to the file, making its directory, so the next run can
+take it as a baseline.
+
+args:
+  $1  The report
+  $2  The file
+FUN
+write_report() {
+  mkdir -p "$(dirname "$2")"
+  println "$1" > "$2"
 }
 
 : <<'FUN'
@@ -205,6 +256,14 @@ parse_args() {
       -h|--help) log "$USAGE"; exit 0 ;;
       -s|--suite)
         ARG_SUITES="$(@push "$ARG_SUITES" "$(@wrap "${2:?--suite requires a value}")")"
+        shift
+        ;;
+      -b|--baseline)
+        ARG_BASELINE="${2:?--baseline requires a value}"
+        shift
+        ;;
+      -o|--out)
+        ARG_OUT="${2:?--out requires a value}"
         shift
         ;;
       -t|--threshold)

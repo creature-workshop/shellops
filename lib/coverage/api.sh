@@ -33,7 +33,10 @@ Several suites' reports of one metric merge into one (coverage__merge), and
 a merged report is gated area by area (coverage__gate_areas) against the
 floors the testing config's areas carry, as areas__compute_areas resolves
 them: an area's files are the report's files under its paths, nested areas
-included, and an inert area or one with no floor is left alone.
+included, and an inert area or one with no floor is left alone. A run of
+some suites only is gated as the last full report with those suites' files
+replaced by the run's (coverage__overlay), so a partial run never passes an
+area on the strength of the files it did not measure.
 MODULE
 
 __coverage__DIR="$SHELLOPS_DIR/lib/coverage"
@@ -389,4 +392,37 @@ __coverage__assert_mode_fits() {
   esac
   error "coverage: area $1 asks for $2 coverage and the report measures $3"
   return 1
+}
+
+: <<'PUB_FUN'
+Prints the baseline report with the run's files written over it: every file
+the run measured takes the run's entry, whatever the baseline had, and every
+other file keeps the baseline's, so a run of some suites is read as the last
+full report would be with those suites re-run. The totals are summed over
+the result. Fails when the two reports' metrics differ.
+
+  coverage__overlay "$baseline" "$run"
+PUB_FUN
+coverage__overlay() {
+  if [ "$(coverage__metric "$1")" != "$(coverage__metric "$2")" ]; then
+    error "coverage__overlay: the baseline measures $(coverage__metric "$1") and the run measures $(coverage__metric "$2"); a run overlays a baseline of its own metric"
+    return 1
+  fi
+  __coverage__overlay__files="$(@reduce __coverage__overlay_file "$(@entries "$(@get "$2" '.files' "$(@obj)")")" "$(@get "$1" '.files' "$(@obj)")")"
+  coverage__report \
+    "$(coverage__metric "$1")" \
+    "$__coverage__overlay__files" \
+    "$(__coverage__sum "$__coverage__overlay__files" covered)" \
+    "$(__coverage__sum "$__coverage__overlay__files" total)"
+}
+
+: <<'FUN'
+@reduce callback: writes one of the run's files over the baseline's files.
+
+args:
+  $1  The files so far
+  $2  One file's entry of the run, as {key, value}
+FUN
+__coverage__overlay_file() {
+  @set "$1" ".\"$(@get "$2" '.key')\"" "$(@get "$2" '.value')"
 }

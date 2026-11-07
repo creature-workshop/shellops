@@ -137,6 +137,35 @@ coverage() {
   assert_line "python3 -m coverage run --source=pkg -m unittest discover -s tests -t . -p test_*.py"
 }
 
+@test "run: a full run writes the gated report where the next run finds its baseline" {
+  coverage
+  assert_success
+  assert [ -f "$TMP/.ops/cache/coverage/report.json" ]
+  assert_equal "$(@get "$(cat "$TMP/.ops/cache/coverage/report.json")" '.totals.covered')" "7"
+}
+
+@test "run: named suites overlay the baseline, so the files they did not measure still count" {
+  printf '%s\n' '{"metric":"lines","files":{"pkg/a.py":{"covered":5,"total":6,"suite":"unit","runner":"python"},"pkg/b.py":{"covered":0,"total":2,"suite":"api","runner":"python"}},"totals":{"covered":5,"total":8}}' > "$TMP/baseline.json"
+
+  coverage --suite unit --baseline "$TMP/baseline.json"
+  assert_failure
+  assert_line "Total coverage: 62.50% (lines)"
+  assert_line "pkg: 62.50% (lines), floor 80"
+}
+
+@test "run: named suites with no baseline gate on what they measured, and say so" {
+  coverage --suite unit
+  assert_success
+  assert_output --partial "no --baseline; the suites named are gated on what they measured alone"
+  assert_line "pkg: 83.33% (lines), floor 80"
+}
+
+@test "run: a baseline that is not there is an error" {
+  coverage --suite unit --baseline "$TMP/missing.json"
+  assert_failure
+  assert_output --partial "no baseline report at"
+}
+
 @test "run: the flag gates the whole report at its percent instead of the areas" {
   coverage --suite unit --threshold 90
   assert_failure

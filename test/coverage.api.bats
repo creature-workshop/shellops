@@ -311,3 +311,21 @@ areas() {
   assert_failure
   assert_output --partial "area pane asks for branch coverage and the report measures lines"
 }
+
+@test "overlay: the run's files replace the baseline's, the rest of the baseline stays, totals follow" {
+  baseline="$(report_of lines a.py=8/10 b.py=2/2 c.py=0/4)"
+  run_report="$(report_of lines a.py=10/10 d.py=1/1)"
+  overlaid="$(coverage__overlay "$baseline" "$run_report")"
+
+  assert_equal "$(@get "$overlaid" '.files."a.py".covered')" "10"
+  assert_equal "$(@get "$overlaid" '.files."c.py".covered')" "0"
+  assert_equal "$(@get "$overlaid" '.files."d.py".covered')" "1"
+  assert_equal "$(@get "$overlaid" '.totals.covered')" "13"
+  assert_equal "$(@get "$overlaid" '.totals.total')" "17"
+}
+
+@test "overlay: a run of another metric than the baseline is refused" {
+  run coverage__overlay "$(report_of lines a.py=8/10)" "$(report_of regions a.rs=1/1)"
+  assert_failure
+  assert_output --partial "baseline measures lines and the run measures regions"
+}
