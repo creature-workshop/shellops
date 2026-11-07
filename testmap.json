@@ -842,7 +842,10 @@
               "test/testing-selectors-trace-select.bats",
               "test/testing-selectors-trace.bats",
               "test/testing-vitest-framework.bats",
-              "test/testmap-full-suite.bats"
+              "test/testmap-full-suite.bats",
+              "test/testing-node-test-framework.bats",
+              "test/testing-playwright-framework.bats",
+              "test/testing-python-framework.bats"
             ]
           }
         },
@@ -1223,7 +1226,8 @@
           "test/testing-collect-records.bats",
           "test/testing-record-escapes.bats",
           "test/testing-report-scorecard.bats",
-          "test/linear-close-merged-issues.bats"
+          "test/linear-close-merged-issues.bats",
+          "test/testing-coverage-action.bats"
         ]
       }
     },

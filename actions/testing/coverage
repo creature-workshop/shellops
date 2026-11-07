@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+import \
+  "$SHELLOPS_DIR/lib/areas/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
+  "$SHELLOPS_DIR/lib/coverage/api.sh"
+
+USAGE="$(cat <<HELP
+Runs one suite of the testing config whole, reads the coverage its runner
+measured, prints the summary line and fails below the floor. The floor is
+the testing config's coverage.min, the default every area inherits, unless
+--threshold names another. A suite whose runner measures no coverage fails,
+naming the runner.
+
+Usage: action testing coverage --suite NAME [-t,--threshold PERCENT] [-h,--help]
+
+Flags:
+  -s, --suite        The suite, as the testing config's suites block names it.
+  -t, --threshold    Minimum coverage percent; the testing config's coverage.min
+                     when omitted, and 0 when the config names none either.
+  -h, --help         Show this help text.
+HELP
+)"
+
+main() {
+  ARG_SUITE=""
+  ARG_THRESHOLD=""
+  parse_args "$@"
+  require_suite
+  __main__config="$(areas__load_areas_config)"
+  __main__suite_config="$(suite_config "$__main__config" "$ARG_SUITE")"
+  __main__runner="$(@get "$__main__suite_config" '.runner')"
+  __main__threshold="$(threshold_of "$__main__config" "$ARG_THRESHOLD")"
+
+  testing__run "$__main__runner" "$__main__suite_config"
+  __main__report="$(testing__coverage_summary "$__main__runner" "$__main__suite_config")"
+  coverage__gate "$__main__report" "$(thresholds_for "$__main__report" "$__main__threshold")"
+}
+
+: <<'FUN'
+Exits, printing the usage, when no suite was named.
+FUN
+require_suite() {
+  if @defined "$ARG_SUITE"; then
+    return 0
+  fi
+  error "testing coverage: --suite is required"
+  log "$USAGE"
+  exit 2
+}
+
+: <<'FUN'
+Prints the effective config of the suite named in the testing config: its
+runner's defaults overlaid with the config's overrides, with the suite's
+name under .suite so the report attributes its files to it. Exits naming the
+suites the config has when the name matches none.
+
+args:
+  $1  The testing config
+  $2  The suite's name
+FUN
+suite_config() {
+  __suite_config__suites="$(testing__effective_suites "$(@get "$1" '.suites' "$(@obj)")")"
+  __suite_config__cfg="$(@get "$__suite_config__suites" ".\"$2\"" "")"
+  if ! @defined "$__suite_config__cfg"; then
+    error "testing coverage: no suite named '$2' in the testing config; it has: $(@join "$(@keys "$__suite_config__suites")" " ")"
+    exit 1
+  fi
+  @set "$__suite_config__cfg" '.suite' "$2"
+}
+
+: <<'FUN'
+Prints the floor to gate at: the --threshold given, else the testing config's
+coverage.min, else 0.
+
+args:
+  $1  The testing config
+  $2  The --threshold value, or ""
+FUN
+threshold_of() {
+  if @defined "$2"; then
+    println "$2"
+    return 0
+  fi
+  @get "$1" '.coverage.min' 0
+}
+
+: <<'FUN'
+Prints a thresholds struct gating the report's own metric at the given percent.
+FUN
+thresholds_for() {
+  @obj ".\"$(coverage__metric "$1")\"" "$2"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      -s|--suite)
+        ARG_SUITE="${2:?--suite requires a value}"
+        shift
+        ;;
+      -t|--threshold)
+        ARG_THRESHOLD="${2:?--threshold requires a value}"
+        shift
+        ;;
+      *)
+        error "Unknown option: $1"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+: <<'DOC'
+Runs main only when the file is executed; a test that sources it skips main.
+DOC
+case "$0" in
+  *coverage) main "$@" ;;
+esac
