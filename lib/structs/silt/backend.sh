@@ -56,6 +56,12 @@ __structs__silt__NL="
 # CONST: What is left of the path __structs__silt__plain_path is reading, which its segment helpers consume.
 __structs__silt__PATH_REST=""
 
+# CONST: What the next jq argument is to --argjson while the adapter reads the arguments: name, value, or nothing.
+__structs__silt__JQ_NEXT=""
+
+# CONST: Whether jq reads stdin for the call the adapter is making: true until an option says it reads none.
+__structs__silt__JQ_STDIN=true
+
 : <<'PUB_FUN'
 jq, as a verb or a program reaches it under this backend: the adapter
 that runs the installed jq, so a verb whose argument is a jq expression
@@ -73,8 +79,9 @@ jq() {  # public-name-check: allow -- an adapter shadowing the jq command
 }
 
 : <<'FUN'
-The adapter behind jq: finds the binary, translates the value after each
---argjson, and runs jq on its stdin translated when jq will read stdin.
+The adapter behind jq: finds the binary, hands each argument to
+__structs__silt__jq_adapter__arg, and runs jq through
+__structs__silt__jq_adapter__run with the arguments as they come back.
 FUN
 __structs__silt__jq_adapter() {
   __structs__silt__find_jq
@@ -82,32 +89,62 @@ __structs__silt__jq_adapter() {
     __structs__no_jq
     return 127
   fi
+  __structs__silt__JQ_NEXT=""
+  __structs__silt__JQ_STDIN=true
   __structs__silt__jq_adapter__count=$#
-  __structs__silt__jq_adapter__next=""
-  __structs__silt__jq_adapter__stdin=true
   while [ "$__structs__silt__jq_adapter__count" -gt 0 ]; do
-    __structs__silt__jq_adapter__arg="$1"
+    __structs__silt__jq_adapter__arg "$1"
     shift
+    set -- "$@" "$__structs__silt__jq_adapter__arg__text"
     __structs__silt__jq_adapter__count=$((__structs__silt__jq_adapter__count - 1))
-    if [ "$__structs__silt__jq_adapter__next" = value ]; then
-      __structs__silt__as_json "$__structs__silt__jq_adapter__arg"
-      __structs__silt__jq_adapter__arg="$__structs__silt__as_json__text"
-      __structs__silt__jq_adapter__next=""
-    elif [ "$__structs__silt__jq_adapter__next" = name ]; then
-      __structs__silt__jq_adapter__next=value
-    else
-      __structs__silt__jq_adapter__classify "$__structs__silt__jq_adapter__arg"
-      if [ "$__structs__silt__jq_adapter__classify__class" = argjson ]; then
-        __structs__silt__jq_adapter__next=name
-      elif [ "$__structs__silt__jq_adapter__classify__class" = no_stdin ]; then
-        __structs__silt__jq_adapter__stdin=false
-      fi
-    fi
-    set -- "$@" "$__structs__silt__jq_adapter__arg"
   done
-  if [ "$__structs__silt__jq_adapter__stdin" = true ] && [ ! -t 0 ]; then
-    __structs__silt__jq_adapter__input="$(cat)"
-    __structs__silt__as_json_stream "$__structs__silt__jq_adapter__input"
+  __structs__silt__jq_adapter__run "$@"
+}
+
+: <<'FUN'
+Sets __structs__silt__jq_adapter__arg__text to the jq argument <arg> as
+jq gets it: translated to JSON when it is the value of --argjson, and as
+written otherwise. Keeps the two registers the arguments are read with:
+__structs__silt__JQ_NEXT, what the next argument is to --argjson, its
+name, its value, or nothing, and __structs__silt__JQ_STDIN, false once an
+option says jq reads no input.
+FUN
+__structs__silt__jq_adapter__arg() {
+  __structs__silt__jq_adapter__arg__text="$1"
+  if [ "$__structs__silt__JQ_NEXT" = value ]; then
+    __structs__silt__as_json "$1"
+    __structs__silt__jq_adapter__arg__text="$__structs__silt__as_json__text"
+    __structs__silt__JQ_NEXT=""
+  elif [ "$__structs__silt__JQ_NEXT" = name ]; then
+    __structs__silt__JQ_NEXT=value
+  else
+    __structs__silt__jq_adapter__classify "$1"
+    __structs__silt__jq_adapter__arg__note
+  fi
+}
+
+: <<'FUN'
+Notes what __structs__silt__jq_adapter__classify found in the registers:
+--argjson names its value next, and an option under which jq reads no
+input turns stdin off.
+FUN
+__structs__silt__jq_adapter__arg__note() {
+  if [ "$__structs__silt__jq_adapter__classify__class" = argjson ]; then
+    __structs__silt__JQ_NEXT=name
+  elif [ "$__structs__silt__jq_adapter__classify__class" = no_stdin ]; then
+    __structs__silt__JQ_STDIN=false
+  fi
+}
+
+: <<'FUN'
+Runs jq with the arguments <arg>..., its stdin translated when jq reads
+it: not under an option that takes no input, and never from a terminal.
+Returns jq's own status.
+FUN
+__structs__silt__jq_adapter__run() {
+  if [ "$__structs__silt__JQ_STDIN" = true ] && [ ! -t 0 ]; then
+    __structs__silt__jq_adapter__run__input="$(cat)"
+    __structs__silt__as_json_stream "$__structs__silt__jq_adapter__run__input"
     println "$__structs__silt__as_json_stream__text" | "$__structs__silt__JQ" "$@"
   else
     "$__structs__silt__JQ" "$@"
