@@ -2029,6 +2029,14 @@ SCHEMA
   assert_output '{"a":1,"b":{"c":"two"}}'
 }
 
+@test "@to_yaml: a struct writes as YAML that @from_yaml reads back" {
+  run @to_yaml '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
+  assert_success
+  assert_line "prefix: T"
+  assert_line "  - key: T-1"
+  assert_equal "$(@from_yaml "$output")" '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
+}
+
 @test "@from_yaml: a list reads as a struct array" {
   run @from_yaml $'- x\n- y\n'
   assert_success

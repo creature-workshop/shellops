@@ -69,6 +69,42 @@ __linear__check_success() {
 }
 
 :<<'PUB_FUN'
+Runs the Linear operation <name>, the document <name>.graphql beside this file,
+with <variables>, and prints the data it answers with. Fails, saying so, when
+the options carry no token or the operation reports an error.
+
+Usage: linear__request plan-team "$(@obj '.key' SHOP)" "$options"
+PUB_FUN
+linear__request() {
+  __linear__request__token="$(__linear__validate_token "$3")" || return 1
+  __linear__request__query="$(graphql__load "$__linear__GRAPHQL_DIR" "$1")" || return 1
+  graphql__request \
+    "$__linear__ENDPOINT" \
+    "$(__linear__http_opts "$__linear__request__token")" \
+    "$__linear__request__query" \
+    "$2"
+}
+
+:<<'PUB_FUN'
+Runs the paginated Linear operation <name> with <variables>, following the
+connection at <data_path> to its last page, and prints every node as one
+struct array. The document takes a $cursor variable and selects pageInfo, as
+graphql__paginate asks.
+
+Usage: linear__paginate plan-issues "$(@obj '.filter' "$filter")" '.issues' "$options"
+PUB_FUN
+linear__paginate() {
+  __linear__paginate__token="$(__linear__validate_token "$4")" || return 1
+  __linear__paginate__query="$(graphql__load "$__linear__GRAPHQL_DIR" "$1")" || return 1
+  graphql__paginate \
+    "$__linear__ENDPOINT" \
+    "$(__linear__http_opts "$__linear__paginate__token")" \
+    "$__linear__paginate__query" \
+    "$2" \
+    "$3"
+}
+
+:<<'PUB_FUN'
 Fetches a Linear issue by its identifier (e.g. "SHSH-48").
 
 Returns a JSON object with: identifier, url, title, description, priority,

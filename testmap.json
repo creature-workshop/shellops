@@ -387,6 +387,7 @@
           "full_suite": false,
           "tests": {
             "unit": [
+              "test/linear.tracker.bats",
               "test/agents-sync-hat.bats",
               "test/fingerprint.api.bats",
               "test/linear-close-mentioned-issues.bats",
@@ -518,6 +519,15 @@
           "tests": {
             "unit": [
               "test/queue.api.bats"
+            ]
+          }
+        },
+        "tracker": {
+          "source": "lib/tracker",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/tracker.api.bats"
             ]
           }
         },

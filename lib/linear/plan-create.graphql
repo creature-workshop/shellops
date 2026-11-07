@@ -1,0 +1,17 @@
+mutation($input: IssueCreateInput!) {
+  issueCreate(input: $input) {
+    success
+    issue {
+      id
+      identifier
+      title
+      url
+      description
+      estimate
+      priority
+      state { name type }
+      assignee { name }
+      projectMilestone { id }
+    }
+  }
+}
