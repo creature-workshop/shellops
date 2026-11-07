@@ -1,10 +1,3 @@
-# What the profiling declaration names, measured on this head as is and
-# under STRUCTS_BACKEND=silt, kept as a managed comment of its own beside
-# the plain profile report and held to the same gate: the job fails when
-# the silt backend makes a command cost more than the default one, or fail
-# where it passed. Read after the validation, so it runs in the landing run
-# alone.
-
 "shellops/profile/forks-silt":
   extends:
     - .shellops
