@@ -38,7 +38,7 @@ __structs__awk() {
 
 : <<'FUN'
 Passes on the jq backend; fails the named refusal on any other. Unported
-verbs need no guard -- the jq shadow in api.sh catches them -- so this is
+verbs need no guard -- the stand-in above catches them -- so this is
 for refusing a specific argument form by name, like @join with a template.
 FUN
 __structs__require_jq() {
