@@ -248,14 +248,24 @@ __structs__silt__as_json_stream() {
   __structs__silt__as_json_stream__text=""
   while [ "${__structs__silt__as_json_stream__rest#*"$__structs__silt__NL$__structs__silt__NL"}" != "$__structs__silt__as_json_stream__rest" ]; do
     __structs__silt__as_json "${__structs__silt__as_json_stream__rest%%"$__structs__silt__NL$__structs__silt__NL"*}"
-    __structs__silt__as_json_stream__rest="${__structs__silt__as_json_stream__rest#*"$__structs__silt__NL$__structs__silt__NL"}"
-    while [ "${__structs__silt__as_json_stream__rest#"$__structs__silt__NL"}" != "$__structs__silt__as_json_stream__rest" ]; do
-      __structs__silt__as_json_stream__rest="${__structs__silt__as_json_stream__rest#"$__structs__silt__NL"}"
-    done
+    __structs__silt__skip_blank_lines "${__structs__silt__as_json_stream__rest#*"$__structs__silt__NL$__structs__silt__NL"}"
+    __structs__silt__as_json_stream__rest="$__structs__silt__skip_blank_lines__text"
     __structs__silt__as_json_stream__text="$__structs__silt__as_json_stream__text$__structs__silt__as_json__text$__structs__silt__NL"
   done
   __structs__silt__as_json "$__structs__silt__as_json_stream__rest"
   __structs__silt__as_json_stream__text="$__structs__silt__as_json_stream__text$__structs__silt__as_json__text"
+}
+
+: <<'FUN'
+Sets __structs__silt__skip_blank_lines__text to <text> without the
+newlines it opens with, so a run of blank lines between two documents
+reads as one.
+FUN
+__structs__silt__skip_blank_lines() {
+  __structs__silt__skip_blank_lines__text="$1"
+  while [ "${__structs__silt__skip_blank_lines__text#"$__structs__silt__NL"}" != "$__structs__silt__skip_blank_lines__text" ]; do
+    __structs__silt__skip_blank_lines__text="${__structs__silt__skip_blank_lines__text#"$__structs__silt__NL"}"
+  done
 }
 
 : <<'FUN'
@@ -277,16 +287,25 @@ __structs__silt__is_document() {
       println true
       ;;
     .[0-9]*)
-      __structs__silt__is_document__index="${__structs__silt__is_document__rest#.}"
-      __structs__silt__is_document__index="${__structs__silt__is_document__index#"${__structs__silt__is_document__index%%[!0-9]*}"}"
-      case "$__structs__silt__is_document__index" in
-        :*) println true ;;
-        *) println false ;;
-      esac
+      __structs__silt__is_document__index "$__structs__silt__is_document__rest"
       ;;
     *)
       println false
       ;;
+  esac
+}
+
+: <<'FUN'
+Prints true when <rest>, a dot and digits onward, is a list member's
+line: the digits are followed by a colon, as in .0:int=1. Prints false
+for a number's fraction, as in .5.
+FUN
+__structs__silt__is_document__index() {
+  __structs__silt__is_document__index__after="${1#.}"
+  __structs__silt__is_document__index__after="${__structs__silt__is_document__index__after#"${__structs__silt__is_document__index__after%%[!0-9]*}"}"
+  case "$__structs__silt__is_document__index__after" in
+    :*) println true ;;
+    *) println false ;;
   esac
 }
 
