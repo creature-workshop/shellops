@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/self/config.sh" \
   "$SHELLOPS_DIR/lib/self/dependencies/api.sh" \
   "$SHELLOPS_DIR/lib/self/lock/api.sh" \
-  "$SHELLOPS_DIR/lib/git/trees/api.sh" \
+  "$SHELLOPS_DIR/lib/self/cache.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh" \
   "$SHELLOPS_DIR/lib/args/lines.sh"
 
@@ -158,7 +158,7 @@ __self__resolve__take() {
   fi
 
   __self__resolve__take__url="$(self__pins__url "$__self__resolve__ROOT" "$__self__resolve__take__name" "$__self__resolve__take__repository" "$__self__resolve__take__via")" || return 1
-  git__trees__ensure "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__take__name" "$__self__resolve__take__url" "$__self__resolve__take__commit" || return 1
+  self__cache__ensure "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__take__name" "$__self__resolve__take__url" "$__self__resolve__take__commit" || return 1
   self__pins__remember "$__self__resolve__take__name" "$__self__resolve__take__url" "$__self__resolve__take__commit"
 
   __self__resolve__record "$1"
@@ -226,7 +226,7 @@ args:
 FUN
 __self__resolve__queue_pins_of() {
   __self__resolve__PARENT="$1"
-  __self__resolve__queue_pins_of__tree="$(git__trees__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$(@get "$1" '.name')" "$(@get "$1" '.commit')")"
+  __self__resolve__queue_pins_of__tree="$(self__cache__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$(@get "$1" '.name')" "$(@get "$1" '.commit')")"
   __self__resolve__queue_pins_of__imports="$(__self__resolve__recorded_imports "$__self__resolve__queue_pins_of__tree")"
   if [ "$(@len "$__self__resolve__queue_pins_of__imports")" -gt 0 ]; then
     __self__resolve__queue_lock_of "$__self__resolve__queue_pins_of__imports"
@@ -293,7 +293,7 @@ __self__resolve__queue_gitlinks_of() {
   __self__resolve__queue_gitlinks_of__cache="$(self__pins__cache "$__self__resolve__ROOT")"
   __self__resolve__queue_gitlinks_of__name="$(@get "$__self__resolve__PARENT" '.name')"
   __self__resolve__queue_gitlinks_of__commit="$(@get "$__self__resolve__PARENT" '.commit')"
-  __self__resolve__queue_gitlinks_of__gitlinks="$(git__trees__gitlinks \
+  __self__resolve__queue_gitlinks_of__gitlinks="$(self__cache__gitlinks \
     "$__self__resolve__queue_gitlinks_of__cache" \
     "$__self__resolve__queue_gitlinks_of__name" \
     "$__self__resolve__queue_gitlinks_of__commit"

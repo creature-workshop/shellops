@@ -11,7 +11,8 @@
 # mounted line the boot checks, and a tree the lock stops naming goes. A
 # host that names a git dependency of its own still boots on the trees
 # shellops' lock names. A dependency's repository resolves beside the one
-# that named it, or from <NAME>_URL.
+# that named it, or from <NAME>_URL, and its variable is its name in upper
+# case with _DIR after it.
 
 setup() {
   load helpers/setup.bash
@@ -260,4 +261,9 @@ write_host_lock() {
   assert_line --index 0 "docs tool"
   assert_line "lint shell-lint"
   refute_line "docs shell-docs"
+}
+
+@test "__self__pins__variable: the dependency's name in upper case with a low line for each dash, and _DIR after it" {
+  assert_equal "$(__self__pins__variable strata)" "STRATA_DIR"
+  assert_equal "$(__self__pins__variable shell-logs)" "SHELL_LOGS_DIR"
 }

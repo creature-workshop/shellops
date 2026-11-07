@@ -220,7 +220,7 @@ __self__pins__prune_each() {
     esac
     __self__pins__prune_each__done="$__self__pins__prune_each__done $__self__pins__prune_each__name"
     # shellcheck disable=SC2046  # one commit per word, on purpose
-    git__trees__prune "$__self__pins__prune_each__cache" "$__self__pins__prune_each__name" $(__self__pins__commit_of "$__self__pins__prune_each__name")
+    self__cache__prune "$__self__pins__prune_each__cache" "$__self__pins__prune_each__name" $(__self__pins__commit_of "$__self__pins__prune_each__name")
   done
 }
 
@@ -270,13 +270,13 @@ __self__pins__pin() {
   __self__pins__pin__shadowed="$(__self__pins__shadowed "$__self__pins__pin__name" "$__self__pins__pin__via")"
 
   __self__pins__pin__url="$(self__pins__url "$__self__pins__pin__root" "$__self__pins__pin__name" "$__self__pins__pin__repository" "$__self__pins__pin__via")" || return 1
-  git__trees__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1
-  __self__pins__pin__dir="$(git__trees__dir "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__commit")"
+  self__cache__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1
+  __self__pins__pin__dir="$(self__cache__dir "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__commit")"
   self__pins__remember "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit"
 
   if [ -n "$__self__pins__pin__via" ] && [ -n "$__self__pins__pin__mount" ]; then
     __self__pins__pin__parent_commit="$(__self__pins__commit_of "$__self__pins__pin__via")"
-    git__trees__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
+    self__cache__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
   fi
 
   __self__pins__line "$__self__pins__pin__name" "$__self__pins__pin__dir" "$__self__pins__pin__shadowed"
@@ -315,8 +315,20 @@ __self__pins__line() {
   if [ "$3" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
     printf '# mounted: %s\n' "$2"
   else
-    printf 'export %s="%s"\n' "$(git__trees__variable "$1")" "$2"
+    printf 'export %s="%s"\n' "$(__self__pins__variable "$1")" "$2"
   fi
+}
+
+: <<'FUN'
+Prints the name of the variable that names the dependency <name>'s tree:
+the name in upper case, with each dash a low line, and _DIR after it.
+
+  __self__pins__variable shell-logs   ->  SHELL_LOGS_DIR
+
+Usage: __self__pins__variable <name>
+FUN
+__self__pins__variable() {
+  printf '%s_DIR\n' "$1" | tr 'a-z-' 'A-Z_'
 }
 
 : <<'PUB_FUN'
@@ -361,7 +373,7 @@ Prints the value of <NAME>_URL in the environment for the dependency
 Usage: __self__pins__override <name>
 FUN
 __self__pins__override() {
-  __self__pins__override__variable="$(git__trees__variable "$1")"
+  __self__pins__override__variable="$(__self__pins__variable "$1")"
   __self__pins__override__variable="${__self__pins__override__variable%_DIR}_URL"
   eval "printf '%s\n' \"\${$__self__pins__override__variable:-}\""
 }
@@ -524,7 +536,7 @@ __self__pins__all_trees() {
 Prints the commands the tree <dir> carries, one per line as
 "<name> <dependency>": its executables under cli/, and nothing when it has
 none. The dependency is the name of the tree's parent directory, since the
-cache keys a tree by dependency and then by commit (git__trees__dir).
+cache keys a tree by dependency and then by commit (self__cache__dir).
 
   __self__pins__commands_of /p/.ops/cache/shell-lint/6bb8...  ->  lint shell-lint
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 import \
-  "$SHELLOPS_DIR/lib/git/trees/api.sh" \
+  "$SHELLOPS_DIR/lib/self/cache.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh"
 
 : <<'DOC'
@@ -27,7 +27,7 @@ project's origin.
 FUN
 __toolchain__git_channel__install() {
   __toolchain__git_channel__install__url="$(self__pins__url "$PROJ" "$1" "$(@get "$2" '.repository' '')" '')" || return 1
-  git__trees__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$(@get "$2" '.version')"
+  self__cache__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$(@get "$2" '.version')"
 }
 
 : <<'FUN'
@@ -35,7 +35,7 @@ Removes the tree of the tool $1 at the commit its requirements $2 pin from
 the project's cache.
 FUN
 __toolchain__git_channel__uninstall() {
-  __toolchain__git_channel__uninstall__dir="$(git__trees__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")"
+  __toolchain__git_channel__uninstall__dir="$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")"
   rm -rf "$__toolchain__git_channel__uninstall__dir" "$__toolchain__git_channel__uninstall__dir.gitlinks"
 }
 
@@ -46,7 +46,7 @@ pin is in the project's cache.
   __toolchain__git_channel__installed shell-scan '{"version":"da3ddd31..."}'  ->  true
 FUN
 __toolchain__git_channel__installed() {
-  if [ -d "$(git__trees__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")" ]; then
+  if [ -d "$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")" ]; then
     @true
   else
     @false
