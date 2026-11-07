@@ -8,14 +8,18 @@
 # the same share, rounded up. install --check came down with shellops!616
 # (OPS-1460): the check records nothing in the lock, and the host's package
 # managers are detected once per run rather than once per probe, so its
-# ceiling is that merge request's measurement, rounded up.
+# ceiling is that merge request's measurement, rounded up. Every channel
+# plugin costs the check about 125 forks and 35 starts to load and register,
+# whatever the declaration names, so the eighth channel (flatpak, shellops!666:
+# 4083 forks, 1119 starts) raises the ceiling by one channel's share. The
+# per-channel cost itself comes down with the structs work on SHOP-27.
 forks:
   test plan:
     forks: 11000
     starts: 3000
   install --check:
-    forks: 4000
-    starts: 1100
+    forks: 4150
+    starts: 1150
   lint:
     forks: 17000
     starts: 2600
