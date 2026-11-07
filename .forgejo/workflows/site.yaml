@@ -70,8 +70,11 @@ jobs:
         run: git push --quiet origin --delete "$SCRATCH_BRANCH"
 
   # A throwaway consumer pulls this copy in as a submodule and runs ops.
+  # The token keeps cargo-binstall inside GitHub's API limit.
   smoke-test:
     runs-on: ubuntu-22.04
+    env:
+      GITHUB_TOKEN: ${{ secrets.BLIZZ_GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:

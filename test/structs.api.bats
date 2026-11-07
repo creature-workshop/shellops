@@ -2,6 +2,7 @@
 
 setup() {
   load helpers/json_setup.bash
+  load helpers/exec_stub.bash
 }
 
 @test "normalize_path: dot-prefixed path passes through" {
@@ -3235,4 +3236,12 @@ SCHEMA
   run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; @get "$(@obj ".a" 1)" ".a"'
   assert_success
   assert_output "1"
+}
+
+@test "api: loads in a fresh shell with a binary named import first on PATH, as ImageMagick puts one there" {
+  exec_stub_reset
+  stub_exec_forbidden import
+  run env PATH="$EXEC_STUBS:$PATH" bash -c ". '$SHELLOPS_DIR/lib/structs/api.sh'; @true"
+  assert_success
+  assert_output 'true'
 }
