@@ -37,8 +37,11 @@ HOST="https://github.com"
 # CONST: What a staging copy's name ends with on that host.
 SUFFIX="-staging"
 
-# CONST: The jq that lists the names a lock pins.
-NAMES_JQ="$SCRIPT_DIR/staging_siblings.jq"
+# CONST: The awk that reads a lock's lines by nesting, which the boot reads the lock with.
+LINES_AWK="$SHELLOPS_DIR/lib/self/lock/lines.awk"
+
+# CONST: The awk that prints a lock's git trees, one per line, name first.
+PINS_AWK="$SHELLOPS_DIR/lib/self/pins.awk"
 
 source "$SHELLOPS_DIR/shell/.logs/shell/log/api.sh"
 source "$SHELLOPS_DIR/lib/stdout/api.sh"
@@ -64,10 +67,11 @@ main() {
 }
 
 :<<'FUN'
-Prints the names of the git trees the lock <lock> pins, one per line.
+Prints the names of the git trees the lock <lock> pins, one per line, each
+once, read the way the boot reads them.
 FUN
 names() {
-  jq -r -f "$NAMES_JQ" "$1"  # structs-lint: allow -- runs before the boot, so the structs API is not loaded
+  awk -f "$LINES_AWK" -f "$PINS_AWK" "$1" | cut -d '|' -f 1 | sort -u
 }
 
 :<<'FUN'

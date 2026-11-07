@@ -6,7 +6,12 @@
 setup() {
   load helpers/json_setup.bash
   LOCK="$BATS_TEST_TMPDIR/lock"
-  printf '%s\n' '{"dependencies":{"imports":{"strata":{"commit":"a"},"shell-logs":{"commit":"b","via":"strata"}},"tools":{"git":{"shell-lint":{"version":"c"},"shell-logs":{"version":"b"}}}}}' > "$LOCK"
+  write_lock '{"dependencies":{"imports":{"strata":{"commit":"a"},"shell-logs":{"commit":"b","via":"strata"}},"tools":{"git":{"shell-lint":{"version":"c"},"shell-logs":{"version":"b"}}}}}'
+}
+
+# Writes the lock $1 as the lock is kept, one member per line, which is how the boot reads it.
+write_lock() {
+  printf '%s\n' "$1" | jq . > "$LOCK"
 }
 
 @test "staging-siblings: one <NAME>_URL per tree the lock pins, each at its -staging copy under the owner, a name pinned twice once" {
@@ -18,7 +23,7 @@ STRATA_URL=https://github.com/creature-workshop/strata-staging.git"
 }
 
 @test "staging-siblings: a lock pinning no tree prints nothing" {
-  printf '%s\n' '{"dependencies":{}}' > "$LOCK"
+  write_lock '{"dependencies":{}}'
   run "$SHELLOPS_DIR/.scripts/staging-siblings" creature-workshop "$LOCK"
   assert_success
   assert_output ""
