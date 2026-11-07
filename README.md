@@ -85,7 +85,7 @@ all of it:
 
 - Release: `release`, `cargo publish`/`sync-version`, `homebrew update-tap`,
   `govern suggest-version`, `github release-catchup`
-- Git and forge: `git auth`/`config`/`sign`/`tags`/`version-guard`, and
+- Git and forge: `git auth`/`config`/`credential`/`sign`/`tags`/`version-guard`, and
   `forge` for label sync, artifacts, packages and a run's report
 - Tracker: `linear sync-refs`, `close-mentioned-issues` and `close-merged-issues`
 - Build and test: `rust build-release`/`test`/`lint`/`coverage`/`fuzz`/`security`,

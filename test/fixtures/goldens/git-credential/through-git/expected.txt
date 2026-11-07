@@ -1,0 +1,60 @@
+## git__credential__helper_set_global "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+
+## with TEST_FORGE_TOKEN=secret-token asking git credential fill
+protocol=https
+host=forge.example.com
+username=oauth2
+password=secret-token
+## git config --global --unset "credential.$SERVER.helper"
+
+## git__credential__helper_set "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+
+## with TEST_FORGE_TOKEN=secret-token inside asking git credential fill
+protocol=https
+host=forge.example.com
+username=oauth2
+password=secret-token
+## with TEST_FORGE_TOKEN=secret-token asking git credential fill
+fatal: could not read Username for 'https://forge.example.com': terminal prompts disabled
+!! 128 
+## without SHELLOPS_DIR with TEST_FORGE_TOKEN=secret-token asking "$HELPER" oauth2 TEST_FORGE_TOKEN get
+username=oauth2
+password=secret-token
+## "$HELPER" --help
+Answers git's request for a credential with a token from the environment.
+
+Usage: action git credential [-h,--help] <user> <token_env> <operation>
+
+Arguments:
+  <user>       The account the token signs in as, for example oauth2.
+  <token_env>  The name of the environment variable that holds the token.
+  <operation>  What git asks for: get, store or erase.
+
+git runs this command as the credential helper named for a server, with its
+request on stdin and the operation as the last argument. A get is answered
+with username=<user> and password=<token>, so no token is written to disk.
+When the variable is unset or empty, nothing is answered and git falls back
+to its own prompt rules. store and erase are read and ignored.
+
+lib/git/credential.sh names this command for a server, on one clone or
+host-wide.
+## "$HELPER" oauth2 get
+ERROR: git credential takes three arguments: <user> <token_env> <operation>
+Answers git's request for a credential with a token from the environment.
+
+Usage: action git credential [-h,--help] <user> <token_env> <operation>
+
+Arguments:
+  <user>       The account the token signs in as, for example oauth2.
+  <token_env>  The name of the environment variable that holds the token.
+  <operation>  What git asks for: get, store or erase.
+
+git runs this command as the credential helper named for a server, with its
+request on stdin and the operation as the last argument. A get is answered
+with username=<user> and password=<token>, so no token is written to disk.
+When the variable is unset or empty, nothing is answered and git falls back
+to its own prompt rules. store and erase are read and ignored.
+
+lib/git/credential.sh names this command for a server, on one clone or
+host-wide.
+!! 2 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/git/remotes.sh: a remote named for a repository elsewhere, added
-# or moved; a host authorized with a bot's credentials in a header and never
-# in a URL; and a tag pushed to a remote, which is quiet when the remote holds
+# or moved; a host authorized through shellops's credential helper, with the
+# token in no file and never in a URL; and a tag pushed to a remote, which is quiet when the remote holds
 # it at the same commit and refused when it holds it at another; the reads
 # of a remote's refs and the pushes conditioned on what it holds; each
 # against a bare remote.
@@ -60,11 +60,12 @@ remote_tag() {
   assert_equal "$(git_w remote get-url elsewhere)" "$REMOTE"
 }
 
-@test "git__authorize_host: sets basic credentials for the host in a header, on the repository's own config" {
-  run git__authorize_host https://gitlab.com oauth2 secret
+@test "git__authorize_host: names shellops's credential helper for the host on the repository's own config, with the token in no file" {
+  run git__authorize_host https://gitlab.com oauth2 GITLAB_TOKEN_TEST
   assert_success
-  assert_equal "$(git_w config --get http.https://gitlab.com/.extraheader)" "Authorization: Basic $(printf 'oauth2:secret' | base64)"
+  assert_equal "$(git_w config --local --get credential.https://gitlab.com.helper)" "$SHELLOPS_DIR/actions/git/credential oauth2 GITLAB_TOKEN_TEST"
   assert_equal "$(git_w config --get-regexp 'remote\..*\.url' | grep -c secret || true)" "0"
+  assert_equal "$(git_w config --local --get-regexp '.*' | grep -c 'extraheader' || true)" "0"
 }
 
 @test "git__push_tag: pushes a tag the remote lacks" {

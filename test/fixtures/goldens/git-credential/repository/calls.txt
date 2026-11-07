@@ -1,0 +1,15 @@
+# The command git runs, with the account and the variable name as its arguments
+git__credential__command oauth2 TEST_FORGE_TOKEN
+
+# No configuration names a helper for the server yet
+git__credential__helper "$SERVER"
+
+# Named on the repository's own configuration, and not host-wide
+git__credential__helper_set "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+git__credential__helper "$SERVER"
+git -C "$REPO" config --local --get "credential.$SERVER.helper"
+git__credential__helper_global "$SERVER"
+
+# A helper the repository already names is replaced
+git__credential__helper_set "$SERVER" /elsewhere/helper
+git__credential__helper "$SERVER"

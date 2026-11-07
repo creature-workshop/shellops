@@ -1,0 +1,16 @@
+## git__credential__command oauth2 TEST_FORGE_TOKEN
+<shellops>/actions/git/credential oauth2 TEST_FORGE_TOKEN
+## git__credential__helper "$SERVER"
+
+## git__credential__helper_set "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+
+## git__credential__helper "$SERVER"
+<shellops>/actions/git/credential oauth2 TEST_FORGE_TOKEN
+## git -C "$REPO" config --local --get "credential.$SERVER.helper"
+<shellops>/actions/git/credential oauth2 TEST_FORGE_TOKEN
+## git__credential__helper_global "$SERVER"
+
+## git__credential__helper_set "$SERVER" /elsewhere/helper
+
+## git__credential__helper "$SERVER"
+/elsewhere/helper

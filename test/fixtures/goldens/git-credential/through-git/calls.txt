@@ -1,0 +1,16 @@
+# git fills the credential through the helper named host-wide, from anywhere
+git__credential__helper_set_global "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+with TEST_FORGE_TOKEN=secret-token asking git credential fill
+
+# Named on the repository alone, the helper serves git inside it and not outside
+git config --global --unset "credential.$SERVER.helper"
+git__credential__helper_set "$SERVER" "$(git__credential__command oauth2 TEST_FORGE_TOKEN)"
+with TEST_FORGE_TOKEN=secret-token inside asking git credential fill
+with TEST_FORGE_TOKEN=secret-token asking git credential fill
+
+# The command takes SHELLOPS_DIR from its own location when the environment has none
+without SHELLOPS_DIR with TEST_FORGE_TOKEN=secret-token asking "$HELPER" oauth2 TEST_FORGE_TOKEN get
+
+# Its help, and its refusal with fewer than three arguments
+"$HELPER" --help
+"$HELPER" oauth2 get

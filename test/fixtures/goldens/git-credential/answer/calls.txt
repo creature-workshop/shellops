@@ -1,0 +1,10 @@
+# A get with the token set is answered with the account and the token
+with TEST_FORGE_TOKEN=secret-token asking git__credential__answer oauth2 TEST_FORGE_TOKEN get
+
+# A get with the variable unset or empty is answered with nothing
+asking git__credential__answer oauth2 TEST_FORGE_TOKEN get
+with TEST_FORGE_TOKEN= asking git__credential__answer oauth2 TEST_FORGE_TOKEN get
+
+# store and erase are read and answered with nothing
+with TEST_FORGE_TOKEN=secret-token asking git__credential__answer oauth2 TEST_FORGE_TOKEN store
+with TEST_FORGE_TOKEN=secret-token asking git__credential__answer oauth2 TEST_FORGE_TOKEN erase

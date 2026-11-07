@@ -1,10 +1,11 @@
 #!/bin/sh
 
 import "$SHELLOPS_DIR/lib/git/api.sh"
+import "$SHELLOPS_DIR/lib/git/credential.sh"
 
 : <<'MODULE'
 Remotes beyond origin: naming one for a repository elsewhere, letting the
-clone push to that host as a bot, pushing a tag to a remote, and publishing a
+clone sign in to that host as a bot, pushing a tag to a remote, and publishing a
 branch that carries one empty commit. A tag the remote already holds at the
 same commit is a quiet success; at another commit it is a refusal.
 MODULE
@@ -33,19 +34,18 @@ git__remote_set() {
 }
 
 : <<'PUB_FUN'
-Lets every request the clone makes to the server <url> carry HTTP basic
-credentials for <user> with <token>, set on the repository's own config the
-way a job authenticates as the bot: the token lives in a header and never in
-a remote's URL, so no trace or listing of the remotes shows it.
+Lets every request the clone makes to the server <url> sign in as <user>
+with the token the variable <token_env> holds, by naming shellops's
+credential helper for the server on the repository's own configuration.
+git asks the helper at each request, so the token is in no file and in no
+remote's URL, and no trace or listing of the remotes shows it.
 
-  git__authorize_host https://gitlab.com oauth2 "$GITLAB_PROMOTION_TOKEN"
+  git__authorize_host https://gitlab.com oauth2 GITLAB_PROMOTION_TOKEN
 
-Usage: git__authorize_host <url> <user> <token>
+Usage: git__authorize_host <url> <user> <token_env>
 PUB_FUN
 git__authorize_host() {
-  __git__authorize_host__credentials="$(printf '%s:%s' "$2" "$3" | base64 | tr -d '\n')"
-
-  git -C "$(__git__repo)" config "http.${1}/.extraheader" "Authorization: Basic ${__git__authorize_host__credentials}"
+  git__credential__helper_set "$1" "$(git__credential__command "$2" "$3")"
 }
 
 : <<'PUB_FUN'
