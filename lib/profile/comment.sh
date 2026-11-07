@@ -4,32 +4,76 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/forge/managed_comment.sh" \
   "$SHELLOPS_DIR/lib/profile/_measure.sh" \
-  "$SHELLOPS_DIR/lib/profile/columns.sh"
+  "$SHELLOPS_DIR/lib/profile/columns.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh"
 
 : <<'MODULE'
 The profile report as the review's managed comment: one markdown table
 per profiler, the gate's verdict and where the numbers came from,
-rewritten on every pipeline and found again by its marker.
+rewritten on every pipeline and found again by its marker. Its text is
+comment.template.md beside this module, or comment.variant.template.md
+under the variant, with the tables, the verdict and the shas filled in at
+the template's markers.
 MODULE
 
 # CONST: The marker of the plain report's managed comment; a variant's adds the assignment.
 __profile__comment__MARKER="<!-- shellops:profile-report -->"
 
 : <<'PUB_FUN'
-The managed comment's body: one markdown table per profiler, a row per
-command and measure with the base, the head and the difference, then the
-gate's verdict and where the numbers came from.
+The managed comment's body, the template of the report's shape filled in:
+one markdown table per profiler, a row per command and measure with the
+base, the head and the difference, then the gate's verdict and where the
+numbers came from.
 
   $1  Base measurements   $2  Head measurements   $3  The base sha
   $4  The breaches, as profile__breaches prints them
 PUB_FUN
 profile__comment__body() {
   __profile__comment__body__head_sha="$(git rev-parse HEAD 2>/dev/null | cut -c1-7 || true)"
+  __profile__comment__body__profilers="$(@keys "$2")"
+  __profile__comment__body__tables="$(@foreach __profile__comment__markdown_table "$__profile__comment__body__profilers" "$1" "$2")"
+  __profile__comment__body__verdict="$(__profile__comment__verdict "$4")"
+  __profile__comment__body__base_sha="$(printf '%.7s' "$3")"
 
-  @foreach __profile__comment__markdown_table "$(@keys "$2")" "$1" "$2"
-  __profile__comment__verdict "$4"
-  printf '\n'
-  __profile__comment__source "$3" "${__profile__comment__body__head_sha:-HEAD}"
+  __profile__comment__render \
+    "$__profile__comment__body__tables" \
+    "$__profile__comment__body__verdict" \
+    "$__profile__comment__body__base_sha" \
+    "${__profile__comment__body__head_sha:-HEAD}"
+}
+
+: <<'FUN'
+The comment's text: the template of the report's shape with the tables,
+the verdict and the shas put in at its markers, @@TABLES@@, @@VERDICT@@,
+@@BASE_SHA@@, @@HEAD_SHA@@ and @@VARIANT@@.
+
+  $1  The tables   $2  The verdict   $3  The base sha, short
+  $4  This head's short sha
+FUN
+__profile__comment__render() {
+  __profile__comment__render__template="$(__profile__comment__template)"
+  __profile__comment__render__variant="$(profile__variant)"
+  __profile__comment__render__text="$(cat "$__profile__comment__render__template")"
+  __profile__comment__render__text="$(string__replace "$__profile__comment__render__text" '@@TABLES@@' "$1")"
+  __profile__comment__render__text="$(string__replace "$__profile__comment__render__text" '@@VERDICT@@' "$2")"
+  __profile__comment__render__text="$(string__replace "$__profile__comment__render__text" '@@BASE_SHA@@' "$3")"
+  __profile__comment__render__text="$(string__replace "$__profile__comment__render__text" '@@HEAD_SHA@@' "$4")"
+  __profile__comment__render__text="$(string__replace "$__profile__comment__render__text" '@@VARIANT@@' "$__profile__comment__render__variant")"
+  println "$__profile__comment__render__text"
+}
+
+: <<'FUN'
+The template of the report's shape: comment.template.md beside this
+module, whose columns are the merge base and this head, or
+comment.variant.template.md under the variant, whose columns are both this
+head's.
+FUN
+__profile__comment__template() {
+  if @defined "$(profile__variant)"; then
+    println "$SHELLOPS_DIR/lib/profile/comment.variant.template.md"
+  else
+    println "$SHELLOPS_DIR/lib/profile/comment.template.md"
+  fi
 }
 
 : <<'PUB_FUN'
@@ -155,19 +199,4 @@ __profile__comment__verdict() {
 FUN
 __profile__comment__breach_bullet() {
   printf -- '- %s\n' "$(@unwrap "$1")"
-}
-
-: <<'FUN'
-The comment's last paragraph: where the numbers came from and what fails
-the job. Under the variant both columns are this head's, and the base sha
-goes unread.
-
-  $1  The base sha   $2  This head's short sha
-FUN
-__profile__comment__source() {
-  if @defined "$(profile__variant)"; then
-    println "Counted by the profilers \`.ops/config/profiling.yaml\` names, on this head \`$2\`: the base column as is, the head column under \`$(profile__variant)\`; rewritten on every pipeline of this review. The job fails the pipeline when \`$(profile__variant)\` makes a command cost more, or fail where it passed, or when a command costs more than the declaration allows."
-  else
-    println "Counted by the profilers \`.ops/config/profiling.yaml\` names, on the merge base \`$(printf '%.7s' "$1")\` and this head \`$2\`; rewritten on every pipeline of this review. The job fails the pipeline when a command costs more than it did on the merge base, fails where the merge base's run passed, or costs more than the declaration allows."
-  fi
 }
