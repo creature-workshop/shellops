@@ -1268,9 +1268,17 @@ __structs__silt__deepmerge() {
 
 : <<'FUN'
 The SILT face of @pluck: the value at the path $2 inside each element of
-$1, as a list, null where an element holds nothing there.
+$1, as a list, null where an element holds nothing there. A path that is
+a jq expression, .claimed[] among them, goes to the jq backend's
+implementation, through the adapter, once a jq is installed.
 FUN
 __structs__silt__pluck() {
+  __structs__silt__plain_path "$2"
+  if [ "$__structs__silt__plain_path__answer" = false ]; then
+    __structs__require_jq "a jq expression as a path" || return 1
+    __structs__jq_form pluck "$@"
+    return $?
+  fi
   __structs__silt__read "@pluck" "$1" || return 1
   __structs__normalized_path "$2"
   silt__pluck __structs__silt__pluck__doc "$__structs__silt__read__doc" "$__structs__normalized_path__value" || return 1

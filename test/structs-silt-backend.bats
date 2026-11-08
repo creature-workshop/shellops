@@ -176,6 +176,12 @@ on_silt() {
   assert_output 'a,b'
 }
 
+@test "pluck: a path that is a jq expression reaches jq, so .field[] flattens the inner lists" {
+  run on_silt '@pluck "[{\"claimed\":[\"a\"]},{\"claimed\":[]},{\"claimed\":[\"b\",\"c\"]}]" ".claimed[]"'
+  assert_success
+  assert_output '["a","b","c"]'
+}
+
 @test "a path that is a jq expression reaches jq, and a plain path never does" {
   run on_silt '@get "$(@obj .glob "*.rs")" ".glob | if type == \"array\" then . else [.] end" "$(@arr)"'
   assert_success
