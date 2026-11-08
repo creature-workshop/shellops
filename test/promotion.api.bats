@@ -42,12 +42,12 @@ load_fixture_ladders() {
   assert_equal "$(@len "$(promotion__targets shellops stable)")" 9
 }
 
-@test "promotion__certifies: on the shellops ladder a candidate for alpha, beta or rc earns the certification of that name, and one for stable or dev none" {
-  assert_equal "$(jq -c . <<< "$(promotion__certifies shellops alpha)")" '["alpha"]'
-  assert_equal "$(jq -c . <<< "$(promotion__certifies shellops beta)")" '["beta"]'
-  assert_equal "$(jq -c . <<< "$(promotion__certifies shellops rc)")" '["rc"]'
-  assert_equal "$(promotion__certifies shellops stable)" "[]"
-  assert_equal "$(promotion__certifies shellops dev)" "[]"
+@test "promotion__certifies: on the shellops ladder no rung asks for a certification while the proofs are rebuilt, and a rung it does not climb is refused" {
+  for __rung in dev alpha beta rc stable; do
+    assert_equal "$(promotion__certifies shellops "$__rung")" "[]"
+  done
+  run promotion__certifies shellops gamma
+  assert_failure
 }
 
 @test "promotion__certifies: a ladder that leaves the role out needs no certification, and a rung it does not climb is refused" {

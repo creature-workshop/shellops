@@ -86,6 +86,17 @@
               "test/certification.api.bats",
               "test/releases.candidate.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/certification",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/certification.api.bats"
+                ]
+              }
+            }
           }
         },
         "claude_code": {
@@ -582,6 +593,19 @@
             "unit": [
               "test/promotion.api.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/promotion",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/promotion.api.bats",
+                  "test/releases.reach.bats",
+                  "test/releases.candidate.bats"
+                ]
+              }
+            }
           }
         },
         "releases": {
