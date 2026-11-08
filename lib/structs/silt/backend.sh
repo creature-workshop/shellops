@@ -381,16 +381,19 @@ __structs__silt__list_of() {
 
 : <<'FUN'
 Sets __structs__silt__struct__text to the document <doc> as a struct
-value: a map or a list as the document, a scalar in its JSON spelling. A
-scalar is the one keyless line; every other document is a collection,
-one line or many.
+value: a map or a list with members as the document, an empty map or
+list and a scalar in their JSON spelling, so an empty collection prints
+as @obj and @arr print it. A scalar is the one keyless line; every other
+document is a collection, one line or many.
 
   __structs__silt__struct '0.:str="bats"'  ->  "bats"
+  __structs__silt__struct '0.:list'        ->  []
 FUN
 __structs__silt__struct() {
   case "$1" in
     0.:null) __structs__silt__struct__text=null ;;
-    0.:map | 0.:list) __structs__silt__struct__text="$1" ;;
+    0.:map) __structs__silt__struct__text='{}' ;;
+    0.:list) __structs__silt__struct__text='[]' ;;
     0.:*) silt__scalar __structs__silt__struct__text "$1" ;;
     *) __structs__silt__struct__text="$1" ;;
   esac
@@ -658,9 +661,10 @@ __structs__silt__query_first() {
 
 : <<'FUN'
 Sets __structs__silt__first_defined__doc to the value at the first of
-the paths <path>... at which the struct <value> holds a value that is not
-a null, and to the empty string when no path does or <value> is no
-struct.
+the paths <path>... at which the struct <value> holds a defined value,
+and to the empty string when no path does or <value> is no struct.
+Defined is what the jq backend's first_defined keeps: not a null, not
+the empty string and not the text null.
 
 Usage: __structs__silt__first_defined <value> <path>...
 FUN
@@ -668,10 +672,40 @@ __structs__silt__first_defined() {
   __structs__silt__first_defined__doc=''
   silt__read __structs__silt__first_defined__value "$1" || return 0
   shift
-  silt__get __structs__silt__first_defined__doc "$__structs__silt__first_defined__value" "$@" 2>/dev/null \
-    || __structs__silt__first_defined__doc=''
-  case "$__structs__silt__first_defined__doc" in
-    0.:null) __structs__silt__first_defined__doc='' ;;
+  for __structs__silt__first_defined__path in "$@"; do
+    __structs__silt__first_defined__at "$__structs__silt__first_defined__value" "$__structs__silt__first_defined__path"
+    if [ -n "$__structs__silt__first_defined__at__doc" ]; then
+      __structs__silt__first_defined__doc="$__structs__silt__first_defined__at__doc"
+      return 0
+    fi
+  done
+}
+
+: <<'FUN'
+Sets __structs__silt__first_defined__at__doc to the value at <path> of
+the document <doc>, and to the empty string when the path holds nothing
+or a value that is not defined.
+
+Usage: __structs__silt__first_defined__at <doc> <path>
+FUN
+__structs__silt__first_defined__at() {
+  silt__get __structs__silt__first_defined__at__doc "$1" "$2" 2>/dev/null \
+    || __structs__silt__first_defined__at__doc=''
+  if [ "$(__structs__silt__is_defined "$__structs__silt__first_defined__at__doc")" = false ]; then
+    __structs__silt__first_defined__at__doc=''
+  fi
+}
+
+: <<'FUN'
+Prints true when the document <doc> is a value @get's fallthrough keeps,
+and false for nothing, a null, the empty string and the text null.
+
+  __structs__silt__is_defined '0.:str=""'  ->  false
+FUN
+__structs__silt__is_defined() {
+  case "$1" in
+    '' | 0.:null | '0.:str=""' | '0.:str="null"') println false ;;
+    *) println true ;;
   esac
 }
 
@@ -714,7 +748,8 @@ __structs__silt__set() {
 
 : <<'FUN'
 Places the value <text> at <path> in __structs__silt__set__doc, reading
-both as @set takes them. Fails, naming the path, when SILT refuses the
+both as @set takes them. A null on the way to the path becomes a map
+first, as jq makes it one. Fails, naming the path, when SILT refuses the
 place.
 
 Usage: __structs__silt__place <path> <text>
@@ -723,9 +758,43 @@ __structs__silt__place() {
   __structs__normalized_path "$1"
   __structs__silt__place__path="$__structs__normalized_path__value"
   __structs__silt__value "$2"
+  __structs__silt__place__null_parent "$__structs__silt__place__path"
   if ! silt__set __structs__silt__set__doc "$__structs__silt__set__doc" "$__structs__silt__place__path" "$__structs__silt__value__doc" 2>/dev/null; then
     fatal "put: cannot set field at '$__structs__silt__place__path'"
     return 1
+  fi
+}
+
+: <<'FUN'
+Makes the nearest ancestor of <path> that __structs__silt__set__doc holds
+a map when it is a null, so that silt__set can create the members under
+it. An ancestor the document does not hold is missing, not null, and
+silt__set creates it itself.
+
+Usage: __structs__silt__place__null_parent <path>
+FUN
+__structs__silt__place__null_parent() {
+  __structs__silt__place__null_parent__path="$(__structs__parent_path "$1")"
+  while [ "$__structs__silt__place__null_parent__path" != . ]; do
+    silt__get __structs__silt__place__null_parent__doc "$__structs__silt__set__doc" "$__structs__silt__place__null_parent__path" 2>/dev/null \
+      || __structs__silt__place__null_parent__doc=''
+    if [ -n "$__structs__silt__place__null_parent__doc" ]; then
+      __structs__silt__place__null_parent__map "$__structs__silt__place__null_parent__path" "$__structs__silt__place__null_parent__doc"
+      return 0
+    fi
+    __structs__silt__place__null_parent__path="$(__structs__parent_path "$__structs__silt__place__null_parent__path")"
+  done
+}
+
+: <<'FUN'
+Replaces the value <doc> at <path> of __structs__silt__set__doc with the
+empty map when it is a null, and leaves any other value alone.
+
+Usage: __structs__silt__place__null_parent__map <path> <doc>
+FUN
+__structs__silt__place__null_parent__map() {
+  if [ "$2" = 0.:null ]; then
+    silt__set __structs__silt__set__doc "$__structs__silt__set__doc" "$1" 0.:map
   fi
 }
 
@@ -822,9 +891,13 @@ __structs__silt__let() {
 
 : <<'FUN'
 The SILT half of @unwrap. The options object goes unread: a map or a
-list prints as its document either way.
+list prints as its document either way. An empty value prints nothing,
+which is what jq prints for no input.
 FUN
 __structs__silt__unwrap() {
+  if [ -z "$1" ]; then
+    return 0
+  fi
   __structs__silt__read "@unwrap" "$1" || return 1
   __structs__silt__raw "$__structs__silt__read__doc"
   println "$__structs__silt__raw__text"
@@ -943,13 +1016,51 @@ __structs__silt__compact() {
 }
 
 : <<'FUN'
-The SILT half of @sum.
+The SILT half of @sum: the total of the numbers in the list, a null
+among them counting for nothing as it does in jq's add, and an integral
+total printed without a fraction as jq prints it.
+
+  @sum "[1,null,3]"  ->  4
+  @sum "[1.5,2.5]"   ->  4
 FUN
 __structs__silt__sum() {
   __structs__silt__require_root "@sum" "$1" array || return 1
-  silt__sum __structs__silt__sum__doc "$__structs__silt__at__value" || return 1
+  silt__filter __structs__silt__sum__numbers "$__structs__silt__at__value" __structs__silt__sum__is_number || return 1
+  silt__sum __structs__silt__sum__doc "$__structs__silt__sum__numbers" || return 1
   __structs__silt__struct "$__structs__silt__sum__doc"
-  println "$__structs__silt__struct__text"
+  __structs__silt__sum__integral "$__structs__silt__struct__text"
+  println "$__structs__silt__sum__integral__text"
+}
+
+: <<'FUN'
+silt__filter's predicate for @sum: answers true in the variable <out> for
+a member that is not a null, and false for a null.
+
+Usage: __structs__silt__sum__is_number <out> <key> <value>
+FUN
+__structs__silt__sum__is_number() {
+  case "$3" in
+    0.:null) eval "$1=false" ;;
+    *) eval "$1=true" ;;
+  esac
+}
+
+: <<'FUN'
+Sets __structs__silt__sum__integral__text to the number <text> as jq
+prints it: a fraction of nothing but zeros dropped, and any other number
+as it is.
+
+  __structs__silt__sum__integral 4.0   ->  4
+  __structs__silt__sum__integral 2.50  ->  2.5
+FUN
+__structs__silt__sum__integral() {
+  __structs__silt__sum__integral__text="$1"
+  case "$1" in
+    *.*)
+      __structs__silt__sum__integral__text="${1%"${1##*[!0]}"}"
+      __structs__silt__sum__integral__text="${__structs__silt__sum__integral__text%.}"
+      ;;
+  esac
 }
 
 : <<'FUN'

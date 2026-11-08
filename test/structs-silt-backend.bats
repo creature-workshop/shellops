@@ -154,6 +154,12 @@ on_silt() {
   assert_output "$(printf '{\n  "a": [\n    1\n  ]\n}')"
 }
 
+@test "unwrap: an empty value prints nothing, as jq prints for no input" {
+  run on_silt '@unwrap ""'
+  assert_success
+  assert_output ''
+}
+
 @test "a verb that takes a jq expression runs through the installed jq, the document translated" {
   run on_silt '@filter "$(@arr 1 2 3)" ". > 1"'
   assert_success

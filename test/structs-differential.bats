@@ -237,6 +237,14 @@ differential() {
   differential get value '@get "{\"b\":1,\"a\":2}" "."' '{"a":2,"b":1}'
 }
 
+@test "get: an empty string at the preferred path falls through" {
+  differential get raw '@get "{\"a\":\"\",\"b\":\"x\"}" ".a" ".b" "d"' 'x'
+}
+
+@test "get: the text null at the preferred path falls through" {
+  differential get raw '@get "{\"a\":\"null\",\"b\":\"x\"}" ".a" ".b" "d"' 'x'
+}
+
 @test "set: creates missing parents" {
   differential set value '@set "{}" ".a.b" deep' '{"a":{"b":"deep"}}'
 }
@@ -249,6 +257,14 @@ differential() {
 
 @test "set: overwrites an existing field" {
   differential set value '@set "{\"a\":1,\"k\":\"old\"}" ".k" new' '{"a":1,"k":"new"}'
+}
+
+@test "set: a null parent becomes a map" {
+  differential set value '@set "{\"foo\":null}" ".foo.bar" baz' '{"foo":{"bar":"baz"}}'
+}
+
+@test "set: a null parent becomes a map as deep as the path goes" {
+  differential set value '@set "{\"foo\":null}" ".foo.bar.baz" 1' '{"foo":{"bar":{"baz":1}}}'
 }
 
 @test "arr/push: accumulates in order" {
@@ -309,6 +325,14 @@ differential() {
   differential sum raw '@sum "[1,2,3]"' '6'
 }
 
+@test "sum: an integral total of fractions prints without a fraction" {
+  differential sum raw '@sum "[1.5,2.5]"' '4'
+}
+
+@test "sum: a null among the numbers counts for nothing" {
+  differential sum raw '@sum "[1,null,3]"' '4'
+}
+
 # The SILT backend keeps the elements in the order they are first met,
 # where jq sorts them.
 @test "unique: duplicates dropped, sorted on jq and awk, in first-met order on SILT" {
@@ -336,6 +360,14 @@ differential() {
     '{"a":1}' \
     '{"a":1}' \
     '0."a":int=1'
+}
+
+@test "compact: an empty list prints as [] on every backend" {
+  differential compact raw '@compact "[]"' '[]'
+}
+
+@test "compact: an empty map prints as {} on every backend" {
+  differential compact raw '@compact "{}"' '{}'
 }
 
 @test "let: binds text, a structured value and the empty string the same on every backend" {
