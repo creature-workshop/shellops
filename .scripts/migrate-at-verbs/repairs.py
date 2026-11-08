@@ -6,29 +6,7 @@ import re
 
 from lexer import lex
 from statements import enclosing_function, out_variable, is_generated_name
-
-HOISTED_CALL = re.compile(r"^([ \t]*)@([a-z_]+) ([A-Za-z_]\w*)(.*)$")
-
-CASE_PATTERN = re.compile(r"^[ \t]*[^\s()][^()\n]*\)[ \t]+(?=\S)")
-
-ONE_LINE_FUNCTION = re.compile(
-  r"^(?P<indent>[ \t]*)(?P<definition>(?:function[ \t]+)?(?P<name>@?[A-Za-z_][\w.]*)\(\)[ \t]*\{[ \t]+)(?P<body>.*\S)[ \t]*\}[ \t]*$")
-
-NESTED_SUBSTITUTION = re.compile(r"\$\(@([a-z_]+)(?=[\s)])")
-
-TRAILING_CALL = re.compile(r"@([a-z_]+)(\s+.*)?$", re.S)
-
-BARE_BOOLEAN = re.compile(r"(\s)@(true|false|null);")
-
-CONDITION_LIST = re.compile(r"^([ \t]*(?:if|elif|while|until)[ \t]+)((?:@[a-z_]+ [A-Za-z_]\w*[^;]*; )+)(.*)$")
-
-INLINED_CALL = re.compile(r"@[a-z_]+ [A-Za-z_]\w*[^;]*; ")
-
-INLINE_BARE = re.compile(
-  r"(?P<lead>(?:\)|\bthen|\belse|\bdo|\{|;|&&|\|\|)[ \t]+)@(?P<verb>[a-z_]+)(?P<args>(?:[ \t]+[^;|&}\n]*?)?)(?P<tail>[ \t]*(?:;;|;|&&|\|\||$))")
-
-DIRECTIVE_ABOVE_HOIST = re.compile(
-  r"^([ \t]*# (?:shellcheck|structs-lint|inline-comment-check)[^\n]*\n)((?:[ \t]*@[a-z_]+ [A-Za-z_]\w*[^\n]*\n)+)", re.M)
+from patterns import BARE_BOOLEAN, CASE_PATTERN, CONDITION_LIST, DIRECTIVE_ABOVE_HOIST, HOISTED_CALL, INLINED_CALL, INLINE_BARE, NESTED_SUBSTITUTION, ONE_LINE_FUNCTION, TRAILING_CALL
 
 
 def repair(text, value_verbs):

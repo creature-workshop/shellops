@@ -8,13 +8,7 @@ shell naming rule says. A temporary that holds a hoisted call is
 are `at<n>` and `at_out`.
 """
 
-import re
-
-FUNCTION_DEFINITION = re.compile(r"^(@?[A-Za-z_][A-Za-z0-9_.]*)\(\)\s*\{")
-
-IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
-
-GENERATED_NAME = re.compile(r"(__\w+__out|__\w+_\d+|__at\d+|at\d+|at_out)$")
+from patterns import FUNCTION_DEFINITION, GENERATED_NAME
 
 
 def statement_bounds(text, depth, start, end):
@@ -105,3 +99,22 @@ def is_generated_name(word):
   """Whether a word is a variable this migration names, which marks a call as already in the register shape."""
 
   return GENERATED_NAME.fullmatch(word) is not None
+
+
+def separator(args):
+  """The space between the out variable and the arguments, unless the arguments start with their own."""
+
+  return "" if args == "" or args[0] in " \t\\" else " "
+
+
+def trim_continuation(args):
+  """Arguments without the trailing whitespace and the backslash that continued them onto the closing line."""
+
+  args = args.rstrip()
+  return args[:-1].rstrip() if args.endswith("\\") else args
+
+
+def declaration_line(indent, declaration, name):
+  """The `local name` line an assignment with a declaration keeps above the call, or nothing."""
+
+  return f"{indent}{declaration}{name}\n" if declaration else ""

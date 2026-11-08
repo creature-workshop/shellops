@@ -7,12 +7,9 @@ import os
 import re
 
 from lexer import lex
-from rewriter import HAND_MARK
+from substitutions import HAND_MARK
 from verbs import in_structs_library, shell_files
-
-VERB_AS_COMMAND = re.compile(r"@(is_zero|succeeds|fails)[ \t]+@([a-z_]+)")
-
-BARE_WITH_A_VALUE_FIRST = re.compile(r"""^[ \t]*(?:run[ \t]+(?:-\d+[ \t]+|![ \t]+)?)?@([a-z_]+)[ \t]+(?=[.\[{\-0-9]|'|"(?!\$))""", re.M)
+from patterns import BARE_WITH_A_VALUE_FIRST, VERB_AS_COMMAND
 
 
 def leftovers(root, value_verbs):

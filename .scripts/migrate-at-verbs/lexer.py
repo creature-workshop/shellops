@@ -8,18 +8,14 @@ every `$(@verb` with the index of its matching `)`. A double-quoted string is
 code, since a substitution expands inside it.
 """
 
-import re
 from collections import namedtuple
+from patterns import HEREDOC_OPENER, VERB_SUBSTITUTION
 
 Lexed = namedtuple("Lexed", "depth code openers")
 
 Opener = namedtuple("Opener", "start end verb")
 
 OpenParen = namedtuple("OpenParen", "start is_substitution verb")
-
-HEREDOC_OPENER = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-
-VERB_SUBSTITUTION = re.compile(r"\$\(@([a-z_]+)(?=[\s)])")
 
 COMMENT_MAY_FOLLOW = " \t\n;("
 
@@ -59,34 +55,33 @@ class Lexer:
     return len([paren for paren in self.open_parens if paren.is_substitution])
 
   def read_one(self):
-    """Reads the construct that starts at the current position, or one character."""
+    """Reads the construct that starts at the current position, or one character: a switch on the character, each case its own reader."""
 
-    character = self.text[self.position]
-    if character == "\n":
-      self.read_newline()
-    elif self.opens_comment(character):
-      self.skip_comment()
-    elif self.opens_ansi_c_quote(character):
-      self.skip_ansi_c_quoted()
-    elif not self.in_double_quotes and character == "'":
-      self.skip_single_quoted()
-    elif character == "\\":
-      self.skip_escaped()
-    elif character == '"':
-      self.in_double_quotes = not self.in_double_quotes
-      self.position += 1
-    elif not self.in_double_quotes and character == "`":
-      self.skip_backticks()
-    elif self.text.startswith("$(", self.position):
-      self.enter_substitution()
-    elif not self.in_double_quotes and character == "(":
-      self.enter_bare_paren()
-    elif not self.in_double_quotes and character == ")" and self.open_parens:
-      self.leave_paren()
-    elif self.opens_heredoc():
-      self.note_heredoc()
-    else:
-      self.position += 1
+    match self.text[self.position]:
+      case "\n":
+        self.read_newline()
+      case "#" if self.opens_comment():
+        self.skip_comment()
+      case "'" if self.opens_ansi_c_quote():
+        self.skip_ansi_c_quoted()
+      case "'" if not self.in_double_quotes:
+        self.skip_single_quoted()
+      case "\\":
+        self.skip_escaped()
+      case '"':
+        self.toggle_double_quotes()
+      case "`" if not self.in_double_quotes:
+        self.skip_backticks()
+      case "$" if self.text.startswith("$(", self.position):
+        self.enter_substitution()
+      case "(" if not self.in_double_quotes:
+        self.enter_bare_paren()
+      case ")" if not self.in_double_quotes and self.open_parens:
+        self.leave_paren()
+      case "<" if self.opens_heredoc():
+        self.note_heredoc()
+      case _:
+        self.position += 1
 
   def read_newline(self):
     """At a newline, the bodies of the heredocs this line opened are not code; the reading continues after them."""
@@ -126,10 +121,10 @@ class Lexer:
 
     return min(position, self.length)
 
-  def opens_comment(self, character):
-    """Whether a # here starts a comment: outside double quotes and after a separator."""
+  def opens_comment(self):
+    """Whether the # here starts a comment: outside double quotes and after a separator."""
 
-    if self.in_double_quotes or character != "#":
+    if self.in_double_quotes:
       return False
 
     return self.position == 0 or self.text[self.position - 1] in COMMENT_MAY_FOLLOW
@@ -144,10 +139,10 @@ class Lexer:
     self.mark_not_code(self.position, end, self.depth[self.position])
     self.position = end
 
-  def opens_ansi_c_quote(self, character):
-    """Whether a quote here opens a $'...' string, whose backslash escapes a quote inside it."""
+  def opens_ansi_c_quote(self):
+    """Whether the quote here opens a $'...' string, whose backslash escapes a quote inside it."""
 
-    return not self.in_double_quotes and character == "'" and self.position > 0 and self.text[self.position - 1] == "$"
+    return not self.in_double_quotes and self.position > 0 and self.text[self.position - 1] == "$"
 
   def skip_ansi_c_quoted(self):
     """A $'...' string is not code; an escaped quote inside it does not end it."""
@@ -168,6 +163,12 @@ class Lexer:
 
     self.mark_not_code(self.position, end + 1, self.depth[self.position])
     self.position = end + 1
+
+  def toggle_double_quotes(self):
+    """A double quote opens or closes a double-quoted string, which is code either way."""
+
+    self.in_double_quotes = not self.in_double_quotes
+    self.position += 1
 
   def skip_escaped(self):
     """A backslash and the character after it are read as one."""
