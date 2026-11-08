@@ -875,16 +875,30 @@ $1, each preceded by the record separator, a value that is a struct
 joining as that value and any other as a str.
 FUN
 __structs__silt__collect() {
-  __structs__silt__keep_ifs
-  IFS="$__structs__RS"
-  set -f
-  # shellcheck disable=SC2086  # the split on the separator is the point
-  set -- ${1#"$__structs__RS"}
-  set +f
-  __structs__silt__give_back_ifs
-
-  __structs__silt__list_of "$@"
+  if [ -z "$1" ]; then
+    __structs__silt__list_of
+  else
+    __structs__silt__collect__list "${1#"$__structs__RS"}"
+  fi
   __structs__silt__print "$__structs__silt__list_of__doc"
+}
+
+: <<'FUN'
+Sets __structs__silt__list_of__doc to the list of the values in <run>,
+which the record separator divides; an empty value among them joins as
+the empty string, where a split on the separator would drop it.
+
+Usage: __structs__silt__collect__list <run>
+FUN
+__structs__silt__collect__list() {
+  __structs__silt__collect__list__rest="$1"
+  set --
+  while [ "${__structs__silt__collect__list__rest#*"$__structs__RS"}" != "$__structs__silt__collect__list__rest" ]; do
+    set -- "$@" "${__structs__silt__collect__list__rest%%"$__structs__RS"*}"
+    __structs__silt__collect__list__rest="${__structs__silt__collect__list__rest#*"$__structs__RS"}"
+  done
+  set -- "$@" "$__structs__silt__collect__list__rest"
+  __structs__silt__list_of "$@"
 }
 
 : <<'FUN'
@@ -912,8 +926,38 @@ __structs__silt__unwrap() {
     return 0
   fi
   __structs__silt__read "@unwrap" "$1" || return 1
+  if [ "$(__structs__silt__unwrap__compact "${2:-}")" = true ]; then
+    __structs__silt__unwrap__json "$__structs__silt__read__doc"
+    return 0
+  fi
   __structs__silt__raw "$__structs__silt__read__doc"
   println "$__structs__silt__raw__text"
+}
+
+: <<'FUN'
+Prints true when the @unwrap options <options> ask for the compact form,
+false otherwise, an absent or unreadable options value included.
+FUN
+__structs__silt__unwrap__compact() {
+  if silt__read __structs__silt__unwrap__compact__doc "$1" \
+    && silt__get __structs__silt__unwrap__compact__value "$__structs__silt__unwrap__compact__doc" .compact 2>/dev/null \
+    && [ "$__structs__silt__unwrap__compact__value" = '0.:bool=true' ]; then
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
+}
+
+: <<'FUN'
+Prints the document <doc> as @unwrap's compact form: a str as its text, and
+any other value as one line of JSON, which is what jq -r -c prints.
+FUN
+__structs__silt__unwrap__json() {
+  case "$1" in
+    0.:str=*) silt__unwrap __structs__silt__unwrap__json__text "${1#0.:str=}" ;;
+    *) silt__to_json __structs__silt__unwrap__json__text "$1" ;;
+  esac
+  println "$__structs__silt__unwrap__json__text"
 }
 
 : <<'FUN'
@@ -1014,7 +1058,9 @@ __structs__silt__take() {
       ;;
   esac
   __structs__silt__require_root "@take" "$1" array || return 1
-  silt__take __structs__silt__take__doc "$__structs__silt__at__value" "$2" || return 1
+  silt__len __structs__silt__take__len "$__structs__silt__at__value" || return 1
+  __structs__warn_take_overrun "$2" "$__structs__silt__take__len"
+  silt__take __structs__silt__take__doc "$__structs__silt__at__value" "$2" 2>/dev/null || return 1
   __structs__silt__print "$__structs__silt__take__doc"
 }
 
@@ -1112,13 +1158,22 @@ __structs__silt__concat() {
 }
 
 : <<'FUN'
-The SILT half of @unique: the elements in the order they are first met,
-where the jq backend sorts them.
+The SILT half of @unique: the distinct elements in jq's order, through
+sort.awk beside this file.
 FUN
 __structs__silt__unique() {
   __structs__silt__read "@unique" "$1" || return 1
   silt__unique __structs__silt__unique__doc "$__structs__silt__read__doc" || return 1
-  __structs__silt__print "$__structs__silt__unique__doc"
+  __structs__silt__unique__sorted="$(__structs__silt__sorted "$__structs__silt__unique__doc")" || return 1
+  __structs__silt__print "$__structs__silt__unique__sorted"
+}
+
+: <<'FUN'
+Prints the SILT list $1 with its members in jq's order of values, the
+way sort.awk beside this file spells it.
+FUN
+__structs__silt__sorted() {
+  println "$1" | LC_ALL=C awk -f "$__structs__DIR/silt/sort.awk"
 }
 
 : <<'FUN'
@@ -1240,8 +1295,8 @@ __structs__silt__merge__lay() {
 : <<'FUN'
 Sets __structs__silt__merge__combined__doc to the value to place at
 <path> of __structs__silt__MERGED: the list already there with the list
-<value> after it when both are lists and <how> is concat, the same with
-every repeated value dropped when <how> is union, and <value> otherwise.
+<value> after it when both are lists and <how> is concat, the distinct
+values of both in jq's order when <how> is union, and <value> otherwise.
 
 Usage: __structs__silt__merge__combined <path> <value> <how>
 FUN
@@ -1263,6 +1318,7 @@ __structs__silt__merge__combined() {
   silt__concat __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__had" "$2"
   if [ "$3" = union ]; then
     silt__unique __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__doc"
+    __structs__silt__merge__combined__doc="$(__structs__silt__sorted "$__structs__silt__merge__combined__doc")"
   fi
 }
 

@@ -335,8 +335,16 @@ differential() {
 
 # The SILT backend keeps the elements in the order they are first met,
 # where jq sorts them.
-@test "unique: duplicates dropped, sorted on jq and awk, in first-met order on SILT" {
-  differential unique value '@unique "[3,1,2,1]"' '[1,2,3]' '[1,2,3]' '[3,1,2]'
+@test "unique: duplicates dropped and the rest sorted, on every backend" {
+  differential unique value '@unique "[3,1,2,1]"' '[1,2,3]'
+}
+
+@test "unique: strings sort by code point, and a shorter prefix comes first" {
+  differential unique value '@unique "[\"cursor-cli\",\"cursor\",\"claude-cli\",\"cursor\"]"' '["claude-cli","cursor","cursor-cli"]'
+}
+
+@test "unique: maps sort by their keys, then by their values in key order" {
+  differential unique value '@unique "[{\"b\":1,\"a\":2},{\"a\":1},{\"a\":2,\"b\":1}]"' '[{"a":1},{"b":1,"a":2}]'
 }
 
 @test "difference: the first array minus the second" {

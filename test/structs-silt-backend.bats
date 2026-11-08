@@ -163,7 +163,7 @@ on_silt() {
 @test "a verb that takes a jq expression runs through the installed jq, the document translated" {
   run on_silt '@filter "$(@arr 1 2 3)" ". > 1"'
   assert_success
-  assert_output '[2,3]'
+  assert_struct '[2,3]'
 
   run on_silt '@dump "$(@obj .a 1 .b 2)" "del(.a)"'
   assert_success
@@ -179,7 +179,7 @@ on_silt() {
 @test "pluck: a path that is a jq expression reaches jq, so .field[] flattens the inner lists" {
   run on_silt '@pluck "[{\"claimed\":[\"a\"]},{\"claimed\":[]},{\"claimed\":[\"b\",\"c\"]}]" ".claimed[]"'
   assert_success
-  assert_output '["a","b","c"]'
+  assert_struct '["a","b","c"]'
 }
 
 @test "a path that is a jq expression reaches jq, and a plain path never does" {
@@ -207,7 +207,7 @@ true'
 @test "jq: a SILT document on stdin and a SILT --argjson value reach the script as JSON, and raw input as written" {
   run on_silt 'println "$(@obj .n 1)" | jq -c --argjson other "$(@arr 2 3)" "[.n, \$other[]]"'
   assert_success
-  assert_output '[1,2,3]'
+  assert_struct '[1,2,3]'
 
   run on_silt 'println "$(@obj .n 1)" | jq -c ".n"'
   assert_success
@@ -215,11 +215,11 @@ true'
 
   run on_silt 'printf "%s\n\n%s\n" "$(@obj .n 1)" "$(@arr 2 3)" | jq -c "[.n, input[]]"'
   assert_success
-  assert_output '[1,2,3]'
+  assert_struct '[1,2,3]'
 
   run on_silt '@from_codeblock "$(printf "%s\n" "\`\`\`json" "{\"a\": 1}" "\`\`\`")"'
   assert_success
-  assert_output '{"a":1}'
+  assert_struct '{"a":1}'
 
   run on_silt 'printf "x" | jq -n "2"'
   assert_success
