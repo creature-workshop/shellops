@@ -165,7 +165,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(@arr "$(named origin "$(origin)")")" abc123
   assert_success
-  assert_equal "$output" "[]"
+  assert_equal "$(json_of "$output")" "[]"
   assert_equal "$(cat "$REPORTS")" ""
 }
 

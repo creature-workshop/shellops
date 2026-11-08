@@ -58,7 +58,7 @@ issues_answer() {
 
   run tracker__states "$SCOPE"
   assert_success
-  assert_equal "$(compact "$output")" '[{"name":"Backlog","type":"backlog"},{"name":"Todo","type":"todo"},{"name":"In Progress","type":"in_progress"},{"name":"In Review","type":"in_review"},{"name":"Done","type":"done"},{"name":"Canceled","type":"cancelled"}]'
+  assert_equal "$(json_of "$(compact "$output")")" '[{"name":"Backlog","type":"backlog"},{"name":"Todo","type":"todo"},{"name":"In Progress","type":"in_progress"},{"name":"In Review","type":"in_review"},{"name":"Done","type":"done"},{"name":"Canceled","type":"cancelled"}]'
 }
 
 @test "tracker__plan linear: the team's states, milestones by sort order, each ticket's state typed, edges once, and a stub for the issue outside the scope" {
@@ -68,13 +68,13 @@ issues_answer() {
 
   run tracker__plan "$SCOPE"
   assert_success
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.states')" '.type')")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.name')")" '["Ship","Win"]'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.state.type')")" '["todo","in_review","todo","in_progress"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.states')" '.type')")")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.name')")")" '["Ship","Win"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.state.type')")")" '["todo","in_review","todo","in_progress"]'
   assert_equal "$(@get "$output" '.tickets[1].state.name')" "In Review"
   assert_equal "$(@get "$output" '.tickets[3].stub')" true
   assert_equal "$(@get "$output" '.tickets[3].key')" OPS-9
-  assert_equal "$(compact "$(@get "$output" '.edges')")" '[{"blocker":"OPS-9","blocked":"T-1"},{"blocker":"T-2","blocked":"T-3"}]'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.edges')")")" '[{"blocker":"OPS-9","blocked":"T-1"},{"blocker":"T-2","blocked":"T-3"}]'
   assert_equal "$(@get "$output" '.tickets[1].assignee')" Jeff
 }
 
@@ -127,7 +127,7 @@ issues_answer() {
 
   run tracker__tickets "$SCOPE" "$filter"
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.key')")" '["T-2"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["T-2"]'
   assert_equal "$(@get "$output" '.[0].tracker')" linear
   assert_equal "$(sed -n 1p "$__http_mock__BODY_LOG" | jq -c '.variables.filter')" '{"team":{"key":{"eq":"T"}},"project":{"name":{"eq":"Hackathon"}},"projectMilestone":{"id":{"eq":"ms-ship"}},"assignee":{"name":{"eq":"Jeff"}}}'
 }

@@ -157,10 +157,10 @@ nextest_run_args() {
   make_crate foo foo
 
   run llvm_cov_selected_packages "$(nextest_defaults)" foo/src/lib.rs
-  assert_output '["foo"]'
+  assert_struct '["foo"]'
 
   run llvm_cov_selected_packages "$(defaults)" foo/src/lib.rs
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "junit_path: nextest's report under nextest, none under cargo test" {

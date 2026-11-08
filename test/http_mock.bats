@@ -83,7 +83,7 @@ EOF
 
   run http__put "https://a.test/thing" '{"description":"new"}' '{"auth":"Bearer x"}'
   assert_success
-  assert_output '{"ok":true}'
+  assert_struct '{"ok":true}'
 }
 
 @test "http__put: defaults Content-Type to application/json" {
@@ -106,5 +106,5 @@ EOF
 
   run http__put "https://a.test/thing" '{}'
   assert_success
-  assert_output '{"ok":true}'
+  assert_struct '{"ok":true}'
 }

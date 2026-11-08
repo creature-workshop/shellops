@@ -26,13 +26,13 @@ setup() {
   touch "$SRC/notes.txt"
   run collect_sources "$(@arr "$SRC")"
   assert_success
-  assert_output "[\"$MD\",\"$TEX\"]"
+  assert_struct "[\"$MD\",\"$TEX\"]"
 }
 
 @test "collect_sources: a file is taken as it is and paths accumulate in order" {
   run collect_sources "$(@arr "$TEX" "$MD")"
   assert_success
-  assert_output "[\"$TEX\",\"$MD\"]"
+  assert_struct "[\"$TEX\",\"$MD\"]"
 }
 
 @test "collect_sources: a path that is neither a file nor a directory fails" {

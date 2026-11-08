@@ -15,7 +15,7 @@ setup() {
 @test "self__dependencies__imports and self__dependencies__set_imports: the imports read back from the lock under dependencies, beside the seeds, and the empty map reads from no lock" {
   run self__dependencies__imports "$OWNER"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 
   self__lock__set_seeds 42 43 "$OWNER"
   self__dependencies__set_imports "$(@obj '.strata' "$(@obj '.commit' abc123)")" "$OWNER"

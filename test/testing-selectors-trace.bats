@@ -74,7 +74,7 @@ select_for() {
 
 @test "trace: loaded at import as a ground truth" {
   run testing__selectors__names
-  assert_output '["areas","trace"]'
+  assert_struct '["areas","trace"]'
   run testing__selectors__confidence trace
   assert_output ground_truth
 }

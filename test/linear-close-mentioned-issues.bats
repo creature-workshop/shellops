@@ -104,7 +104,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output '["123"]'
+  assert_struct '["123"]'
 }
 
 @test "close-mentioned-issues (forgejo): collect_review_numbers reads (#N) merge subjects" {
@@ -133,7 +133,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output '["42"]'
+  assert_struct '["42"]'
 }
 
 @test "close-mentioned-issues: collect_review_numbers is empty when range has no references" {
@@ -160,7 +160,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "close-mentioned-issues: a declaration in a direct push commit closes, without a PR number" {
@@ -356,7 +356,7 @@ threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})'
 mention_sources "$declaring" "$comments" "$threads" | jq -c '[.[] | [.where, .text]]'
 EOF
   assert_success
-  assert_output '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
+  assert_struct '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
 }
 
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
@@ -384,14 +384,14 @@ as_comments() {
   run declared "Closes OPS-1"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "closes on merge: a bare mention in the prose closes nothing" {
   run declared "This is unrelated to OPS-319."
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment that is only a reference closes it" {
@@ -400,14 +400,14 @@ as_comments() {
   run declared "no declarations here" '["OPS-320"]'
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge: a comment with prose around a reference closes nothing" {
   run declared "no declarations here" '["we should revisit OPS-1 later"]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment needs no keyword, but prose still does" {
@@ -416,21 +416,21 @@ as_comments() {
   run declared "OPS-1" '["OPS-2"]'
 
   assert_success
-  assert_output '["OPS-2"]'
+  assert_struct '["OPS-2"]'
 }
 
 @test "closes on merge: both forms union, without duplicates" {
   run declared "Closes OPS-1" '["OPS-1","OPS-2"]'
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "closes on merge: one refs-only comment among several still counts" {
   run declared "" '["looks good to me","OPS-5","thanks!"]'
 
   assert_success
-  assert_output '["OPS-5"]'
+  assert_struct '["OPS-5"]'
 }
 
 @test "closes on merge: a keyword a comment writes into a sentence closes nothing" {
@@ -439,21 +439,21 @@ as_comments() {
   run declared "" '["Nice — this also closes OPS-84 as a side effect."]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a keyword a comment quotes from the description closes nothing" {
   run declared "" '["> Closes OPS-84","","Did that land?"]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment that is nothing but a closing clause or list closes, as a bare reference does" {
   run declared "" '["Closes OPS-7.","Closes:\n- OPS-8\n- OPS-9"]'
 
   assert_success
-  assert_output '["OPS-7","OPS-8","OPS-9"]'
+  assert_struct '["OPS-7","OPS-8","OPS-9"]'
 }
 
 @test "conversation_sources: a comment is still read for mentions" {
@@ -468,7 +468,7 @@ sources="$(conversation_sources "$comments")"
 linear__mentioned_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-342"]'
+  assert_struct '["OPS-342"]'
 }
 
 # As declared(), but with a backend selected and comments given whole. The
@@ -495,7 +495,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge (forgejo): a quote-reply that says something else closes nothing" {
@@ -503,7 +503,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'not sure, maybe OPS-320')"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge (gitlab): a threaded reply of one reference closes it" {
@@ -511,7 +511,7 @@ one_comment() {
     "$(jq -cn '[{type: "DiscussionNote", body: "OPS-320"}]')"
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge (gitlab): a quotation outside a thread is prose, not a reply" {
@@ -522,7 +522,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment too long to have been written is not read" {
@@ -570,7 +570,7 @@ one_comment() {
   "
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a quoted job log declares nothing" {
@@ -584,7 +584,7 @@ one_comment() {
   "
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "report_unclaimed: names the issues left open" {
@@ -632,7 +632,7 @@ EOF
   run linear__closing_ids "$(linear__mention_records_in "$sources" "(OPS|BIZ)")"
 
   assert_success
-  assert_output '["BIZ-7","OPS-1"]'
+  assert_struct '["BIZ-7","OPS-1"]'
 }
 
 @test "close_mentioned_issues: moves each issue to the Done state of its own team, and says which team has none" {

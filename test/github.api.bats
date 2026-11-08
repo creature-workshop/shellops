@@ -115,7 +115,7 @@ page_of() {
   run http_mock_request_log
   assert_output "POST https://api.github.com/repos/a/b/pulls"
   run http_mock_body_log
-  assert_output '{"title":"T","head":"feat/x","base":"main","body":"B"}'
+  assert_struct '{"title":"T","head":"feat/x","base":"main","body":"B"}'
 }
 
 @test "github_create_review: assignees and labels go to the issue afterwards" {
@@ -135,7 +135,7 @@ page_of() {
   run --separate-stderr github_update_review "$(jq -c '. + {title: "New", body: ""}' <<< "$REVIEW")"
   assert_success
   run http_mock_body_log
-  assert_output '{"title":"New"}'
+  assert_struct '{"title":"New"}'
 
   run --separate-stderr github_update_review "$REVIEW"
   assert_failure
@@ -171,7 +171,7 @@ page_of() {
   run http_mock_request_log
   assert_output "POST https://api.github.com/repos/a/b/issues/7/comments"
   run http_mock_body_log
-  assert_output '{"body":"hello"}'
+  assert_struct '{"body":"hello"}'
 }
 
 @test "github_update_review_comment and github_delete_review_comment: address the comment by its own id" {
@@ -193,7 +193,7 @@ page_of() {
   run http_mock_request_log
   assert_output "POST https://api.github.com/repos/a/b/labels"
   run http_mock_body_log
-  assert_output '{"name":"type/fix","color":"447755","description":"Bug fix"}'
+  assert_struct '{"name":"type/fix","color":"447755","description":"Bug fix"}'
 }
 
 @test "github_edit_label: finds the label's name by its id and patches it under that name" {
@@ -327,7 +327,7 @@ page_of() {
   run http_mock_request_log
   assert_output "POST https://api.github.com/repos/a/b/pulls/7/requested_reviewers"
   run http_mock_body_log
-  assert_output '{"reviewers":["jerrod"]}'
+  assert_struct '{"reviewers":["jerrod"]}'
 }
 
 @test "github_reviews_awaiting_author: the reviewers whose latest word asked for changes and were not asked again" {
@@ -412,7 +412,7 @@ page_of() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"state":"success","context":"forgejo/site","target_url":"https://fj/runs/468","description":"forgejo passed."}'
+  assert_struct '{"state":"success","context":"forgejo/site","target_url":"https://fj/runs/468","description":"forgejo passed."}'
 }
 
 @test "github_create_commit_status: records a commit GitHub ran nothing on as error" {
@@ -422,7 +422,7 @@ page_of() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"state":"error","context":"forgejo/site","description":"forgejo has no run."}'
+  assert_struct '{"state":"error","context":"forgejo/site","description":"forgejo has no run."}'
 }
 
 @test "github_create_commit_status: requires a sha" {

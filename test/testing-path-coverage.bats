@@ -15,12 +15,12 @@ path_jq() {
 
 @test "ancestors: lists the path and every directory above it, root first" {
   run path_jq 'ancestors' '"lib/string/api.sh"'
-  assert_output '["lib","lib/string","lib/string/api.sh"]'
+  assert_struct '["lib","lib/string","lib/string/api.sh"]'
 }
 
 @test "ancestors: a single segment is its own only ancestor" {
   run path_jq 'ancestors' '"ops"'
-  assert_output '["ops"]'
+  assert_struct '["ops"]'
 }
 
 @test "covers: a path covers itself" {

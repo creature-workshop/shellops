@@ -846,7 +846,7 @@ declare_format() {
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
-  assert_equal "$labels" '["meta/promote"]'
+  assert_equal "$(json_of "$labels")" '["meta/promote"]'
 
   run bump__validate_meta_labels "$labels"
   assert_success
@@ -867,7 +867,7 @@ declare_format() {
 @test "bump__aggregate_code_review_labels: no merged code reviews yields empty labels" {
   run bump__aggregate_code_review_labels '[]'
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 # A throwaway repository for the helpers that read real tags.

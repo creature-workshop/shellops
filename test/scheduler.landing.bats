@@ -29,12 +29,12 @@ with() {
 }
 
 actions() {
-  @pluck "$output" '.action' | tr -d ' \n'
+  json_of "$(@pluck "$output" '.action')"
 }
 
 # Points the tick at a transitions table written from <table>.
 transitions_from() {
-  printf '%s\n' "$1" > "$BATS_TEST_TMPDIR/transitions.yaml"
+  @dump "$1" > "$BATS_TEST_TMPDIR/transitions.yaml"
   __scheduler__landing__TRANSITIONS="$BATS_TEST_TMPDIR/transitions.yaml"
 }
 
@@ -94,7 +94,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","start_run"]'
+  assert_equal "$(json_of "$(actions)")" '["label","start_run"]'
   assert_equal "$(@get "$output" '.[0].iid')" 12
   assert_equal "$(@get "$output" '.[0].label')" scheduler/next-merge
   assert_equal "$(@get "$output" '.[0].rule')" unrun
@@ -119,7 +119,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["rebase"]'
+  assert_equal "$(json_of "$(actions)")" '["rebase"]'
   assert_equal "$(@get "$output" '.[0].rule')" off-base
   assert_equal "$(@get "$output" '.[0].onto')" t2
   assert_equal "$(@get "$output" '.[0].facts.base')" t1
@@ -130,7 +130,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["merge"]'
+  assert_equal "$(json_of "$(actions)")" '["merge"]'
   assert_equal "$(@get "$output" '.[0].rule')" green
   assert_equal "$(@get "$output" '.[0].sha')" h1
 }
@@ -140,7 +140,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["start_run"]'
+  assert_equal "$(json_of "$(actions)")" '["start_run"]'
   assert_equal "$(@get "$output" '.[0].rule')" canceled
 }
 
@@ -157,7 +157,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["cancel_run","start_run"]'
+  assert_equal "$(json_of "$(actions)")" '["cancel_run","start_run"]'
   assert_equal "$(@get "$output" '.[0].run')" h1
   assert_equal "$(@get "$output" '.[0].rule')" unrun
   assert_equal "$(@get "$output" '.[0].facts.head')" h2
@@ -169,7 +169,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["cancel_run","rebase"]'
+  assert_equal "$(json_of "$(actions)")" '["cancel_run","rebase"]'
   assert_equal "$(@get "$output" '.[0].rule')" off-base
   assert_equal "$(@get "$output" '.[0].facts.trunk_base')" t2
 }
@@ -179,7 +179,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","leave"]'
+  assert_equal "$(json_of "$(actions)")" '["label","leave"]'
   assert_equal "$(@get "$output" '.[0].label')" scheduler/reviewing
   assert_equal "$(@get "$output" '.[0].rule')" red
   assert_equal "$(@get "$output" '.[1].reason')" red
@@ -191,7 +191,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["start_run"]'
+  assert_equal "$(json_of "$(actions)")" '["start_run"]'
 }
 
 @test "scheduler__landing__decide: a stacked merge request is labelled reviewing and never enters the queue, so it leaves nothing" {
@@ -199,7 +199,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label"]'
+  assert_equal "$(json_of "$(actions)")" '["label"]'
   assert_equal "$(@get "$output" '.[0].label')" scheduler/reviewing
   assert_equal "$(@get "$output" '.[0].rule')" stacked
 }
@@ -209,7 +209,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","leave","cancel_run"]'
+  assert_equal "$(json_of "$(actions)")" '["label","leave","cancel_run"]'
   assert_equal "$(@get "$output" '.[1].reason')" unapproved
   assert_equal "$(@get "$output" '.[2].rule')" unapproved
 }
@@ -220,7 +220,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","start_run","label","leave"]'
+  assert_equal "$(json_of "$(actions)")" '["label","start_run","label","leave"]'
   assert_equal "$(@get "$output" '.[0].iid')" 13
   assert_equal "$(@get "$output" '.[0].label')" scheduler/next-merge
   assert_equal "$(@get "$output" '.[2].iid')" 12
@@ -233,7 +233,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","start_run","label","cancel_run"]'
+  assert_equal "$(json_of "$(actions)")" '["label","start_run","label","cancel_run"]'
   assert_equal "$(@get "$output" '.[0].iid')" 13
   assert_equal "$(@get "$output" '.[2].iid')" 12
   assert_equal "$(@get "$output" '.[2].label')" scheduler/awaiting-merge
@@ -246,7 +246,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["label","start_run","label"]'
+  assert_equal "$(json_of "$(actions)")" '["label","start_run","label"]'
   assert_equal "$(@get "$output" '.[0].iid')" 12
   assert_equal "$(@get "$output" '.[2].iid')" 13
   assert_equal "$(@get "$output" '.[2].label')" scheduler/awaiting-merge
@@ -258,7 +258,7 @@ transitions_from() {
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  assert_equal "$(actions)" '["cancel_run"]'
+  assert_equal "$(json_of "$(actions)")" '["cancel_run"]'
   assert_equal "$(@get "$output" '.[0].iid')" 13
   assert_equal "$(@get "$output" '.[0].run')" h2
 }

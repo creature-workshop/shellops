@@ -125,7 +125,7 @@ record_verdict() {
   assert_success
   assert_output --partial "No would-be escapes."
   refute_output --partial "No escape verdict"
-  assert_equal "$(record_verdict)" '[]'
+  assert_equal "$(json_of "$(record_verdict)")" '[]'
 }
 
 @test "record-escapes: the escapes found are the verdict on the run's record" {
@@ -134,7 +134,7 @@ record_verdict() {
   run_main_with_stubbed_forge
   assert_success
   assert_output --partial "wrote the verdict to"
-  assert_equal "$(record_verdict)" '["test/b.bats"]'
+  assert_equal "$(json_of "$(record_verdict)")" '["test/b.bats"]'
 }
 
 @test "record-escapes: a run that reaches no verdict leaves its record without one" {
@@ -168,7 +168,7 @@ XML
   assert_output --partial "SYNCED: ## Would-be escape"
   assert_output --partial "- \`test/b.bats\`"
   assert_output --partial "Recorded 1 would-be escape(s)"
-  assert_equal "$(record_verdict)" '["test/b.bats"]'
+  assert_equal "$(json_of "$(record_verdict)")" '["test/b.bats"]'
 }
 
 @test "record-escapes: a run that ran nothing with no report for its suite carries no verdict" {
@@ -286,7 +286,7 @@ write_target_reports() {
   assert_output --partial "Review 42 targets 'feat/lower-layer': failures already failing there are that branch's review's, not this one's."
   assert_output --partial "No would-be escapes."
   refute_output --partial "Would-be escape"
-  assert_equal "$(record_verdict)" '[]'
+  assert_equal "$(json_of "$(record_verdict)")" '[]'
 }
 
 @test "record-escapes: a stacked review's own failure is still an escape, and the comment says whose it is" {
@@ -387,7 +387,7 @@ stage_landed_record() {
   assert_output --partial "COLLECT review=42"
   assert_output --partial "No escapes."
   refute_output --partial "would-be"
-  assert_equal "$(record_verdict)" '[]'
+  assert_equal "$(json_of "$(record_verdict)")" '[]'
 }
 
 @test "record-escapes --landed: a failure the landed selection did not run is an escape, on the review and its ticket" {
@@ -403,7 +403,7 @@ stage_landed_record() {
   assert_output --partial "FILED body=The full suite on the default branch failed on tests review !42's selection did not run:"
   assert_output --partial "Recorded 1 escape(s) on review 42."
   refute_output --partial "Would-be"
-  assert_equal "$(record_verdict)" '["test/b.bats"]'
+  assert_equal "$(json_of "$(record_verdict)")" '["test/b.bats"]'
 }
 
 @test "record-escapes --landed: a landed review is judged on the branch it landed on, never against another branch's reports" {

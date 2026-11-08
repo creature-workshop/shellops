@@ -39,16 +39,16 @@ tag_dropped_commit() {
 
 @test "git__tags: every tag the repository holds, the empty array for none" {
   git_w tag other
-  assert_equal "$(git__tags)" '["other","seed"]'
+  assert_equal "$(json_of "$(git__tags)")" '["other","seed"]'
 
   git_w tag -d seed other >/dev/null
-  assert_equal "$(git__tags)" '[]'
+  assert_equal "$(json_of "$(git__tags)")" '[]'
 }
 
 @test "git__tags_at: the tags on the commit itself, the empty array for an untagged one, non-zero for no commit" {
   git_w tag also main~1
-  assert_equal "$(git__tags_at main~1)" '["also","seed"]'
-  assert_equal "$(git__tags_at main)" '[]'
+  assert_equal "$(json_of "$(git__tags_at main~1)")" '["also","seed"]'
+  assert_equal "$(json_of "$(git__tags_at main)")" '[]'
 
   run git__tags_at nothing
   assert_failure
@@ -56,10 +56,10 @@ tag_dropped_commit() {
 
 @test "git__branches_containing: the local and remote-tracking branches that hold the commit" {
   git_w branch side main~1
-  assert_equal "$(git__branches_containing seed)" '["main","side","origin/main"]'
+  assert_equal "$(json_of "$(git__branches_containing seed)")" '["main","side","origin/main"]'
 
   tag_dropped_commit stray
-  assert_equal "$(git__branches_containing stray)" '[]'
+  assert_equal "$(json_of "$(git__branches_containing stray)")" '[]'
 }
 
 @test "git__tag_reached: true when some branch holds the tag's commit, false for a dropped one" {

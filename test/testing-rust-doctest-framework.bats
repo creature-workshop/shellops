@@ -123,7 +123,7 @@ argv() {
 
   run testing__escapes_failed_keys "$TEST_PROJ/target/rust_doctest" file-path
   assert_success
-  assert_output '["crates/foo/src/lib.rs"]'
+  assert_struct '["crates/foo/src/lib.rs"]'
 }
 
 @test "junit_path: junit.xml under the workspace's target, following the manifest" {
@@ -142,10 +142,10 @@ argv() {
 @test "discover_all and discover: cargo's package walk, so planning compiles nothing" {
   run rust_doctest_discover_all native '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
   assert_success
-  assert_output '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
+  assert_struct '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
 
   run rust_doctest_discover native '["vendor"]' '["*.rs"]' '[]'
-  assert_output '["vendor/bar/src/lib.rs"]'
+  assert_struct '["vendor/bar/src/lib.rs"]'
 
   [ ! -f "$ARGV_LOG" ]
 }

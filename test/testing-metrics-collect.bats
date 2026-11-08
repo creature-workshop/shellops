@@ -96,7 +96,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":2,"records":2,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":2,"held":0,"skipped":0}'
   assert collected 201
   assert collected 202
   assert_equal "$(testing__metrics__records | jq 'length')" 2
@@ -110,7 +110,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert_equal "$(testing__metrics__records | jq 'length')" 2
 }
 
@@ -122,7 +122,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":2,"records":1,"held":0,"skipped":1}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":1,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'no record read from review 14: its pipeline cannot be read' <<< "$stderr")" 1
 }
 
@@ -135,7 +135,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 301
   refute collected 201
   assert_equal "$(testing__metrics__records | jq -c 'map(.escapes)')" '[[]]'
@@ -148,7 +148,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 201
   assert_equal "$(testing__metrics__records | jq -c 'map(has("escapes"))')" '[false]'
 }
@@ -160,7 +160,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'no record read from review 12: no testing/escapes or testing/impacted job' <<< "$stderr")" 1
 }
 
@@ -170,7 +170,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'no record read from review 12: the archive of job 201 cannot be read' <<< "$stderr")" 1
 }
 
@@ -181,7 +181,7 @@ tally() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":0,"held":0,"skipped":1}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":0,"held":0,"skipped":1}'
   assert_equal "$(grep -c 'no record read from review 12: the archive of job 201 holds no record' <<< "$stderr")" 1
 }
 
@@ -204,7 +204,7 @@ hold_review() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":2,"records":1,"held":1,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":1,"held":1,"skipped":0}'
   refute collected 201
   assert collected 202
   assert_equal "$(testing__metrics__records | jq 'length')" 2
@@ -218,14 +218,14 @@ hold_review() {
 
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":1,"records":1,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 201
 }
 
 @test "testing__metrics__collect: no merged reviews is an empty tally" {
   run --separate-stderr collect
   assert_success
-  assert_equal "$(tally)" '{"reviews":0,"records":0,"held":0,"skipped":0}'
+  assert_equal "$(json_of "$(tally)")" '{"reviews":0,"records":0,"held":0,"skipped":0}'
 }
 
 @test "testing__metrics__collect: the merged-review list failing to load is a failure" {

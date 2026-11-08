@@ -57,7 +57,7 @@ write_vitest_list_stub() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["vitest"]'
+  assert_struct '["vitest"]'
 }
 
 @test "run_selected: runs the project binary with the given files, from \$PROJ" {
@@ -98,8 +98,7 @@ write_vitest_list_stub() {
 
 @test "run_selected: fails cleanly when no vitest binary exists" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_run_selected "{}" "src/some.test.ts"
   assert_failure
@@ -118,8 +117,7 @@ write_vitest_list_stub() {
 
 @test "run_all: fails cleanly when no vitest binary exists" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_run_all "{}"
   assert_failure
@@ -136,7 +134,7 @@ write_vitest_list_stub() {
   run vitest_discover_all native \
     '{"app": ["src/app"], "panorama": ["src/lib/gl"]}' "[]" "[]"
   assert_success
-  assert_output '{"app":["src/app/sky.config.test.ts"],"panorama":["src/lib/gl/uniforms.test.ts"]}'
+  assert_struct '{"app":["src/app/sky.config.test.ts"],"panorama":["src/lib/gl/uniforms.test.ts"]}'
 }
 
 @test "discover_all: answers only the native strategy" {
@@ -145,13 +143,12 @@ write_vitest_list_stub() {
 
   run vitest_discover_all sibling '{"app": ["src/app"]}' "[]" "[]"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "discover_all: fails loudly when vitest is missing" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_discover_all native '{"app": ["src/app"]}' "[]" "[]"
   assert_failure
@@ -166,7 +163,7 @@ write_vitest_list_stub() {
 
   run vitest_discover native '["src/app"]' "[]" "[]"
   assert_success
-  assert_output '["src/app/sky.config.test.ts"]'
+  assert_struct '["src/app/sky.config.test.ts"]'
 }
 
 @test "suite_schema: pins the runner const and allows only project_dir" {

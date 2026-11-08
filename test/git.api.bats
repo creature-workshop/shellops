@@ -290,8 +290,8 @@ lay_tree() {
   echo '{"latest":"1.1.0"}' > "$REPO/manifest.json"
   git -C "$REPO" commit -q -am "bump"
 
-  assert_equal "$(git__file_at t1 manifest.json)" '{"latest":"1.0.0"}'
-  assert_equal "$(git__file_at HEAD manifest.json)" '{"latest":"1.1.0"}'
+  assert_equal "$(json_of "$(git__file_at t1 manifest.json)")" '{"latest":"1.0.0"}'
+  assert_equal "$(json_of "$(git__file_at HEAD manifest.json)")" '{"latest":"1.1.0"}'
 
   run git__file_at t1 nothing.json
   assert_failure
@@ -317,7 +317,7 @@ record() {
   assert_equal "$(jq -c . <<< "$output")" '["manifest.json","x"]'
 
   run git__differing_files HEAD HEAD
-  assert_output "[]"
+  assert_struct "[]"
 
   run git__differing_files HEAD nothing-here
   assert_failure

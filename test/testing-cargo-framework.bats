@@ -77,7 +77,7 @@ mock_workspace_members() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["cargo"]'
+  assert_struct '["cargo"]'
 }
 
 @test "run_all: runs the whole workspace" {

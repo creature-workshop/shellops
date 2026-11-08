@@ -150,14 +150,14 @@ create ksoft/tool v1.0.0 prerelease=false body=Release v1.0.0"
 @test "releases__release_github_pipeline_options: an artifacts file that does not exist gives the release no assets" {
   run --separate-stderr releases__release_github_pipeline_options "$DIST/absent.json"
   assert_success
-  assert_equal "$(@get "$output" '.artifacts')" "[]"
+  assert_equal "$(json_of "$(@get "$output" '.artifacts')")" "[]"
   grep -q "publishing the release without assets" <<< "$stderr"
 }
 
 @test "releases__release_github_pipeline_options: no file at all gives no assets and the working directory for the sums" {
   run releases__release_github_pipeline_options ""
   assert_success
-  assert_equal "$(@get "$output" '.artifacts')" "[]"
+  assert_equal "$(json_of "$(@get "$output" '.artifacts')")" "[]"
   assert_equal "$(@get "$output" '.outdir')" "."
 }
 

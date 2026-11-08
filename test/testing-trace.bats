@@ -155,15 +155,15 @@ runner_facts() {
 @test "observation.jq: the facts as one struct of sorted arrays" {
   run @jq "$FIXTURES/observation.jq" "$(@split "$(fixture_facts)")"
   assert_success
-  assert_equal "$(field '.reads')" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
-  assert_equal "$(field '.probes')" '["lib/missing.sh"]'
-  assert_equal "$(field '.execs')" '["bash","tool"]'
-  assert_equal "$(field '.connects')" '["93.184.216.34","::1"]'
+  assert_equal "$(json_of "$(field '.reads')")" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
+  assert_equal "$(json_of "$(field '.probes')")" '["lib/missing.sh"]'
+  assert_equal "$(json_of "$(field '.execs')")" '["bash","tool"]'
+  assert_equal "$(json_of "$(field '.connects')")" '["93.184.216.34","::1"]'
 }
 
 @test "observation.jq: no facts is four empty arrays" {
   run @jq "$FIXTURES/observation.jq" "$(@arr)"
-  assert_output '{"reads":[],"probes":[],"execs":[],"connects":[]}'
+  assert_struct '{"reads":[],"probes":[],"execs":[],"connects":[]}'
 }
 
 @test "permitted: false without strace on the PATH" {
@@ -197,8 +197,8 @@ runner_facts() {
 
   run __testing__trace__observation "$trace"
   assert_success
-  assert_equal "$(field '.reads')" '["lib/a.sh"]'
-  assert_equal "$(field '.probes')" '["lib/absent.sh"]'
-  assert_equal "$(field '.connects')" '[]'
+  assert_equal "$(json_of "$(field '.reads')")" '["lib/a.sh"]'
+  assert_equal "$(json_of "$(field '.probes')")" '["lib/absent.sh"]'
+  assert_equal "$(json_of "$(field '.connects')")" '[]'
   [ "$(@len "$(@get "$output" '.execs')")" -ge 1 ]
 }

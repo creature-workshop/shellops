@@ -23,7 +23,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["lib"]'
+  assert_struct '["lib"]'
 }
 
 @test "areas_for_paths: matches when an area path equals the file exactly" {
@@ -32,7 +32,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["makefile"]'
+  assert_struct '["makefile"]'
 }
 
 @test "areas_for_paths: most specific nested area wins over a catch-all" {
@@ -41,7 +41,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["structs"]'
+  assert_struct '["structs"]'
 }
 
 @test "areas_for_paths: a nested area wins by its dotted name over its parent" {
@@ -50,7 +50,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["engine.parser"]'
+  assert_struct '["engine.parser"]'
 }
 
 @test "areas_for_paths: unions and sorts area names across files" {
@@ -59,7 +59,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["cli","lib"]'
+  assert_struct '["cli","lib"]'
 }
 
 @test "areas_for_paths: ignores files that match no area" {
@@ -68,7 +68,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["lib"]'
+  assert_struct '["lib"]'
 }
 
 @test "areas_for_paths: matches any of an area's multiple paths" {
@@ -77,7 +77,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["dispatch"]'
+  assert_struct '["dispatch"]'
 }
 
 @test "areas_for_paths: a changed test file maps to the area whose tests list it" {
@@ -86,7 +86,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["lib.testing"]'
+  assert_struct '["lib.testing"]'
 }
 
 @test "areas_for_paths: a test listed by several areas maps to all of them" {
@@ -95,7 +95,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "areas_for_paths: a test no area lists contributes nothing" {
@@ -104,7 +104,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "areas_for_paths: a test maps to its precise sub-area, not the full_suite parent" {
@@ -113,7 +113,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["lib.testing"]'
+  assert_struct '["lib.testing"]'
 }
 
 @test "areas_for_paths: a test a full_suite area lists maps to that area" {
@@ -122,7 +122,7 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["big"]'
+  assert_struct '["big"]'
 }
 
 @test "areas_for_paths: a test shared by a full_suite and a precise area maps to both" {
@@ -131,5 +131,5 @@ teardown() {
 
   run testing__areas_for_paths "$areas" "$changed"
   assert_success
-  assert_output '["big","small"]'
+  assert_struct '["big","small"]'
 }

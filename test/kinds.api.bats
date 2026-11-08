@@ -86,7 +86,7 @@ setup() {
 
 @test "kinds__names / kinds__known: a kind nothing loaded is empty and unknown" {
   run kinds__names nothing
-  assert_output '[]'
+  assert_struct '[]'
   run kinds__known nothing
   assert_output false
 }
@@ -215,7 +215,7 @@ setup() {
   kinds__register gadget declared "run"
   kinds__register gadget declared "run"
 
-  assert_equal "$(kinds__names gadget)" '["declared"]'
+  assert_equal "$(json_of "$(kinds__names gadget)")" '["declared"]'
   run kinds__call gadget declared run
   assert_output "declared"
 }
@@ -234,7 +234,7 @@ setup() {
 @test "kinds__scan_flat: finds and loads every plain-function plugin of the kind under a root" {
   kinds__scan_flat gadget "$TEST_DIR/fixtures/kinds/flat" "summary run"
 
-  assert_equal "$(kinds__names gadget)" '["plain"]'
+  assert_equal "$(json_of "$(kinds__names gadget)")" '["plain"]'
   run kinds__call gadget plain summary
   assert_output "A plain gadget."
 }

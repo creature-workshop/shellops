@@ -34,7 +34,7 @@ setup() {
 @test "self__lock__read: the empty lock, with no section, when the repository has none" {
   run self__lock__read "$OWNER"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "self__lock__write: the fixed shape, the seeds first under their own key, one member per line" {
@@ -80,7 +80,7 @@ setup() {
 @test "self__lock__get_section and self__lock__set_section: a section reads back from the lock, seeds first and every other section in alphabetical order, and the empty map reads from no lock" {
   run self__lock__get_section intake "$OWNER"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 
   self__lock__set_section release "$(@obj '.latest' 1.2.3)" "$OWNER"
   self__lock__set_section intake "$(@obj '.["docs@example.com"]' "$(@obj '.id' in-1 '.address' abc@intake.linear.app)")" "$OWNER"

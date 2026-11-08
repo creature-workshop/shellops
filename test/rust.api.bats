@@ -16,8 +16,7 @@ setup() {
 }
 
 @test "assert_cargo_tool: fails with an ops.lock hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run rust__assert_cargo_tool cargo-tarpaulin
   assert_failure
@@ -27,8 +26,7 @@ setup() {
 }
 
 @test "assert_cargo_tool: names the crate it was asked about" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run rust__assert_cargo_tool cargo-fuzz
   assert_failure

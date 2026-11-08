@@ -57,7 +57,7 @@ writes() {
 }
 
 outcomes() {
-  @pluck "$1" '.outcome' | tr -d ' \n'
+  json_of "$(@pluck "$1" '.outcome')"
 }
 
 # The actions the decide emits, each as it builds them.
@@ -107,7 +107,7 @@ move_trunk() {
 @test "scheduler__landing__act: the state goes on the merge request and the other two come off" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(label_action)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(writes)" "labels 12 add=scheduler/next-merge remove=scheduler/reviewing,scheduler/awaiting-merge"
 }
 
@@ -117,7 +117,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$leaving")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_regex "$stderr" "!12 leaves the queue: red"
   assert_equal "$(writes)" ""
 }
@@ -125,7 +125,7 @@ move_trunk() {
 @test "scheduler__landing__act: a landing run still running on the commit the tick decided about is cancelled by its id" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(cancel_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(writes)" "cancel 7012"
 }
 
@@ -134,7 +134,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(cancel_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its landing run has finished"
   assert_equal "$(writes)" ""
 }
@@ -144,7 +144,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(cancel_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its landing run is another commit now"
 }
 
@@ -156,7 +156,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(rebase_action "$head" "$onto")")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(git -C "$FORGE" rev-parse "refs/heads/feat^")" "$onto"
   assert_equal "$(git -C "$FORGE" show refs/heads/feat:feat)" feat
 }
@@ -169,7 +169,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(rebase_action "$head" "$onto")")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its head moved"
   assert_equal "$(git -C "$FORGE" rev-parse refs/heads/feat)" "$head"
 }
@@ -190,7 +190,7 @@ move_trunk() {
 @test "scheduler__landing__act: the landing run is started on the marked head" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(start_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(writes)" "start 12"
 }
 
@@ -208,14 +208,14 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$(@set "$OPTIONS" '.dry_run' true)" "$(@arr "$(start_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["dry-run"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["dry-run"]'
   assert_regex "$stderr" "would start the landing run of !12"
 }
 
 @test "scheduler__landing__act: the merge carries the head that was tested" {
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(merge_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(writes)" "merge 12 at h1"
 }
 
@@ -224,7 +224,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(merge_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its approval was withdrawn"
   assert_equal "$(writes)" ""
 }
@@ -234,7 +234,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(merge_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
   assert_equal "$(@get "$output" '.[0].reason')" "its head moved"
   assert_equal "$(writes)" ""
 }
@@ -254,7 +254,7 @@ move_trunk() {
     "$(merge_action "$head")"
   )"
   assert_success
-  assert_equal "$(outcomes "$output")" '["dry-run","dry-run","dry-run","dry-run","dry-run"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["dry-run","dry-run","dry-run","dry-run","dry-run"]'
   assert_regex "$stderr" "would label !12 scheduler/next-merge"
   assert_regex "$stderr" "would cancel the landing run of !12 on h1"
   assert_regex "$stderr" "would rebase !12 onto $onto"
@@ -268,7 +268,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$(@set "$OPTIONS" '.dry_run' true)" "$(@arr "$(merge_action h1)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["skipped"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["skipped"]'
 }
 
 @test "scheduler__landing__act: a write the forge refuses ends the tick, and what was performed is still reported" {
@@ -276,7 +276,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$OPTIONS" "$(@arr "$(label_action)" "$(cancel_action h1)" "$(merge_action h1)")"
   assert_failure
-  assert_equal "$(outcomes "$output")" '["performed"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["performed"]'
   assert_equal "$(writes)" "labels 12 add=scheduler/next-merge remove=scheduler/reviewing,scheduler/awaiting-merge"
 }
 
@@ -288,7 +288,7 @@ move_trunk() {
 
   run --separate-stderr scheduler__landing__act "$(@set "$OPTIONS" '.lease' "$(@obj)" '.dry_run' true)" "$(@arr "$(label_action)")"
   assert_success
-  assert_equal "$(outcomes "$output")" '["dry-run"]'
+  assert_equal "$(json_of "$(outcomes "$output")")" '["dry-run"]'
 }
 
 @test "scheduler__landing__act: an action the adaptor cannot perform fails the tick, naming it" {

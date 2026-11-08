@@ -70,9 +70,9 @@ setup() {
     | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
   vitest_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "vitest") | .properties.discovery.items.enum')"
-  assert_equal "$bats_enum" '["default","sibling","filename"]'
-  assert_equal "$cargo_enum" '["default","native"]'
-  assert_equal "$vitest_enum" '["default","native"]'
+  assert_equal "$(json_of "$bats_enum")" '["default","sibling","filename"]'
+  assert_equal "$(json_of "$cargo_enum")" '["default","native"]'
+  assert_equal "$(json_of "$vitest_enum")" '["default","native"]'
 }
 
 @test "validate_suites: accepts a valid bats suite and a valid cargo suite" {
@@ -213,6 +213,6 @@ setup() {
   schema="$(testing__suites_schema)"
   tarpaulin_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "tarpaulin") | .properties.discovery.items.enum')"
   llvm_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "llvm_cov") | .properties.discovery.items.enum')"
-  assert_equal "$tarpaulin_enum" '["default","native"]'
-  assert_equal "$llvm_enum" '["default","native"]'
+  assert_equal "$(json_of "$tarpaulin_enum")" '["default","native"]'
+  assert_equal "$(json_of "$llvm_enum")" '["default","native"]'
 }

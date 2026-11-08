@@ -69,7 +69,7 @@ run_args_prefix() {
   testing__load_runner nextest
 
   run testing__adapter_ids
-  assert_output '["cargo","nextest"]'
+  assert_struct '["cargo","nextest"]'
 }
 
 @test "nextest: measures no coverage, so it defines no coverage_summary role" {
@@ -252,13 +252,13 @@ run_args_prefix() {
 
   run nextest_selected_packages "$cfg" engine/zeta/src/lib.rs engine/alpha/src/lib.rs tools/gen/src/lib.rs
   assert_success
-  assert_output '["alpha","zeta"]'
+  assert_struct '["alpha","zeta"]'
 }
 
 @test "selected_packages: empty when no file maps to a package, as run_selected runs everything" {
   run nextest_selected_packages "$(defaults)" README.md
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "junit_path: the role names the report the run leaves" {

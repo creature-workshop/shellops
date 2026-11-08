@@ -67,7 +67,7 @@ stub_bats() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["bats"]'
+  assert_struct '["bats"]'
 }
 
 @test "run_selected: passes through success for a passing test file" {

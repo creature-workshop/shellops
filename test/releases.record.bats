@@ -41,7 +41,7 @@ teardown() {
   assert_equal "$(releases__record__get_latest "$WORK")" "1.3.0"
   assert_equal "$(releases__record__get_stable)" "1.1.0"
   assert_equal "$(self__lock__seed doc "$WORK")" "42"
-  assert_equal "$(cat "$WORK/manifest.json")" '{"latest":"0.9.0"}'
+  assert_equal "$(json_of "$(cat "$WORK/manifest.json")")" '{"latest":"0.9.0"}'
 }
 
 @test "releases__record__set_version: a release moves latest and stable, and a prerelease moves latest alone" {

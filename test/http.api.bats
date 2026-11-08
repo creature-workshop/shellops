@@ -82,7 +82,7 @@ setup() {
   export -f curl
   run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; source "$SHELLOPS_DIR/lib/http/api.sh"; http__post "https://example.test/ok" "{}" "$(@obj ".auth" "Bearer t")"'
   assert_success
-  assert_output '{"ok":true}'
+  assert_struct '{"ok":true}'
 }
 
 @test "http__query_string and http__query_decode: an object becomes an encoded query string, and back" {

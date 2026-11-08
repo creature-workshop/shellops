@@ -30,7 +30,7 @@ variables_of() {
   assert_success
   assert_equal "$(jq -r .identifier <<< "$output")" "OPS-10"
   [ "$(http_mock_request_log | wc -l)" -eq 3 ]
-  assert_equal "$(variables_of 1)" '{"title":"janitor: cannot run","teamKey":"OPS"}'
+  assert_equal "$(json_of "$(variables_of 1)")" '{"title":"janitor: cannot run","teamKey":"OPS"}'
   assert_equal "$(variables_of 3 | jq -r .teamId)" "team-1"
   assert_equal "$(variables_of 3 | jq -r .description)" "the provider refused"
 }
@@ -71,7 +71,7 @@ variables_of() {
   assert_equal "$(variables_of 3 | jq -r .issueId)" "iss-1"
   comment="$(variables_of 3 | jq -r .body)"
   [[ "$comment" == Resolved:*"the first since the failure of 2026-09-10T02:00:00.000Z." ]]
-  assert_equal "$(variables_of 4)" '{"id":"iss-1","stateId":"st-done"}'
+  assert_equal "$(json_of "$(variables_of 4)")" '{"id":"iss-1","stateId":"st-done"}'
 }
 
 @test "agents__incident_close: a team with no Done state is refused, and the ticket stays as it is" {

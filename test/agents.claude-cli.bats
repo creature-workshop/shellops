@@ -219,7 +219,7 @@ started() {
   assert_equal "$(jq -r .id <<< "$output")" "$agent"
   [ ! -e "$STATE/$agent" ]
   run claude_cli_list_agents "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "claude_cli_list_models: the ids Anthropic lists for the account, in the order it lists them" {
@@ -236,7 +236,7 @@ started() {
   http_mock_enqueue '{"data":[],"has_more":false}'
   run claude_cli_list_models "$OPTS"
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "claude_cli_list_models: without a key it refuses, naming the variable, and asks nobody" {

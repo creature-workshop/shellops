@@ -42,7 +42,14 @@
 ## answers page-1/page-1.json page-2/page-2.json
 
 ## linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
-["OPS-1","OPS-2","OPS-3","SITE-4","OPS-5","OPS-6"]
+[
+  "OPS-1",
+  "OPS-2",
+  "OPS-3",
+  "SITE-4",
+  "OPS-5",
+  "OPS-6"
+]
 ## sent
 {"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":null}
 {"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":"cursor-page-1"}

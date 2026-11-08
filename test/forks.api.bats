@@ -8,7 +8,7 @@ setup() {
 
 @test "forks__totals: counts clone and clone3 as forks, and program starts" {
   run forks__totals "$TRACE"
-  assert_output '{"forks":3,"starts":4}'
+  assert_struct '{"forks":3,"starts":4}'
 }
 
 @test "forks__totals: a failed execve is not a program start" {

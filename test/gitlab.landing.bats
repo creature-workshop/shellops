@@ -50,7 +50,7 @@ marked_between() {
   assert_equal "$(@get "$output" '.[0].iid')" 555
   assert_equal "$(@get "$output" '.[0].head')" b3d27cf9
   assert_equal "$(@get "$output" '.[0].target')" main
-  assert_equal "$(@dump "$(@get "$output" '.[0].labels')" -c)" '["type/feature","scheduler/next-merge"]'
+  assert_equal "$(json_of "$(@dump "$(@get "$output" '.[0].labels')" -c)")" '["type/feature","scheduler/next-merge"]'
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/ksoft%2Fshellops/merge_requests?"

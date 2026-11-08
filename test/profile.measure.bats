@@ -24,7 +24,7 @@ setup() {
 
   run profile__measure__tree "$BATS_TEST_TMPDIR" "$DECL"
   assert_success
-  assert_equal "$(@keys "$output")" '["forks"]'
+  assert_equal "$(json_of "$(@keys "$output")")" '["forks"]'
   assert_equal "$(@len "$(@get "$output" '.forks')")" 3
   assert_equal "$(@get "$output" '.forks[0].command')" "install --check"
   assert_equal "$(@get "$output" '.forks[1].command')" "lint"

@@ -21,7 +21,7 @@ comments="$(@push "$(@push "$(@arr)" "$managed")" "$human")"
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-10","OPS-51","OPS-84","OPS-99"]'
+  assert_struct '["OPS-10","OPS-51","OPS-84","OPS-99"]'
 }
 
 @test "mentions: a review with real conversation on it names everything brought up" {
@@ -68,7 +68,7 @@ comments="$(@push "$(@arr)" "$prose")"
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-322","OPS-342","OPS-343"]'
+  assert_struct '["OPS-322","OPS-342","OPS-343"]'
 }
 
 @test "mentions: linear__review_mentions takes a comment that is only identifiers" {
@@ -85,7 +85,7 @@ comments="$(@push "$(@arr)" "$answer")"
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-51","OPS-84"]'
+  assert_struct '["OPS-51","OPS-84"]'
 }
 
 @test "mentions: linear__review_mentions does not care how a comment words it" {
@@ -104,7 +104,7 @@ EOF
   assert_success
   # Whether the review closes it is linear/close-mentioned-issues' question. Here
   # it is a mention like any other.
-  assert_output '["OPS-84"]'
+  assert_struct '["OPS-84"]'
 }
 
 @test "mentions: linear__review_mentions ignores a backtick span" {
@@ -118,7 +118,7 @@ review="$(@obj '.title' 'feat' '.body' 'Write `OPS-51` as an example. Refs OPS-1
 linear__review_mentions "$review" "$(@arr)" "OPS" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-10"]'
+  assert_struct '["OPS-10"]'
 }
 
 
@@ -162,5 +162,5 @@ review="$(@obj '.title' 'touch OPS-10' '.body' 'Closes OPS-51')"
 linear__review_mention_records "$review" "$(@arr)" "$(@arr)" "$(@arr)" "" | jq -c .
 EOF
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }

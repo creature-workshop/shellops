@@ -46,8 +46,7 @@ setup() {
 @test "detect distro: errors when no manager found" {
   function __system_packages__read_distro_id() { echo "unknown"; }
   function __system_packages__read_os_release_fields() { true; }
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run __system_packages__detect_distro
   assert_failure

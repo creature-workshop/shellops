@@ -29,7 +29,7 @@ OPS-84")"
 linear__get_issues "$ids" "$(@obj ".token" "test")" | jq -c "[.[] | .identifier]"
 '
   assert_success
-  assert_output '["OPS-51","OPS-84"]'
+  assert_struct '["OPS-51","OPS-84"]'
 }
 
 @test "linear__get_issues: an identifier Linear will not answer for is left out" {
@@ -55,25 +55,25 @@ linear__get_issue() { echo "should not be called" >&2; return 1; }
 linear__get_issues "$(@arr)" "$(@obj ".token" "test")" | jq -c .
 '
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 # Each case stubs graphql__request to print the variables it was handed, so
 # what is under test is what linear__create_issue sends.
 @test "linear__create_issue: sends the team, the title and the description, and no project when the options name none" {
   run with_stubbed_linear '
-graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
 
 linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test")" > /dev/null
 jq -c "." "$BATS_TEST_TMPDIR/variables"
 '
   assert_success
-  assert_output '{"teamId":"team-1","title":"a title","description":"a description"}'
+  assert_struct '{"teamId":"team-1","title":"a title","description":"a description"}'
 }
 
 @test "linear__create_issue: sends the project when the options name one" {
   run with_stubbed_linear '
-graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
 
 linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test" ".project" "project-9")" > /dev/null
 jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
@@ -91,7 +91,7 @@ graphql__paginate() { @obj ".variables" "$4" ".path" "$5" | jq -c .; }
 linear__list_untriaged_issues "$(@obj ".token" "test")" "$(@arr "team-1" "team-2")"
 '
   assert_success
-  assert_output '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
+  assert_struct '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
 }
 
 @test "linear__team_keys: the key of every team Linear lists, in Linear's order" {
@@ -101,5 +101,5 @@ kaitos="$(@obj ".key" KAITOS ".name" "Kaitos Toolchain")"
 linear__team_keys "$(@arr "$ops" "$kaitos")" | jq -c .
 '
   assert_success
-  assert_output '["OPS","KAITOS"]'
+  assert_struct '["OPS","KAITOS"]'
 }

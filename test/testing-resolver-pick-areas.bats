@@ -41,7 +41,7 @@ teardown() {
 
   run testing__pick_areas "$areas" "$names"
   assert_success
-  assert_output '{}'
+  assert_struct '{}'
 }
 
 @test "untested_areas: an area with no test attached and no inert declaration is untested; inert and tested ones are not" {
@@ -49,11 +49,11 @@ teardown() {
 
   run testing__untested_areas "$attached"
   assert_success
-  assert_output '["builtins","empty-suites"]'
+  assert_struct '["builtins","empty-suites"]'
 }
 
 @test "untested_areas: a map with nothing untested yields the empty array" {
   run testing__untested_areas '{"docs":{"tests":{},"inert":true}}'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }

@@ -11,10 +11,11 @@ hat_step_script() {
   cat <<'SCRIPT'
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/agents/sync-hat"
+source "$SHELLOPS_DIR/test/helpers/structs.bash"
 
 forge__review_labels() { printf '%s\n' "$CURRENT_LABELS"; }
 forge__reconcile_review_labels() {
-  printf 'reconcile add=%s remove=%s\n' "$(@compact "$2")" "$(@compact "$3")" >&2
+  printf 'reconcile add=%s remove=%s\n' "$(json_of "$2")" "$(json_of "$3")" >&2
 }
 
 platform_issue="$(@obj '.identifier' 'OPS-1' '.labels' "$(@obj '.nodes' "$(@arr "$(@obj '.name' 'platform' '.parent' "$(@obj '.name' 'hat')")")")")"

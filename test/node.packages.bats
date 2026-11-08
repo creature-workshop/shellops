@@ -119,7 +119,7 @@ stub_npm() {
 }
 
 @test "package_install: fails with a node hint when npm is missing" {
-  function command() { return 1; }
+  no_tools_installed
   function npm() { echo "ran npm $*"; }
   export -f command npm
 

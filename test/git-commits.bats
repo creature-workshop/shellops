@@ -61,7 +61,7 @@ side_commit_without_trailer() {
 @test "git__side_commits: the empty array when the target holds everything the branch does" {
   run git__side_commits released main
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "git__side_commits: the branch's own commits, oldest first" {
@@ -75,7 +75,7 @@ side_commit_without_trailer() {
 
   run git__side_commits released main
   assert_success
-  assert_output "[\"$first\",\"$second\"]"
+  assert_struct "[\"$first\",\"$second\"]"
 }
 
 @test "git__commit_message: prints the subject, a blank line and the body" {
@@ -111,7 +111,7 @@ side_commit_without_trailer() {
   assert_equal "$(@len "$output")" 2
 
   run git__patch_ids released ^main
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "git__commits__parent_of: the first parent, nothing for a root commit, and a failure for no commit" {
@@ -128,7 +128,7 @@ side_commit_without_trailer() {
   assert_equal "$(jq -c . <<< "$output")" "[\"$(git_w rev-parse main)\"]"
 
   run git__commits__with_parent "$(git_w rev-parse main)" main ^released
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "git__commits__amend: rewrites HEAD in place with the message and the paths given, and nothing else" {
@@ -209,15 +209,15 @@ Tick: 42" "$root")"
 @test "git__commit_files: a commit's files against its first parent, a root commit's adds, a merge's first-parent side, and a failure for no commit" {
   run git__commit_files main
   assert_success
-  assert_output '["b"]'
+  assert_struct '["b"]'
 
   run git__commit_files "$(git_w rev-list --max-parents=0 main)"
-  assert_output '["file"]'
+  assert_struct '["file"]'
 
   side_commit_without_trailer
   git_w merge -q --no-ff released -m "merge released"
   run git__commit_files main
-  assert_output '["side"]'
+  assert_struct '["side"]'
 
   run git__commit_files nothing-here
   assert_failure

@@ -97,13 +97,13 @@ write_manifest() {
 @test "areas__compute_areas: returns empty object when areas absent" {
   run areas__compute_areas '{}'
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "areas__compute_areas: returns empty object when areas is empty" {
   run areas__compute_areas '{"areas":{}}'
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "areas__compute_areas: single area carries paths, empty tests, default full_suite" {
@@ -310,8 +310,8 @@ write_manifest() {
   local parent child
   parent="$(jq -cS '.engine.coverage' <<< "$output")"
   child="$(jq -cS '."engine.parser".coverage' <<< "$output")"
-  assert_equal "$parent" '{"min":90,"mode":"line"}'
-  assert_equal "$child" '{"min":90,"mode":"line"}'
+  assert_equal "$(json_of "$parent")" '{"min":90,"mode":"line"}'
+  assert_equal "$(json_of "$child")" '{"min":90,"mode":"line"}'
 }
 
 @test "areas__compute_areas: child min override keeps inherited mode (per-field merge)" {
@@ -322,7 +322,7 @@ write_manifest() {
 
   local cov
   cov="$(jq -cS '."engine.ast".coverage' <<< "$output")"
-  assert_equal "$cov" '{"min":95,"mode":"line"}'
+  assert_equal "$(json_of "$cov")" '{"min":95,"mode":"line"}'
 }
 
 @test "areas__compute_areas: area coverage override keeps inherited mode" {
@@ -333,7 +333,7 @@ write_manifest() {
 
   local cov
   cov="$(jq -cS '.engine.coverage' <<< "$output")"
-  assert_equal "$cov" '{"min":99,"mode":"branch"}'
+  assert_equal "$(json_of "$cov")" '{"min":99,"mode":"branch"}'
 }
 
 @test "areas__compute_areas: child-declared coverage applies without an inherited default" {
@@ -346,7 +346,7 @@ write_manifest() {
   parent_has_cov="$(jq -r '.engine | has("coverage")' <<< "$output")"
   child_cov="$(jq -cS '."engine.ast".coverage' <<< "$output")"
   assert_equal "$parent_has_cov" "false"
-  assert_equal "$child_cov" '{"min":80,"mode":"branch"}'
+  assert_equal "$(json_of "$child_cov")" '{"min":80,"mode":"branch"}'
 }
 
 @test "areas__compute_areas: virtual area has empty paths" {
@@ -380,7 +380,7 @@ write_manifest() {
 
   local child_cov
   child_cov="$(jq -cS '."group.child".coverage' <<< "$output")"
-  assert_equal "$child_cov" '{"min":90,"mode":"line"}'
+  assert_equal "$(json_of "$child_cov")" '{"min":90,"mode":"line"}'
 }
 
 @test "areas__to_label_items: converts areas to flat label item map" {

@@ -49,5 +49,5 @@ setup() {
 
   run scheduler__fixture_with "$snapshot" "$(scheduler__fixture_merge_request 13 h2 t1 1789995000)"
   assert_success
-  assert_equal "$(@pluck "$(@get "$output" '.merge_requests')" '.iid' | tr -d ' \n')" '[12,13]'
+  assert_equal "$(json_of "$(@pluck "$(@get "$output" '.merge_requests')" '.iid')")" '[12,13]'
 }

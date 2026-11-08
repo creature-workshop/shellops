@@ -73,19 +73,19 @@ tracker:
 @test "tracker__names: the linear and file trackers load from lib, in path order" {
   run tracker__names
   assert_success
-  assert_equal "$(compact "$output")" '["linear","file"]'
+  assert_equal "$(json_of "$(compact "$output")")" '["linear","file"]'
 }
 
 @test "tracker__is_type and tracker__default_states: the six types, and the states a tracker has when it declares none" {
   assert_equal "$(tracker__is_type in_review)" true
   assert_equal "$(tracker__is_type finished)" false
-  assert_equal "$(compact "$(@pluck "$(tracker__default_states)" '.name')")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(tracker__default_states)" '.name')")")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
 }
 
 @test "tracker__state_named: the state by its name, or the names there are" {
   run tracker__state_named "$(tracker__default_states)" in_review
   assert_success
-  assert_equal "$(compact "$output")" '{"name":"in_review","type":"in_review"}'
+  assert_equal "$(json_of "$(compact "$output")")" '{"name":"in_review","type":"in_review"}'
 
   run tracker__state_named "$(tracker__default_states)" finished
   assert_failure
@@ -105,7 +105,7 @@ trackers:
 
   run tracker__scopes
   assert_success
-  assert_equal "$(compact "$output")" '[{"name":"linear","kind":"linear","org":"","key":"SHOP","project":"Hermes Hackathon"},{"name":"public","kind":"github","org":"creature-workshop","key":"hermes-agent","project":""}]'
+  assert_equal "$(json_of "$(compact "$output")")" '[{"name":"linear","kind":"linear","org":"","key":"SHOP","project":"Hermes Hackathon"},{"name":"public","kind":"github","org":"creature-workshop","key":"hermes-agent","project":""}]'
 }
 
 @test "tracker__scope: a single tracker block is a list of one, and the first scope" {
@@ -117,7 +117,7 @@ tracker:
 
   run tracker__scope
   assert_success
-  assert_equal "$(compact "$output")" '{"name":"linear","kind":"linear","org":"","key":"SHOP","project":"Hermes Hackathon"}'
+  assert_equal "$(json_of "$(compact "$output")")" '{"name":"linear","kind":"linear","org":"","key":"SHOP","project":"Hermes Hackathon"}'
 }
 
 @test "tracker__scopes: a manifest naming a linear team and keeping a plan file gets a scope for each" {
@@ -127,7 +127,7 @@ linear-team: OPS'
 
   run tracker__scopes
   assert_success
-  assert_equal "$(compact "$output")" '[{"name":"linear","kind":"linear","org":"","key":"OPS","project":""},{"name":"file","kind":"file","org":"","key":".ops/data/plan.yaml","project":""}]'
+  assert_equal "$(json_of "$(compact "$output")")" '[{"name":"linear","kind":"linear","org":"","key":"OPS","project":""},{"name":"file","kind":"file","org":"","key":".ops/data/plan.yaml","project":""}]'
 }
 
 @test "tracker__scopes: a repository declaring no tracker fails saying what declares one" {
@@ -157,10 +157,10 @@ linear-team: OPS'
   run tracker__plan "$scope"
   assert_success
   assert_equal "$(@len "$(@get "$output" '.states')")" 6
-  assert_equal "$(compact "$(@get "$output" '.tickets[1].state')")" '{"name":"in_progress","type":"in_progress"}'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.name')")" '["Ship","Win"]'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.key')")" '["T-1","T-2","T-3"]'
-  assert_equal "$(compact "$(@get "$output" '.edges')")" '[{"blocker":"T-2","blocked":"T-3"}]'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.tickets[1].state')")")" '{"name":"in_progress","type":"in_progress"}'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.name')")")" '["Ship","Win"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.key')")")" '["T-1","T-2","T-3"]'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.edges')")")" '[{"blocker":"T-2","blocked":"T-3"}]'
   assert_equal "$(@get "$output" '.tickets[0].estimate')" 2
 }
 
@@ -180,12 +180,12 @@ linear-team: OPS'
 
   run tracker__link "$scope" T-1 T-3
   assert_success
-  assert_equal "$(compact "$output")" '{"blocker":"T-1","blocked":"T-3"}'
+  assert_equal "$(json_of "$(compact "$output")")" '{"blocker":"T-1","blocked":"T-3"}'
   tracker__link "$scope" T-1 T-3 > /dev/null
   assert_equal "$(@len "$(@get "$(tracker__plan "$scope")" '.edges')")" 2
 
   tracker__unlink "$scope" T-1 T-3
-  assert_equal "$(compact "$(@get "$(tracker__plan "$scope")" '.edges')")" '[{"blocker":"T-2","blocked":"T-3"}]'
+  assert_equal "$(json_of "$(compact "$(@get "$(tracker__plan "$scope")" '.edges')")")" '[{"blocker":"T-2","blocked":"T-3"}]'
 }
 
 @test "tracker__create file: the next key of the prefix, under the milestone, in the first todo state when none is named, in the next read" {
@@ -211,21 +211,21 @@ linear-team: OPS'
 
   run tracker__tickets "$scope"
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.tracker')")" '["file","file","file"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.tracker')")")" '["file","file","file"]'
 
   run tracker__tickets "$scope" "$(@set "$(tracker__new_filter)" '.type' "$(@wrap todo)" '.milestone' "$(@wrap win)")"
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.key')")" '["T-3"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["T-3"]'
 
   run tracker__tickets "$scope" "$(@set "$(tracker__new_filter)" '.state' "$(@wrap in_progress)")"
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.key')")" '["T-2"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["T-2"]'
 
   run tracker__delete "$scope" T-2
   assert_success
   assert_equal "$output" ""
-  assert_equal "$(compact "$(@pluck "$(@get "$(tracker__plan "$scope")" '.tickets')" '.key')")" '["T-1","T-3"]'
-  assert_equal "$(compact "$(@get "$(tracker__plan "$scope")" '.edges')")" '[]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$(tracker__plan "$scope")" '.tickets')" '.key')")")" '["T-1","T-3"]'
+  assert_equal "$(json_of "$(compact "$(@get "$(tracker__plan "$scope")" '.edges')")")" '[]'
 
   run tracker__ticket "$scope" T-2
   assert_failure
@@ -249,7 +249,7 @@ linear-team: OPS'
 
   run "$SHELLOPS_DIR/cli/plan" scopes
   assert_success
-  assert_equal "$(compact "$output")" '[{"name":"file","kind":"file","org":"","key":".ops/data/plan.yaml","project":""}]'
+  assert_equal "$(json_of "$(compact "$output")")" '[{"name":"file","kind":"file","org":"","key":".ops/data/plan.yaml","project":""}]'
 
   run "$SHELLOPS_DIR/cli/plan" update --key T-2 --state "done"
   assert_success
@@ -327,14 +327,14 @@ YAML
 
   run tracker__declared_plan
   assert_success
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.key')")" '["P-1","T-1","T-2","Q-7"]'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.tracker')")" '["public","file","file",null]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.key')")")" '["P-1","T-1","T-2","Q-7"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.tracker')")")" '["public","file","file",null]'
   assert_equal "$(@get "$output" '.tickets[3].stub')" true
-  assert_equal "$(compact "$(@get "$output" '.edges')")" '[{"blocker":"Q-7","blocked":"P-1"},{"blocker":"P-1","blocked":"T-2"},{"blocker":"T-1","blocked":"T-2"}]'
-  assert_equal "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.tracker')")" '["file"]'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.edges')")")" '[{"blocker":"Q-7","blocked":"P-1"},{"blocker":"P-1","blocked":"T-2"},{"blocker":"T-1","blocked":"T-2"}]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.tracker')")")" '["file"]'
   assert_equal "$(@len "$(@get "$output" '.states')")" 8
-  assert_equal "$(compact "$(@get "$output" '.states[6]')")" '{"name":"Open","type":"todo","tracker":"public"}'
-  assert_equal "$(compact "$(@get "$output" '.tickets[0].state')")" '{"name":"Open","type":"todo"}'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.states[6]')")")" '{"name":"Open","type":"todo","tracker":"public"}'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.tickets[0].state')")")" '{"name":"Open","type":"todo"}'
 }
 
 @test "tracker__declared_states and ops plan states: every declared tracker's states, each named for its tracker" {
@@ -342,11 +342,11 @@ YAML
 
   run tracker__declared_states
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.tracker')")" '["file","file","file","file","file","file","public","public"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.tracker')")")" '["file","file","file","file","file","file","public","public"]'
 
   run "$SHELLOPS_DIR/cli/plan" states
   assert_success
-  assert_equal "$(compact "$(@get "$output" '.[7]')")" '{"name":"Shipped","type":"done","tracker":"public"}'
+  assert_equal "$(json_of "$(compact "$(@get "$output" '.[7]')")")" '{"name":"Shipped","type":"done","tracker":"public"}'
 }
 
 @test "tracker__declared_plan and tracker__plan: both plans meet lib/tracker/plan.schema.json" {
@@ -409,14 +409,14 @@ YAML
 
   run "$SHELLOPS_DIR/cli/plan" tickets --tracker public
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.key')")" '["P-1","P-2"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["P-1","P-2"]'
   assert_equal "$(@get "$output" '.[0].tracker')" public
 
   run "$SHELLOPS_DIR/cli/plan" tickets --tracker public --state Open
   assert_success
-  assert_equal "$(compact "$(@pluck "$output" '.key')")" '["P-1","P-2"]'
+  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["P-1","P-2"]'
 
   run "$SHELLOPS_DIR/cli/plan" tickets --tracker public --type "done"
   assert_success
-  assert_equal "$(compact "$output")" '[]'
+  assert_equal "$(json_of "$(compact "$output")")" '[]'
 }

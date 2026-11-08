@@ -80,7 +80,7 @@ github_option() {
   assert_equal "$(github_option .token)" tok
   assert_equal "$(github_option .gate)" beta
   assert_equal "$(github_option .timeout)" 420
-  assert_equal "$(github_option .artifacts)" "[]"
+  assert_equal "$(json_of "$(github_option .artifacts)")" "[]"
   assert_equal "$(github_option .body)" ""
 }
 

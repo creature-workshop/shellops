@@ -15,14 +15,14 @@ setup() {
   assert_equal "$__t__TIP_TAGGED" 'tagged'
   assert_equal "$__t__TIP_RECORDED" 'recorded'
   assert_equal "$__t__TIP_UNRELEASED" 'unreleased'
-  assert_equal "$(@enum_values __t__TIP)" '["tagged","recorded","unreleased"]'
+  assert_equal "$(json_of "$(@enum_values __t__TIP)")" '["tagged","recorded","unreleased"]'
 }
 
 @test "@enum: MEMBER=value spells a value of its own beside the lower-cased ones" {
   @enum __t__TAG FUZZ=fuzz-runner LANDING
   assert_equal "$__t__TAG_FUZZ" 'fuzz-runner'
   assert_equal "$__t__TAG_LANDING" 'landing'
-  assert_equal "$(@enum_values __t__TAG)" '["fuzz-runner","landing"]'
+  assert_equal "$(json_of "$(@enum_values __t__TAG)")" '["fuzz-runner","landing"]'
 }
 
 @test "@enum: MEMBER=value may hold spaces, so a set of names from outside is an enum" {
@@ -30,7 +30,7 @@ setup() {
   assert_equal "$__t__STATE_IN_PROGRESS" 'In Progress'
   assert_equal "$__t__STATE_IN_REVIEW" 'In Review'
   assert_equal "$__t__STATE_LANDING" 'Landing'
-  assert_equal "$(@enum_values __t__STATE)" '["In Progress","In Review","Landing"]'
+  assert_equal "$(json_of "$(@enum_values __t__STATE)")" '["In Progress","In Review","Landing"]'
   assert_equal "$(@enum_check __t__STATE "In Review")" 'In Review'
   assert_equal "$(@enum_rank __t__STATE Landing)" 2
 
@@ -139,7 +139,7 @@ words"
 @test "two enums keep their own values" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
   @enum __t__DIRECTION UP DOWN
-  assert_equal "$(@enum_values __t__DIRECTION)" '["up","down"]'
+  assert_equal "$(json_of "$(@enum_values __t__DIRECTION)")" '["up","down"]'
   run @enum_check __t__TIP up
   assert_failure
 }
@@ -163,5 +163,5 @@ words"
   run kinds__call type __t__TIP is shipped
   assert_failure
   assert_equal "$(kinds__call type __t__TIP from recorded)" 'recorded'
-  assert_equal "$(kinds__call type __t__TIP values)" '["tagged","recorded","unreleased"]'
+  assert_equal "$(json_of "$(kinds__call type __t__TIP values)")" '["tagged","recorded","unreleased"]'
 }

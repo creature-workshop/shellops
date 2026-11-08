@@ -46,7 +46,7 @@ rollup_no_records() {
 @test "records: an absent directory yields no records" {
   run testing__metrics__records
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "records: reads the records it wrote" {
@@ -54,7 +54,7 @@ rollup_no_records() {
 
   run records_field 'map(.selection.reason)'
   assert_success
-  assert_output '["impacted_areas"]'
+  assert_struct '["impacted_areas"]'
 }
 
 @test "records: a file the schema rejects is skipped, not absorbed" {
@@ -81,7 +81,7 @@ rollup_no_records() {
 
   run records_field 'map(.run.id)'
   assert_success
-  assert_output '["a-first","b-second"]'
+  assert_struct '["a-first","b-second"]'
 }
 
 @test "rollup: a run that selected nothing counts as a run, not in the ratio" {
@@ -89,7 +89,7 @@ rollup_no_records() {
 
   run rollup_field '{runs, selection_ratio}'
   assert_success
-  assert_output '{"runs":1,"selection_ratio":null}'
+  assert_struct '{"runs":1,"selection_ratio":null}'
 }
 
 @test "rollup: counts runs by the mode they ran in" {
@@ -98,7 +98,7 @@ rollup_no_records() {
 
   run rollup_field '{runs, selected_runs, full_suite_runs}'
   assert_success
-  assert_output '{"runs":2,"selected_runs":1,"full_suite_runs":1}'
+  assert_struct '{"runs":2,"selected_runs":1,"full_suite_runs":1}'
 }
 
 @test "rollup: the selection ratio covers only the narrowed runs" {
@@ -107,7 +107,7 @@ rollup_no_records() {
 
   run rollup_field '{selected_tests, selectable_tests, selection_ratio}'
   assert_success
-  assert_output '{"selected_tests":4,"selectable_tests":40,"selection_ratio":0.1}'
+  assert_struct '{"selected_tests":4,"selectable_tests":40,"selection_ratio":0.1}'
 }
 
 @test "rollup: with no narrowed run the ratio is unmeasured, not zero" {
@@ -124,7 +124,7 @@ rollup_no_records() {
 
   run rollup_field '{full_suite_baseline_seconds, seconds_saved}'
   assert_success
-  assert_output '{"full_suite_baseline_seconds":100,"seconds_saved":70}'
+  assert_struct '{"full_suite_baseline_seconds":100,"seconds_saved":70}'
 }
 
 @test "rollup: with no full-suite baseline time saved is unmeasured" {
@@ -151,7 +151,7 @@ rollup_no_records() {
 
   run rollup_field '{top_reason, failed_runs}'
   assert_success
-  assert_output '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
+  assert_struct '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
 }
 
 # Marks a staged record's selection as reached through an additive config edit.
@@ -170,7 +170,7 @@ mark_additive() {
 
   run rollup_field '{additive_config_runs, reasons}'
   assert_success
-  assert_output '{"additive_config_runs":2,"reasons":{"config_changed":1,"impacted_areas":1,"no_labels":1}}'
+  assert_struct '{"additive_config_runs":2,"reasons":{"config_changed":1,"impacted_areas":1,"no_labels":1}}'
 }
 
 @test "rollup: flaky tests are summed across every run's rows" {
@@ -189,7 +189,7 @@ mark_additive() {
 @test "rollup: no records at all is a zeroed but well-formed block" {
   run rollup_no_records
   assert_success
-  assert_output '{"runs":0,"selection_ratio":null,"top_reason":null}'
+  assert_struct '{"runs":0,"selection_ratio":null,"top_reason":null}'
 }
 
 # The verdict fixture, bound to this harness's metrics directory.
@@ -212,7 +212,7 @@ judge() {
 
   run rollup_field '{clean_streak, escapes, escape_runs, unverdicted_runs, last_escape_at}'
   assert_success
-  assert_output '{"clean_streak":2,"escapes":1,"escape_runs":1,"unverdicted_runs":1,"last_escape_at":"2026-08-16T12:00:00Z"}'
+  assert_struct '{"clean_streak":2,"escapes":1,"escape_runs":1,"unverdicted_runs":1,"last_escape_at":"2026-08-16T12:00:00Z"}'
 }
 
 @test "rollup: with no escape recorded the streak runs from the first judged run, and the last escape is null" {
@@ -224,7 +224,7 @@ judge() {
 
   run rollup_field '{clean_streak, escape_runs, last_escape_at}'
   assert_success
-  assert_output '{"clean_streak":2,"escape_runs":0,"last_escape_at":null}'
+  assert_struct '{"clean_streak":2,"escape_runs":0,"last_escape_at":null}'
 }
 
 @test "rollup: runs without a verdict make no streak, and are counted as such" {
@@ -233,7 +233,7 @@ judge() {
 
   run rollup_field '{clean_streak, unverdicted_runs}'
   assert_success
-  assert_output '{"clean_streak":0,"unverdicted_runs":2}'
+  assert_struct '{"clean_streak":0,"unverdicted_runs":2}'
 }
 
 @test "rollup: an inert run counts in the streak like a narrowed one: clean extends it, an escape restarts it, no verdict is counted apart" {
@@ -251,7 +251,7 @@ judge() {
 
   run rollup_field '{clean_streak, escape_runs, unverdicted_runs, selected_runs, full_suite_runs}'
   assert_success
-  assert_output '{"clean_streak":2,"escape_runs":1,"unverdicted_runs":1,"selected_runs":2,"full_suite_runs":0}'
+  assert_struct '{"clean_streak":2,"escape_runs":1,"unverdicted_runs":1,"selected_runs":2,"full_suite_runs":0}'
 }
 
 # A staged record of run $1 that names review $2.

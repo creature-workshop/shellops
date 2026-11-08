@@ -503,7 +503,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"description":"new description"}'
+  assert_struct '{"description":"new description"}'
 }
 
 @test "gitlab_update_review: an empty title is left out, not cleared" {
@@ -515,7 +515,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"description":"desc"}'
+  assert_struct '{"description":"desc"}'
 }
 
 @test "gitlab_update_review: sends title and description together" {
@@ -525,7 +525,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"title":"t","description":"d"}'
+  assert_struct '{"title":"t","description":"d"}'
 }
 
 @test "gitlab_update_review: refuses an update with no fields" {
@@ -867,7 +867,7 @@ EOF
   labels="$(jq -rc '.[0].labels' <<< "$output")"
   assert_equal "$iid" "42"
   assert_equal "$merged_at" "2026-02-01T00:00:00Z"
-  assert_equal "$labels" '["type/feature","area/cli"]'
+  assert_equal "$(json_of "$labels")" '["type/feature","area/cli"]'
 
   run http_mock_request_log
   assert_output --partial "/api/graphql"
@@ -889,7 +889,7 @@ EOF
   count="$(jq 'length' <<< "$output")"
   iids="$(jq -rc '[.[].iid]' <<< "$output")"
   assert_equal "$count" "1"
-  assert_equal "$iids" '["42"]'
+  assert_equal "$(json_of "$iids")" '["42"]'
 }
 
 @test "gitlab_merged_reviews_since: paginates across two pages" {
@@ -906,7 +906,7 @@ EOF
   count="$(jq 'length' <<< "$output")"
   iids="$(jq -rc '[.[].iid]' <<< "$output")"
   assert_equal "$count" "2"
-  assert_equal "$iids" '["1","2"]'
+  assert_equal "$(json_of "$iids")" '["1","2"]'
 }
 
 @test "gitlab_merged_reviews_since: empty since selects every merged MR" {
@@ -977,7 +977,7 @@ EOF
   # @unique sorts; labels are consumed as a set, so order carries no meaning.
   run gitlab_review_labels
   assert_success
-  assert_output '["area/cli","type/fix"]'
+  assert_struct '["area/cli","type/fix"]'
 }
 
 @test "gitlab_review_labels: an MR carrying no labels is an empty array, not a failure" {
@@ -985,7 +985,7 @@ EOF
 
   run gitlab_review_labels
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "gitlab_review_labels: de-duplicates repeated labels" {
@@ -993,7 +993,7 @@ EOF
 
   run gitlab_review_labels
   assert_success
-  assert_output '["meta/promote","type/fix"]'
+  assert_struct '["meta/promote","type/fix"]'
 }
 
 @test "gitlab_reconcile_review_labels: PUTs add_labels and remove_labels as comma lists" {
@@ -1105,7 +1105,7 @@ gitlab_commit_with_pipeline() {
 
   run gitlab_review_for_branch "$opts"
   assert_success
-  assert_output '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"FAILED"},"jobs":[{"id":"20359","name":"shellops/shell/test","status":"FAILED","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
+  assert_struct '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"FAILED"},"jobs":[{"id":"20359","name":"shellops/shell/test","status":"FAILED","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
 
   local body
   body="$(http_mock_body_log | head -n1)"
@@ -1117,7 +1117,7 @@ gitlab_commit_with_pipeline() {
 
   run gitlab_review_for_branch '{"owner":"a","repo":"b","branch":"feat/lower","token":"gl-xxx"}'
   assert_success
-  assert_output '{"iid":"12","base":"main","pipeline":null,"jobs":[]}'
+  assert_struct '{"iid":"12","base":"main","pipeline":null,"jobs":[]}'
 }
 
 @test "gitlab_review_for_branch: a branch with no open merge request is a failure" {
@@ -1139,7 +1139,7 @@ gitlab_commit_with_pipeline() {
 
   run gitlab_review_pipeline '{"owner":"kernelle","repo":"shellops","review_number":"12","token":"gl-xxx"}'
   assert_success
-  assert_output '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"SUCCESS"},"jobs":[{"id":"20359","name":"shellops/testing/impacted","status":"SUCCESS","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
+  assert_struct '{"iid":"12","base":"main","pipeline":{"id":"3092","status":"SUCCESS"},"jobs":[{"id":"20359","name":"shellops/testing/impacted","status":"SUCCESS","archive":true},{"id":"20349","name":"shellops/shell/lint","status":"SUCCESS","archive":false}]}'
 
   local body
   body="$(http_mock_body_log | head -n1)"
@@ -1223,7 +1223,7 @@ gitlab_commit_with_pipeline() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
+  assert_struct '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
 }
 
 @test "gitlab_create_commit_status: requires a sha" {

@@ -38,7 +38,7 @@ teardown() {
 @test "declared: the list under intakes, and the empty array when the repository declares none" {
   run intake__declared
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 
   printf 'intakes:\n  - address: docs@example.com\n    team: ASK\n' > "$TEST_PROJ/.ops/config/intake.yaml"
   run intake__declared

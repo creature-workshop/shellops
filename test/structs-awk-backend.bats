@@ -57,7 +57,7 @@ teardown() {
   [ "$(@take '[1,2,3]' 0)" = '[]' ]
   run --separate-stderr @take '[1,2]' 5
   assert_success
-  assert_output '[1,2]'
+  assert_struct '[1,2]'
   assert [ "$stderr" = "WARN: @take: requested 5 elements but array only has 2" ]
   run @take '[1]' x
   assert_failure
@@ -118,7 +118,7 @@ teardown() {
 # involved, rather than in the differential suite.
 @test "obj/get: a number lexeme stays verbatim through compact build and read" {
   __doc="$(@obj '.name' jq '.version' 1.60)"
-  assert_equal "$__doc" '{"name":"jq","version":1.60}'
+  assert_equal "$(json_of "$__doc")" '{"name":"jq","version":1.60}'
   run @get "$__doc" '.version'
   assert_success
   assert_output '1.60'

@@ -152,8 +152,7 @@ setup() {
 }
 
 @test "assert_node: fails with an ops.lock hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run node__assert_node
   assert_failure
@@ -217,7 +216,7 @@ setup() {
 }
 
 @test "install_node: refuses to run without fnm" {
-  function command() { return 1; }
+  no_tools_installed
   function fnm() { echo "ran fnm $*"; }
   export -f command fnm
 
@@ -227,8 +226,7 @@ setup() {
 }
 
 @test "assert_fnm: fails with an ops.lock hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run node__assert_fnm
   assert_failure
@@ -237,8 +235,7 @@ setup() {
 }
 
 @test "assert_npm: fails with a node hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run node__assert_npm
   assert_failure

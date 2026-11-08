@@ -47,10 +47,10 @@ stage_map() {
   stage_map 20260918T000000Z-bbbbbbbb.json bbbbbbbb
   printf 'not a map\n' > "$TESTING_TRACE_DIR/20260919T000000Z-cccccccc.json"
 
-  run testing__trace__latest_map
+  run --separate-stderr testing__trace__latest_map
   assert_success
-  assert_equal "$(@get "$(printf '%s\n' "$output" | tail -n 1)" '.commit')" bbbbbbbb
-  assert_line --partial "skipping unreadable map"
+  assert_equal "$(@get "$output" '.commit')" bbbbbbbb
+  assert_stderr --partial "skipping unreadable map"
 }
 
 @test "latest_map: nothing when no map has been recorded" {
@@ -195,7 +195,8 @@ a_map_at() {
   assert_success
   assert_output ""
   assert_equal "$(testing__trace__map_files | wc -l | tr -d ' ')" 1
-  assert_equal "$(@compact "$(@get "$(testing__trace__latest_map)" '.suites')")" '{"unit":{"runner":"bats","tests":{}}}'
+  assert_equal "$(json_of "$(@get "$(testing__trace__latest_map)" '.suites')")" '{"unit":{"runner":"bats","tests":{}}}'
+
 }
 
 @test "keep: notes the map on the commit it names" {

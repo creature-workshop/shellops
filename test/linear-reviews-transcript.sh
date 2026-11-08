@@ -31,6 +31,8 @@ export GITLAB_API_BASE=https://gitlab.example.com
 . "$SHELLOPS_DIR/.envrc"
 # shellcheck source=/dev/null
 . "$SHELL_GOLDENS_DIR/shell/golden/api.sh"
+# shellcheck source=/dev/null
+. "$TEST_DIR/helpers/structs.bash"
 import "$SHELLOPS_DIR/lib/linear/reviews.sh"
 
 main() {
@@ -103,9 +105,10 @@ answer_attachments() {
 Runs the text as shell in a subshell over the module, and answers what it
 printed and logged together. A failure keeps its status for the transcript.
 FUN
+# shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
 answer_in_module() {
-  # shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
-  GOLDEN_ANSWER="$(run_in_module "$1" 2>&1)" || GOLDEN_STATUS=$?
+  __answer_in_module__text="$(run_in_module "$1" 2>&1)" || GOLDEN_STATUS=$?
+  GOLDEN_ANSWER="$(document_as_json "$__answer_in_module__text")"
 }
 
 : <<'FUN'

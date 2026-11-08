@@ -61,7 +61,7 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__commits_mixing_version_files: a commit mixing a version file with another is named with the files outside the set" {
@@ -84,14 +84,14 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__commits_mixing_version_files: nothing after the base is nothing to name" {
   stub_ecosystem
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__release_files: on shellops, the lock, the workspace lockfile and every Cargo manifest the version sync writes" {

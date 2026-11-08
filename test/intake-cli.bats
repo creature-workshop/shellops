@@ -98,7 +98,7 @@ linear__intake__update() { printf "update %s %s\n" "$1" "$(printf "%s" "$2" | jq
   run cat "$LOG"
   assert_line --index 1 'create {"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true,"templateId":"tpl-1"}'
   run jq -c .intake "$OWNER/.ops/lock"
-  assert_output '{"docs@example.com":{"id":"in-1","address":"abc@intake.linear.app","system":"linear"}}'
+  assert_struct '{"docs@example.com":{"id":"in-1","address":"abc@intake.linear.app","system":"linear"}}'
 }
 
 @test "intake: a second apply finds the intake by the id the lock records and leaves it as it is" {

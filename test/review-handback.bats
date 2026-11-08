@@ -89,7 +89,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "flatten (gitlab): an approval is not a request for changes" {
@@ -97,7 +97,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "flatten (gitlab): only the reviewers actually waiting are listed" {
@@ -114,7 +114,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "forgejo_reviews_awaiting_author: refuses rather than answering emptily" {

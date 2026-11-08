@@ -14,7 +14,7 @@ setup() {
 }
 
 @test "@types: the four struct scalars load with structs, in load order" {
-  assert_equal "$(@types)" '["bool","int","number","string"]'
+  assert_equal "$(json_of "$(@types)")" '["bool","int","number","string"]'
 }
 
 @test "@bool: the struct booleans construct and read back; anything else is refused naming the type" {
@@ -55,7 +55,7 @@ setup() {
 
 @test "kinds__call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
   run kinds__call type bool values
-  assert_output '[true,false]'
+  assert_struct '[true,false]'
   run kinds__call type int is 12
   assert_success
   run kinds__call type int is 1.2
@@ -72,7 +72,7 @@ setup() {
   @load_type celsius
 
   assert_equal "$(@celsius 21)" '21'
-  assert_equal "$(@types)" '["bool","int","number","string","celsius"]'
+  assert_equal "$(json_of "$(@types)")" '["bool","int","number","string","celsius"]'
   run @is_celsius -4
   assert_success
   run @celsius 21.5
@@ -108,14 +108,14 @@ setup() {
   @load_types "$PROJ/lib/types"
   @load_types "$PROJ/lib/types"
 
-  assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
+  assert_equal "$(json_of "$(@types)")" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
   assert_equal "$(@reading 212 F)" '100'
 }
 
 @test "@load_types: a library directory with no lowered type loads nothing; one under neither owner is refused naming it" {
   @load_types "$PROJ/lib/nothing"
-  assert_equal "$(@types)" '["bool","int","number","string"]'
+  assert_equal "$(json_of "$(@types)")" '["bool","int","number","string"]'
 
   run @load_types /elsewhere/lib/types
   assert_failure

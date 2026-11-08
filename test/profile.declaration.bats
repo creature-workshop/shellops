@@ -25,7 +25,7 @@ write_profiling_yaml() {
 @test "profile__declaration: an empty object when the repository declares nothing" {
   run profile__declaration
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "profile__declaration: reads .ops/config/profiling.yaml as a struct" {
@@ -64,11 +64,11 @@ write_profiling_yaml() {
   write_profiling_yaml
   __decl="$(profile__declaration)"
   run profile__declared_profilers "$__decl"
-  assert_output '["forks"]'
+  assert_struct '["forks"]'
   run profile__declared_commands "$__decl" forks
-  assert_output '["lint","test plan"]'
+  assert_struct '["lint","test plan"]'
   run profile__declared_commands "$__decl" nothing
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "profile__ceilings / profile__ceiling: a command's ceilings by measure, or nothing" {
@@ -90,6 +90,6 @@ write_profiling_yaml() {
   run profile__declaration "$SHELLOPS_DIR"
   assert_success
   for __command in "test plan" "install --check" lint; do
-    assert_equal "$(@keys "$(profile__ceilings "$output" forks "$__command")")" '["forks","starts"]'
+    assert_equal "$(json_of "$(@keys "$(profile__ceilings "$output" forks "$__command")")")" '["forks","starts"]'
   done
 }

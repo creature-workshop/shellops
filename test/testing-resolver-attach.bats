@@ -299,7 +299,7 @@ make_loader() {
 
   run testing__with_importers "$areas" '["chars"]'
   assert_success
-  assert_output '["chars","lexer","parser"]'
+  assert_struct '["chars","lexer","parser"]'
 }
 
 @test "with_importers: an area nothing loads is returned alone" {
@@ -311,5 +311,5 @@ make_loader() {
 
   run testing__with_importers "$areas" '["other"]'
   assert_success
-  assert_output '["other"]'
+  assert_struct '["other"]'
 }

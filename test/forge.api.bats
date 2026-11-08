@@ -302,7 +302,7 @@ Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
   run on_unreachable_forge gitlab "forge__code_review_comments \"\$(@obj '.token' 'x')\" 999"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "forge__review_url: the review's page under whichever key the backend spells it" {

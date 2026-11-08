@@ -130,8 +130,7 @@ installed_fixture() {
 
 @test "flatpak__assert_cli: fails with the channel to declare when flatpak is absent" {
   unset -f flatpak
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run flatpak__assert_cli
   assert_failure

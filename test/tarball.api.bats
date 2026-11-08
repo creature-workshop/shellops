@@ -160,7 +160,7 @@ setup() {
   local result
   result="$(tarball__create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
 
-  assert_equal "$result" "[]"
+  assert_equal "$(json_of "$result")" "[]"
 
   rm -rf "$build_dir" "$outdir"
 }

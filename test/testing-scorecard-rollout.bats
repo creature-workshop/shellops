@@ -96,7 +96,7 @@ scorecard_field() {
 
   run scorecard_field '.rollout | {runs, selection_ratio, seconds_saved}'
   assert_success
-  assert_output '{"runs":2,"selection_ratio":0.1,"seconds_saved":70}'
+  assert_struct '{"runs":2,"selection_ratio":0.1,"seconds_saved":70}'
 }
 
 @test "scorecard render: the rollout is reported alongside the gaps" {

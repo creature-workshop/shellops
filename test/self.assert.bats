@@ -13,8 +13,7 @@ setup() {
 }
 
 @test "assert_tool: renders the error, provision hint, and entry when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run self__assert_tool cargo-fuzz cargo-binstall \
     "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
@@ -29,8 +28,7 @@ setup() {
 }
 
 @test "assert_tool: renders the entry as a fragment without outer braces" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run self__assert_tool node script "$(@obj '.version' '<version>')"
   assert_failure
@@ -39,8 +37,7 @@ setup() {
 }
 
 @test "assert_tool: skips the entry suggestion without a channel" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run self__assert_tool fnm "" "" \
     'The node entry already carries "needs": ["fnm"], so installing node pulls it in.'
@@ -52,8 +49,7 @@ setup() {
 }
 
 @test "assert_tool: renders extra hint lines after the entry" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run self__assert_tool vercel script "$(@obj '.version' '<version>')" \
     "" \

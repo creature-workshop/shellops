@@ -76,7 +76,7 @@ capped_suite_defaults() { echo '{"runner":"capped"}'; }
 @test "adapter_ids: empty array when nothing is registered" {
   run testing__adapter_ids
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "adapter_ids: returns registered ids sorted" {
@@ -86,7 +86,7 @@ capped_suite_defaults() { echo '{"runner":"capped"}'; }
 
   run testing__adapter_ids
   assert_success
-  assert_output '["alpha","demo","zeta"]'
+  assert_struct '["alpha","demo","zeta"]'
 }
 
 @test "run: dispatches to run_all when no files are given" {
@@ -230,7 +230,7 @@ pkg_junit_path() { echo "/reports/$(@get "$1" '.suite')/junit.xml"; }
 @test "runner_selected_packages: a runner without the role has no packages" {
   run testing__runner_selected_packages demo '{}' test/a.bats
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "runner_selected_packages: a runner with the role answers for the suite config and files" {

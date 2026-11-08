@@ -575,7 +575,7 @@ enter_attempt_repo() {
 }
 
 @test "versions__TIER: the tiers in certification order, dev first, each word the one a tag carries" {
-  assert_equal "$(@enum_values versions__TIER)" '["dev","alpha","beta","rc"]'
+  assert_equal "$(json_of "$(@enum_values versions__TIER)")" '["dev","alpha","beta","rc"]'
   assert_equal "$versions__TIER_RC" rc
 }
 

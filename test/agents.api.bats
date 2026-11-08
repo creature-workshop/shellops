@@ -133,11 +133,17 @@ fake_options() {
   assert_output "fake"
 }
 
+# The ids after "registered: " in the message, sorted one per line: the
+# registry lists them in the live backend's order.
+registered_ids() {
+  printf '%s\n' "$output" | sed -n 's/.*registered: \(.*\))$/\1/p' | tr -d ' ' | tr ',' '\n' | sort
+}
+
 @test "agents__selected: no source answering is a failure naming the registered ids" {
   run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
   assert_failure
   assert_output --partial "no provider selected"
-  assert_output --partial "registered: claude-cli, cursor, cursor-cli, fake"
+  assert_equal "$(registered_ids)" "$(printf '%s\n' claude-cli cursor cursor-cli fake)"
 }
 
 @test "agents__selected: a provider nobody registered is refused by name" {

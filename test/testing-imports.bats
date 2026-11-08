@@ -39,13 +39,13 @@ mute_language() { printf 'mute\n'; }
   assert_output cargo
 
   run testing__imports__provider_languages
-  assert_output '["cargo","shell"]'
+  assert_struct '["cargo","shell"]'
 
   run shell_loaders
-  assert_output '[".","source"]'
+  assert_struct '[".","source"]'
 
   run shellops_loaders
-  assert_output '[".","source","import"]'
+  assert_struct '[".","source","import"]'
 
   assert_equal "$(@get "$(shellops_roots)" SHELLOPS_DIR)" "$SHELLOPS_DIR"
 }
@@ -74,7 +74,7 @@ mute_language() { printf 'mute\n'; }
   assert_output demo
 
   run testing__imports__provider_edges demo ""
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "testing__imports__register_provider: a second provider for one language fails, naming both" {
@@ -119,7 +119,7 @@ mute_language() { printf 'mute\n'; }
     --argjson roots '{"ROOT": "/proj"}' \
     --arg proj /proj
   assert_success
-  assert_output '[{"from":"a.sh","to":"lib/b.sh"},{"from":"a.sh","to":"lib/c.sh"}]'
+  assert_struct '[{"from":"a.sh","to":"lib/b.sh"},{"from":"a.sh","to":"lib/c.sh"}]'
 }
 
 @test "testing__imports__import_edges: plain paths resolve, undeclared variables drop, and only tracked files count" {
@@ -132,7 +132,7 @@ mute_language() { printf 'mute\n'; }
   # written under a root no provider declares.
   run testing__imports__import_edges "$(@arr lib/loads.sh lib/one.sh lib/two.sh lib/five.sh README.md)"
   assert_success
-  assert_output '[{"from":"lib/loads.sh","to":"lib/five.sh"},{"from":"lib/loads.sh","to":"lib/one.sh"},{"from":"lib/loads.sh","to":"lib/two.sh"}]'
+  assert_struct '[{"from":"lib/loads.sh","to":"lib/five.sh"},{"from":"lib/loads.sh","to":"lib/one.sh"},{"from":"lib/loads.sh","to":"lib/two.sh"}]'
 }
 
 @test "testing__imports__import_edges: nothing for a tree with no shell files" {
@@ -141,7 +141,7 @@ mute_language() { printf 'mute\n'; }
 
   run testing__imports__import_edges "$(@arr README.md)"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 # The import graph of this repository itself. PROJ is pointed at it inside
@@ -179,7 +179,7 @@ make_workspace_proj() {
 
   run testing__imports__import_edges "$(@arr Cargo.toml a/Cargo.toml b/Cargo.toml c/Cargo.toml d/Cargo.toml a/src/lib.rs b/src/lib.rs)"
   assert_success
-  assert_output '[{"from":"b/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"b/Cargo.toml"},{"from":"d/Cargo.toml","to":"a/Cargo.toml"}]'
+  assert_struct '[{"from":"b/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"b/Cargo.toml"},{"from":"d/Cargo.toml","to":"a/Cargo.toml"}]'
 }
 
 @test "testing__imports__import_edges: reads this repo's own workspace" {

@@ -32,7 +32,7 @@ commit_file() {
 
   run areas__config_at_ref "$base"
   assert_success
-  assert_output '{"areas":{"alpha":{"source":"lib/alpha"}}}'
+  assert_struct '{"areas":{"alpha":{"source":"lib/alpha"}}}'
 }
 
 @test "areas__config_at_ref: reads an inline manifest block as it stood at the ref" {
@@ -41,7 +41,7 @@ commit_file() {
 
   run areas__config_at_ref "$base"
   assert_success
-  assert_output '{"areas":{"alpha":{"source":"lib/alpha"}}}'
+  assert_struct '{"areas":{"alpha":{"source":"lib/alpha"}}}'
 }
 
 @test "areas__config_at_ref: null when the config file did not exist at the ref" {

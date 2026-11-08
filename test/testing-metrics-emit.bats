@@ -54,7 +54,7 @@ deny_metrics_dir() {
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, total: .selection.total, areas: .selection.areas}'
   assert_success
-  assert_output '{"mode":"selected","reason":"impacted_areas","selected":3,"total":40,"areas":["lib"]}'
+  assert_struct '{"mode":"selected","reason":"impacted_areas","selected":3,"total":40,"areas":["lib"]}'
 }
 
 @test "emit: the record validates against its schema" {
@@ -69,7 +69,7 @@ deny_metrics_dir() {
 
   run record_field '.suites[0] | {suite, runner, selected, total, duration_seconds, status}'
   assert_success
-  assert_output '{"suite":"unit","runner":"bats","selected":2,"total":40,"duration_seconds":7,"status":"failed"}'
+  assert_struct '{"suite":"unit","runner":"bats","selected":2,"total":40,"duration_seconds":7,"status":"failed"}'
 }
 
 @test "emit: a narrowed suite records the files it selected" {
@@ -91,7 +91,7 @@ deny_metrics_dir() {
 
   run record_field '.suites[0].tests'
   assert_success
-  assert_output '["test/a.bats","test/b.bats"]'
+  assert_struct '["test/a.bats","test/b.bats"]'
 }
 
 @test "emit: a full-suite run records no file list" {
@@ -121,7 +121,7 @@ deny_metrics_dir() {
 
   run record_field '.selection.widened_by'
   assert_success
-  assert_output '[{"area":"lib","files":["lib/log/api.sh"]}]'
+  assert_struct '[{"area":"lib","files":["lib/log/api.sh"]}]'
 }
 
 @test "emit: a decision naming what each selector claimed and contributed carries it on the record, and the record validates" {
@@ -143,7 +143,7 @@ deny_metrics_dir() {
 
   run record_field '.selection.selectors'
   assert_success
-  assert_output '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
+  assert_struct '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
 }
 
 @test "emit: a runner without a file layout counts nothing rather than zero" {
@@ -164,7 +164,7 @@ deny_metrics_dir() {
 
   run record_field '{suite: .suites[0].selected, run: .selection.selected}'
   assert_success
-  assert_output '{"suite":null,"run":null}'
+  assert_struct '{"suite":null,"run":null}'
 }
 
 @test "emit: the forge context is null outside CI" {
@@ -173,7 +173,7 @@ deny_metrics_dir() {
 
   run record_field '{r: .run.review, c: .run.commit, p: .run.pipeline}'
   assert_success
-  assert_output '{"r":null,"c":null,"p":null}'
+  assert_struct '{"r":null,"c":null,"p":null}'
 }
 
 @test "emit: the forge context is recorded as strings in CI" {
@@ -182,7 +182,7 @@ deny_metrics_dir() {
 
   run record_field '{r: .run.review, c: .run.commit, p: .run.pipeline}'
   assert_success
-  assert_output '{"r":"217","c":"abc123","p":"1401"}'
+  assert_struct '{"r":"217","c":"abc123","p":"1401"}'
 }
 
 @test "emit: dispatch being off is recorded, not omitted" {
@@ -247,7 +247,7 @@ deny_metrics_dir() {
 
   run records_field 'map(.suites | length)'
   assert_success
-  assert_output '[1,0]'
+  assert_struct '[1,0]'
 }
 
 @test "emit: started_at is an ISO-8601 UTC timestamp" {

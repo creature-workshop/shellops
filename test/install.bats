@@ -223,7 +223,7 @@ stub_go() {
   export SHELLOPS_DEPLOY_TARGET=vercel
 
   __tools_api__add_needs deployment
-  assert_equal "$(jq -c '.tools' <<< "$resolver")" "$(@arr vercel)"
+  assert_equal "$(jq -c '.tools' <<< "$resolver")" '["vercel"]'
 
   reset_state
   write_lockfile "$FAKE_SHELLOPS" '{}'

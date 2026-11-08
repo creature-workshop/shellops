@@ -35,7 +35,7 @@ setup() {
     printf '7\n'
   }
   releases__fetch_review_metadata() {
-    echo "releases__fetch_review_metadata $1 $2" >&2
+    echo "releases__fetch_review_metadata $(json_of "$1") $2" >&2
     printf '[{"review_number":"7","title":"Fix the thing","author":"blizz","labels":["fix"]}]\n'
   }
 
@@ -54,7 +54,7 @@ setup() {
 
   run releases__reviews_named "some commit text"
   assert_success
-  assert_output '["15","12","9"]'
+  assert_struct '["15","12","9"]'
 }
 
 @test "releases__reviews_named: text naming no review is the empty array" {
@@ -62,7 +62,7 @@ setup() {
 
   run releases__reviews_named "chore: release 1.2.3"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "releases__release_notes_date: names the month, the day with its suffix and the year" {

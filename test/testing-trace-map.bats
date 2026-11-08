@@ -117,13 +117,13 @@ map_with() {
   run --separate-stderr testing__trace__map "$suites" "" "" "$RUN_ONE"
   assert_success
   map="$output"
-  assert_equal "$(array_at "$map" '.suites | keys')" '["unit"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites | keys')")" '["unit"]'
   assert_equal "$(@get "$map" '.suites.unit.runner')" ttt
-  assert_equal "$(array_at "$map" '.suites.unit.tests | keys')" '["spec/a.spec","spec/b.spec"]'
-  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
-  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests | keys')")" '["spec/a.spec","spec/b.spec"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].reads')")" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')")" '["lib/b.sh","spec/b.spec"]'
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].status')" passed
-  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')" '["cat","head","sed","sh"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')")" '["cat","head","sed","sh"]'
   assert_equal "$(@get "$map" '.commit')" null
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
@@ -172,7 +172,7 @@ SH
 
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
-  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')")" '["spec/a.spec"]'
 }
 
 @test "map: refuses to run with no command to run a test file with" {
@@ -195,7 +195,7 @@ SH
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
   assert_equal "$(@get "$output" '.suites.unit.tests["spec/a.spec"].status')" failed
-  assert_equal "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')" '["lib/a.sh","spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')")" '["lib/a.sh","spec/a.spec"]'
 }
 
 @test "map: starts from a prior map, carrying an entry whose files are unchanged since its commit, tracing one whose file changed, and dropping one for a file the suite no longer has" {
@@ -224,10 +224,10 @@ SH
   assert_success
   map="$output"
   assert_equal "$(@get "$map" '.commit')" "$second"
-  assert_equal "$(array_at "$map" '.suites.unit.tests | keys')" '["spec/a.spec","spec/b.spec"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests | keys')")" '["spec/a.spec","spec/b.spec"]'
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/a.spec"].commit')" "$first"
   assert_equal "$(@get "$map" '.suites.unit.tests["spec/b.spec"].commit')" "$second"
-  assert_equal "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')" '["lib/b.sh","spec/b.spec"]'
+  assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')")" '["lib/b.sh","spec/b.spec"]'
   grep -q "1 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
   grep -q "tracing spec/b.spec" <<< "$stderr"
   [[ "$stderr" != *"tracing spec/a.spec"* ]]
@@ -304,7 +304,7 @@ SH
 
   kept="$(testing__trace__latest_map)"
   assert_equal "$(@get "$kept" '.commit')" "$head"
-  assert_equal "$(array_at "$kept" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$kept" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
   assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
 }
 
@@ -328,7 +328,7 @@ SH
 
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" 0 "$RUN_ONE"
   assert_success
-  assert_equal "$(array_at "$output" '.suites.unit.tests | keys')" '[]'
+  assert_equal "$(json_of "$(array_at "$output" '.suites.unit.tests | keys')")" '[]'
   grep -q "the budget is spent; 2 of 2 file(s) are left for the next run" <<< "$stderr"
   [[ "$stderr" != *"tracing spec/a.spec"* ]]
 }
@@ -356,11 +356,11 @@ SH
 
   CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" 3 "$RUN_ONE"
   assert_success
-  assert_equal "$(array_at "$output" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$output" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
   grep -q "the budget is spent; 2 of 3 file(s) are left for the next run" <<< "$stderr"
   [[ "$stderr" != *"tracing spec/b.spec"* ]]
 
   kept="$(testing__trace__latest_map)"
-  assert_equal "$(array_at "$kept" '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(json_of "$(array_at "$kept" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
   assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
 }

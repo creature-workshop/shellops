@@ -42,7 +42,7 @@ setup() {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   run kinds__assert_needs profile forks
   assert_success
-  assert_equal "$(forks_needs)" '["strace"]'
+  assert_equal "$(json_of "$(forks_needs)")" '["strace"]'
 }
 
 @test "profile__run / profile__report: the roles run by name" {
@@ -71,7 +71,7 @@ setup() {
   profile__run forks "$trace" sh -c 'true | true'
   run profile__totals forks "$trace"
   assert_success
-  assert_equal "$(@keys "$output")" '["forks","starts"]'
+  assert_equal "$(json_of "$(@keys "$output")")" '["forks","starts"]'
 }
 
 @test "profile__describe: one line per profiler, name then summary" {

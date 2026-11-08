@@ -116,7 +116,7 @@ setup() {
 
   run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
-  assert_output '["godot"]'
+  assert_struct '["godot"]'
 }
 
 @test "releases__get_inline_labels: returns empty when all labels are excluded" {
@@ -126,7 +126,7 @@ setup() {
 
   run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "releases__get_inline_labels: preserves all labels when none are excluded" {
@@ -136,7 +136,7 @@ setup() {
 
   run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
   assert_success
-  assert_output '["godot","parser"]'
+  assert_struct '["godot","parser"]'
 }
 
 @test "releases__create_empty_groups: creates empty buckets for all groups including default" {
@@ -147,10 +147,10 @@ setup() {
 
   result="$(releases__create_empty_groups "$groups" "$default_group")"
 
-  assert_equal "$(@get "$result" '.Critical')"      '[]'
-  assert_equal "$(@get "$result" '.Features')"      '[]'
-  assert_equal "$(@get "$result" '.Maintenance')"   '[]'
-  assert_equal "$(@get "$result" '.Uncategorized')" '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Critical')")"      '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Features')")"      '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Maintenance')")"   '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Uncategorized')")" '[]'
 }
 
 @test "releases__create_empty_groups: default_group gets its own bucket when not a group header" {
@@ -160,9 +160,9 @@ setup() {
   local result
   result="$(releases__create_empty_groups "$groups" "$default_group")"
 
-  assert_equal "$(@get "$result" '.Alpha')"    '[]'
-  assert_equal "$(@get "$result" '.Beta')"     '[]'
-  assert_equal "$(@get "$result" '.Overflow')" '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Alpha')")"    '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Beta')")"     '[]'
+  assert_equal "$(json_of "$(@get "$result" '.Overflow')")" '[]'
   assert_equal "$(@len "$result")"             "3"
 }
 
@@ -251,7 +251,7 @@ make_pr() {
   entry="$(jq -c '.Features[0]' <<< "$result")"
   inline_labels="$(jq -c '.inline_labels' <<< "$entry")"
 
-  assert_equal "$inline_labels" '["godot"]'
+  assert_equal "$(json_of "$inline_labels")" '["godot"]'
 }
 
 @test "releases__group_prs: multiple PRs distribute across groups correctly" {

@@ -38,6 +38,8 @@ export FORGEJO_API_BASE=https://fj.example
 . "$SHELLOPS_DIR/.envrc"
 # shellcheck source=/dev/null
 . "$SHELL_GOLDENS_DIR/shell/golden/api.sh"
+# shellcheck source=/dev/null
+. "$TEST_DIR/helpers/structs.bash"
 
 # VAR: The forge the calls run on: gitlab, forgejo or github. An "on" line sets it.
 FORGE=gitlab
@@ -116,7 +118,7 @@ options name, printed, then the code review read back out of that URL.
 FUN
 round_trip_script() {
   # shellcheck disable=SC2016  # the $-expressions are for the eval that runs the call
-  printf 'url="$(%s %s)" && println "$url" && %s "$url"\n' \
+  printf 'url="$(%s %s)" && println "$url" && document_as_json "$(%s "$url")"\n' \
     "$(url_function)" \
     "$1" \
     "$(from_url_function)"
@@ -151,9 +153,10 @@ Runs the text as shell in a subshell that has the facade loaded on the
 current forge, and answers what it printed and logged together. A failure
 keeps its status for the transcript.
 FUN
+# shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
 answer_in_facade() {
-  # shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
-  GOLDEN_ANSWER="$(run_in_facade "$1" 2>&1)" || GOLDEN_STATUS=$?
+  __answer_in_facade__text="$(run_in_facade "$1" 2>&1)" || GOLDEN_STATUS=$?
+  GOLDEN_ANSWER="$(document_as_json "$__answer_in_facade__text")"
 }
 
 : <<'FUN'

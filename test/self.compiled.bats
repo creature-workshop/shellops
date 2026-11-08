@@ -189,8 +189,8 @@ copy_strata_tree() {
 
   run env -u PROJ bash -c ". '$__copy/.envrc' && @int 3 && @types"
   assert_success
-  assert_line "3"
-  assert_line '["bool","int","number","string"]'
+  assert_line --index 0 "3"
+  assert_equal "$(json_of "$(printf '%s\n' "$output" | tail -n +2)")" '["bool","int","number","string"]'
   refute_output --partial "ERROR"
   assert [ -L "$__copy/.ops/__compiled__" ]
   assert [ -f "$__copy/.ops/__compiled__/lib/structs/types/int.type.sh" ]

@@ -40,6 +40,8 @@ export CI_PROJECT_PATH=ksoft/shellops
 . "$SHELLOPS_DIR/.envrc"
 # shellcheck source=/dev/null
 . "$SHELL_GOLDENS_DIR/shell/golden/api.sh"
+# shellcheck source=/dev/null
+. "$TEST_DIR/helpers/structs.bash"
 
 # VAR: The documents Linear answers the issue list from, space-separated paths; a board call sets it.
 BOARD=""
@@ -130,9 +132,10 @@ Runs the text as shell over the action in a shell of its own, with the stubs
 in place, and answers what it printed and logged together. A failure keeps
 its status for the transcript.
 FUN
+# shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
 answer_in_action() {
-  # shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
-  GOLDEN_ANSWER="$(run_in_action "$1" 2>&1)" || GOLDEN_STATUS=$?
+  __answer_in_action__text="$(run_in_action "$1" 2>&1)" || GOLDEN_STATUS=$?
+  GOLDEN_ANSWER="$(document_as_json "$__answer_in_action__text")"
 }
 
 : <<'FUN'

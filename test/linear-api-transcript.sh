@@ -30,6 +30,8 @@ export PROJ="$SHELLOPS_DIR"
 . "$SHELLOPS_DIR/.envrc"
 # shellcheck source=/dev/null
 . "$SHELL_GOLDENS_DIR/shell/golden/api.sh"
+# shellcheck source=/dev/null
+. "$TEST_DIR/helpers/structs.bash"
 import "$SHELLOPS_DIR/lib/linear/api.sh"
 # shellcheck source=/dev/null
 . "$TEST_DIR/helpers/http_mock.bash"
@@ -90,9 +92,10 @@ answer_sent() {
 Runs the text as shell in a subshell over the client, and answers what it
 printed and logged together. A failure keeps its status for the transcript.
 FUN
+# shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
 answer_in_client() {
-  # shellcheck disable=SC2034  # the driver reads GOLDEN_ANSWER and GOLDEN_STATUS
-  GOLDEN_ANSWER="$(run_in_client "$1" 2>&1)" || GOLDEN_STATUS=$?
+  __answer_in_client__text="$(run_in_client "$1" 2>&1)" || GOLDEN_STATUS=$?
+  GOLDEN_ANSWER="$(document_as_json "$__answer_in_client__text")"
 }
 
 : <<'FUN'

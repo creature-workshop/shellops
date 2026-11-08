@@ -252,7 +252,7 @@ running_on() {
 
   run scheduler__landing__decide "$(scheduler__landing__read "$OPTIONS")"
   assert_success
-  assert_equal "$(@pluck "$output" '.action' | tr -d ' \n')" '["label","start_run"]'
+  assert_equal "$(json_of "$(@pluck "$output" '.action')")" '["label","start_run"]'
   assert_equal "$(@get "$output" '.[0].label')" scheduler/next-merge
   assert_equal "$(@get "$output" '.[1].head')" "$head"
 }

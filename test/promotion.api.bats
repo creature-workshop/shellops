@@ -34,8 +34,8 @@ load_fixture_ladders() {
 }
 
 @test "the shellops ladder: ADR 000020's table, the branches of origin, the staging copies and the public ones" {
-  assert_equal "$(promotion__targets shellops dev)" "[]"
-  assert_equal "$(promotion__targets shellops alpha)" "[]"
+  assert_equal "$(json_of "$(promotion__targets shellops dev)")" "[]"
+  assert_equal "$(json_of "$(promotion__targets shellops alpha)")" "[]"
   assert_equal "$(jq -c . <<< "$(promotion__targets shellops beta)")" '["origin-staging","staging-gitlab-main","staging-github-main"]'
   assert_equal "$(jq -c . <<< "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
   assert_equal "$(jq -c '[.[-2:][]]' <<< "$(promotion__targets shellops stable)")" '["public-github-preview","public-github-main"]'
@@ -44,7 +44,7 @@ load_fixture_ladders() {
 
 @test "promotion__certifies: on the shellops ladder no rung asks for a certification while the proofs are rebuilt, and a rung it does not climb is refused" {
   for __rung in dev alpha beta rc stable; do
-    assert_equal "$(promotion__certifies shellops "$__rung")" "[]"
+    assert_equal "$(json_of "$(promotion__certifies shellops "$__rung")")" "[]"
   done
   run promotion__certifies shellops gamma
   assert_failure
@@ -53,7 +53,7 @@ load_fixture_ladders() {
 @test "promotion__certifies: a ladder that leaves the role out needs no certification, and a rung it does not climb is refused" {
   load_fixture_ladders
 
-  assert_equal "$(promotion__certifies short rc)" "[]"
+  assert_equal "$(json_of "$(promotion__certifies short rc)")" "[]"
 
   run promotion__certifies short beta
   assert_failure
@@ -115,7 +115,7 @@ __named() {
   assert_output true
   assert_equal "$(jq -c . <<< "$(promotion__targets short stable)")" '["preview","released"]'
   assert_equal "$(jq -c . <<< "$(promotion__targets short rc)")" '["preview"]'
-  assert_equal "$(promotion__targets short dev)" "[]"
+  assert_equal "$(json_of "$(promotion__targets short dev)")" "[]"
 }
 
 @test "a ladder climbs the rungs it answers: fewer than shellops, and a rung it lacks is refused by name" {

@@ -224,7 +224,7 @@ last_command() {
   assert_equal "$(jq -r .id <<< "$output")" "chat-1"
   [ ! -e "$STATE/chat-1" ]
   run cursor_cli_list_agents "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "cursor_cli_list_models: the CLI's lines as ids, and an account with none is an empty array" {
@@ -235,7 +235,7 @@ last_command() {
   assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["composer-2","sonnet-4"]'
   unset AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "cursor_cli_run: a key cursor-cli does not understand is refused before anything runs" {

@@ -41,13 +41,15 @@ issues_of() {
 @test "hats__of_issue: the label under the hat group, and only that one" {
   run hats__of_issue "$(issue_with "$(plain_label 'deep-work')" "$(grouped_label 'platform')")"
   assert_success
-  assert_equal "$(@compact "$output")" '["platform"]'
+  assert_equal "$(json_of "$output")" '["platform"]'
+
 }
 
 @test "hats__of_issue: a label under the role group is a hat too" {
   run hats__of_issue "$(issue_with "$(role_grouped_label 'ktlo')")"
   assert_success
-  assert_equal "$(@compact "$output")" '["ktlo"]'
+  assert_equal "$(json_of "$output")" '["ktlo"]'
+
 }
 
 @test "hats__of_issue: a label named like a hat outside the groups is not a hat" {
@@ -119,5 +121,6 @@ issues_of() {
 @test "hats__hat_labels_among: keeps the hat/* and role/* names and drops the rest" {
   run hats__hat_labels_among "$(@arr 'area/cli' 'hat/ktlo' 'type/fix' 'role/ktlo' 'hat/unknown')"
   assert_success
-  assert_equal "$(@compact "$output")" '["hat/ktlo","role/ktlo","hat/unknown"]'
+  assert_equal "$(json_of "$output")" '["hat/ktlo","role/ktlo","hat/unknown"]'
+
 }
