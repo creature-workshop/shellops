@@ -66,7 +66,8 @@ node__package_version() {
   __node__package_version__manifest="$(node__package_modules "$__node__package_version__tool")/$__node__package_version__package/package.json"
 
   [ -f "$__node__package_version__manifest" ] || return 0
-  @get "$(cat "$__node__package_version__manifest")" '.version' ''
+  @get __node__package_version__out "$(cat "$__node__package_version__manifest")" '.version' ''
+  println "$__node__package_version__out"
 }
 
 : <<'PUB_FUN'
@@ -85,7 +86,8 @@ node__package_installed() {
   __node__package_installed__package="${2:?usage: node__package_installed <tool> <package> <version>}"
   __node__package_installed__version="${3:?usage: node__package_installed <tool> <package> <version>}"
 
-  @succeeds [ "$(node__package_version "$__node__package_installed__tool" "$__node__package_installed__package")" = "$__node__package_installed__version" ]
+  @succeeds __node__package_installed__out [ "$(node__package_version "$__node__package_installed__tool" "$__node__package_installed__package")" = "$__node__package_installed__version" ]
+  println "$__node__package_installed__out"
 }
 
 : <<'PUB_FUN'

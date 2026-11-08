@@ -26,7 +26,9 @@ comma reads differently from two names split on one.
   names_from "api,worker"   ->  api,worker
 DOC
 names_from() {
-  @join "$(append_bin_names "$1" "$(@arr)")" '|'
+  @arr __names_from__arr_1
+  @join __names_from__out "$(append_bin_names "$1" "$__names_from__arr_1")" '|'
+  println "$__names_from__out"
 }
 
 : <<'DOC'
@@ -42,8 +44,8 @@ parsed_bins() {
   bash -c '
     . "$SHELLOPS_DIR/actions/rust/build-release"
     xplat__build_triples() { echo "x86_64-unknown-linux-gnu"; }
-    __build_release__build_one() { printf "BIN:%s\n" "$(@unwrap "$1")" >&2; }
-    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
+    __build_release__build_one() { @unwrap __build_release__build_one__unwrap_1 "$1"; printf "BIN:%s\n" "$__build_release__build_one__unwrap_1" >&2; }
+    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr __tarball__create_all__out; println "$__tarball__create_all__out"; }
     tarball__save_artifacts() { :; }
     main "$@"
   ' _ --version 1.0.0 --outdir "$TMP/out" "$@" 2>&1 \
@@ -164,11 +166,15 @@ parsed_bins() {
 }
 
 @test "--bins: an empty string yields no names" {
-  [ "$(@len "$(append_bin_names "" "$(@arr)")")" -eq 0 ]
+  @arr at2
+  @len at3 "$(append_bin_names "" "$at2")"
+  [ "$at3" -eq 0 ]
 }
 
 @test "--bins: a whitespace-only string yields no names" {
-  [ "$(@len "$(append_bin_names "$(printf ' \t\n ')" "$(@arr)")")" -eq 0 ]
+  @arr at4
+  @len at5 "$(append_bin_names "$(printf ' \t\n ')" "$at4")"
+  [ "$at5" -eq 0 ]
 }
 
 @test "--bins: a lone name yields exactly that name" {
@@ -176,9 +182,11 @@ parsed_bins() {
 }
 
 @test "append_bin_names: appends onto a non-empty array" {
-  run append_bin_names "worker cron" "$(append_bin_names api "$(@arr)")"
+  @arr at6
+  run append_bin_names "worker cron" "$(append_bin_names api "$at6")"
   assert_success
-  [ "$(@join "$output" '|')" = "api|worker|cron" ]
+  @join at7 "$output" '|'
+  [ "$at7" = "api|worker|cron" ]
 }
 
 @test "--bin: repeats accumulate in argv order, first is the tarball name" {
@@ -210,7 +218,7 @@ parsed_bins() {
       shift 3
       printf "BIN:%s CARGO:%s\n" "$__bin" "$*" >&2
     }
-    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr; }
+    tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr __tarball__create_all__out; println "$__tarball__create_all__out"; }
     tarball__save_artifacts() { :; }
     main "$@"
   ' _ --bin api --version 1.0.0 --outdir "$TMP/out" -- --no-default-features --locked 2>&1 \

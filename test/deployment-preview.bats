@@ -25,7 +25,7 @@ setup() {
   function forge__current_review() { echo 42; }
   export -f forge__current_review
   export FORGE_PR_TOKEN=tok
-  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  function forge__create_review_comment() { @get at1 "$1" .review_number; echo "posted review=$at1" >&2; @obj __forge__create_review_comment__out .id 77; println "$__forge__create_review_comment__out"; }
   export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
@@ -38,7 +38,7 @@ setup() {
   function forge__current_review() { echo 42; }
   export -f forge__current_review
   export FORGE_PR_TOKEN=tok
-  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number)" >&2; @obj .id 77; }
+  function forge__create_review_comment() { @get at2 "$1" .review_number; echo "posted review=$at2" >&2; @obj __forge__create_review_comment__out .id 77; println "$__forge__create_review_comment__out"; }
   export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"
@@ -57,7 +57,7 @@ setup() {
 @test "post_preview_comment: posts a new comment, the marker on its first line" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge__create_review_comment() { echo "posted review=$(@get "$1" .review_number) body=$2" >&2; @obj .id 77; }
+  function forge__create_review_comment() { @get at3 "$1" .review_number; echo "posted review=$at3 body=$2" >&2; @obj __forge__create_review_comment__out .id 77; println "$__forge__create_review_comment__out"; }
   export -f forge__create_review_comment
 
   run post_preview_comment "https://site-abc123.vercel.app"

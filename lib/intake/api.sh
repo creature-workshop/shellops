@@ -87,7 +87,8 @@ none.
 usage: intake__declared
 PUB_FUN
 intake__declared() {
-  self__config__get intake '.intakes' "$(@arr)"
+  @arr __intake__declared__arr_1
+  self__config__get intake '.intakes' "$__intake__declared__arr_1"
 }
 
 : <<'PUB_FUN'
@@ -100,8 +101,10 @@ none, and what the others name under system.
 usage: intake__systems <default>
 PUB_FUN
 intake__systems() {
-  __intake__systems__named="$(@map __intake__system_of "$(intake__declared)" "$1")"
-  @unique "$(@push "$__intake__systems__named" "$1")"
+  @map __intake__systems__named __intake__system_of "$(intake__declared)" "$1"
+  @push __intake__systems__push_2 "$__intake__systems__named" "$1"
+  @unique __intake__systems__out "$__intake__systems__push_2"
+  println "$__intake__systems__out"
 }
 
 : <<'FUN'
@@ -113,7 +116,8 @@ args:
   $2  The default tracker
 FUN
 __intake__system_of() {
-  @get "$1" '.system' "$2" | tr '[:upper:]' '[:lower:]'
+  @get __intake__system_of__out "$1" '.system' "$2"
+  println "$__intake__system_of__out" | tr '[:upper:]' '[:lower:]'
 }
 
 : <<'PUB_FUN'

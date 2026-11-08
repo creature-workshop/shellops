@@ -20,49 +20,66 @@ setup() {
 }
 
 gitlab_com() {
-  @obj '.kind' worktree '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN
+  @obj __gitlab_com__out '.kind' worktree '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN
+  println "$__gitlab_com__out"
 }
 
 github() {
-  @obj '.kind' worktree '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN
+  @obj __github__out '.kind' worktree '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN
+  println "$__github__out"
 }
 
 @test "name: the forge adaptor's name, or the remote for a repository naming none" {
   assert_equal "$(git__forge__name "$(github)")" github
-  assert_equal "$(git__forge__name "$(@obj '.kind' worktree '.remote' origin)")" origin
+  @obj at1 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__name "$at1")" origin
 }
 
 @test "on_forge: a repository naming an adaptor lives on a forge; one naming none is reached by git alone" {
   assert_equal "$(git__forge__named "$(github)")" true
-  assert_equal "$(git__forge__named "$(@obj '.kind' worktree '.remote' origin '.forge' gitlab)")" true
-  assert_equal "$(git__forge__named "$(@obj '.kind' worktree '.remote' origin)")" false
+  @obj at2 '.kind' worktree '.remote' origin '.forge' gitlab
+  assert_equal "$(git__forge__named "$at2")" true
+  @obj at3 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__named "$at3")" false
 }
 
 @test "hosted and mirrored: a copy elsewhere names a host; a mirror says so" {
   assert_equal "$(git__forge__hosted "$(github)")" true
-  assert_equal "$(git__forge__hosted "$(@obj '.kind' worktree '.remote' origin)")" false
-  assert_equal "$(git__forge__mirrored "$(@obj '.kind' worktree '.forge' forgejo '.mirrored' "$(@true)")")" true
-  assert_equal "$(git__forge__mirrored "$(@obj '.kind' worktree '.remote' origin)")" false
+  @obj at4 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__hosted "$at4")" false
+  @true at5
+  @obj at6 '.kind' worktree '.forge' forgejo '.mirrored' "$at5"
+  assert_equal "$(git__forge__mirrored "$at6")" true
+  @obj at7 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__mirrored "$at7")" false
 }
 
 @test "is_this_run: the repository naming this run's forge and no host, and no other; one on no forge is not" {
   export SHELLOPS_FORGE=gitlab
-  assert_equal "$(git__forge__is_this_run "$(@obj '.kind' worktree '.remote' origin '.forge' gitlab)")" true
-  assert_equal "$(git__forge__is_this_run "$(@obj '.kind' worktree '.remote' origin)")" false
-  assert_equal "$(git__forge__is_this_run "$(@obj '.kind' worktree '.forge' forgejo '.mirrored' "$(@true)")")" false
+  @obj at8 '.kind' worktree '.remote' origin '.forge' gitlab
+  assert_equal "$(git__forge__is_this_run "$at8")" true
+  @obj at9 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__is_this_run "$at9")" false
+  @true at10
+  @obj at11 '.kind' worktree '.forge' forgejo '.mirrored' "$at10"
+  assert_equal "$(git__forge__is_this_run "$at11")" false
   assert_equal "$(git__forge__is_this_run "$(gitlab_com)")" false
 
   export SHELLOPS_FORGE=forgejo
-  assert_equal "$(git__forge__is_this_run "$(@obj '.kind' worktree '.remote' origin '.forge' gitlab)")" false
+  @obj at12 '.kind' worktree '.remote' origin '.forge' gitlab
+  assert_equal "$(git__forge__is_this_run "$at12")" false
 }
 
 @test "candidate_branch: candidate, unless the repository names another" {
-  assert_equal "$(git__forge__candidate_branch "$(@obj '.kind' worktree '.remote' origin)")" candidate
-  assert_equal "$(git__forge__candidate_branch "$(@obj '.kind' worktree '.remote' elsewhere '.candidate' next)")" next
+  @obj at13 '.kind' worktree '.remote' origin
+  assert_equal "$(git__forge__candidate_branch "$at13")" candidate
+  @obj at14 '.kind' worktree '.remote' elsewhere '.candidate' next
+  assert_equal "$(git__forge__candidate_branch "$at14")" next
 }
 
 @test "ready: a repository naming only a remote is reached as it is, and the clone is left alone" {
-  run git__forge__ready "$(@obj '.kind' worktree '.remote' origin)"
+  @obj at15 '.kind' worktree '.remote' origin
+  run git__forge__ready "$at15"
   assert_success
   assert_output origin
   assert_equal "$(cat "$GIT")" ""
@@ -85,7 +102,8 @@ authorize https://gitlab.com oauth2 GITLAB_PROMOTION_TOKEN"
 }
 
 @test "ready: a repository naming no remote is refused" {
-  run git__forge__ready "$(@obj '.kind' worktree '.forge' github '.host' https://github.com)"
+  @obj at16 '.kind' worktree '.forge' github '.host' https://github.com
+  run git__forge__ready "$at16"
   assert_failure
   assert_output --partial "names the remote this clone reaches it by, and this one does not"
 }
@@ -100,7 +118,8 @@ authorize https://gitlab.com oauth2 GITLAB_PROMOTION_TOKEN"
 }
 
 @test "ready: a repository with a host naming no token variable is refused" {
-  run git__forge__ready "$(@obj '.kind' worktree '.forge' github '.remote' r '.host' https://github.com '.owner' o '.repo' r)"
+  @obj at17 '.kind' worktree '.forge' github '.remote' r '.host' https://github.com '.owner' o '.repo' r
+  run git__forge__ready "$at17"
   assert_failure
   assert_output --partial "names the variable its token is in, and this one does not"
 }

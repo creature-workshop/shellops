@@ -9,6 +9,7 @@ DOC
   }
 
   @edges() {
-    @arr
+    @arr __imports_demo__out
+    println "$__imports_demo__out"
   }
 }

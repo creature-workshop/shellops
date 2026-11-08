@@ -64,10 +64,10 @@ ARG_MODEL=""
 ARG_PROVIDER=""
 ARG_ENV=""
 ARG_NAME=""
-ARG_OPEN_REVIEW="$(@false)"
+@false ARG_OPEN_REVIEW
 ARG_BUDGET=""
 ARG_MAX_RUNNING=0
-ARG_HAND_BACK="$(@true)"
+@true ARG_HAND_BACK
 ARG_REVIEWER=""
 ARG_INCIDENT_TEAM=""
 ARG_INCIDENT_TITLE=""
@@ -81,14 +81,15 @@ main() {
 
   refuse_when_saturated "$__main__options"
   __main__started="$(start_run "$__main__options" "$__main__prompt")" || exit 1
-  __main__agent="$(@get "$__main__started" '.agent_id')"
-  __main__run="$(@get "$__main__started" '.run_id')"
+  @get __main__agent "$__main__started" '.agent_id'
+  @get __main__run "$__main__started" '.run_id'
   log "agents: started run $__main__run on agent $__main__agent"
 
   __main__status="$(wait_for_run "$__main__options" "$__main__agent" "$__main__run")"
   __main__record="$(agents__get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
   __main__report="$(report "$__main__started" "$__main__status" "$__main__record")"
-  @dump "$__main__report"
+  @dump __main__report_text "$__main__report"
+  println "$__main__report_text"
   hand_back "$__main__options" "$__main__started" "$__main__record"
 
   if [ "$__main__status" != FINISHED ]; then
@@ -104,13 +105,13 @@ defaults: a flag given patches its key, one left empty leaves the default;
 no provider answers.
 FUN
 build_options() {
-  __build_options__options="$(@patch "$(agents__new_run_options "$ARG_PROVIDER")" \
+  @patch __build_options__options "$(agents__new_run_options "$ARG_PROVIDER")" \
     '.repo'        "$ARG_REPO" \
     '.ref'         "$ARG_REF" \
     '.model'       "$ARG_MODEL" \
     '.name'        "$ARG_NAME" \
     '.open_review' "$ARG_OPEN_REVIEW" \
-    '.budget_secs' "$ARG_BUDGET")"
+    '.budget_secs' "$ARG_BUDGET"
   if @defined "$ARG_ENV"; then
     __build_options__options="$(agents__set_provider_option "$__build_options__options" '.env.type' "${ARG_ENV%%:*}")" || return 1
     case "$ARG_ENV" in
@@ -151,7 +152,8 @@ Prints how many of the provider's agents have a run still going.
 FUN
 in_flight_count() {
   __in_flight_count__agents="$(agents__list_agents "$1")" || return 1
-  @reduce count_in_flight "$__in_flight_count__agents" 0 "$1"
+  @reduce __in_flight_count__out count_in_flight "$__in_flight_count__agents" 0 "$1"
+  println "$__in_flight_count__out"
 }
 
 : <<'FUN'
@@ -159,13 +161,14 @@ Adds one to the count $1 when the agent $2's latest run is still going, read
 with the options $3.
 FUN
 count_in_flight() {
-  __count_in_flight__run_id="$(@get "$2" '.latestRunId' '')"
+  @get __count_in_flight__run_id "$2" '.latestRunId' ''
   if ! @defined "$__count_in_flight__run_id"; then
     println "$1"
     return 0
   fi
-  __count_in_flight__run="$(agents__get_run "$3" "$(@get "$2" '.id')" "$__count_in_flight__run_id")" || return 1
-  if @is_true "$(agents__run_is_terminal "$(@get "$__count_in_flight__run" '.status' '')")"; then
+  @get __count_in_flight__get_1 "$2" '.id'
+  __count_in_flight__run="$(agents__get_run "$3" "$__count_in_flight__get_1" "$__count_in_flight__run_id")" || return 1
+  if @get __count_in_flight__get_2 "$__count_in_flight__run" '.status' ''; @is_true "$(agents__run_is_terminal "$__count_in_flight__get_2")"; then
     println "$1"
   else
     println "$(( $1 + 1 ))"
@@ -205,13 +208,20 @@ Prints the run as a struct: what started ($1), the status ($2), and from the
 record ($3) the reviews opened and the final reply.
 FUN
 report() {
-  @obj \
-    '.agent_id' "$(@get "$1" '.agent_id')" \
-    '.run_id'   "$(@get "$1" '.run_id')" \
+  @get __report__get_3 "$1" '.agent_id'
+  @get __report__get_4 "$1" '.run_id'
+  @get __report__get_5 "$1" '.url' ''
+  @arr __report__arr_6
+  @get __report__get_7 "$3" '.reviews' "$__report__arr_6"
+  @get __report__get_8 "$3" '.result' ''
+  @obj __report__out \
+    '.agent_id' "$__report__get_3" \
+    '.run_id'   "$__report__get_4" \
     '.status'   "$2" \
-    '.url'      "$(@get "$1" '.url' '')" \
-    '.reviews'  "$(@get "$3" '.reviews' "$(@arr)")" \
-    '.result'   "$(@get "$3" '.result' '')"
+    '.url'      "$__report__get_5" \
+    '.reviews'  "$__report__get_7" \
+    '.result'   "$__report__get_8"
+  println "$__report__out"
 }
 
 : <<'FUN'
@@ -224,12 +234,14 @@ hand_back() {
   if ! @is_true "$ARG_HAND_BACK"; then
     return 0
   fi
-  __hand_back__reviews="$(@get "$3" '.reviews' "$(@arr)")"
-  if [ "$(@len "$__hand_back__reviews")" -eq 0 ]; then
+  @arr __hand_back__arr_9
+  @get __hand_back__reviews "$3" '.reviews' "$__hand_back__arr_9"
+  if @len __hand_back__len_10 "$__hand_back__reviews"; [ "$__hand_back__len_10" -eq 0 ]; then
     return 0
   fi
   if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
-    warn "agents: hand-back skipped, FORGE_ADMIN_TOKEN is not set; the run opened $(@len "$__hand_back__reviews") review(s)"
+    @len __hand_back__len_11 "$__hand_back__reviews"
+    warn "agents: hand-back skipped, FORGE_ADMIN_TOKEN is not set; the run opened $__hand_back__len_11 review(s)"
     return 0
   fi
   __hand_back__body="$(hand_back_body "$2" "$3")"
@@ -241,8 +253,12 @@ Prints the hand-back comment for the run that started as $1 and ended as the
 record $2: which run, where to see it, and its final reply.
 FUN
 hand_back_body() {
+  @get __hand_back_body__get_12 "$1" '.run_id'
+  @get __hand_back_body__get_13 "$1" '.agent_id'
+  @get __hand_back_body__get_14 "$1" '.url' ''
+  @get __hand_back_body__get_15 "$2" '.result' ''
   printf 'Opened by an automation: run %s on agent %s (%s).\n\n%s\n\nA human reads this before it lands; approve again once you have.\n' \
-    "$(@get "$1" '.run_id')" "$(@get "$1" '.agent_id')" "$(@get "$1" '.url' '')" "$(@get "$2" '.result' '')"
+    "$__hand_back_body__get_12" "$__hand_back_body__get_13" "$__hand_back_body__get_14" "$__hand_back_body__get_15"
 }
 
 : <<'FUN'
@@ -251,12 +267,12 @@ the reviewer's review on it, through the active forge. The review number is
 the URL's last segment.
 FUN
 hand_back_one() {
-  __hand_back_one__url="$(@unwrap "$1")"
+  @unwrap __hand_back_one__url "$1"
   __hand_back_one__number="${__hand_back_one__url##*/}"
-  __hand_back_one__options="$(@set "$(forge__new_review_options)" \
+  @set __hand_back_one__options "$(forge__new_review_options)" \
     '.review_number' "$__hand_back_one__number" \
     '.reviewer'      "$ARG_REVIEWER" \
-    '.token'         "$FORGE_ADMIN_TOKEN")"
+    '.token'         "$FORGE_ADMIN_TOKEN"
   forge__create_review_comment "$__hand_back_one__options" "$2" >/dev/null || warn "agents: could not comment on $__hand_back_one__url"
   if @defined "$ARG_REVIEWER"; then
     forge__request_review "$__hand_back_one__options" >/dev/null || warn "agents: could not request review on $__hand_back_one__url"
@@ -303,7 +319,8 @@ incident_close() {
 Prints the Linear options carrying LINEAR_API_KEY.
 FUN
 linear_options() {
-  @set "$(linear__new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+  @set __linear_options__out "$(linear__new_linear_options)" '.token' "${LINEAR_API_KEY:-}"
+  println "$__linear_options__out"
 }
 
 validate_args() {
@@ -334,10 +351,10 @@ parse_args() {
       --provider) ARG_PROVIDER="$2"; shift ;;
       --env) ARG_ENV="$2"; shift ;;
       --name) ARG_NAME="$2"; shift ;;
-      --open-review) ARG_OPEN_REVIEW="$(@true)" ;;
+      --open-review) @true __parse_args__true_16; ARG_OPEN_REVIEW="$__parse_args__true_16" ;;
       --budget) ARG_BUDGET="$2"; shift ;;
       --max-running) ARG_MAX_RUNNING="$2"; shift ;;
-      --no-hand-back) ARG_HAND_BACK="$(@false)" ;;
+      --no-hand-back) @false __parse_args__false_17; ARG_HAND_BACK="$__parse_args__false_17" ;;
       --reviewer) ARG_REVIEWER="$2"; shift ;;
       --incident-team) ARG_INCIDENT_TEAM="$2"; shift ;;
       --incident-title) ARG_INCIDENT_TITLE="$2"; shift ;;

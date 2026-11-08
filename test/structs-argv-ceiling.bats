@@ -35,42 +35,42 @@ setup() {
 }
 
 @test "@set: a JSON value over the argument cap is set whole" {
-  result="$(@set '{"kept":1}' '.rows' "$BIG_JSON")"
+  @set result '{"kept":1}' '.rows' "$BIG_JSON"
   assert_equal "$(printf '%s\n' "$result" | jq -c '[.kept, (.rows | length), .rows[0], .rows[-1]]')" '[1,40000,100000,139999]'
 }
 
 @test "@set: a plain string over the argument cap stays a string, byte for byte" {
-  result="$(@set '{}' '.text' "$BIG_TEXT")"
+  @set result '{}' '.text' "$BIG_TEXT"
   assert_equal "$(printf '%s\n' "$result" | jq -r '.text')" "$BIG_TEXT"
 }
 
 @test "@set: an oversized value and a small one land in the same call" {
-  result="$(@set '{}' '.name' alice '.rows' "$BIG_JSON" '.count' 3)"
+  @set result '{}' '.name' alice '.rows' "$BIG_JSON" '.count' 3
   assert_equal "$(printf '%s\n' "$result" | jq -c '[.name, (.rows | length), .count]')" '["alice",40000,3]'
 }
 
 @test "@obj: a JSON value over the argument cap is set whole" {
-  result="$(@obj '.values' "$BIG_JSON")"
+  @obj result '.values' "$BIG_JSON"
   assert_equal "$(printf '%s\n' "$result" | jq -c '.values | length')" 40000
 }
 
 @test "@push: a JSON value over the argument cap is appended as one element" {
-  result="$(@push '[0]' '.' "$BIG_JSON" '"tail"')"
+  @push result '[0]' '.' "$BIG_JSON" '"tail"'
   assert_equal "$(printf '%s\n' "$result" | jq -c '[length, (.[1] | length), .[2]]')" '[3,40000,"tail"]'
 }
 
 @test "@push: a plain string over the argument cap is appended as a string" {
-  result="$(@push '[]' "$BIG_TEXT")"
+  @push result '[]' "$BIG_TEXT"
   assert_equal "$(printf '%s\n' "$result" | jq -r '.[0]')" "$BIG_TEXT"
 }
 
 @test "@set: leaves no spill file behind after an oversized value" {
-  @set '{}' '.rows' "$BIG_JSON" >/dev/null
+  @set at_out '{}' '.rows' "$BIG_JSON"
   assert_equal "$(find "$TMPDIR" -mindepth 1 | wc -l | tr -d ' ')" 0
 }
 
 @test "@set: leaves no spill file behind when a later path is refused" {
-  run @set '{"n":1}' '.rows' "$BIG_JSON" '.n.child' 2
+  run printing @set '{"n":1}' '.rows' "$BIG_JSON" '.n.child' 2
   assert_failure
   assert_equal "$(find "$TMPDIR" -mindepth 1 | wc -l | tr -d ' ')" 0
 }

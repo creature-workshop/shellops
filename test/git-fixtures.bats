@@ -23,14 +23,18 @@ setup() {
   assert_equal "$(git -C "$FORGE" rev-parse store)" "$commit"
   assert_equal "$(git -C "$FORGE" rev-list --count store)" 1
   files="$(GIT_REPO="$FORGE" git__files_at store)"
-  assert_equal "$(@get "$files" '.[0]')" a.txt
-  assert_equal "$(@get "$files" '.[1]')" d/b.txt
-  assert_equal "$(@get "$files" '.[2]')" null
+  @get at1 "$files" '.[0]'
+  assert_equal "$at1" a.txt
+  @get at2 "$files" '.[1]'
+  assert_equal "$at2" d/b.txt
+  @get at3 "$files" '.[2]'
+  assert_equal "$at3" null
   assert_equal "$(git -C "$CLONE" symbolic-ref --short HEAD)" store
 }
 
 @test "orphan_branch: a working tree with no file publishes a branch holding none" {
   git__fixture_orphan_branch "$CLONE" empty >/dev/null
 
-  assert_equal "$(GIT_REPO="$FORGE" git__files_at empty)" "$(@arr)"
+  @arr at4
+  assert_equal "$(GIT_REPO="$FORGE" git__files_at empty)" "$at4"
 }

@@ -61,11 +61,13 @@ testing__metrics__collect() {
   mkdir -p "$(testing__metrics__dir)"
   __testing__metrics__collect__held="$(__testing__metrics__collect__held_reviews)" || return 1
 
-  @reduce __testing__metrics__collect__absorb_review \
+  @obj __testing__metrics__collect__obj_1 '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0
+  @reduce __testing__metrics__collect__out __testing__metrics__collect__absorb_review \
     "$__testing__metrics__collect__reviews" \
-    "$(@obj '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0)" \
+    "$__testing__metrics__collect__obj_1" \
     "$1" \
     "$__testing__metrics__collect__held"
+  println "$__testing__metrics__collect__out"
 }
 
 :<<'FUN'
@@ -77,9 +79,11 @@ holds nothing.
 FUN
 __testing__metrics__collect__held_reviews() {
   __testing__metrics__collect__held_reviews__records="$(testing__metrics__records)" || return 1
-  @reduce __testing__metrics__collect__note_review \
+  @arr __testing__metrics__collect__held_reviews__arr_2
+  @reduce __testing__metrics__collect__held_reviews__out __testing__metrics__collect__note_review \
     "$__testing__metrics__collect__held_reviews__records" \
-    "$(@arr)"
+    "$__testing__metrics__collect__held_reviews__arr_2"
+  println "$__testing__metrics__collect__held_reviews__out"
 }
 
 :<<'FUN'
@@ -88,12 +92,14 @@ __testing__metrics__collect__held_reviews() {
   $1 reviews   $2 record
 FUN
 __testing__metrics__collect__note_review() {
-  __testing__metrics__collect__note_review__review="$(@get "$2" '.run.review' '')"
+  @get __testing__metrics__collect__note_review__review "$2" '.run.review' ''
   if ! @defined "$__testing__metrics__collect__note_review__review"; then
     println "$1"
     return 0
   fi
-  @push "$1" "$(@wrap "$__testing__metrics__collect__note_review__review")"
+  @wrap __testing__metrics__collect__note_review__wrap_3 "$__testing__metrics__collect__note_review__review"
+  @push __testing__metrics__collect__note_review__out "$1" "$__testing__metrics__collect__note_review__wrap_3"
+  println "$__testing__metrics__collect__note_review__out"
 }
 
 :<<'FUN'
@@ -105,18 +111,17 @@ none can be read from it.
   $4 the reviews already held (struct array of review numbers)
 FUN
 __testing__metrics__collect__absorb_review() {
-  __testing__metrics__collect__absorb_review__iid="$(@get "$2" '.iid')"
+  @get __testing__metrics__collect__absorb_review__iid "$2" '.iid'
   __testing__metrics__collect__absorb_review__tally="$(__testing__metrics__collect__add "$1" '.reviews' 1)"
-  if @is_true "$(@any __testing__metrics__collect__is_review "$4" "$__testing__metrics__collect__absorb_review__iid")"; then
+  if @any __testing__metrics__collect__absorb_review__any_4 __testing__metrics__collect__is_review "$4" "$__testing__metrics__collect__absorb_review__iid"; @is_true "$__testing__metrics__collect__absorb_review__any_4"; then
     __testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.held' 1
     return 0
   fi
 
-  __testing__metrics__collect__absorb_review__options="$(@set \
+  @set __testing__metrics__collect__absorb_review__options \
     "$3" \
     '.review_number' \
     "$__testing__metrics__collect__absorb_review__iid"
-  )"
 
   __testing__metrics__collect__absorb_review__copied="$(testing__metrics__collect_review \
     "$__testing__metrics__collect__absorb_review__options" \
@@ -138,7 +143,8 @@ __testing__metrics__collect__absorb_review() {
   $1 review number (wrapped)   $2 the review's number
 FUN
 __testing__metrics__collect__is_review() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __testing__metrics__collect__is_review__unwrap_5 "$1"
+  [ "$__testing__metrics__collect__is_review__unwrap_5" = "$2" ]
 }
 
 :<<'FUN'
@@ -147,8 +153,9 @@ The tally with one of its counts raised.
   $1 tally   $2 the count's path   $3 how much to add
 FUN
 __testing__metrics__collect__add() {
-  __testing__metrics__collect__add__current="$(@get "$1" "$2")"
-  @set "$1" "$2" "$((__testing__metrics__collect__add__current + $3))"
+  @get __testing__metrics__collect__add__current "$1" "$2"
+  @set __testing__metrics__collect__add__out "$1" "$2" "$((__testing__metrics__collect__add__current + $3))"
+  println "$__testing__metrics__collect__add__out"
 }
 
 :<<'PUB_FUN'
@@ -211,10 +218,11 @@ when neither did.
   $1 the review's pipeline ({iid, base, pipeline, jobs})
 FUN
 __testing__metrics__collect__record_job() {
-  __testing__metrics__collect__record_job__archived="$(@filter \
-    "$(@get "$1" '.jobs' "$(@arr)")" \
+  @arr __testing__metrics__collect__record_job__arr_6
+  @get __testing__metrics__collect__record_job__get_7 "$1" '.jobs' "$__testing__metrics__collect__record_job__arr_6"
+  @filter __testing__metrics__collect__record_job__archived \
+    "$__testing__metrics__collect__record_job__get_7" \
     '.archive == true'
-  )"
   __testing__metrics__collect__record_job__id="$(__testing__metrics__collect__archived_job \
     "$__testing__metrics__collect__record_job__archived" \
     "$__testing__metrics__collect__VERDICT_JOB"
@@ -235,15 +243,15 @@ or nothing when none does.
   $1 the jobs that kept an archive   $2 the job's name, without the pipeline's prefix
 FUN
 __testing__metrics__collect__archived_job() {
-  __testing__metrics__collect__archived_job__job="$(@find \
+  @find __testing__metrics__collect__archived_job__job \
     __testing__metrics__collect__is_job \
     "$1" \
     "$2"
-  )"
   if ! @defined "$__testing__metrics__collect__archived_job__job"; then
     return 0
   fi
-  @get "$__testing__metrics__collect__archived_job__job" '.id'
+  @get __testing__metrics__collect__archived_job__out "$__testing__metrics__collect__archived_job__job" '.id'
+  println "$__testing__metrics__collect__archived_job__out"
 }
 
 :<<'FUN'
@@ -253,7 +261,8 @@ gave it.
   $1 job ({id, name, status, archive})   $2 the job's name
 FUN
 __testing__metrics__collect__is_job() {
-  string__ends_with "$(@get "$1" '.name' '')" "$2"
+  @get __testing__metrics__collect__is_job__get_8 "$1" '.name' ''
+  string__ends_with "$__testing__metrics__collect__is_job__get_8" "$2"
 }
 
 :<<'FUN'
@@ -276,9 +285,11 @@ __testing__metrics__collect__copy_records() {
     return 0
   fi
 
-  @reduce __testing__metrics__collect__copy_record \
-    "$(@split "$__testing__metrics__collect__copy_records__files")" \
+  @split __testing__metrics__collect__copy_records__split_9 "$__testing__metrics__collect__copy_records__files"
+  @reduce __testing__metrics__collect__copy_records__out __testing__metrics__collect__copy_record \
+    "$__testing__metrics__collect__copy_records__split_9" \
     0
+  println "$__testing__metrics__collect__copy_records__out"
 }
 
 :<<'FUN'
@@ -288,6 +299,7 @@ counts it.
   $1 count   $2 file path (wrapped)
 FUN
 __testing__metrics__collect__copy_record() {
-  cp "$(@unwrap "$2")" "$(testing__metrics__dir)/"
+  @unwrap __testing__metrics__collect__copy_record__unwrap_10 "$2"
+  cp "$__testing__metrics__collect__copy_record__unwrap_10" "$(testing__metrics__dir)/"
   println "$(($1 + 1))"
 }

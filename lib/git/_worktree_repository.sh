@@ -27,7 +27,7 @@ Prints the remote the repository <repository> names, the clone readied for
 it, or nothing for a repository that names none.
 FUN
 __git__worktree_repository__remote() {
-  if @defined "$(@get "$1" '.remote' '')"; then
+  if @get __git__worktree_repository__remote__get_1 "$1" '.remote' ''; @defined "$__git__worktree_repository__remote__get_1"; then
     git__forge__ready "$1"
   fi
 }

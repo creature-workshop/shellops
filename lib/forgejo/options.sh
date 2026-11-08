@@ -13,11 +13,12 @@ __forgejo__normalize_review_options() {
   ! @defined "$__forgejo__normalize_review_options__owner" && __forgejo__normalize_review_options__owner="$(manifest__get org 2>/dev/null || echo '')"
   ! @defined "$__forgejo__normalize_review_options__repo" && __forgejo__normalize_review_options__repo="$(manifest__get repo 2>/dev/null || echo '')"
 
-  @set "$1" \
+  @set __forgejo__normalize_review_options__out "$1" \
     '.review_number'    "$__forgejo__normalize_review_options__chosen" \
     '.issue_number' "$__forgejo__normalize_review_options__chosen" \
     '.owner'        "$__forgejo__normalize_review_options__owner" \
     '.repo'         "$__forgejo__normalize_review_options__repo"
+  println "$__forgejo__normalize_review_options__out"
   __forgejo__normalize_review_options__status=$?
   @unlet __forgejo__normalize_review_options__ review_number issue_number owner repo
   return "$__forgejo__normalize_review_options__status"

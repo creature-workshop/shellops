@@ -70,7 +70,8 @@ argv() {
 }
 
 @test "run_all: targets the suite manifest and passes cargo_args" {
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$(@arr --locked)")"
+  @arr at1 --locked
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$at1"
 
   run rust_doctest_run_all "$cfg"
   run argv
@@ -130,7 +131,8 @@ argv() {
   run rust_doctest_junit_path "$(defaults)"
   assert_output "$TEST_PROJ/target/rust_doctest/junit.xml"
 
-  run rust_doctest_junit_path "$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set at2 "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  run rust_doctest_junit_path "$at2"
   assert_output "$TEST_PROJ/engine/target/rust_doctest/junit.xml"
 }
 
@@ -152,16 +154,23 @@ argv() {
 
 @test "suite_defaults: cargo's defaults under the doctest id" {
   cfg="$(defaults)"
-  assert_equal "$(@get "$cfg" '.runner')" "rust_doctest"
-  assert_equal "$(@get "$cfg" '.glob')" "*.rs"
-  assert_equal "$(@join "$(@get "$cfg" '.discovery')" ',')" "native"
+  @get at3 "$cfg" '.runner'
+  assert_equal "$at3" "rust_doctest"
+  @get at4 "$cfg" '.glob'
+  assert_equal "$at4" "*.rs"
+  @get at5 "$cfg" '.discovery'
+  @join at6 "$at5" ','
+  assert_equal "$at6" "native"
 }
 
 @test "suite_schema: pins the runner const and declares manifest and cargo_args only" {
   schema="$(rust_doctest_suite_schema)"
-  assert_equal "$(@get "$schema" '.properties.runner.const')" "rust_doctest"
-  assert_equal "$(@get "$schema" '.properties | keys | join(",")')" "cargo_args,manifest,runner"
-  assert_equal "$(@get "$schema" '.additionalProperties')" "false"
+  @get at7 "$schema" '.properties.runner.const'
+  assert_equal "$at7" "rust_doctest"
+  @get at8 "$schema" '.properties | keys | join(",")'
+  assert_equal "$at8" "cargo_args,manifest,runner"
+  @get at9 "$schema" '.additionalProperties'
+  assert_equal "$at9" "false"
 }
 
 @test "strategies: delegates to cargo's" {

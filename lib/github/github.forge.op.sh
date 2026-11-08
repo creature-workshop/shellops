@@ -57,7 +57,8 @@ list answers an unknown commit with an empty page rather than a refusal.
 Usage: github_run_status "$run_options"
 FUN
   @run_status() {
-    __github_run_status__http_opts="$(__github__open_http_opts "$(@get "$1" '.token' '')")"
+    @get __at1 "$1" '.token' ''
+    __github_run_status__http_opts="$(__github__open_http_opts "$__at1")"
 
     __github_run_status__commit_endpoint="$(__github__render_endpoint "$__github__COMMIT_ENDPOINT" "$1")"
     __github_run_status__commit="$(forge__base__probe "$__github_run_status__commit_endpoint" "$__github_run_status__http_opts")" || return 1
@@ -69,7 +70,8 @@ FUN
     __github_run_status__runs_endpoint="$(__github__render_endpoint "$__github__ACTION_RUNS_ENDPOINT" "$1")"
     __github_run_status__runs="$(http__get "$__github_run_status__runs_endpoint" "$__github_run_status__http_opts")" || return 1
 
-    @jq "$__github__JQ_DIR/run_status.jq" "$__github_run_status__runs"
+    @jq __at_out "$__github__JQ_DIR/run_status.jq" "$__github_run_status__runs"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -88,16 +90,15 @@ FUN
     __github_create_commit_status__token="$(__github__validate_token "$1")" || return 1
     __github_create_commit_status__http_opts="$(__github__http_opts "$__github_create_commit_status__token")"
 
-    if ! @defined "$(@get "$1" '.sha' '')"; then
+    if @get __at2 "$1" '.sha' ''; ! @defined "$__at2"; then
       error "Cannot record a commit status. Missing sha."
       return 1
     fi
 
     __github_create_commit_status__endpoint="$(__github__render_endpoint "$__github__COMMIT_STATUSES_ENDPOINT" "$1")"
-    __github_create_commit_status__words="$(@obj \
+    @obj __github_create_commit_status__words \
       ".$forge__OUTCOME_FAILURE" 'failure' \
       ".$forge__OUTCOME_NONE"    'error'
-    )"
     __github_create_commit_status__body="$(forge__base__commit_status_body \
       "$1" \
       "$__github_create_commit_status__words" \
@@ -143,8 +144,9 @@ FUN
     )" || return 1
 
     __github_create_review__issue_body="$(__github__issue_update_body "$__github_create_review__options")"
-    if [ "$(@len "$(@keys "$__github_create_review__issue_body")")" -gt 0 ]; then
-      __github_create_review__issue="$(@set "$__github_create_review__options" '.issue_number' "$(@get "$__github_create_review__pull" '.number')")"
+    if @keys __at3 "$__github_create_review__issue_body"; @len __at4 "$__at3"; [ "$__at4" -gt 0 ]; then
+      @get __at5 "$__github_create_review__pull" '.number'
+      @set __github_create_review__issue "$__github_create_review__options" '.issue_number' "$__at5"
       http__patch \
         "$(__github__render_endpoint "$__github__ISSUE_ENDPOINT" "$__github_create_review__issue")" \
         "$__github_create_review__issue_body" \
@@ -165,7 +167,7 @@ FUN
     __github_update_review__token="$(__github__validate_token "$__github_update_review__options")" || return 1
     __github_update_review__endpoint="$(__github__endpoint "$__github_update_review__options" "$__github__PULL_ENDPOINT" review_number)" || return 1
     __github_update_review__body="$(__github__pull_request_update_body "$__github_update_review__options")"
-    if [ "$(@len "$(@keys "$__github_update_review__body")")" -eq 0 ]; then
+    if @keys __at6 "$__github_update_review__body"; @len __at7 "$__at6"; [ "$__at7" -eq 0 ]; then
       error "github_update_review: nothing to update (expected title or body)"
       return 1
     fi
@@ -201,9 +203,10 @@ FUN
     __github_create_comment__token="$(__github__validate_token "$__github_create_comment__options")" || return 1
     __github_create_comment__endpoint="$(__github__endpoint "$__github_create_comment__options" "$__github__ISSUE_COMMENTS_ENDPOINT" issue_number)" || return 1
 
+    @obj __at8 '.body' "$2"
     http__post \
       "$__github_create_comment__endpoint" \
-      "$(@obj '.body' "$2")" \
+      "$__at8" \
       "$(__github__http_opts "$__github_create_comment__token")"
   }
 
@@ -245,9 +248,10 @@ FUN
     __github_update_review_comment__token="$(__github__validate_token "$__github_update_review_comment__options")" || return 1
     __github_update_review_comment__endpoint="$(__github__endpoint "$__github_update_review_comment__options" "$__github__ISSUE_COMMENT_ENDPOINT" comment_id)" || return 1
 
+    @obj __at9 '.body' "$2"
     http__patch \
       "$__github_update_review_comment__endpoint" \
-      "$(@obj '.body' "$2")" \
+      "$__at9" \
       "$(__github__http_opts "$__github_update_review_comment__token")"
   }
 
@@ -306,11 +310,11 @@ FUN
   @edit_label() {
     __github_edit_label__token="$(__github__validate_token "$1")" || return 1
     __github_edit_label__name="$(__github__label_name_of "$1")" || return 1
-    __github_edit_label__options="$(@set "$1" '.label_name' "$__github_edit_label__name")"
+    @set __github_edit_label__options "$1" '.label_name' "$__github_edit_label__name"
     __github_edit_label__endpoint="$(__github__render_endpoint "$__github__LABEL_ENDPOINT" "$__github_edit_label__options")"
     __github_edit_label__http_opts="$(__github__http_opts "$__github_edit_label__token")"
 
-    if @is_true "$(@get "$2" '.is_archived' "$(@false)")"; then
+    if @false __at10; @get __at11 "$2" '.is_archived' "$__at10"; @is_true "$__at11"; then
       http__delete "$__github_edit_label__endpoint" "$__github_edit_label__http_opts"
       return
     fi
@@ -331,7 +335,8 @@ FUN
     __github_list_org_repos__endpoint="$(__github__endpoint "$1" "$__github__ORG_REPOS_ENDPOINT" org)" || return 1
 
     __github_list_org_repos__all="$(__github__paginate "$__github_list_org_repos__endpoint" "$(__github__http_opts "$__github_list_org_repos__token")")" || return 1
-    @filter "$__github_list_org_repos__all" '.archived == false'
+    @filter __at_out "$__github_list_org_repos__all" '.archived == false'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -344,7 +349,8 @@ FUN
     __github_current_user__endpoint="$(__github__endpoint "$1" "$__github__USER_ENDPOINT" "")" || return 1
 
     __github_current_user__user="$(http__get "$__github_current_user__endpoint" "$(__github__http_opts "$__github_current_user__token")")" || return 1
-    @get "$__github_current_user__user" '.login'
+    @get __at_out "$__github_current_user__user" '.login'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -355,9 +361,9 @@ Usage: github_get_raw_file "$options" "$filepath"
 FUN
   @get_raw_file() {
     __github_get_raw_file__token="$(__github__validate_token "$1")" || return 1
-    __github_get_raw_file__options="$(@set "$1" '.filepath' "$2")"
+    @set __github_get_raw_file__options "$1" '.filepath' "$2"
     __github_get_raw_file__endpoint="$(__github__endpoint "$__github_get_raw_file__options" "$__github__CONTENTS_ENDPOINT" "owner repo filepath")" || return 1
-    __github_get_raw_file__ref="$(@get "$1" '.ref' '')"
+    @get __github_get_raw_file__ref "$1" '.ref' ''
     if @defined "$__github_get_raw_file__ref"; then
       __github_get_raw_file__endpoint="${__github_get_raw_file__endpoint}?ref=$(http__encode "$__github_get_raw_file__ref")"
     fi
@@ -376,28 +382,29 @@ Usage: github_merged_reviews_since "2026-09-01T00:00:00Z" main
 FUN
   @merged_reviews_since() {
     __github_merged_reviews_since__token="$(forge__resolve_token)"
-    __github_merged_reviews_since__options="$(@obj '.owner' "$(manifest__get org)" '.repo' "$(manifest__get repo)")"
+    @obj __github_merged_reviews_since__options '.owner' "$(manifest__get org)" '.repo' "$(manifest__get repo)"
     __github_merged_reviews_since__endpoint="$(__github__render_endpoint "$__github__PULLS_ENDPOINT" "$__github_merged_reviews_since__options")"
     __github_merged_reviews_since__http_opts="$(__github__http_opts "$__github_merged_reviews_since__token")"
     __github_merged_reviews_since__page=1
-    __github_merged_reviews_since__all="$(@arr)"
+    @arr __github_merged_reviews_since__all
 
     while :; do
       __github_merged_reviews_since__result="$(http__get \
         "${__github_merged_reviews_since__endpoint}?state=closed&base=$(http__encode "$2")&sort=updated&direction=desc&per_page=${__github__PAGE_LIMIT}&page=${__github_merged_reviews_since__page}" \
         "$__github_merged_reviews_since__http_opts"
       )" || return 1
-      __github_merged_reviews_since__all="$(@concat "$__github_merged_reviews_since__all" "$__github_merged_reviews_since__result")"
-      if [ "$(@len "$__github_merged_reviews_since__result")" -lt "$__github__PAGE_LIMIT" ]; then
+      @concat __github_merged_reviews_since__all "$__github_merged_reviews_since__all" "$__github_merged_reviews_since__result"
+      if @len __at12 "$__github_merged_reviews_since__result"; [ "$__at12" -lt "$__github__PAGE_LIMIT" ]; then
         break
       fi
-      if @defined "$1" && [ "$(@get "$__github_merged_reviews_since__result" '.[-1].updated_at' '')" \< "$1" ]; then
+      if @get __at13 "$__github_merged_reviews_since__result" '.[-1].updated_at' ''; @defined "$1" && [ "$__at13" \< "$1" ]; then
         break
       fi
       __github_merged_reviews_since__page=$((__github_merged_reviews_since__page + 1))
     done
 
-    @jq "$__github__JQ_DIR/merged_pulls.jq" "$__github_merged_reviews_since__all" --arg since "$1"
+    @jq __at_out "$__github__JQ_DIR/merged_pulls.jq" "$__github_merged_reviews_since__all" --arg since "$1"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -410,12 +417,14 @@ Usage: github_default_branch '{"owner":"a","repo":"b","token":"t"}'
 FUN
   @default_branch() {
     __github_default_branch__endpoint="$(__github__endpoint "$1" "$__github__REPO_ENDPOINT" "owner repo")" || return 1
+    @get __at14 "$1" '.token' ''
     __github_default_branch__repository="$(http__get \
       "$__github_default_branch__endpoint" \
-      "$(__github__open_http_opts "$(@get "$1" '.token' '')")"
+      "$(__github__open_http_opts "$__at14")"
     )" || return 1
 
-    @get "$__github_default_branch__repository" '.default_branch' ''
+    @get __at_out "$__github_default_branch__repository" '.default_branch' ''
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -443,7 +452,8 @@ FUN
   @current_review() {
     __github_current_review__event="$(__github__event)"
     @defined "$__github_current_review__event" || return 0
-    @get "$__github_current_review__event" '.pull_request.number' '.number' ''
+    @get __at_out "$__github_current_review__event" '.pull_request.number' '.number' ''
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -455,10 +465,12 @@ FUN
   @review_labels() {
     __github_review_labels__event="$(__github__event)"
     if ! @defined "$__github_review_labels__event"; then
-      @arr
+      @arr __at_out
+      println "$__at_out"
       return 0
     fi
-    @jq "$__github__JQ_DIR/event_review_labels.jq" "$__github_review_labels__event"
+    @jq __at_out "$__github__JQ_DIR/event_review_labels.jq" "$__github_review_labels__event"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -474,10 +486,11 @@ FUN
     __github_reconcile_review_labels__endpoint="$(__github__endpoint "$__github_reconcile_review_labels__options" "$__github__ISSUE_LABELS_ENDPOINT" issue_number)" || return 1
     __github_reconcile_review_labels__http_opts="$(__github__http_opts "$__github_reconcile_review_labels__token")"
 
-    if [ "$(@len "$2")" -gt 0 ]; then
+    if @len __at15 "$2"; [ "$__at15" -gt 0 ]; then
+      @obj __at16 '.labels' "$2"
       http__post \
         "$__github_reconcile_review_labels__endpoint" \
-        "$(@obj '.labels' "$2")" \
+        "$__at16" \
         "$__github_reconcile_review_labels__http_opts" > /dev/null || return 1
     fi
     @foreach __github__remove_review_label "$3" "$__github_reconcile_review_labels__options" "$__github_reconcile_review_labels__http_opts"
@@ -493,7 +506,8 @@ much of a comment its author wrote.
 Usage: github_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    println "$(@get "$1" '.body' '')" | markdown__has_leading_quote
+    @get __at17 "$1" '.body' ''
+    println "$__at17" | markdown__has_leading_quote
   }
 
   :<<'FUN'
@@ -505,7 +519,8 @@ Usage: range="$(github_pushed_range)"   # -> abc123..def456, or ""
 FUN
   @pushed_range() {
     __github_pushed_range__event="$(__github__event)"
-    forge__base__range "$(@get "$__github_pushed_range__event" '.before' '')" "${GITHUB_SHA:-HEAD}"
+    @get __at18 "$__github_pushed_range__event" '.before' ''
+    forge__base__range "$__at18" "${GITHUB_SHA:-HEAD}"
   }
 
   :<<'FUN'
@@ -516,7 +531,7 @@ Usage: github_request_review "$options"
 FUN
   @request_review() {
     __github_request_review__options="$(__github__normalize_review_options "$1")"
-    __github_request_review__reviewer="$(@get "$__github_request_review__options" '.reviewer' '')"
+    @get __github_request_review__reviewer "$__github_request_review__options" '.reviewer' ''
     if ! @defined "$__github_request_review__reviewer"; then
       error "Cannot request review. Missing reviewer username."
       return 1
@@ -524,9 +539,11 @@ FUN
     __github_request_review__token="$(__github__validate_token "$__github_request_review__options")" || return 1
     __github_request_review__endpoint="$(__github__endpoint "$__github_request_review__options" "$__github__PULL_REVIEWERS_ENDPOINT" review_number)" || return 1
 
+    @arr __at19 "$__github_request_review__reviewer"
+    @obj __at20 '.reviewers' "$__at19"
     http__post \
       "$__github_request_review__endpoint" \
-      "$(@obj '.reviewers' "$(@arr "$__github_request_review__reviewer")")" \
+      "$__at20" \
       "$(__github__http_opts "$__github_request_review__token")"
   }
 
@@ -543,9 +560,10 @@ FUN
     __github_reviews_awaiting_author__options="$(__github__normalize_review_options "$1")"
     __github_reviews_awaiting_author__http_opts="$(forge__base__with_budget "$(__github__http_opts "$__github_reviews_awaiting_author__token")" "$1")"
     __github_reviews_awaiting_author__query="state=open"
-    __github_reviews_awaiting_author__branch="$(@get "$1" '.branch' '')"
+    @get __github_reviews_awaiting_author__branch "$1" '.branch' ''
     if @defined "$__github_reviews_awaiting_author__branch"; then
-      __github_reviews_awaiting_author__query="state=open&head=$(http__encode "$(@get "$__github_reviews_awaiting_author__options" '.owner'):$__github_reviews_awaiting_author__branch")"
+      @get __at21 "$__github_reviews_awaiting_author__options" '.owner'
+      __github_reviews_awaiting_author__query="state=open&head=$(http__encode "$__at21:$__github_reviews_awaiting_author__branch")"
     fi
 
     __github_reviews_awaiting_author__pulls="$(__github__paginate \
@@ -554,16 +572,17 @@ FUN
       "$__github_reviews_awaiting_author__query"
     )" || return 1
 
-    __github_reviews_awaiting_author__found="$(@arr)"
+    @arr __github_reviews_awaiting_author__found
     __github_reviews_awaiting_author__i=0
-    while [ "$__github_reviews_awaiting_author__i" -lt "$(@len "$__github_reviews_awaiting_author__pulls")" ]; do
+    while @len __at22 "$__github_reviews_awaiting_author__pulls"; [ "$__github_reviews_awaiting_author__i" -lt "$__at22" ]; do
+      @get __at23 "$__github_reviews_awaiting_author__pulls" ".[$__github_reviews_awaiting_author__i]"
       __github_reviews_awaiting_author__record="$(__github__awaiting_record \
-        "$(@get "$__github_reviews_awaiting_author__pulls" ".[$__github_reviews_awaiting_author__i]")" \
+        "$__at23" \
         "$__github_reviews_awaiting_author__options" \
         "$__github_reviews_awaiting_author__http_opts"
       )" || return 1
       if @defined "$__github_reviews_awaiting_author__record"; then
-        __github_reviews_awaiting_author__found="$(@push "$__github_reviews_awaiting_author__found" "$__github_reviews_awaiting_author__record")"
+        @push __github_reviews_awaiting_author__found "$__github_reviews_awaiting_author__found" "$__github_reviews_awaiting_author__record"
       fi
       __github_reviews_awaiting_author__i=$((__github_reviews_awaiting_author__i + 1))
     done
@@ -645,9 +664,11 @@ FUN
     __github_review_commit_range__event="$(__github__event)"
     @defined "$__github_review_commit_range__event" || return 0
 
+    @get __at24 "$__github_review_commit_range__event" '.pull_request.base.sha' ''
+    @get __at25 "$__github_review_commit_range__event" '.pull_request.head.sha' ''
     forge__base__range \
-      "$(@get "$__github_review_commit_range__event" '.pull_request.base.sha' '')" \
-      "$(@get "$__github_review_commit_range__event" '.pull_request.head.sha' '')"
+      "$__at24" \
+      "$__at25"
   }
 
   :<<'FUN'
@@ -658,7 +679,8 @@ the ref's workflows say.
 Usage: github_no_run_push_options   # -> []
 FUN
   @no_run_push_options() {
-    @arr
+    @arr __at_out
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -681,8 +703,8 @@ Uploads a file as a release asset on GitHub.
 Usage: github_upload_artifact "$upload_options"
 FUN
   @upload_artifact() {
-    __github_upload_artifact__filepath="$(@get "$1" '.filepath')"
-    __github_upload_artifact__filename="$(@get "$1" '.filename')"
+    @get __github_upload_artifact__filepath "$1" '.filepath'
+    @get __github_upload_artifact__filename "$1" '.filename'
     __github_upload_artifact__token="$(__github__validate_token "$1")" || return 1
 
     if ! @defined "$__github_upload_artifact__filepath" || ! @defined "$__github_upload_artifact__filename"; then
@@ -692,7 +714,7 @@ FUN
 
     __github_upload_artifact__endpoint="$(__github__upload_endpoint "$1")"
     __github_upload_artifact__http_opts="$(__github__http_opts "$__github_upload_artifact__token")"
-    __github_upload_artifact__http_opts="$(@set "$__github_upload_artifact__http_opts" '.upload_mode' 'binary')"
+    @set __github_upload_artifact__http_opts "$__github_upload_artifact__http_opts" '.upload_mode' 'binary'
 
     http__upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
   }

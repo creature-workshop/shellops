@@ -90,7 +90,8 @@ Prints true when Cursor CLI version $1 is installed in the tools home, false
 otherwise.
 PUB_FUN
 cursor_agent__installed() {
-  @succeeds [ -x "$(cursor_agent__bin_dir "$1")/agent" ]
+  @succeeds __cursor_agent__installed__out [ -x "$(cursor_agent__bin_dir "$1")/agent" ]
+  println "$__cursor_agent__installed__out"
 }
 
 : <<'PUB_FUN'

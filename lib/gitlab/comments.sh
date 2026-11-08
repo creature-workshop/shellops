@@ -20,17 +20,16 @@ __gitlab__review_notes() {
   __gitlab__review_notes__token="$(__gitlab__validate_token "$__gitlab__review_notes__options")" || return 1
   __gitlab__review_notes__project_path="$(__gitlab__project_path "$__gitlab__review_notes__options")" || return 1
 
-  __gitlab__review_notes__iid="$(@get "$__gitlab__review_notes__options" '.review_number')"
+  @get __gitlab__review_notes__iid "$__gitlab__review_notes__options" '.review_number'
   if ! @defined "$__gitlab__review_notes__iid"; then
     error "__gitlab__review_notes: missing review_number (MR iid)"
     return 1
   fi
 
   __gitlab__review_notes__query="$(__gitlab__load_graphql 'list-mr-notes')" || return 1
-  __gitlab__review_notes__variables="$(@obj \
+  @obj __gitlab__review_notes__variables \
     '.projectPath' "$__gitlab__review_notes__project_path" \
     '.iid'         "$(__gitlab__iid_var "$__gitlab__review_notes__iid")"
-  )"
   __gitlab__review_notes__http_opts="$(__gitlab__http_opts "$__gitlab__review_notes__token")"
 
   __gitlab__review_notes__notes="$(
@@ -42,7 +41,8 @@ __gitlab__review_notes() {
       '.project.mergeRequest.notes'
   )" || return 1
 
-  @jq "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab__review_notes__notes"
+  @jq __gitlab__review_notes__out "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab__review_notes__notes"
+  println "$__gitlab__review_notes__out"
 }
 
 :<<'FUN'
@@ -69,7 +69,7 @@ gitlab__create_mr_comment() {
   __gitlab__create_mr_comment__token="$(__gitlab__validate_token "$1")" || return 1
   __gitlab__create_mr_comment__project_path="$(__gitlab__project_path "$1")" || return 1
 
-  __gitlab__create_mr_comment__iid="$(@get "$1" '.review_number')"
+  @get __gitlab__create_mr_comment__iid "$1" '.review_number'
   if ! @defined "$__gitlab__create_mr_comment__iid"; then
     error "Cannot create MR comment. Missing review_number (MR iid)."
     return 1
@@ -78,28 +78,27 @@ gitlab__create_mr_comment() {
   __gitlab__create_mr_comment__http_opts="$(__gitlab__http_opts "$__gitlab__create_mr_comment__token")"
 
   __gitlab__create_mr_comment__id_query="$(__gitlab__load_graphql 'get-mr-id')" || return 1
-  __gitlab__create_mr_comment__variables="$(@obj \
+  @obj __gitlab__create_mr_comment__variables \
     '.projectPath' "$__gitlab__create_mr_comment__project_path" \
     '.iid'         "$(__gitlab__iid_var "$__gitlab__create_mr_comment__iid")"
-  )"
 
   __gitlab__create_mr_comment__result="$(__gitlab__graphql "$__gitlab__create_mr_comment__id_query" "$__gitlab__create_mr_comment__variables" "$__gitlab__create_mr_comment__http_opts")" || return 1
 
-  __gitlab__create_mr_comment__mr_gid="$(@get "$__gitlab__create_mr_comment__result" '.project.mergeRequest.id')"
+  @get __gitlab__create_mr_comment__mr_gid "$__gitlab__create_mr_comment__result" '.project.mergeRequest.id'
   if ! @defined "$__gitlab__create_mr_comment__mr_gid"; then
     error "Could not resolve GitLab MR GID for !${__gitlab__create_mr_comment__iid} in ${__gitlab__create_mr_comment__project_path}"
     return 1
   fi
 
   __gitlab__create_mr_comment__create_query="$(__gitlab__load_graphql 'create-note')" || return 1
-  __gitlab__create_mr_comment__create_variables="$(@obj \
+  @obj __gitlab__create_mr_comment__create_variables \
     '.noteableId' "$__gitlab__create_mr_comment__mr_gid" \
     '.body'       "$__gitlab__create_mr_comment__body"
-  )"
 
   __gitlab__create_mr_comment__create_result="$(__gitlab__graphql "$__gitlab__create_mr_comment__create_query" "$__gitlab__create_mr_comment__create_variables" "$__gitlab__create_mr_comment__http_opts")" || return 1
 
   __gitlab__check_mutation_errors "$__gitlab__create_mr_comment__create_result" 'createNote' || return 1
 
-  @get "$__gitlab__create_mr_comment__create_result" '.createNote.note'
+  @get __gitlab__create_mr_comment__out "$__gitlab__create_mr_comment__create_result" '.createNote.note'
+  println "$__gitlab__create_mr_comment__out"
 }

@@ -105,7 +105,7 @@ profile__describe() {
 @foreach callback: prints the --list line for the wrapped profiler <name>.
 FUN
 __profile__describe() {
-  __profile__describe__name="$(@unwrap "$1")"
+  @unwrap __profile__describe__name "$1"
   printf '%-12s %s\n' \
     "$__profile__describe__name" \
     "$(profile__summary "$__profile__describe__name")"

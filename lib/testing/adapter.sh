@@ -79,7 +79,8 @@ MODULE
 The adapter contract: every registered adapter <id> must define a function
 named <id>_<suffix> for each suffix in this struct array.
 CONST
-__testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$(@arr run_selected run_all suite_schema suite_defaults)}"
+@arr __at1 run_selected run_all suite_schema suite_defaults
+__testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$__at1}"
 
 : <<'CONST'
 Co-located caller that folds the per-runner fragments into one discriminated-
@@ -89,7 +90,8 @@ CONST
 __testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
 
 # CONST: Registry of adapter ids as a struct string array.
-__testing__adapter__REGISTRY="${__testing__adapter__REGISTRY:-$(@arr)}"
+@arr __at2
+__testing__adapter__REGISTRY="${__testing__adapter__REGISTRY:-$__at2}"
 
 :<<'PUB_FUN'
 Registers an adapter by id after validating that it satisfies the contract.
@@ -106,7 +108,8 @@ testing__register_adapter() {
     return 1
   fi
 
-  __testing__adapter__REGISTRY="$(@push "$__testing__adapter__REGISTRY" "$(@wrap "$1")")"
+  @wrap __testing__register_adapter__wrap_3 "$1"
+  @push __testing__adapter__REGISTRY "$__testing__adapter__REGISTRY" "$__testing__register_adapter__wrap_3"
 }
 
 :<<'PUB_FUN'
@@ -138,7 +141,9 @@ Prints the struct boolean for whether an adapter is registered under <id>.
 Usage: if @is_true "$(testing__adapter_registered "<id>")"; then ... fi
 PUB_FUN
 testing__adapter_registered() {
-  @succeeds @defined "$(@find __testing__adapter__id_eq "$__testing__adapter__REGISTRY" "$1")"
+  @find __testing__adapter_registered__find_4 __testing__adapter__id_eq "$__testing__adapter__REGISTRY" "$1"
+  @succeeds __testing__adapter_registered__out @defined "$__testing__adapter_registered__find_4"
+  println "$__testing__adapter_registered__out"
 }
 
 :<<'PUB_FUN'
@@ -147,7 +152,8 @@ Returns the registered adapter ids as a sorted struct array ("[]" when none).
 Usage: testing__adapter_ids
 PUB_FUN
 testing__adapter_ids() {
-  @unique "$__testing__adapter__REGISTRY"
+  @unique __testing__adapter_ids__out "$__testing__adapter__REGISTRY"
+  println "$__testing__adapter_ids__out"
 }
 
 :<<'PUB_FUN'
@@ -205,9 +211,11 @@ the adapter is complete).
   $1 id
 FUN
 __testing__adapter__missing_contract() {
-  __testing__adapter__missing_contract__fns="$(@map \
-    __testing__adapter__missing_fn "$__testing__adapter__CONTRACT" "$1")"
-  @join "$(@filter "$__testing__adapter__missing_contract__fns" '. != ""')" ", "
+  @map __testing__adapter__missing_contract__fns \
+    __testing__adapter__missing_fn "$__testing__adapter__CONTRACT" "$1"
+  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" '. != ""'
+  @join __testing__adapter__missing_contract__out "$__testing__adapter__missing_contract__filter_5" ", "
+  println "$__testing__adapter__missing_contract__out"
 }
 
 :<<'FUN'
@@ -217,7 +225,8 @@ is undefined, or to "" when it is defined.
   $1 suffix (wrapped)   $2 id
 FUN
 __testing__adapter__missing_fn() {
-  __testing__adapter__missing_fn__fn="${2}_$(@unwrap "$1")"
+  @unwrap __testing__adapter__missing_fn__unwrap_6 "$1"
+  __testing__adapter__missing_fn__fn="${2}_$__testing__adapter__missing_fn__unwrap_6"
   if command -v "$__testing__adapter__missing_fn__fn" >/dev/null 2>&1; then
     printf ''
   else
@@ -231,7 +240,8 @@ __testing__adapter__missing_fn() {
   $1 element (wrapped)   $2 target id
 FUN
 __testing__adapter__id_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __testing__adapter__id_eq__unwrap_7 "$1"
+  [ "$__testing__adapter__id_eq__unwrap_7" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -246,7 +256,8 @@ testing__suite_defaults() {
   if command -v "${1}_suite_defaults" >/dev/null 2>&1; then
     "${1}_suite_defaults"
   else
-    @obj
+    @obj __testing__suite_defaults__out
+    println "$__testing__suite_defaults__out"
   fi
 }
 
@@ -263,7 +274,8 @@ testing__runner_strategies() {
   if command -v "${1}_strategies" >/dev/null 2>&1; then
     "${1}_strategies"
   else
-    @arr
+    @arr __testing__runner_strategies__out
+    println "$__testing__runner_strategies__out"
   fi
 }
 
@@ -295,7 +307,8 @@ testing__runner_selected_packages() {
   if command -v "${__testing__runner_selected_packages__runner}_selected_packages" >/dev/null 2>&1; then
     "${__testing__runner_selected_packages__runner}_selected_packages" "$@"
   else
-    @arr
+    @arr __testing__runner_selected_packages__out
+    println "$__testing__runner_selected_packages__out"
   fi
 }
 
@@ -327,9 +340,11 @@ resolves only same-document refs -- enforces them wherever the block is embedded
 Usage: testing__suites_schema
 PUB_FUN
 testing__suites_schema() {
-  __testing__suites_schema__fragments="$(@reduce \
-    __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$(@obj)")"
-  @jq "$__testing__adapter__SUITES_SCHEMA" "$__testing__suites_schema__fragments"
+  @obj __testing__suites_schema__obj_8
+  @reduce __testing__suites_schema__fragments \
+    __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__obj_8"
+  @jq __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" "$__testing__suites_schema__fragments"
+  println "$__testing__suites_schema__out"
 }
 
 :<<'FUN'
@@ -341,20 +356,20 @@ fragment's `discovery` property from this enum.
   $1 acc (object)   $2 id (wrapped)
 FUN
 __testing__adapter__collect_fragment() {
-  __testing__adapter__collect_fragment__id="$(@unwrap "$2")"
+  @unwrap __testing__adapter__collect_fragment__id "$2"
 
-  __testing__adapter__collect_fragment__discovery="$(@concat \
-    "$(@arr default)" \
+  @arr __testing__adapter__collect_fragment__arr_9 default
+  @concat __testing__adapter__collect_fragment__discovery \
+    "$__testing__adapter__collect_fragment__arr_9" \
     "$(testing__runner_strategies "$__testing__adapter__collect_fragment__id")"
-  )"
 
-  __testing__adapter__collect_fragment__entry="$(@obj \
+  @obj __testing__adapter__collect_fragment__entry \
     '.schema' "$("${__testing__adapter__collect_fragment__id}_suite_schema")" \
     '.discovery' "$__testing__adapter__collect_fragment__discovery"
-  )"
 
-  @set "$1" ".\"$__testing__adapter__collect_fragment__id\"" \
+  @set __testing__adapter__collect_fragment__out "$1" ".\"$__testing__adapter__collect_fragment__id\"" \
     "$__testing__adapter__collect_fragment__entry"
+  println "$__testing__adapter__collect_fragment__out"
 }
 
 :<<'PUB_FUN'
@@ -387,7 +402,10 @@ lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
 Usage: testing__effective_suites "$suites"
 PUB_FUN
 testing__effective_suites() {
-  @reduce __testing__adapter__merge_effective "$(@entries "$1")" "$(@obj)"
+  @entries __testing__effective_suites__entries_10 "$1"
+  @obj __testing__effective_suites__obj_11
+  @reduce __testing__effective_suites__out __testing__adapter__merge_effective "$__testing__effective_suites__entries_10" "$__testing__effective_suites__obj_11"
+  println "$__testing__effective_suites__out"
 }
 
 :<<'FUN'
@@ -403,19 +421,21 @@ __testing__adapter__merge_effective() {
   __testing__adapter__merge_effective__suite="$__testing__adapter__merge_effective__key"
   __testing__adapter__merge_effective__cfg="$__testing__adapter__merge_effective__value"
   @unlet __testing__adapter__merge_effective__ key value
-  __testing__adapter__merge_effective__runner="$(@get \
+  @get __testing__adapter__merge_effective__runner \
     "$__testing__adapter__merge_effective__cfg" \
     '.runner' \
-    "$__testing__adapter__merge_effective__suite")"
-  __testing__adapter__merge_effective__cfg="$(@set \
+    "$__testing__adapter__merge_effective__suite"
+  @set __testing__adapter__merge_effective__cfg \
     "$__testing__adapter__merge_effective__cfg" \
     '.runner' "$__testing__adapter__merge_effective__runner" \
-    '.suite' "$__testing__adapter__merge_effective__suite")"
+    '.suite' "$__testing__adapter__merge_effective__suite"
   __testing__adapter__merge_effective__defaults="$(testing__suite_defaults \
     "$__testing__adapter__merge_effective__runner")"
 
-  @set "$1" ".\"$__testing__adapter__merge_effective__suite\"" \
-    "$(@merge "$__testing__adapter__merge_effective__defaults" "$__testing__adapter__merge_effective__cfg")"
+  @merge __testing__adapter__merge_effective__merge_12 "$__testing__adapter__merge_effective__defaults" "$__testing__adapter__merge_effective__cfg"
+  @set __testing__adapter__merge_effective__out "$1" ".\"$__testing__adapter__merge_effective__suite\"" \
+    "$__testing__adapter__merge_effective__merge_12"
+  println "$__testing__adapter__merge_effective__out"
 }
 
 :<<'PUB_FUN'
@@ -431,7 +451,9 @@ args:
 Usage: testing__suite_patterns "$suite_def" '.glob'
 PUB_FUN
 testing__suite_patterns() {
-  @get "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$(@arr)"
+  @arr __testing__suite_patterns__none
+  @get __testing__suite_patterns__out "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$__testing__suite_patterns__none"
+  println "$__testing__suite_patterns__out"
 }
 
 :<<'PUB_FUN'
@@ -444,10 +466,13 @@ args:
 Usage: testing__normalize_tests "$area_value"
 PUB_FUN
 testing__normalize_tests() {
-  __testing__normalize_tests__tests="$(@get "$1" '.tests' "$(@obj)")"
-  if [ "$(@typeof "$__testing__normalize_tests__tests")" = "object" ]; then
-    @compact "$__testing__normalize_tests__tests"
+  @obj __testing__normalize_tests__obj_14
+  @get __testing__normalize_tests__tests "$1" '.tests' "$__testing__normalize_tests__obj_14"
+  if @typeof __testing__normalize_tests__typeof_15 "$__testing__normalize_tests__tests"; [ "$__testing__normalize_tests__typeof_15" = "object" ]; then
+    @compact __testing__normalize_tests__out "$__testing__normalize_tests__tests"
+    println "$__testing__normalize_tests__out"
   else
-    @obj
+    @obj __testing__normalize_tests__out
+    println "$__testing__normalize_tests__out"
   fi
 }

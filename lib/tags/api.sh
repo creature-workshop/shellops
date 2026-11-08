@@ -28,7 +28,7 @@ the v a tag may lead with.
   tags__version "$(@tag 0.67.0-1.alpha)"  ->  0.67.0
 PUB_FUN
 tags__version() {
-  __tags__version__name="$(@unwrap "$1")"
+  @unwrap __tags__version__name "$1"
   __tags__version__bare="$(versions__bare_version "$__tags__version__name")"
   println "${__tags__version__bare%%-*}"
 }
@@ -41,7 +41,8 @@ clean version, which is on no tier.
   tags__tier "$(@tag 1.2.3)"           ->
 PUB_FUN
 tags__tier() {
-  @get "$(__tags__parsed "$1")" '.pre_type' ''
+  @get __tags__tier__out "$(__tags__parsed "$1")" '.pre_type' ''
+  println "$__tags__tier__out"
 }
 
 : <<'PUB_FUN'
@@ -53,7 +54,8 @@ written in, and nothing for a tier alone or a clean version.
   tags__count "$(@tag 0.67.0-dev)"       ->
 PUB_FUN
 tags__count() {
-  @get "$(__tags__parsed "$1")" '.pre_inc' ''
+  @get __tags__count__out "$(__tags__parsed "$1")" '.pre_inc' ''
+  println "$__tags__count__out"
 }
 
 : <<'PUB_FUN'
@@ -64,7 +66,8 @@ and on a clean version, which is on none.
   tags__on_tier "$(@tag 1.2.3)" rc            ->  false
 PUB_FUN
 tags__on_tier() {
-  @succeeds [ "$(tags__tier "$1")" = "$2" ]
+  @succeeds __tags__on_tier__out [ "$(tags__tier "$1")" = "$2" ]
+  println "$__tags__on_tier__out"
 }
 
 : <<'FUN'
@@ -72,5 +75,6 @@ Prints the version struct versions__parse_version reads out of the <tag>'s
 name.
 FUN
 __tags__parsed() {
-  versions__parse_version "$(@unwrap "$1")"
+  @unwrap __tags__parsed__unwrap_1 "$1"
+  versions__parse_version "$__tags__parsed__unwrap_1"
 }

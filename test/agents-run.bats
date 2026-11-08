@@ -30,10 +30,12 @@ stub_facade() {
   agents__with_key() { printf '%s\n' "$1"; }
   agents__selected() { printf 'cursor\n'; }
   agents__run() {
-    echo "run|$(@get "$1" '.provider')|$2" >> "$CALLS"
+    @get __stub_facade__get_1 "$1" '.provider'
+    echo "run|$__stub_facade__get_1|$2" >> "$CALLS"
     printf '%s\n' "$1" > "$OPTS_SEEN"
     if [ "$START_FAILS" = true ]; then return 1; fi
-    @obj '.agent_id' a1 '.run_id' r1 '.url' 'https://cursor.example/agents/a1'
+    @obj __stub_facade__out '.agent_id' a1 '.run_id' r1 '.url' 'https://cursor.example/agents/a1'
+    println "$__stub_facade__out"
   }
   agents__poll() {
     echo "poll|$2|$3" >> "$CALLS"
@@ -42,14 +44,15 @@ stub_facade() {
   }
   agents__get_run() {
     echo "get_run|$2|$3" >> "$CALLS"
-    @get "$RUNS" ".\"$3\"" "$RECORD"
+    @get __stub_facade__out "$RUNS" ".\"$3\"" "$RECORD"
+    println "$__stub_facade__out"
   }
-  agents__cancel() { echo "cancel|$2|$3" >> "$CALLS"; @obj '.id' "$3"; }
+  agents__cancel() { echo "cancel|$2|$3" >> "$CALLS"; @obj __agents__cancel__out '.id' "$3"; println "$__agents__cancel__out"; }
   agents__list_agents() { printf '%s\n' "$AGENTS"; }
-  forge__new_review_options() { @obj '.review_number' '' '.reviewer' '' '.token' ''; }
-  forge__create_review_comment() { echo "comment|$(@get "$1" '.review_number')|$(@get "$1" '.token')|$2" >> "$CALLS"; }
-  forge__request_review() { echo "review|$(@get "$1" '.review_number')|$(@get "$1" '.reviewer')" >> "$CALLS"; }
-  agents__incident_open() { echo "incident_open|$1|$2|$3" >> "$CALLS"; @obj '.identifier' OPS-1; }
+  forge__new_review_options() { @obj __forge__new_review_options__out '.review_number' '' '.reviewer' '' '.token' ''; println "$__forge__new_review_options__out"; }
+  forge__create_review_comment() { @get __stub_facade__get_2 "$1" '.review_number'; @get __stub_facade__get_3 "$1" '.token'; echo "comment|$__stub_facade__get_2|$__stub_facade__get_3|$2" >> "$CALLS"; }
+  forge__request_review() { @get __stub_facade__get_4 "$1" '.review_number'; @get __stub_facade__get_5 "$1" '.reviewer'; echo "review|$__stub_facade__get_4|$__stub_facade__get_5" >> "$CALLS"; }
+  agents__incident_open() { echo "incident_open|$1|$2|$3" >> "$CALLS"; @obj __agents__incident_open__out '.identifier' OPS-1; println "$__agents__incident_open__out"; }
   agents__incident_close() { echo "incident_close|$1|$2" >> "$CALLS"; }
 }
 

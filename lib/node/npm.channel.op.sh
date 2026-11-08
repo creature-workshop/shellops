@@ -21,8 +21,8 @@ DOC
 __node__npm_channel__install() {
   __node__npm_channel__install__tool="$1"
   __node__npm_channel__install__package="$(__node__npm_channel__package "$1" "$2")"
-  __node__npm_channel__install__version="$(@get "$2" '.version')"
-  __node__npm_channel__install__bin="$(@get "$2" '.bin' '')"
+  @get __node__npm_channel__install__version "$2" '.version'
+  @get __node__npm_channel__install__bin "$2" '.bin' ''
 
   node__package_install \
     "$__node__npm_channel__install__tool" \
@@ -48,7 +48,8 @@ Prints true when the pinned version of the tool's package is installed.
   __node__npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
 FUN
 __node__npm_channel__installed() {
-  node__package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$(@get "$2" '.version')"
+  @get __node__npm_channel__installed__get_1 "$2" '.version'
+  node__package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$__node__npm_channel__installed__get_1"
 }
 
 : <<'FUN'
@@ -59,7 +60,8 @@ name otherwise.
   __node__npm_channel__package tsc '{"version":"5.9.2","pkg":"typescript"}'    ->  typescript
 FUN
 __node__npm_channel__package() {
-  @get "$2" '.pkg' "$1"
+  @get __node__npm_channel__package__out "$2" '.pkg' "$1"
+  println "$__node__npm_channel__package__out"
 }
 
 :<<'DOC'

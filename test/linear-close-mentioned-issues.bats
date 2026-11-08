@@ -371,8 +371,10 @@ EOF
 # it is covered where that is the subject: test/forge.api.bats.
 declared() {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$(@arr "$1")")"
-  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$(@arr)")"
+  @arr __declared__arr_1 "$1"
+  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$__declared__arr_1")"
+  @arr __declared__arr_2
+  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$__declared__arr_2")"
   linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 }
 
@@ -627,7 +629,8 @@ EOF
 
 @test "closes on merge: a declaration of another team's ticket is read when that team is among the keys" {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  sources="$(linear__sources_at description "$(@arr "Closes BIZ-7 and OPS-1")")"
+  @arr at3 "Closes BIZ-7 and OPS-1"
+  sources="$(linear__sources_at description "$at3")"
 
   run linear__closing_ids "$(linear__mention_records_in "$sources" "(OPS|BIZ)")"
 
@@ -650,7 +653,7 @@ kaitos_states="$(@obj ".nodes" "$(@arr)")"
 kaitos="$(@obj ".key" KAITOS ".states" "$kaitos_states")"
 teams="$(@arr "$ops" "$biz" "$kaitos")"
 
-linear__get_issue() { @obj ".id" "uuid-$1" ".state" "$(@obj ".type" started)"; }
+linear__get_issue() { @obj __linear__get_issue__obj_1 ".type" started; @obj __linear__get_issue__out ".id" "uuid-$1" ".state" "$__linear__get_issue__obj_1"; println "$__linear__get_issue__out"; }
 linear__update_issue_state() { echo "moved $1 to $2"; }
 
 close_mentioned_issues "$(@arr OPS-1 BIZ-2 KAITOS-3)" "$teams" "$(@obj ".token" t)"
@@ -669,8 +672,8 @@ export FORGE_ADMIN_TOKEN="test-token"
 export LINEAR_API_KEY="test-linear"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-collect_review_numbers() { @arr; }
-linear__list_teams() { @arr; }
+collect_review_numbers() { @arr __collect_review_numbers__out; println "$__collect_review_numbers__out"; }
+linear__list_teams() { @arr __linear__list_teams__out; println "$__linear__list_teams__out"; }
 main
 EOF
   assert_success

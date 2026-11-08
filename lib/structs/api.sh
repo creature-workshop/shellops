@@ -85,35 +85,62 @@ __structs__NL="
 "
 
 :<<'CONST'
-Every verb with an implementation per backend, one name per word: @<verb>
-is defined below as a call to __structs__dispatch, which runs the chosen
-backend's __structs__<backend>__<verb>. The awk engine and the SILT backend
-carry each of these, and the differential suite holds their answers to
-jq's. Porting a verb is exactly: write its implementation in each backend
-and add its name here.
+Every verb the backend implements, one name per word: @<verb> is defined
+below as a call to __structs__dispatch, which runs the backend's
+__structs__<backend>__<verb>. Adding a verb is exactly: write its
+implementation in the backend and add its name here.
 CONST
 __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compact sum intersect difference concat unique entries keys values join split is_valid encode_string len'
 
 :<<'CONST'
-The backend the verbs run on, as STRUCTS_BACKEND names it: jq, awk or
-silt. The boot chooses before this file loads: silt where the strata tree
-it fetched holds the SILT library, jq where it does not and jq is
-installed, and the awk engine where neither is, so ops install can run
-before jq exists and install it; a test pins it (lib/self/structs.sh). A
-caller that reaches this file without the boot runs on jq. Chosen once,
-and sticky: this file is sourced more than once per process, and a later
-pass keeps the first choice.
+The backend the verbs run on: silt, the SILT library from strata, which
+the boot fetches and sources before this file loads (lib/self/structs.sh).
+The verbs run in the calling shell and write their result into the
+register below; a verb that takes a jq expression runs the installed jq
+through the backend's adapter.
 CONST
-__structs__BACKEND="${__structs__BACKEND:-${STRUCTS_BACKEND:-jq}}"
+__structs__BACKEND=silt
 
 :<<'DOC'
-The chosen backend's fragment, lib/structs/<backend>/backend.sh: its
-implementations of the verbs, and under a backend that is not jq, what
-shadows the jq command: under awk a stand-in that refuses, under silt an
-adapter that runs the installed jq on a translated document. A backend
-nothing provides fails here, naming the file.
+The backend's fragment, lib/structs/silt/backend.sh: its implementations
+of the verbs, and the adapter that shadows the jq command and runs the
+installed jq on a translated document. The verbs run on SILT's, which the
+boot makes present (lib/self/structs.sh); a shell that sources this file
+without the boot gets them from the library SILT_DIR names, and fails,
+saying so, when it names none.
 DOC
+if ! command -v silt__read >/dev/null 2>&1; then
+  if [ -n "${SILT_DIR:-}" ] && [ -f "$SILT_DIR/api.sh" ]; then
+    . "$SILT_DIR/api.sh"
+  else
+    fatal "structs: SILT is not loaded and SILT_DIR names no library; source .envrc first (ADR 000048)"
+  fi
+fi
 . "$__structs__DIR/$__structs__BACKEND/backend.sh"
+
+# VAR: The register: what the backend's last verb computed. A public verb reads it and answers.
+__structs__RESULT=''
+
+:<<'FUN'
+Assigns <value> to the variable <name> in the calling shell, the way every
+value verb answers: the caller names the variable first, and the verb
+prints nothing. A verb clears the variable this way before it runs, so a
+verb that fails leaves it empty, never a stale value. Fails, naming it,
+when <name> is not a variable name, which is what a call with a document
+where the name goes looks like.
+
+  __structs__answer_to x '{"a":1}'
+FUN
+__structs__answer_to() {
+  case "$1" in
+    # structs-lint: allow -- a variable name's spelling, checked before an eval
+    '' | [0-9]* | *[!A-Za-z0-9_]*)
+      fatal "structs: a verb writes its result into the variable named first, and '$1' is not a variable name"
+      return 1
+      ;;
+  esac
+  eval "$1=\$2"
+}
 
 :<<'FUN'
 What jq -r prints for path $2 of document $1, on whichever backend is live.
@@ -143,7 +170,7 @@ default answers without a backend call.
 FUN
 __structs__query_first() {
   if ! @defined "$1"; then
-    println "$2"
+    __structs__RESULT="$2"
     return 0
   fi
 
@@ -196,13 +223,10 @@ Echoes the jq type at <path> in <json> and returns non-zero unless it matches
 FUN
 __structs__validate_path_type() {
   __structs__normalized_path "$2"
-  __structs__validate_path_type__type="$(__structs__query_type "$1" "$__structs__normalized_path__value" 2>/dev/null)"
-  if printf '%s' "$__structs__validate_path_type__type" | grep -Eq "$3"; then
-    return 0
-  else
-    println "$__structs__validate_path_type__type"
-    return 1
-  fi
+  __structs__query_type "$1" "$__structs__normalized_path__value" 2>/dev/null
+  __structs__validate_path_type__type="$__structs__RESULT"
+  __structs__RESULT="$__structs__validate_path_type__type"
+  printf '%s' "$__structs__validate_path_type__type" | grep -Eq "$3"
 }
 
 :<<'FUN'
@@ -323,12 +347,15 @@ defined result, in one backend call however many paths there are. The last
 argument is the fallback default.
 PUB_FUN
 @get() {
-  __structs__get__json="$1"
-  shift
+  __structs__get__out="$1"
+  __structs__answer_to "$__structs__get__out" '' || return 1
+  __structs__get__json="$2"
+  shift 2
 
   if [ $# -eq 1 ]; then
     __structs__normalized_path "$1"
-    __structs__query_raw "$__structs__get__json" "$__structs__normalized_path__value"
+    __structs__query_raw "$__structs__get__json" "$__structs__normalized_path__value" || return $?
+    __structs__answer_to "$__structs__get__out" "$__structs__RESULT"
     return
   fi
 
@@ -343,7 +370,8 @@ PUB_FUN
     __structs__get__i=$((__structs__get__i + 1))
   done
 
-  __structs__query_first "$__structs__get__json" "$@"
+  __structs__query_first "$__structs__get__json" "$@" || return $?
+  __structs__answer_to "$__structs__get__out" "$__structs__RESULT"
 }
 
 :<<'FUN'
@@ -518,7 +546,11 @@ Usage:
   @unwrap "$struct" "$(@obj '.compact' true)"
 PUB_FUN
 @unwrap() {
-  __structs__dispatch unwrap "$@"
+  __structs__unwrap__out="$1"
+  __structs__answer_to "$__structs__unwrap__out" '' || return 1
+  shift
+  __structs__dispatch unwrap "$@" || return $?
+  __structs__answer_to "$__structs__unwrap__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -531,17 +563,21 @@ Usage:
   @scalar "$struct" '.field'
 PUB_FUN
 @scalar() {
-  __structs__dispatch scalar "$@"
+  __structs__scalar__out="$1"
+  __structs__answer_to "$__structs__scalar__out" '' || return 1
+  shift
+  __structs__dispatch scalar "$@" || return $?
+  __structs__answer_to "$__structs__scalar__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Encodes a bash string as a struct string value. Same as @encode_string;
 pairs with @unwrap for string round-trips.
 
-Usage: @wrap "$bash_string"
+Usage: @wrap <result> "$bash_string"
 PUB_FUN
 @wrap() {
-  @encode_string "$1"
+  @encode_string "$1" "$2"
 }
 
 :<<'PUB_FUN'
@@ -552,15 +588,15 @@ objects already carry them (@obj '.compact' true), so a hand-written
 printf 'true' is a struct scalar spelled by hand -- the same leak as the bare []
 that @arr replaced.
 
-Usage: @true
+Usage: @true <result>
        @false
 PUB_FUN
 @true() {
-  printf 'true\n'
+  __structs__answer_to "$1" true
 }
 
 @false() {
-  printf 'false\n'
+  __structs__answer_to "$1" false
 }
 
 :<<'PUB_FUN'
@@ -568,10 +604,10 @@ Construct the struct null -- the "no value" a record carries on purpose, as
 distinct from a field left out. Owned here for the same reason @true/@false
 are: a hand-written printf 'null' is a struct scalar spelled by hand.
 
-Usage: @null
+Usage: @null <result>
 PUB_FUN
 @null() {
-  printf 'null\n'
+  __structs__answer_to "$1" null
 }
 
 :<<'PUB_FUN'
@@ -630,15 +666,15 @@ A lax reading would answer true for the empty string, which is the shape an
 unset variable arrives in -- the one answer no caller wants to be given
 confidently.
 
-Usage: @not "$flag"
+Usage: @not <result> "$flag"
 PUB_FUN
 @not() {
-  if @is_true "$1"; then
-    @false
-  elif @is_false "$1"; then
-    @true
+  if @is_true "$2"; then
+    __structs__answer_to "$1" false
+  elif @is_false "$2"; then
+    __structs__answer_to "$1" true
   else
-    error "@not: not a struct boolean: $1"
+    error "@not: not a struct boolean: $2"
     return 1
   fi
 }
@@ -648,13 +684,13 @@ Prints true when the two strings are the same, false otherwise: the shell's
 `[ = ]` as a struct boolean, so an equality is a value to store and pass
 rather than a status to test and forget.
 
-Usage: @equals "$mode" --json
+Usage: @equals <result> "$mode" --json
 PUB_FUN
 @equals() {
-  if [ "$1" = "$2" ]; then
-    @true
+  if [ "$2" = "$3" ]; then
+    __structs__answer_to "$1" true
   else
-    @false
+    __structs__answer_to "$1" false
   fi
 }
 
@@ -675,10 +711,13 @@ Usage:
   printf '%s\n' "$text" | @succeeds awk -f is_quoted.awk
 PUB_FUN
 @succeeds() {
+  __structs__succeeds__out="$1"
+  __structs__answer_to "$__structs__succeeds__out" '' || return 1
+  shift
   if "$@"; then
-    @true
+    __structs__answer_to "$__structs__succeeds__out" true
   else
-    @false
+    __structs__answer_to "$__structs__succeeds__out" false
   fi
 }
 
@@ -697,10 +736,13 @@ Usage:
   printf '%s\n' "$text" | @fails grep -q '^#'
 PUB_FUN
 @fails() {
+  __structs__fails__out="$1"
+  __structs__answer_to "$__structs__fails__out" '' || return 1
+  shift
   if "$@"; then
-    @false
+    __structs__answer_to "$__structs__fails__out" false
   else
-    @true
+    __structs__answer_to "$__structs__fails__out" true
   fi
 }
 
@@ -724,10 +766,14 @@ __structs__fits_argv() {
 :<<'PUB_FUN'
 Variadic setter.
 
-Usage: @set "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
+Usage: @set <result> "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
 PUB_FUN
 @set() {
-  __structs__dispatch set "$@"
+  __structs__set__out="$1"
+  __structs__answer_to "$__structs__set__out" '' || return 1
+  shift
+  __structs__dispatch set "$@" || return $?
+  __structs__answer_to "$__structs__set__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -738,33 +784,38 @@ Shell has no way to pass "absent" apart from empty, since an unset variable
 expands to "", so an empty value is read as omitted rather than written. Values
 are independent, so a pair cannot read one an earlier pair set.
 
-Usage: @patch "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
+Usage: @patch <result> "$struct" '.<path1>' "val1" '.<path2>' "val2" ...
 PUB_FUN
 @patch() {
-  __structs__patch__json="$1"
-  shift
+  __structs__patch__out="$1"
+  __structs__answer_to "$__structs__patch__out" '' || return 1
+  __structs__patch__json="$2"
+  shift 2
 
   while [ "$#" -ge 2 ]; do
     if [ -n "$2" ]; then
-      __structs__patch__json="$(@set "$__structs__patch__json" "$1" "$2")" || return 1
+      @set __structs__patch__json "$__structs__patch__json" "$1" "$2" || return 1
     fi
     shift 2
   done
 
-  println "$__structs__patch__json"
+  __structs__answer_to "$__structs__patch__out" "$__structs__patch__json"
 }
 
 :<<'PUB_FUN'
 Construct a struct object from variadic key/value pairs.
 
-Usage: @obj '.<path1>' "val1" '.<path2>' "val2" ...
+Usage: @obj <result> '.<path1>' "val1" '.<path2>' "val2" ...
 PUB_FUN
 @obj() {
+  __structs__obj__out="$1"
+  __structs__answer_to "$__structs__obj__out" '' || return 1
+  shift
   if [ $# -eq 0 ]; then
-    println '{}'
+    __structs__answer_to "$__structs__obj__out" '{}'
     return
   fi
-  @set '{}' "$@"
+  @set "$__structs__obj__out" '{}' "$@"
 }
 
 :<<'PUB_FUN'
@@ -775,10 +826,10 @@ This is the reader half of the options-object pattern: callers build an options
 object with @obj (e.g. @obj '.arrays' union) and read individual toggles here,
 so a verb's switches stay in one named, defaulted place as they grow.
 
-Usage: @option "$opts" "<key>" "<default>"
+Usage: @option <result> "$opts" "<key>" "<default>"
 PUB_FUN
 @option() {
-  @get "$1" "$2" "${3:-}"
+  @get "$1" "$2" "$3" "${4:-}"
 }
 
 :<<'PUB_FUN'
@@ -789,7 +840,8 @@ Usage:
   if @option_is "$opts" arrays union; then ...
 PUB_FUN
 @option_is() {
-  [ "$(@get "$1" "$2" "")" = "${3:-}" ]
+  @get __structs__option_is__value "$1" "$2" ""
+  [ "$__structs__option_is__value" = "${3:-}" ]
 }
 
 :<<'PUB_FUN'
@@ -799,46 +851,61 @@ A bare `@arr` is the empty-array constructor, so the zero-argument call is
 intended rather than a forgotten "$@" -- hence the SC2120 waiver, which also
 silences SC2119 at those call sites.
 
-Usage: @arr "val1" "val2" ...
+Usage: @arr <result> "val1" "val2" ...
 PUB_FUN
 # shellcheck disable=SC2120
 @arr() {
+  __structs__arr__out="$1"
+  __structs__answer_to "$__structs__arr__out" '' || return 1
+  shift
   if [ $# -eq 0 ]; then
-    println '[]'
+    __structs__answer_to "$__structs__arr__out" '[]'
     return
   fi
-  @push '[]' '.' "$@"
+  @push "$__structs__arr__out" '[]' '.' "$@"
 }
 
 :<<'PUB_FUN'
 Variadic append for struct arrays.
 
-Usage: @push "$struct" '{"a":1}' '{"b":2}' ...
+Usage: @push <result> "$struct" '{"a":1}' '{"b":2}' ...
        @push "$struct" '.<path>' '{"a":1}' '{"b":2}' ...
 
 When called with 2 args, appends to the root array.
 When called with 3+ args, the second arg is the path.
 PUB_FUN
 @push() {
-  __structs__dispatch push "$@"
+  __structs__push__out="$1"
+  __structs__answer_to "$__structs__push__out" '' || return 1
+  shift
+  __structs__dispatch push "$@" || return $?
+  __structs__answer_to "$__structs__push__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns the last element of a struct array.
 
-Usage: @last "$array"
+Usage: @last <result> "$array"
 PUB_FUN
 @last() {
-  __structs__dispatch last "$@"
+  __structs__last__out="$1"
+  __structs__answer_to "$__structs__last__out" '' || return 1
+  shift
+  __structs__dispatch last "$@" || return $?
+  __structs__answer_to "$__structs__last__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns the first element of a struct array.
 
-Usage: @first "$array"
+Usage: @first <result> "$array"
 PUB_FUN
 @first() {
-  __structs__dispatch first "$@"
+  __structs__first__out="$1"
+  __structs__answer_to "$__structs__first__out" '' || return 1
+  shift
+  __structs__dispatch first "$@" || return $?
+  __structs__answer_to "$__structs__first__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -851,7 +918,11 @@ Usage:
   { read -r elem; read -r rest; } < <(@pop "$array")
 PUB_FUN
 @pop() {
-  __structs__dispatch pop "$@"
+  __structs__pop__out="$1"
+  __structs__answer_to "$__structs__pop__out" '' || return 1
+  shift
+  __structs__dispatch pop "$@" || return $?
+  __structs__answer_to "$__structs__pop__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -863,7 +934,11 @@ Usage:
   { read -r elem; read -r rest; } < <(@shift "$array")
 PUB_FUN
 @shift() {
-  __structs__dispatch shift "$@"
+  __structs__shift__out="$1"
+  __structs__answer_to "$__structs__shift__out" '' || return 1
+  shift
+  __structs__dispatch shift "$@" || return $?
+  __structs__answer_to "$__structs__shift__out" "$__structs__RESULT"
 }
 
 :<<'FUN'
@@ -877,8 +952,8 @@ args:
   $3  The required root type (array | object)
 FUN
 __structs__require_root_type() {
-  __structs__require_root_type__unexpected="$(__structs__validate_path_type "$2" "." "^$3\$")"
-  if [ -n "$__structs__require_root_type__unexpected" ]; then
+  if ! __structs__validate_path_type "$2" "." "^$3\$"; then
+    __structs__require_root_type__unexpected="$__structs__RESULT"
     fatal "$1: expected $3, got '$__structs__require_root_type__unexpected'"
     return 1
   fi
@@ -932,7 +1007,8 @@ __structs__take_guard() {
   esac
 
   __structs__require_root_type "@take" "$1" array || return 1
-  __structs__warn_take_overrun "$2" "$(@len "$1")"
+  @len __structs__take__len "$1"
+  __structs__warn_take_overrun "$2" "$__structs__take__len"
 }
 
 :<<'PUB_FUN'
@@ -940,41 +1016,57 @@ Returns the first N elements of a struct array.
 
 If N exceeds the array length, returns the whole array. If N is 0, returns [].
 
-Usage: @take "$array" "$n"
+Usage: @take <result> "$array" "$n"
 PUB_FUN
 @take() {
-  __structs__dispatch take "$@"
+  __structs__take__out="$1"
+  __structs__answer_to "$__structs__take__out" '' || return 1
+  shift
+  __structs__dispatch take "$@" || return $?
+  __structs__answer_to "$__structs__take__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
   Dumps a struct (pretty-printed). Optionally accepts a filter to include/exclude keys.
 
-  Usage: @dump <struct> [filter]
+  Usage: @dump <result> <struct> [filter]
 PUB_FUN
 @dump() {
-  __structs__dispatch dump "$@"
+  __structs__dump__out="$1"
+  __structs__answer_to "$__structs__dump__out" '' || return 1
+  shift
+  __structs__dispatch dump "$@" || return $?
+  __structs__answer_to "$__structs__dump__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns compact single-line form. Fails if the input is not a valid struct.
 
-Usage: @compact "$struct"
+Usage: @compact <result> "$struct"
 PUB_FUN
 @compact() {
-  __structs__dispatch compact "$@"
+  __structs__compact__out="$1"
+  __structs__answer_to "$__structs__compact__out" '' || return 1
+  shift
+  __structs__dispatch compact "$@" || return $?
+  __structs__answer_to "$__structs__compact__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Maps a bash function over each element of a struct array, returning a new array.
 
-Usage: @map callback_func "$array" [extra_args...]
+Usage: @map <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> transformed element
 PUB_FUN
 @map() {
+  __structs__map__out="$1"
+  __structs__answer_to "$__structs__map__out" '' || return 1
+  shift
   __structs__map__func="$1"
-  __structs__map__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__map__each="$__structs__RESULT"
   shift 2
 
   __structs__map__run=""
@@ -986,20 +1078,25 @@ PUB_FUN
 $__structs__map__each
 EOF
 
-  __structs__collect "$__structs__map__run"
+  __structs__collect "$__structs__map__run" || return $?
+  __structs__answer_to "$__structs__map__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Like @map, but passes the element index to the callback.
 
-Usage: @mapi callback_func "$array" [extra_args...]
+Usage: @mapi <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" "$index" [extra_args...] -> transformed element
 PUB_FUN
 @mapi() {
+  __structs__mapi__out="$1"
+  __structs__answer_to "$__structs__mapi__out" '' || return 1
+  shift
   __structs__mapi__func="$1"
-  __structs__mapi__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__mapi__each="$__structs__RESULT"
   shift 2
 
   __structs__mapi__run=""
@@ -1013,13 +1110,14 @@ PUB_FUN
 $__structs__mapi__each
 EOF
 
-  __structs__collect "$__structs__mapi__run"
+  __structs__collect "$__structs__mapi__run" || return $?
+  __structs__answer_to "$__structs__mapi__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Reduces a struct array through a bash function, threading an accumulator.
 
-Usage: @reduce callback_func "$array" [initial_accumulator] [extra_args...]
+Usage: @reduce <result> callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" [extra_args...] -> new accumulator
@@ -1028,9 +1126,13 @@ Usage: @reduce callback_func "$array" [initial_accumulator] [extra_args...]
   into an object passes "$(@obj)" instead.
 PUB_FUN
 @reduce() {
+  __structs__reduce__out="$1"
+  __structs__answer_to "$__structs__reduce__out" '' || return 1
+  shift
   __structs__reduce__func="$1"
-  __structs__reduce__each="$(__structs__each "$2")"
-  __structs__reduce__accumulator="${3:-$(@arr)}"
+  __structs__each "$2" || return $?
+  __structs__reduce__each="$__structs__RESULT"
+  __structs__reduce__accumulator="${3:-[]}"
   shift 3 2>/dev/null || shift $#
 
   while IFS= read -r __structs__reduce__element; do
@@ -1040,13 +1142,13 @@ PUB_FUN
 $__structs__reduce__each
 EOF
 
-  println "$__structs__reduce__accumulator"
+  __structs__answer_to "$__structs__reduce__out" "$__structs__reduce__accumulator"
 }
 
 :<<'PUB_FUN'
 Like @reduce, but passes the element index to the callback.
 
-Usage: @reducei callback_func "$array" [initial_accumulator] [extra_args...]
+Usage: @reducei <result> callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
     callback "$accumulator" "$element" "$index" [extra_args...] -> new accumulator
@@ -1055,9 +1157,13 @@ Usage: @reducei callback_func "$array" [initial_accumulator] [extra_args...]
   into an object passes "$(@obj)" instead.
 PUB_FUN
 @reducei() {
+  __structs__reducei__out="$1"
+  __structs__answer_to "$__structs__reducei__out" '' || return 1
+  shift
   __structs__reducei__func="$1"
-  __structs__reducei__each="$(__structs__each "$2")"
-  __structs__reducei__accumulator="${3:-$(@arr)}"
+  __structs__each "$2" || return $?
+  __structs__reducei__each="$__structs__RESULT"
+  __structs__reducei__accumulator="${3:-[]}"
   shift 3 2>/dev/null || shift $#
 
   __structs__reducei__index=0
@@ -1069,7 +1175,7 @@ PUB_FUN
 $__structs__reducei__each
 EOF
 
-  println "$__structs__reducei__accumulator"
+  __structs__answer_to "$__structs__reducei__out" "$__structs__reducei__accumulator"
 }
 
 :<<'PUB_FUN'
@@ -1098,10 +1204,11 @@ PUB_FUN
   done
   shift
 
-  __structs__apply__length="$(@len "$__structs__apply__array")"
+  @len __structs__apply__length "$__structs__apply__array"
   __structs__apply__i=0
   while [ "$__structs__apply__i" -lt "$__structs__apply__length" ]; do
-    set -- "$@" "$(@get "$__structs__apply__array" ".[$__structs__apply__i]")"
+    @get __structs__apply__element "$__structs__apply__array" ".[$__structs__apply__i]"
+    set -- "$@" "$__structs__apply__element"
     __structs__apply__i=$((__structs__apply__i + 1))
   done
 
@@ -1113,7 +1220,7 @@ Prints each element of the struct array <array> as its own line, as println
 prints each argument. A string prints as its text, a number or boolean as
 its literal; an empty array prints nothing.
 
-  @println "$(@arr ready set)"  ->  ready
+  @arr x ready set; @println "$x"  ->  ready
                                     set
 
 Usage: @println "$array"
@@ -1122,7 +1229,8 @@ PUB_FUN
   if @empty "$1"; then
     return 0
   fi
-  @join "$1" "$__structs__NL"
+  @join __structs__println__text "$1" "$__structs__NL"
+  println "$__structs__println__text"
 }
 
 :<<'PUB_FUN'
@@ -1137,7 +1245,8 @@ Usage: @foreach callback_func "$array" [extra_args...]
 PUB_FUN
 @foreach() {
   __structs__foreach__func="$1"
-  __structs__foreach__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__foreach__each="$__structs__RESULT"
   shift 2
   # $1 is the callback, $2... the extra args, held here so a nested @foreach
   # cannot take them out from under the loop.
@@ -1167,7 +1276,8 @@ Usage: @foreachi callback_func "$array" [extra_args...]
 PUB_FUN
 @foreachi() {
   __structs__foreachi__func="$1"
-  __structs__foreachi__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__foreachi__each="$__structs__RESULT"
   shift 2
   # $1 is the current element and $2 its index, rotated once per iteration
   # because the count has to outlive a callback that iterates in turn. $3 is
@@ -1185,10 +1295,37 @@ $__structs__foreachi__each
 EOF
 }
 
+:<<'FUN'
+Keeps the name of the variable a searching verb <verb> answers into, for
+the call now running, apart from the names of the calls above it: a
+callback that runs the same verb again must not take the outer call's name
+with it. Paired with __structs__release_out.
+
+  __structs__hold_out find x
+FUN
+__structs__hold_out() {
+  eval "__structs__hold_out__depth=\$((\${__structs__${1}__DEPTH:-0} + 1))"
+  eval "__structs__${1}__DEPTH=$__structs__hold_out__depth"
+  eval "__structs__${1}__out_$__structs__hold_out__depth=\$2"
+}
+
+:<<'FUN'
+Answers <value> into the variable __structs__hold_out kept for the call of
+<verb> now ending, and forgets the name.
+
+  __structs__release_out find 4
+FUN
+__structs__release_out() {
+  eval "__structs__release_out__depth=\$__structs__${1}__DEPTH"
+  eval "__structs__release_out__name=\$__structs__${1}__out_$__structs__release_out__depth"
+  eval "__structs__${1}__DEPTH=\$((__structs__release_out__depth - 1))"
+  __structs__answer_to "$__structs__release_out__name" "$2"
+}
+
 :<<'PUB_FUN'
 Returns the first element of a struct array where the callback returns 0 (true).
 
-Usage: @find callback_func "$array" [extra_args...]
+Usage: @find <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
@@ -1196,12 +1333,17 @@ Usage: @find callback_func "$array" [extra_args...]
   Returns the matching element, or "null" if none matched.
 PUB_FUN
 @find() {
+  __structs__find__out="$1"
+  __structs__answer_to "$__structs__find__out" '' || return 1
+  shift
   __structs__find__func="$1"
-  __structs__find__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__find__each="$__structs__RESULT"
   shift 2
   # $1 holds the current element, and so the match once the loop breaks on one;
   # it has to outlive a callback that searches in turn. $2 is the callback,
   # $3... the extra args.
+  __structs__hold_out find "$__structs__find__out"
   set -- "null" "$__structs__find__func" "$@"
 
   while IFS= read -r __structs__find__element; do
@@ -1215,13 +1357,13 @@ PUB_FUN
 $__structs__find__each
 EOF
 
-  println "$1"
+  __structs__release_out find "$1"
 }
 
 :<<'PUB_FUN'
 Like @find, but passes the element index to the callback.
 
-Usage: @findi callback_func "$array" [extra_args...]
+Usage: @findi <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" "$index" [extra_args...] -> return 0 for match, non-zero to skip
@@ -1229,12 +1371,17 @@ Usage: @findi callback_func "$array" [extra_args...]
   Returns the matching element, or "null" if none matched.
 PUB_FUN
 @findi() {
+  __structs__findi__out="$1"
+  __structs__answer_to "$__structs__findi__out" '' || return 1
+  shift
   __structs__findi__func="$1"
-  __structs__findi__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__findi__each="$__structs__RESULT"
   shift 2
   # $1 holds the current element, and so the match once the loop breaks on one,
   # with its index in $2; both have to outlive a callback that searches in
   # turn. $3 is the callback, $4... the extra args.
+  __structs__hold_out findi "$__structs__findi__out"
   set -- "null" -1 "$__structs__findi__func" "$@"
 
   while IFS= read -r __structs__findi__element; do
@@ -1249,140 +1396,180 @@ PUB_FUN
 $__structs__findi__each
 EOF
 
-  println "$1"
+  __structs__release_out findi "$1"
 }
 
 :<<'PUB_FUN'
 Prints the struct boolean for whether the callback returns 0 (true) for at
 least one element of a struct array. An empty array answers false.
 
-Usage: @any callback_func "$array" [extra_args...]
+Usage: @any <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
 PUB_FUN
 @any() {
+  __structs__any__out="$1"
+  __structs__answer_to "$__structs__any__out" '' || return 1
+  shift
   __structs__any__func="$1"
-  __structs__any__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__any__each="$__structs__RESULT"
   shift 2
+  __structs__hold_out any "$__structs__any__out"
   set -- "$__structs__any__func" "$@"
 
   while IFS= read -r __structs__any__element; do
     [ -n "$__structs__any__element" ] || continue
     if __structs__call "$__structs__any__element" "$@"; then
-      @true
+      __structs__release_out any true
       return
     fi
   done <<EOF
 $__structs__any__each
 EOF
 
-  @false
+  __structs__release_out any false
 }
 
 :<<'PUB_FUN'
 Prints the struct boolean for whether the callback returns 0 (true) for every
 element of a struct array. An empty array answers true.
 
-Usage: @all callback_func "$array" [extra_args...]
+Usage: @all <result> callback_func "$array" [extra_args...]
 
   Callback signature:
     callback "$element" [extra_args...] -> return 0 for match, non-zero to skip
 PUB_FUN
 @all() {
+  __structs__all__out="$1"
+  __structs__answer_to "$__structs__all__out" '' || return 1
+  shift
   __structs__all__func="$1"
-  __structs__all__each="$(__structs__each "$2")"
+  __structs__each "$2" || return $?
+  __structs__all__each="$__structs__RESULT"
   shift 2
+  __structs__hold_out all "$__structs__all__out"
   set -- "$__structs__all__func" "$@"
 
   while IFS= read -r __structs__all__element; do
     [ -n "$__structs__all__element" ] || continue
     if ! __structs__call "$__structs__all__element" "$@"; then
-      @false
+      __structs__release_out all false
       return
     fi
   done <<EOF
 $__structs__all__each
 EOF
 
-  @true
+  __structs__release_out all true
 }
 
 :<<'PUB_FUN'
 Extracts a single field from each element of a struct array.
 
-Usage: @pluck "$array" '.name'
+Usage: @pluck <result> "$array" '.name'
        @pluck "$array" '.user.id'
 PUB_FUN
 @pluck() {
-  __structs__dispatch pluck "$@"
+  __structs__pluck__out="$1"
+  __structs__answer_to "$__structs__pluck__out" '' || return 1
+  shift
+  __structs__dispatch pluck "$@" || return $?
+  __structs__answer_to "$__structs__pluck__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Projects each element of a struct array through an object constructor.
 
-Usage: @project "$array" "{name, color, description}"
+Usage: @project <result> "$array" "{name, color, description}"
        @project "$array" "{label: .name, hex: .color}"
 PUB_FUN
 @project() {
-  __structs__dispatch project "$@"
+  __structs__project__out="$1"
+  __structs__answer_to "$__structs__project__out" '' || return 1
+  shift
+  __structs__dispatch project "$@" || return $?
+  __structs__answer_to "$__structs__project__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Sums numeric values in a struct array. Returns 0 for empty arrays.
 
-Usage: @sum "$array"
+Usage: @sum <result> "$array"
        @sum "$(@pluck "$objects" '.score')"
 PUB_FUN
 @sum() {
-  __structs__dispatch sum "$@"
+  __structs__sum__out="$1"
+  __structs__answer_to "$__structs__sum__out" '' || return 1
+  shift
+  __structs__dispatch sum "$@" || return $?
+  __structs__answer_to "$__structs__sum__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Filters a struct array, keeping only elements that match a condition.
 
-Usage: @filter "$array" '. != null'
+Usage: @filter <result> "$array" '. != null'
        @filter "$array" '.age > 18'
 PUB_FUN
 @filter() {
-  println "$1" | jq -c "[.[] | select($2)]"
+  __structs__answer_to "$1" '' || return 1
+  __structs__filter__json="$(println "$2" | jq -c "[.[] | select($3)]")" || return $?
+  __structs__answer_to "$1" "$__structs__filter__json"
 }
 
 :<<'PUB_FUN'
 Returns elements present in both struct arrays.
 
-Usage: @intersect "$array_a" "$array_b"
+Usage: @intersect <result> "$array_a" "$array_b"
 PUB_FUN
 @intersect() {
-  __structs__dispatch intersect "$@"
+  __structs__intersect__out="$1"
+  __structs__answer_to "$__structs__intersect__out" '' || return 1
+  shift
+  __structs__dispatch intersect "$@" || return $?
+  __structs__answer_to "$__structs__intersect__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns elements in the first struct array that are not in the second.
 
-Usage: @difference "$array_a" "$array_b"
+Usage: @difference <result> "$array_a" "$array_b"
 PUB_FUN
 @difference() {
-  __structs__dispatch difference "$@"
+  __structs__difference__out="$1"
+  __structs__answer_to "$__structs__difference__out" '' || return 1
+  shift
+  __structs__dispatch difference "$@" || return $?
+  __structs__answer_to "$__structs__difference__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Concatenates two struct arrays.
 
-Usage: @concat "$array_a" "$array_b"
+Usage: @concat <result> "$array_a" "$array_b"
 PUB_FUN
 @concat() {
-  __structs__dispatch concat "$@"
+  __structs__concat__out="$1"
+  __structs__answer_to "$__structs__concat__out" '' || return 1
+  shift
+  __structs__dispatch concat "$@" || return $?
+  __structs__answer_to "$__structs__concat__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns a struct array with duplicate elements removed (and sorted, per jq's
 `unique`).
 
-Usage: @unique "$array"
+Usage: @unique <result> "$array"
 PUB_FUN
 @unique() {
-  __structs__dispatch unique "$@"
+  __structs__unique__out="$1"
+  __structs__answer_to "$__structs__unique__out" '' || return 1
+  shift
+  __structs__dispatch unique "$@" || return $?
+  __structs__answer_to "$__structs__unique__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1396,7 +1583,11 @@ Usage:
   @merge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 PUB_FUN
 @merge() {
-  __structs__dispatch merge "$@"
+  __structs__merge__out="$1"
+  __structs__answer_to "$__structs__merge__out" '' || return 1
+  shift
+  __structs__dispatch merge "$@" || return $?
+  __structs__answer_to "$__structs__merge__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1411,27 +1602,39 @@ Usage:
   @deepmerge "$object_a" "$object_b" "$(@obj '.arrays' union)"
 PUB_FUN
 @deepmerge() {
-  __structs__dispatch deepmerge "$@"
+  __structs__deepmerge__out="$1"
+  __structs__answer_to "$__structs__deepmerge__out" '' || return 1
+  shift
+  __structs__dispatch deepmerge "$@" || return $?
+  __structs__answer_to "$__structs__deepmerge__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Converts a struct object into an array of {key, value} entries.
 
-Usage: @entries "$object"
+Usage: @entries <result> "$object"
 
 Returns: [{"key":"k1","value":"v1"}, ...]
 PUB_FUN
 @entries() {
-  __structs__dispatch entries "$@"
+  __structs__entries__out="$1"
+  __structs__answer_to "$__structs__entries__out" '' || return 1
+  shift
+  __structs__dispatch entries "$@" || return $?
+  __structs__answer_to "$__structs__entries__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns a struct array of an object's keys (sorted), or an array's indices.
 
-Usage: @keys "$object"
+Usage: @keys <result> "$object"
 PUB_FUN
 @keys() {
-  __structs__dispatch keys "$@"
+  __structs__keys__out="$1"
+  __structs__answer_to "$__structs__keys__out" '' || return 1
+  shift
+  __structs__dispatch keys "$@" || return $?
+  __structs__answer_to "$__structs__keys__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1446,28 +1649,40 @@ Usage:
   @flatten "$tree" "children" "/"
 PUB_FUN
 @flatten() {
-  __structs__dispatch flatten "$@"
+  __structs__flatten__out="$1"
+  __structs__answer_to "$__structs__flatten__out" '' || return 1
+  shift
+  __structs__dispatch flatten "$@" || return $?
+  __structs__answer_to "$__structs__flatten__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns a struct array of an object's values (or an array's elements).
 
-Usage: @values "$object"
+Usage: @values <result> "$object"
 PUB_FUN
 @values() {
-  __structs__dispatch values "$@"
+  __structs__values__out="$1"
+  __structs__answer_to "$__structs__values__out" '' || return 1
+  shift
+  __structs__dispatch values "$@" || return $?
+  __structs__answer_to "$__structs__values__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Joins a struct string array into a single string.
 
-Usage: @join "\$array" ", "
+Usage: @join <result> "\$array" ", "
        @join "\$array" " " '"\`\(.)\`"'
 
 Optional third arg is a jq expression applied to each element before joining.
 PUB_FUN
 @join() {
-  __structs__dispatch join "$@"
+  __structs__join__out="$1"
+  __structs__answer_to "$__structs__join__out" '' || return 1
+  shift
+  __structs__dispatch join "$@" || return $?
+  __structs__answer_to "$__structs__join__out" "$__structs__RESULT"
 }
 
 :<<'FUN'
@@ -1492,24 +1707,32 @@ __structs__split_delimiter() {
 Splits a string on a delimiter and returns a struct string array.
 Defaults to newline if no delimiter is given.
 
-Usage: @split "$lines"
+Usage: @split <result> "$lines"
        @split "a,b,c" ","
 PUB_FUN
 @split() {
-  __structs__dispatch split "$@"
+  __structs__split__out="$1"
+  __structs__answer_to "$__structs__split__out" '' || return 1
+  shift
+  __structs__dispatch split "$@" || return $?
+  __structs__answer_to "$__structs__split__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
 Returns the type of a value at the given path.
 
-Usage: @typeof "$struct"
+Usage: @typeof <result> "$struct"
        @typeof "$struct" '.field'
 
 Returns one of: object, array, string, number, boolean, null
 PUB_FUN
 @typeof() {
+  __structs__typeof__out="$1"
+  __structs__answer_to "$__structs__typeof__out" '' || return 1
+  shift
   __structs__normalized_path "${2:-.}"
-  __structs__query_type "$1" "$__structs__normalized_path__value"
+  __structs__query_type "$1" "$__structs__normalized_path__value" || return $?
+  __structs__answer_to "$__structs__typeof__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1533,23 +1756,26 @@ Inverse of @to_codeblock for well-formed inputs.
 
 Fails if no valid struct value remains after normalization.
 
-Usage: @from_codeblock "$text"
+Usage: @from_codeblock <result> "$text"
 PUB_FUN
 @from_codeblock() {
-  println "$1" | __structs__filter from_codeblock.jq -c -Rs
+  __structs__answer_to "$1" '' || return 1
+  __structs__from_codeblock__json="$(println "$2" | __structs__filter from_codeblock.jq -c -Rs)" || return $?
+  __structs__answer_to "$1" "$__structs__from_codeblock__json"
 }
 
 :<<'PUB_FUN'
 Parses a struct from yaml text, the compact struct every other verb takes.
-The yaml is read through yq, which ops.lock provisions; the awk backend has
-no yaml reader, so this verb needs yq under either backend.
+The yaml is read through yq, which ops.lock provisions.
 
 Fails when the text is not yaml.
 
-Usage: @from_yaml "$text"
+Usage: @from_yaml <result> "$text"
 PUB_FUN
 @from_yaml() {
-  println "$1" | yq -o=json -I0 '.'
+  __structs__answer_to "$1" '' || return 1
+  __structs__from_yaml__json="$(println "$2" | yq -o=json -I0 '.')" || return $?
+  __structs__answer_to "$1" "$__structs__from_yaml__json"
 }
 
 :<<'PUB_FUN'
@@ -1557,10 +1783,30 @@ Prints a struct as YAML, the inverse of @from_yaml, for a file a person
 reads and edits. The YAML is written through yq, which ops.lock provisions,
 the same program @from_yaml reads with.
 
-Usage: @to_yaml "$struct"
+Usage: @to_yaml <result> "$struct"
 PUB_FUN
 @to_yaml() {
-  println "$1" | yq -p=json -o=yaml '.'
+  __structs__answer_to "$1" '' || return 1
+  __structs__json_of "$2"
+  __structs__to_yaml__text="$(println "$__structs__json_of__text" | yq -p=json -o=yaml '.')" || return $?
+  __structs__answer_to "$1" "$__structs__to_yaml__text"
+}
+
+:<<'FUN'
+Sets __structs__json_of__text to the struct <value> as JSON text, which is
+what a tool other than jq, such as yq, reads: the backend translates its
+own document form when its fragment defines __structs__<backend>__as_json,
+and a value that is JSON already stays as it is.
+
+  __structs__json_of '0."a":int=1'  ->  __structs__json_of__text={"a":1}
+FUN
+__structs__json_of() {
+  if command -v "__structs__${__structs__BACKEND}__as_json" >/dev/null 2>&1; then
+    "__structs__${__structs__BACKEND}__as_json" "$1"
+    eval "__structs__json_of__text=\$__structs__${__structs__BACKEND}__as_json__text"
+  else
+    __structs__json_of__text="$1"
+  fi
 }
 
 :<<'PUB_FUN'
@@ -1570,21 +1816,21 @@ Fails if the input is not a valid struct.
 Optional second argument is the fence language tag (default when omitted:
 json). Pass "" as the second argument for an opening fence with no language.
 
-Usage: @to_codeblock "$struct"
+Usage: @to_codeblock <result> "$struct"
        @to_codeblock "$struct" "yaml"
        @to_codeblock "$struct" ""
 PUB_FUN
 @to_codeblock() {
-  __structs__to_codeblock__lang="${2-json}"
-  __structs__to_codeblock__formatted="$(@dump "$1")" || return 1
-
+  __structs__to_codeblock__out="$1"
+  __structs__answer_to "$__structs__to_codeblock__out" '' || return 1
+  __structs__to_codeblock__lang="${3-json}"
+  @dump __structs__to_codeblock__formatted "$2" || return 1
   if [ -n "$__structs__to_codeblock__lang" ]; then
-    # shellcheck disable=SC2016
-    printf '```%s\n%s\n```\n' "$__structs__to_codeblock__lang" "$__structs__to_codeblock__formatted"
+    __structs__to_codeblock__text="\`\`\`$__structs__to_codeblock__lang$__structs__NL$__structs__to_codeblock__formatted$__structs__NL\`\`\`"
   else
-    # shellcheck disable=SC2016
-    printf '```\n%s\n```\n' "$__structs__to_codeblock__formatted"
+    __structs__to_codeblock__text="\`\`\`$__structs__NL$__structs__to_codeblock__formatted$__structs__NL\`\`\`"
   fi
+  __structs__answer_to "$__structs__to_codeblock__out" "$__structs__to_codeblock__text"
 }
 
 :<<'PUB_FUN'
@@ -1592,11 +1838,13 @@ Reads a JSON file from disk, validates it against a JSON Schema file, and echoes
 the struct as compact JSON. Returns non-zero when the file is missing, the
 content is not valid JSON, or schema validation fails.
 
-Usage: @load "$data_file" "$schema_file"
+Usage: @load <result> "$data_file" "$schema_file"
 PUB_FUN
 @load() {
-  __structs__load__data_file="$1"
-  __structs__load__schema_file="$2"
+  __structs__load__out="$1"
+  __structs__answer_to "$__structs__load__out" '' || return 1
+  __structs__load__data_file="$2"
+  __structs__load__schema_file="$3"
 
   if [ ! -f "$__structs__load__data_file" ]; then
     error "@load: data file not found: $__structs__load__data_file"
@@ -1612,7 +1860,7 @@ PUB_FUN
 
   @validate "$__structs__load__json" "$__structs__load__schema_file" || return 1
 
-  @compact "$__structs__load__json"
+  @compact "$__structs__load__out" "$__structs__load__json"
 }
 
 :<<'FUN'
@@ -1657,13 +1905,13 @@ keeps keys like "../lib/x.json" out of the structs path mini-language.
 Usage: __structs__absorb_ref_doc "$key_value" "$dir"
 FUN
 __structs__absorb_ref_doc() {
-  __structs__absorb_ref_doc__key="$(@unwrap "$1")"
+  @unwrap __structs__absorb_ref_doc__key "$1"
 
-  __structs__REF_DOCUMENTS_TRIED="$(@push "$__structs__REF_DOCUMENTS_TRIED" "$1")"
+  @push __structs__REF_DOCUMENTS_TRIED "$__structs__REF_DOCUMENTS_TRIED" "$1"
 
   __structs__absorb_ref_doc__doc="$(__structs__read_schema_doc "$2" "$__structs__absorb_ref_doc__key")" || return 0
-  __structs__REF_DOCUMENTS_DOC_ENTRIES="$(@push "$__structs__REF_DOCUMENTS_DOC_ENTRIES" \
-    "$(@obj '.key' "$__structs__absorb_ref_doc__key" '.value' "$__structs__absorb_ref_doc__doc")")"
+  @obj __structs__absorb_ref_doc__entry '.key' "$__structs__absorb_ref_doc__key" '.value' "$__structs__absorb_ref_doc__doc"
+  @push __structs__REF_DOCUMENTS_DOC_ENTRIES "$__structs__REF_DOCUMENTS_DOC_ENTRIES" "$__structs__absorb_ref_doc__entry"
 }
 
 :<<'FUN'
@@ -1691,7 +1939,8 @@ __structs__ref_documents() {
       "$__structs__ref_documents__schema" \
       "$__structs__REF_DOCUMENTS_DOC_ENTRIES" \
       "$__structs__REF_DOCUMENTS_TRIED")"
-    [ "$(@len "$__structs__ref_documents__pending")" -gt 0 ] || break
+    @len __structs__ref_documents__count "$__structs__ref_documents__pending"
+    [ "$__structs__ref_documents__count" -gt 0 ] || break
     @foreach __structs__absorb_ref_doc "$__structs__ref_documents__pending" "$__structs__ref_documents__dir"
   done
 
@@ -1716,10 +1965,14 @@ PUB_FUN
 Encodes a bash string as a struct string value (quoted, escaped). @wrap
 delegates here.
 
-Usage: @encode_string "$bash_string"
+Usage: @encode_string <result> "$bash_string"
 PUB_FUN
 @encode_string() {
-  __structs__dispatch encode_string "$@"
+  __structs__encode_string__out="$1"
+  __structs__answer_to "$__structs__encode_string__out" '' || return 1
+  shift
+  __structs__dispatch encode_string "$@" || return $?
+  __structs__answer_to "$__structs__encode_string__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1744,8 +1997,12 @@ passes for an empty one.
 Usage: @empty "$struct"
 PUB_FUN
 @empty() {
-  case "$(@typeof "$1")" in
-    array|object) [ "$(@len "$1")" -eq 0 ] ;;
+  @typeof __structs__empty__type "$1"
+  case "$__structs__empty__type" in
+    array|object)
+      @len __structs__empty__len "$1"
+      [ "$__structs__empty__len" -eq 0 ]
+      ;;
     *)
       error "@empty: not a struct array or object: '$1'"
       return 2
@@ -1756,10 +2013,14 @@ PUB_FUN
 :<<'PUB_FUN'
 Returns the length of a struct array, object (key count), or string.
 
-Usage: @len "$struct"
+Usage: @len <result> "$struct"
 PUB_FUN
 @len() {
-  __structs__dispatch len "$@"
+  __structs__len__out="$1"
+  __structs__answer_to "$__structs__len__out" '' || return 1
+  shift
+  __structs__dispatch len "$@" || return $?
+  __structs__answer_to "$__structs__len__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
@@ -1788,19 +2049,22 @@ Usage:
   @jq "$script_file" "$struct" --arg name "value"
 PUB_FUN
 @jq() {
-  __structs__jq__script_file="$1"
-  __structs__jq__json="$2"
-  shift 2
+  __structs__jq__out="$1"
+  __structs__answer_to "$__structs__jq__out" '' || return 1
+  __structs__jq__script_file="$2"
+  __structs__jq__json="$3"
+  shift 3
 
   __structs__jq__status=0
-  println "$__structs__jq__json" \
-    | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file" \
+  __structs__jq__result="$(println "$__structs__jq__json" \
+    | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file")" \
     || __structs__jq__status=$?
 
   if [ "$__structs__jq__status" -ne 0 ]; then
     fatal "@jq: $__structs__jq__script_file exited $__structs__jq__status; it produced no result. Treating its empty output as data would hide the failure."
     return "$__structs__jq__status"
   fi
+  __structs__answer_to "$__structs__jq__out" "$__structs__jq__result"
 }
 
 :<<'PUB_FUN'
@@ -1814,9 +2078,11 @@ Usage:
   @awk "$program_file" -v name=value < input
 PUB_FUN
 @awk() {
-  __structs__AWK_RUN_PROGRAM="$1"
-  shift
-  awk \
+  __structs__awk__out="$1"
+  __structs__answer_to "$__structs__awk__out" '' || return 1
+  __structs__AWK_RUN_PROGRAM="$2"
+  shift 2
+  __structs__awk__result="$(awk \
     -f "$__structs__DIR/awk/runtime.awk" \
     -f "$__structs__DIR/awk/nodes.awk" \
     -f "$__structs__DIR/awk/parse.awk" \
@@ -1824,7 +2090,8 @@ PUB_FUN
     -f "$__structs__DIR/awk/paths.awk" \
     -f "$__structs__DIR/awk/ops.awk" \
     -f "$__structs__AWK_RUN_PROGRAM" \
-    "$@"
+    "$@")" || return $?
+  __structs__answer_to "$__structs__awk__out" "$__structs__awk__result"
 }
 
 :<<'FUN'
@@ -1871,10 +2138,11 @@ carries the verb but not one form of its arguments, so the form is
 refused by name.
 
   __structs__require_jq "@join with a template"
-    ->  @join with a template: needs the jq backend; ..., under awk
+    ->  @join with a template: needs the jq backend; install jq ...
 FUN
 __structs__require_jq() {
-  if [ "$(__structs__backend_has_jq)" = true ]; then
+  __structs__backend_has_jq
+  if [ "$__structs__RESULT" = true ]; then
     return 0
   fi
   fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
@@ -1897,17 +2165,14 @@ __structs__jq_form() {
 }
 
 :<<'FUN'
-Prints true when the live backend can run a jq expression: the jq
-backend always, and another backend when its fragment defines
-__structs__<backend>__has_jq and that prints true. Prints false
-otherwise.
+Sets the register to true when the backend can run a jq expression,
+which is when its fragment defines __structs__<backend>__has_jq and that
+sets the register to true, and to false otherwise.
 FUN
 __structs__backend_has_jq() {
-  if [ "$__structs__BACKEND" = "jq" ]; then
-    println true
-  elif command -v "__structs__${__structs__BACKEND}__has_jq" >/dev/null 2>&1; then
+  if command -v "__structs__${__structs__BACKEND}__has_jq" >/dev/null 2>&1; then
     "__structs__${__structs__BACKEND}__has_jq"
   else
-    println false
+    __structs__RESULT=false
   fi
 }

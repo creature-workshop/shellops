@@ -153,7 +153,7 @@ system_packages__add_repo() {
   __system_packages__detect_distro || return 1
 
   __system_packages__add_repo__manager="$(__system_packages__primary)"
-  __system_packages__add_repo__config=$(@get "$2" ".\"$__system_packages__add_repo__manager\"")
+  @get __system_packages__add_repo__config "$2" ".\"$__system_packages__add_repo__manager\""
   @defined "$__system_packages__add_repo__config" || return 0
 
   __system_packages__add_repo__handler=$(__system_packages__cfg "$__system_packages__add_repo__manager" "add_repo")

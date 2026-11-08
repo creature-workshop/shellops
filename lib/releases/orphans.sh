@@ -25,19 +25,23 @@ Usage: releases__tag_is_orphan <tag>
 PUB_FUN
 releases__tag_is_orphan() {
   __releases__tag_is_orphan__commit="$(git__commit_of "$1")" || {
-    @false
+    @false __releases__tag_is_orphan__out
+    println "$__releases__tag_is_orphan__out"
     return 0
   }
 
   if @is_true "$(git__tag_reached "$1")"; then
-    @false
+    @false __releases__tag_is_orphan__out
+    println "$__releases__tag_is_orphan__out"
     return 0
   fi
 
   if @defined "$(releases__record__at "$__releases__tag_is_orphan__commit")"; then
-    @false
+    @false __releases__tag_is_orphan__out
+    println "$__releases__tag_is_orphan__out"
     return 0
   fi
 
-  @true
+  @true __releases__tag_is_orphan__out
+  println "$__releases__tag_is_orphan__out"
 }

@@ -11,14 +11,15 @@ DOC
   }
 
   @sites() {
-    @obj \
+    @obj __promotion_short__out \
       '.preview'  "$(__short_promotion__branch preview)" \
       '.released' "$(__short_promotion__branch released)"
+    println "$__promotion_short__out"
   }
 
   @targets() {
     case "$1" in
-      dev)    @arr ;;
+      dev)    @arr __promotion_short__out; println "$__promotion_short__out" ;;
       rc)     @arr preview ;;
       stable) @arr preview released ;;
       *)
@@ -33,5 +34,7 @@ DOC
 The branch site for <branch> on origin, its repository carried as a struct.
 DOC
 __short_promotion__branch() {
-  @obj '.kind' branch '.branch' "$1" '.repository' "$(@obj '.kind' worktree '.remote' origin)"
+  @obj __short_promotion__branch__obj_1 '.kind' worktree '.remote' origin
+  @obj __short_promotion__branch__out '.kind' branch '.branch' "$1" '.repository' "$__short_promotion__branch__obj_1"
+  println "$__short_promotion__branch__out"
 }

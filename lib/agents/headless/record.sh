@@ -28,17 +28,18 @@ without repeats: the merge requests and pull requests the agent opened or
 named. Empty when it mentions none.
 FUN
 __agents__headless__reviews() {
-  __agents__headless__reviews__urls="$(@arr)"
+  @arr __agents__headless__reviews__urls
   if [ ! -f "$1/out" ]; then
     println "$__agents__headless__reviews__urls"
     return 0
   fi
   while read -r __agents__headless__reviews__url; do
-    __agents__headless__reviews__urls="$(@push "$__agents__headless__reviews__urls" "$(@wrap "$__agents__headless__reviews__url")")"
+    @wrap __agents__headless__reviews__wrap_1 "$__agents__headless__reviews__url"
+    @push __agents__headless__reviews__urls "$__agents__headless__reviews__urls" "$__agents__headless__reviews__wrap_1"
   done <<EOF
 $(grep -oE "$__agents__headless__REVIEW_URL" "$1/out" | sort -u)
 EOF
-  __agents__headless__reviews__urls="$(@filter "$__agents__headless__reviews__urls" '. != ""')"
+  @filter __agents__headless__reviews__urls "$__agents__headless__reviews__urls" '. != ""'
   println "$__agents__headless__reviews__urls"
 }
 
@@ -48,13 +49,14 @@ status, result and reviews, with the exit code once recorded and where the
 output is.
 FUN
 __agents__headless__record() {
-  @obj \
+  @obj __agents__headless__record__out \
     '.id'        "${1##*/}" \
     '.status'    "$(__agents__headless__status "$1")" \
     '.result'    "$(__agents__headless__result "$1")" \
     '.reviews'   "$(__agents__headless__reviews "$1")" \
     '.exit_code' "$(__agents__headless__exit_code "$1")" \
     '.log'       "$1/out"
+  println "$__agents__headless__record__out"
 }
 
 :<<'FUN'
@@ -74,11 +76,12 @@ __agents__headless__agent_record() {
   if @defined "$__agents__headless__agent_record__latest"; then
     __agents__headless__agent_record__status="$(__agents__headless__status "$__agents__headless__agent_record__dir/$__agents__headless__agent_record__latest")"
   fi
-  @obj \
+  @obj __agents__headless__agent_record__out \
     '.id'          "$3" \
     '.status'      "$__agents__headless__agent_record__status" \
     '.latestRunId' "$__agents__headless__agent_record__latest" \
     '.name'        "$(__agents__headless__agent_name "$__agents__headless__agent_record__dir")"
+  println "$__agents__headless__agent_record__out"
 }
 
 :<<'FUN'
@@ -96,10 +99,10 @@ __agents__headless__artifacts_onto() {
     __agents__headless__artifacts_onto__path="$2/$__agents__headless__artifacts_onto__name"
     if [ -f "$__agents__headless__artifacts_onto__path" ]; then
       __agents__headless__artifacts_onto__size="$(wc -c < "$__agents__headless__artifacts_onto__path" | tr -d ' ')"
-      __agents__headless__artifacts_onto__file="$(@obj \
+      @obj __agents__headless__artifacts_onto__file \
         '.path' "$__agents__headless__artifacts_onto__path" \
-        '.size' "$__agents__headless__artifacts_onto__size")"
-      __agents__headless__artifacts_onto__files="$(@push "$__agents__headless__artifacts_onto__files" "$__agents__headless__artifacts_onto__file")"
+        '.size' "$__agents__headless__artifacts_onto__size"
+      @push __agents__headless__artifacts_onto__files "$__agents__headless__artifacts_onto__files" "$__agents__headless__artifacts_onto__file"
     fi
   done
   println "$__agents__headless__artifacts_onto__files"

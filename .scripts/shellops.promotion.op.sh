@@ -26,10 +26,10 @@ DOC
 
   @targets() {
     case "$1" in
-      dev|alpha) @arr ;;
-      beta)      @arr origin-staging staging-gitlab-main staging-github-main ;;
-      rc)        @arr origin-staging origin-preview staging-gitlab-main staging-github-main public-gitlab-preview public-github-preview ;;
-      stable)    @arr origin-staging origin-preview origin-released staging-gitlab-main staging-github-main public-gitlab-preview public-gitlab-main public-github-preview public-github-main ;;
+      dev|alpha) @arr __promotion_shellops__out; println "$__promotion_shellops__out" ;;
+      beta)      @arr __promotion_shellops__out origin-staging staging-gitlab-main staging-github-main; println "$__promotion_shellops__out" ;;
+      rc)        @arr __promotion_shellops__out origin-staging origin-preview staging-gitlab-main staging-github-main public-gitlab-preview public-github-preview; println "$__promotion_shellops__out" ;;
+      stable)    @arr __promotion_shellops__out origin-staging origin-preview origin-released staging-gitlab-main staging-github-main public-gitlab-preview public-gitlab-main public-github-preview public-github-main; println "$__promotion_shellops__out" ;;
       *)
         error "The shellops ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1
@@ -39,7 +39,7 @@ DOC
 
   @certifies() {
     case "$1" in
-      dev|alpha|beta|rc|stable) @arr ;;
+      dev|alpha|beta|rc|stable) @arr __promotion_shellops__out; println "$__promotion_shellops__out" ;;
       *)
         error "The shellops ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1
@@ -53,7 +53,7 @@ The nine sites, each a branch of one copy: staging, preview and released on
 origin, main on the staging copies, preview and main on the public ones.
 FUN
 __shellops_promotion__sites() {
-  @obj \
+  @obj __shellops_promotion__sites__out \
     '."origin-staging"'        "$(__shellops_promotion__branch origin staging)" \
     '."origin-preview"'        "$(__shellops_promotion__branch origin preview)" \
     '."origin-released"'       "$(__shellops_promotion__branch origin released)" \
@@ -63,6 +63,7 @@ __shellops_promotion__sites() {
     '."public-gitlab-main"'    "$(__shellops_promotion__branch public-gitlab main)" \
     '."public-github-preview"' "$(__shellops_promotion__branch public-github preview)" \
     '."public-github-main"'    "$(__shellops_promotion__branch public-github main)"
+  println "$__shellops_promotion__sites__out"
 }
 
 : <<'FUN'
@@ -74,5 +75,6 @@ FUN
 __shellops_promotion__branch() {
   __shellops_promotion__branch__repository="$(__shellops_repositories__one "$1")" || return 1
 
-  @obj '.kind' branch '.branch' "$2" '.repository' "$__shellops_promotion__branch__repository"
+  @obj __shellops_promotion__branch__out '.kind' branch '.branch' "$2" '.repository' "$__shellops_promotion__branch__repository"
+  println "$__shellops_promotion__branch__out"
 }

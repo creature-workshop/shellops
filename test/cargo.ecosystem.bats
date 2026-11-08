@@ -18,7 +18,9 @@ stub_manifest_crate() {
   export STUB_CRATE="$1"
   export STUB_WORKSPACE="$2"
   ecosystems__declaration() {
-    @obj '.cargo' "$(@obj '.path' "$STUB_CRATE" '.workspace' "$STUB_WORKSPACE")"
+    @obj __stub_manifest_crate__obj_1 '.path' "$STUB_CRATE" '.workspace' "$STUB_WORKSPACE"
+    @obj __stub_manifest_crate__out '.cargo' "$__stub_manifest_crate__obj_1"
+    println "$__stub_manifest_crate__out"
   }
 }
 
@@ -38,7 +40,8 @@ make_fake_tooling() {
 
   run kinds__call ecosystem cargo version_files
   assert_success
-  assert_output "$(@arr backend/Cargo.lock backend/Cargo.toml)"
+  @arr at2 backend/Cargo.lock backend/Cargo.toml
+  assert_output "$at2"
 }
 
 @test "cargo version_files: a workspace activates cargo, then names the lockfile and every manifest the sync writes" {
@@ -47,12 +50,14 @@ make_fake_tooling() {
   rustup__prepare_cargo() { CARGO_PREPARED=1; }
   cargo__workspace_sync_manifests() {
     [ "$CARGO_PREPARED" = 1 ] || return 1
-    @arr "$1" engine/member/Cargo.toml
+    @arr at_out "$1" engine/member/Cargo.toml
+    println "$at_out"
   }
 
   run kinds__call ecosystem cargo version_files
   assert_success
-  assert_output "$(@arr engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml)"
+  @arr at3 engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml
+  assert_output "$at3"
 }
 
 @test "cargo sync_version: provisions rustup, then hands the manifest's path and workspace to cargo sync-version" {

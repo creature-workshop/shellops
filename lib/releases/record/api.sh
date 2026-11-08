@@ -110,11 +110,13 @@ PUB_FUN
 releases__record__copy_from_manifest() {
   __releases__record__copy_from_manifest__root="${1:-$PROJ}"
   if @is_true "$(__releases__record__recorded "$__releases__record__copy_from_manifest__root")"; then
-    @false
+    @false __releases__record__copy_from_manifest__out
+    println "$__releases__record__copy_from_manifest__out"
     return 0
   fi
   if @is_false "$(self__config__present manifest "$__releases__record__copy_from_manifest__root")"; then
-    @false
+    @false __releases__record__copy_from_manifest__out
+    println "$__releases__record__copy_from_manifest__out"
     return 0
   fi
   __releases__record__copy_fields "$__releases__record__copy_from_manifest__root" || return 1
@@ -128,7 +130,8 @@ args:
   $1  The repository's root
 FUN
 __releases__record__recorded() {
-  @succeeds @defined "$(__releases__record__from_lock latest "$1")"
+  @succeeds __releases__record__recorded__out @defined "$(__releases__record__from_lock latest "$1")"
+  println "$__releases__record__recorded__out"
 }
 
 : <<'FUN'
@@ -156,7 +159,7 @@ args:
   $3  The repository's root
 FUN
 __releases__record__copy_field() {
-  __releases__record__copy_field__value="$(@get "$2" ".$1" '')"
+  @get __releases__record__copy_field__value "$2" ".$1" ''
   if @defined "$__releases__record__copy_field__value"; then
     __releases__record__set_field "$1" "$__releases__record__copy_field__value" "$3"
   fi
@@ -191,7 +194,8 @@ args:
   $2  The repository's root; $PROJ when omitted
 FUN
 __releases__record__from_lock() {
-  @get "$(self__lock__get_section "$__releases__record__SECTION" "${2:-}")" ".$1" ''
+  @get __releases__record__from_lock__out "$(self__lock__get_section "$__releases__record__SECTION" "${2:-}")" ".$1" ''
+  println "$__releases__record__from_lock__out"
 }
 
 : <<'FUN'
@@ -206,6 +210,6 @@ args:
 FUN
 __releases__record__set_field() {
   __releases__record__set_field__record="$(self__lock__get_section "$__releases__record__SECTION" "${3:-}")"
-  __releases__record__set_field__record="$(@set "$__releases__record__set_field__record" ".$1" "$2")"
+  @set __releases__record__set_field__record "$__releases__record__set_field__record" ".$1" "$2"
   self__lock__set_section "$__releases__record__SECTION" "$__releases__record__set_field__record" "${3:-}"
 }

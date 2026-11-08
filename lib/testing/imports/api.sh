@@ -38,18 +38,19 @@ on the filter's stdin as a second document, a blank line between them.
 Usage: testing__imports__import_edges <files>
 PUB_FUN
 testing__imports__import_edges() {
-  __testing__imports__TESTING_IMPORT_EDGES_PATHS="$(@join "$1" "$__testing__imports__NL")" || return 1
+  @join __testing__imports__TESTING_IMPORT_EDGES_PATHS "$1" "$__testing__imports__NL" || return 1
   __testing__imports__TESTING_IMPORT_EDGES_LINES="$(language__of_paths \
     "$PROJ" \
     "$__testing__imports__TESTING_IMPORT_EDGES_PATHS"
   )" || return 1
-  __testing__imports__TESTING_IMPORT_EDGES_READ="$(@reduce __testing__imports__edges_of_language \
+  @arr __testing__imports__import_edges__arr_1
+  @reduce __testing__imports__TESTING_IMPORT_EDGES_READ __testing__imports__edges_of_language \
     "$(testing__imports__provider_languages)" \
-    "$(@arr)" \
-    "$__testing__imports__TESTING_IMPORT_EDGES_LINES"
-  )" || return 1
+    "$__testing__imports__import_edges__arr_1" \
+    "$__testing__imports__TESTING_IMPORT_EDGES_LINES" || return 1
 
-  @jq "$__testing__imports__EDGES_AMONG" "$__testing__imports__TESTING_IMPORT_EDGES_READ$__testing__imports__NL$__testing__imports__NL$1"
+  @jq __testing__imports__import_edges__out "$__testing__imports__EDGES_AMONG" "$__testing__imports__TESTING_IMPORT_EDGES_READ$__testing__imports__NL$__testing__imports__NL$1"
+  println "$__testing__imports__import_edges__out"
 }
 
 : <<'FUN'
@@ -62,7 +63,7 @@ args:
   $3  The language lines (from language__of_paths)
 FUN
 __testing__imports__edges_of_language() {
-  __testing__imports__edges_of_language__language="$(@unwrap "$2")"
+  @unwrap __testing__imports__edges_of_language__language "$2"
   __testing__imports__edges_of_language__provider="$(testing__imports__provider_for \
     "$__testing__imports__edges_of_language__language"
   )"
@@ -75,7 +76,8 @@ __testing__imports__edges_of_language() {
     "$__testing__imports__edges_of_language__files"
   )" || return 1
 
-  @concat "$1" "$__testing__imports__edges_of_language__edges"
+  @concat __testing__imports__edges_of_language__out "$1" "$__testing__imports__edges_of_language__edges"
+  println "$__testing__imports__edges_of_language__out"
 }
 
 : <<'FUN'

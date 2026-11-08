@@ -22,15 +22,16 @@ tarball__validate_artifacts() {
     return 1
   fi
 
-  __tarball__validate_artifacts__missing="$(@find __tarball__artifact_missing "$1")"
+  @find __tarball__validate_artifacts__missing __tarball__artifact_missing "$1"
   if @defined "$__tarball__validate_artifacts__missing"; then
-    error "artifact not found: $(@unwrap "$__tarball__validate_artifacts__missing")"
+    @unwrap __tarball__validate_artifacts__unwrap_1 "$__tarball__validate_artifacts__missing"
+    error "artifact not found: $__tarball__validate_artifacts__unwrap_1"
     return 1
   fi
 }
 
 __tarball__artifact_missing() {
-  __tarball__artifact_missing__path="$(@unwrap "$1")"
+  @unwrap __tarball__artifact_missing__path "$1"
   [ ! -f "$__tarball__artifact_missing__path" ] && [ ! -d "$__tarball__artifact_missing__path" ]
 }
 
@@ -49,7 +50,8 @@ tarball__save_artifacts_json() {
   fi
 
   mkdir -p "$__tarball__save_artifacts_json__outdir"
-  @dump "$__tarball__save_artifacts_json__json" | tee "${__tarball__save_artifacts_json__outdir}/artifacts.json"
+  @dump __tarball__save_artifacts_json__out "$__tarball__save_artifacts_json__json"
+  println "$__tarball__save_artifacts_json__out" | tee "${__tarball__save_artifacts_json__outdir}/artifacts.json"
 }
 
 : <<'PUB_FUN'
@@ -67,7 +69,8 @@ tarball__save_artifacts() {
     return 1
   fi
 
-  tarball__save_artifacts_json "$__tarball__save_artifacts__outdir" "$(@arr "$@")"
+  @arr __tarball__save_artifacts__arr_2 "$@"
+  tarball__save_artifacts_json "$__tarball__save_artifacts__outdir" "$__tarball__save_artifacts__arr_2"
 }
 
 : <<'PUB_FUN'
@@ -88,7 +91,8 @@ tarball__load_artifacts() {
     return 1
   fi
 
-  @get "$__tarball__load_artifacts__json" '.[]'
+  @get __tarball__load_artifacts__out "$__tarball__load_artifacts__json" '.[]'
+  println "$__tarball__load_artifacts__out"
 }
 
 : <<'PUB_FUN'
@@ -101,12 +105,14 @@ A file naming a missing path fails.
 PUB_FUN
 tarball__artifacts_from() {
   if [ ! -f "$1" ]; then
-    @arr
+    @arr __tarball__artifacts_from__out
+    println "$__tarball__artifacts_from__out"
     return 0
   fi
 
   __tarball__artifacts_from__paths="$(tarball__load_artifacts "$1")" || return 1
-  @split "$__tarball__artifacts_from__paths"
+  @split __tarball__artifacts_from__out "$__tarball__artifacts_from__paths"
+  println "$__tarball__artifacts_from__out"
 }
 
 : <<'PUB_FUN'
@@ -136,7 +142,7 @@ already in the array is left out of its own listing.
 PUB_FUN
 tarball__write_checksums() {
   __tarball__write_checksums__path="$1/SHA256SUMS"
-  __tarball__write_checksums__files="$(@filter "$2" '(sub(".*/"; "")) != "SHA256SUMS"')"
+  @filter __tarball__write_checksums__files "$2" '(sub(".*/"; "")) != "SHA256SUMS"'
 
   mkdir -p "$1"
   @foreach __tarball__checksum_line "$__tarball__write_checksums__files" > "$__tarball__write_checksums__path"
@@ -148,7 +154,7 @@ tarball__write_checksums() {
 against the base name.
 FUN
 __tarball__checksum_line() {
-  __tarball__checksum_line__file="$(@unwrap "$1")"
+  @unwrap __tarball__checksum_line__file "$1"
   __tarball__checksum_line__sum="$(sha256sum "$__tarball__checksum_line__file")"
   __tarball__checksum_line__sum="${__tarball__checksum_line__sum%% *}"
 
@@ -162,13 +168,15 @@ an empty array stays empty, since there is nothing to sum.
   tarball__with_checksums ./dist '["./dist/a.tar.gz"]'  ->  ["./dist/a.tar.gz","./dist/SHA256SUMS"]
 PUB_FUN
 tarball__with_checksums() {
-  if [ "$(@len "$2")" -eq 0 ]; then
+  if @len __tarball__with_checksums__len_3 "$2"; [ "$__tarball__with_checksums__len_3" -eq 0 ]; then
     println "$2"
     return 0
   fi
 
   __tarball__with_checksums__sums="$(tarball__write_checksums "$1" "$2")"
-  @push "$2" "$(@wrap "$__tarball__with_checksums__sums")"
+  @wrap __tarball__with_checksums__wrap_4 "$__tarball__with_checksums__sums"
+  @push __tarball__with_checksums__out "$2" "$__tarball__with_checksums__wrap_4"
+  println "$__tarball__with_checksums__out"
 }
 
 : <<'PUB_FUN'
@@ -218,7 +226,7 @@ tarball__stage_all() {
 }
 
 __tarball__stage_one() {
-  __tarball__stage_one__triple="$(@unwrap "$1")"
+  @unwrap __tarball__stage_one__triple "$1"
   __tarball__stage_one__build_dir="$2"
   __tarball__stage_one__source_callback="$3"
   shift 3
@@ -313,7 +321,7 @@ tarball__create_all() {
   __tarball__create_all__outdir="$4"
   __tarball__create_all__format="${5:-$TARBALL_DEFAULT_FORMAT}"
 
-  __tarball__create_all__results="$(@arr)"
+  @arr __tarball__create_all__results
 
   for __tarball__create_all__triple_dir in "$__tarball__create_all__build_dir"/*/; do
     [ -d "$__tarball__create_all__triple_dir" ] || continue
@@ -321,7 +329,8 @@ tarball__create_all() {
     __tarball__create_all__triple="$(basename "$__tarball__create_all__triple_dir")"
 
     __tarball__create_all__dest="$(tarball__create "$__tarball__create_all__triple_dir" "$__tarball__create_all__name" "$__tarball__create_all__version" "$__tarball__create_all__triple" "$__tarball__create_all__outdir" "$__tarball__create_all__format")"
-    __tarball__create_all__results="$(@push "$__tarball__create_all__results" '.' "$(@wrap "$__tarball__create_all__dest")")"
+    @wrap __tarball__create_all__wrap_5 "$__tarball__create_all__dest"
+    @push __tarball__create_all__results "$__tarball__create_all__results" '.' "$__tarball__create_all__wrap_5"
   done
 
   echo "$__tarball__create_all__results"

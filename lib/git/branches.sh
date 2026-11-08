@@ -37,9 +37,9 @@ PUB_FUN
 git__force_move_branch() {
   __git__force_move_branch__options="${5:-}"
   if ! @defined "$__git__force_move_branch__options"; then
-    __git__force_move_branch__options="$(@arr)"
+    @arr __git__force_move_branch__options
   fi
-  __git__force_move_branch__flags="$(@map __git__branches__push_option_flag "$__git__force_move_branch__options")"
+  @map __git__force_move_branch__flags __git__branches__push_option_flag "$__git__force_move_branch__options"
 
   @apply \
     git -C "$(__git__repo)" push --quiet \
@@ -55,5 +55,6 @@ git__force_move_branch() {
   __git__branches__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
 FUN
 __git__branches__push_option_flag() {
-  printf -- '--push-option=%s\n' "$(@unwrap "$1")"
+  @unwrap __git__branches__push_option_flag__unwrap_1 "$1"
+  printf -- '--push-option=%s\n' "$__git__branches__push_option_flag__unwrap_1"
 }

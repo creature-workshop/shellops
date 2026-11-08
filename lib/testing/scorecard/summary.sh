@@ -74,8 +74,8 @@ testing__scorecard__summary() {
   @let "$1" __testing__scorecard__summary__ configured summary rollout
   @defined "$__testing__scorecard__summary__configured" \
     || __testing__scorecard__summary__configured=false
-  @defined "$__testing__scorecard__summary__rollout" \
-    || __testing__scorecard__summary__rollout="$(@obj)"
+    @defined "$__testing__scorecard__summary__rollout" \
+    || @obj __testing__scorecard__summary__rollout
 
   if ! @is_true "$__testing__scorecard__summary__configured"; then
     println "## Test selection"
@@ -146,7 +146,7 @@ args:
   $1  The rollout block ({} when absent)
 FUN
 __testing__scorecard__summary__rollout() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __testing__scorecard__summary__rollout__len_1 "$1"; [ "$__testing__scorecard__summary__rollout__len_1" -eq 0 ]; then
     printf '**Rollout:** no runs recorded yet.\n'
     return 0
   fi
@@ -173,9 +173,11 @@ __testing__scorecard__summary__rollout() {
     "$__testing__scorecard__summary__rollout__seconds_saved"
   )"
   printf -- '- flaky tests (passed on retry): %s\n' "$__testing__scorecard__summary__rollout__flaky_tests"
+  @get __testing__scorecard__summary__rollout__get_2 "$1" '.top_reason.reason'
+  @get __testing__scorecard__summary__rollout__get_3 "$1" '.top_reason.runs'
   printf -- '- most common selection reason: %s (%s runs)\n' \
-    "$(@get "$1" '.top_reason.reason')" \
-    "$(@get "$1" '.top_reason.runs')"
+    "$__testing__scorecard__summary__rollout__get_2" \
+    "$__testing__scorecard__summary__rollout__get_3"
   printf -- '- confidence: %s\n' "$(testing__metrics__streak_display \
     "$__testing__scorecard__summary__rollout__clean_streak" \
     "$__testing__scorecard__summary__rollout__last_escape_at" \
@@ -200,7 +202,8 @@ args:
   $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
 testing__scorecard__findings() {
-  @jq "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
+  @jq __testing__scorecard__findings__out "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
+  println "$__testing__scorecard__findings__out"
 }
 
 : <<'PUB_FUN'

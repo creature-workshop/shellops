@@ -7,7 +7,8 @@ setup() {
 }
 
 @test "assert_tool: succeeds quietly when the tool is on PATH" {
-  run self__assert_tool sh script "$(@obj '.version' '<version>')"
+  @obj at1 '.version' '<version>'
+  run self__assert_tool sh script "$at1"
   assert_success
   assert_output ""
 }
@@ -15,8 +16,9 @@ setup() {
 @test "assert_tool: renders the error, provision hint, and entry when missing" {
   no_tools_installed
 
+  @obj at2 '.version' '<version>' '.args' '--disable-strategies compile'
   run self__assert_tool cargo-fuzz cargo-binstall \
-    "$(@obj '.version' '<version>' '.args' '--disable-strategies compile')"
+    "$at2"
   assert_failure
   assert_output --partial "ERROR: cargo-fuzz is not installed"
   assert_output --partial "shell/ops install cargo-fuzz"
@@ -30,7 +32,8 @@ setup() {
 @test "assert_tool: renders the entry as a fragment without outer braces" {
   no_tools_installed
 
-  run self__assert_tool node script "$(@obj '.version' '<version>')"
+  @obj at3 '.version' '<version>'
+  run self__assert_tool node script "$at3"
   assert_failure
   refute_line "HINT: {"
   refute_line "HINT: }"
@@ -51,7 +54,8 @@ setup() {
 @test "assert_tool: renders extra hint lines after the entry" {
   no_tools_installed
 
-  run self__assert_tool vercel script "$(@obj '.version' '<version>')" \
+  @obj at4 '.version' '<version>'
+  run self__assert_tool vercel script "$at4" \
     "" \
     "The CLI runs on Node; provision that with the node tool."
   assert_failure

@@ -35,7 +35,8 @@ releases__tip_state() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__f"
+  @obj at1
+  run __structs__lint__no_enum_arms "$at1" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
   assert_output --partial "$__f:4:"
@@ -64,7 +65,8 @@ land() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__f"
+  @obj at2
+  run __structs__lint__no_enum_arms "$at2" "$__f"
   assert_failure
   assert_output --partial "$__f:12:"
   assert_output --partial "$__f:13:"
@@ -93,7 +95,8 @@ dispatch() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__f"
+  @obj at3
+  run __structs__lint__no_enum_arms "$at3" "$__f"
   assert_success
   assert_output ""
 }
@@ -110,7 +113,8 @@ state() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__f"
+  @obj at4
+  run __structs__lint__no_enum_arms "$at4" "$__f"
   assert_success
 }
 
@@ -134,7 +138,8 @@ recorded() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__f"
+  @obj at5
+  run __structs__lint__no_enum_arms "$at5" "$__f"
   assert_failure
   refute_output --partial "$__f:7:"
   assert_output --partial "$__f:10:"
@@ -156,7 +161,8 @@ land() {
 FIX
 )"
 
-  run __structs__lint__no_enum_arms "$(@obj)" "$__a" "$__b"
+  @obj at6
+  run __structs__lint__no_enum_arms "$at6" "$__a" "$__b"
   assert_success
 }
 
@@ -181,7 +187,8 @@ land() {
   esac
 }'
 
-  run __structs__lint__no_enum_arms "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at7 '.added_only' true
+  run __structs__lint__no_enum_arms "$at7" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:8:    recorded) tag ;;'
   refute_output --partial 'mod.sh:7:'

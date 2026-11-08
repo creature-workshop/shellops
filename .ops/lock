@@ -223,7 +223,7 @@
           ]
         },
         "shell-lint": {
-          "version": "6bb8baf3915fd940dea47627c1387af0b9511a35",
+          "version": "92fcff3e8675e2476a066b986e4d3afbb2907378",
           "needs": [
             "git"
           ]

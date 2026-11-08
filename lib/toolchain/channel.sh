@@ -83,7 +83,8 @@ toolchain__channel__load_all() {
 @foreach callback: records the aliases of the wrapped channel <name>.
 FUN
 __toolchain__channel__record_wrapped_aliases() {
-  __toolchain__channel__record_aliases "$(@unwrap "$1")"
+  @unwrap __toolchain__channel__record_wrapped_aliases__unwrap_1 "$1"
+  __toolchain__channel__record_aliases "$__toolchain__channel__record_wrapped_aliases__unwrap_1"
 }
 
 : <<'FUN'
@@ -95,7 +96,8 @@ __toolchain__channel__record_aliases() {
     return 0
   fi
 
-  for __toolchain__channel__record_aliases__alias in $(@join "$(kinds__call channel "$1" aliases)" ' '); do
+  @join __toolchain__channel__record_aliases__join_2 "$(kinds__call channel "$1" aliases)" ' '
+  for __toolchain__channel__record_aliases__alias in $__toolchain__channel__record_aliases__join_2; do
     __toolchain__channel__record_alias "$__toolchain__channel__record_aliases__alias" "$1"
   done
 }
@@ -145,10 +147,9 @@ toolchain__channel__known_names() {
   __toolchain__channel__known_names__names="$(kinds__names channel)"
 
   for __toolchain__channel__known_names__pair in $__toolchain__channel__ALIASES; do
-    __toolchain__channel__known_names__names="$(@push \
+    @push __toolchain__channel__known_names__names \
       "$__toolchain__channel__known_names__names" \
       "${__toolchain__channel__known_names__pair%%=*}"
-    )"
   done
 
   println "$__toolchain__channel__known_names__names"
@@ -176,7 +177,8 @@ toolchain__channel__answers() {
   if @is_true "$(kinds__registered channel "$__toolchain__channel__answers__plugin")"; then
     kinds__answers channel "$__toolchain__channel__answers__plugin" "$2"
   else
-    @false
+    @false __toolchain__channel__answers__out
+    println "$__toolchain__channel__answers__out"
   fi
 }
 
@@ -222,9 +224,11 @@ toolchain__channel__installed() {
   if @is_true "$(toolchain__channel__answers "$1" installed)"; then
     kinds__call channel "$(toolchain__channel__plugin_of "$1")" installed
   elif @defined "$__toolchain__channel__installed__dependency"; then
-    @succeeds __toolchain__channel__on_path "$__toolchain__channel__installed__dependency"
+    @succeeds __toolchain__channel__installed__out __toolchain__channel__on_path "$__toolchain__channel__installed__dependency"
+    println "$__toolchain__channel__installed__out"
   else
-    @true
+    @true __toolchain__channel__installed__out
+    println "$__toolchain__channel__installed__out"
   fi
 }
 
@@ -307,31 +311,32 @@ toolchain's jq programs join a tool to its channel's needs in one read.
       ->  {"npm":{"dependency":"node"},"script":{},"local":{}, ...}
 PUB_FUN
 toolchain__channel__table() {
-  @reduce __toolchain__channel__table_row "$(toolchain__channel__known_names)" "$(@obj)"
+  @obj __toolchain__channel__table__obj_3
+  @reduce __toolchain__channel__table__out __toolchain__channel__table_row "$(toolchain__channel__known_names)" "$__toolchain__channel__table__obj_3"
+  println "$__toolchain__channel__table__out"
 }
 
 : <<'FUN'
 @reduce callback: adds the wrapped channel <name>'s row to the table.
 FUN
 __toolchain__channel__table_row() {
-  __toolchain__channel__table_row__name="$(@unwrap "$2")"
-  __toolchain__channel__table_row__row="$(@obj)"
+  @unwrap __toolchain__channel__table_row__name "$2"
+  @obj __toolchain__channel__table_row__row
   __toolchain__channel__table_row__dependency="$(toolchain__channel__dependency "$__toolchain__channel__table_row__name")"
   __toolchain__channel__table_row__default="$(toolchain__channel__dependency_default "$__toolchain__channel__table_row__name")"
 
   if @defined "$__toolchain__channel__table_row__dependency"; then
-    __toolchain__channel__table_row__row="$(@set "$__toolchain__channel__table_row__row" \
+    @set __toolchain__channel__table_row__row "$__toolchain__channel__table_row__row" \
       '.dependency' "$__toolchain__channel__table_row__dependency"
-    )"
   fi
 
   if @defined "$__toolchain__channel__table_row__default"; then
-    __toolchain__channel__table_row__row="$(@set "$__toolchain__channel__table_row__row" \
+    @set __toolchain__channel__table_row__row "$__toolchain__channel__table_row__row" \
       '.dependency_default' "$__toolchain__channel__table_row__default"
-    )"
   fi
 
-  @set "$1" ".\"$__toolchain__channel__table_row__name\"" "$__toolchain__channel__table_row__row"
+  @set __toolchain__channel__table_row__out "$1" ".\"$__toolchain__channel__table_row__name\"" "$__toolchain__channel__table_row__row"
+  println "$__toolchain__channel__table_row__out"
 }
 
 toolchain__channel__load_all "$SHELLOPS_DIR/lib"

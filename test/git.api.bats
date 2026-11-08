@@ -354,22 +354,28 @@ record() {
   record 1
   git -C "$REPO" -c tag.gpgSign=false tag r1
   record 2
-  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" true
-  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr "$REPO/manifest.json")")" true
-  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr)")" false
+  @arr at1 manifest.json
+  assert_equal "$(git__trees_match_outside r1 HEAD "$at1")" true
+  @arr at2 "$REPO/manifest.json"
+  assert_equal "$(git__trees_match_outside r1 HEAD "$at2")" true
+  @arr at3
+  assert_equal "$(git__trees_match_outside r1 HEAD "$at3")" false
 
   echo x > "$REPO/x"
   git -C "$REPO" add x
   git -C "$REPO" commit -q -m "add x"
-  assert_equal "$(git__trees_match_outside r1 HEAD "$(@arr manifest.json)")" false
+  @arr at4 manifest.json
+  assert_equal "$(git__trees_match_outside r1 HEAD "$at4")" false
 
-  run git__trees_match_outside r1 nothing-here "$(@arr)"
+  @arr at5
+  run git__trees_match_outside r1 nothing-here "$at5"
   assert_failure
 }
 
 @test "git__files_at: every path the ref's tree holds from the root, the empty array for a tree holding none, and a failure for no ref" {
   commit "initial"
-  assert_equal "$(git__files_at HEAD)" "$(@arr)"
+  @arr at6
+  assert_equal "$(git__files_at HEAD)" "$at6"
 
   mkdir -p "$REPO/d"
   printf 'a\n' > "$REPO/a.txt"
@@ -377,9 +383,12 @@ record() {
   git -C "$REPO" add -A
   commit "files"
   files="$(git__files_at HEAD)"
-  assert_equal "$(@get "$files" '.[0]')" a.txt
-  assert_equal "$(@get "$files" '.[1]')" d/b.txt
-  assert_equal "$(@get "$files" '.[2]')" null
+  @get at7 "$files" '.[0]'
+  assert_equal "$at7" a.txt
+  @get at8 "$files" '.[1]'
+  assert_equal "$at8" d/b.txt
+  @get at9 "$files" '.[2]'
+  assert_equal "$at9" null
 
   run git__files_at nope
   assert_failure

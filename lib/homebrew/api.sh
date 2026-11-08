@@ -47,7 +47,7 @@ PUB_FUN
 homebrew__new_formula_metadata() {
   __homebrew__new_formula_metadata__command="$(manifest__get command_name)"
 
-  @obj \
+  @obj __homebrew__new_formula_metadata__out \
     '.name'        "$__homebrew__new_formula_metadata__command" \
     '.version'     "" \
     '.description' "$(manifest__get description)" \
@@ -55,6 +55,7 @@ homebrew__new_formula_metadata() {
     '.license'     "MIT" \
     '.bin'         "$__homebrew__new_formula_metadata__command" \
     '.artifact'    "$__homebrew__new_formula_metadata__command"
+  println "$__homebrew__new_formula_metadata__out"
 }
 
 : <<'PUB_FUN'
@@ -77,11 +78,11 @@ homebrew__build_metadata() {
   __homebrew__build_metadata__homepage="${4:-}"
   __homebrew__build_metadata__bin_name="${6:-}"
 
-  __homebrew__build_metadata__metadata="$(@obj '.name' "$1" '.version' "$2" '.license' "${5:-MIT}")"
+  @obj __homebrew__build_metadata__metadata '.name' "$1" '.version' "$2" '.license' "${5:-MIT}"
 
-  [ -n "$__homebrew__build_metadata__description" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.description' "$__homebrew__build_metadata__description")"
-  [ -n "$__homebrew__build_metadata__homepage" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.homepage' "$__homebrew__build_metadata__homepage")"
-  [ -n "$__homebrew__build_metadata__bin_name" ] && __homebrew__build_metadata__metadata="$(@set "$__homebrew__build_metadata__metadata" '.bin' "$__homebrew__build_metadata__bin_name")"
+  [ -n "$__homebrew__build_metadata__description" ] && @set __homebrew__build_metadata__metadata "$__homebrew__build_metadata__metadata" '.description' "$__homebrew__build_metadata__description"
+  [ -n "$__homebrew__build_metadata__homepage" ] && @set __homebrew__build_metadata__metadata "$__homebrew__build_metadata__metadata" '.homepage' "$__homebrew__build_metadata__homepage"
+  [ -n "$__homebrew__build_metadata__bin_name" ] && @set __homebrew__build_metadata__metadata "$__homebrew__build_metadata__metadata" '.bin' "$__homebrew__build_metadata__bin_name"
 
   if ! @validate "$__homebrew__build_metadata__metadata" "$HOMEBREW_METADATA_SCHEMA"; then
     return 1
@@ -139,14 +140,14 @@ empty: both default to the formula's name.
 FUN
 __homebrew__metadata_with_defaults() {
   @let "$1" __homebrew__metadata_with_defaults__ name bin artifact
-  __homebrew__metadata_with_defaults__defaults="$(@set "$1" \
+  @set __homebrew__metadata_with_defaults__defaults "$1" \
     '.bin'      "$__homebrew__metadata_with_defaults__name" \
     '.artifact' "$__homebrew__metadata_with_defaults__name"
-  )"
 
-  @patch "$__homebrew__metadata_with_defaults__defaults" \
+  @patch __homebrew__metadata_with_defaults__out "$__homebrew__metadata_with_defaults__defaults" \
     '.bin'      "$__homebrew__metadata_with_defaults__bin" \
     '.artifact' "$__homebrew__metadata_with_defaults__artifact"
+  println "$__homebrew__metadata_with_defaults__out"
   @unlet __homebrew__metadata_with_defaults__ name bin artifact
 }
 
@@ -208,11 +209,12 @@ __homebrew__sums() {
   __homebrew__sums__linux_arm="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_LINUX_ARM" "$3")" || return 1
   __homebrew__sums__linux_x86="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_LINUX_X86" "$3")" || return 1
 
-  @obj \
+  @obj __homebrew__sums__out \
     '.darwin_arm' "$__homebrew__sums__darwin_arm" \
     '.darwin_x86' "$__homebrew__sums__darwin_x86" \
     '.linux_arm'  "$__homebrew__sums__linux_arm" \
     '.linux_x86'  "$__homebrew__sums__linux_x86"
+  println "$__homebrew__sums__out"
 }
 
 __homebrew__sha256_for() {
@@ -234,14 +236,17 @@ in kebab or snake case.
   __homebrew__ruby_class_name "my-tool_x"  ->  MyToolX
 FUN
 __homebrew__ruby_class_name() {
-  __homebrew__ruby_class_name__parts="$(@split "$(println "$1" | tr -- '_' '-' | tr -- '-' '\n')")"
-  @join "$(@map __homebrew__capitalize "$__homebrew__ruby_class_name__parts")" ""
+  @split __homebrew__ruby_class_name__parts "$(println "$1" | tr -- '_' '-' | tr -- '-' '\n')"
+  @map __homebrew__ruby_class_name__map_1 __homebrew__capitalize "$__homebrew__ruby_class_name__parts"
+  @join __homebrew__ruby_class_name__out "$__homebrew__ruby_class_name__map_1" ""
+  println "$__homebrew__ruby_class_name__out"
 }
 
 __homebrew__capitalize() {
-  __homebrew__capitalize__part="$(@unwrap "$1")"
+  @unwrap __homebrew__capitalize__part "$1"
   __homebrew__capitalize__head="$(printf '%.1s' "$__homebrew__capitalize__part" | tr '[:lower:]' '[:upper:]')"
-  @wrap "${__homebrew__capitalize__head}${__homebrew__capitalize__part#?}"
+  @wrap __homebrew__capitalize__out "${__homebrew__capitalize__head}${__homebrew__capitalize__part#?}"
+  println "$__homebrew__capitalize__out"
 }
 
 : <<'PUB_FUN'
@@ -267,7 +272,7 @@ homebrew__update_tap() {
   __homebrew__update_tap__name="$3"
   __homebrew__update_tap__version="$4"
   __homebrew__update_tap__options="${5:-}"
-  [ -n "$__homebrew__update_tap__options" ] || __homebrew__update_tap__options="$(@obj)"
+  [ -n "$__homebrew__update_tap__options" ] || @obj __homebrew__update_tap__options
 
   @let "$__homebrew__update_tap__options" __homebrew__update_tap__ branch dir git_name git_email
   @defined "$__homebrew__update_tap__branch" || __homebrew__update_tap__branch='main'

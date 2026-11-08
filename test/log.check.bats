@@ -14,7 +14,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at1
+  run log__check__no_single_printf "$at1" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "println prints that line"
@@ -28,7 +29,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at2
+  run log__check__no_single_printf "$at2" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -42,7 +44,8 @@ save() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at3
+  run log__check__no_single_printf "$at3" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:3:"
@@ -57,7 +60,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at4
+  run log__check__no_single_printf "$at4" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:3:"
@@ -72,7 +76,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at5
+  run log__check__no_single_printf "$at5" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   refute_output --partial "$__f:3:"
@@ -87,7 +92,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at6
+  run log__check__no_single_printf "$at6" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -103,7 +109,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at7
+  run log__check__no_single_printf "$at7" "$__f"
   assert_success
   assert_output ""
 }
@@ -118,7 +125,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at8
+  run log__check__no_single_printf "$at8" "$__f"
   assert_success
   assert_output ""
 }
@@ -135,7 +143,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at9
+  run log__check__no_single_printf "$at9" "$__f"
   assert_success
   assert_output ""
 }
@@ -148,7 +157,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at10
+  run log__check__no_single_printf "$at10" "$__f"
   assert_success
   assert_output ""
 }
@@ -162,7 +172,8 @@ show() {
 FIX
 )"
 
-  run log__check__no_single_printf "$(@obj)" "$__f"
+  @obj at11
+  run log__check__no_single_printf "$at11" "$__f"
   assert_success
   assert_output ""
 }

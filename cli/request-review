@@ -43,8 +43,8 @@ __request_review__CHECK_MAX_TIME=3
 # CONST: How many times a check's request is retried, kept low for the same reason.
 __request_review__CHECK_RETRIES=1
 
-__request_review__FLAG_CHECK="$(@false)"
-__request_review__FLAG_LIST="$(@false)"
+@false __request_review__FLAG_CHECK
+@false __request_review__FLAG_LIST
 __request_review__BRANCH=""
 
 main() {
@@ -80,7 +80,7 @@ FUN
 report_waiting() {
   __report_waiting__found="$(waiting_reviews)" || return 1
 
-  if [ "$(@len "$__report_waiting__found")" -eq 0 ]; then
+  if @len __report_waiting__len_1 "$__report_waiting__found"; [ "$__report_waiting__len_1" -eq 0 ]; then
     log "Nothing waiting: no reviewer has unaddressed changes requested$(scope_suffix)."
     return 0
   fi
@@ -97,7 +97,7 @@ hand_back() {
   __hand_back__options="$(review_options)" || return 1
   __hand_back__handed="$(forge__hand_back_reviews "$__hand_back__options")" || return 1
 
-  if [ "$(@len "$__hand_back__handed")" -eq 0 ]; then
+  if @len __hand_back__len_2 "$__hand_back__handed"; [ "$__hand_back__len_2" -eq 0 ]; then
     log "Nothing to hand back: no reviewer has unaddressed changes requested$(scope_suffix)."
     return 0
   fi
@@ -111,7 +111,8 @@ Prints one handed-back code review: what went back, and to whom.
 Usage: print_handed_back "$review"
 FUN
 print_handed_back() {
-  log "Requested review again on !$(@get "$1" '.iid') from $(reviewer_mentions "$1")."
+  @get __print_handed_back__get_3 "$1" '.iid'
+  log "Requested review again on !$__print_handed_back__get_3 from $(reviewer_mentions "$1")."
 }
 
 : <<'FUN'
@@ -132,7 +133,8 @@ another tool's output.
 Usage: print_reminders "$reviews"
 FUN
 print_reminders() {
-  [ "$(@len "$1")" -gt 0 ] || return 0
+  @len __print_reminders__len_4 "$1"
+  [ "$__print_reminders__len_4" -gt 0 ] || return 0
 
   @foreach print_reminder "$1"
 
@@ -159,7 +161,10 @@ The waiting reviewers of a code review as an @-prefixed, comma-separated list.
 Usage: reviewer_mentions "$review"   # -> @jerrod, @blizz
 FUN
 reviewer_mentions() {
-  @join "$(@map mention "$(@get "$1" '.reviewers')")" ", "
+  @get __reviewer_mentions__get_5 "$1" '.reviewers'
+  @map __reviewer_mentions__map_6 mention "$__reviewer_mentions__get_5"
+  @join __reviewer_mentions__out "$__reviewer_mentions__map_6" ", "
+  println "$__reviewer_mentions__out"
 }
 
 : <<'FUN'
@@ -169,7 +174,8 @@ so the name is unwrapped before the forge spells it.
 Usage: mention '"jerrod"'   # -> @jerrod
 FUN
 mention() {
-  forge__mention "$(@unwrap "$1")"
+  @unwrap __mention__unwrap_7 "$1"
+  forge__mention "$__mention__unwrap_7"
 }
 
 : <<'FUN'
@@ -181,16 +187,14 @@ FUN
 review_options() {
   __review_options__token="$(forge__require_token)" || return 1
 
-  __review_options__options="$(@set "$(forge__new_review_options)" \
+  @set __review_options__options "$(forge__new_review_options)" \
     '.token'  "$__review_options__token" \
     '.branch' "$(target_branch)"
-  )"
 
   if @is_true "$__request_review__FLAG_CHECK"; then
-    __review_options__options="$(@set "$__review_options__options" \
+    @set __review_options__options "$__review_options__options" \
       '.max_time' "$__request_review__CHECK_MAX_TIME" \
       '.retries'  "$__request_review__CHECK_RETRIES"
-    )"
   fi
 
   println "$__review_options__options"
@@ -232,8 +236,8 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -c|--check) __request_review__FLAG_CHECK="$(@true)" ;;
-      -l|--list) __request_review__FLAG_LIST="$(@true)" ;;
+      -c|--check) @true __parse_args__true_8; __request_review__FLAG_CHECK="$__parse_args__true_8" ;;
+      -l|--list) @true __parse_args__true_9; __request_review__FLAG_LIST="$__parse_args__true_9" ;;
       -b|--branch)
         __request_review__BRANCH="${2:-}"
         if [ -z "$__request_review__BRANCH" ]; then

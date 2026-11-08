@@ -58,8 +58,10 @@ answers an unknown commit with an empty page rather than a refusal.
 Usage: forgejo_run_status "$run_options"
 FUN
   @run_status() {
-    __forgejo_run_status__auth="$(forge__base__auth_header token "$(@get "$1" '.token' '')")"
-    __forgejo_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__forgejo_run_status__auth")"
+    @get __at1 "$1" '.token' ''
+    __forgejo_run_status__auth="$(forge__base__auth_header token "$__at1")"
+    @obj __at2
+    @patch __forgejo_run_status__http_opts "$__at2" '.auth' "$__forgejo_run_status__auth"
 
     __forgejo_run_status__commit_endpoint="$(__forgejo__render_endpoint "$__forgejo__GIT_COMMIT_ENDPOINT" "$1")"
     __forgejo_run_status__commit="$(forge__base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
@@ -71,7 +73,8 @@ FUN
     __forgejo_run_status__runs_endpoint="$(__forgejo__render_endpoint "$__forgejo__ACTION_RUNS_ENDPOINT" "$1")"
     __forgejo_run_status__runs="$(http__get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
 
-    @jq "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
+    @jq __at_out "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -89,16 +92,15 @@ FUN
     __forgejo_create_commit_status__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_create_commit_status__http_opts="$(__forgejo__http_opts "$__forgejo_create_commit_status__token")"
 
-    if ! @defined "$(@get "$1" '.sha' '')"; then
+    if @get __at3 "$1" '.sha' ''; ! @defined "$__at3"; then
       error "Cannot record a commit status. Missing sha."
       return 1
     fi
 
     __forgejo_create_commit_status__endpoint="$(__forgejo__render_endpoint "$__forgejo__COMMIT_STATUSES_ENDPOINT" "$1")"
-    __forgejo_create_commit_status__words="$(@obj \
+    @obj __forgejo_create_commit_status__words \
       ".$forge__OUTCOME_FAILURE" 'failure' \
       ".$forge__OUTCOME_NONE"    'warning'
-    )"
     __forgejo_create_commit_status__body="$(forge__base__commit_status_body \
       "$1" \
       "$__forgejo_create_commit_status__words" \
@@ -122,13 +124,15 @@ FUN
 
     __forgejo_create_release__endpoint="$(__forgejo__release_endpoint "$1")"
     if ! @defined "$__forgejo_create_release__endpoint"; then
-      error "Cannot create release endpoint for options: $(@dump "$1" 'del(.token)')"
+      @dump __at4 "$1" 'del(.token)'
+      error "Cannot create release endpoint for options: $__at4"
       return 1
     fi
 
     __forgejo_create_release__body="$(__forgejo__release_body "$1")"
     if ! @defined "$__forgejo_create_release__body"; then
-      error "Cannot create release body for options: $(@dump "$1" 'del(.token)')"
+      @dump __at5 "$1" 'del(.token)'
+      error "Cannot create release body for options: $__at5"
       return 1
     fi
 
@@ -141,8 +145,8 @@ Uploads a file as a release asset on Forgejo.
 Usage: forgejo_upload_artifact "\$upload_options"
 FUN
   @upload_artifact() {
-    __forgejo_upload_artifact__filepath="$(@get "$1" '.filepath')"
-    __forgejo_upload_artifact__filename="$(@get "$1" '.filename')"
+    @get __forgejo_upload_artifact__filepath "$1" '.filepath'
+    @get __forgejo_upload_artifact__filename "$1" '.filename'
     if ! @defined "$__forgejo_upload_artifact__filepath" || ! @defined "$__forgejo_upload_artifact__filename"; then
       error "Incomplete file upload information. name: '$__forgejo_upload_artifact__filename', path: '$__forgejo_upload_artifact__filepath'"
       return 1
@@ -152,12 +156,13 @@ FUN
 
     __forgejo_upload_artifact__endpoint="$(__forgejo__upload_endpoint "$1")"
     if ! @defined "$__forgejo_upload_artifact__endpoint"; then
-      error "Cannot create upload endpoint for options: $(@dump "$1" 'del(.token)')"
+      @dump __at6 "$1" 'del(.token)'
+      error "Cannot create upload endpoint for options: $__at6"
       return 1
     fi
 
     __forgejo_upload_artifact__http_opts="$(__forgejo__http_opts "$__forgejo_upload_artifact__token")"
-    __forgejo_upload_artifact__http_opts="$(@set "$__forgejo_upload_artifact__http_opts" '.form_field' 'attachment')"
+    @set __forgejo_upload_artifact__http_opts "$__forgejo_upload_artifact__http_opts" '.form_field' 'attachment'
 
     http__upload "$__forgejo_upload_artifact__endpoint" "$__forgejo_upload_artifact__filepath" "$__forgejo_upload_artifact__http_opts"
   }
@@ -175,7 +180,8 @@ FUN
 
     __forgejo_get_review__endpoint="$(__forgejo__pull_request_endpoint "$1")"
     if ! @defined "$__forgejo_get_review__endpoint"; then
-      error "Cannot create pull request endpoint for options: $(@dump "$1" 'del(.token)')"
+      @dump __at7 "$1" 'del(.token)'
+      error "Cannot create pull request endpoint for options: $__at7"
       return 1
     fi
 
@@ -221,7 +227,7 @@ FUN
     __forgejo_update_review__body="$(
       __forgejo__pull_request_update_body "$__forgejo_update_review__options"
     )"
-    if [ "$(@len "$(@keys "$__forgejo_update_review__body")")" -eq 0 ]; then
+    if @keys __at8 "$__forgejo_update_review__body"; @len __at9 "$__at8"; [ "$__at9" -eq 0 ]; then
       error "forgejo_update_review: nothing to update (expected title or body)"
       return 1
     fi
@@ -263,7 +269,7 @@ FUN
     __forgejo_create_comment__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_create_comment__endpoint="$(__forgejo__comments_endpoint "$1")" || return 1
     __forgejo_create_comment__http_opts="$(__forgejo__http_opts "$__forgejo_create_comment__token")"
-    __forgejo_create_comment__payload="$(@obj '.body' "$2")"
+    @obj __forgejo_create_comment__payload '.body' "$2"
 
     http__post "$__forgejo_create_comment__endpoint" "$__forgejo_create_comment__payload" "$__forgejo_create_comment__http_opts"
   }
@@ -293,15 +299,17 @@ FUN
         "$__forgejo_list_review_thread_comments__endpoint" \
         "$__forgejo_list_review_thread_comments__http_opts"
     )" || return 1
+    @arr __at10
     __forgejo_list_review_thread_comments__comments="$(
       @reduce __forgejo__add_review_comments \
         "$__forgejo_list_review_thread_comments__reviews" \
-        "$(@arr)" \
+        "$__at10" \
         "$__forgejo_list_review_thread_comments__options" \
         "$__forgejo_list_review_thread_comments__http_opts"
     )" || return 1
 
-    @jq "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
+    @jq __at_out "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
+    println "$__at_out"
   }
 
   @create_review_comment() {
@@ -320,7 +328,7 @@ FUN
     __forgejo_update_review_comment__options="$(__forgejo__normalize_review_options "$1")"
     __forgejo_update_review_comment__token="$(__forgejo__validate_token "$__forgejo_update_review_comment__options")" || return 1
 
-    if ! @defined "$(@get "$__forgejo_update_review_comment__options" '.comment_id')"; then
+    if @get __at11 "$__forgejo_update_review_comment__options" '.comment_id'; ! @defined "$__at11"; then
       error "forgejo_update_review_comment: missing comment_id"
       return 1
     fi
@@ -329,9 +337,11 @@ FUN
       "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
     __forgejo_update_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_update_review_comment__token")"
 
+    @obj __at12
+    @set __at13 "$__at12" '.body' "$2"
     http__patch \
       "$__forgejo_update_review_comment__endpoint" \
-      "$(@set "$(@obj)" '.body' "$2")" \
+      "$__at13" \
       "$__forgejo_update_review_comment__http_opts"
   }
 
@@ -347,7 +357,7 @@ FUN
     __forgejo_delete_review_comment__options="$(__forgejo__normalize_review_options "$1")"
     __forgejo_delete_review_comment__token="$(__forgejo__validate_token "$__forgejo_delete_review_comment__options")" || return 1
 
-    if ! @defined "$(@get "$__forgejo_delete_review_comment__options" '.comment_id')"; then
+    if @get __at14 "$__forgejo_delete_review_comment__options" '.comment_id'; ! @defined "$__at14"; then
       error "forgejo_delete_review_comment: missing comment_id"
       return 1
     fi
@@ -373,14 +383,14 @@ FUN
 
     __forgejo_list_labels__page=1
     __forgejo_list_labels__limit=50
-    __forgejo_list_labels__all_labels="$(@arr)"
+    @arr __forgejo_list_labels__all_labels
 
     while true; do
       __forgejo_list_labels__query="page=${__forgejo_list_labels__page}&limit=${__forgejo_list_labels__limit}"
       __forgejo_list_labels__result="$(http__get "${__forgejo_list_labels__endpoint}?${__forgejo_list_labels__query}" "$__forgejo_list_labels__http_opts")" || return 1
 
-      __forgejo_list_labels__count="$(@len "$__forgejo_list_labels__result")"
-      __forgejo_list_labels__all_labels="$(@concat "$__forgejo_list_labels__all_labels" "$__forgejo_list_labels__result")"
+      @len __forgejo_list_labels__count "$__forgejo_list_labels__result"
+      @concat __forgejo_list_labels__all_labels "$__forgejo_list_labels__all_labels" "$__forgejo_list_labels__result"
 
       if [ "$__forgejo_list_labels__count" -lt "$__forgejo_list_labels__limit" ]; then
         break
@@ -402,7 +412,7 @@ FUN
     __forgejo_create_label__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_create_label__endpoint="$(__forgejo__labels_endpoint "$1")" || return 1
     __forgejo_create_label__http_opts="$(__forgejo__http_opts "$__forgejo_create_label__token")"
-    __forgejo_create_label__body="$(@dump "$2" '{name, color, description}')"
+    @dump __forgejo_create_label__body "$2" '{name, color, description}'
 
     http__post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
   }
@@ -431,7 +441,7 @@ FUN
   @list_org_repos() {
     __forgejo_list_org_repos__page=1
     __forgejo_list_org_repos__limit=50
-    __forgejo_list_org_repos__all_repos="$(@arr)"
+    @arr __forgejo_list_org_repos__all_repos
 
     __forgejo_list_org_repos__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_list_org_repos__endpoint="$(__forgejo__org_repos_endpoint "$1")" || return 1
@@ -442,9 +452,9 @@ FUN
         http__get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
       )" || return 1
 
-      __forgejo_list_org_repos__filtered="$(@filter "$__forgejo_list_org_repos__result" '.archived == false')"
-      __forgejo_list_org_repos__all_repos="$(@concat "$__forgejo_list_org_repos__all_repos" "$__forgejo_list_org_repos__filtered")"
-      __forgejo_list_org_repos__count="$(@len "$__forgejo_list_org_repos__result")"
+      @filter __forgejo_list_org_repos__filtered "$__forgejo_list_org_repos__result" '.archived == false'
+      @concat __forgejo_list_org_repos__all_repos "$__forgejo_list_org_repos__all_repos" "$__forgejo_list_org_repos__filtered"
+      @len __forgejo_list_org_repos__count "$__forgejo_list_org_repos__result"
 
       if [ "$__forgejo_list_org_repos__count" -lt "$__forgejo_list_org_repos__limit" ]; then
         break
@@ -467,7 +477,8 @@ FUN
     __forgejo_current_user__http_opts="$(__forgejo__http_opts "$__forgejo_current_user__token")"
 
     __forgejo_current_user__user="$(http__get "$__forgejo_current_user__endpoint" "$__forgejo_current_user__http_opts")" || return 1
-    @get "$__forgejo_current_user__user" '.login'
+    @get __at_out "$__forgejo_current_user__user" '.login'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -531,7 +542,8 @@ FUN
     [ -f "$GITHUB_EVENT_PATH" ] || return 0
 
     __forgejo_current_review__event="$(cat "$GITHUB_EVENT_PATH")"
-    @get "$__forgejo_current_review__event" '.pull_request.number' '.number' ''
+    @get __at_out "$__forgejo_current_review__event" '.pull_request.number' '.number' ''
+    println "$__at_out"
   }
 
   @review_labels() {
@@ -564,7 +576,8 @@ quotation the author did not write either way.
 Usage: forgejo_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    println "$(@get "$1" '.body' '')" | markdown__has_leading_quote
+    @get __at15 "$1" '.body' ''
+    println "$__at15" | markdown__has_leading_quote
   }
 
   : <<'FUN'
@@ -675,9 +688,11 @@ FUN
     [ -f "$GITHUB_EVENT_PATH" ] || return 0
 
     __forgejo_review_commit_range__event="$(cat "$GITHUB_EVENT_PATH")"
+    @get __at16 "$__forgejo_review_commit_range__event" '.pull_request.base.sha' ''
+    @get __at17 "$__forgejo_review_commit_range__event" '.pull_request.head.sha' ''
     forge__base__range \
-      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.base.sha' '')" \
-      "$(@get "$__forgejo_review_commit_range__event" '.pull_request.head.sha' '')"
+      "$__at16" \
+      "$__at17"
   }
 
   :<<'FUN'
@@ -688,7 +703,8 @@ the ref's workflows say.
 Usage: forgejo_no_run_push_options   # -> []
 FUN
   @no_run_push_options() {
-    @arr
+    @arr __at_out
+    println "$__at_out"
   }
 
   :<<'FUN'

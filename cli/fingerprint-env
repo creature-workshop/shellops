@@ -7,8 +7,8 @@ set -euo pipefail
 Reporting is this CLI's job, so a module declares into it rather than
 reporting as it is sourced.
 CONST
+@true FINGERPRINT_DEFER
 # shellcheck disable=SC2034  # read by lib/fingerprint/api.sh, imported below
-FINGERPRINT_DEFER="$(@true)"
 
 import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
@@ -129,7 +129,8 @@ Prints whether <word> spells an environment variable name: a capital or
 underscore, then capitals, digits, and underscores.
 FUN
 name_is_valid() {
-  @succeeds name_matches_syntax "$1"
+  @succeeds __name_is_valid__out name_matches_syntax "$1"
+  println "$__name_is_valid__out"
 }
 
 name_matches_syntax() {

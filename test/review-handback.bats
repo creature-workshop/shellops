@@ -30,7 +30,8 @@ gitlab_reviewer() {
 }
 
 flatten_gitlab() {
-  @jq "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
+  @jq __flatten_gitlab__out "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
+  println "$__flatten_gitlab__out"
 }
 
 @test "forge__base__with_budget: a caller's ceiling reaches the http options" {

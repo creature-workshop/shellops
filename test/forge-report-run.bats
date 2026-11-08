@@ -31,7 +31,8 @@ setup() {
   : > "$STATUS_LOG"
 
   function forge__wait_for_run() {
-    @dump "$1" >> "$BATS_TEST_TMPDIR/waits"
+    @dump __wait_out "$1"
+    println "$__wait_out" >> "$BATS_TEST_TMPDIR/waits"
     printf '%s\n' "$OUTCOME"
   }
   export -f forge__wait_for_run

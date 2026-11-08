@@ -25,7 +25,7 @@ EOT
 
 @test "linear__intake__team: answers the team with the key, with its templates" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".teams" "$(@obj ".nodes" "$(@arr "$team")")"; }
+graphql__request() { @arr __graphql__request__arr_1 "$team"; @obj __graphql__request__obj_2 ".nodes" "$__graphql__request__arr_1"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".teams" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__intake__team ASK "$options" | jq -c "{id, key, templates: [.templates.nodes[].name]}"
 jq -c . "$BATS_TEST_TMPDIR/variables"
@@ -37,7 +37,7 @@ jq -c . "$BATS_TEST_TMPDIR/variables"
 
 @test "linear__intake__team: fails naming the key when Linear has no such team" {
   run with_stubbed_linear '
-graphql__request() { @obj ".teams" "$(@obj ".nodes" "$(@arr)")"; }
+graphql__request() { @arr __graphql__request__arr_1; @obj __graphql__request__obj_2 ".nodes" "$__graphql__request__arr_1"; @obj __graphql__request__out ".teams" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__intake__team NONE "$options"
 '
@@ -71,7 +71,7 @@ linear__intake__input "$(@set "$declared" ".replies" false)" team-1 "" | jq -c .
 
 @test "linear__intake__create: sends the input as an asks intake and prints the id and the generated address" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddressCreate" "$(@obj ".success" true ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @obj __graphql__request__obj_2 ".success" true ".emailIntakeAddress" "$__graphql__request__obj_1"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddressCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 input="$(@obj ".forwardingEmailAddress" "docs@example.com" ".teamId" "team-1" ".repliesEnabled" true)"
 linear__intake__create "$input" "$options" | jq -c .
@@ -84,7 +84,7 @@ jq -c .input "$BATS_TEST_TMPDIR/variables"
 
 @test "linear__intake__create: fails when Linear reports no success" {
   run with_stubbed_linear '
-graphql__request() { @obj ".emailIntakeAddressCreate" "$(@obj ".success" false)"; }
+graphql__request() { @obj __graphql__request__obj_1 ".success" false; @obj __graphql__request__out ".emailIntakeAddressCreate" "$__graphql__request__obj_1"; println "$__graphql__request__out"; }
 
 linear__intake__create "$(@obj ".teamId" "team-1")" "$options"
 '
@@ -93,7 +93,7 @@ linear__intake__create "$(@obj ".teamId" "team-1")" "$options"
 
 @test "linear__intake__update: sends the id and the input and prints the id and the address" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddressUpdate" "$(@obj ".success" true ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @obj __graphql__request__obj_2 ".success" true ".emailIntakeAddress" "$__graphql__request__obj_1"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddressUpdate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__intake__update in-1 "$(@obj ".teamId" "team-2")" "$options" | jq -c .
 jq -c . "$BATS_TEST_TMPDIR/variables"
@@ -105,10 +105,10 @@ jq -c . "$BATS_TEST_TMPDIR/variables"
 
 @test "linear__intake__get: answers the intake, and fails naming the id when Linear has none" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".emailIntakeAddress" "$(@obj ".id" "in-1" ".address" "abc@intake.linear.app")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddress" "$__graphql__request__obj_1"; println "$__graphql__request__out"; }
 linear__intake__get in-1 "$options" | jq -c .
 jq -c . "$BATS_TEST_TMPDIR/variables"
-graphql__request() { @obj ".emailIntakeAddress" null; }
+graphql__request() { @obj __graphql__request__out ".emailIntakeAddress" null; println "$__graphql__request__out"; }
 linear__intake__get in-9 "$options" || echo "failed: $?"
 '
   assert_success
@@ -147,7 +147,7 @@ linear__intake__lock_entry "$(@obj ".id" "in-1" ".address" "abc@intake.linear.ap
 
 @test "linear__intake__resolve: the team and the template resolved into the input, the template left out when none is declared, and a failure for a template the team lacks" {
   run with_stubbed_linear '
-graphql__request() { @obj ".teams" "$(@obj ".nodes" "$(@arr "$team")")"; }
+graphql__request() { @arr __graphql__request__arr_1 "$team"; @obj __graphql__request__obj_2 ".nodes" "$__graphql__request__arr_1"; @obj __graphql__request__out ".teams" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK" ".template" "Docs feedback")" "$options" | jq -c .
 linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK")" "$options" | jq -c .
 linear__intake__resolve "$(@obj ".address" "docs@example.com" ".team" "ASK" ".template" "Bug report")" "$options" || echo "failed: $?"

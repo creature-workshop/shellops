@@ -40,7 +40,8 @@ rollup_field() {
 }
 
 rollup_no_records() {
-  testing__metrics__rollup "$(@arr)" | jq -c '{runs, selection_ratio, top_reason}'
+  @arr __rollup_no_records__arr_1
+  testing__metrics__rollup "$__rollup_no_records__arr_1" | jq -c '{runs, selection_ratio, top_reason}'
 }
 
 @test "records: an absent directory yields no records" {
@@ -158,7 +159,9 @@ rollup_no_records() {
 mark_additive() {
   __mark_additive__file="$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
   __mark_additive__record="$(cat "$__mark_additive__file")"
-  @set "$__mark_additive__record" '.selection.config_edit' "$(@wrap additive)" > "$__mark_additive__file"
+  @wrap __mark_additive__wrap_2 additive
+  @set __mark_additive__out "$__mark_additive__record" '.selection.config_edit' "$__mark_additive__wrap_2"
+  println "$__mark_additive__out" > "$__mark_additive__file"
 }
 
 @test "rollup: counts the runs that selected through an additive config edit" {
@@ -199,15 +202,20 @@ judge() {
 
 @test "rollup: the clean streak counts the narrowed runs judged clean since the last escape, in run order" {
   stage_record a selected impacted_areas 3 10 40
-  judge a "$(@arr)"
+  @arr at3
+  judge a "$at3"
   stage_record b selected impacted_areas 3 10 40
-  judge b "$(@arr test/x.bats)"
+  @arr at4 test/x.bats
+  judge b "$at4"
   stage_record c selected impacted_areas 3 10 40
-  judge c "$(@arr)"
+  @arr at5
+  judge c "$at5"
   stage_record d full_suite config_changed 10 10 90
-  judge d "$(@arr)"
+  @arr at6
+  judge d "$at6"
   stage_record e selected impacted_areas 3 10 40
-  judge e "$(@arr)"
+  @arr at7
+  judge e "$at7"
   stage_record f selected impacted_areas 3 10 40
 
   run rollup_field '{clean_streak, escapes, escape_runs, unverdicted_runs, last_escape_at}'
@@ -217,10 +225,12 @@ judge() {
 
 @test "rollup: with no escape recorded the streak runs from the first judged run, and the last escape is null" {
   stage_record a selected impacted_areas 3 10 40
-  judge a "$(@arr)"
+  @arr at8
+  judge a "$at8"
   stage_record b full_suite config_changed 10 10 90
   stage_record c selected impacted_areas 3 10 40
-  judge c "$(@arr)"
+  @arr at9
+  judge c "$at9"
 
   run rollup_field '{clean_streak, escape_runs, last_escape_at}'
   assert_success
@@ -238,15 +248,20 @@ judge() {
 
 @test "rollup: an inert run counts in the streak like a narrowed one: clean extends it, an escape restarts it, no verdict is counted apart" {
   stage_record a selected impacted_areas 3 10 40
-  judge a "$(@arr)"
+  @arr at10
+  judge a "$at10"
   stage_record b none no_impacted_tests 0 10 1
-  judge b "$(@arr)"
+  @arr at11
+  judge b "$at11"
   stage_record c none no_impacted_tests 0 10 1
-  judge c "$(@arr test/x.bats)"
+  @arr at12 test/x.bats
+  judge c "$at12"
   stage_record d none no_impacted_tests 0 10 1
-  judge d "$(@arr)"
+  @arr at13
+  judge d "$at13"
   stage_record e selected impacted_areas 3 10 40
-  judge e "$(@arr)"
+  @arr at14
+  judge e "$at14"
   stage_record f none no_impacted_tests 0 10 1
 
   run rollup_field '{clean_streak, escape_runs, unverdicted_runs, selected_runs, full_suite_runs}'

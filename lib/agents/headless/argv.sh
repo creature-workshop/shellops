@@ -24,12 +24,14 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__with_model() {
-  __agents__headless__with_model__model="$(@get "$2" '.model' '')"
+  @get __agents__headless__with_model__model "$2" '.model' ''
   if ! @defined "$__agents__headless__with_model__model"; then
     println "$1"
     return 0
   fi
-  @push "$1" '.' --model "$(@wrap "$__agents__headless__with_model__model")"
+  @wrap __agents__headless__with_model__wrap_1 "$__agents__headless__with_model__model"
+  @push __agents__headless__with_model__out "$1" '.' --model "$__agents__headless__with_model__wrap_1"
+  println "$__agents__headless__with_model__out"
 }
 
 :<<'PUB_FUN'
@@ -49,7 +51,9 @@ agents__headless__with_option() {
     println "$1"
     return 0
   fi
-  @push "$1" '.' "$5" "$(@wrap "$__agents__headless__with_option__value")"
+  @wrap __agents__headless__with_option__wrap_2 "$__agents__headless__with_option__value"
+  @push __agents__headless__with_option__out "$1" '.' "$5" "$__agents__headless__with_option__wrap_2"
+  println "$__agents__headless__with_option__out"
 }
 
 :<<'PUB_FUN'
@@ -69,5 +73,6 @@ agents__headless__with_switch() {
     println "$1"
     return 0
   fi
-  @push "$1" '.' "$5"
+  @push __agents__headless__with_switch__out "$1" '.' "$5"
+  println "$__agents__headless__with_switch__out"
 }

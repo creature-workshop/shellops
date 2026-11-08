@@ -57,8 +57,10 @@ make_file() {
 mock_workspace_members() {
   MOCK_WORKSPACE_MEMBERS="$*"
   cargo__workspace_member_names() {
+    # shellcheck disable=SC2086  # the members split into one element each
+  @arr __mock_workspace_members__out $MOCK_WORKSPACE_MEMBERS
     # shellcheck disable=SC2086
-    @arr $MOCK_WORKSPACE_MEMBERS
+    println "$__mock_workspace_members__out"
   }
 }
 
@@ -232,18 +234,24 @@ mock_workspace_members() {
 @test "suite_schema: pins the runner const and exposes no glob (package-based)" {
   local frag
   frag="$(cargo_suite_schema)"
-  assert_equal "$(@get "$frag" '.properties.runner.const')" "cargo"
-  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
+  @get at1 "$frag" '.properties.runner.const'
+  assert_equal "$at1" "cargo"
+  @get at2 "$frag" '.additionalProperties'
+  assert_equal "$at2" "false"
   # Cargo selects by package, not file glob: it must NOT expose bats's layout.
-  assert_equal "$(@get "$frag" '.properties.glob' 'absent')" "absent"
-  assert_equal "$(@get "$frag" '.properties.root' 'absent')" "absent"
+  @get at3 "$frag" '.properties.glob' 'absent'
+  assert_equal "$at3" "absent"
+  @get at4 "$frag" '.properties.root' 'absent'
+  assert_equal "$at4" "absent"
 }
 
 @test "suite_defaults: a bare cargo suite gathers Rust sources for the package walk" {
   local d
   d="$(cargo_suite_defaults)"
-  assert_equal "$(@get "$d" '.runner')" "cargo"
-  assert_equal "$(@get "$d" '.glob')" "*.rs"
+  @get at5 "$d" '.runner'
+  assert_equal "$at5" "cargo"
+  @get at6 "$d" '.glob'
+  assert_equal "$at6" "*.rs"
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["native"]'
 }
 
@@ -251,17 +259,22 @@ mock_workspace_members() {
   # The opt-in lives in cargo_strategies, not the fragment: the composer
   # generates cargo's discovery enum as "default" plus these opted-in strategies,
   # so the bare fragment carries no discovery property of its own.
-  assert_equal "$(@get "$(cargo_suite_schema)" '.properties.discovery' 'absent')" "absent"
+  @get at7 "$(cargo_suite_schema)" '.properties.discovery' 'absent'
+  assert_equal "$at7" "absent"
   assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["native"]'
 }
 
 @test "ignore_patterns: a string is one pattern, a list is itself, empties drop out" {
-  run @join "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.ignore' 'src/bin/*')")" ','
+  @obj at8 '.ignore' 'src/bin/*'
+  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$at8")" ','
   assert_output "src/bin/*"
 
-  run @join "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.ignore' "$(@arr a '' b)")")" ','
+  @arr at9 a '' b
+  @obj at10 '.ignore' "$at9"
+  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$at10")" ','
   assert_output "a,b"
 
-  run @len "$(testing__frameworks__cargo__ignore_patterns "$(@obj '.runner' cargo)")"
+  @obj at11 '.runner' cargo
+  run printing @len "$(testing__frameworks__cargo__ignore_patterns "$at11")"
   assert_output "0"
 }

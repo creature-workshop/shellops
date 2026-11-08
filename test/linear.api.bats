@@ -22,7 +22,7 @@ EOF
 
 @test "linear__get_issues: fetches one issue per identifier" {
   run with_stubbed_linear '
-linear__get_issue() { @obj ".identifier" "$1" ".title" "Issue $1"; }
+linear__get_issue() { @obj __linear__get_issue__out ".identifier" "$1" ".title" "Issue $1"; println "$__linear__get_issue__out"; }
 
 ids="$(@split "OPS-51
 OPS-84")"
@@ -62,7 +62,7 @@ linear__get_issues "$(@arr)" "$(@obj ".token" "test")" | jq -c .
 # what is under test is what linear__create_issue sends.
 @test "linear__create_issue: sends the team, the title and the description, and no project when the options name none" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test")" > /dev/null
 jq -c "." "$BATS_TEST_TMPDIR/variables"
@@ -73,7 +73,7 @@ jq -c "." "$BATS_TEST_TMPDIR/variables"
 
 @test "linear__create_issue: sends the project when the options name one" {
   run with_stubbed_linear '
-graphql__request() { @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump "$4" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test" ".project" "project-9")" > /dev/null
 jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
@@ -86,7 +86,7 @@ jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
 # handed, so what is under test is what linear__list_untriaged_issues asks for.
 @test "linear__list_untriaged_issues: asks for the issues of the given teams, one page after another" {
   run with_stubbed_linear '
-graphql__paginate() { @obj ".variables" "$4" ".path" "$5" | jq -c .; }
+graphql__paginate() { @obj __graphql__paginate__out ".variables" "$4" ".path" "$5" | jq -c .; println "$__graphql__paginate__out"; }
 
 linear__list_untriaged_issues "$(@obj ".token" "test")" "$(@arr "team-1" "team-2")"
 '

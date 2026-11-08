@@ -30,7 +30,7 @@ GitHub release) and `.artifact` (the command-name).
 Usage: __homebrew__tap__reach <site> <commit>
 FUN
 __homebrew__tap__reach() {
-  __homebrew__tap__reach__tap="$(@get "$1" '.tap' '')"
+  @get __homebrew__tap__reach__tap "$1" '.tap' ''
   if ! @defined "$__homebrew__tap__reach__tap"; then
     error "homebrew-tap: a site names its tap, and this one does not: $1"
     return 1
@@ -90,7 +90,7 @@ FUN
 __homebrew__tap__formula_rb() {
   __homebrew__tap__formula_rb__metadata="$(__homebrew__tap__metadata "$1" "$3" "${2#v}")"
   __homebrew__tap__formula_rb__asset_url="$(__homebrew__tap__asset_url "$1" "$2")"
-  __homebrew__tap__formula_rb__outdir="$(@get "$1" '.outdir' "$__homebrew__tap__DEFAULT_OUTDIR")"
+  @get __homebrew__tap__formula_rb__outdir "$1" '.outdir' "$__homebrew__tap__DEFAULT_OUTDIR"
 
   homebrew__generate_formula "$__homebrew__tap__formula_rb__metadata" "$__homebrew__tap__formula_rb__asset_url" "$__homebrew__tap__formula_rb__outdir"
 }
@@ -103,10 +103,12 @@ says when it says.
 Usage: __homebrew__tap__metadata <target> <formula> <version>
 FUN
 __homebrew__tap__metadata() {
-  @patch "$(homebrew__new_formula_metadata)" \
+  @get __homebrew__tap__metadata__get_1 "$1" '.artifact' ''
+  @patch __homebrew__tap__metadata__out "$(homebrew__new_formula_metadata)" \
     '.name'     "$2" \
     '.version'  "$3" \
-    '.artifact' "$(@get "$1" '.artifact' '')"
+    '.artifact' "$__homebrew__tap__metadata__get_1"
+  println "$__homebrew__tap__metadata__out"
 }
 
 : <<'FUN'
@@ -117,7 +119,7 @@ GitHub release for <tag> when it names none.
     ->  https://github.com/org/tool/releases/download/v1.2.0
 FUN
 __homebrew__tap__asset_url() {
-  __homebrew__tap__asset_url__base="$(@get "$1" '.asset_url' '')"
+  @get __homebrew__tap__asset_url__base "$1" '.asset_url' ''
   if @defined "$__homebrew__tap__asset_url__base"; then
     println "$__homebrew__tap__asset_url__base"
     return 0

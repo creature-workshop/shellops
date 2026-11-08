@@ -34,7 +34,10 @@ github__list_tags() {
     "$__github__list_tags__http_opts")"
   @unlet __github__list_tags__ owner repo
 
-  @join "$(@filter "$(@pluck "$__github__list_tags__response" '.name')" 'startswith("v")')" "$__github__NL"
+  @pluck __github__list_tags__pluck_1 "$__github__list_tags__response" '.name'
+  @filter __github__list_tags__filter_2 "$__github__list_tags__pluck_1" 'startswith("v")'
+  @join __github__list_tags__out "$__github__list_tags__filter_2" "$__github__NL"
+  println "$__github__list_tags__out"
 }
 
 :<<'PUB_FUN'
@@ -52,7 +55,9 @@ github__list_release_tags() {
     "$__github__list_release_tags__http_opts")"
   @unlet __github__list_release_tags__ owner repo
 
-  @join "$(@pluck "$__github__list_release_tags__response" '.tag_name')" "$__github__NL"
+  @pluck __github__list_release_tags__pluck_3 "$__github__list_release_tags__response" '.tag_name'
+  @join __github__list_release_tags__out "$__github__list_release_tags__pluck_3" "$__github__NL"
+  println "$__github__list_release_tags__out"
 }
 
 :<<'PUB_FUN'
@@ -68,7 +73,8 @@ github__tag_carried() {
   __github__tag_carried__endpoint="$(__github__tag_ref_endpoint "$1")"
   __github__tag_carried__ref="$(forge__base__probe "$__github__tag_carried__endpoint" "$(__github__http_opts "$__github__tag_carried__token")")" || return 1
 
-  @succeeds @defined "$__github__tag_carried__ref"
+  @succeeds __github__tag_carried__out @defined "$__github__tag_carried__ref"
+  println "$__github__tag_carried__out"
 }
 
 :<<'PUB_FUN'
@@ -81,9 +87,9 @@ one the mirror has not sent.
 Usage: github__wait_for_tag "$repo_options"
 PUB_FUN
 github__wait_for_tag() {
-  __github__wait_for_tag__tag="$(@get "$1" '.tag' '')"
-  __github__wait_for_tag__timeout="$(@get "$1" '.timeout' 420)"
-  __github__wait_for_tag__interval="$(@get "$1" '.interval' 15)"
+  @get __github__wait_for_tag__tag "$1" '.tag' ''
+  @get __github__wait_for_tag__timeout "$1" '.timeout' 420
+  @get __github__wait_for_tag__interval "$1" '.interval' 15
   __github__wait_for_tag__polls="$(forge__base__polls "$__github__wait_for_tag__timeout" "$__github__wait_for_tag__interval")"
   __github__wait_for_tag__poll=0
 

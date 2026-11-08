@@ -47,7 +47,7 @@ constructing or checking a bool, an int or a number.
   @is_int 4.5    ->  fails
   @bool          ->  false
   @string a b    ->  "a b"
-  @types         ->  ["bool","int","number","string"]
+  @types x         ->  x=["bool","int","number","string"]
 FRAGMENT
 
 :<<'PUB_FUN'
@@ -75,7 +75,9 @@ PUB_FUN
 Prints the names of every loaded type, as a struct array, in load order.
 PUB_FUN
 @types() {
-  kinds__names type
+  __structs__answer_to "$1" '' || return 1
+  __structs__types__names="$(kinds__names type)" || return $?
+  __structs__answer_to "$1" "$__structs__types__names"
 }
 
 :<<'FUN'

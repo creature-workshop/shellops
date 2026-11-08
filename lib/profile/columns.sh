@@ -115,7 +115,7 @@ FUN
 __profile__columns__against_base() {
   __profile__columns__against_base__head="$(profile__measure__head "$1")" || return 1
   __profile__columns__against_base__sha="$(profile__review_base)"
-  __profile__columns__against_base__base="$(@obj)"
+  @obj __profile__columns__against_base__base
   if @defined "$__profile__columns__against_base__sha"; then
     __profile__columns__against_base__base="$(profile__measure__base "$__profile__columns__against_base__sha" "$1")" || return 1
   else
@@ -148,9 +148,10 @@ The report's columns as one struct {base_sha, base, head}.
   $1  The base column's sha, or nothing   $2  Base measurements   $3  Head measurements
 FUN
 __profile__columns__of() {
-  __profile__columns__of__sha="$(@wrap "$1")"
-  @obj \
+  @wrap __profile__columns__of__sha "$1"
+  @obj __profile__columns__of__out \
     '.base_sha' "$__profile__columns__of__sha" \
     '.base' "$2" \
     '.head' "$3"
+  println "$__profile__columns__of__out"
 }

@@ -14,7 +14,8 @@ Checks the cursor block of the run options $1 against the adaptor's options
 schema, failing on a key cursor does not understand rather than dropping it.
 FUN
 __agents__cursor__payloads__check_options() {
-  __agents__cursor__payloads__check_options__block="$(@get "$1" '.cursor' "$(@obj)")"
+  @obj __agents__cursor__payloads__check_options__obj_1
+  @get __agents__cursor__payloads__check_options__block "$1" '.cursor' "$__agents__cursor__payloads__check_options__obj_1"
   if ! @validate "$__agents__cursor__payloads__check_options__block" "$__agents__cursor__payloads__OPTIONS_SCHEMA" >/dev/null; then
     error "cursor: the options' .cursor block does not fit $__agents__cursor__payloads__OPTIONS_SCHEMA"
     return 1
@@ -31,25 +32,28 @@ environment when it is not Cursor's default.
   ->  {"prompt":{"text":"Add a README"},"autoCreatePR":false}
 FUN
 __agents__cursor__payloads__create_body() {
-  __agents__cursor__payloads__create_body__body="$(@obj \
+  @option __agents__cursor__payloads__create_body__option_2 "$1" 'open_review' false
+  @obj __agents__cursor__payloads__create_body__body \
     '.prompt.text'  "$2" \
-    '.autoCreatePR' "$(@option "$1" 'open_review' false)")"
-  __agents__cursor__payloads__create_body__model="$(@option "$1" 'model' '')"
+    '.autoCreatePR' "$__agents__cursor__payloads__create_body__option_2"
+  @option __agents__cursor__payloads__create_body__model "$1" 'model' ''
   if @defined "$__agents__cursor__payloads__create_body__model"; then
-    __agents__cursor__payloads__create_body__body="$(@set "$__agents__cursor__payloads__create_body__body" '.model.id' "$__agents__cursor__payloads__create_body__model")"
+    @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.model.id' "$__agents__cursor__payloads__create_body__model"
   fi
-  __agents__cursor__payloads__create_body__name="$(@option "$1" 'name' '')"
+  @option __agents__cursor__payloads__create_body__name "$1" 'name' ''
   if @defined "$__agents__cursor__payloads__create_body__name"; then
-    __agents__cursor__payloads__create_body__body="$(@set "$__agents__cursor__payloads__create_body__body" '.name' "$__agents__cursor__payloads__create_body__name")"
+    @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.name' "$__agents__cursor__payloads__create_body__name"
   fi
-  __agents__cursor__payloads__create_body__repo="$(@option "$1" 'repo' '')"
+  @option __agents__cursor__payloads__create_body__repo "$1" 'repo' ''
   if @defined "$__agents__cursor__payloads__create_body__repo"; then
-    __agents__cursor__payloads__create_body__repos="$(@arr "$(@obj '.url' "$__agents__cursor__payloads__create_body__repo" '.startingRef' "$(@option "$1" 'ref' main)")")"
-    __agents__cursor__payloads__create_body__body="$(@set "$__agents__cursor__payloads__create_body__body" '.repos' "$__agents__cursor__payloads__create_body__repos")"
+    @option __agents__cursor__payloads__create_body__option_3 "$1" 'ref' main
+    @obj __agents__cursor__payloads__create_body__obj_4 '.url' "$__agents__cursor__payloads__create_body__repo" '.startingRef' "$__agents__cursor__payloads__create_body__option_3"
+    @arr __agents__cursor__payloads__create_body__repos "$__agents__cursor__payloads__create_body__obj_4"
+    @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.repos' "$__agents__cursor__payloads__create_body__repos"
   fi
   __agents__cursor__payloads__create_body__env="$(__agents__cursor__payloads__env "$1")"
   if @defined "$__agents__cursor__payloads__create_body__env"; then
-    __agents__cursor__payloads__create_body__body="$(@set "$__agents__cursor__payloads__create_body__body" '.env' "$__agents__cursor__payloads__create_body__env")"
+    @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.env' "$__agents__cursor__payloads__create_body__env"
   fi
   println "$__agents__cursor__payloads__create_body__body"
 }
@@ -61,15 +65,17 @@ Cursor's default: a type other than cloud, or a named environment.
   __agents__cursor__payloads__env '{"cursor":{"env":{"type":"pool","name":"gpu"}}}'  ->  {"type":"pool","name":"gpu"}
 FUN
 __agents__cursor__payloads__env() {
-  __agents__cursor__payloads__env__type="$(@get "$1" '.cursor.env.type' cloud)"
-  __agents__cursor__payloads__env__name="$(@get "$1" '.cursor.env.name' '')"
+  @get __agents__cursor__payloads__env__type "$1" '.cursor.env.type' cloud
+  @get __agents__cursor__payloads__env__name "$1" '.cursor.env.name' ''
   if [ "$__agents__cursor__payloads__env__type" = cloud ] && ! @defined "$__agents__cursor__payloads__env__name"; then
     return 0
   fi
   if @defined "$__agents__cursor__payloads__env__name"; then
-    @obj '.type' "$__agents__cursor__payloads__env__type" '.name' "$__agents__cursor__payloads__env__name"
+    @obj __agents__cursor__payloads__env__out '.type' "$__agents__cursor__payloads__env__type" '.name' "$__agents__cursor__payloads__env__name"
+    println "$__agents__cursor__payloads__env__out"
   else
-    @obj '.type' "$__agents__cursor__payloads__env__type"
+    @obj __agents__cursor__payloads__env__out '.type' "$__agents__cursor__payloads__env__type"
+    println "$__agents__cursor__payloads__env__out"
   fi
 }
 
@@ -81,8 +87,11 @@ pushed branch that opened one.
   ->  ["https://x/-/merge_requests/7"]
 FUN
 __agents__cursor__payloads__reviews() {
-  __agents__cursor__payloads__reviews__branches="$(@get "$1" '.git.branches' "$(@arr)")"
-  @filter "$(@map __agents__cursor__payloads__branch_review "$__agents__cursor__payloads__reviews__branches")" '. != ""'
+  @arr __agents__cursor__payloads__reviews__arr_5
+  @get __agents__cursor__payloads__reviews__branches "$1" '.git.branches' "$__agents__cursor__payloads__reviews__arr_5"
+  @map __agents__cursor__payloads__reviews__map_6 __agents__cursor__payloads__branch_review "$__agents__cursor__payloads__reviews__branches"
+  @filter __agents__cursor__payloads__reviews__out "$__agents__cursor__payloads__reviews__map_6" '. != ""'
+  println "$__agents__cursor__payloads__reviews__out"
 }
 
 :<<'FUN'
@@ -90,5 +99,7 @@ Prints the review URL the pushed branch $1 opened, wrapped; wrapped empty
 when it opened none.
 FUN
 __agents__cursor__payloads__branch_review() {
-  @wrap "$(@get "$1" '.prUrl' '')"
+  @get __agents__cursor__payloads__branch_review__get_7 "$1" '.prUrl' ''
+  @wrap __agents__cursor__payloads__branch_review__out "$__agents__cursor__payloads__branch_review__get_7"
+  println "$__agents__cursor__payloads__branch_review__out"
 }

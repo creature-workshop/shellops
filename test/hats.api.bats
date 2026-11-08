@@ -8,32 +8,39 @@ setup() {
 
 # A label under Linear's `hat` group, as get-issue returns it.
 grouped_label() {
-  @obj '.name' "$1" '.parent' "$(@obj '.name' 'hat')"
+  @obj __grouped_label__obj_1 '.name' 'hat'
+  @obj __grouped_label__out '.name' "$1" '.parent' "$__grouped_label__obj_1"
+  println "$__grouped_label__out"
 }
 
 # A label under Linear's `role` group, the group's older name.
 role_grouped_label() {
-  @obj '.name' "$1" '.parent' "$(@obj '.name' 'role')"
+  @obj __role_grouped_label__obj_2 '.name' 'role'
+  @obj __role_grouped_label__out '.name' "$1" '.parent' "$__role_grouped_label__obj_2"
+  println "$__role_grouped_label__out"
 }
 
 # A label outside any group.
 plain_label() {
-  @obj '.name' "$1"
+  @obj __plain_label__out '.name' "$1"
+  println "$__plain_label__out"
 }
 
 # An issue carrying the given label objects.
 issue_with() {
-  __issue_with__labels="$(@arr)"
+  @arr __issue_with__labels
   for label in "$@"; do
-    __issue_with__labels="$(@push "$__issue_with__labels" "$label")"
+    @push __issue_with__labels "$__issue_with__labels" "$label"
   done
-  @obj '.identifier' 'OPS-1' '.labels' "$(@obj '.nodes' "$__issue_with__labels")"
+  @obj __issue_with__obj_3 '.nodes' "$__issue_with__labels"
+  @obj __issue_with__out '.identifier' 'OPS-1' '.labels' "$__issue_with__obj_3"
+  println "$__issue_with__out"
 }
 
 issues_of() {
-  __issues_of__issues="$(@arr)"
+  @arr __issues_of__issues
   for issue in "$@"; do
-    __issues_of__issues="$(@push "$__issues_of__issues" "$issue")"
+    @push __issues_of__issues "$__issues_of__issues" "$issue"
   done
   printf '%s\n' "$__issues_of__issues"
 }
@@ -55,13 +62,16 @@ issues_of() {
 @test "hats__of_issue: a label named like a hat outside the groups is not a hat" {
   run hats__of_issue "$(issue_with "$(plain_label 'platform')")"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at4 "$output"
+  assert_equal "$at4" 0
 }
 
 @test "hats__of_issue: an issue with no labels has no hat" {
-  run hats__of_issue "$(@obj '.identifier' 'OPS-1')"
+  @obj at5 '.identifier' 'OPS-1'
+  run hats__of_issue "$at5"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at6 "$output"
+  assert_equal "$at6" 0
 }
 
 @test "hats__hat_for_issues: one issue, one hat" {
@@ -101,7 +111,8 @@ issues_of() {
 }
 
 @test "hats__hat_for_issues: no issues is unknown" {
-  run hats__hat_for_issues "$(@arr)"
+  @arr at7
+  run hats__hat_for_issues "$at7"
   assert_success
   assert_output "unknown"
 }
@@ -113,13 +124,15 @@ issues_of() {
 }
 
 @test "hats__hat_label: no issues is hat/unknown" {
-  run hats__hat_label "$(@arr)"
+  @arr at8
+  run hats__hat_label "$at8"
   assert_success
   assert_output "hat/unknown"
 }
 
 @test "hats__hat_labels_among: keeps the hat/* and role/* names and drops the rest" {
-  run hats__hat_labels_among "$(@arr 'area/cli' 'hat/ktlo' 'type/fix' 'role/ktlo' 'hat/unknown')"
+  @arr at9 'area/cli' 'hat/ktlo' 'type/fix' 'role/ktlo' 'hat/unknown'
+  run hats__hat_labels_among "$at9"
   assert_success
   assert_equal "$(json_of "$output")" '["hat/ktlo","role/ktlo","hat/unknown"]'
 

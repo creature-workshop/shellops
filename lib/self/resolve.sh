@@ -75,16 +75,16 @@ args:
 PUB_FUN
 self__resolve__imports() {
   __self__resolve__ROOT="${1:-$PROJ}"
-  __self__resolve__QUEUE="$(@arr)"
-  __self__resolve__RESOLVED="$(@obj)"
-  __self__resolve__PATHS="$(@obj)"
+  @arr __self__resolve__QUEUE
+  @obj __self__resolve__RESOLVED
+  @obj __self__resolve__PATHS
   self__pins__forget
 
   __self__resolve__queue_declared || return 1
 
-  while [ "$(@len "$__self__resolve__QUEUE")" -gt 0 ]; do
+  while @len __self__resolve__imports__len_1 "$__self__resolve__QUEUE"; [ "$__self__resolve__imports__len_1" -gt 0 ]; do
     __self__resolve__imports__round="$__self__resolve__QUEUE"
-    __self__resolve__QUEUE="$(@arr)"
+    @arr __self__resolve__QUEUE
     @foreach __self__resolve__take "$__self__resolve__imports__round" || return 1
   done
 
@@ -100,7 +100,8 @@ __self__resolve__queue_declared() {
     return 0
   fi
   __self__resolve__DECLARED="$(self__config__load imports "$__self__resolve__ROOT")" || return 1
-  @foreach __self__resolve__queue_one "$(@keys "$__self__resolve__DECLARED")"
+  @keys __self__resolve__queue_declared__keys_2 "$__self__resolve__DECLARED"
+  @foreach __self__resolve__queue_one "$__self__resolve__queue_declared__keys_2"
 }
 
 : <<'FUN'
@@ -112,16 +113,18 @@ args:
   $1  The entry's name, wrapped
 FUN
 __self__resolve__queue_one() {
-  __self__resolve__queue_one__name="$(@unwrap "$1")"
-  __self__resolve__queue_one__declared="$(@get "$__self__resolve__DECLARED" ".\"$__self__resolve__queue_one__name\"")"
-  __self__resolve__push "$(@obj \
+  @unwrap __self__resolve__queue_one__name "$1"
+  @get __self__resolve__queue_one__declared "$__self__resolve__DECLARED" ".\"$__self__resolve__queue_one__name\""
+  @get __self__resolve__queue_one__get_3 "$__self__resolve__queue_one__declared" '.commit' ''
+  @get __self__resolve__queue_one__get_4 "$__self__resolve__queue_one__declared" '.repository' ''
+  @obj __self__resolve__queue_one__obj_5 \
     '.name' "$__self__resolve__queue_one__name" \
-    '.commit' "$(@get "$__self__resolve__queue_one__declared" '.commit' '')" \
-    '.repository' "$(@get "$__self__resolve__queue_one__declared" '.repository' '')" \
+    '.commit' "$__self__resolve__queue_one__get_3" \
+    '.repository' "$__self__resolve__queue_one__get_4" \
     '.via' '' \
     '.mount' '' \
     '.path' "$__self__resolve__queue_one__name"
-  )"
+  __self__resolve__push "$__self__resolve__queue_one__obj_5"
 }
 
 : <<'FUN'
@@ -131,7 +134,7 @@ args:
   $1  The entry, as a struct
 FUN
 __self__resolve__push() {
-  __self__resolve__QUEUE="$(@push "$__self__resolve__QUEUE" "$1")"
+  @push __self__resolve__QUEUE "$__self__resolve__QUEUE" "$1"
 }
 
 : <<'FUN'
@@ -143,18 +146,18 @@ args:
   $1  The entry, as a struct
 FUN
 __self__resolve__take() {
-  __self__resolve__take__name="$(@get "$1" '.name')"
-  __self__resolve__take__commit="$(@get "$1" '.commit' '')"
-  __self__resolve__take__repository="$(@get "$1" '.repository' '')"
-  __self__resolve__take__via="$(@get "$1" '.via' '')"
-  __self__resolve__take__path="$(@get "$1" '.path')"
+  @get __self__resolve__take__name "$1" '.name'
+  @get __self__resolve__take__commit "$1" '.commit' ''
+  @get __self__resolve__take__repository "$1" '.repository' ''
+  @get __self__resolve__take__via "$1" '.via' ''
+  @get __self__resolve__take__path "$1" '.path'
 
   if ! @defined "$__self__resolve__take__commit"; then
     error "$__self__resolve__take__path names no commit; a dependency is pinned at a commit (ADR 000050)"
     return 1
   fi
 
-  if @defined "$(@get "$__self__resolve__RESOLVED" ".\"$__self__resolve__take__name\".commit" '')"; then
+  if @get __self__resolve__take__get_6 "$__self__resolve__RESOLVED" ".\"$__self__resolve__take__name\".commit" ''; @defined "$__self__resolve__take__get_6"; then
     __self__resolve__agree "$1"
     return
   fi
@@ -175,14 +178,14 @@ args:
   $1  The entry, as a struct
 FUN
 __self__resolve__agree() {
-  __self__resolve__agree__name="$(@get "$1" '.name')"
-  __self__resolve__agree__commit="$(@get "$1" '.commit')"
-  __self__resolve__agree__path="$(@get "$1" '.path')"
-  __self__resolve__agree__known="$(@get "$__self__resolve__RESOLVED" ".\"$__self__resolve__agree__name\".commit")"
+  @get __self__resolve__agree__name "$1" '.name'
+  @get __self__resolve__agree__commit "$1" '.commit'
+  @get __self__resolve__agree__path "$1" '.path'
+  @get __self__resolve__agree__known "$__self__resolve__RESOLVED" ".\"$__self__resolve__agree__name\".commit"
   if [ "$__self__resolve__agree__known" = "$__self__resolve__agree__commit" ]; then
     return 0
   fi
-  __self__resolve__agree__first="$(@get "$__self__resolve__PATHS" ".\"$__self__resolve__agree__name\"" '')"
+  @get __self__resolve__agree__first "$__self__resolve__PATHS" ".\"$__self__resolve__agree__name\"" ''
   error "$__self__resolve__agree__name is pinned at two commits: $__self__resolve__agree__known by $__self__resolve__agree__first and $__self__resolve__agree__commit by $__self__resolve__agree__path; one commit of a repository loads per process (ADR 000050), so align the pins"
   return 1
 }
@@ -197,23 +200,24 @@ args:
   $1  The entry, as a struct
 FUN
 __self__resolve__record() {
-  __self__resolve__record__name="$(@get "$1" '.name')"
-  __self__resolve__record__repository="$(@get "$1" '.repository' '')"
-  __self__resolve__record__via="$(@get "$1" '.via' '')"
-  __self__resolve__record__mount="$(@get "$1" '.mount' '')"
-  __self__resolve__record__path="$(@get "$1" '.path')"
-  __self__resolve__record__entry="$(@obj '.commit' "$(@get "$1" '.commit')")"
+  @get __self__resolve__record__name "$1" '.name'
+  @get __self__resolve__record__repository "$1" '.repository' ''
+  @get __self__resolve__record__via "$1" '.via' ''
+  @get __self__resolve__record__mount "$1" '.mount' ''
+  @get __self__resolve__record__path "$1" '.path'
+  @get __self__resolve__record__get_7 "$1" '.commit'
+  @obj __self__resolve__record__entry '.commit' "$__self__resolve__record__get_7"
   if @defined "$__self__resolve__record__repository"; then
-    __self__resolve__record__entry="$(@set "$__self__resolve__record__entry" '.repository' "$__self__resolve__record__repository")"
+    @set __self__resolve__record__entry "$__self__resolve__record__entry" '.repository' "$__self__resolve__record__repository"
   fi
   if @defined "$__self__resolve__record__via"; then
-    __self__resolve__record__entry="$(@set "$__self__resolve__record__entry" '.via' "$__self__resolve__record__via")"
+    @set __self__resolve__record__entry "$__self__resolve__record__entry" '.via' "$__self__resolve__record__via"
   fi
   if @defined "$__self__resolve__record__mount"; then
-    __self__resolve__record__entry="$(@set "$__self__resolve__record__entry" '.mount' "$__self__resolve__record__mount")"
+    @set __self__resolve__record__entry "$__self__resolve__record__entry" '.mount' "$__self__resolve__record__mount"
   fi
-  __self__resolve__RESOLVED="$(@set "$__self__resolve__RESOLVED" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__entry")"
-  __self__resolve__PATHS="$(@set "$__self__resolve__PATHS" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__path")"
+  @set __self__resolve__RESOLVED "$__self__resolve__RESOLVED" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__entry"
+  @set __self__resolve__PATHS "$__self__resolve__PATHS" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__path"
 }
 
 : <<'FUN'
@@ -228,9 +232,11 @@ args:
 FUN
 __self__resolve__queue_pins_of() {
   __self__resolve__PARENT="$1"
-  __self__resolve__queue_pins_of__tree="$(self__cache__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$(@get "$1" '.name')" "$(@get "$1" '.commit')")"
+  @get __self__resolve__queue_pins_of__get_8 "$1" '.name'
+  @get __self__resolve__queue_pins_of__get_9 "$1" '.commit'
+  __self__resolve__queue_pins_of__tree="$(self__cache__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__queue_pins_of__get_8" "$__self__resolve__queue_pins_of__get_9")"
   __self__resolve__queue_pins_of__imports="$(__self__resolve__recorded_imports "$__self__resolve__queue_pins_of__tree")"
-  if [ "$(@len "$__self__resolve__queue_pins_of__imports")" -gt 0 ]; then
+  if @len __self__resolve__queue_pins_of__len_10 "$__self__resolve__queue_pins_of__imports"; [ "$__self__resolve__queue_pins_of__len_10" -gt 0 ]; then
     __self__resolve__queue_lock_of "$__self__resolve__queue_pins_of__imports"
   else
     __self__resolve__queue_gitlinks_of "$__self__resolve__queue_pins_of__tree"
@@ -248,7 +254,8 @@ __self__resolve__recorded_imports() {
   if @is_true "$(self__lock__present "$1")"; then
     self__dependencies__imports "$1"
   else
-    @obj
+    @obj __self__resolve__recorded_imports__out
+    println "$__self__resolve__recorded_imports__out"
   fi
 }
 
@@ -261,7 +268,8 @@ args:
 FUN
 __self__resolve__queue_lock_of() {
   __self__resolve__queue_lock_of__imports="$1"
-  @foreach __self__resolve__queue_lock_entry "$(@keys "$__self__resolve__queue_lock_of__imports")"
+  @keys __self__resolve__queue_lock_of__keys_11 "$__self__resolve__queue_lock_of__imports"
+  @foreach __self__resolve__queue_lock_entry "$__self__resolve__queue_lock_of__keys_11"
 }
 
 : <<'FUN'
@@ -272,12 +280,14 @@ args:
   $1  The entry's name, wrapped
 FUN
 __self__resolve__queue_lock_entry() {
-  __self__resolve__queue_lock_entry__name="$(@unwrap "$1")"
-  __self__resolve__queue_lock_entry__entry="$(@get "$__self__resolve__queue_lock_of__imports" ".\"$__self__resolve__queue_lock_entry__name\"")"
+  @unwrap __self__resolve__queue_lock_entry__name "$1"
+  @get __self__resolve__queue_lock_entry__entry "$__self__resolve__queue_lock_of__imports" ".\"$__self__resolve__queue_lock_entry__name\""
+  @get __self__resolve__queue_lock_entry__commit "$__self__resolve__queue_lock_entry__entry" '.commit' ''
+  @get __self__resolve__queue_lock_entry__mount "$__self__resolve__queue_lock_entry__entry" '.mount' ''
   __self__resolve__push "$(__self__resolve__child \
     "$__self__resolve__queue_lock_entry__name" \
-    "$(@get "$__self__resolve__queue_lock_entry__entry" '.commit' '')" \
-    "$(@get "$__self__resolve__queue_lock_entry__entry" '.mount' '')"
+    "$__self__resolve__queue_lock_entry__commit" \
+    "$__self__resolve__queue_lock_entry__mount"
   )"
 }
 
@@ -292,8 +302,8 @@ args:
 FUN
 __self__resolve__queue_gitlinks_of() {
   __self__resolve__queue_gitlinks_of__cache="$(self__pins__cache "$__self__resolve__ROOT")"
-  __self__resolve__queue_gitlinks_of__name="$(@get "$__self__resolve__PARENT" '.name')"
-  __self__resolve__queue_gitlinks_of__commit="$(@get "$__self__resolve__PARENT" '.commit')"
+  @get __self__resolve__queue_gitlinks_of__name "$__self__resolve__PARENT" '.name'
+  @get __self__resolve__queue_gitlinks_of__commit "$__self__resolve__PARENT" '.commit'
   __self__resolve__queue_gitlinks_of__gitlinks="$(self__cache__gitlinks \
     "$__self__resolve__queue_gitlinks_of__cache" \
     "$__self__resolve__queue_gitlinks_of__name" \
@@ -361,12 +371,14 @@ args:
   $3  The mount path, or the empty string
 FUN
 __self__resolve__child() {
-  __self__resolve__child__parent="$(@get "$__self__resolve__PARENT" '.name')"
-  @obj \
+  @get __self__resolve__child__parent "$__self__resolve__PARENT" '.name'
+  @get __self__resolve__child__path "$__self__resolve__PARENT" '.path'
+  @obj __self__resolve__child__out \
     '.name' "$1" \
     '.commit' "$2" \
     '.repository' "" \
     '.via' "$__self__resolve__child__parent" \
     '.mount' "$3" \
-    '.path' "$(@get "$__self__resolve__PARENT" '.path') > $1"
+    '.path' "$__self__resolve__child__path > $1"
+  println "$__self__resolve__child__out"
 }

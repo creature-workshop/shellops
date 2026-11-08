@@ -13,7 +13,7 @@ setup() {
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset
   manifest__get() { printf ''; }
-  OPTS="$(@set "$(agents__new_run_options)" '.provider' cursor '.api_key' 'cur-key')"
+  @set OPTS "$(agents__new_run_options)" '.provider' cursor '.api_key' 'cur-key'
 }
 
 created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agents/bc-1"},"run":{"id":"run-1","status":"CREATING"}}'
@@ -33,7 +33,7 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 
 @test "cursor_run: a repository, its ref, a model, a name and a pool all reach the body" {
   http_mock_enqueue "$created"
-  opts="$(@set "$OPTS" '.repo' 'https://gitlab.example/ksoft/x' '.ref' 'feat/y' '.model' 'composer-2' '.name' 'janitor' '.cursor.env.type' pool '.cursor.env.name' 'workers' '.open_review' true)"
+  @set opts "$OPTS" '.repo' 'https://gitlab.example/ksoft/x' '.ref' 'feat/y' '.model' 'composer-2' '.name' 'janitor' '.cursor.env.type' pool '.cursor.env.name' 'workers' '.open_review' true
   run cursor_run "$opts" "sweep"
   assert_success
   body="$(http_mock_body_log)"
@@ -47,7 +47,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 
 @test "cursor_run: a pool with no name sends the type alone; the cloud default sends no env" {
   http_mock_enqueue "$created"
-  run cursor_run "$(@set "$OPTS" '.cursor.env.type' pool)" "x"
+  @set at1 "$OPTS" '.cursor.env.type' pool
+  run cursor_run "$at1" "x"
   assert_success
   assert_equal "$(http_mock_body_log | jq -c '.env')" '{"type":"pool"}'
   http_mock_reset
@@ -57,7 +58,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 }
 
 @test "cursor_run: a key cursor does not understand is refused before anything is sent" {
-  run cursor_run "$(@set "$OPTS" '.cursor.pools' 'gpu')" "x"
+  @set at2 "$OPTS" '.cursor.pools' 'gpu'
+  run cursor_run "$at2" "x"
   assert_failure
   assert_output --partial "options.schema.json"
   assert_output --partial "pools"
@@ -66,7 +68,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 }
 
 @test "cursor_run: without a key it refuses, naming the variable, and sends nothing" {
-  run cursor_run "$(@set "$OPTS" '.api_key' '')" "x"
+  @set at3 "$OPTS" '.api_key' ''
+  run cursor_run "$at3" "x"
   assert_failure
   assert_output --partial "CURSOR_AGENT_API_KEY"
   run http_mock_request_log
@@ -96,7 +99,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 
 @test "cursor_list_agents: asks for live agents up to the limit and prints the items" {
   http_mock_enqueue '{"items":[{"id":"bc-1","status":"ACTIVE"},{"id":"bc-2","status":"ACTIVE"}]}'
-  run cursor_list_agents "$(@set "$OPTS" '.list_limit' 5)"
+  @set at4 "$OPTS" '.list_limit' 5
+  run cursor_list_agents "$at4"
   assert_success
   assert_equal "$(jq length <<< "$output")" 2
   run http_mock_request_log

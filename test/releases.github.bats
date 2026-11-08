@@ -21,14 +21,22 @@ setup() {
 
   releases__release_recorded_tag() { echo v1.2.3; }
   unset CI_PROJECT_URL
-  github__wait_for_tag() { echo "wait $(@get "$1" '.tag') $(@get "$1" '.timeout')" >> "$CALLS"; }
+  github__wait_for_tag() { @get __setup__get_1 "$1" '.tag'; @get __setup__get_2 "$1" '.timeout'; echo "wait $__setup__get_1 $__setup__get_2" >> "$CALLS"; }
   github__release_for_tag() { cat "$EXISTING" 2>/dev/null || true; }
   github_create_release() {
-    echo "create $(@get "$1" '.owner')/$(@get "$1" '.repo') $(@get "$1" '.tag_name') prerelease=$(@get "$1" '.prerelease') body=$(@get "$1" '.body')" >> "$CALLS"
+    @get __setup__get_3 "$1" '.owner'
+    @get __setup__get_4 "$1" '.repo'
+    @get __setup__get_5 "$1" '.tag_name'
+    @get __setup__get_6 "$1" '.prerelease'
+    @get __setup__get_7 "$1" '.body'
+    echo "create $__setup__get_3/$__setup__get_4 $__setup__get_5 prerelease=$__setup__get_6 body=$__setup__get_7" >> "$CALLS"
     echo '{"id":9,"assets":[]}'
   }
   github_upload_artifact() {
-    echo "upload $(@get "$1" '.release_id') $(@get "$1" '.filename') $(@get "$1" '.token')" >> "$CALLS"
+    @get __setup__get_8 "$1" '.release_id'
+    @get __setup__get_9 "$1" '.filename'
+    @get __setup__get_10 "$1" '.token'
+    echo "upload $__setup__get_8 $__setup__get_9 $__setup__get_10" >> "$CALLS"
     echo '{"id":1}'
   }
 
@@ -40,11 +48,13 @@ setup() {
 
 # The publish options for tag $1, uploading both tarballs from DIST.
 opts() {
-  @patch "$(releases__release_github_options)" \
+  @arr __opts__arr_11 "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz" "$DIST/tool-1.0.0-aarch64-apple-darwin.tar.gz"
+  @patch __opts__out "$(releases__release_github_options)" \
     '.tag' "$1" \
-    '.artifacts' "$(@arr "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz" "$DIST/tool-1.0.0-aarch64-apple-darwin.tar.gz")" \
+    '.artifacts' "$__opts__arr_11" \
     '.outdir' "$DIST" \
     '.token' tok
+  println "$__opts__out"
 }
 
 @test "releases__release_publish_github: a tag below the gate gets no release and asks GitHub nothing" {
@@ -59,7 +69,8 @@ opts() {
 }
 
 @test "releases__release_publish_github: the gate is the caller's to set" {
-  run releases__release_publish_github "$(@set "$(opts v1.0.0-alpha.1)" '.gate' alpha)"
+  @set at12 "$(opts v1.0.0-alpha.1)" '.gate' alpha
+  run releases__release_publish_github "$at12"
   assert_success
   grep -q "^create ksoft/tool v1.0.0-alpha.1 prerelease=true" "$CALLS"
 }
@@ -77,7 +88,8 @@ upload 9 SHA256SUMS tok"
 }
 
 @test "releases__release_publish_github: a stable tag is the release itself, with the body it was given" {
-  run releases__release_publish_github "$(@set "$(opts v1.0.0)" '.body' "See the notes at https://x/-/releases/v1.0.0")"
+  @set at13 "$(opts v1.0.0)" '.body' "See the notes at https://x/-/releases/v1.0.0"
+  run releases__release_publish_github "$at13"
   assert_success
   grep -q "^create ksoft/tool v1.0.0 prerelease=false body=See the notes at https://x/-/releases/v1.0.0$" "$CALLS"
 }
@@ -111,7 +123,9 @@ upload 4 tool-1.0.0-aarch64-apple-darwin.tar.gz tok"
 }
 
 @test "releases__release_publish_github: no artifacts publishes the release alone and writes no sums" {
-  run releases__release_publish_github "$(@set "$(opts v1.0.0)" '.artifacts' "$(@arr)")"
+  @arr at14
+  @set at15 "$(opts v1.0.0)" '.artifacts' "$at14"
+  run releases__release_publish_github "$at15"
   assert_success
   assert_equal "$(cat "$CALLS")" "wait v1.0.0 420
 create ksoft/tool v1.0.0 prerelease=false body=Release v1.0.0"
@@ -139,33 +153,43 @@ create ksoft/tool v1.0.0 prerelease=false body=Release v1.0.0"
 
   run releases__release_github_pipeline_options "$DIST/artifacts.json"
   assert_success
-  assert_equal "$(@get "$output" '.tag')" v1.2.3
-  assert_equal "$(@get "$output" '.artifacts[0]')" "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz"
-  assert_equal "$(@get "$output" '.outdir')" "$DIST"
-  assert_equal "$(@get "$output" '.body')" ""
-  assert_equal "$(@get "$output" '.token')" tok
-  assert_equal "$(@get "$output" '.gate')" beta
+  @get at16 "$output" '.tag'
+  assert_equal "$at16" v1.2.3
+  @get at17 "$output" '.artifacts[0]'
+  assert_equal "$at17" "$DIST/tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz"
+  @get at18 "$output" '.outdir'
+  assert_equal "$at18" "$DIST"
+  @get at19 "$output" '.body'
+  assert_equal "$at19" ""
+  @get at20 "$output" '.token'
+  assert_equal "$at20" tok
+  @get at21 "$output" '.gate'
+  assert_equal "$at21" beta
 }
 
 @test "releases__release_github_pipeline_options: an artifacts file that does not exist gives the release no assets" {
   run --separate-stderr releases__release_github_pipeline_options "$DIST/absent.json"
   assert_success
-  assert_equal "$(json_of "$(@get "$output" '.artifacts')")" "[]"
+  @get at22 "$output" '.artifacts'
+  assert_equal "$(json_of "$at22")" "[]"
   grep -q "publishing the release without assets" <<< "$stderr"
 }
 
 @test "releases__release_github_pipeline_options: no file at all gives no assets and the working directory for the sums" {
   run releases__release_github_pipeline_options ""
   assert_success
-  assert_equal "$(json_of "$(@get "$output" '.artifacts')")" "[]"
-  assert_equal "$(@get "$output" '.outdir')" "."
+  @get at23 "$output" '.artifacts'
+  assert_equal "$(json_of "$at23")" "[]"
+  @get at24 "$output" '.outdir'
+  assert_equal "$at24" "."
 }
 
 @test "releases__release_github_pipeline_options: on GitLab CI the body links the release on the canonical forge" {
   export CI_PROJECT_URL=https://gitlab.test/ksoft/tool
   run releases__release_github_pipeline_options ""
   assert_success
-  assert_equal "$(@get "$output" '.body')" "See the full release notes at https://gitlab.test/ksoft/tool/-/releases/v1.2.3"
+  @get at25 "$output" '.body'
+  assert_equal "$at25" "See the full release notes at https://gitlab.test/ksoft/tool/-/releases/v1.2.3"
 }
 
 @test "releases__release_github_pipeline_options: a version no tag records fails" {

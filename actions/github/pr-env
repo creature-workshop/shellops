@@ -4,8 +4,10 @@ set -euo pipefail
 
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   event="$(cat "$GITHUB_EVENT_PATH")"
-  pr_number="$(@get "$event" '.pull_request.number')"
-  pr_labels="$(@join "$(@pluck "$(@get "$event" '.pull_request.labels')" '.name')" ",")"
+  @get pr_number "$event" '.pull_request.number'
+  @get __at1 "$event" '.pull_request.labels'
+  @pluck __at2 "$__at1" '.name'
+  @join pr_labels "$__at2" ","
 
   export CI_COMMIT_PULL_REQUEST="$pr_number"
   export CI_COMMIT_PULL_REQUEST_LABELS="$pr_labels"

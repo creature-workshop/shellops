@@ -13,14 +13,17 @@ DOC
   }
 
   @install() {
-    cursor_agent__install "$(@get "$1" '.version' '')"
+    @get __at1 "$1" '.version' ''
+    cursor_agent__install "$__at1"
   }
 
   @uninstall() {
-    cursor_agent__uninstall "$(@get "$1" '.version' '')"
+    @get __at2 "$1" '.version' ''
+    cursor_agent__uninstall "$__at2"
   }
 
   @installed() {
-    cursor_agent__installed "$(@get "$1" '.version' '')"
+    @get __at3 "$1" '.version' ''
+    cursor_agent__installed "$__at3"
   }
 }

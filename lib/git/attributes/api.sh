@@ -27,17 +27,20 @@ PUB_FUN
 git__attributes__read() {
   __git__attributes__read__file="$1/.gitattributes"
   if [ ! -f "$__git__attributes__read__file" ]; then
-    @arr
+    @arr __git__attributes__read__out
+    println "$__git__attributes__read__out"
     return 0
   fi
   __git__attributes__read__lines="$(awk -f "$SHELLOPS_DIR/lib/git/attributes/rules.awk" "$__git__attributes__read__file")"
   if ! @defined "$__git__attributes__read__lines"; then
-    @arr
+    @arr __git__attributes__read__out
+    println "$__git__attributes__read__out"
     return 0
   fi
-  __git__attributes__read__split="$(@split "$__git__attributes__read__lines")"
+  @split __git__attributes__read__split "$__git__attributes__read__lines"
 
-  @map __git__attributes__rule_of_line "$__git__attributes__read__split"
+  @map __git__attributes__read__out __git__attributes__rule_of_line "$__git__attributes__read__split"
+  println "$__git__attributes__read__out"
 }
 
 : <<'FUN'
@@ -49,10 +52,10 @@ prints one: the pattern, a tab, then the attributes joined by spaces.
 FUN
 __git__attributes__rule_of_line() {
   __git__attributes__rule_of_line__tab="$(string__tab)"
-  __git__attributes__rule_of_line__line="$(@unwrap "$1")"
+  @unwrap __git__attributes__rule_of_line__line "$1"
   __git__attributes__rule_of_line__pattern="${__git__attributes__rule_of_line__line%%"$__git__attributes__rule_of_line__tab"*}"
   __git__attributes__rule_of_line__rest="${__git__attributes__rule_of_line__line#*"$__git__attributes__rule_of_line__tab"}"
-  __git__attributes__rule_of_line__attributes="$(@split "$__git__attributes__rule_of_line__rest" ' ')"
+  @split __git__attributes__rule_of_line__attributes "$__git__attributes__rule_of_line__rest" ' '
 
   git__attributes__rule "$__git__attributes__rule_of_line__pattern" "$__git__attributes__rule_of_line__attributes"
 }
@@ -78,7 +81,7 @@ pattern and then its attributes, one space between each.
 FUN
 __git__attributes__print_rule() {
   @let "$1" __git__attributes__print_rule__ pattern attributes
-  __git__attributes__print_rule__joined="$(@join "$__git__attributes__print_rule__attributes" ' ')"
+  @join __git__attributes__print_rule__joined "$__git__attributes__print_rule__attributes" ' '
 
   println "$__git__attributes__print_rule__pattern${__git__attributes__print_rule__joined:+ $__git__attributes__print_rule__joined}"
   @unlet __git__attributes__print_rule__ pattern attributes
@@ -94,7 +97,8 @@ Prints the rule that gives every path matching <pattern> the attributes
 Usage: git__attributes__rule <pattern> <attributes>
 PUB_FUN
 git__attributes__rule() {
-  @obj '.pattern' "$1" '.attributes' "$2"
+  @obj __git__attributes__rule__out '.pattern' "$1" '.attributes' "$2"
+  println "$__git__attributes__rule__out"
 }
 
 : <<'PUB_FUN'
@@ -107,7 +111,7 @@ Prints the rule git-lfs writes for a pattern it tracks: every path matching
 Usage: git__attributes__lfs_tracked <pattern>
 PUB_FUN
 git__attributes__lfs_tracked() {
-  __git__attributes__lfs_tracked__attributes="$(@arr filter=lfs diff=lfs merge=lfs -text)"
+  @arr __git__attributes__lfs_tracked__attributes filter=lfs diff=lfs merge=lfs -text
 
   git__attributes__rule "$1" "$__git__attributes__lfs_tracked__attributes"
 }
@@ -121,8 +125,9 @@ Usage: git__attributes__lfs_everything
 PUB_FUN
 git__attributes__lfs_everything() {
   __git__attributes__lfs_everything__all="$(git__attributes__lfs_tracked '*')"
-  __git__attributes__lfs_everything__plain="$(@arr '!filter' '!diff' '!merge' text)"
+  @arr __git__attributes__lfs_everything__plain '!filter' '!diff' '!merge' text
   __git__attributes__lfs_everything__self="$(git__attributes__rule .gitattributes "$__git__attributes__lfs_everything__plain")"
 
-  @arr "$__git__attributes__lfs_everything__all" "$__git__attributes__lfs_everything__self"
+  @arr __git__attributes__lfs_everything__out "$__git__attributes__lfs_everything__all" "$__git__attributes__lfs_everything__self"
+  println "$__git__attributes__lfs_everything__out"
 }

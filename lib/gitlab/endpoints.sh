@@ -39,7 +39,7 @@ GitLab when they name none.
   __gitlab__instance '{"host":"https://gitlab.com"}'  ->  https://gitlab.com
 FUN
 __gitlab__instance() {
-  __gitlab__instance__base="$(@get "$1" '.host' '')"
+  @get __gitlab__instance__base "$1" '.host' ''
   if ! @defined "$__gitlab__instance__base"; then
     __gitlab__instance__base="$__gitlab__BASE"
   fi

@@ -39,7 +39,7 @@ bump__check_release_safety() {
 
   __bump__check_release_safety__parsed="$(versions__parse_version "$__bump__check_release_safety__version")" || return 0
 
-  __bump__check_release_safety__pre_type="$(@get "$__bump__check_release_safety__parsed" '.pre_type' '')"
+  @get __bump__check_release_safety__pre_type "$__bump__check_release_safety__parsed" '.pre_type' ''
   @defined "$__bump__check_release_safety__pre_type" || return 0
 
   if ! versions__version_meets_confidence "$__bump__check_release_safety__version" "$__bump__check_release_safety__gate"; then

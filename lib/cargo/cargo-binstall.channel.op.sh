@@ -17,9 +17,9 @@ function __cargo__binstall__install() {
   local requirements="$2"
 
   local version crate args
-  version=$(@get "$requirements" '.version')
-  crate=$(@get "$requirements" '.crate' "$tool")
-  args=$(@get "$requirements" '.args')
+  @get version "$requirements" '.version'
+  @get crate "$requirements" '.crate' "$tool"
+  @get args "$requirements" '.args'
 
   if ! @defined "$args"; then
     args=""
@@ -38,8 +38,8 @@ Succeeds when the entry asks for the statically linked musl build.
 FUN
 function __cargo__binstall__wants_musl() {
   local musl default
-  default="$(@false)"
-  musl="$(@get "$1" '.musl' "$default")"
+  @false default
+  @get musl "$1" '.musl' "$default"
   @is_true "$musl"
 }
 
@@ -60,7 +60,7 @@ function __cargo__binstall__uninstall() {
   local tool="$1"
   local requirements="$2"
   local crate
-  crate=$(@get "$requirements" '.crate' "$tool")
+  @get crate "$requirements" '.crate' "$tool"
 
   cargo uninstall -v "$crate"
 }
@@ -87,9 +87,10 @@ DOC
   }
 
   @dependency_default() {
-    @obj \
+    @obj __at_out \
       '.channel' 'cargo-install' \
       '.version' '1.18.0' \
       '.crate' 'cargo-binstall'
+    println "$__at_out"
   }
 }

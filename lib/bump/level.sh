@@ -30,7 +30,7 @@ __bump__apply_pre10_ceiling() {
   __bump__apply_pre10_ceiling__level="$1"
   __bump__apply_pre10_ceiling__version="$2"
 
-  __bump__apply_pre10_ceiling__major="$(@get "$__bump__apply_pre10_ceiling__version" '.major')"
+  @get __bump__apply_pre10_ceiling__major "$__bump__apply_pre10_ceiling__version" '.major'
   if [ "$__bump__apply_pre10_ceiling__level" = "$versions__LEVEL_MAJOR" ] && [ "$__bump__apply_pre10_ceiling__major" = "0" ]; then
     println "$versions__LEVEL_MINOR"
     return

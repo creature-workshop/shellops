@@ -68,11 +68,13 @@ cargo test, the export written to target/coverage/llvm-cov and the
 instrumented run made with --no-default-features --locked.
 FUN
   @suite_defaults() {
-    @set "$(cargo_suite_defaults)" \
+    @arr __at1 --no-default-features --locked
+    @set __at_out "$(cargo_suite_defaults)" \
       '.runner' "llvm_cov" \
       '.harness' "cargo" \
       '.report_dir' "target/coverage/llvm-cov" \
-      '.cargo_args' "$(@arr --no-default-features --locked)"
+      '.cargo_args' "$__at1"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -117,7 +119,8 @@ args:
 FUN
   @selected_packages() {
     if [ "$(__testing__frameworks__llvm_cov__under_nextest "$1")" != true ]; then
-      @arr
+      @arr __at_out
+      println "$__at_out"
       return 0
     fi
     testing__frameworks__cargo__selected_packages "$@"
@@ -152,10 +155,12 @@ FUN
       return 1
     fi
 
-    @jq "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.jq" \
+    @get __at2 "$1" '.suite' 'llvm_cov'
+    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.jq" \
       "$(cat "$__llvm_cov_coverage_summary__report")" \
       -L "$SHELLOPS_DIR/lib/coverage/jq" \
       --arg root "$PROJ" \
-      --arg suite "$(@get "$1" '.suite' 'llvm_cov')"
+      --arg suite "$__at2"
+    println "$__at_out"
   }
 }

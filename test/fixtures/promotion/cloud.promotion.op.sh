@@ -12,9 +12,14 @@ DOC
   }
 
   @sites() {
-    @obj \
-      '.staging'    "$(@obj '.approvers' "$(@arr sre)" '.datacenter' us-east-2 '.platform' aws)" \
-      '.production' "$(@obj '.approvers' "$(@arr sre cto)" '.datacenter' fra1 '.platform' digitalocean)"
+    @arr __promotion_cloud__arr_1 sre
+    @obj __promotion_cloud__obj_2 '.approvers' "$__promotion_cloud__arr_1" '.datacenter' us-east-2 '.platform' aws
+    @arr __promotion_cloud__arr_3 sre cto
+    @obj __promotion_cloud__obj_4 '.approvers' "$__promotion_cloud__arr_3" '.datacenter' fra1 '.platform' digitalocean
+    @obj __promotion_cloud__out \
+      '.staging'    "$__promotion_cloud__obj_2" \
+      '.production' "$__promotion_cloud__obj_4"
+    println "$__promotion_cloud__out"
   }
 
   @targets() {

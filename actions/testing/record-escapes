@@ -85,10 +85,9 @@ main() {
     return 0
   fi
 
-  __main__options="$(@obj \
+  @obj __main__options \
     '.review_number' "$__main__review" \
     '.token' "$__main__token"
-  )"
   __main__comments="$(forge__list_review_comments "$__main__options")" || return 1
 
   __main__record_file="$(record_file "$__main__options" "$__main__review")"
@@ -103,10 +102,11 @@ main() {
 
   __main__missing="$(testing__escapes_missing_reports "$__record_escapes__REPORTS_DIR" "$__main__record")"
   if ! @empty "$__main__missing"; then
+    @join __main__join_1 "$__main__missing" ", "
     no_verdict \
       "$__main__options" \
       "$__main__comments" \
-      "the full suite left no junit report for $(@join "$__main__missing" ", ") under $__record_escapes__REPORTS_DIR/<suite>"
+      "the full suite left no junit report for $__main__join_1 under $__record_escapes__REPORTS_DIR/<suite>"
     return 1
   fi
 
@@ -127,14 +127,15 @@ main() {
         "the branch this review targets, '$__main__target', has no finished full-suite reports to judge against"
       return 1
     }
-    __main__record="$(@compact "$(@set "$__main__record" '.selection.stack_target' "$__main__target")")"
+    @set __main__set_2 "$__main__record" '.selection.stack_target' "$__main__target"
+    @compact __main__record "$__main__set_2"
   fi
 
   __main__escapes="$(testing__escapes "$__main__record" "$__main__failed")"
   __main__by_selector="$(testing__escapes_by_selector "$__main__record" "$__main__failed")"
   testing__metrics__record_verdict "$__main__record_file" "$__main__escapes" "$__main__by_selector"
 
-  if [ "$(@len "$__main__escapes")" -eq 0 ]; then
+  if @len __main__len_3 "$__main__escapes"; [ "$__main__len_3" -eq 0 ]; then
     forge__delete_managed_comment \
       "$__main__options" \
       "$__main__comments" \
@@ -157,7 +158,8 @@ main() {
     file_ticket "$__main__escapes" "$__main__record" "$__main__review"
   fi
 
-  log "Recorded $(@len "$__main__escapes") $(escape_word)(s) on review $__main__review."
+  @len __main__len_4 "$__main__escapes"
+  log "Recorded $__main__len_4 $(escape_word)(s) on review $__main__review."
 }
 
 :<<'FUN'
@@ -272,7 +274,8 @@ The branch the review targets.
 FUN
 review_target() {
   __review_target__review="$(forge__get_review "$1")" || return 1
-  @get "$__review_target__review" '.base'
+  @get __review_target__out "$__review_target__review" '.base'
+  println "$__review_target__out"
 }
 
 :<<'FUN'
@@ -303,24 +306,28 @@ job kept one.
   $1 forge options   $2 branch
 FUN
 target_reports() {
-  __target_reports__review="$(forge__review_for_branch "$(@set "$1" '.branch' "$2")")" || return 1
-  __target_reports__jobs="$(@filter "$(@get "$__target_reports__review" '.jobs' "$(@arr)")" '.archive == true')"
+  @set __target_reports__set_5 "$1" '.branch' "$2"
+  __target_reports__review="$(forge__review_for_branch "$__target_reports__set_5")" || return 1
+  @arr __target_reports__arr_6
+  @get __target_reports__get_7 "$__target_reports__review" '.jobs' "$__target_reports__arr_6"
+  @filter __target_reports__jobs "$__target_reports__get_7" '.archive == true'
   if @empty "$__target_reports__jobs"; then
     log "No job on the latest pipeline of '$2' kept an artifacts archive."
     return 1
   fi
-  if ! @empty "$(@filter "$__target_reports__jobs" '.status != "SUCCESS" and .status != "FAILED"')"; then
+  if @filter __target_reports__filter_8 "$__target_reports__jobs" '.status != "SUCCESS" and .status != "FAILED"'; ! @empty "$__target_reports__filter_8"; then
     log "A job on the latest pipeline of '$2' that keeps an archive has not finished."
     return 1
   fi
 
   __target_reports__dir="$(mktemp -d)"
-  __target_reports__count="$(@len "$__target_reports__jobs")"
+  @len __target_reports__count "$__target_reports__jobs"
   __target_reports__i=0
   while [ "$__target_reports__i" -lt "$__target_reports__count" ]; do
+    @get __target_reports__get_9 "$__target_reports__jobs" ".[$__target_reports__i].id"
     forge__unpack_job_artifacts \
       "$1" \
-      "$(@get "$__target_reports__jobs" ".[$__target_reports__i].id")" \
+      "$__target_reports__get_9" \
       "$__target_reports__dir" \
       || return 1
     __target_reports__i=$((__target_reports__i + 1))
@@ -378,7 +385,8 @@ selection left out.
   $1 record
 FUN
 comment_finding() {
-  __comment_finding__areas="$(@join "$(@get "$1" '.selection.areas')" ", ")"
+  @get __comment_finding__get_10 "$1" '.selection.areas'
+  @join __comment_finding__areas "$__comment_finding__get_10" ", "
   if @defined "$ARG_LANDED"; then
     println "The full suite on the default branch failed on tests this review's selection (areas: $__comment_finding__areas) did not run:"
     return 0
@@ -405,7 +413,7 @@ nothing for a review targeting the default branch.
   $1 record
 FUN
 comment_body_stack() {
-  __comment_body_stack__target="$(@get "$1" '.selection.stack_target' '')"
+  @get __comment_body_stack__target "$1" '.selection.stack_target' ''
   if ! @defined "$__comment_body_stack__target"; then
     return 0
   fi
@@ -418,7 +426,8 @@ comment_body_stack() {
   $1 test file (wrapped)
 FUN
 comment_body_line() {
-  printf -- "- \`%s\`\\n" "$(@unwrap "$1")"
+  @unwrap __comment_body_line__unwrap_11 "$1"
+  printf -- "- \`%s\`\\n" "$__comment_body_line__unwrap_11"
 }
 
 :<<'FUN'
@@ -439,7 +448,7 @@ file_ticket() {
     return 0
   }
 
-  __file_ticket__options="$(@obj '.token' "${LINEAR_API_KEY}")"
+  @obj __file_ticket__options '.token' "${LINEAR_API_KEY}"
   __file_ticket__team_id="$(team_id "$__file_ticket__team_key" "$__file_ticket__options")"
   if ! @defined "$__file_ticket__team_id"; then
     log "Linear team '$__file_ticket__team_key' not found; escape comment posted, no ticket filed."
@@ -453,7 +462,8 @@ file_ticket() {
     "$__file_ticket__options"
   )" || return 1
 
-  log "Filed $(@get "$__file_ticket__issue" '.identifier') for the mapping bug."
+  @get __file_ticket__get_12 "$__file_ticket__issue" '.identifier'
+  log "Filed $__file_ticket__get_12 for the mapping bug."
 }
 
 :<<'FUN'
@@ -463,11 +473,12 @@ The id of the Linear team KEY names, or nothing when no team matches.
 FUN
 team_id() {
   __team_id__teams="$(linear__list_teams "$2")" || return 0
-  __team_id__match="$(@find team_has_key "$__team_id__teams" "$1")"
+  @find __team_id__match team_has_key "$__team_id__teams" "$1"
   if ! @defined "$__team_id__match"; then
     return 0
   fi
-  @get "$__team_id__match" '.id'
+  @get __team_id__out "$__team_id__match" '.id'
+  println "$__team_id__out"
 }
 
 :<<'FUN'
@@ -476,7 +487,8 @@ team_id() {
   $1 team   $2 key
 FUN
 team_has_key() {
-  [ "$(@get "$1" '.key' '')" = "$2" ]
+  @get __team_has_key__get_13 "$1" '.key' ''
+  [ "$__team_has_key__get_13" = "$2" ]
 }
 
 :<<'FUN'
@@ -485,8 +497,9 @@ The ticket's title: the first escaped test, and how many more.
   $1 escapes (struct array)   $2 review number
 FUN
 ticket_title() {
-  __ticket_title__count="$(@len "$1")"
-  __ticket_title__first="$(@unwrap "$(@first "$1")")"
+  @len __ticket_title__count "$1"
+  @first __ticket_title__first_14 "$1"
+  @unwrap __ticket_title__first "$__ticket_title__first_14"
   if [ "$__ticket_title__count" -gt 1 ]; then
     printf '%s: %s (+%s more) on !%s\n' \
       "$(escape_noun)" \
@@ -507,7 +520,12 @@ FUN
 ticket_body() {
   printf '%s\n\n' "$(ticket_finding "$3")"
   @foreach comment_body_line "$1"
-  printf '\n%s\n\n' "Selection context: areas $(@join "$(@get "$2" '.selection.areas')" ", "), reason \`$(@get "$2" '.selection.reason')\`, pipeline $(@get "$2" '.run.pipeline'), commit $(@get "$2" '.run.commit')."
+  @get __ticket_body__get_15 "$2" '.selection.areas'
+  @join __ticket_body__join_16 "$__ticket_body__get_15" ", "
+  @get __ticket_body__get_17 "$2" '.selection.reason'
+  @get __ticket_body__get_18 "$2" '.run.pipeline'
+  @get __ticket_body__get_19 "$2" '.run.commit'
+  printf '\n%s\n\n' "Selection context: areas $__ticket_body__join_16, reason \`$__ticket_body__get_17\`, pipeline $__ticket_body__get_18, commit $__ticket_body__get_19."
   println "The failing test depends on the change through a path the testmap does not record. Fix the mapping; the escape-free count the phase gates read restarts at this ticket."
 }
 

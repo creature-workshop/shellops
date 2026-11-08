@@ -209,11 +209,13 @@ git__remotes__has_ref() {
   git -C "$(__git__repo)" ls-remote --exit-code "$1" "$2" >/dev/null 2>&1 \
     || __git__remotes__has_ref__status=$?
   if [ "$__git__remotes__has_ref__status" -eq 0 ]; then
-    @true
+    @true __git__remotes__has_ref__out
+    println "$__git__remotes__has_ref__out"
     return 0
   fi
   if [ "$__git__remotes__has_ref__status" -eq 2 ]; then
-    @false
+    @false __git__remotes__has_ref__out
+    println "$__git__remotes__has_ref__out"
     return 0
   fi
   return "$__git__remotes__has_ref__status"
@@ -440,11 +442,13 @@ returns the status: the remote could not be asked.
 FUN
 __git__remotes__push_outcome() {
   if [ "$1" -eq 0 ]; then
-    @true
+    @true __git__remotes__push_outcome__out
+    println "$__git__remotes__push_outcome__out"
     return 0
   fi
   if @is_true "$(__git__remotes__refused "$2")"; then
-    @false
+    @false __git__remotes__push_outcome__out
+    println "$__git__remotes__push_outcome__out"
     return 0
   fi
 
@@ -457,7 +461,7 @@ Prints true when a push's porcelain <report> shows the remote refusing a
 ref, by its own check or a hook's, false otherwise.
 FUN
 __git__remotes__refused() {
-  println "$1" | @succeeds grep -q '\[rejected\]\|\[remote rejected\]'
+  println "$1" | { @succeeds __git__remotes__refused__out grep -q '\[rejected\]\|\[remote rejected\]'; println "$__git__remotes__refused__out"; }
 }
 
 : <<'PUB_FUN'
@@ -475,12 +479,13 @@ args:
       expected is the lease that the remote holds the ref at nothing yet
 PUB_FUN
 git__remotes__push_leased() {
-  __git__remotes__push_leased__leases="$(@map __git__remotes__lease_flag "$2")"
-  __git__remotes__push_leased__refspecs="$(@map __git__remotes__lease_refspec "$2")"
-  __git__remotes__push_leased__argv="$(@concat \
-    "$(@concat "$__git__remotes__push_leased__leases" "$(@arr "$1")")" \
+  @map __git__remotes__push_leased__leases __git__remotes__lease_flag "$2"
+  @map __git__remotes__push_leased__refspecs __git__remotes__lease_refspec "$2"
+  @arr __git__remotes__push_leased__arr_1 "$1"
+  @concat __git__remotes__push_leased__concat_2 "$__git__remotes__push_leased__leases" "$__git__remotes__push_leased__arr_1"
+  @concat __git__remotes__push_leased__argv \
+    "$__git__remotes__push_leased__concat_2" \
     "$__git__remotes__push_leased__refspecs"
-  )"
 
   __git__remotes__push_leased__status=0
   __git__remotes__push_leased__report="$(@apply \
@@ -502,7 +507,9 @@ caller last read there.
     ->  --force-with-lease=refs/heads/feat:7d68
 FUN
 __git__remotes__lease_flag() {
-  printf -- '--force-with-lease=%s:%s\n' "$(@get "$1" '.ref')" "$(@get "$1" '.expected' '')"
+  @get __git__remotes__lease_flag__get_3 "$1" '.ref'
+  @get __git__remotes__lease_flag__get_4 "$1" '.expected' ''
+  printf -- '--force-with-lease=%s:%s\n' "$__git__remotes__lease_flag__get_3" "$__git__remotes__lease_flag__get_4"
 }
 
 : <<'FUN'
@@ -513,7 +520,9 @@ the push land on a ref that moved.
   __git__remotes__lease_refspec '{"ref":"refs/heads/feat","commit":"9a02"}'  ->  9a02:refs/heads/feat
 FUN
 __git__remotes__lease_refspec() {
-  printf '%s:%s\n' "$(@get "$1" '.commit')" "$(@get "$1" '.ref')"
+  @get __git__remotes__lease_refspec__get_5 "$1" '.commit'
+  @get __git__remotes__lease_refspec__get_6 "$1" '.ref'
+  printf '%s:%s\n' "$__git__remotes__lease_refspec__get_5" "$__git__remotes__lease_refspec__get_6"
 }
 
 : <<'PUB_FUN'

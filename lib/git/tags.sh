@@ -18,11 +18,13 @@ PUB_FUN
 git__tags() {
   __git__tags__listed="$(git -C "$(__git__repo)" tag -l)" || return 1
   if ! @defined "$__git__tags__listed"; then
-    @arr
+    @arr __git__tags__out
+    println "$__git__tags__out"
     return 0
   fi
 
-  @split "$__git__tags__listed"
+  @split __git__tags__out "$__git__tags__listed"
+  println "$__git__tags__out"
 }
 
 : <<'PUB_FUN'
@@ -37,11 +39,13 @@ git__tags_at() {
   __git__tags_at__commit="$(git__commit_of "$1")" || return 1
   __git__tags_at__listed="$(git -C "$(__git__repo)" tag --points-at "$__git__tags_at__commit")" || return 1
   if ! @defined "$__git__tags_at__listed"; then
-    @arr
+    @arr __git__tags_at__out
+    println "$__git__tags_at__out"
     return 0
   fi
 
-  @split "$__git__tags_at__listed"
+  @split __git__tags_at__out "$__git__tags_at__listed"
+  println "$__git__tags_at__out"
 }
 
 : <<'PUB_FUN'
@@ -61,11 +65,13 @@ git__branches_containing() {
   __git__branches_containing__commit="$(git__commit_of "$1")" || return 1
   __git__branches_containing__listed="$(git -C "$(__git__repo)" branch -a --format='%(refname:short)' --contains "$__git__branches_containing__commit")" || return 1
   if ! @defined "$__git__branches_containing__listed"; then
-    @arr
+    @arr __git__branches_containing__out
+    println "$__git__branches_containing__out"
     return 0
   fi
 
-  @split "$__git__branches_containing__listed"
+  @split __git__branches_containing__out "$__git__branches_containing__listed"
+  println "$__git__branches_containing__out"
 }
 
 : <<'PUB_FUN'
@@ -81,10 +87,12 @@ PUB_FUN
 git__tag_reached() {
   __git__tag_reached__branches="$(git__branches_containing "$1")" || return 1
 
-  if [ "$(@len "$__git__tag_reached__branches")" -gt 0 ]; then
-    @true
+  if @len __git__tag_reached__len_1 "$__git__tag_reached__branches"; [ "$__git__tag_reached__len_1" -gt 0 ]; then
+    @true __git__tag_reached__out
+    println "$__git__tag_reached__out"
   else
-    @false
+    @false __git__tag_reached__out
+    println "$__git__tag_reached__out"
   fi
 }
 

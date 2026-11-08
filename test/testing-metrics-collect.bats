@@ -13,8 +13,8 @@ setup() {
   TEST_TMP="$(mktemp -d)"
   export TEST_TMP
   export TESTING_METRICS_DIR="$TEST_TMP/metrics"
-  REVIEWS="$(@arr)"
-  OPTIONS="$(@obj '.token' tok)"
+  @arr REVIEWS
+  @obj OPTIONS '.token' tok
   stub_forge
 }
 
@@ -29,7 +29,8 @@ teardown() {
 stub_forge() {
   forge__merged_reviews_since() { printf '%s\n' "$REVIEWS"; }
   forge__review_pipeline() {
-    cat "$TEST_TMP/pipeline-$(@get "$1" '.review_number').json" 2>/dev/null
+    @get __stub_forge__get_1 "$1" '.review_number'
+    cat "$TEST_TMP/pipeline-$__stub_forge__get_1.json" 2>/dev/null
   }
   forge__unpack_job_artifacts() {
     [ -d "$TEST_TMP/archive-$2" ] || return 1
@@ -39,11 +40,12 @@ stub_forge() {
 
 # A review numbered $1, merged into main.
 merge_review() {
-  REVIEWS="$(@push "$REVIEWS" "$(@obj \
+  @arr __merge_review__arr_2
+  @obj __merge_review__obj_3 \
     '.iid' "$1" \
     '.merged_at' '2026-09-01T00:00:00Z' \
-    '.labels' "$(@arr)"
-  )")"
+    '.labels' "$__merge_review__arr_2"
+  @push REVIEWS "$REVIEWS" "$__merge_review__obj_3"
 }
 
 # Review $1's pipeline: an impacted job numbered $2 that kept an archive
@@ -51,19 +53,26 @@ merge_review() {
 # given, beside a full-suite job that kept one.
 stage_pipeline() {
   local jobs
-  jobs="$(@arr \
-    "$(@obj '.id' "$2" '.name' 'shellops/testing/impacted' '.status' SUCCESS '.archive' "${3:-$(@true)}")" \
-    "$(@obj '.id' 1 '.name' 'shellops/shell/test' '.status' SUCCESS '.archive' "$(@true)")"
-  )"
+  @true __stage_pipeline__true_4
+  @obj __stage_pipeline__obj_5 '.id' "$2" '.name' 'shellops/testing/impacted' '.status' SUCCESS '.archive' "${3:-$__stage_pipeline__true_4}"
+  @true __stage_pipeline__true_6
+  @obj __stage_pipeline__obj_7 '.id' 1 '.name' 'shellops/shell/test' '.status' SUCCESS '.archive' "$__stage_pipeline__true_6"
+  @arr jobs \
+    "$__stage_pipeline__obj_5" \
+    "$__stage_pipeline__obj_7"
   if [ -n "${4:-}" ]; then
-    jobs="$(@push "$jobs" "$(@obj '.id' "$4" '.name' 'shellops/testing/escapes' '.status' SUCCESS '.archive' "$(@true)")")"
+    @true __stage_pipeline__true_8
+    @obj __stage_pipeline__obj_9 '.id' "$4" '.name' 'shellops/testing/escapes' '.status' SUCCESS '.archive' "$__stage_pipeline__true_8"
+    @push jobs "$jobs" "$__stage_pipeline__obj_9"
   fi
-  @obj \
+  @obj __stage_pipeline__obj_10 '.id' 7 '.status' SUCCESS
+  @obj __stage_pipeline__out \
     '.iid' "$1" \
     '.base' main \
-    '.pipeline' "$(@obj '.id' 7 '.status' SUCCESS)" \
+    '.pipeline' "$__stage_pipeline__obj_10" \
     '.jobs' "$jobs" \
     > "$TEST_TMP/pipeline-$1.json"
+  println "$__stage_pipeline__out"
 }
 
 # Job $1's archive, holding the record of run $1 where the job wrote it.
@@ -128,10 +137,12 @@ tally() {
 
 @test "testing__metrics__collect: a review's record is read from its escapes job's archive, where the verdict is" {
   merge_review 12
-  stage_pipeline 12 201 "$(@true)" 301
+  @true at11
+  stage_pipeline 12 201 "$at11" 301
   stage_archive 201
   stage_archive 301
-  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
+  @arr at12
+  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$at12"
 
   run --separate-stderr collect
   assert_success
@@ -155,7 +166,8 @@ tally() {
 
 @test "testing__metrics__collect: a review no job of which kept an archive of the records is skipped" {
   merge_review 12
-  stage_pipeline 12 201 "$(@false)"
+  @false at13
+  stage_pipeline 12 201 "$at13"
   stage_archive 201
 
   run --separate-stderr collect
@@ -238,7 +250,8 @@ hold_review() {
 # One review on its own, as the escape check on the trunk reads the review
 # that landed.
 collect_review() {
-  testing__metrics__collect_review "$(@set "$OPTIONS" '.review_number' "$1")" "$1"
+  @set __collect_review__set_14 "$OPTIONS" '.review_number' "$1"
+  testing__metrics__collect_review "$__collect_review__set_14" "$1"
 }
 
 @test "testing__metrics__collect_review: copies one review's record into the metrics directory and prints how many" {
@@ -252,10 +265,12 @@ collect_review() {
 }
 
 @test "testing__metrics__collect_review: reads the escapes job's copy, where the verdict is, over the impacted job's" {
-  stage_pipeline 12 201 "$(@true)" 301
+  @true at15
+  stage_pipeline 12 201 "$at15" 301
   stage_archive 201
   stage_archive 301
-  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$(@arr)"
+  @arr at16
+  testing__metrics__fixture_verdict "$TEST_TMP/archive-301/.ops/testing-metrics" 301 "$at16"
 
   run --separate-stderr collect_review 12
   assert_success

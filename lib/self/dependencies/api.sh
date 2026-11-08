@@ -50,7 +50,8 @@ args:
   $1  The repository's root; $PROJ when omitted
 PUB_FUN
 self__dependencies__imports() {
-  @jq "$__self__dependencies__IMPORTS_JQ" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")"
+  @jq __self__dependencies__imports__out "$__self__dependencies__IMPORTS_JQ" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")"
+  println "$__self__dependencies__imports__out"
 }
 
 : <<'PUB_FUN'
@@ -67,8 +68,8 @@ args:
 PUB_FUN
 self__dependencies__set_imports() {
   __self__dependencies__set_imports__section="$(self__lock__get_section "$__self__dependencies__SECTION" "${2:-}")"
-  __self__dependencies__set_imports__input="$(@obj '.section' "$__self__dependencies__set_imports__section" '.imports' "$1")"
-  __self__dependencies__set_imports__section="$(@jq "$__self__dependencies__WITH_IMPORTS_JQ" "$__self__dependencies__set_imports__input")"
+  @obj __self__dependencies__set_imports__input '.section' "$__self__dependencies__set_imports__section" '.imports' "$1"
+  @jq __self__dependencies__set_imports__section "$__self__dependencies__WITH_IMPORTS_JQ" "$__self__dependencies__set_imports__input"
   self__lock__set_section "$__self__dependencies__SECTION" "$__self__dependencies__set_imports__section" "${2:-}"
 }
 
@@ -84,7 +85,7 @@ args:
 PUB_FUN
 self__dependencies__set_tools() {
   __self__dependencies__set_tools__section="$(self__lock__get_section "$__self__dependencies__SECTION" "${2:-}")"
-  __self__dependencies__set_tools__section="$(@set "$__self__dependencies__set_tools__section" '.tools' "$1")"
+  @set __self__dependencies__set_tools__section "$__self__dependencies__set_tools__section" '.tools' "$1"
   self__lock__set_section "$__self__dependencies__SECTION" "$__self__dependencies__set_tools__section" "${2:-}"
 }
 
@@ -107,5 +108,6 @@ args:
   $1  The resolver's registry: {<tool>: {channel, version, origin_dir, ...}}
 PUB_FUN
 self__dependencies__tools_of_registry() {
-  @jq "$__self__dependencies__TOOLS_JQ" "$1"
+  @jq __self__dependencies__tools_of_registry__out "$__self__dependencies__TOOLS_JQ" "$1"
+  println "$__self__dependencies__tools_of_registry__out"
 }

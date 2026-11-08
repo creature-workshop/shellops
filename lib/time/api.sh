@@ -24,7 +24,7 @@ time__get_date() {
   __time__get_date__minutes="$(date -u +%M)"
   __time__get_date__seconds="$(date -u +%S)"
 
-  @obj \
+  @obj __time__get_date__out \
     '.year' "$__time__get_date__year" \
     '.month' "$__time__get_date__month_name" \
     '.day' "$__time__get_date__day" \
@@ -35,6 +35,7 @@ time__get_date() {
     '.minutes' "$__time__get_date__minutes" \
     '.seconds' "$__time__get_date__seconds" \
     '.timezone' "UTC"
+  println "$__time__get_date__out"
 }
 
 :<<'PUB_FUN'

@@ -225,7 +225,7 @@ JSON
   for value in rc stable; do
     jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
     mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
-    __manifest__API_CACHE="$(@obj)"
+    @obj __manifest__API_CACHE
 
     run manifest__get bump__auto_promote_until
     assert_success

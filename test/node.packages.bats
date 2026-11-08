@@ -24,7 +24,8 @@ setup() {
 #   $3  The version
 install_fixture() {
   mkdir -p "$NODE_PACKAGES_HOME/$1/node_modules/$2"
-  @obj '.name' "$2" '.version' "$3" > "$NODE_PACKAGES_HOME/$1/node_modules/$2/package.json"
+  @obj __install_fixture__out '.name' "$2" '.version' "$3"
+  println "$__install_fixture__out" > "$NODE_PACKAGES_HOME/$1/node_modules/$2/package.json"
 }
 
 stub_npm() {

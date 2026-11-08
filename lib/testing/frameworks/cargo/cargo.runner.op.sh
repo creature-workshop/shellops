@@ -17,17 +17,19 @@ args:
   $@  Test file paths, relative to $PROJ
 FUN
 __testing__frameworks__cargo__packages_for_files() {
-  __testing__frameworks__cargo__packages_for_files__acc="$(@arr)"
+  @arr __testing__frameworks__cargo__packages_for_files__acc
 
   for __testing__frameworks__cargo__packages_for_files__file in "$@"; do
     __testing__frameworks__cargo__packages_for_files__name="$(cargo__package_for_file "$__testing__frameworks__cargo__packages_for_files__file")"
     if @defined "$__testing__frameworks__cargo__packages_for_files__name"; then
-      __testing__frameworks__cargo__packages_for_files__acc="$(@push "$__testing__frameworks__cargo__packages_for_files__acc" \
-        "$(@wrap "$__testing__frameworks__cargo__packages_for_files__name")")"
+      @wrap __testing__frameworks__cargo__packages_for_files__wrap_1 "$__testing__frameworks__cargo__packages_for_files__name"
+      @push __testing__frameworks__cargo__packages_for_files__acc "$__testing__frameworks__cargo__packages_for_files__acc" \
+        "$__testing__frameworks__cargo__packages_for_files__wrap_1"
     fi
   done
 
-  @unique "$__testing__frameworks__cargo__packages_for_files__acc"
+  @unique __testing__frameworks__cargo__packages_for_files__out "$__testing__frameworks__cargo__packages_for_files__acc"
+  println "$__testing__frameworks__cargo__packages_for_files__out"
 }
 
 :<<'PUB_FUN'
@@ -43,14 +45,15 @@ engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
   testing__frameworks__cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
 PUB_FUN
 testing__frameworks__cargo__package_roots() {
-  __testing__frameworks__cargo__package_roots__files="$(@split "$(git__tracked_files "$PROJ")")"
-  __testing__frameworks__cargo__package_roots__manifests="$(@filter \
+  @split __testing__frameworks__cargo__package_roots__files "$(git__tracked_files "$PROJ")"
+  @filter __testing__frameworks__cargo__package_roots__manifests \
     "$__testing__frameworks__cargo__package_roots__files" \
     'test("(^|/)Cargo\\.toml$")'
-  )"
-  @filter \
-    "$(@map __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests")" \
+  @map __testing__frameworks__cargo__package_roots__map_2 __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests"
+  @filter __testing__frameworks__cargo__package_roots__out \
+    "$__testing__frameworks__cargo__package_roots__map_2" \
     '. != ""'
+  println "$__testing__frameworks__cargo__package_roots__out"
 }
 
 :<<'FUN'
@@ -62,7 +65,7 @@ args:
   $1  Manifest path (wrapped)
 FUN
 __testing__frameworks__cargo__package_root() {
-  __testing__frameworks__cargo__package_root__manifest="$(@unwrap "$1")"
+  @unwrap __testing__frameworks__cargo__package_root__manifest "$1"
   if ! @defined "$(toml__get "$PROJ/$__testing__frameworks__cargo__package_root__manifest" package name)"; then
     printf ''
     return 0
@@ -84,7 +87,7 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__cargo__manifest_path() {
-  __testing__frameworks__cargo__manifest_path__rel="$(@get "$1" '.manifest' '')"
+  @get __testing__frameworks__cargo__manifest_path__rel "$1" '.manifest' ''
   if @defined "$__testing__frameworks__cargo__manifest_path__rel"; then
     printf '%s' "$PROJ/$__testing__frameworks__cargo__manifest_path__rel"
   fi
@@ -122,13 +125,14 @@ args:
   $2  Package names (struct array)
 FUN
 __testing__frameworks__cargo__workspace_members_only() {
-  if [ -z "$1" ] || [ "$2" = "$(@arr)" ]; then
+  if @arr __testing__frameworks__cargo__workspace_members_only__arr_3; [ -z "$1" ] || [ "$2" = "$__testing__frameworks__cargo__workspace_members_only__arr_3" ]; then
     printf '%s' "$2"
     return 0
   fi
 
   __testing__frameworks__cargo__workspace_members_only__cargo__members_only__members="$(cargo__workspace_member_names "$1")" || return 1
-  @intersect "$2" "$__testing__frameworks__cargo__workspace_members_only__cargo__members_only__members"
+  @intersect __testing__frameworks__cargo__workspace_members_only__out "$2" "$__testing__frameworks__cargo__workspace_members_only__cargo__members_only__members"
+  println "$__testing__frameworks__cargo__workspace_members_only__out"
 }
 
 :<<'PUB_FUN'
@@ -180,10 +184,11 @@ args:
   $1  Package names (struct array)
 PUB_FUN
 testing__frameworks__cargo__package_args() {
-  __testing__frameworks__cargo__package_args__count="$(@len "$1")"
+  @len __testing__frameworks__cargo__package_args__count "$1"
   __testing__frameworks__cargo__package_args__i=0
   while [ "$__testing__frameworks__cargo__package_args__i" -lt "$__testing__frameworks__cargo__package_args__count" ]; do
-    printf '%s\n%s\n' -p "$(@get "$1" ".[$__testing__frameworks__cargo__package_args__i]")"
+    @get __testing__frameworks__cargo__package_args__get_4 "$1" ".[$__testing__frameworks__cargo__package_args__i]"
+    printf '%s\n%s\n' -p "$__testing__frameworks__cargo__package_args__get_4"
     __testing__frameworks__cargo__package_args__i=$((__testing__frameworks__cargo__package_args__i + 1))
   done
 }
@@ -196,7 +201,9 @@ args:
   $1  The effective suite config
 PUB_FUN
 testing__frameworks__cargo__extra_args() {
-  @get "$1" '.cargo_args' "$(@arr)"
+  @arr __testing__frameworks__cargo__extra_args__arr_5
+  @get __testing__frameworks__cargo__extra_args__out "$1" '.cargo_args' "$__testing__frameworks__cargo__extra_args__arr_5"
+  println "$__testing__frameworks__cargo__extra_args__out"
 }
 
 :<<'PUB_FUN'
@@ -211,7 +218,8 @@ args:
   $1  The effective suite config
 PUB_FUN
 testing__frameworks__cargo__ignore_patterns() {
-  @filter "$(testing__suite_patterns "$1" '.ignore')" '. != ""'
+  @filter __testing__frameworks__cargo__ignore_patterns__out "$(testing__suite_patterns "$1" '.ignore')" '. != ""'
+  println "$__testing__frameworks__cargo__ignore_patterns__out"
 }
 
 :<<'PUB_FUN'
@@ -225,10 +233,11 @@ args:
   $1  A struct array of strings
 PUB_FUN
 testing__frameworks__cargo__lines() {
-  __testing__frameworks__cargo__lines__count="$(@len "$1")"
+  @len __testing__frameworks__cargo__lines__count "$1"
   __testing__frameworks__cargo__lines__i=0
   while [ "$__testing__frameworks__cargo__lines__i" -lt "$__testing__frameworks__cargo__lines__count" ]; do
-    println "$(@get "$1" ".[$__testing__frameworks__cargo__lines__i]")"
+    @get __testing__frameworks__cargo__lines__get_6 "$1" ".[$__testing__frameworks__cargo__lines__i]"
+    println "$__testing__frameworks__cargo__lines__get_6"
     __testing__frameworks__cargo__lines__i=$((__testing__frameworks__cargo__lines__i + 1))
   done
 }
@@ -278,7 +287,8 @@ The discovery strategy cargo opts into beyond "default": the common
 ("embedded" is reserved, not yet implemented -- see OPS-270).
 FUN
   @strategies() {
-    @arr native
+    @arr __at_out native
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -286,10 +296,12 @@ cargo's default suite config; gathers the area's Rust sources ("*.rs") for the
 package walk. `glob` is an internal default, not a manifest override.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at7 native
+    @obj __at_out \
       '.runner' "cargo" \
       '.glob' "*.rs" \
-      '.discovery' "$(@arr native)"
+      '.discovery' "$__at7"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -312,17 +324,19 @@ args:
 FUN
   @discover_all() {
     if [ "$1" != "native" ]; then
-      @obj
+      @obj __at_out
+      println "$__at_out"
       return 0
     fi
 
     __cargo_discover_all__candidates="$(testing__glob_files_by_area "$2" "$3" "$4")"
     __cargo_discover_all__roots="$(testing__frameworks__cargo__package_roots)"
 
-    @jq "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
+    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
       "$__cargo_discover_all__candidates" \
       -L "$SHELLOPS_DIR/lib/testing/jq" \
       --argjson roots "$__cargo_discover_all__roots"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -338,13 +352,17 @@ args:
   $4  Excludes (struct array)
 FUN
   @discover() {
+    @obj __at8 '.area' "$2"
     __cargo_discover__derived="$(cargo_discover_all \
       "$1" \
-      "$(@obj '.area' "$2")" \
+      "$__at8" \
       "$3" \
       "$4"
     )"
-    @compact "$(@get "$__cargo_discover__derived" '.area' "$(@arr)")"
+    @arr __at9
+    @get __at10 "$__cargo_discover__derived" '.area' "$__at9"
+    @compact __at_out "$__at10"
+    println "$__at_out"
   }
 }
 

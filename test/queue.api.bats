@@ -10,15 +10,17 @@ setup() {
 }
 
 entry() {
-  @obj '.iid' "$1" '.priority' "$2" '.ready_at' "$3"
+  @obj __entry__out '.iid' "$1" '.priority' "$2" '.ready_at' "$3"
+  println "$__entry__out"
 }
 
 iids() {
-  json_of "$(@pluck "$1" '.iid')"
+  @pluck __iids__pluck_1 "$1" '.iid'
+  json_of "$__iids__pluck_1"
 }
 
 @test "queue__order priority: the highest priority first, then the earliest readiness, then the lowest iid" {
-  entries="$(@arr "$(entry 1 0 5)" "$(entry 2 2 9)" "$(entry 3 2 7)" "$(entry 4 2 7)")"
+  @arr entries "$(entry 1 0 5)" "$(entry 2 2 9)" "$(entry 3 2 7)" "$(entry 4 2 7)"
 
   run queue__order priority "$entries"
   assert_success
@@ -26,7 +28,8 @@ iids() {
 }
 
 @test "queue__order priority: a missing priority counts as 0, so an old entry rises past it" {
-  entries="$(@arr "$(@obj '.iid' 1 '.ready_at' 5)" "$(entry 2 0 9)")"
+  @obj at2 '.iid' 1 '.ready_at' 5
+  @arr entries "$at2" "$(entry 2 0 9)"
 
   run queue__order priority "$entries"
   assert_success
@@ -34,7 +37,7 @@ iids() {
 }
 
 @test "queue__order fifo: readiness alone, then the iid, whatever the priority" {
-  entries="$(@arr "$(entry 1 5 9)" "$(entry 2 0 5)" "$(entry 3 0 5)")"
+  @arr entries "$(entry 1 5 9)" "$(entry 2 0 5)" "$(entry 3 0 5)"
 
   run queue__order fifo "$entries"
   assert_success
@@ -42,15 +45,18 @@ iids() {
 }
 
 @test "queue__order: an empty queue orders to an empty queue" {
-  run queue__order priority "$(@arr)"
+  @arr at3
+  run queue__order priority "$at3"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at4 "$output"
+  assert_equal "$at4" 0
 }
 
 @test "queue__names / queue__summary: both disciplines load, each saying how it orders" {
   run queue__names
   assert_success
-  assert_equal "$(json_of "$(@pluck "$output" '.')")" '["fifo","priority"]'
+  @pluck at5 "$output" '.'
+  assert_equal "$(json_of "$at5")" '["fifo","priority"]'
 
   run queue__summary priority
   assert_output --partial "priority first"

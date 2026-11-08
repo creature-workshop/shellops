@@ -36,7 +36,7 @@ main() {
   parse_args "$@"
 
   __main__metadata="$(cargo__metadata "${ARG_CARGO_PATH:-}")"
-  __main__version="$(@get "$__main__metadata" '.packages[0].version')"
+  @get __main__version "$__main__metadata" '.packages[0].version'
 
   @apply cargo__workspace_publish "$__main__version" "$(publish_flags)"
 }
@@ -49,7 +49,7 @@ struct array: every option that was given, with its value where it takes one.
     ->  ["--registry","crates-io","--dry-run"]
 FUN
 publish_flags() {
-  __publish_flags__flags="$(@arr)"
+  @arr __publish_flags__flags
   __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --registry "$ARG_REGISTRY")"
   __publish_flags__flags="$(args__flag_when_set "$__publish_flags__flags" --dry-run "$ARG_DRY_RUN")"
   __publish_flags__flags="$(args__flag_with_value "$__publish_flags__flags" --cargo-path "$ARG_CARGO_PATH")"

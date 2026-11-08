@@ -23,11 +23,12 @@ __gitlab__normalize_review_options() {
   __gitlab__normalize_review_options__chosen="$__gitlab__normalize_review_options__review_number"
   ! @defined "$__gitlab__normalize_review_options__chosen" && __gitlab__normalize_review_options__chosen="$__gitlab__normalize_review_options__issue_number"
 
-  @set "$1" \
+  @set __gitlab__normalize_review_options__out "$1" \
     '.review_number'    "$__gitlab__normalize_review_options__chosen" \
     '.issue_number' "$__gitlab__normalize_review_options__chosen" \
     '.owner'        "$__gitlab__normalize_review_options__owner" \
     '.repo'         "$__gitlab__normalize_review_options__repo"
+  println "$__gitlab__normalize_review_options__out"
   __gitlab__normalize_review_options__status=$?
   @unlet __gitlab__normalize_review_options__ review_number issue_number owner repo
   return "$__gitlab__normalize_review_options__status"

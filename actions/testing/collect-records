@@ -58,7 +58,7 @@ main() {
 
   __main__since="$(since)"
   __main__branch="$(branch)" || return "$__collect_records__UNAVAILABLE"
-  __main__options="$(@obj '.token' "$FORGE_ADMIN_TOKEN")"
+  @obj __main__options '.token' "$FORGE_ADMIN_TOKEN"
   __main__tally="$(testing__metrics__collect \
     "$__main__options" \
     "$__main__since" \

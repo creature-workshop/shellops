@@ -17,10 +17,9 @@ MODULE
 @enum __git__provenance__REASON NO_TRAILER=no-trailer NOT_ANCESTOR=not-ancestor
 
 # What each reason says to a person, keyed by the reason's word.
-__git__provenance__TEXTS="$(@obj \
+@obj __git__provenance__TEXTS \
   ".\"$__git__provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone" \
   ".\"$__git__provenance__REASON_NOT_ANCESTOR\"" "the cherry-pick source is not an ancestor of the target"
-)"
 
 : <<'PUB_FUN'
 Judges whether <branch> may be force-moved to <target> without losing work.
@@ -41,25 +40,26 @@ git__provenance() {
   __git__provenance__target="$2"
   __git__provenance__masked="$3"
   if ! @defined "$__git__provenance__masked"; then
-    __git__provenance__masked="$(@arr)"
+    @arr __git__provenance__masked
   fi
 
   __git__provenance__commits="$(git__side_commits "$__git__provenance__branch" "$__git__provenance__target")" || return 1
   __git__provenance__patches="$(git__patch_ids "$__git__provenance__target" "^$__git__provenance__branch")" || return 1
 
-  __git__provenance__offender="$(@find __git__provenance__offends \
+  @find __git__provenance__offender __git__provenance__offends \
     "$__git__provenance__commits" \
     "$__git__provenance__target" \
     "$__git__provenance__patches" \
     "$__git__provenance__branch" \
     "$__git__provenance__masked"
-  )"
-  if [ "$__git__provenance__offender" = "$(@null)" ]; then
-    @obj '.clean' true '.commits' "$(@len "$__git__provenance__commits")"
+  if @null __git__provenance__null_1; [ "$__git__provenance__offender" = "$__git__provenance__null_1" ]; then
+    @len __git__provenance__len_2 "$__git__provenance__commits"
+    @obj __git__provenance__out '.clean' true '.commits' "$__git__provenance__len_2"
+    println "$__git__provenance__out"
     return 0
   fi
 
-  __git__provenance__sha="$(@unwrap "$__git__provenance__offender")"
+  @unwrap __git__provenance__sha "$__git__provenance__offender"
   __git__provenance__reason="$(__git__provenance__reason \
     "$__git__provenance__sha" \
     "$__git__provenance__target" \
@@ -67,10 +67,11 @@ git__provenance() {
     "$__git__provenance__branch" \
     "$__git__provenance__masked"
   )"
-  @obj \
+  @obj __git__provenance__out \
     '.clean' false \
     '.commit' "$__git__provenance__sha" \
     '.reason' "$__git__provenance__reason"
+  println "$__git__provenance__out"
 }
 
 : <<'PUB_FUN'
@@ -82,7 +83,8 @@ a person.
 Usage: git__provenance__reason_text <reason>
 PUB_FUN
 git__provenance__reason_text() {
-  @get "$__git__provenance__TEXTS" ".\"$1\""
+  @get __git__provenance__reason_text__out "$__git__provenance__TEXTS" ".\"$1\""
+  println "$__git__provenance__reason_text__out"
 }
 
 : <<'FUN'
@@ -91,7 +93,7 @@ against target $2, given the target's patch ids $3, the branch $4 the commit
 is on and the masked files $5.
 FUN
 __git__provenance__offends() {
-  __git__provenance__offends__sha="$(@unwrap "$1")"
+  @unwrap __git__provenance__offends__sha "$1"
 
   @defined "$(__git__provenance__reason "$__git__provenance__offends__sha" "$2" "$3" "$4" "$5")"
 }
@@ -127,14 +129,16 @@ __git__provenance__reason() {
 Prints true when the patch of commit $1 is among the target's patch ids $2.
 FUN
 __git__provenance__patch_on_target() {
-  @any __git__provenance__patch_id_eq "$2" "$(git__patch_id "$1")"
+  @any __git__provenance__patch_on_target__out __git__provenance__patch_id_eq "$2" "$(git__patch_id "$1")"
+  println "$__git__provenance__patch_on_target__out"
 }
 
 : <<'FUN'
 @any predicate: succeeds when the patch id element $1 (wrapped) equals $2.
 FUN
 __git__provenance__patch_id_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __git__provenance__patch_id_eq__unwrap_3 "$1"
+  [ "$__git__provenance__patch_id_eq__unwrap_3" = "$2" ]
 }
 
 : <<'FUN'
@@ -148,7 +152,8 @@ FUN
 __git__provenance__twin_on_target() {
   __git__provenance__twin_on_target__parent="$(git__commits__parent_of "$1")" || return 1
   if ! @defined "$__git__provenance__twin_on_target__parent"; then
-    @false
+    @false __git__provenance__twin_on_target__out
+    println "$__git__provenance__twin_on_target__out"
     return 0
   fi
 
@@ -158,7 +163,8 @@ __git__provenance__twin_on_target() {
     "^$3"
   )" || return 1
 
-  @any __git__provenance__twin_matches "$__git__provenance__twin_on_target__twins" "$1" "$4"
+  @any __git__provenance__twin_on_target__out __git__provenance__twin_matches "$__git__provenance__twin_on_target__twins" "$1" "$4"
+  println "$__git__provenance__twin_on_target__out"
 }
 
 : <<'FUN'
@@ -166,7 +172,7 @@ __git__provenance__twin_on_target() {
 same files outside the masked files $3.
 FUN
 __git__provenance__twin_matches() {
-  __git__provenance__twin_matches__twin="$(@unwrap "$1")"
+  @unwrap __git__provenance__twin_matches__twin "$1"
 
   @is_true "$(git__trees_match_outside "$__git__provenance__twin_matches__twin" "$2" "$3")"
 }

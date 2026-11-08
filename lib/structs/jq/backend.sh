@@ -1,16 +1,14 @@
 #!/bin/sh
 
 : <<'FRAGMENT'
-The jq backend: the verbs run jq over JSON text, one process per verb.
+The jq implementations of the verbs: each runs jq over JSON text, one
+process per verb.
 
-api.sh imports this fragment when STRUCTS_BACKEND names jq, as it imports
-awk/backend.sh and silt/backend.sh for theirs, and silt/backend.sh imports
-it for the jq form of the verbs it carries. It defines
-__structs__jq__<verb> for each verb that has an implementation per
-backend, and the jq half of each helper api.sh runs on whichever backend
-is live. jq is reached as the command it is, so no stand-in shadows it.
-Beside it is the jq module library, the DEFS-ONLY files the verbs
-include.
+silt/backend.sh imports this fragment for the jq form of the verbs it
+carries, a template, a filter or a computed member, and runs each through
+__structs__jq_form and its adapter. It defines __structs__jq__<verb> for
+each verb that has a jq form. Beside it is the jq module library, the
+DEFS-ONLY files the verbs include.
 FRAGMENT
 
 # CONST: What __structs__jq__bind last bound, for the verb's jq flags: the flag that binds it, --argjson, --arg, --slurpfile or --rawfile.

@@ -673,7 +673,8 @@ BASE_CONFIG='{ "dispatch": false,
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } }'
 
 base_config_options() {
-  @obj '.base_config' "$BASE_CONFIG"
+  @obj __base_config_options__out '.base_config' "$BASE_CONFIG"
+  println "$__base_config_options__out"
 }
 
 write_head_config() {
@@ -1020,7 +1021,10 @@ JSON
 @test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing__attach_tests() { printf '\n'; }
 
-  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  @obj at1
+  @obj at2
+  @false at3
+  run __testing__dispatch__attach_reached "$at1" '["actions"]' "$at2" "$at3"
   assert_failure
   assert_output --partial "produced no selection"
 }
@@ -1028,14 +1032,20 @@ JSON
 @test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing__attach_tests() { printf 'jq: error: not json\n'; }
 
-  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  @obj at4
+  @obj at5
+  @false at6
+  run __testing__dispatch__attach_reached "$at4" '["actions"]' "$at5" "$at6"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
   skip "quarantined by OPS-1309 until OPS-1266: flakes under load in the full suite"
-  run __testing__dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
+  @obj at7
+  @obj at8
+  @obj at9
+  run __testing__dispatch__plan_scoped "$at7" "$at8" "$at9" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }
@@ -1163,7 +1173,8 @@ JSON
 load_claiming_selector() {
   @selector.ggg() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@difference "$1" "$(@arr stray.sh)")"; }
+    @arr __load_claiming_selector__arr_10 test/z.bats
+    @select() { @obj __load_claiming_selector__obj_11 '.unit' "$__load_claiming_selector__arr_10"; @arr __load_claiming_selector__arr_12 stray.sh; @arr __load_claiming_selector__arr_13 stray.sh; @difference __load_claiming_selector__difference_14 "$1" "$__load_claiming_selector__arr_13"; @obj __select__out '.tests' "$__load_claiming_selector__obj_11" '.claimed' "$__load_claiming_selector__arr_12" '.unclaimed' "$__load_claiming_selector__difference_14"; println "$__select__out"; }
   }
   testing__selectors__load ggg
 }
@@ -1172,7 +1183,7 @@ load_claiming_selector() {
 load_advisory_selector() {
   @selector.jjj() {
     @confidence() { printf 'advisory\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/adv.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@arr)"; }
+    @select() { @arr __load_advisory_selector__arr_15 test/adv.bats; @obj __load_advisory_selector__obj_16 '.unit' "$__load_advisory_selector__arr_15"; @arr __load_advisory_selector__arr_17 stray.sh; @arr __load_advisory_selector__arr_18; @obj __select__out '.tests' "$__load_advisory_selector__obj_16" '.claimed' "$__load_advisory_selector__arr_17" '.unclaimed' "$__load_advisory_selector__arr_18"; println "$__select__out"; }
   }
   testing__selectors__load jjj
 }
@@ -1260,7 +1271,7 @@ JSON
   # is left out, and only what the ground truth selects runs.
   @selector.hhh() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$1" '.unclaimed' "$(@arr)"; }
+    @select() { @arr at19 test/z.bats; @obj at20 '.unit' "$at19"; @arr at21; @obj __select__out '.tests' "$at20" '.claimed' "$1" '.unclaimed' "$at21"; println "$__select__out"; }
   }
   testing__selectors__load hhh
 

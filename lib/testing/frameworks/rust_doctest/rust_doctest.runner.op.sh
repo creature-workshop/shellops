@@ -56,7 +56,8 @@ FUN
 cargo's default suite config under this runner's id.
 FUN
   @suite_defaults() {
-    @set "$(cargo_suite_defaults)" '.runner' "rust_doctest"
+    @set __at_out "$(cargo_suite_defaults)" '.runner' "rust_doctest"
+    println "$__at_out"
   }
 
   :<<'FUN'

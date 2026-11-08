@@ -14,5 +14,6 @@ untraced source "$SHELLOPS_DIR/.envrc"
 
 untraced load "$TEST_DIR/lib/bats-support/load.bash"
 untraced load "$TEST_DIR/lib/bats-assert/load.bash"
+source "$TEST_DIR/helpers/printing.bash"
 untraced load "$TEST_DIR/helpers/structs.bash"
 untraced load "$TEST_DIR/helpers/no_tools.bash"

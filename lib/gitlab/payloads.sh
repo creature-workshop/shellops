@@ -25,7 +25,8 @@ __gitlab__since_var() {
     printf 'null'
     return
   fi
-  @encode_string "$1"
+  @encode_string __gitlab__since_var__out "$1"
+  println "$__gitlab__since_var__out"
 }
 
 : <<'FUN'
@@ -39,7 +40,8 @@ __gitlab__branches_var() {
     printf 'null'
     return
   fi
-  @arr "$1"
+  @arr __gitlab__branches_var__out "$1"
+  println "$__gitlab__branches_var__out"
 }
 
 :<<'FUN'
@@ -50,24 +52,20 @@ Usage: __gitlab__merge_request_update_body "$options"
 FUN
 __gitlab__merge_request_update_body() {
   @let "$1" __gitlab__merge_request_update_body__ title body
-  __gitlab__merge_request_update_body__out="$(@obj)"
+  @obj __gitlab__merge_request_update_body__out
 
   if @defined "$__gitlab__merge_request_update_body__title"; then
-    __gitlab__merge_request_update_body__out="$(
-      @set \
+    @set __gitlab__merge_request_update_body__out \
         "$__gitlab__merge_request_update_body__out" \
         '.title' \
         "$__gitlab__merge_request_update_body__title"
-    )"
   fi
 
   if @defined "$__gitlab__merge_request_update_body__body"; then
-    __gitlab__merge_request_update_body__out="$(
-      @set \
+    @set __gitlab__merge_request_update_body__out \
         "$__gitlab__merge_request_update_body__out" \
         '.description' \
         "$__gitlab__merge_request_update_body__body"
-    )"
   fi
 
   println "$__gitlab__merge_request_update_body__out"

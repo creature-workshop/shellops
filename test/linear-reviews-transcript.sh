@@ -72,10 +72,11 @@ Answers for the forge: a merge request's state by its number, or a refusal
 the way the adaptor refuses a merge request it cannot find.
 FUN
 answer_review() {
-  case "$(@get "$1" '.review_number')" in
-    645|650|507|642) @obj '.state' merged ;;
-    495) @obj '.state' closed ;;
-    643) @obj '.state' opened ;;
+  @get __answer_review__get_1 "$1" '.review_number'
+  case "$__answer_review__get_1" in
+    645|650|507|642) @obj __answer_review__out '.state' merged; println "$__answer_review__out" ;;
+    495) @obj __answer_review__out '.state' closed; println "$__answer_review__out" ;;
+    643) @obj __answer_review__out '.state' opened; println "$__answer_review__out" ;;
     *) error "GitLab merge request not found"; return 1 ;;
   esac
 }

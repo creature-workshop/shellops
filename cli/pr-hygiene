@@ -70,8 +70,8 @@ main() {
 
 fetch_pr() {
   __fetch_pr__token="${FORGE_PR_TOKEN:-${FORGEJO_PR_TOKEN:-}}"
-  __fetch_pr__options="$(@obj '.review_number' "$CI_COMMIT_PULL_REQUEST")"
-  __fetch_pr__options="$(@set "$__fetch_pr__options" '.token' "$__fetch_pr__token")"
+  @obj __fetch_pr__options '.review_number' "$CI_COMMIT_PULL_REQUEST"
+  @set __fetch_pr__options "$__fetch_pr__options" '.token' "$__fetch_pr__token"
   forge__get_review "$__fetch_pr__options"
 }
 
@@ -101,13 +101,15 @@ try_auto_detect_pr_env() {
 
   log "Auto-detecting PR environment from GitHub Actions context..."
   __try_auto_detect_pr_env__event="$(cat "$GITHUB_EVENT_PATH")"
-  CI_COMMIT_PULL_REQUEST="$(@get "$__try_auto_detect_pr_env__event" '.pull_request.number')"
-  CI_COMMIT_PULL_REQUEST_LABELS="$(@join "$(@pluck "$(@get "$__try_auto_detect_pr_env__event" '.pull_request.labels')" '.name')" ",")"
+  @get CI_COMMIT_PULL_REQUEST "$__try_auto_detect_pr_env__event" '.pull_request.number'
+  @get __try_auto_detect_pr_env__get_1 "$__try_auto_detect_pr_env__event" '.pull_request.labels'
+  @pluck __try_auto_detect_pr_env__pluck_2 "$__try_auto_detect_pr_env__get_1" '.name'
+  @join CI_COMMIT_PULL_REQUEST_LABELS "$__try_auto_detect_pr_env__pluck_2" ","
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
 }
 
 check_description() {
-  __check_description__body="$(@get "$1" '.body')"
+  @get __check_description__body "$1" '.body'
 
   if ! @defined "$__check_description__body"; then
     log "FAIL: PR has no description"
@@ -126,7 +128,8 @@ check_assignees() {
   # Both Forgejo (REST) and GitLab (via flatten_merge_request.jq) expose
   # the assignees as a top-level array of objects, so this expression
   # works against either response.
-  __check_assignees__count="$(@len "$(@get "$1" '.assignees')")"
+  @get __check_assignees__get_3 "$1" '.assignees'
+  @len __check_assignees__count "$__check_assignees__get_3"
 
   if [ "$__check_assignees__count" -eq 0 ]; then
     log "FAIL: PR has no assignee"
@@ -150,10 +153,12 @@ check_area_label() {
     return 0
   fi
 
-  __check_area_label__names="$(@pluck "$(@get "$1" '.labels' "$(@arr)")" '.name')"
-  __check_area_label__area="$(@filter "$__check_area_label__names" 'startswith("area/")')"
+  @arr __check_area_label__arr_4
+  @get __check_area_label__get_5 "$1" '.labels' "$__check_area_label__arr_4"
+  @pluck __check_area_label__names "$__check_area_label__get_5" '.name'
+  @filter __check_area_label__area "$__check_area_label__names" 'startswith("area/")'
 
-  if [ "$(@len "$__check_area_label__area")" -eq 0 ]; then
+  if @len __check_area_label__len_6 "$__check_area_label__area"; [ "$__check_area_label__len_6" -eq 0 ]; then
     fatal "PR has no area/* label, but the manifest declares a testing block -- apply-labels should have applied one. Check the labeling automation."
     return 1
   fi
@@ -175,8 +180,10 @@ check_area_new_mapped() {
     return 0
   fi
 
-  __check_area_new_mapped__names="$(@pluck "$(@get "$1" '.labels' "$(@arr)")" '.name')"
-  if [ "$(@len "$(@filter "$__check_area_new_mapped__names" '. == "area/new"')")" -eq 0 ]; then
+  @arr __check_area_new_mapped__arr_7
+  @get __check_area_new_mapped__get_8 "$1" '.labels' "$__check_area_new_mapped__arr_7"
+  @pluck __check_area_new_mapped__names "$__check_area_new_mapped__get_8" '.name'
+  if @filter __check_area_new_mapped__filter_9 "$__check_area_new_mapped__names" '. == "area/new"'; @len __check_area_new_mapped__len_10 "$__check_area_new_mapped__filter_9"; [ "$__check_area_new_mapped__len_10" -eq 0 ]; then
     return 0
   fi
 
@@ -205,10 +212,11 @@ args:
   $1  The fetched PR JSON; its .labels[].name are the PR's live labels
 FUN
 check_hat_label() {
-  __check_hat_label__labels="$(@get "$1" '.labels' "$(@arr)")"
-  __check_hat_label__names="$(@pluck "$__check_hat_label__labels" '.name')"
+  @arr __check_hat_label__arr_11
+  @get __check_hat_label__labels "$1" '.labels' "$__check_hat_label__arr_11"
+  @pluck __check_hat_label__names "$__check_hat_label__labels" '.name'
   __check_hat_label__hats="$(hats__hat_labels_among "$__check_hat_label__names")"
-  __check_hat_label__count="$(@len "$__check_hat_label__hats")"
+  @len __check_hat_label__count "$__check_hat_label__hats"
 
   if [ "$__check_hat_label__count" -eq 0 ]; then
     log "FAIL: PR has no lane label (hat/* or role/*) -- sync-hat sets one from the Linear issues the PR names. Name the issue, or check the hat automation."
@@ -216,7 +224,8 @@ check_hat_label() {
   fi
 
   if [ "$__check_hat_label__count" -gt 1 ]; then
-    log "FAIL: PR has more than one lane label ($(@join "$__check_hat_label__hats" ", ")) -- one lane owns a change."
+    @join __check_hat_label__join_12 "$__check_hat_label__hats" ", "
+    log "FAIL: PR has more than one lane label ($__check_hat_label__join_12) -- one lane owns a change."
     return 1
   fi
 }
@@ -251,7 +260,10 @@ check_version_bump() {
 beside the files it should not have.
 FUN
 __pr_hygiene__report_mixing() {
-  log "FAIL: commit $(@get "$1" '.commit') moves a version file and also touches $(@join "$(@get "$1" '.files')" ", ")"
+  @get __pr_hygiene__report_mixing__get_13 "$1" '.commit'
+  @get __pr_hygiene__report_mixing__get_14 "$1" '.files'
+  @join __pr_hygiene__report_mixing__join_15 "$__pr_hygiene__report_mixing__get_14" ", "
+  log "FAIL: commit $__pr_hygiene__report_mixing__get_13 moves a version file and also touches $__pr_hygiene__report_mixing__join_15"
 }
 
 : <<'FUN'

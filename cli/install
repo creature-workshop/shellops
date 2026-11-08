@@ -36,19 +36,22 @@ __tools_api__COL_TOOL=22
 # CONST: The check table's version column width.
 __tools_api__COL_VERSION=14
 
-__tools_api__FLAG_CHECK="$(@false)"
-__tools_api__FLAG_FORCE="$(@false)"
-__tools_api__FLAG_UNINSTALL="$(@false)"
+@false __tools_api__FLAG_CHECK
+@false __tools_api__FLAG_FORCE
+@false __tools_api__FLAG_UNINSTALL
 
 main() {
   __tools_api__bootstrap_jq "$@" || return 1
 
-  resolver="$(@obj \
-    '.registry' "$(@obj)" \
-    '.order'    "$(@arr)" \
-    '.channels' "$(@obj)" \
-    '.tools'    "$(@arr)"
-  )"
+  @obj __main__obj_1
+  @arr __main__arr_2
+  @obj __main__obj_3
+  @arr __main__arr_4
+  @obj resolver \
+    '.registry' "$__main__obj_1" \
+    '.order'    "$__main__arr_2" \
+    '.channels' "$__main__obj_3" \
+    '.tools'    "$__main__arr_4"
 
   __tools_api__load_channels
   __tools_api__load_tool_plugins
@@ -56,9 +59,9 @@ main() {
   __tools_api__inject_channel_dependencies
   __tools_api__register_script_paths
 
-  __main__registry=$(@get "$resolver" '.registry')
+  @get __main__registry "$resolver" '.registry'
   __main__order=$(__tools_api__resolve_order "$__main__registry")
-  resolver=$(@set "$resolver" '.order' "$__main__order")
+  @set resolver "$resolver" '.order' "$__main__order"
 
   __tools_api__parse_args "$@"
   __tools_api__detect_host
@@ -68,7 +71,7 @@ main() {
     return 1
   fi
 
-  __main__targets=$(@get "$resolver" '.tools')
+  @get __main__targets "$resolver" '.tools'
 
   if @is_true "$__tools_api__FLAG_CHECK"; then
     tools_check "$__main__targets"
@@ -95,16 +98,17 @@ main() {
 
 : <<'FUN'
 Installs jq through the host's package manager and starts this run over
-when the structs library has no jq to run a jq expression on: on the awk
-backend, and on silt with no jq on the PATH. The toolchain reads a lock in
-one jq, so jq is the one tool that has to exist before any lock is read;
-its version is the one the locks pin under the system channel, the
-project's winning. The backend's view of jq is settled once at load, so
-the run restarts rather than switches. A restart that still finds no jq
-fails rather than restarting again.
+when the structs library has no jq to run a jq expression on, which is
+when no jq is on the PATH. The toolchain reads a lock in one jq, so jq is
+the one tool that has to exist before any lock is read; its version is the
+one the locks pin under the system channel, the project's winning. The
+backend's view of jq is settled once at load, so the run restarts rather
+than switches. A restart that still finds no jq fails rather than
+restarting again.
 FUN
 __tools_api__bootstrap_jq() {
-  if @is_true "$(__structs__backend_has_jq)"; then
+  __structs__backend_has_jq
+  if @is_true "$__structs__RESULT"; then
     return 0
   fi
 
@@ -136,7 +140,7 @@ the run-time trees, fetched and walked, under dependencies.imports
 (ADR 000050).
 FUN
 __tools_api__record_lock() {
-  __tools_api__record_lock__registry="$(@get "$resolver" '.registry')"
+  @get __tools_api__record_lock__registry "$resolver" '.registry'
   self__dependencies__set_tools "$(self__dependencies__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
   __tools_api__record_lock__imports="$(self__resolve__imports "$PROJ")" || return 1
   self__dependencies__set_imports "$__tools_api__record_lock__imports" "$PROJ"
@@ -161,7 +165,7 @@ __tools_api__pinned_jq_version() {
 
   for __tools_api__pinned_jq_version__root in "$SHELLOPS_DIR" "$PROJ"; do
     if @is_true "$(self__config__present tools "$__tools_api__pinned_jq_version__root")"; then
-      __tools_api__pinned_jq_version__pinned="$(@get "$(self__config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' '')"
+      @get __tools_api__pinned_jq_version__pinned "$(self__config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' ''
       if @defined "$__tools_api__pinned_jq_version__pinned"; then
         __tools_api__pinned_jq_version__version="$__tools_api__pinned_jq_version__pinned"
       fi
@@ -174,10 +178,10 @@ __tools_api__pinned_jq_version() {
 tools_install() {
   __tools_install__targets="$1"
 
-  if [ "$(@len "$__tools_install__targets")" -gt 0 ]; then
+  if @len __tools_install__len_5 "$__tools_install__targets"; [ "$__tools_install__len_5" -gt 0 ]; then
     __tools_install__targets=$(__tools_api__expand_deps "$__tools_install__targets")
   else
-    __tools_install__targets=$(@get "$resolver" '.order')
+    @get __tools_install__targets "$resolver" '.order'
   fi
 
   @foreach __tools_api__install_tool "$__tools_install__targets"
@@ -186,8 +190,8 @@ tools_install() {
 tools_uninstall() {
   __tools_uninstall__targets="$1"
 
-  if [ "$(@len "$__tools_uninstall__targets")" -eq 0 ]; then
-    __tools_uninstall__targets=$(@get "$resolver" '.order')
+  if @len __tools_uninstall__len_6 "$__tools_uninstall__targets"; [ "$__tools_uninstall__len_6" -eq 0 ]; then
+    @get __tools_uninstall__targets "$resolver" '.order'
   fi
 
   @foreach __tools_api__uninstall_tool "$__tools_uninstall__targets"
@@ -212,10 +216,10 @@ args:
   $1  The tool, wrapped
 FUN
 __tools_api__run_postinstall() {
-  __tools_api__run_postinstall__tool=$(@unwrap "$1")
+  @unwrap __tools_api__run_postinstall__tool "$1"
   @defined "$__tools_api__run_postinstall__tool" || return 0
 
-  __tools_api__run_postinstall__requirements=$(@get "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\"")
+  @get __tools_api__run_postinstall__requirements "$resolver" ".registry.\"$__tools_api__run_postinstall__tool\""
   @let "$__tools_api__run_postinstall__requirements" __tools_api__run_postinstall__ postinstall origin_dir
 
   __tools_api__run_postinstall__script=""
@@ -265,15 +269,15 @@ __tools_api__dispatch_tool() {
     *)         __tools_api__dispatch_tool__Verb="$__tools_api__dispatch_tool__verb" ;;
   esac
 
-  __tools_api__dispatch_tool__tool=$(@unwrap "$1")
+  @unwrap __tools_api__dispatch_tool__tool "$1"
   @defined "$__tools_api__dispatch_tool__tool" || return 0
 
   if @is_true "$("$__tools_api__dispatch_tool__should_skip" "$__tools_api__dispatch_tool__tool")"; then
     return 0
   fi
 
-  __tools_api__dispatch_tool__requirements=$(@get "$resolver" ".registry.\"$__tools_api__dispatch_tool__tool\"")
-  __tools_api__dispatch_tool__channel=$(@get "$__tools_api__dispatch_tool__requirements" '.channel')
+  @get __tools_api__dispatch_tool__requirements "$resolver" ".registry.\"$__tools_api__dispatch_tool__tool\""
+  @get __tools_api__dispatch_tool__channel "$__tools_api__dispatch_tool__requirements" '.channel'
   log "  ${__tools_api__dispatch_tool__Verb}ing $__tools_api__dispatch_tool__tool (channel: $__tools_api__dispatch_tool__channel)..."
 
   if ! @is_true "$(toolchain__channel__known "$__tools_api__dispatch_tool__channel")"; then
@@ -304,14 +308,16 @@ still records the tool's environment.
 FUN
 __tools_api__skip_installed() {
   if @is_true "$__tools_api__FLAG_FORCE"; then
-    @false
+    @false __tools_api__skip_installed__out
+    println "$__tools_api__skip_installed__out"
     return 0
   fi
 
   # An override (tool@variant) must always run the installer so the variant is
   # applied, even when the base tool is already present.
-  if @defined "$(@get "$resolver" ".registry.\"$1\".override")"; then
-    @false
+  if @get __tools_api__skip_installed__get_7 "$resolver" ".registry.\"$1\".override"; @defined "$__tools_api__skip_installed__get_7"; then
+    @false __tools_api__skip_installed__out
+    println "$__tools_api__skip_installed__out"
     return 0
   fi
 
@@ -351,7 +357,8 @@ __tools_api__skip_not_installed() {
   if @is_false "$__tools_api__skip_not_installed__installed"; then
     log "  $1: not installed, skipping"
   fi
-  @not "$__tools_api__skip_not_installed__installed"
+  @not __tools_api__skip_not_installed__out "$__tools_api__skip_not_installed__installed"
+  println "$__tools_api__skip_not_installed__out"
 }
 
 : <<'FUN'
@@ -382,7 +389,8 @@ __tools_api__row_installed() {
       "$__tools_api__row_installed__tool" \
       "$__tools_api__row_installed__entry"
   else
-    @succeeds __tools_api__on_path "$__tools_api__row_installed__tool"
+    @succeeds __tools_api__row_installed__out __tools_api__on_path "$__tools_api__row_installed__tool"
+    println "$__tools_api__row_installed__out"
   fi
 
   @unlet __tools_api__row_installed__ tool entry channel
@@ -398,8 +406,8 @@ __tools_api__on_path() {
 tools_check() {
   __tools_check__targets="$1"
 
-  if [ "$(@len "$__tools_check__targets")" -eq 0 ]; then
-    __tools_check__targets=$(@get "$resolver" '.order')
+  if @len __tools_check__len_8 "$__tools_check__targets"; [ "$__tools_check__len_8" -eq 0 ]; then
+    @get __tools_check__targets "$resolver" '.order'
   fi
 
   printf "%-${__tools_api__COL_STATUS}s %-${__tools_api__COL_TOOL}s %-${__tools_api__COL_VERSION}s %s\n" \
@@ -447,9 +455,9 @@ __tools_api__check_marker() {
 __tools_api__parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -c|--check)     __tools_api__FLAG_CHECK="$(@true)" ;;
-      -f|--force)     __tools_api__FLAG_FORCE="$(@true)" ;;
-      -u|--uninstall) __tools_api__FLAG_UNINSTALL="$(@true)" ;;
+      -c|--check)     @true __tools_api__parse_args__true_9; __tools_api__FLAG_CHECK="$__tools_api__parse_args__true_9" ;;
+      -f|--force)     @true __tools_api__parse_args__true_10; __tools_api__FLAG_FORCE="$__tools_api__parse_args__true_10" ;;
+      -u|--uninstall) @true __tools_api__parse_args__true_11; __tools_api__FLAG_UNINSTALL="$__tools_api__parse_args__true_11" ;;
       -h|--help)      __tools_api__usage; exit 0 ;;
       --needs)
         __tools_api__add_needs "${2:?--needs takes a kind}" || exit 1
@@ -491,7 +499,10 @@ Space-separated names of every tool registered in the resolver, for the
 "unknown tool" error and the usage text.
 FUN
 __tools_api__registered_tools() {
-  @join "$(@keys "$(@get "$resolver" '.registry')")" " "
+  @get __tools_api__registered_tools__get_12 "$resolver" '.registry'
+  @keys __tools_api__registered_tools__keys_13 "$__tools_api__registered_tools__get_12"
+  @join __tools_api__registered_tools__out "$__tools_api__registered_tools__keys_13" " "
+  println "$__tools_api__registered_tools__out"
 }
 
 : <<'FUN'
@@ -514,7 +525,8 @@ __tools_api__add_needs() {
 @foreach callback: registers the wrapped <tool> as an install target.
 FUN
 __tools_api__add_wrapped_target() {
-  __tools_api__add_target "$(@unwrap "$1")"
+  @unwrap __tools_api__add_wrapped_target__unwrap_14 "$1"
+  __tools_api__add_target "$__tools_api__add_wrapped_target__unwrap_14"
 }
 
 : <<'FUN'
@@ -529,17 +541,17 @@ __tools_api__add_target() {
   __tools_api__add_target__name="$(__tools_api__target_name "$1")"
   __tools_api__add_target__override="$(__tools_api__target_override "$1")"
 
-  if ! @defined "$(@get "$resolver" ".registry.\"$__tools_api__add_target__name\"")"; then
+  if @get __tools_api__add_target__get_15 "$resolver" ".registry.\"$__tools_api__add_target__name\""; ! @defined "$__tools_api__add_target__get_15"; then
     error "Unknown tool: $__tools_api__add_target__name"
     log "Registered tools: $(__tools_api__registered_tools)"
     return 1
   fi
 
   if @defined "$__tools_api__add_target__override"; then
-    resolver=$(@set "$resolver" ".registry.\"$__tools_api__add_target__name\".override" "$__tools_api__add_target__override")
+    @set resolver "$resolver" ".registry.\"$__tools_api__add_target__name\".override" "$__tools_api__add_target__override"
   fi
 
-  resolver=$(@push "$resolver" '.tools' "\"$__tools_api__add_target__name\"")
+  @push resolver "$resolver" '.tools' "\"$__tools_api__add_target__name\""
 }
 
 __tools_api__usage() {
@@ -616,7 +628,7 @@ __tools_api__load_channels() {
     toolchain__channel__load_all "$__tools_api__load_channels__consumer_channels" || return 1
   fi
 
-  resolver=$(@set "$resolver" '.channels' "$(toolchain__channel__table)")
+  @set resolver "$resolver" '.channels' "$(toolchain__channel__table)"
 }
 
 : <<'FUN'
@@ -632,16 +644,16 @@ __tools_api__load_tool_plugins() {
 }
 
 __tools_api__parse_manifest() {
-  __tools_api__parse_manifest__found="$(@false)"
+  @false __tools_api__parse_manifest__found
 
   if [ "$SHELLOPS_DIR" != "$PROJ" ] && @is_true "$(self__config__present tools "$SHELLOPS_DIR")"; then
     __tools_api__layer_tools "$SHELLOPS_DIR"
-    __tools_api__parse_manifest__found="$(@true)"
+    @true __tools_api__parse_manifest__found
   fi
 
   if @is_true "$(self__config__present tools "$PROJ")"; then
     __tools_api__layer_tools "$PROJ"
-    __tools_api__parse_manifest__found="$(@true)"
+    @true __tools_api__parse_manifest__found
   fi
 
   if @is_false "$__tools_api__parse_manifest__found"; then
@@ -733,7 +745,8 @@ __tools_api__script_files() {
 @foreach callback: reports one script complaint, wrapped.
 FUN
 __tools_api__report_script_error() {
-  error "$(@unwrap "$1")"
+  @unwrap __tools_api__report_script_error__unwrap_16 "$1"
+  error "$__tools_api__report_script_error__unwrap_16"
 }
 
 : <<'FUN'
@@ -769,17 +782,17 @@ __tools_api__inject_channel_dependency() {
 __tools_api__ensure_channel_dependency() {
   # Recursive: per-call state is positional only, so the dunder vars are
   # reassigned per frame; nothing here is read after the recursive call.
-  if ! @defined "$(@get "$resolver" ".registry.\"$1\"")"; then
+  if @get __tools_api__ensure_channel_dependency__get_17 "$resolver" ".registry.\"$1\""; ! @defined "$__tools_api__ensure_channel_dependency__get_17"; then
     __tools_api__ensure_channel_dependency__default_json=$(__tools_api__find_dependency_default "$1")
     if ! @defined "$__tools_api__ensure_channel_dependency__default_json"; then
       error "No channel dependency default defined for '$1'"
       return 1
     fi
-    resolver=$(@set "$resolver" ".registry.\"$1\"" "$__tools_api__ensure_channel_dependency__default_json")
+    @set resolver "$resolver" ".registry.\"$1\"" "$__tools_api__ensure_channel_dependency__default_json"
   fi
 
-  __tools_api__ensure_channel_dependency__channel=$(@get "$resolver" ".registry.\"$1\".channel")
-  __tools_api__ensure_channel_dependency__parent=$(@get "$resolver" ".channels.\"$__tools_api__ensure_channel_dependency__channel\".dependency" '')
+  @get __tools_api__ensure_channel_dependency__channel "$resolver" ".registry.\"$1\".channel"
+  @get __tools_api__ensure_channel_dependency__parent "$resolver" ".channels.\"$__tools_api__ensure_channel_dependency__channel\".dependency" ''
   if @defined "$__tools_api__ensure_channel_dependency__parent"; then
     # Append before recursing: the recursion reuses this frame's dunder
     # vars (POSIX sh has no locals), so the parent name must be consumed
@@ -790,14 +803,17 @@ __tools_api__ensure_channel_dependency() {
 }
 
 __tools_api__find_dependency_default() {
-  __tools_api__find_dependency_default__channels="$(@values "$(@get "$resolver" '.channels')")"
-  __tools_api__find_dependency_default__match="$(@find __tools_api__channel_depends_on "$__tools_api__find_dependency_default__channels" "$1")"
+  @get __tools_api__find_dependency_default__get_18 "$resolver" '.channels'
+  @values __tools_api__find_dependency_default__channels "$__tools_api__find_dependency_default__get_18"
+  @find __tools_api__find_dependency_default__match __tools_api__channel_depends_on "$__tools_api__find_dependency_default__channels" "$1"
   [ "$__tools_api__find_dependency_default__match" = "null" ] && return 0
-  @scalar "$__tools_api__find_dependency_default__match" '.dependency_default'
+  @scalar __tools_api__find_dependency_default__out "$__tools_api__find_dependency_default__match" '.dependency_default'
+  println "$__tools_api__find_dependency_default__out"
 }
 
 __tools_api__channel_depends_on() {
-  [ "$(@scalar "$1" '.dependency')" = "$2" ]
+  @scalar __tools_api__channel_depends_on__scalar_19 "$1" '.dependency'
+  [ "$__tools_api__channel_depends_on__scalar_19" = "$2" ]
 }
 
 : <<'FUN'
@@ -835,13 +851,16 @@ __tools_api__expand_deps() {
   # Transitive closure of needs via a recursive @foreach mark (the
   # accumulator lives in a shared global; @foreach callbacks run in the
   # current shell), then an @reduce that keeps the order's needed tools.
-  __tools_api__expand_deps__needed="$(@obj)"
+  @obj __tools_api__expand_deps__needed
   @foreach __tools_api__mark_needed "$1"
 
-  @reduce __tools_api__collect_needed_in_order \
-    "$(@get "$resolver" '.order')" \
-    "$(@arr)" \
+  @get __tools_api__expand_deps__get_20 "$resolver" '.order'
+  @arr __tools_api__expand_deps__arr_21
+  @reduce __tools_api__expand_deps__out __tools_api__collect_needed_in_order \
+    "$__tools_api__expand_deps__get_20" \
+    "$__tools_api__expand_deps__arr_21" \
     "$__tools_api__expand_deps__needed"
+  println "$__tools_api__expand_deps__out"
 }
 
 : <<'FUN'
@@ -854,15 +873,16 @@ args:
   $1  The tool name, wrapped (an @foreach element)
 FUN
 __tools_api__mark_needed() {
-  __tools_api__mark_needed__tool="$(@unwrap "$1")"
+  @unwrap __tools_api__mark_needed__tool "$1"
 
-  if @defined "$(@get "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"")"; then
+  if @get __tools_api__mark_needed__get_22 "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\""; @defined "$__tools_api__mark_needed__get_22"; then
     return 0
   fi
 
-  __tools_api__expand_deps__needed=$(@set "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"" "$(@true)")
+  @true __tools_api__mark_needed__true_23
+  @set __tools_api__expand_deps__needed "$__tools_api__expand_deps__needed" ".\"$__tools_api__mark_needed__tool\"" "$__tools_api__mark_needed__true_23"
 
-  __tools_api__mark_needed__needs_json=$(@get "$resolver" ".registry.\"$__tools_api__mark_needed__tool\".needs")
+  @get __tools_api__mark_needed__needs_json "$resolver" ".registry.\"$__tools_api__mark_needed__tool\".needs"
 
   if @defined "$__tools_api__mark_needed__needs_json"; then
     @foreach __tools_api__mark_needed "$__tools_api__mark_needed__needs_json"
@@ -880,8 +900,9 @@ args:
   $3  The needed set ({<tool>: true})
 FUN
 __tools_api__collect_needed_in_order() {
-  if @defined "$(@get "$3" ".\"$(@unwrap "$2")\"")"; then
-    @push "$1" "$2"
+  if @unwrap __tools_api__collect_needed_in_order__unwrap_24 "$2"; @get __tools_api__collect_needed_in_order__get_25 "$3" ".\"$__tools_api__collect_needed_in_order__unwrap_24\""; @defined "$__tools_api__collect_needed_in_order__get_25"; then
+    @push __tools_api__collect_needed_in_order__out "$1" "$2"
+    println "$__tools_api__collect_needed_in_order__out"
   else
     echo "$1"
   fi

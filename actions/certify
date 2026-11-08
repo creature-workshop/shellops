@@ -53,7 +53,8 @@ false for any other tier or a name that is no version.
 FUN
 tag_is_dev() {
   if ! __tag_is_dev__tag="$(@tag "$1" 2>/dev/null)"; then
-    @false
+    @false __tag_is_dev__out
+    println "$__tag_is_dev__out"
     return 0
   fi
   tags__on_tier "$__tag_is_dev__tag" dev

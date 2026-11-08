@@ -16,8 +16,8 @@ teardown() {
 
 @test "crate_repo: seeds a crate at the root and pushes it" {
   repo="$(cargo__fixture_crate_repo "$TEST_TMPDIR")"
-  work="$(@get "$repo" '.work')"
-  origin="$(@get "$repo" '.origin')"
+  @get work "$repo" '.work'
+  @get origin "$repo" '.origin'
 
   assert_equal "$(cat "$work/Cargo.toml")" 'version = "1.2.3"'
   assert_equal "$(cat "$work/Cargo.lock")" 'version = "1.2.3"'
@@ -27,7 +27,7 @@ teardown() {
 
 @test "crate_repo: a nested crate keeps the root's own pair" {
   repo="$(cargo__fixture_crate_repo "$TEST_TMPDIR" engine)"
-  work="$(@get "$repo" '.work')"
+  @get work "$repo" '.work'
 
   assert_equal "$(cat "$work/engine/Cargo.toml")" 'version = "1.2.3"'
   assert_equal "$(cat "$work/engine/Cargo.lock")" 'version = "1.2.3"'

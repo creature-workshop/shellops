@@ -9,7 +9,8 @@ DOC
   }
 
   @needs() {
-    @arr
+    @arr __profile_demo__out
+    println "$__profile_demo__out"
   }
 
   @run() {
@@ -21,6 +22,7 @@ DOC
   }
 
   @totals() {
-    @obj '.ran' 1
+    @obj __profile_demo__out '.ran' 1
+    println "$__profile_demo__out"
   }
 }

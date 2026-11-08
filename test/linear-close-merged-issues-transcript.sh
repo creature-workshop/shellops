@@ -171,7 +171,8 @@ when no board was named.
 FUN
 list_board() {
   if [ -z "$BOARD" ]; then
-    @arr
+    @arr __list_board__out
+    println "$__list_board__out"
     return 0
   fi
 
@@ -185,11 +186,15 @@ state by number, or refuses it the way the adaptor refuses a merge request it
 cannot find.
 FUN
 answer_review() {
-  printf '%s %s/%s\n' "$(@get "$1" '.review_number')" "$(@get "$1" '.owner')" "$(@get "$1" '.repo')" >> "$WORK/asked"
-  case "$(@get "$1" '.review_number')" in
-    645|650|507|642) @obj '.state' merged ;;
-    495) @obj '.state' closed ;;
-    643) @obj '.state' opened ;;
+  @get __answer_review__get_1 "$1" '.review_number'
+  @get __answer_review__get_2 "$1" '.owner'
+  @get __answer_review__get_3 "$1" '.repo'
+  printf '%s %s/%s\n' "$__answer_review__get_1" "$__answer_review__get_2" "$__answer_review__get_3" >> "$WORK/asked"
+  @get __answer_review__get_4 "$1" '.review_number'
+  case "$__answer_review__get_4" in
+    645|650|507|642) @obj __answer_review__out '.state' merged; println "$__answer_review__out" ;;
+    495) @obj __answer_review__out '.state' closed; println "$__answer_review__out" ;;
+    643) @obj __answer_review__out '.state' opened; println "$__answer_review__out" ;;
     *) error "GitLab merge request not found"; return 1 ;;
   esac
 }
@@ -198,8 +203,11 @@ answer_review() {
 Prints the teams as Linear would when the OPS team has no Done state.
 FUN
 no_done_state() {
-  __no_done_state__nodes="$(@obj '.nodes' "$(@arr)")"
-  @arr "$(@obj '.key' OPS '.states' "$__no_done_state__nodes")"
+  @arr __no_done_state__arr_5
+  @obj __no_done_state__nodes '.nodes' "$__no_done_state__arr_5"
+  @obj __no_done_state__obj_6 '.key' OPS '.states' "$__no_done_state__nodes"
+  @arr __no_done_state__out "$__no_done_state__obj_6"
+  println "$__no_done_state__out"
 }
 
 main "$@"

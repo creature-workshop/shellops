@@ -40,7 +40,8 @@ regex__is_valid() {
   __regex__is_valid__status=0
   grep -E -e "$1" </dev/null >/dev/null 2>&1 || __regex__is_valid__status=$?
 
-  @succeeds [ "$__regex__is_valid__status" -ne 2 ]
+  @succeeds __regex__is_valid__out [ "$__regex__is_valid__status" -ne 2 ]
+  println "$__regex__is_valid__out"
 }
 
 :<<'PUB_FUN'
@@ -51,7 +52,8 @@ Prints the expression a regex holds, as grep -E, sed -E and awk read it.
 Usage: regex__ere "$regex"
 PUB_FUN
 regex__ere() {
-  @unwrap "$1"
+  @unwrap __regex__ere__out "$1"
+  println "$__regex__ere__out"
 }
 
 :<<'PUB_FUN'
@@ -66,7 +68,8 @@ PUB_FUN
 regex__literal() {
   __regex__literal__escaped="$(printf '%s' "$1" | sed -f "$SHELLOPS_DIR/lib/regex/escape_literal.sed")"
 
-  @wrap "$__regex__literal__escaped"
+  @wrap __regex__literal__out "$__regex__literal__escaped"
+  println "$__regex__literal__out"
 }
 
 :<<'PUB_FUN'
@@ -79,13 +82,14 @@ alternation matches nothing a reader would expect.
 Usage: regex__any "$parts"
 PUB_FUN
 regex__any() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __regex__any__len_1 "$1"; [ "$__regex__any__len_1" -eq 0 ]; then
     error "regex__any: at least one part is required"
     return 1
   fi
-  __regex__any__joined="$(@join "$1" "|")"
+  @join __regex__any__joined "$1" "|"
 
-  @wrap "($__regex__any__joined)"
+  @wrap __regex__any__out "($__regex__any__joined)"
+  println "$__regex__any__out"
 }
 
 :<<'PUB_FUN'
@@ -97,9 +101,10 @@ regexes, one after the other with nothing between them.
 Usage: regex__seq "$parts"
 PUB_FUN
 regex__seq() {
-  __regex__seq__joined="$(@join "$1" "")"
+  @join __regex__seq__joined "$1" ""
 
-  @wrap "$__regex__seq__joined"
+  @wrap __regex__seq__out "$__regex__seq__joined"
+  println "$__regex__seq__out"
 }
 
 :<<'PUB_FUN'
@@ -143,9 +148,10 @@ operator applies to the whole part and never to its last character alone.
 Usage: __regex__repeat "$regex" "?"
 FUN
 __regex__repeat() {
-  __regex__repeat__expression="$(@unwrap "$1")"
+  @unwrap __regex__repeat__expression "$1"
 
-  @wrap "($__regex__repeat__expression)$2"
+  @wrap __regex__repeat__out "($__regex__repeat__expression)$2"
+  println "$__regex__repeat__out"
 }
 
 :<<'PUB_FUN'
@@ -157,9 +163,10 @@ between the start and end anchors, so an alternation is held as one.
 Usage: regex__anchored "$regex"
 PUB_FUN
 regex__anchored() {
-  __regex__anchored__expression="$(@unwrap "$1")"
+  @unwrap __regex__anchored__expression "$1"
 
-  @wrap "^($__regex__anchored__expression)$"
+  @wrap __regex__anchored__out "^($__regex__anchored__expression)$"
+  println "$__regex__anchored__out"
 }
 
 :<<'PUB_FUN'
@@ -171,7 +178,7 @@ not. Fails when the expression does not compile.
 Usage: regex__matches "$regex" "$text"
 PUB_FUN
 regex__matches() {
-  __regex__matches__expression="$(@unwrap "$1")"
+  @unwrap __regex__matches__expression "$1"
   __regex__matches__status=0
   println "$2" | grep -E -e "$__regex__matches__expression" >/dev/null 2>&1 || __regex__matches__status=$?
   if [ "$__regex__matches__status" -eq 2 ]; then
@@ -179,5 +186,6 @@ regex__matches() {
     return 1
   fi
 
-  @succeeds [ "$__regex__matches__status" -eq 0 ]
+  @succeeds __regex__matches__out [ "$__regex__matches__status" -eq 0 ]
+  println "$__regex__matches__out"
 }

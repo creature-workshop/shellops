@@ -96,13 +96,13 @@ setup() {
   printf 'pdf\n' > "$BATS_TEST_TMPDIR/report.pdf"
 
   local opts
-  opts="$(@set '{}' \
+  @set opts '{}' \
     '.owner'    'kernelle' \
     '.repo'     'docs' \
     '.tag_name' 'v1.2.3' \
     '.filename' 'report.pdf' \
     '.filepath' "$BATS_TEST_TMPDIR/report.pdf" \
-    '.token'    'gl-xxx')"
+    '.token'    'gl-xxx'
 
   run gitlab_upload_artifact "$opts"
   assert_success
@@ -140,13 +140,13 @@ setup() {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":{"tagName":"v1.2.3","name":"Title","description":"Body"},"errors":[]}}}'
 
   local opts
-  opts="$(@set '{}' \
+  @set opts '{}' \
     '.owner'    'kernelle' \
     '.repo'     'shellops' \
     '.tag_name' 'v1.2.3' \
     '.name'     'Title' \
     '.body'     'Body' \
-    '.token'    'gl-xxx')"
+    '.token'    'gl-xxx'
 
   run gitlab_create_release "$opts"
   assert_success
@@ -166,11 +166,11 @@ setup() {
   http_mock_enqueue '{"data":{"releaseCreate":{"release":null,"errors":["tag already exists"]}}}'
 
   local opts
-  opts="$(@set '{}' \
+  @set opts '{}' \
     '.owner'    'kernelle' \
     '.repo'     'shellops' \
     '.tag_name' 'v1.2.3' \
-    '.token'    'gl-xxx')"
+    '.token'    'gl-xxx'
 
   run gitlab_create_release "$opts"
   assert_failure
@@ -190,11 +190,11 @@ setup() {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"Add x","description":"body","state":"opened","sourceBranch":"feat/x","targetBranch":"main","webUrl":"https://gl/a/b/-/merge_requests/42","draft":false,"labels":{"nodes":[{"title":"type/feature","color":"#447755","description":"d"}]},"assignees":{"nodes":[{"username":"alice","name":"Alice"}]},"author":{"username":"bob","name":"Bob"}}}}}'
 
   local opts
-  opts="$(@set '{}' \
+  @set opts '{}' \
     '.owner'     'kernelle' \
     '.repo'      'shellops' \
     '.review_number' '42' \
-    '.token'     'gl-xxx')"
+    '.token'     'gl-xxx'
 
   run gitlab_get_review "$opts"
   assert_success
@@ -235,7 +235,7 @@ setup() {
   # A bare numeric iid would be promoted to a JSON number by @set's
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
   local vars
-  vars="$(@set '{}' '.iid' "$(__gitlab__iid_var 42)")"
+  @set vars '{}' '.iid' "$(__gitlab__iid_var 42)"
   assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
   assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
 }
@@ -259,7 +259,8 @@ setup() {
   export CI_PROJECT_PATH="group/sub/repo"
 
   local norm
-  norm="$(__gitlab__normalize_review_options "$(@set '{}' '.review_number' '5' '.token' 't')")"
+  @set at1 '{}' '.review_number' '5' '.token' 't'
+  norm="$(__gitlab__normalize_review_options "$at1")"
   assert_equal "$(jq -r '.owner' <<< "$norm")" ""
   assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
 
@@ -348,7 +349,8 @@ setup() {
 
   local note options
   note="$(gitlab__create_mr_comment '{"review_number":"7","token":"gl-xxx"}' 'hello')"
-  options="$(@set '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$(@get "$note" '.id')")"
+  @get at2 "$note" '.id'
+  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$at2"
 
   run gitlab_update_review_comment "$options" 'rewritten'
   assert_success
@@ -365,7 +367,8 @@ setup() {
 
   local note options
   note="$(gitlab__create_mr_comment '{"review_number":"7","token":"gl-xxx"}' 'hello')"
-  options="$(@set '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$(@get "$note" '.id')")"
+  @get at3 "$note" '.id'
+  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$at3"
 
   run gitlab_delete_review_comment "$options"
   assert_success
@@ -538,10 +541,10 @@ setup() {
   http_mock_enqueue '[{"id":1,"name":"type/fix","color":"#447755","description":"Fix"}]'
 
   local opts
-  opts="$(@set '{}' \
+  @set opts '{}' \
     '.owner' 'kernelle' \
     '.repo'  'shellops' \
-    '.token' 'gl-xxx')"
+    '.token' 'gl-xxx'
 
   run gitlab_list_labels "$opts"
   assert_success

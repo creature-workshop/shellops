@@ -96,7 +96,8 @@ flatpak__installed() {
   __flatpak__installed__app="${1:?usage: flatpak__installed <app> <version>}"
   __flatpak__installed__version="${2:?usage: flatpak__installed <app> <version>}"
 
-  @succeeds [ "$(flatpak__installed_version "$__flatpak__installed__app")" = "$__flatpak__installed__version" ]
+  @succeeds __flatpak__installed__out [ "$(flatpak__installed_version "$__flatpak__installed__app")" = "$__flatpak__installed__version" ]
+  println "$__flatpak__installed__out"
 }
 
 : <<'PUB_FUN'

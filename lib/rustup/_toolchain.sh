@@ -34,28 +34,34 @@ args:
   $2  The requirements: the toolchain, and the components it needs
 PUB_FUN
 rustup__installed() {
-  __rustup__installed__toolchain="$(@get "$2" '.toolchain' 'stable')"
-  __rustup__installed__components="$(@join "$(@get "$2" '.components' "$(@arr)")" " ")"
+  @get __rustup__installed__toolchain "$2" '.toolchain' 'stable'
+  @arr __rustup__installed__arr_1
+  @get __rustup__installed__get_2 "$2" '.components' "$__rustup__installed__arr_1"
+  @join __rustup__installed__components "$__rustup__installed__get_2" " "
 
   if ! command -v rustup >/dev/null 2>&1; then
-    @false
+    @false __rustup__installed__out
+    println "$__rustup__installed__out"
     return 0
   fi
 
   __rustup__export_homes
   if ! __rustup__toolchain_whole "$__rustup__installed__toolchain"; then
-    @false
+    @false __rustup__installed__out
+    println "$__rustup__installed__out"
     return 0
   fi
 
   for __rustup__installed__component in $__rustup__installed__components; do
     if ! __rustup__component_installed "$__rustup__installed__component" "$__rustup__installed__toolchain"; then
-      @false
+      @false __rustup__installed__out
+      println "$__rustup__installed__out"
       return 0
     fi
   done
 
-  @true
+  @true __rustup__installed__out
+  println "$__rustup__installed__out"
 }
 
 : <<'FUN'

@@ -219,7 +219,8 @@ setup() {
   }
   export -f command
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  @obj at1 '.toolchain' 1.95.0
+  run rustup__installed 1.28.2 "$at1"
   assert_success
   assert_output "false"
 }
@@ -231,7 +232,8 @@ setup() {
   function rustup() { [ "$1" = run ] && return 1; echo "rustup $*"; }
   export -f command rustup
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  @obj at2 '.toolchain' 1.95.0
+  run rustup__installed 1.28.2 "$at2"
   assert_success
   assert_output "false"
 }
@@ -248,11 +250,15 @@ setup() {
   }
   export -f command rustup
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy llvm-tools)")"
+  @arr at3 rustfmt clippy llvm-tools
+  @obj at4 '.toolchain' 1.95.0 '.components' "$at3"
+  run rustup__installed 1.28.2 "$at4"
   assert_success
   assert_output "false"
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy)")"
+  @arr at5 rustfmt clippy
+  @obj at6 '.toolchain' 1.95.0 '.components' "$at5"
+  run rustup__installed 1.28.2 "$at6"
   assert_success
   assert_output "true"
 }

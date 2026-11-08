@@ -15,7 +15,11 @@ setup() {
   # One line per upload: the tag, file name, file path and token it was handed.
   export UPLOAD_LOG="$BATS_TEST_TMPDIR/uploads.log"
   function forge__upload_artifact() {
-    printf '%s %s %s %s\n' "$(@get "$1" '.tag_name')" "$(@get "$1" '.filename')" "$(@get "$1" '.filepath')" "$(@get "$1" '.token')" >> "$UPLOAD_LOG"
+    @get __setup__get_1 "$1" '.tag_name'
+    @get __setup__get_2 "$1" '.filename'
+    @get __setup__get_3 "$1" '.filepath'
+    @get __setup__get_4 "$1" '.token'
+    printf '%s %s %s %s\n' "$__setup__get_1" "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" >> "$UPLOAD_LOG"
     echo '{"id":1}'
   }
   export -f forge__upload_artifact

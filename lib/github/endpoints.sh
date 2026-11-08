@@ -113,7 +113,8 @@ Substitutes one :marker: in an endpoint template with the value read from
 the options object at the same key.
 FUN
 __github__fill() {
-  string__replace "$1" ":$2:" "$(@get "$3" ".$2")"
+  @get __github__fill__get_1 "$3" ".$2"
+  string__replace "$1" ":$2:" "$__github__fill__get_1"
 }
 
 __github__release_endpoint() {
@@ -182,10 +183,10 @@ __github__render_endpoint() {
     esac
 
     case "$__github__render_endpoint__key" in
-      owner) __github__render_endpoint__value="$(@get "$2" '.owner' "$(manifest__get org)")" ;;
-      repo)  __github__render_endpoint__value="$(@get "$2" '.repo' "$(manifest__get repo)")" ;;
-      label_name|filepath) __github__render_endpoint__value="$(http__encode "$(@get "$2" ".$__github__render_endpoint__key" '')")" ;;
-      *)     __github__render_endpoint__value="$(@get "$2" ".$__github__render_endpoint__key" '')" ;;
+      owner) @get __github__render_endpoint__get_2 "$2" '.owner' "$(manifest__get org)"; __github__render_endpoint__value="$__github__render_endpoint__get_2" ;;
+      repo)  @get __github__render_endpoint__get_3 "$2" '.repo' "$(manifest__get repo)"; __github__render_endpoint__value="$__github__render_endpoint__get_3" ;;
+      label_name|filepath) @get __github__render_endpoint__get_4 "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$(http__encode "$__github__render_endpoint__get_4")" ;;
+      *)     @get __github__render_endpoint__get_5 "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$__github__render_endpoint__get_5" ;;
     esac
 
     __github__render_endpoint__url="$(string__replace "$__github__render_endpoint__url" ":$__github__render_endpoint__key:" "$__github__render_endpoint__value")"
@@ -200,8 +201,9 @@ Usage: __github__endpoint "$options" "$__github__PULL_ENDPOINT" "review_number"
 FUN
 __github__endpoint() {
   for __github__endpoint__key in $3; do
-    if ! @defined "$(@get "$1" ".$__github__endpoint__key" '')"; then
-      error "Cannot build the endpoint: no $__github__endpoint__key in $(@dump "$1" 'del(.token)')"
+    if @get __github__endpoint__get_6 "$1" ".$__github__endpoint__key" ''; ! @defined "$__github__endpoint__get_6"; then
+      @dump __github__endpoint__dump_7 "$1" 'del(.token)'
+      error "Cannot build the endpoint: no $__github__endpoint__key in $__github__endpoint__dump_7"
       return 1
     fi
   done

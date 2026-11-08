@@ -11,11 +11,14 @@ DOC
   }
 
   @put() {
-    if ! @defined "$(@get "$2" '.environment' '')"; then
+    if @get __site_environment__get_1 "$2" '.environment' ''; ! @defined "$__site_environment__get_1"; then
       error "environment: a site names its environment, and this one does not: $2"
       return 1
     fi
 
-    log "Deployed $(@get "$3" '.commit') ($(@get "$3" '.tag')) at $1 in $(@get "$2" '.environment')."
+    @get __site_environment__get_2 "$3" '.commit'
+    @get __site_environment__get_3 "$3" '.tag'
+    @get __site_environment__get_4 "$2" '.environment'
+    log "Deployed $__site_environment__get_2 ($__site_environment__get_3) at $1 in $__site_environment__get_4."
   }
 }

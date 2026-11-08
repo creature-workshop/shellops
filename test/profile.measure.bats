@@ -24,12 +24,19 @@ setup() {
 
   run profile__measure__tree "$BATS_TEST_TMPDIR" "$DECL"
   assert_success
-  assert_equal "$(json_of "$(@keys "$output")")" '["forks"]'
-  assert_equal "$(@len "$(@get "$output" '.forks')")" 3
-  assert_equal "$(@get "$output" '.forks[0].command')" "install --check"
-  assert_equal "$(@get "$output" '.forks[1].command')" "lint"
-  assert_equal "$(@get "$output" '.forks[2].forks')" 10
-  assert_equal "$(@get "$output" '.forks[0].status')" 0
+  @keys at1 "$output"
+  assert_equal "$(json_of "$at1")" '["forks"]'
+  @get at2 "$output" '.forks'
+  @len at3 "$at2"
+  assert_equal "$at3" 3
+  @get at4 "$output" '.forks[0].command'
+  assert_equal "$at4" "install --check"
+  @get at5 "$output" '.forks[1].command'
+  assert_equal "$at5" "lint"
+  @get at6 "$output" '.forks[2].forks'
+  assert_equal "$at6" 10
+  @get at7 "$output" '.forks[0].status'
+  assert_equal "$at7" 0
 }
 
 @test "profile__measure__head: this head is measured as a fresh worktree with its submodules checked out, and stdout is the measurement alone" {
@@ -86,8 +93,10 @@ setup() {
 
   __profile__measure__UNDER=STRUCTS_BACKEND=silt run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
   assert_success
-  assert_equal "$(@get "$output" '.status')" 3
-  assert_equal "$(@get "$output" '.command')" lint
+  @get at8 "$output" '.status'
+  assert_equal "$at8" 3
+  @get at9 "$output" '.command'
+  assert_equal "$at9" lint
   assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "STRUCTS_BACKEND=silt"
 
   __profile__measure__UNDER="" run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"

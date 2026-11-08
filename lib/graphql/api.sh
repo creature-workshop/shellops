@@ -11,7 +11,7 @@ MODULE
 import "$SHELLOPS_DIR/lib/http/api.sh"
 
 # CONST: The variables a request sends when the caller gives none: an empty object.
-__graphql__EMPTY_VARS="$(@obj)"
+@obj __graphql__EMPTY_VARS
 
 :<<'PUB_FUN'
 Prints the GraphQL document <operation>.graphql from the directory <dir>. A
@@ -47,10 +47,9 @@ graphql__request() {
   __graphql__request__query="$3"
   __graphql__request__variables="${4:-$__graphql__EMPTY_VARS}"
 
-  __graphql__request__body="$(@obj \
+  @obj __graphql__request__body \
     '.query' "$__graphql__request__query" \
     '.variables' "$__graphql__request__variables"
-  )"
 
   __graphql__request__result="$(
     http__post "$__graphql__request__endpoint" "$__graphql__request__body" "$__graphql__request__http_opts"
@@ -61,7 +60,8 @@ graphql__request() {
     return 1
   fi
 
-  @get "$__graphql__request__result" '.data'
+  @get __graphql__request__out "$__graphql__request__result" '.data'
+  println "$__graphql__request__out"
 }
 
 :<<'PUB_FUN'
@@ -80,11 +80,11 @@ graphql__paginate() {
   __graphql__paginate__query="$3"
   __graphql__paginate__variables="${4:-$__graphql__EMPTY_VARS}"
   __graphql__paginate__data_path="$5"
-  __graphql__paginate__all_nodes="$(@arr)"
+  @arr __graphql__paginate__all_nodes
   __graphql__paginate__cursor="null"
 
   while true; do
-    __graphql__paginate__vars_with_cursor="$(@set "$__graphql__paginate__variables" '.cursor' "$__graphql__paginate__cursor")"
+    @set __graphql__paginate__vars_with_cursor "$__graphql__paginate__variables" '.cursor' "$__graphql__paginate__cursor"
 
     __graphql__paginate__data="$(
       graphql__request "$__graphql__paginate__endpoint" \
@@ -93,12 +93,13 @@ graphql__paginate() {
         "$__graphql__paginate__vars_with_cursor"
     )" || return 1
 
-    __graphql__paginate__connection="$(@get "$__graphql__paginate__data" "$__graphql__paginate__data_path")"
-    __graphql__paginate__nodes="$(@get "$__graphql__paginate__connection" '.nodes' '.edges' "$(@arr)")"
-    __graphql__paginate__has_next="$(@get "$__graphql__paginate__connection" '.pageInfo.hasNextPage')"
-    __graphql__paginate__end_cursor="$(@get "$__graphql__paginate__connection" '.pageInfo.endCursor')"
+    @get __graphql__paginate__connection "$__graphql__paginate__data" "$__graphql__paginate__data_path"
+    @arr __graphql__paginate__arr_1
+    @get __graphql__paginate__nodes "$__graphql__paginate__connection" '.nodes' '.edges' "$__graphql__paginate__arr_1"
+    @get __graphql__paginate__has_next "$__graphql__paginate__connection" '.pageInfo.hasNextPage'
+    @get __graphql__paginate__end_cursor "$__graphql__paginate__connection" '.pageInfo.endCursor'
 
-    __graphql__paginate__all_nodes="$(@concat "$__graphql__paginate__all_nodes" "$__graphql__paginate__nodes")"
+    @concat __graphql__paginate__all_nodes "$__graphql__paginate__all_nodes" "$__graphql__paginate__nodes"
 
     if [ "$__graphql__paginate__has_next" != "true" ]; then
       break
@@ -111,12 +112,17 @@ graphql__paginate() {
 }
 
 __graphql__has_errors() {
-  __graphql__has_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
-  @succeeds [ "$(@len "$__graphql__has_errors__errors")" -gt 0 ]
+  @arr __graphql__has_errors__arr_2
+  @get __graphql__has_errors__errors "$1" '.errors' "$__graphql__has_errors__arr_2"
+  @len __graphql__has_errors__len_3 "$__graphql__has_errors__errors"
+  @succeeds __graphql__has_errors__out [ "$__graphql__has_errors__len_3" -gt 0 ]
+  println "$__graphql__has_errors__out"
 }
 
 __graphql__log_errors() {
-  __graphql__log_errors__errors="$(@get "$1" '.errors' "$(@arr)")"
-  __graphql__log_errors__messages="$(@join "$(@pluck "$__graphql__log_errors__errors" '.message')" "; ")"
+  @arr __graphql__log_errors__arr_4
+  @get __graphql__log_errors__errors "$1" '.errors' "$__graphql__log_errors__arr_4"
+  @pluck __graphql__log_errors__pluck_5 "$__graphql__log_errors__errors" '.message'
+  @join __graphql__log_errors__messages "$__graphql__log_errors__pluck_5" "; "
   error "GraphQL query to $2 failed: $__graphql__log_errors__messages"
 }

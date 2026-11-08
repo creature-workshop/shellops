@@ -30,7 +30,7 @@ numbers came from.
 PUB_FUN
 profile__comment__body() {
   __profile__comment__body__head_sha="$(git rev-parse HEAD 2>/dev/null | cut -c1-7 || true)"
-  __profile__comment__body__profilers="$(@keys "$2")"
+  @keys __profile__comment__body__profilers "$2"
   __profile__comment__body__tables="$(@foreach __profile__comment__markdown_table "$__profile__comment__body__profilers" "$1" "$2")"
   __profile__comment__body__verdict="$(__profile__comment__verdict "$4")"
   __profile__comment__body__base_sha="$(printf '%.7s' "$3")"
@@ -97,10 +97,9 @@ profile__sync_comment() {
     return 0
   fi
 
-  __profile__sync_comment__options="$(@obj \
+  @obj __profile__sync_comment__options \
     '.review_number' "$__profile__sync_comment__review" \
     '.token' "$__profile__sync_comment__token"
-  )"
   __profile__sync_comment__comments="$(
     forge__list_review_comments "$__profile__sync_comment__options"
   )" || return 1
@@ -138,11 +137,14 @@ heading.
   $1  The profiler, wrapped   $2  Base   $3  Head
 FUN
 __profile__comment__markdown_table() {
-  __profile__comment__markdown_table__name="$(@unwrap "$1")"
+  @unwrap __profile__comment__markdown_table__name "$1"
   printf '## %s per command\n\n' "$__profile__comment__markdown_table__name"
   println "| command | measure | base | head | delta |"
   println "|---|---|---:|---:|---:|"
-  @foreachi __profile__comment__markdown_rows "$(@get "$3" "$__profile__comment__markdown_table__name")" "$(@get "$2" "$__profile__comment__markdown_table__name" "$(@arr)")"
+  @get __profile__comment__markdown_table__get_1 "$3" "$__profile__comment__markdown_table__name"
+  @arr __profile__comment__markdown_table__arr_2
+  @get __profile__comment__markdown_table__get_3 "$2" "$__profile__comment__markdown_table__name" "$__profile__comment__markdown_table__arr_2"
+  @foreachi __profile__comment__markdown_rows "$__profile__comment__markdown_table__get_1" "$__profile__comment__markdown_table__get_3"
   printf '\n'
 }
 
@@ -153,7 +155,8 @@ __profile__comment__markdown_table() {
   $1  Head row   $2  Index   $3  Base rows
 FUN
 __profile__comment__markdown_rows() {
-  @foreach __profile__comment__markdown_row "$(@keys "$1")" "$1" "$2" "$3"
+  @keys __profile__comment__markdown_rows__keys_4 "$1"
+  @foreach __profile__comment__markdown_row "$__profile__comment__markdown_rows__keys_4" "$1" "$2" "$3"
 }
 
 : <<'FUN'
@@ -163,15 +166,16 @@ row.
   $1  The measure, wrapped   $2  Head row   $3  Index   $4  Base rows
 FUN
 __profile__comment__markdown_row() {
-  __profile__comment__markdown_row__measure="$(@unwrap "$1")"
+  @unwrap __profile__comment__markdown_row__measure "$1"
   if @is_false "$(profile__is_measure "$__profile__comment__markdown_row__measure")"; then
     return 0
   fi
-  __profile__comment__markdown_row__base="$(@get "$4" ".[$3].\"$__profile__comment__markdown_row__measure\"" '')"
-  __profile__comment__markdown_row__head="$(@get "$2" "$__profile__comment__markdown_row__measure")"
+  @get __profile__comment__markdown_row__base "$4" ".[$3].\"$__profile__comment__markdown_row__measure\"" ''
+  @get __profile__comment__markdown_row__head "$2" "$__profile__comment__markdown_row__measure"
+  @get __profile__comment__markdown_row__get_5 "$2" '.command'
   # shellcheck disable=SC2016  # the backticks are markdown, not a command
   printf '| `ops %s` | %s | %s | %s | %s |\n' \
-    "$(@get "$2" '.command')" \
+    "$__profile__comment__markdown_row__get_5" \
     "$__profile__comment__markdown_row__measure" \
     "${__profile__comment__markdown_row__base:--}" \
     "$__profile__comment__markdown_row__head" \
@@ -185,7 +189,7 @@ merge base and the ceilings, otherwise one bullet per breach.
   $1  The breaches, as profile__breaches prints them
 FUN
 __profile__comment__verdict() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __profile__comment__verdict__len_6 "$1"; [ "$__profile__comment__verdict__len_6" -eq 0 ]; then
     println "Within $(profile__base_name) and \`.ops/config/profiling.yaml\`'s ceilings."
     return 0
   fi
@@ -198,5 +202,6 @@ __profile__comment__verdict() {
 @foreach callback: one markdown bullet for a wrapped breach line.
 FUN
 __profile__comment__breach_bullet() {
-  printf -- '- %s\n' "$(@unwrap "$1")"
+  @unwrap __profile__comment__breach_bullet__unwrap_7 "$1"
+  printf -- '- %s\n' "$__profile__comment__breach_bullet__unwrap_7"
 }

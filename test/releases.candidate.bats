@@ -29,12 +29,17 @@ setup() {
   git__commit_of() { printf '%s\n' "$1"; }
   git__remote_set() { :; }
   git__authorize_host() { :; }
-  OUTCOMES="$(@obj)"
+  @obj OUTCOMES
   __pipelines__report() {
+    @get __setup__get_1 "$2" '.forge'
+    @get __setup__get_2 "$2" '.owner'
+    @get __setup__get_3 "$2" '.repo'
+    @get __setup__get_4 "$2" '.host'
+    @get __setup__get_5 "$2" '.token_env'
     printf '%s %s %s %s %s %s %s\n' \
-      "$1" "$(@get "$2" '.forge')" "$3" \
-      "$(@get "$2" '.owner')" "$(@get "$2" '.repo')" "$(@get "$2" '.host')" "$(@get "$2" '.token_env')" >> "$REPORTS"
-    __outcome="$(@get "$OUTCOMES" ".\"${1}\"" '')"
+      "$1" "$__setup__get_1" "$3" \
+      "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" >> "$REPORTS"
+    @get __outcome "$OUTCOMES" ".\"${1}\"" ''
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"
   }
@@ -47,9 +52,9 @@ setup() {
 
 # Every repository named answers green.
 all_green() {
-  OUTCOMES="$(@obj)"
+  @obj OUTCOMES
   for __name in "$@"; do
-    OUTCOMES="$(@set "$OUTCOMES" ".\"$__name\"" '{"state":"success","url":"https://run/'"$__name"'"}')"
+    @set OUTCOMES "$OUTCOMES" ".\"$__name\"" '{"state":"success","url":"https://run/'"$__name"'"}'
   done
 }
 
@@ -155,8 +160,8 @@ public-github github"
 
 @test "releases__release_candidate: a red pipeline anywhere is refused, naming each red repository, after every pipeline was waited for" {
   all_green mirror staging-gitlab staging-github public-gitlab public-github
-  OUTCOMES="$(@set "$OUTCOMES" '."staging-github"' '{"state":"failure","url":"https://run/9"}')"
-  OUTCOMES="$(@set "$OUTCOMES" '."public-gitlab"' '{"state":"none","url":""}')"
+  @set OUTCOMES "$OUTCOMES" '."staging-github"' '{"state":"failure","url":"https://run/9"}'
+  @set OUTCOMES "$OUTCOMES" '."public-gitlab"' '{"state":"none","url":""}'
 
   run releases__release_candidate abc123 1.2.0-rc.1
   assert_failure

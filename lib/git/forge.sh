@@ -44,12 +44,13 @@ adaptor's name, or its remote for one naming no adaptor.
 Usage: git__forge__name <repository>
 PUB_FUN
 git__forge__name() {
-  __git__forge__name__forge="$(@get "$1" '.forge' '')"
+  @get __git__forge__name__forge "$1" '.forge' ''
 
   if @defined "$__git__forge__name__forge"; then
     println "$__git__forge__name__forge"
   else
-    @get "$1" '.remote' ''
+    @get __git__forge__name__out "$1" '.remote' ''
+    println "$__git__forge__name__out"
   fi
 }
 
@@ -63,7 +64,9 @@ adaptor that asks it about a run, and false for one git alone reaches.
 Usage: git__forge__named <repository>
 PUB_FUN
 git__forge__named() {
-  @succeeds @defined "$(@get "$1" '.forge' '')"
+  @get __git__forge__named__get_1 "$1" '.forge' ''
+  @succeeds __git__forge__named__out @defined "$__git__forge__named__get_1"
+  println "$__git__forge__named__out"
 }
 
 : <<'PUB_FUN'
@@ -73,7 +76,9 @@ than the clone came from, which a candidate is pushed to and run on.
 Usage: git__forge__hosted <repository>
 PUB_FUN
 git__forge__hosted() {
-  @succeeds @defined "$(@get "$1" '.host' '')"
+  @get __git__forge__hosted__get_2 "$1" '.host' ''
+  @succeeds __git__forge__hosted__out @defined "$__git__forge__hosted__get_2"
+  println "$__git__forge__hosted__out"
 }
 
 : <<'PUB_FUN'
@@ -83,7 +88,9 @@ one, so nothing is put there.
 Usage: git__forge__mirrored <repository>
 PUB_FUN
 git__forge__mirrored() {
-  @get "$1" '.mirrored' "$(@false)"
+  @false __git__forge__mirrored__false_3
+  @get __git__forge__mirrored__out "$1" '.mirrored' "$__git__forge__mirrored__false_3"
+  println "$__git__forge__mirrored__out"
 }
 
 : <<'PUB_FUN'
@@ -100,7 +107,8 @@ no forge among them.
 Usage: git__forge__is_this_run <repository>
 PUB_FUN
 git__forge__is_this_run() {
-  @succeeds __git__forge__this_run "$1"
+  @succeeds __git__forge__is_this_run__out __git__forge__this_run "$1"
+  println "$__git__forge__is_this_run__out"
 }
 
 : <<'FUN'
@@ -110,8 +118,10 @@ otherwise. The command git__forge__is_this_run wraps.
 Usage: __git__forge__this_run <repository>
 FUN
 __git__forge__this_run() {
-  ! @defined "$(@get "$1" '.host' '')" \
-    && [ "$(@get "$1" '.forge' '')" = "$(forge__selected)" ]
+  @get __git__forge__this_run__host "$1" '.host' ''
+  @get __git__forge__this_run__forge "$1" '.forge' ''
+  ! @defined "$__git__forge__this_run__host" \
+    && [ "$__git__forge__this_run__forge" = "$(forge__selected)" ]
 }
 
 : <<'PUB_FUN'
@@ -124,7 +134,8 @@ names, or candidate.
 Usage: git__forge__candidate_branch <repository>
 PUB_FUN
 git__forge__candidate_branch() {
-  @get "$1" '.candidate' "$__git__forge__CANDIDATE"
+  @get __git__forge__candidate_branch__out "$1" '.candidate' "$__git__forge__CANDIDATE"
+  println "$__git__forge__candidate_branch__out"
 }
 
 : <<'PUB_FUN'
@@ -142,8 +153,8 @@ is unset.
 Usage: git__forge__ready <repository>
 PUB_FUN
 git__forge__ready() {
-  __git__forge__ready__remote="$(@get "$1" '.remote' '')"
-  __git__forge__ready__host="$(@get "$1" '.host' '')"
+  @get __git__forge__ready__remote "$1" '.remote' ''
+  @get __git__forge__ready__host "$1" '.host' ''
 
   if ! @defined "$__git__forge__ready__remote"; then
     error "repository: a repository names the remote this clone reaches it by, and this one does not: $1"
@@ -153,7 +164,8 @@ git__forge__ready() {
   if @defined "$__git__forge__ready__host"; then
     __git__forge__ready__token_env="$(__git__forge__token_env "$1")" || return 1
     git__remote_set "$__git__forge__ready__remote" "$(__git__forge__url "$1")"
-    git__authorize_host "$__git__forge__ready__host" "$(@get "$1" '.user' '')" "$__git__forge__ready__token_env"
+    @get __git__forge__ready__get_5 "$1" '.user' ''
+    git__authorize_host "$__git__forge__ready__host" "$__git__forge__ready__get_5" "$__git__forge__ready__token_env"
   fi
 
   println "$__git__forge__ready__remote"
@@ -166,7 +178,10 @@ Prints the clone URL of <repository> on its host.
     ->  https://gitlab.com/creature-workshop/staging/shellops.git
 FUN
 __git__forge__url() {
-  printf '%s/%s/%s.git\n' "$(@get "$1" '.host' '')" "$(@get "$1" '.owner' '')" "$(@get "$1" '.repo' '')"
+  @get __git__forge__url__get_6 "$1" '.host' ''
+  @get __git__forge__url__get_7 "$1" '.owner' ''
+  @get __git__forge__url__get_8 "$1" '.repo' ''
+  printf '%s/%s/%s.git\n' "$__git__forge__url__get_6" "$__git__forge__url__get_7" "$__git__forge__url__get_8"
 }
 
 : <<'FUN'
@@ -176,7 +191,7 @@ none or the variable is unset: a push to a repository with a host never
 goes unauthenticated.
 FUN
 __git__forge__token_env() {
-  __git__forge__token_env__env="$(@get "$1" '.token_env' '')"
+  @get __git__forge__token_env__env "$1" '.token_env' ''
 
   if ! @defined "$__git__forge__token_env__env"; then
     error "repository: a repository with a host names the variable its token is in, and this one does not: $1"

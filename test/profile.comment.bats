@@ -14,7 +14,7 @@ setup() {
   BASE='{"forks":[{"command":"install --check","forks":9248,"starts":2541},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}'
   HEAD='{"forks":[{"command":"install --check","forks":9500,"starts":2600},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'
   DECL='{"forks":{"install --check":{"forks":9000,"starts":2600},"lint":{"forks":3000,"starts":800},"test plan":{"forks":2600,"starts":700}}}'
-  NONE="$(@arr)"
+  @arr NONE
 }
 
 @test "profile__comment__body: a markdown table per profiler, the verdict and the shas" {
@@ -53,7 +53,7 @@ setup() {
 @test "profile__sync_comment: the GitLab merge request iid names the review when the forge one is unset" {
   export CI_MERGE_REQUEST_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge__list_review_comments() { @arr; }
+  function forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
   function forge__sync_managed_comment() { echo "77"; }
   export -f forge__list_review_comments forge__sync_managed_comment
 
@@ -73,7 +73,7 @@ setup() {
 @test "profile__sync_comment: syncs the marked comment with the table" {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
-  function forge__list_review_comments() { @arr; }
+  function forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
   function forge__sync_managed_comment() { echo "synced marker=$3" >&2; echo "$4" >&2; echo "77"; }
   export -f forge__list_review_comments forge__sync_managed_comment
 
@@ -108,7 +108,7 @@ setup() {
   export FORGE_REVIEW_IID=42
   export FORGE_PR_TOKEN=tok
   export PROFILE_VARIANT=STRUCTS_BACKEND=silt
-  function forge__list_review_comments() { @arr; }
+  function forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
   function forge__sync_managed_comment() { echo "synced marker=$3" >&2; echo "77"; }
   export -f forge__list_review_comments forge__sync_managed_comment
 

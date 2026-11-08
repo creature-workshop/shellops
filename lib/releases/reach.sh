@@ -41,8 +41,9 @@ releases__release_promote() {
     return 0
   fi
 
-  log "A ${__releases__release_promote__rung} tag reaches $(@join "$__releases__release_promote__sites" ", ")."
-  __releases__release_promote__refused="$(@any __releases__reach__site_refused "$__releases__release_promote__sites" "$1")"
+  @join __releases__release_promote__join_1 "$__releases__release_promote__sites" ", "
+  log "A ${__releases__release_promote__rung} tag reaches $__releases__release_promote__join_1."
+  @any __releases__release_promote__refused __releases__reach__site_refused "$__releases__release_promote__sites" "$1"
 
   @is_false "$__releases__release_promote__refused"
 }
@@ -55,7 +56,8 @@ the sites stops at the first refusal.
   $1 site   $2 version
 FUN
 __releases__reach__site_refused() {
-  ! releases__release_reach "$(@unwrap "$1")" "$2"
+  @unwrap __releases__reach__site_refused__unwrap_2 "$1"
+  ! releases__release_reach "$__releases__reach__site_refused__unwrap_2" "$2"
 }
 
 : <<'PUB_FUN'
@@ -94,7 +96,7 @@ releases__release_reach() {
   fi
 
   __releases__release_reach__value="$(promotion__site "$__releases__release_reach__ladder" "$__releases__release_reach__site")" || return 1
-  if [ "$__releases__release_reach__value" = "$(@null)" ]; then
+  if @null __releases__release_reach__null_3; [ "$__releases__release_reach__value" = "$__releases__release_reach__null_3" ]; then
     error "release: the ${__releases__release_reach__ladder} ladder puts a ${__releases__release_reach__rung} tag at ${__releases__release_reach__site}, which it declares no site for."
     return 1
   fi
@@ -104,6 +106,6 @@ releases__release_reach() {
   fi
 
   log "A ${__releases__release_reach__rung} tag reaches ${__releases__release_reach__site} with ${__releases__release_reach__commit}."
-  __releases__release_reach__version="$(@obj '.tag' "$__releases__release_reach__tag" '.commit' "$__releases__release_reach__commit")"
+  @obj __releases__release_reach__version '.tag' "$__releases__release_reach__tag" '.commit' "$__releases__release_reach__commit"
   sites__put "$__releases__release_reach__site" "$__releases__release_reach__value" "$__releases__release_reach__version"
 }

@@ -40,7 +40,7 @@ __system_packages__detect_distro() {
   __system_packages__DISTRO="$(__system_packages__read_distro_id)"
   __system_packages__read_os_release_fields
 
-  __system_packages__detect_distro__priority="$(@get "$__system_packages__DISTROS" ".\"$__system_packages__DISTRO\"" '')"
+  @get __system_packages__detect_distro__priority "$__system_packages__DISTROS" ".\"$__system_packages__DISTRO\"" ''
   __system_packages__AVAILABLE=""
 
   if @defined "$__system_packages__detect_distro__priority"; then

@@ -206,7 +206,7 @@ Prints the scanner <opts> selects: the staged-blob scanner under
 whole-file scanner otherwise.
 FUN
 __structs__lint__scanner_for() {
-  if @is_true "$(@option "$1" added_only false)"; then
+  if @option __structs__lint__scanner_for__option_1 "$1" added_only false; @is_true "$__structs__lint__scanner_for__option_1"; then
     printf '__structs__lint__scan_staged\n'
   else
     printf '__structs__lint__scan_file\n'

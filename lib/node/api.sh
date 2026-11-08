@@ -144,10 +144,11 @@ __node__fnm_asset_name() {
     return
   fi
 
-  @get \
+  @get __node__fnm_asset_name__out \
     '{"aarch64": "fnm-arm64.zip", "armv7l": "fnm-arm32.zip"}' \
     ".\"$(xplat__arch_uname)\"" \
     "fnm-linux.zip"
+  println "$__node__fnm_asset_name__out"
 }
 
 __node__download_and_unzip() {
@@ -190,7 +191,8 @@ at the ops.lock entry that provisions it if it is missing.
   node__assert_node
 PUB_FUN
 node__assert_node() {
-  self__assert_tool node script "$(@obj '.version' '<version>')"
+  @obj __node__assert_node__obj_1 '.version' '<version>'
+  self__assert_tool node script "$__node__assert_node__obj_1"
 }
 
 : <<'PUB_FUN'
@@ -270,7 +272,8 @@ field is absent.
 FUN
 __node__package_manager_pin() {
   [ -f "$1/package.json" ] || return 0
-  @get "$(cat "$1/package.json")" '.packageManager' ''
+  @get __node__package_manager_pin__out "$(cat "$1/package.json")" '.packageManager' ''
+  println "$__node__package_manager_pin__out"
 }
 
 : <<'PUB_FUN'

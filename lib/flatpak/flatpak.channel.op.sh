@@ -22,7 +22,9 @@ Installs the application $1 at the version its requirements $2 pin, and at
 their commit when they name one.
 FUN
 __flatpak__channel__install() {
-  flatpak__install "$1" "$(@get "$2" '.version')" "$(@get "$2" '.commit' '')"
+  @get __flatpak__channel__install__get_1 "$2" '.version'
+  @get __flatpak__channel__install__get_2 "$2" '.commit' ''
+  flatpak__install "$1" "$__flatpak__channel__install__get_1" "$__flatpak__channel__install__get_2"
 }
 
 : <<'FUN'
@@ -39,7 +41,8 @@ requirements $2 pin.
   __flatpak__channel__installed no.mifi.losslesscut '{"version":"3.69.0"}'  ->  true
 FUN
 __flatpak__channel__installed() {
-  flatpak__installed "$1" "$(@get "$2" '.version')"
+  @get __flatpak__channel__installed__get_3 "$2" '.version'
+  flatpak__installed "$1" "$__flatpak__channel__installed__get_3"
 }
 
 :<<'DOC'
@@ -68,6 +71,7 @@ DOC
   }
 
   @dependency_default() {
-    @obj '.channel' system '.version' latest
+    @obj __channel_flatpak__out '.channel' system '.version' latest
+    println "$__channel_flatpak__out"
   }
 }

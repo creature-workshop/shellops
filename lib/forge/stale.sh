@@ -48,10 +48,12 @@ args:
 PUB_FUN
 forge__stale__reason() {
   __forge__stale__reason__facts="$(__forge__stale__facts "$1")" || return 1
-  __forge__stale__reason__found="$(@find __forge__stale__holds "$(@enum_values forge__stale__REASON)" "$__forge__stale__reason__facts")"
+  @enum_values __forge__stale__reason__enum_values_1 forge__stale__REASON
+  @find __forge__stale__reason__found __forge__stale__holds "$__forge__stale__reason__enum_values_1" "$__forge__stale__reason__facts"
 
   if @defined "$__forge__stale__reason__found"; then
-    @unwrap "$__forge__stale__reason__found"
+    @unwrap __forge__stale__reason__out "$__forge__stale__reason__found"
+    println "$__forge__stale__reason__out"
   else
     printf '\n'
   fi
@@ -65,7 +67,8 @@ args:
 PUB_FUN
 forge__stale__cancel_current() {
   __forge__stale__cancel_current__run="$(forge__current_run "$1")" || return 1
-  forge__cancel_run "$1" "$(@get "$__forge__stale__cancel_current__run" '.pipeline_id' '')"
+  @get __forge__stale__cancel_current__get_2 "$__forge__stale__cancel_current__run" '.pipeline_id' ''
+  forge__cancel_run "$1" "$__forge__stale__cancel_current__get_2"
 }
 
 :<<'FUN'
@@ -82,21 +85,25 @@ args:
 FUN
 __forge__stale__facts() {
   __forge__stale__facts__run="$(forge__current_run "$1")" || return 1
-  __forge__stale__facts__facts="$(@obj '.run' "$__forge__stale__facts__run")"
+  @obj __forge__stale__facts__facts '.run' "$__forge__stale__facts__run"
 
-  __forge__stale__facts__number="$(@get "$__forge__stale__facts__run" '.review_number' '')"
+  @get __forge__stale__facts__number "$__forge__stale__facts__run" '.review_number' ''
   if @defined "$__forge__stale__facts__number"; then
-    __forge__stale__facts__review="$(forge__get_review "$(@set "$1" '.review_number' "$__forge__stale__facts__number")")" || return 1
-    __forge__stale__facts__facts="$(@set "$__forge__stale__facts__facts" '.review' "$__forge__stale__facts__review")"
+    @set __forge__stale__facts__set_3 "$1" '.review_number' "$__forge__stale__facts__number"
+    __forge__stale__facts__review="$(forge__get_review "$__forge__stale__facts__set_3")" || return 1
+    @set __forge__stale__facts__facts "$__forge__stale__facts__facts" '.review' "$__forge__stale__facts__review"
   fi
 
   __forge__stale__facts__target_head="$(__forge__stale__target_head "$1" "$__forge__stale__facts__facts")" || return 1
   if @defined "$__forge__stale__facts__target_head"; then
-    __forge__stale__facts__facts="$(@set "$__forge__stale__facts__facts" '.target_head' "$__forge__stale__facts__target_head")"
+    @set __forge__stale__facts__facts "$__forge__stale__facts__facts" '.target_head' "$__forge__stale__facts__target_head"
   fi
 
-  __forge__stale__facts__running="$(forge__running_runs "$1" "$(@get "$__forge__stale__facts__run" '.ref' '')" "$(@get "$__forge__stale__facts__run" '.sha' '')")" || return 1
-  @set "$__forge__stale__facts__facts" '.running' "$__forge__stale__facts__running"
+  @get __forge__stale__facts__get_4 "$__forge__stale__facts__run" '.ref' ''
+  @get __forge__stale__facts__get_5 "$__forge__stale__facts__run" '.sha' ''
+  __forge__stale__facts__running="$(forge__running_runs "$1" "$__forge__stale__facts__get_4" "$__forge__stale__facts__get_5")" || return 1
+  @set __forge__stale__facts__out "$__forge__stale__facts__facts" '.running' "$__forge__stale__facts__running"
+  println "$__forge__stale__facts__out"
 }
 
 :<<'FUN'
@@ -109,10 +116,10 @@ args:
   $2  The facts so far ({run, review})
 FUN
 __forge__stale__target_head() {
-  __forge__stale__target_head__base="$(@get "$2" '.run.base_sha' '')"
-  __forge__stale__target_head__target="$(@get "$2" '.review.base' '')"
+  @get __forge__stale__target_head__base "$2" '.run.base_sha' ''
+  @get __forge__stale__target_head__target "$2" '.review.base' ''
 
-  if ! @is_true "$(@get "$2" '.run.landing' false)" \
+  if @get __forge__stale__target_head__get_6 "$2" '.run.landing' false; ! @is_true "$__forge__stale__target_head__get_6" \
     || ! @defined "$__forge__stale__target_head__base" \
     || ! @defined "$__forge__stale__target_head__target"; then
     printf '\n'
@@ -131,7 +138,8 @@ args:
   $2  The facts ({run, review, target_head, running})
 FUN
 __forge__stale__holds() {
-  case "$(@unwrap "$1")" in
+  @unwrap __forge__stale__holds__unwrap_7 "$1"
+  case "$__forge__stale__holds__unwrap_7" in
     "$forge__stale__REASON_CLOSED") @is_true "$(__forge__stale__closed "$2")" ;;
     "$forge__stale__REASON_SUPERSEDED") @is_true "$(__forge__stale__superseded "$2")" ;;
     "$forge__stale__REASON_BASE_MOVED") @is_true "$(__forge__stale__base_moved "$2")" ;;
@@ -148,16 +156,17 @@ args:
   $1  The facts
 FUN
 __forge__stale__closed() {
-  __forge__stale__closed__state="$(@get "$1" '.review.state' '')"
+  @get __forge__stale__closed__state "$1" '.review.state' ''
 
   if ! @defined "$__forge__stale__closed__state"; then
-    @false
+    @false __forge__stale__closed__out
+    println "$__forge__stale__closed__out"
     return 0
   fi
 
   case "$__forge__stale__closed__state" in
-    opened|open) @false ;;
-    *) @true ;;
+    opened|open) @false __forge__stale__closed__out; println "$__forge__stale__closed__out" ;;
+    *) @true __forge__stale__closed__out; println "$__forge__stale__closed__out" ;;
   esac
 }
 
@@ -170,14 +179,17 @@ args:
   $1  The facts
 FUN
 __forge__stale__superseded() {
-  __forge__stale__superseded__head="$(@get "$1" '.review.sha' '')"
+  @get __forge__stale__superseded__head "$1" '.review.sha' ''
 
   if ! @defined "$__forge__stale__superseded__head"; then
-    @false
+    @false __forge__stale__superseded__out
+    println "$__forge__stale__superseded__out"
     return 0
   fi
 
-  @succeeds [ "$__forge__stale__superseded__head" != "$(@get "$1" '.run.sha' '')" ]
+  @get __forge__stale__superseded__get_8 "$1" '.run.sha' ''
+  @succeeds __forge__stale__superseded__out [ "$__forge__stale__superseded__head" != "$__forge__stale__superseded__get_8" ]
+  println "$__forge__stale__superseded__out"
 }
 
 :<<'FUN'
@@ -188,14 +200,17 @@ args:
   $1  The facts
 FUN
 __forge__stale__base_moved() {
-  __forge__stale__base_moved__head="$(@get "$1" '.target_head' '')"
+  @get __forge__stale__base_moved__head "$1" '.target_head' ''
 
   if ! @defined "$__forge__stale__base_moved__head"; then
-    @false
+    @false __forge__stale__base_moved__out
+    println "$__forge__stale__base_moved__out"
     return 0
   fi
 
-  @succeeds [ "$__forge__stale__base_moved__head" != "$(@get "$1" '.run.base_sha' '')" ]
+  @get __forge__stale__base_moved__get_9 "$1" '.run.base_sha' ''
+  @succeeds __forge__stale__base_moved__out [ "$__forge__stale__base_moved__head" != "$__forge__stale__base_moved__get_9" ]
+  println "$__forge__stale__base_moved__out"
 }
 
 :<<'FUN'
@@ -210,15 +225,18 @@ args:
   $1  The facts
 FUN
 __forge__stale__duplicate() {
-  __forge__stale__duplicate__id="$(@get "$1" '.run.pipeline_id' '')"
+  @get __forge__stale__duplicate__id "$1" '.run.pipeline_id' ''
 
-  if ! @defined "$__forge__stale__duplicate__id" \
-    || @is_true "$(@get "$1" '.run.landing' false)"; then
-    @false
+  if @get __forge__stale__duplicate__get_10 "$1" '.run.landing' false; ! @defined "$__forge__stale__duplicate__id" \
+    || @is_true "$__forge__stale__duplicate__get_10"; then
+    @false __forge__stale__duplicate__out
+    println "$__forge__stale__duplicate__out"
     return 0
   fi
 
-  @any __forge__stale__older "$(@get "$1" '.running' '')" "$__forge__stale__duplicate__id"
+  @get __forge__stale__duplicate__get_11 "$1" '.running' ''
+  @any __forge__stale__duplicate__out __forge__stale__older "$__forge__stale__duplicate__get_11" "$__forge__stale__duplicate__id"
+  println "$__forge__stale__duplicate__out"
 }
 
 :<<'FUN'
@@ -229,5 +247,6 @@ args:
   $2  This run's id
 FUN
 __forge__stale__older() {
-  [ "$(@get "$1" '.id' 0)" -lt "$2" ]
+  @get __forge__stale__older__get_12 "$1" '.id' 0
+  [ "$__forge__stale__older__get_12" -lt "$2" ]
 }

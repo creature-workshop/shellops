@@ -30,7 +30,7 @@ setup() {
   assert_success
 
   local count
-  count="$(@len "$output")"
+  @len count "$output"
   assert_equal "$count" "4"
 
   rm -rf "$PROJ"
@@ -42,10 +42,14 @@ setup() {
   run xplat__build_triples
   assert_success
 
-  [[ "$(@get "$output" '.[0]')" == "x86_64-apple-darwin" ]]
-  [[ "$(@get "$output" '.[1]')" == "aarch64-apple-darwin" ]]
-  [[ "$(@get "$output" '.[2]')" == "x86_64-unknown-linux-gnu" ]]
-  [[ "$(@get "$output" '.[3]')" == "aarch64-unknown-linux-gnu" ]]
+  @get at1 "$output" '.[0]'
+  [[ "$at1" == "x86_64-apple-darwin" ]]
+  @get at2 "$output" '.[1]'
+  [[ "$at2" == "aarch64-apple-darwin" ]]
+  @get at3 "$output" '.[2]'
+  [[ "$at3" == "x86_64-unknown-linux-gnu" ]]
+  @get at4 "$output" '.[3]'
+  [[ "$at4" == "aarch64-unknown-linux-gnu" ]]
 
   rm -rf "$PROJ"
 }
@@ -69,9 +73,10 @@ JSON
   assert_success
 
   local count
-  count="$(@len "$output")"
+  @len count "$output"
   assert_equal "$count" "1"
-  [[ "$(@get "$output" '.[0]')" == "aarch64-apple-darwin" ]]
+  @get at5 "$output" '.[0]'
+  [[ "$at5" == "aarch64-apple-darwin" ]]
 
   rm -rf "$PROJ"
 }
@@ -84,7 +89,7 @@ JSON
   assert_success
 
   local count
-  count="$(@len "$output")"
+  @len count "$output"
   assert_equal "$count" "4"
 
   rm -rf "$PROJ"

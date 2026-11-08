@@ -370,7 +370,8 @@ page_of() {
 @test "github_no_run_push_options: GitHub has no push option that holds a workflow back" {
   run github_no_run_push_options
   assert_success
-  assert_output "$(@arr)"
+  @arr at1
+  assert_output "$at1"
 }
 
 @test "github_token_env: names the variable a token for GitHub arrives in" {

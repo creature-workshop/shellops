@@ -31,7 +31,8 @@ releases__sync_manifest() {
 }
 
 manifest_field() {
-  @get "$(self__lock__get_section release "$WORK")" ".$1"
+  @get __manifest_field__out "$(self__lock__get_section release "$WORK")" ".$1"
+  println "$__manifest_field__out"
 }
 
 @test "main: a release sets latest and stable" {

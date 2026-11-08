@@ -23,15 +23,15 @@ setup() {
 # with a fixed record.
 define_fake() {
   fake_token_env_name() { printf 'FAKE_KEY\n'; }
-  fake_run() { echo "run $2" >> "$CALLS"; @obj '.agent_id' a1 '.run_id' r1 '.url' 'https://x/a1'; }
-  fake_followup() { echo "followup $2 $3" >> "$CALLS"; @obj '.run_id' r2; }
+  fake_run() { echo "run $2" >> "$CALLS"; @obj __fake_run__out '.agent_id' a1 '.run_id' r1 '.url' 'https://x/a1'; println "$__fake_run__out"; }
+  fake_followup() { echo "followup $2 $3" >> "$CALLS"; @obj __fake_followup__out '.run_id' r2; println "$__fake_followup__out"; }
   fake_get_run() { echo "get_run $2 $3" >> "$CALLS"; cat "$BATS_TEST_TMPDIR/run.json"; }
-  fake_list_agents() { echo "list_agents" >> "$CALLS"; @arr; }
-  fake_list_runs() { echo "list_runs $2" >> "$CALLS"; @arr; }
-  fake_cancel() { echo "cancel $2 $3" >> "$CALLS"; @obj '.id' "$3"; }
-  fake_archive() { echo "archive $2" >> "$CALLS"; @obj '.id' "$2"; }
-  fake_artifacts() { @arr; }
-  fake_list_models() { @arr; }
+  fake_list_agents() { echo "list_agents" >> "$CALLS"; @arr __fake_list_agents__out; println "$__fake_list_agents__out"; }
+  fake_list_runs() { echo "list_runs $2" >> "$CALLS"; @arr __fake_list_runs__out; println "$__fake_list_runs__out"; }
+  fake_cancel() { echo "cancel $2 $3" >> "$CALLS"; @obj __fake_cancel__out '.id' "$3"; println "$__fake_cancel__out"; }
+  fake_archive() { echo "archive $2" >> "$CALLS"; @obj __fake_archive__out '.id' "$2"; println "$__fake_archive__out"; }
+  fake_artifacts() { @arr __fake_artifacts__out; println "$__fake_artifacts__out"; }
+  fake_list_models() { @arr __fake_list_models__out; println "$__fake_list_models__out"; }
   agents__register_adaptor fake
   printf '{"id":"r1","status":"FINISHED","result":"done","reviews":["https://x/-/merge_requests/7"]}\n' > "$BATS_TEST_TMPDIR/run.json"
 }
@@ -43,7 +43,8 @@ declare_providers() {
 }
 
 fake_options() {
-  @set "$(agents__new_run_options)" '.provider' fake '.api_key' k '.poll_secs' 0 '.budget_secs' "${1:-60}"
+  @set __fake_options__out "$(agents__new_run_options)" '.provider' fake '.api_key' k '.poll_secs' 0 '.budget_secs' "${1:-60}"
+  println "$__fake_options__out"
 }
 
 @test "agents__register_adaptor: an adaptor missing contract functions is refused, naming them" {
@@ -87,14 +88,16 @@ fake_options() {
 
 @test "agents__selected: the manifest's sole provider answers when the options do not" {
   declare_providers '{"fake":{}}'
-  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
+  @set at1 "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$at1"
   assert_success
   assert_output "fake"
 }
 
 @test "agents__selected: several declared and none named is a refusal naming them" {
   declare_providers '{"fake":{},"cursor":{}}'
-  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
+  @set at2 "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$at2"
   assert_failure
   assert_output --partial "no provider selected"
   assert_output --partial "declared: cursor, fake"
@@ -122,13 +125,15 @@ fake_options() {
   run agents__set_provider_option "$(fake_options)" '.env.type' pool
   assert_success
   assert_equal "$(jq -r .fake.env.type <<< "$output")" "pool"
-  run agents__set_provider_option "$(@set "$(agents__new_run_options)" '.provider' '')" '.env.type' pool
+  @set at3 "$(agents__new_run_options)" '.provider' ''
+  run agents__set_provider_option "$at3" '.env.type' pool
   assert_failure
   assert_output --partial "no provider selected"
 }
 
 @test "agents__selected: SHELLOPS_AGENTS answers when neither the options nor the manifest do" {
-  SHELLOPS_AGENTS=fake run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
+  @set at4 "$(agents__new_run_options)" '.provider' ''
+  SHELLOPS_AGENTS=fake run agents__selected "$at4"
   assert_success
   assert_output "fake"
 }
@@ -140,24 +145,28 @@ registered_ids() {
 }
 
 @test "agents__selected: no source answering is a failure naming the registered ids" {
-  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' '')"
+  @set at5 "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$at5"
   assert_failure
   assert_output --partial "no provider selected"
   assert_equal "$(registered_ids)" "$(printf '%s\n' claude-cli cursor cursor-cli fake)"
 }
 
 @test "agents__selected: a provider nobody registered is refused by name" {
-  run agents__selected "$(@set "$(agents__new_run_options)" '.provider' stranger)"
+  @set at6 "$(agents__new_run_options)" '.provider' stranger
+  run agents__selected "$at6"
   assert_failure
   assert_output --partial "'stranger' is not registered"
 }
 
 @test "agents__with_key: fills the key from the adaptor's variable, and refuses naming it when unset" {
-  FAKE_KEY=secret run agents__with_key "$(@set "$(fake_options)" '.api_key' '')"
+  @set at7 "$(fake_options)" '.api_key' ''
+  FAKE_KEY=secret run agents__with_key "$at7"
   assert_success
   assert_equal "$(jq -r .api_key <<< "$output")" "secret"
 
-  run agents__with_key "$(@set "$(fake_options)" '.api_key' '')"
+  @set at8 "$(fake_options)" '.api_key' ''
+  run agents__with_key "$at8"
   assert_failure
   assert_output --partial "set FAKE_KEY"
 }
@@ -218,20 +227,21 @@ registered_ids() {
 @test "interpreter__load_agent: a dashed id binds its roles with underscores, and the facade finds them" {
   @agent.two-words() {
     @token_env_name() { printf 'TWO_WORDS_KEY\n'; }
-    @run() { @obj '.agent_id' t '.run_id' r '.url' ''; }
-    @followup() { @obj '.run_id' r2; }
-    @get_run() { @obj '.status' FINISHED '.result' '' '.reviews' "$(@arr)"; }
-    @list_agents() { @arr; }
-    @list_runs() { @arr; }
-    @cancel() { @obj '.id' "$3"; }
-    @archive() { @obj '.id' "$2"; }
-    @artifacts() { @arr; }
-    @list_models() { @arr; }
+    @run() { @obj __run__out '.agent_id' t '.run_id' r '.url' ''; println "$__run__out"; }
+    @followup() { @obj __followup__out '.run_id' r2; println "$__followup__out"; }
+    @get_run() { @arr at9; @obj __get_run__out '.status' FINISHED '.result' '' '.reviews' "$at9"; println "$__get_run__out"; }
+    @list_agents() { @arr __list_agents__out; println "$__list_agents__out"; }
+    @list_runs() { @arr __list_runs__out; println "$__list_runs__out"; }
+    @cancel() { @obj __cancel__out '.id' "$3"; println "$__cancel__out"; }
+    @archive() { @obj __archive__out '.id' "$2"; println "$__archive__out"; }
+    @artifacts() { @arr __artifacts__out; println "$__artifacts__out"; }
+    @list_models() { @arr __list_models__out; println "$__list_models__out"; }
   }
   agents__load_adaptor two-words
   command -v two_words_run >/dev/null || fail "two_words_run is not defined"
   run agents__adaptor_registered two-words
   assert_output "true"
-  run agents__token_env_name "$(@set "$(agents__new_run_options)" '.provider' two-words)"
+  @set at10 "$(agents__new_run_options)" '.provider' two-words
+  run agents__token_env_name "$at10"
   assert_output "TWO_WORDS_KEY"
 }

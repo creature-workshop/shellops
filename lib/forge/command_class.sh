@@ -19,7 +19,7 @@ Prints the review-merge command of every adaptor as a struct array of command
 strings; a forge with no such CLI contributes no entry.
 FUN
 __forge__command_class__signatures() {
-  __forge__command_class__signatures__list="$(@arr)"
+  @arr __forge__command_class__signatures__list
   for __forge__command_class__signatures__member in \
     gitlab__review_merge_command \
     github__review_merge_command \
@@ -27,8 +27,8 @@ __forge__command_class__signatures() {
   do
     __forge__command_class__signatures__one="$("$__forge__command_class__signatures__member")"
     if @defined "$__forge__command_class__signatures__one"; then
-      __forge__command_class__signatures__one="$(@wrap "$__forge__command_class__signatures__one")"
-      __forge__command_class__signatures__list="$(@push "$__forge__command_class__signatures__list" "$__forge__command_class__signatures__one")"
+      @wrap __forge__command_class__signatures__one "$__forge__command_class__signatures__one"
+      @push __forge__command_class__signatures__list "$__forge__command_class__signatures__list" "$__forge__command_class__signatures__one"
     fi
   done
   println "$__forge__command_class__signatures__list"
@@ -44,10 +44,13 @@ forge__command_merges_review_branch() {
   # The shell-aware lexer is shared with lib/git's classifiers so every
   # classifier reads commands the same way.
   __forge__command_merges_review_branch__list="$(__forge__command_class__signatures)"
-  __forge__command_merges_review_branch__signatures="$(@join "$__forge__command_merges_review_branch__list" ";")"
+  @join __forge__command_merges_review_branch__signatures "$__forge__command_merges_review_branch__list" ";"
   println "$1" \
-    | @succeeds awk \
-      -v "signatures=$__forge__command_merges_review_branch__signatures" \
-      -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
-      -f "$SHELLOPS_DIR/lib/forge/merges_review_branch.awk"
+    | {
+      @succeeds __forge__command_merges_review_branch__out awk \
+        -v "signatures=$__forge__command_merges_review_branch__signatures" \
+        -f "$SHELLOPS_DIR/lib/git/shell_lex.awk" \
+        -f "$SHELLOPS_DIR/lib/forge/merges_review_branch.awk"
+      println "$__forge__command_merges_review_branch__out"
+    }
 }

@@ -72,13 +72,12 @@ releases__attempt__run() {
     "$__releases__attempt__run__candidate" \
     "$__releases__attempt__run__version"
   )"
-  __releases__attempt__run__top="$(@get "$__releases__attempt__run__tiers" '.[-1]')"
-  __releases__attempt__run__outcome="$(@reduce \
+  @get __releases__attempt__run__top "$__releases__attempt__run__tiers" '.[-1]'
+  @reduce __releases__attempt__run__outcome \
     __releases__attempt__earn \
     "$__releases__attempt__run__tiers" \
     "$__releases__attempt__run__start" \
     "$__releases__attempt__run__top"
-  )"
 
   println "$__releases__attempt__run__outcome"
   __releases__attempt__ran_through "$__releases__attempt__run__outcome"
@@ -88,7 +87,7 @@ releases__attempt__run() {
 Logs the attempt that starts: on <candidate>, at <version>, over <tiers>.
 FUN
 __releases__attempt__announce() {
-  __releases__attempt__announce__tiers="$(@join "$3" ' ')"
+  @join __releases__attempt__announce__tiers "$3" ' '
   log "Attempt on ${1}: ${2}, tiers ${__releases__attempt__announce__tiers}."
 }
 
@@ -97,11 +96,14 @@ Prints the outcome an attempt on <candidate> at <version> starts from:
 nothing earned, not stopped.
 FUN
 __releases__attempt__outcome() {
-  @obj \
+  @arr __releases__attempt__outcome__arr_1
+  @null __releases__attempt__outcome__null_2
+  @obj __releases__attempt__outcome__out \
     '.candidate' "$1" \
     '.version' "$2" \
-    '.earned' "$(@arr)" \
-    '.stopped' "$(@null)"
+    '.earned' "$__releases__attempt__outcome__arr_1" \
+    '.stopped' "$__releases__attempt__outcome__null_2"
+  println "$__releases__attempt__outcome__out"
 }
 
 : <<'FUN'
@@ -112,28 +114,35 @@ last tier, whose record carries certified.
   $1 outcome   $2 tier   $3 top
 FUN
 __releases__attempt__earn() {
-  __releases__attempt__earn__tier="$(@unwrap "$2")"
+  @unwrap __releases__attempt__earn__tier "$2"
   if ! @is_true "$(__releases__attempt__running "$1")"; then
     println "$1"
     return 0
   fi
-  if __releases__attempt__earn__name="$(releases__attempt__tier \
-    "$(@get "$1" '.candidate')" \
-    "$(@get "$1" '.version')" \
+  if @succeeds __releases__attempt__earn__succeeds_5 [ "$__releases__attempt__earn__tier" = "$3" ]; @get __releases__attempt__earn__get_4 "$1" '.version'; @get __releases__attempt__earn__get_3 "$1" '.candidate'; __releases__attempt__earn__name="$(releases__attempt__tier \
+    "$__releases__attempt__earn__get_3" \
+    "$__releases__attempt__earn__get_4" \
     "$__releases__attempt__earn__tier" \
-    "$(@succeeds [ "$__releases__attempt__earn__tier" = "$3" ])"
+    "$__releases__attempt__earn__succeeds_5"
   )"; then
-    @set "$1" '.earned' "$(@push "$(@get "$1" '.earned')" "$__releases__attempt__earn__name")"
+    @get __releases__attempt__earn__get_6 "$1" '.earned'
+    @push __releases__attempt__earn__push_7 "$__releases__attempt__earn__get_6" "$__releases__attempt__earn__name"
+    @set __releases__attempt__earn__out "$1" '.earned' "$__releases__attempt__earn__push_7"
+    println "$__releases__attempt__earn__out"
     return 0
   fi
-  @set "$1" '.stopped' "$__releases__attempt__earn__tier"
+  @set __releases__attempt__earn__out "$1" '.stopped' "$__releases__attempt__earn__tier"
+  println "$__releases__attempt__earn__out"
 }
 
 : <<'FUN'
 Prints true while the <outcome> has not stopped, false once it has.
 FUN
 __releases__attempt__running() {
-  @succeeds [ "$(@get "$1" '.stopped')" = "$(@null)" ]
+  @get __releases__attempt__running__get_8 "$1" '.stopped'
+  @null __releases__attempt__running__null_9
+  @succeeds __releases__attempt__running__out [ "$__releases__attempt__running__get_8" = "$__releases__attempt__running__null_9" ]
+  println "$__releases__attempt__running__out"
 }
 
 : <<'FUN'
@@ -159,7 +168,7 @@ releases__attempt__version() {
     error "attempt: ${1} holds no lock, so it is on no version."
     return 1
   }
-  __releases__attempt__version__latest="$(@get "$__releases__attempt__version__lock" '.release.latest' '')"
+  @get __releases__attempt__version__latest "$__releases__attempt__version__lock" '.release.latest' ''
   if ! @defined "$__releases__attempt__version__latest"; then
     error "attempt: the lock at ${1} records no latest version."
     return 1
@@ -178,8 +187,12 @@ own (ADR 000033). Stable is never among them; a person grants it.
 Usage: releases__attempt__tiers
 PUB_FUN
 releases__attempt__tiers() {
+  # shellcheck disable=SC2046  # the tier words split into one element each
+  @arr __releases__attempt__tiers__arr_10 $(versions__tier_words)
+  @arr __releases__attempt__tiers__arr_11
+  @reduce __releases__attempt__tiers__out __releases__attempt__keep_automatic "$__releases__attempt__tiers__arr_10" "$__releases__attempt__tiers__arr_11"
   # shellcheck disable=SC2046 # the tier words split into the array's elements on purpose
-  @reduce __releases__attempt__keep_automatic "$(@arr $(versions__tier_words))" "$(@arr)"
+  println "$__releases__attempt__tiers__out"
 }
 
 : <<'FUN'
@@ -188,13 +201,14 @@ earns it on its own, and as it was for dev or a tier a person grants.
   $1 acc   $2 tier
 FUN
 __releases__attempt__keep_automatic() {
-  __releases__attempt__keep_automatic__tier="$(@unwrap "$2")"
+  @unwrap __releases__attempt__keep_automatic__tier "$2"
   if [ "$(versions__tier_rank "$__releases__attempt__keep_automatic__tier")" -eq 0 ]; then
     println "$1"
     return 0
   fi
   if @is_true "$(bump__rung_is_automatic "$__releases__attempt__keep_automatic__tier")"; then
-    @push "$1" "$__releases__attempt__keep_automatic__tier"
+    @push __releases__attempt__keep_automatic__out "$1" "$__releases__attempt__keep_automatic__tier"
+    println "$__releases__attempt__keep_automatic__out"
     return 0
   fi
   println "$1"
@@ -300,10 +314,12 @@ FUN
 __releases__attempt__writes() {
   if @is_true "$2"; then
     __releases__attempt__writes__certified="$(releases__certified__write "$1")" || return 1
-    @arr "$__releases__attempt__writes__certified"
+    @arr __releases__attempt__writes__out "$__releases__attempt__writes__certified"
+    println "$__releases__attempt__writes__out"
     return 0
   fi
-  @arr
+  @arr __releases__attempt__writes__out
+  println "$__releases__attempt__writes__out"
 }
 
 : <<'FUN'
@@ -340,12 +356,14 @@ Usage: releases__attempt__earned <candidate> <tier>
 PUB_FUN
 releases__attempt__earned() {
   __releases__attempt__earned__tags="$(git__tags)" || return 1
-  __releases__attempt__earned__records="$(@reduce __releases__attempt__pick_record "$__releases__attempt__earned__tags" "$(@arr)" "$1" "$2")"
+  @arr __releases__attempt__earned__arr_12
+  @reduce __releases__attempt__earned__records __releases__attempt__pick_record "$__releases__attempt__earned__tags" "$__releases__attempt__earned__arr_12" "$1" "$2"
   if @empty "$__releases__attempt__earned__records"; then
     printf '\n'
     return 0
   fi
-  @get "$__releases__attempt__earned__records" '.[0]'
+  @get __releases__attempt__earned__out "$__releases__attempt__earned__records" '.[0]'
+  println "$__releases__attempt__earned__out"
 }
 
 : <<'FUN'
@@ -354,9 +372,10 @@ record of <candidate> on <tier>, and as it was otherwise.
   $1 acc   $2 tag   $3 candidate   $4 tier
 FUN
 __releases__attempt__pick_record() {
-  __releases__attempt__pick_record__tag="$(@unwrap "$2")"
+  @unwrap __releases__attempt__pick_record__tag "$2"
   if @is_true "$(__releases__attempt__is_record_of "$__releases__attempt__pick_record__tag" "$3" "$4")"; then
-    @push "$1" "$__releases__attempt__pick_record__tag"
+    @push __releases__attempt__pick_record__out "$1" "$__releases__attempt__pick_record__tag"
+    println "$__releases__attempt__pick_record__out"
     return 0
   fi
   println "$1"
@@ -370,20 +389,25 @@ that names no version included.
 FUN
 __releases__attempt__is_record_of() {
   __releases__attempt__is_record_of__parsed="$(versions__parse_version "$1" 2>/dev/null)" || {
-    @false
+    @false __releases__attempt__is_record_of__out
+    println "$__releases__attempt__is_record_of__out"
     return 0
   }
-  if [ "$(@get "$__releases__attempt__is_record_of__parsed" '.pre_type' '')" != "$3" ]; then
-    @false
+  if @get __releases__attempt__is_record_of__get_13 "$__releases__attempt__is_record_of__parsed" '.pre_type' ''; [ "$__releases__attempt__is_record_of__get_13" != "$3" ]; then
+    @false __releases__attempt__is_record_of__out
+    println "$__releases__attempt__is_record_of__out"
     return 0
   fi
   if [ "$(releases__record__at "$1" 2>/dev/null)" != "$1" ]; then
-    @false
+    @false __releases__attempt__is_record_of__out
+    println "$__releases__attempt__is_record_of__out"
     return 0
   fi
   if [ "$(git__commits__parent_of "$1" 2>/dev/null)" != "$2" ]; then
-    @false
+    @false __releases__attempt__is_record_of__out
+    println "$__releases__attempt__is_record_of__out"
     return 0
   fi
-  @true
+  @true __releases__attempt__is_record_of__out
+  println "$__releases__attempt__is_record_of__out"
 }

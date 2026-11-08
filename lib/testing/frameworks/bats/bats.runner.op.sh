@@ -30,7 +30,8 @@ One is bats's own serial path and needs no GNU parallel, so a suite that names
 no count runs exactly as it did before anyone chose one.
 FUN
 __testing__frameworks__bats__jobs() {
-  @get "$1" '.jobs' 1
+  @get __testing__frameworks__bats__jobs__out "$1" '.jobs' 1
+  println "$__testing__frameworks__bats__jobs__out"
 }
 
 :<<'DOC'
@@ -96,18 +97,21 @@ FUN
 The resolver-owned discovery strategies bats opts into.
 FUN
   @strategies() {
-    @arr sibling filename
+    @arr __at_out sibling filename
+    println "$__at_out"
   }
 
   :<<'FUN'
 bats's default suite config, used when a manifest sets no overrides.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at1 sibling filename
+    @obj __at_out \
       '.runner' "bats" \
       '.root' "test" \
       '.glob' "*.bats" \
-      '.discovery' "$(@arr sibling filename)"
+      '.discovery' "$__at1"
+    println "$__at_out"
   }
 }
 

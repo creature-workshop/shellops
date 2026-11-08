@@ -34,10 +34,10 @@ testing__metrics__record_verdict() {
     return 0
   }
 
-  __testing__metrics__record_verdict__judged="$(@patch \
-    "$(@set "$__testing__metrics__record_verdict__record" '.escapes' "$2")" \
+  @set __testing__metrics__record_verdict__set_1 "$__testing__metrics__record_verdict__record" '.escapes' "$2"
+  @patch __testing__metrics__record_verdict__judged \
+    "$__testing__metrics__record_verdict__set_1" \
     '.selector_escapes' "${3:-}"
-  )"
   if ! @is_true "$(__testing__metrics__valid "$__testing__metrics__record_verdict__judged")"; then
     error "testing/metrics: refusing to write a verdict the schema rejects (errors above)."
     return 0

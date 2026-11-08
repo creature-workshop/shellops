@@ -12,7 +12,8 @@ setup() {
   assert_equal "$(@int 12)" '12'
   assert_equal "$(@int -3)" '-3'
   assert_equal "$(@int 0)" '0'
-  assert_equal "$(@typeof "$(@int 12)")" 'number'
+  @typeof at1 "$(@int 12)"
+  assert_equal "$at1" 'number'
 }
 
 @test "@int: a fraction, letters, a leading zero, a space and the empty string fail, naming the value" {
@@ -27,8 +28,10 @@ setup() {
   assert_equal "$(@number 12)" '12'
   assert_equal "$(@number 1.5)" '1.5'
   assert_equal "$(@number -2e-3)" '-2e-3'
-  assert_equal "$(@typeof "$(@number 1.5)")" 'number'
-  assert_equal "$(@typeof "$(@number -2e-3)")" 'number'
+  @typeof at2 "$(@number 1.5)"
+  assert_equal "$at2" 'number'
+  @typeof at3 "$(@number -2e-3)"
+  assert_equal "$at3" 'number'
 }
 
 @test "@number: a trailing point, a bare exponent, letters and the empty string fail, naming the value" {
@@ -62,18 +65,25 @@ setup() {
 }
 
 @test "@is_zero: two or more arguments are a command, and its answer is tested" {
-  run @is_zero @len "$(@arr)"
+  @arr at4
+  run @is_zero printing @len "$at4"
   assert_success
-  run @is_zero @len "$(@arr a b)"
+  @arr at5 a b
+  run @is_zero printing @len "$at5"
   assert_failure
   run @is_zero printf '%s' 0
   assert_success
 }
 
 @test "a constructed number lands in a struct as a number, where a printed one lands as a string" {
-  record="$(@obj '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$(@wrap 1)")"
-  assert_equal "$(@typeof "$record" '.limit')" 'number'
-  assert_equal "$(@typeof "$record" '.rate')" 'number'
-  assert_equal "$(@typeof "$record" '.spelled')" 'string'
-  assert_equal "$(@get "$record" '.limit')" '1'
+  @wrap at6 1
+  @obj record '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$at6"
+  @typeof at7 "$record" '.limit'
+  assert_equal "$at7" 'number'
+  @typeof at8 "$record" '.rate'
+  assert_equal "$at8" 'number'
+  @typeof at9 "$record" '.spelled'
+  assert_equal "$at9" 'string'
+  @get at10 "$record" '.limit'
+  assert_equal "$at10" '1'
 }

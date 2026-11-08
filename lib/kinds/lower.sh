@@ -13,8 +13,8 @@ lowered copy is what loads, derived under the owner's .ops/__compiled__/
 
   kinds__lower type int "is from default" "is from" lib/structs/types/int.type.op.sh
     ->  int_is() { ... }
-        int_from() { ... }
-        int_default() { ... }
+        int_from() { ...; }
+        int_default() { ...; }
 MODULE
 
 : <<'PUB_FUN'

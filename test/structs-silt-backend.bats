@@ -6,8 +6,7 @@
 # it validates through strata, following a reference to another schema
 # file; it runs a jq expression through the installed jq with the document
 # translated, and refuses it by name when none is installed; and its own
-# splits leave the caller's IFS as they found it. That it answers as the jq
-# backend does is test/structs-differential.bats.
+# splits leave the caller's IFS as they found it.
 
 # The case programs are single-quoted on purpose: they expand inside the
 # child shell the backend runs in, never here.
@@ -25,34 +24,35 @@ on_silt() {
 @test "a value written as JSON, as SILT, and as SILT on one line reads as the same struct" {
   run on_silt '
     json="{\"a\":[1,2]}"
-    silt="$(@compact "$json")"
-    flat="$(__structs__each "[$json]")"
-    printf "%s|%s|%s\n" "$(@get "$json" ".a[1]")" "$(@get "$silt" ".a[1]")" "$(@get "$flat" ".a[1]")"
+    @compact silt "$json"
+    __structs__each "[$json]"; flat="$__structs__RESULT"
+    @get a "$json" ".a[1]"; @get b "$silt" ".a[1]"; @get c "$flat" ".a[1]"
+    printf "%s|%s|%s\n" "$a" "$b" "$c"
   '
   assert_success
   assert_output "2|2|2"
 }
 
 @test "a map or a list prints as a SILT document, and a scalar in its JSON spelling" {
-  run on_silt '@obj ".name" bats ".tags" "[\"a\"]"; @first "[\"x\"]"; @first "[3]"; @first "[null]"'
+  run on_silt '@obj o ".name" bats ".tags" "[\"a\"]"; println "$o"; @first x "[\"x\"]"; println "$x"; @first y "[3]"; println "$y"; @first z "[null]"; println "$z"'
   assert_success
   assert_output "$(printf '0."name":str="bats"\n0."tags":list\n1.0:str="a"\n"x"\n3\nnull')"
 }
 
 @test "a map or a list of one member prints as its one-line document, and reads back" {
-  run on_silt 'o="$(@obj ".a" "[1]")"; a="$(@get "$o" ".a")"; printf "%s|%s|%s\n" "$a" "$(@len "$a")" "$(@typeof "$a")"'
+  run on_silt '@obj o ".a" "[1]"; @get a "$o" ".a"; @len n "$a"; @typeof t "$a"; printf "%s|%s|%s\n" "$a" "$n" "$t"'
   assert_success
   assert_output '0.0:int=1|1|array'
 }
 
 @test "a JSON number that opens like a SILT line is read as the number" {
-  run on_silt '@push "[]" 0.5'
+  run on_silt '@push l "[]" 0.5; println "$l"'
   assert_success
   assert_output '0.0:float=0.5'
 }
 
 @test "text that is no struct joins a list as a string, a quote and a backslash inside it kept" {
-  run on_silt '@get "$(@push "[]" "say \"hi\" \\ there")" ".[0]"'
+  run on_silt '@push l "[]" "say \"hi\" \\ there"; @get v "$l" ".[0]"; println "$v"'
   assert_success
   assert_output 'say "hi" \ there'
 }
@@ -61,11 +61,13 @@ on_silt() {
   command -v strace >/dev/null 2>&1 || skip "strace is not installed"
   run strace -f -qq -e trace=execve -o "$BATS_TEST_TMPDIR/trace" \
     env STRUCTS_BACKEND=silt bash -c ". '$SHELLOPS_DIR/.envrc'"'
-      o="$(@obj ".name" bats ".n" 3)"
-      o="$(@set "$o" ".tags" "$(@arr a b)")"
-      @get "$o" ".name"; @typeof "$o"; @len "$(@get "$o" ".tags")"; @join "$(@get "$o" ".tags")" ,
+      @obj o ".name" bats ".n" 3
+      @arr tags a b
+      @set o "$o" ".tags" "$tags"
+      @get name "$o" ".name"; @typeof t "$o"; @get tags "$o" ".tags"; @len n "$tags"; @join j "$tags" ,
       @let "$o" __t__ name n
-      @merge "$o" "$(@obj ".n" 4)"
+      @obj more ".n" 4
+      @merge m "$o" "$more"
     '
   assert_success
   run grep -c 'execve("[^"]*/jq"' "$BATS_TEST_TMPDIR/trace"
@@ -113,9 +115,11 @@ on_silt() {
 
 @test "merge: the right map wins a key, and the arrays option combines two lists" {
   run on_silt '
-    @merge "{\"a\":1,\"b\":2}" "{\"b\":3,\"c\":4}"
-    @merge "{\"t\":[1]}" "{\"t\":[1,2]}" "$(@obj ".arrays" concat)"
-    @merge "{\"t\":[1]}" "{\"t\":[1,2]}" "$(@obj ".arrays" union)"
+    @merge m1 "{\"a\":1,\"b\":2}" "{\"b\":3,\"c\":4}"; println "$m1"
+    @obj concat ".arrays" concat
+    @merge m2 "{\"t\":[1]}" "{\"t\":[1,2]}" "$concat"; println "$m2"
+    @obj union ".arrays" union
+    @merge m3 "{\"t\":[1]}" "{\"t\":[1,2]}" "$union"; println "$m3"
   '
   assert_success
   assert_output "$(printf '0."a":int=1\n0."b":int=3\n0."c":int=4\n0."t":list\n1.0:int=1\n1.1:int=1\n1.2:int=2\n0."t":list\n1.0:int=1\n1.1:int=2')"
@@ -123,33 +127,34 @@ on_silt() {
 
 @test "deepmerge: nested maps merge, and the arrays option reaches every depth" {
   run on_silt '
-    @deepmerge "{\"a\":{\"x\":1}}" "{\"a\":{\"y\":2}}"
-    @deepmerge "{\"a\":{\"t\":[1]}}" "{\"a\":{\"t\":[2]}}" "$(@obj ".arrays" concat)"
+    @deepmerge m1 "{\"a\":{\"x\":1}}" "{\"a\":{\"y\":2}}"; println "$m1"
+    @obj concat ".arrays" concat
+    @deepmerge m2 "{\"a\":{\"t\":[1]}}" "{\"a\":{\"t\":[2]}}" "$concat"; println "$m2"
   '
   assert_success
   assert_output "$(printf '0."a":map\n1."x":int=1\n1."y":int=2\n0."a":map\n1."t":list\n2.0:int=1\n2.1:int=2')"
 }
 
 @test "pluck: the field of each element, null where an element lacks it" {
-  run on_silt '@pluck "[{\"name\":\"a\"},{\"name\":\"b\"},{}]" .name'
+  run on_silt '@pluck p "[{\"name\":\"a\"},{\"name\":\"b\"},{}]" .name; println "$p"'
   assert_success
   assert_output "$(printf '0.0:str="a"\n0.1:str="b"\n0.2:null')"
 }
 
 @test "project: the keys a constructor names, in its order" {
-  run on_silt '@project "[{\"name\":\"a\",\"x\":1,\"y\":2}]" "{x, name}"'
+  run on_silt '@project p "[{\"name\":\"a\",\"x\":1,\"y\":2}]" "{x, name}"; println "$p"'
   assert_success
   assert_output "$(printf '0.0:map\n1."x":int=1\n1."name":str="a"')"
 }
 
 @test "flatten: a tree of named nodes as one map keyed by the path to each" {
-  run on_silt '@flatten "{\"lib\":{\"owner\":\"a\",\"areas\":{\"log\":{\"owner\":\"b\"}}}}" areas'
+  run on_silt '@flatten f "{\"lib\":{\"owner\":\"a\",\"areas\":{\"log\":{\"owner\":\"b\"}}}}" areas; println "$f"'
   assert_success
   assert_output "$(printf '0."lib":map\n1."owner":str="a"\n0."lib.log":map\n1."owner":str="b"')"
 }
 
 @test "dump: a struct as JSON over several lines, as jq prints it" {
-  run on_silt '@dump "{\"a\":[1]}"'
+  run on_silt '@dump d "{\"a\":[1]}"; println "$d"'
   assert_success
   assert_output "$(printf '{\n  "a": [\n    1\n  ]\n}')"
 }
@@ -161,17 +166,17 @@ on_silt() {
 }
 
 @test "a verb that takes a jq expression runs through the installed jq, the document translated" {
-  run on_silt '@filter "$(@arr 1 2 3)" ". > 1"'
+  run on_silt '@arr l 1 2 3; @filter f "$l" ". > 1"; println "$f"'
   assert_success
   assert_struct '[2,3]'
 
-  run on_silt '@dump "$(@obj .a 1 .b 2)" "del(.a)"'
+  run on_silt '@obj o .a 1 .b 2; @dump d "$o" "del(.a)"; println "$d"'
   assert_success
   assert_output '{
   "b": 2
 }'
 
-  run on_silt '@join "$(@arr "$(@obj .x a)" "$(@obj .x b)")" , ".x"'
+  run on_silt '@obj a .x a; @obj b .x b; @arr l "$a" "$b"; @join j "$l" , ".x"; println "$j"'
   assert_success
   assert_output 'a,b'
 }
@@ -183,17 +188,17 @@ on_silt() {
 }
 
 @test "a path that is a jq expression reaches jq, and a plain path never does" {
-  run on_silt '@get "$(@obj .glob "*.rs")" ".glob | if type == \"array\" then . else [.] end" "$(@arr)"'
+  run on_silt '@obj o .glob "*.rs"; @arr none; @get g "$o" ".glob | if type == \"array\" then . else [.] end" "$none"; println "$g"'
   assert_success
   assert_output '[
   "*.rs"
 ]'
 
-  run on_silt '@get "$(@arr "$(@obj .id 3)")" ".[0].id // empty"'
+  run on_silt '@obj i .id 3; @arr l "$i"; @get v "$l" ".[0].id // empty"; println "$v"'
   assert_success
   assert_output '3'
 
-  run on_silt '@typeof "$(@obj .a "$(@arr 1 2)")" ".a | length"'
+  run on_silt '@arr l 1 2; @obj o .a "$l"; @typeof t "$o" ".a | length"; println "$t"'
   assert_success
   assert_output 'number'
 
@@ -205,19 +210,19 @@ true'
 }
 
 @test "jq: a SILT document on stdin and a SILT --argjson value reach the script as JSON, and raw input as written" {
-  run on_silt 'println "$(@obj .n 1)" | jq -c --argjson other "$(@arr 2 3)" "[.n, \$other[]]"'
+  run on_silt '@obj o .n 1; @arr l 2 3; println "$o" | jq -c --argjson other "$l" "[.n, \$other[]]"'
   assert_success
   assert_struct '[1,2,3]'
 
-  run on_silt 'println "$(@obj .n 1)" | jq -c ".n"'
+  run on_silt '@obj o .n 1; println "$o" | jq -c ".n"'
   assert_success
   assert_output '1'
 
-  run on_silt 'printf "%s\n\n%s\n" "$(@obj .n 1)" "$(@arr 2 3)" | jq -c "[.n, input[]]"'
+  run on_silt '@obj o .n 1; @arr l 2 3; printf "%s\n\n%s\n" "$o" "$l" | jq -c "[.n, input[]]"'
   assert_success
   assert_struct '[1,2,3]'
 
-  run on_silt '@from_codeblock "$(printf "%s\n" "\`\`\`json" "{\"a\": 1}" "\`\`\`")"'
+  run on_silt '@from_codeblock c "$(printf "%s\n" "\`\`\`json" "{\"a\": 1}" "\`\`\`")"; println "$c"'
   assert_success
   assert_struct '{"a":1}'
 
@@ -235,21 +240,21 @@ true'
   done
   PATH="$BATS_TEST_TMPDIR/nojq" command -v jq >/dev/null && skip "host jq outside /usr/bin and /bin"
 
-  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@join "[\"a\"]" , ".x"'
+  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@join j "[\"a\"]" , ".x"'
   assert_failure
   assert_output --partial "@join with a template: needs the jq backend"
 
-  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@filter "[1]" ". > 0"'
+  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@filter f "[1]" ". > 0"'
   assert_failure
   assert_output --partial "this verb needs the jq backend"
 }
 
 @test "push and sum refuse the wrong kind of value in the jq backend's words" {
-  run on_silt '@push "{}" ".tags" 1'
+  run on_silt '@push l "{}" ".tags" 1'
   assert_failure
   assert_output --partial "append: expected array at '.tags', got 'null'"
 
-  run on_silt '@sum "{\"a\":1}"'
+  run on_silt '@sum s "{\"a\":1}"'
   assert_failure
   assert_output --partial "@sum: expected array, got 'object'"
 }

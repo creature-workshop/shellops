@@ -23,16 +23,22 @@ __bump__apply_bump() {
 
   case "$__bump__apply_bump__level" in
     major)
-      __bump__apply_bump__next="$(( $(@get "$__bump__apply_bump__version" '.major' 0) + 1 ))"
-      @set "$__bump__apply_bump__version" '.major' "$__bump__apply_bump__next" '.minor' 0 '.patch' 0
+      @get __bump__apply_bump__get_1 "$__bump__apply_bump__version" '.major' 0
+      __bump__apply_bump__next="$(( __bump__apply_bump__get_1 + 1 ))"
+      @set __bump__apply_bump__out "$__bump__apply_bump__version" '.major' "$__bump__apply_bump__next" '.minor' 0 '.patch' 0
+      println "$__bump__apply_bump__out"
       ;;
     minor)
-      __bump__apply_bump__next="$(( $(@get "$__bump__apply_bump__version" '.minor' 0) + 1 ))"
-      @set "$__bump__apply_bump__version" '.minor' "$__bump__apply_bump__next" '.patch' 0
+      @get __bump__apply_bump__get_2 "$__bump__apply_bump__version" '.minor' 0
+      __bump__apply_bump__next="$(( __bump__apply_bump__get_2 + 1 ))"
+      @set __bump__apply_bump__out "$__bump__apply_bump__version" '.minor' "$__bump__apply_bump__next" '.patch' 0
+      println "$__bump__apply_bump__out"
       ;;
     patch)
-      __bump__apply_bump__next="$(( $(@get "$__bump__apply_bump__version" '.patch' 0) + 1 ))"
-      @set "$__bump__apply_bump__version" '.patch' "$__bump__apply_bump__next"
+      @get __bump__apply_bump__get_3 "$__bump__apply_bump__version" '.patch' 0
+      __bump__apply_bump__next="$(( __bump__apply_bump__get_3 + 1 ))"
+      @set __bump__apply_bump__out "$__bump__apply_bump__version" '.patch' "$__bump__apply_bump__next"
+      println "$__bump__apply_bump__out"
       ;;
     *)
       println "$__bump__apply_bump__version"

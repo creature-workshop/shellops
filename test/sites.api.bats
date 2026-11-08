@@ -17,20 +17,23 @@ load_fixture_sites() {
 }
 
 environment() {
-  @obj '.kind' environment '.environment' "$1"
+  @obj __environment__out '.kind' environment '.environment' "$1"
+  println "$__environment__out"
 }
 
 @test "sites__names: every site plugin under lib, branch and homebrew-tap among them" {
   run sites__names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.site.op.sh' | wc -l)"
+  @len at1 "$output"
+  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.site.op.sh' | wc -l)"
   assert_output --partial '"branch"'
   assert_output --partial '"homebrew-tap"'
 }
 
 @test "every site plugin answers the required role, put" {
   __missing=""
-  for __name in $(@join "$(sites__names)" ' '); do
+  @join at2 "$(sites__names)" ' '
+  for __name in $at2; do
     command -v "$(kinds__fn "$__name" put)" > /dev/null 2>&1 \
       || __missing="$__missing $__name"
   done
@@ -38,22 +41,28 @@ environment() {
 }
 
 @test "sites__is_kinded: a site naming a kind, and an inert one naming none" {
-  assert_equal "$(sites__is_kinded "$(@obj '.kind' branch '.branch' main)")" true
-  assert_equal "$(sites__is_kinded "$(@obj '.approvers' "$(@arr sre)")")" false
+  @obj at3 '.kind' branch '.branch' main
+  assert_equal "$(sites__is_kinded "$at3")" true
+  @arr at4 sre
+  @obj at5 '.approvers' "$at4"
+  assert_equal "$(sites__is_kinded "$at5")" false
 }
 
 @test "sites__kind_of: the plugin a site names" {
-  run sites__kind_of "$(@obj '.kind' branch '.branch' main)"
+  @obj at6 '.kind' branch '.branch' main
+  run sites__kind_of "$at6"
   assert_success
   assert_output branch
 }
 
 @test "sites__kind_of: a site naming no kind, or one no plugin is registered under, is refused" {
-  run sites__kind_of "$(@obj '.branch' main)"
+  @obj at7 '.branch' main
+  run sites__kind_of "$at7"
   assert_failure
   assert_output --partial "a site names its kind, and this one does not"
 
-  run sites__kind_of "$(@obj '.kind' balloon)"
+  @obj at8 '.kind' balloon
+  run sites__kind_of "$at8"
   assert_failure
   assert_output --partial "Unknown site: balloon"
 }
@@ -61,7 +70,8 @@ environment() {
 @test "sites__put: puts the version through the plugin the site's kind names" {
   load_fixture_sites
 
-  run sites__put production "$(environment live)" "$(@obj '.tag' 1.2.0 '.commit' abc123)"
+  @obj at9 '.tag' 1.2.0 '.commit' abc123
+  run sites__put production "$(environment live)" "$at9"
   assert_success
   assert_output --partial "Deployed abc123 (1.2.0) at production in live."
 }
@@ -69,7 +79,9 @@ environment() {
 @test "sites__put: a site the plugin refuses is refused, saying why" {
   load_fixture_sites
 
-  run sites__put production "$(@obj '.kind' environment)" "$(@obj '.tag' 1.2.0 '.commit' abc123)"
+  @obj at10 '.kind' environment
+  @obj at11 '.tag' 1.2.0 '.commit' abc123
+  run sites__put production "$at10" "$at11"
   assert_failure
   assert_output --partial "a site names its environment, and this one does not"
 }

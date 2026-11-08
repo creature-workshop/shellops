@@ -51,8 +51,8 @@ cover is fully covered, so it prints 100.00.
   coverage__percent "$report"  ->  88.89
 PUB_FUN
 coverage__percent() {
-  __coverage__percent__covered="$(@get "$1" '.totals.covered' 0)"
-  __coverage__percent__total="$(@get "$1" '.totals.total' 0)"
+  @get __coverage__percent__covered "$1" '.totals.covered' 0
+  @get __coverage__percent__total "$1" '.totals.total' 0
 
   __coverage__awk percent \
     -v covered="$__coverage__percent__covered" \
@@ -65,7 +65,8 @@ Prints a report's metric name.
   coverage__metric "$report"  ->  regions
 PUB_FUN
 coverage__metric() {
-  @get "$1" '.metric'
+  @get __coverage__metric__out "$1" '.metric'
+  println "$__coverage__metric__out"
 }
 
 : <<'PUB_FUN'
@@ -86,7 +87,8 @@ args:
   $2  The threshold percent
 PUB_FUN
 coverage__meets_threshold() {
-  @succeeds __coverage__awk meets_threshold -v percent="$1" -v threshold="$2"
+  @succeeds __coverage__meets_threshold__out __coverage__awk meets_threshold -v percent="$1" -v threshold="$2"
+  println "$__coverage__meets_threshold__out"
 }
 
 : <<'FUN'
@@ -98,7 +100,8 @@ args:
   $1  The value
 FUN
 __coverage__is_number() {
-  @succeeds __coverage__awk is_number -v value="$1"
+  @succeeds __coverage__is_number__out __coverage__awk is_number -v value="$1"
+  println "$__coverage__is_number__out"
 }
 
 : <<'PUB_FUN'
@@ -110,7 +113,8 @@ args:
   $2  The thresholds struct
 PUB_FUN
 coverage__threshold_for() {
-  @get "$2" ".\"$(coverage__metric "$1")\""
+  @get __coverage__threshold_for__out "$2" ".\"$(coverage__metric "$1")\""
+  println "$__coverage__threshold_for__out"
 }
 
 : <<'PUB_FUN'

@@ -203,27 +203,36 @@ stub_bats() {
 @test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {
   local frag
   frag="$(bats_suite_schema)"
-  assert_equal "$(@get "$frag" '.properties.runner.const')" "bats"
-  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
-  assert_equal "$(@get "$frag" '.properties.root.type')" "string"
+  @get at1 "$frag" '.properties.runner.const'
+  assert_equal "$at1" "bats"
+  @get at2 "$frag" '.additionalProperties'
+  assert_equal "$at2" "false"
+  @get at3 "$frag" '.properties.root.type'
+  assert_equal "$at3" "string"
   # glob and exclude each accept a single pattern or an array of patterns.
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
   assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
   # jobs is the count of tests run at once; one is the serial path.
-  assert_equal "$(@get "$frag" '.properties.jobs.type')" "integer"
-  assert_equal "$(@get "$frag" '.properties.jobs.minimum')" "1"
+  @get at4 "$frag" '.properties.jobs.type'
+  assert_equal "$at4" "integer"
+  @get at5 "$frag" '.properties.jobs.minimum'
+  assert_equal "$at5" "1"
   # bats names no discovery in its bare fragment: the composer generates the
   # discovery property (default plus bats's opted-in sibling/filename) into the
   # runner's enum, so the fragment itself carries none.
-  assert_equal "$(@get "$frag" '.properties.discovery' 'absent')" "absent"
+  @get at6 "$frag" '.properties.discovery' 'absent'
+  assert_equal "$at6" "absent"
 }
 
 @test "suite_defaults: a bare bats suite resolves to its file/glob conventions" {
   local d
   d="$(bats_suite_defaults)"
-  assert_equal "$(@get "$d" '.runner')" "bats"
-  assert_equal "$(@get "$d" '.root')" "test"
-  assert_equal "$(@get "$d" '.glob')" "*.bats"
+  @get at7 "$d" '.runner'
+  assert_equal "$at7" "bats"
+  @get at8 "$d" '.root'
+  assert_equal "$at8" "test"
+  @get at9 "$d" '.glob'
+  assert_equal "$at9" "*.bats"
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
 }
 

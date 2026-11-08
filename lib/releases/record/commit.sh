@@ -104,10 +104,11 @@ releases__record__write() {
   __releases__record__write__sha="$(git__worktree_head "$__releases__record__write__dir")"
   git__worktree_remove "$__releases__record__write__dir"
   git__tag_annotate "$2" "$__releases__record__write__sha" || return 1
-  @obj \
+  @obj __releases__record__write__out \
     '.name' "$2" \
     '.candidate' "$__releases__record__write__candidate" \
     '.commit' "$__releases__record__write__sha"
+  println "$__releases__record__write__out"
 }
 
 : <<'FUN'
@@ -163,15 +164,16 @@ args:
       commit} as git__remotes__push_leased takes them; none when omitted
 PUB_FUN
 releases__record__publish() {
-  __releases__record__publish__ref="refs/tags/$(@get "$2" '.name')"
-  __releases__record__publish__tag="$(@obj \
+  @get __releases__record__publish__get_1 "$2" '.name'
+  __releases__record__publish__ref="refs/tags/$__releases__record__publish__get_1"
+  @obj __releases__record__publish__tag \
     '.ref' "$__releases__record__publish__ref" \
     '.expected' '' \
     '.commit' "$__releases__record__publish__ref"
-  )"
-  __releases__record__publish__writes="$(@concat \
-    "$(@arr "$__releases__record__publish__tag")" \
-    "${3:-$(@arr)}"
-  )"
+  @arr __releases__record__publish__arr_2 "$__releases__record__publish__tag"
+  @arr __releases__record__publish__arr_3
+  @concat __releases__record__publish__writes \
+    "$__releases__record__publish__arr_2" \
+    "${3:-$__releases__record__publish__arr_3}"
   git__remotes__push_leased "$1" "$__releases__record__publish__writes"
 }

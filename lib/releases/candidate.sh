@@ -35,7 +35,8 @@ releases__release_candidate() {
     return 0
   fi
 
-  log "Proving ${1} as the candidate for ${2}: $(@join "$__releases__release_candidate__names" ", ")."
+  @join __releases__release_candidate__join_1 "$__releases__release_candidate__names" ", "
+  log "Proving ${1} as the candidate for ${2}: $__releases__release_candidate__join_1."
   __releases__release_candidate__verdicts="$(__releases__candidate__verdicts "$__releases__release_candidate__names" "$1")" || return 1
 
   __releases__candidate__verdict "$__releases__release_candidate__verdicts" "$1" "$2"
@@ -56,14 +57,16 @@ FUN
 __releases__candidate__certifications() {
   if ! @defined "${1:-}"; then
     log "No version is planned, so there is no candidate to prove."
-    @arr
+    @arr __releases__candidate__certifications__out
+    println "$__releases__candidate__certifications__out"
     return 0
   fi
 
   __releases__candidate__certifications__ladder="$(promotion__declared)" || return 1
   if ! @defined "$__releases__candidate__certifications__ladder"; then
     log "Nothing to prove: no ladder is declared."
-    @arr
+    @arr __releases__candidate__certifications__out
+    println "$__releases__candidate__certifications__out"
     return 0
   fi
 
@@ -71,7 +74,8 @@ __releases__candidate__certifications() {
 
   if [ "$__releases__candidate__certifications__rung" = "$__releases__candidate__STABLE" ]; then
     log "A stable version is never a candidate: the rc below it stands for ${1} (ADR 000025)."
-    @arr
+    @arr __releases__candidate__certifications__out
+    println "$__releases__candidate__certifications__out"
     return 0
   fi
 
@@ -92,10 +96,11 @@ carried out, and asks none after it.
 Usage: __releases__candidate__verdicts <names> <sha>
 FUN
 __releases__candidate__verdicts() {
-  __releases__candidate__verdicts__all="$(@arr)"
-  for __releases__candidate__verdicts__name in $(@join "$1" ' '); do
+  @arr __releases__candidate__verdicts__all
+  @join __releases__candidate__verdicts__join_2 "$1" ' '
+  for __releases__candidate__verdicts__name in $__releases__candidate__verdicts__join_2; do
     __releases__candidate__verdicts__one="$(certification__certify "$__releases__candidate__verdicts__name" "$2")" || return 1
-    __releases__candidate__verdicts__all="$(@concat "$__releases__candidate__verdicts__all" "$__releases__candidate__verdicts__one")"
+    @concat __releases__candidate__verdicts__all "$__releases__candidate__verdicts__all" "$__releases__candidate__verdicts__one"
   done
   println "$__releases__candidate__verdicts__all"
 }
@@ -114,7 +119,7 @@ __releases__candidate__verdict() {
     return 0
   fi
 
-  __releases__candidate__verdict__red="$(@filter "$1" ".state != \"$forge__OUTCOME_SUCCESS\"")"
+  @filter __releases__candidate__verdict__red "$1" ".state != \"$forge__OUTCOME_SUCCESS\""
 
   if ! @empty "$__releases__candidate__verdict__red"; then
     error "release: ${2} is not proven as the candidate for ${3}; red: $(__releases__candidate__describe "$__releases__candidate__verdict__red")."
@@ -131,15 +136,20 @@ Prints the red verdicts <verdicts> as one line a reader can act on.
     ->  staging-github failure https://x/1
 FUN
 __releases__candidate__describe() {
-  @join "$(@map __releases__candidate__describe_one "$1")" "; "
+  @map __releases__candidate__describe__map_3 __releases__candidate__describe_one "$1"
+  @join __releases__candidate__describe__out "$__releases__candidate__describe__map_3" "; "
+  println "$__releases__candidate__describe__out"
 }
 
 : <<'FUN'
 @map callback: one red verdict <element> as its check, state and run.
 FUN
 __releases__candidate__describe_one() {
+  @get __releases__candidate__describe_one__get_4 "$1" '.check' ''
+  @get __releases__candidate__describe_one__get_5 "$1" '.state' ''
+  @get __releases__candidate__describe_one__get_6 "$1" '.url' ''
   printf '%s %s %s\n' \
-    "$(@get "$1" '.check' '')" \
-    "$(@get "$1" '.state' '')" \
-    "$(@get "$1" '.url' '')"
+    "$__releases__candidate__describe_one__get_4" \
+    "$__releases__candidate__describe_one__get_5" \
+    "$__releases__candidate__describe_one__get_6"
 }

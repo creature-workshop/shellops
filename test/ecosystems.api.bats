@@ -31,19 +31,22 @@ declare_ecosystems() {
 # they were asked and name a file of their own.
 stub_ecosystem() {
   eval "$(kinds__fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
-  eval "$(kinds__fn "$1" version_files)() { @arr \"${1}.lock\" \"${1}.toml\"; }"
+  eval "$(kinds__fn "$1" version_files)() { @arr __version_files__out \"${1}.lock\" \"${1}.toml\"; println \"\$__version_files__out\"; }"
 }
 
 @test "ecosystems__names: every ecosystem plugin under lib, cargo among them" {
   run ecosystems__names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
-  assert_equal "$(@get "$output" '.[0]')" cargo
+  @len at1 "$output"
+  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
+  @get at2 "$output" '.[0]'
+  assert_equal "$at2" cargo
 }
 
 @test "every ecosystem answers each required role" {
   __missing=""
-  for __name in $(@join "$(ecosystems__names)" ' '); do
+  @join at3 "$(ecosystems__names)" ' '
+  for __name in $at3; do
     for __role in sync_version version_files; do
       command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
@@ -57,7 +60,8 @@ stub_ecosystem() {
 
   run ecosystems__declared
   assert_success
-  assert_output "$(@arr cargo)"
+  @arr at4 cargo
+  assert_output "$at4"
 }
 
 @test "ecosystems__declared: a manifest declaring none" {
@@ -65,7 +69,8 @@ stub_ecosystem() {
 
   run ecosystems__declared
   assert_success
-  assert_output "$(@arr)"
+  @arr at5
+  assert_output "$at5"
 }
 
 @test "ecosystems__sync_version: hands the version to every declared ecosystem" {
@@ -92,7 +97,8 @@ stub_ecosystem() {
 
   run ecosystems__version_files
   assert_success
-  assert_output "$(@arr cargo.lock cargo.toml)"
+  @arr at6 cargo.lock cargo.toml
+  assert_output "$at6"
 }
 
 @test "ecosystems__version_files: a manifest declaring none names no file" {
@@ -100,7 +106,8 @@ stub_ecosystem() {
 
   run ecosystems__version_files
   assert_success
-  assert_output "$(@arr)"
+  @arr at7
+  assert_output "$at7"
 }
 
 @test "a declared ecosystem that is not registered is refused, before any role runs" {
@@ -125,7 +132,8 @@ stub_ecosystem() {
 
   mkdir -p "$TMPROOT/.ops/config"
   printf 'cargo:\n  path: engine/Cargo.toml\n  workspace: true\n' > "$TMPROOT/.ops/config/ecosystems.yaml"
-  assert_equal "$(@join "$(ecosystems__declared)" ' ')" "cargo"
+  @join at8 "$(ecosystems__declared)" ' '
+  assert_equal "$at8" "cargo"
   assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
   assert_equal "$(ecosystems__setting cargo workspace)" "true"
   assert_equal "$(ecosystems__setting cargo missing a-default)" "a-default"
@@ -133,7 +141,8 @@ stub_ecosystem() {
 
 @test "ecosystems__declaration: shellops's own config declares cargo under engine/" {
   export PROJ="$SHELLOPS_DIR"
-  __manifest__API_CACHE="$(@obj)"
-  assert_equal "$(@join "$(ecosystems__declared)" ' ')" "cargo"
+  @obj __manifest__API_CACHE
+  @join at9 "$(ecosystems__declared)" ' '
+  assert_equal "$at9" "cargo"
   assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
 }

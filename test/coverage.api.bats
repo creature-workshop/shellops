@@ -7,10 +7,14 @@ setup() {
 
 # A normalized report as a coverage runner's coverage_summary role prints it.
 report() {
-  @obj \
+  @obj __report__obj_1 '.covered' "$2" '.total' "$3" '.suite' unit '.runner' demo
+  @obj __report__obj_2 '.src/lib.rs' "$__report__obj_1"
+  @obj __report__obj_3 '.covered' "$2" '.total' "$3"
+  @obj __report__out \
     '.metric' "$1" \
-    '.files' "$(@obj '.src/lib.rs' "$(@obj '.covered' "$2" '.total' "$3" '.suite' unit '.runner' demo)")" \
-    '.totals' "$(@obj '.covered' "$2" '.total' "$3")"
+    '.files' "$__report__obj_2" \
+    '.totals' "$__report__obj_3"
+  println "$__report__out"
 }
 
 @test "percent: covered over total, to two decimals" {
@@ -49,21 +53,21 @@ report() {
 }
 
 @test "threshold_for: reads the threshold keyed by the report's metric" {
-  thresholds="$(@obj '.regions' 90 '.lines' 95)"
+  @obj thresholds '.regions' 90 '.lines' 95
 
   run coverage__threshold_for "$(report lines 1 1)" "$thresholds"
   assert_output "95"
 }
 
 @test "threshold_for: null when the metric has no threshold" {
-  thresholds="$(@obj '.regions' 90)"
+  @obj thresholds '.regions' 90
 
   run coverage__threshold_for "$(report lines 1 1)" "$thresholds"
   assert_output "null"
 }
 
 @test "gate: passes at the threshold and prints the summary line" {
-  thresholds="$(@obj '.regions' 88.89)"
+  @obj thresholds '.regions' 88.89
 
   run coverage__gate "$(report regions 8 9)" "$thresholds"
   assert_success
@@ -71,7 +75,7 @@ report() {
 }
 
 @test "gate: fails below the threshold after printing the summary line" {
-  thresholds="$(@obj '.regions' 90)"
+  @obj thresholds '.regions' 90
 
   run coverage__gate "$(report regions 8 9)" "$thresholds"
   assert_failure
@@ -80,7 +84,7 @@ report() {
 }
 
 @test "gate: a metric with no threshold is informational" {
-  thresholds="$(@obj '.regions' 90)"
+  @obj thresholds '.regions' 90
 
   run coverage__gate "$(report lines 1 100)" "$thresholds"
   assert_success
@@ -88,7 +92,7 @@ report() {
 }
 
 @test "gate: gates each metric against its own threshold" {
-  thresholds="$(@obj '.regions' 50 '.lines' 95)"
+  @obj thresholds '.regions' 50 '.lines' 95
 
   run coverage__gate "$(report regions 8 9)" "$thresholds"
   assert_success
@@ -114,7 +118,8 @@ report() {
 }
 
 @test "percent: a report without totals counts as nothing to cover" {
-  run coverage__percent "$(@obj '.metric' regions)"
+  @obj at4 '.metric' regions
+  run coverage__percent "$at4"
   assert_output "100.00"
 }
 
@@ -137,56 +142,66 @@ report() {
 }
 
 @test "threshold_for: null for an empty thresholds struct" {
-  run coverage__threshold_for "$(report regions 1 1)" "$(@obj)"
+  @obj at5
+  run coverage__threshold_for "$(report regions 1 1)" "$at5"
   assert_output "null"
 }
 
 @test "gate: an empty thresholds struct is informational" {
-  run coverage__gate "$(report regions 0 9)" "$(@obj)"
+  @obj at6
+  run coverage__gate "$(report regions 0 9)" "$at6"
   assert_success
   assert_output "Total coverage: 0.00% (regions)"
 }
 
 @test "gate: nothing to cover passes a threshold of 100" {
-  run coverage__gate "$(report regions 0 0)" "$(@obj '.regions' 100)"
+  @obj at7 '.regions' 100
+  run coverage__gate "$(report regions 0 0)" "$at7"
   assert_success
   assert_output "Total coverage: 100.00% (regions)"
 }
 
 @test "gate: a zero threshold passes zero coverage" {
-  run coverage__gate "$(report lines 0 12)" "$(@obj '.lines' 0)"
+  @obj at8 '.lines' 0
+  run coverage__gate "$(report lines 0 12)" "$at8"
   assert_success
 }
 
 @test "gate: compares the rounded percent it prints" {
-  run coverage__gate "$(report regions 89999 100000)" "$(@obj '.regions' 90)"
+  @obj at9 '.regions' 90
+  run coverage__gate "$(report regions 89999 100000)" "$at9"
   assert_success
   assert_output "Total coverage: 90.00% (regions)"
 
-  run coverage__gate "$(report regions 8999 10000)" "$(@obj '.regions' 90)"
+  @obj at10 '.regions' 90
+  run coverage__gate "$(report regions 8999 10000)" "$at10"
   assert_failure
   assert_line --index 0 "Total coverage: 89.99% (regions)"
 }
 
 @test "gate: a threshold that is not a number is an error, not a pass" {
-  run coverage__gate "$(report regions 9 9)" "$(@obj '.regions' lots)"
+  @obj at11 '.regions' lots
+  run coverage__gate "$(report regions 9 9)" "$at11"
   assert_failure
   assert_output --partial "Threshold for regions is not a number: lots"
 }
 
 @test "gate: a threshold with a fraction is a number" {
-  run coverage__gate "$(report regions 8 9)" "$(@obj '.regions' 88.5)"
+  @obj at12 '.regions' 88.5
+  run coverage__gate "$(report regions 8 9)" "$at12"
   assert_success
 }
 
 @test "gate: a metric with a similar name is not gated" {
-  run coverage__gate "$(report region 0 9)" "$(@obj '.regions' 90)"
+  @obj at13 '.regions' 90
+  run coverage__gate "$(report region 0 9)" "$at13"
   assert_success
   assert_output "Total coverage: 0.00% (region)"
 }
 
 @test "gate: the error names the report's own metric" {
-  run coverage__gate "$(report lines 1 9)" "$(@obj '.regions' 90 '.lines' 50)"
+  @obj at14 '.regions' 90 '.lines' 50
+  run coverage__gate "$(report lines 1 9)" "$at14"
   assert_failure
   assert_output --partial "Coverage 11.11% (lines) is below the 50% threshold"
 }

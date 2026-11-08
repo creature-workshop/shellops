@@ -5,15 +5,12 @@ The SILT backend: the structs verbs run on strata's SILT library, in the
 calling shell, with jq behind only the verbs that take a jq expression
 (ADR 000048).
 
-api.sh imports this fragment when STRUCTS_BACKEND names silt, with SILT's
-verbs present already: the boot sources strata's library when it settles
-on this backend (lib/self/structs.sh). It covers every verb the awk
-backend covers, and the verbs beyond them that SILT has a verb for:
-@merge, @deepmerge, @pluck, @project, @flatten, @dump and @validate. A
-verb whose argument is a jq expression has no meaning without jq: it runs
-through the jq that is installed, the adapter below translating the
-document to JSON on the way in, and refuses by name when none is, as it
-does on the awk backend. The jq form of a verb this backend carries,
+api.sh imports this fragment with SILT's verbs present already: the boot
+sources strata's library before the structs library loads
+(lib/self/structs.sh). A verb whose argument is a jq expression has no
+meaning without jq: it runs through the jq that is installed, the adapter
+below translating the document to JSON on the way in, and refuses by name
+when none is. The jq form of a verb this backend carries,
 @join with a template, @dump with a filter and @project with a computed
 member, is the jq backend's own implementation, imported below.
 
@@ -30,15 +27,15 @@ Reading JSON that holds a map or a list starts one awk. The verbs that
 strata itself runs in awk, among them @unique, @keys, @merge and
 @validate, start one too. Every other verb runs in the calling shell.
 
-  @obj .name bats       ->  0."name":str="bats"
-  @get "$doc" .name     ->  bats
-  @typeof "$doc" .name  ->  string
+  @obj x .name bats       ->  x=0."name":str="bats"
+  @get x "$doc" .name     ->  x=bats
+  @typeof x "$doc" .name  ->  x=string
 FRAGMENT
 
 : <<'DOC'
-The jq backend's implementations, which the jq form of a gated verb runs
-through __structs__jq_form and the adapter, so the two backends agree on
-what a template, a filter or a computed member means.
+The jq implementations of the verbs, which the jq form of a gated verb (a
+template, a filter or a computed member) runs through __structs__jq_form
+and the adapter.
 DOC
 . "$__structs__DIR/jq/backend.sh"
 
@@ -206,9 +203,9 @@ FUN
 __structs__silt__has_jq() {
   __structs__silt__find_jq
   if [ "$__structs__silt__JQ" = none ]; then
-    println false
+    __structs__RESULT=false
   else
-    println true
+    __structs__RESULT=true
   fi
 }
 
@@ -221,7 +218,8 @@ since JSON and raw text are jq's own.
 FUN
 __structs__silt__as_json() {
   __structs__silt__as_json__text="$1"
-  if [ "$(__structs__silt__is_document "$1")" != true ]; then
+  __structs__silt__is_document "$1"
+  if [ "$__structs__RESULT" != true ]; then
     return 0
   fi
   if ! silt__read __structs__silt__as_json__doc "$1"; then
@@ -279,18 +277,18 @@ FUN
 __structs__silt__is_document() {
   __structs__silt__is_document__rest="${1#"${1%%[!0-9]*}"}"
   if [ "$__structs__silt__is_document__rest" = "$1" ]; then
-    println false
+    __structs__RESULT=false
     return 0
   fi
   case "$__structs__silt__is_document__rest" in
     '."'* | '.:'*)
-      println true
+      __structs__RESULT=true
       ;;
     .[0-9]*)
       __structs__silt__is_document__index "$__structs__silt__is_document__rest"
       ;;
     *)
-      println false
+      __structs__RESULT=false
       ;;
   esac
 }
@@ -304,8 +302,8 @@ __structs__silt__is_document__index() {
   __structs__silt__is_document__index__after="${1#.}"
   __structs__silt__is_document__index__after="${__structs__silt__is_document__index__after#"${__structs__silt__is_document__index__after%%[!0-9]*}"}"
   case "$__structs__silt__is_document__index__after" in
-    :*) println true ;;
-    *) println false ;;
+    :*) __structs__RESULT=true ;;
+    *) __structs__RESULT=false ;;
   esac
 }
 
@@ -400,19 +398,6 @@ __structs__silt__struct() {
 }
 
 : <<'FUN'
-Prints the document <doc> as a struct value, through
-__structs__silt__struct, which is how every verb that answers a document
-prints it: a collection with members as the document, and an empty one in
-its JSON spelling.
-
-  __structs__silt__print '0.:list'  ->  []
-FUN
-__structs__silt__print() {
-  __structs__silt__struct "$1"
-  println "$__structs__silt__struct__text"
-}
-
-: <<'FUN'
 Sets __structs__silt__raw__text to the document <doc> as jq -r prints a
 value: a str as its text, another scalar in its spelling, a null as the
 word, and a map or a list as the document.
@@ -435,11 +420,11 @@ string, which is what an end of an empty list answers.
 FUN
 __structs__silt__element() {
   if [ -z "$1" ]; then
-    @null
+    __structs__RESULT=null
     return 0
   fi
   __structs__silt__struct "$1"
-  println "$__structs__silt__struct__text"
+  __structs__RESULT="$__structs__silt__struct__text"
 }
 
 : <<'FUN'
@@ -615,16 +600,16 @@ __structs__silt__query_raw() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
     __structs__require_jq "a jq expression as a path" || return 1
-    __structs__jq_form query_raw "$@"
+    __structs__RESULT="$(__structs__jq_form query_raw "$@")"
     return $?
   fi
   __structs__silt__at "$1" "$2"
   if [ -z "$__structs__silt__at__doc" ]; then
-    @null
+    __structs__RESULT=null
     return 0
   fi
   __structs__silt__raw "$__structs__silt__at__doc"
-  println "$__structs__silt__raw__text"
+  __structs__RESULT="$__structs__silt__raw__text"
 }
 
 : <<'FUN'
@@ -636,12 +621,12 @@ __structs__silt__query_type() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
     __structs__require_jq "a jq expression as a path" || return 1
-    __structs__jq_form query_type "$@"
+    __structs__RESULT="$(__structs__jq_form query_type "$@")"
     return $?
   fi
   __structs__silt__at "$1" "$2"
   __structs__silt__kind "$__structs__silt__at__doc"
-  println "$__structs__silt__kind__name"
+  __structs__RESULT="$__structs__silt__kind__name"
 }
 
 : <<'FUN'
@@ -659,17 +644,17 @@ __structs__silt__query_first() {
   __structs__silt__plain_paths "$@"
   if [ "$__structs__silt__plain_paths__answer" = false ]; then
     __structs__require_jq "a jq expression as a path" || return 1
-    __structs__jq_form query_first "$__structs__silt__query_first__json" "$__structs__silt__query_first__default" "$@"
+    __structs__RESULT="$(__structs__jq_form query_first "$__structs__silt__query_first__json" "$__structs__silt__query_first__default" "$@")"
     return $?
   fi
 
   __structs__silt__first_defined "$__structs__silt__query_first__json" "$@"
   if [ -z "$__structs__silt__first_defined__doc" ]; then
-    println "$__structs__silt__query_first__default"
+    __structs__RESULT="$__structs__silt__query_first__default"
     return 0
   fi
   __structs__silt__raw "$__structs__silt__first_defined__doc"
-  println "$__structs__silt__raw__text"
+  __structs__RESULT="$__structs__silt__raw__text"
 }
 
 : <<'FUN'
@@ -756,7 +741,7 @@ __structs__silt__set() {
     __structs__silt__place "$1" "$2" || return 1
     shift 2
   done
-  __structs__silt__print "$__structs__silt__set__doc"
+  __structs__RESULT="$__structs__silt__set__doc"
 }
 
 : <<'FUN'
@@ -833,7 +818,7 @@ __structs__silt__push() {
   if [ "$__structs__silt__push__path" != . ]; then
     silt__set __structs__silt__push__doc "$__structs__silt__at__value" "$__structs__silt__push__path" "$__structs__silt__push__doc" || return 1
   fi
-  __structs__silt__print "$__structs__silt__push__doc"
+  __structs__RESULT="$__structs__silt__push__doc"
 }
 
 : <<'FUN'
@@ -851,23 +836,28 @@ document on one line. A value with no members, a scalar or no struct
 among them, yields no lines and succeeds.
 FUN
 __structs__silt__each() {
+  __structs__RESULT=''
+  __structs__silt__each__lines=''
   silt__read __structs__silt__each__doc "$1" || return 0
   case "$__structs__silt__each__doc" in
     0.:*) return 0 ;;
   esac
-  silt__each "$__structs__silt__each__doc" __structs__silt__each__line
+  silt__each "$__structs__silt__each__doc" __structs__silt__each__line || return 1
+  __structs__RESULT="${__structs__silt__each__lines#"$__structs__NL"}"
 }
 
 : <<'FUN'
-__structs__silt__each's callback: prints the member <value> on one line.
+__structs__silt__each's callback: adds the member <value>, on one line, to
+the lines __structs__silt__each gathers.
 
 Usage: __structs__silt__each__line <key> <value>
 FUN
 __structs__silt__each__line() {
   __structs__silt__struct "$2"
   silt__to_line __structs__silt__each__line__text "$__structs__silt__struct__text"
-  println "$__structs__silt__each__line__text"
+  __structs__silt__each__lines="$__structs__silt__each__lines$__structs__NL$__structs__silt__each__line__text"
 }
+
 
 : <<'FUN'
 The SILT half of __structs__collect: the list of the values in the run
@@ -880,7 +870,7 @@ __structs__silt__collect() {
   else
     __structs__silt__collect__list "${1#"$__structs__RS"}"
   fi
-  __structs__silt__print "$__structs__silt__list_of__doc"
+  __structs__RESULT="$__structs__silt__list_of__doc"
 }
 
 : <<'FUN'
@@ -899,6 +889,7 @@ __structs__silt__collect__list() {
   done
   set -- "$@" "$__structs__silt__collect__list__rest"
   __structs__silt__list_of "$@"
+  __structs__RESULT="$__structs__silt__list_of__doc"
 }
 
 : <<'FUN'
@@ -928,10 +919,11 @@ __structs__silt__unwrap() {
   __structs__silt__read "@unwrap" "$1" || return 1
   if [ "$(__structs__silt__unwrap__compact "${2:-}")" = true ]; then
     __structs__silt__unwrap__json "$__structs__silt__read__doc"
+    __structs__RESULT="$__structs__silt__unwrap__json__text"
     return 0
   fi
   __structs__silt__raw "$__structs__silt__read__doc"
-  println "$__structs__silt__raw__text"
+  __structs__RESULT="$__structs__silt__raw__text"
 }
 
 : <<'FUN'
@@ -949,15 +941,15 @@ __structs__silt__unwrap__compact() {
 }
 
 : <<'FUN'
-Prints the document <doc> as @unwrap's compact form: a str as its text, and
-any other value as one line of JSON, which is what jq -r -c prints.
+Sets __structs__silt__unwrap__json__text to the document <doc> in @unwrap's
+compact form: a str as its text, and any other value as one line of JSON,
+which is what jq -r -c prints.
 FUN
 __structs__silt__unwrap__json() {
   case "$1" in
     0.:str=*) silt__unwrap __structs__silt__unwrap__json__text "${1#0.:str=}" ;;
     *) silt__to_json __structs__silt__unwrap__json__text "$1" ;;
   esac
-  println "$__structs__silt__unwrap__json__text"
 }
 
 : <<'FUN'
@@ -995,7 +987,7 @@ stringifies a map.
 FUN
 __structs__silt__scalar__json() {
   silt__to_json __structs__silt__scalar__json__text "$1" || return 1
-  println "$__structs__silt__scalar__json__text"
+  __structs__RESULT="$__structs__silt__scalar__json__text"
 }
 
 : <<'FUN'
@@ -1003,7 +995,7 @@ Prints the scalar <doc> as jq -r prints it.
 FUN
 __structs__silt__scalar__raw() {
   __structs__silt__raw "$1"
-  println "$__structs__silt__raw__text"
+  __structs__RESULT="$__structs__silt__raw__text"
 }
 
 : <<'FUN'
@@ -1031,7 +1023,7 @@ __structs__silt__pop() {
   __structs__silt__read "@pop" "$1" || return 1
   silt__pop __structs__silt__pop__last __structs__silt__pop__rest "$__structs__silt__read__doc" || return 1
   __structs__silt__element "$__structs__silt__pop__last"
-  __structs__silt__print "$__structs__silt__pop__rest"
+  __structs__RESULT="$__structs__silt__pop__rest"
 }
 
 : <<'FUN'
@@ -1041,7 +1033,7 @@ __structs__silt__shift() {
   __structs__silt__read "@shift" "$1" || return 1
   silt__shift __structs__silt__shift__first __structs__silt__shift__rest "$__structs__silt__read__doc" || return 1
   __structs__silt__element "$__structs__silt__shift__first"
-  __structs__silt__print "$__structs__silt__shift__rest"
+  __structs__RESULT="$__structs__silt__shift__rest"
 }
 
 : <<'FUN'
@@ -1061,7 +1053,7 @@ __structs__silt__take() {
   silt__len __structs__silt__take__len "$__structs__silt__at__value" || return 1
   __structs__warn_take_overrun "$2" "$__structs__silt__take__len"
   silt__take __structs__silt__take__doc "$__structs__silt__at__value" "$2" 2>/dev/null || return 1
-  __structs__silt__print "$__structs__silt__take__doc"
+  __structs__RESULT="$__structs__silt__take__doc"
 }
 
 : <<'FUN'
@@ -1071,7 +1063,7 @@ FUN
 __structs__silt__compact() {
   __structs__silt__read "@compact" "$1" || return 1
   __structs__silt__struct "$__structs__silt__read__doc"
-  println "$__structs__silt__struct__text"
+  __structs__RESULT="$__structs__silt__struct__text"
 }
 
 : <<'FUN'
@@ -1088,7 +1080,7 @@ __structs__silt__sum() {
   silt__sum __structs__silt__sum__doc "$__structs__silt__sum__numbers" || return 1
   __structs__silt__struct "$__structs__silt__sum__doc"
   __structs__silt__sum__integral "$__structs__silt__struct__text"
-  println "$__structs__silt__sum__integral__text"
+  __structs__RESULT="$__structs__silt__sum__integral__text"
 }
 
 : <<'FUN'
@@ -1133,7 +1125,7 @@ __structs__silt__of_two() {
   __structs__silt__of_two__left="$__structs__silt__read__doc"
   __structs__silt__read "@$1" "$3" || return 1
   "silt__$1" __structs__silt__of_two__doc "$__structs__silt__of_two__left" "$__structs__silt__read__doc" || return 1
-  __structs__silt__print "$__structs__silt__of_two__doc"
+  __structs__RESULT="$__structs__silt__of_two__doc"
 }
 
 : <<'FUN'
@@ -1165,7 +1157,7 @@ __structs__silt__unique() {
   __structs__silt__read "@unique" "$1" || return 1
   silt__unique __structs__silt__unique__doc "$__structs__silt__read__doc" || return 1
   __structs__silt__unique__sorted="$(__structs__silt__sorted "$__structs__silt__unique__doc")" || return 1
-  __structs__silt__print "$__structs__silt__unique__sorted"
+  __structs__RESULT="$__structs__silt__unique__sorted"
 }
 
 : <<'FUN'
@@ -1183,7 +1175,7 @@ FUN
 __structs__silt__entries() {
   __structs__silt__require_root "@entries" "$1" object || return 1
   silt__entries __structs__silt__entries__doc "$__structs__silt__at__value" || return 1
-  __structs__silt__print "$__structs__silt__entries__doc"
+  __structs__RESULT="$__structs__silt__entries__doc"
 }
 
 : <<'FUN'
@@ -1194,7 +1186,7 @@ __structs__silt__keys() {
   __structs__silt__read "@keys" "$1" || return 1
   silt__canon __structs__silt__keys__doc "$__structs__silt__read__doc" || return 1
   silt__keys __structs__silt__keys__doc "$__structs__silt__keys__doc" || return 1
-  __structs__silt__print "$__structs__silt__keys__doc"
+  __structs__RESULT="$__structs__silt__keys__doc"
 }
 
 : <<'FUN'
@@ -1203,7 +1195,7 @@ FUN
 __structs__silt__values() {
   __structs__silt__read "@values" "$1" || return 1
   silt__values __structs__silt__values__doc "$__structs__silt__read__doc" || return 1
-  __structs__silt__print "$__structs__silt__values__doc"
+  __structs__RESULT="$__structs__silt__values__doc"
 }
 
 : <<'FUN'
@@ -1213,12 +1205,12 @@ FUN
 __structs__silt__join() {
   if [ "${3:-.}" != "." ]; then
     __structs__require_jq "@join with a template" || return 1
-    __structs__jq_form join "$@"
+    __structs__RESULT="$(__structs__jq_form join "$@")"
     return $?
   fi
   __structs__silt__read "@join" "$1" || return 1
   silt__join __structs__silt__join__text "$__structs__silt__read__doc" "${2:-}" || return 1
-  println "$__structs__silt__join__text"
+  __structs__RESULT="$__structs__silt__join__text"
 }
 
 : <<'FUN'
@@ -1227,7 +1219,7 @@ omitted or empty, as @split does.
 FUN
 __structs__silt__split() {
   silt__split __structs__silt__split__doc "$1" "${2-}" || return 1
-  __structs__silt__print "$__structs__silt__split__doc"
+  __structs__RESULT="$__structs__silt__split__doc"
 }
 
 : <<'FUN'
@@ -1242,7 +1234,7 @@ The SILT half of @encode_string.
 FUN
 __structs__silt__encode_string() {
   silt__wrap __structs__silt__encode_string__text "$1" || return 1
-  println "$__structs__silt__encode_string__text"
+  __structs__RESULT="$__structs__silt__encode_string__text"
 }
 
 : <<'FUN'
@@ -1251,7 +1243,7 @@ FUN
 __structs__silt__len() {
   __structs__silt__read "@len" "$1" || return 1
   silt__len __structs__silt__len__n "$__structs__silt__read__doc" || return 1
-  println "$__structs__silt__len__n"
+  __structs__RESULT="$__structs__silt__len__n"
 }
 
 : <<'FUN'
@@ -1275,7 +1267,7 @@ __structs__silt__merge() {
   __structs__silt__read "@merge" "$2" || return 1
   __structs__silt__arrays "${3:-}"
   silt__each "$__structs__silt__read__doc" __structs__silt__merge__lay "$__structs__silt__arrays__how" || return 1
-  __structs__silt__print "$__structs__silt__MERGED"
+  __structs__RESULT="$__structs__silt__MERGED"
 }
 
 : <<'FUN'
@@ -1332,7 +1324,7 @@ __structs__silt__deepmerge() {
   __structs__silt__read "@deepmerge" "$2" || return 1
   __structs__silt__arrays "${3:-}"
   silt__deepmerge __structs__silt__deepmerge__doc "$__structs__silt__deepmerge__under" "$__structs__silt__read__doc" --lists "$__structs__silt__arrays__how" || return 1
-  __structs__silt__print "$__structs__silt__deepmerge__doc"
+  __structs__RESULT="$__structs__silt__deepmerge__doc"
 }
 
 : <<'FUN'
@@ -1351,7 +1343,7 @@ __structs__silt__pluck() {
   __structs__silt__read "@pluck" "$1" || return 1
   __structs__normalized_path "$2"
   silt__pluck __structs__silt__pluck__doc "$__structs__silt__read__doc" "$__structs__normalized_path__value" || return 1
-  __structs__silt__print "$__structs__silt__pluck__doc"
+  __structs__RESULT="$__structs__silt__pluck__doc"
 }
 
 : <<'FUN'
@@ -1361,7 +1353,7 @@ to run it.
 FUN
 __structs__silt__project__computed() {
   __structs__require_jq "@project with a computed member" || return 1
-  __structs__jq_form project "$@"
+  __structs__RESULT="$(__structs__jq_form project "$@")"
 }
 
 : <<'FUN'
@@ -1398,7 +1390,7 @@ __structs__silt__project() {
   __structs__silt__give_back_ifs
 
   silt__project __structs__silt__project__doc "$__structs__silt__at__value" "$@" || return 1
-  __structs__silt__print "$__structs__silt__project__doc"
+  __structs__RESULT="$__structs__silt__project__doc"
 }
 
 : <<'FUN'
@@ -1407,7 +1399,7 @@ FUN
 __structs__silt__flatten() {
   __structs__silt__read "@flatten" "$1" || return 1
   silt__flatten __structs__silt__flatten__doc "$__structs__silt__read__doc" "$2" "${3:-.}" || return 1
-  __structs__silt__print "$__structs__silt__flatten__doc"
+  __structs__RESULT="$__structs__silt__flatten__doc"
 }
 
 : <<'FUN'
@@ -1418,12 +1410,12 @@ FUN
 __structs__silt__dump() {
   if [ "${2:-.}" != "." ]; then
     __structs__require_jq "@dump with a filter" || return 1
-    __structs__jq_form dump "$@"
+    __structs__RESULT="$(__structs__jq_form dump "$@")"
     return $?
   fi
   __structs__silt__read "@dump" "$1" || return 1
   SILT_DUMP=json silt__dump __structs__silt__dump__text "$__structs__silt__read__doc" || return 1
-  println "$__structs__silt__dump__text"
+  __structs__RESULT="$__structs__silt__dump__text"
 }
 
 : <<'FUN'

@@ -40,17 +40,19 @@ manifest.json.
 Usage: releases__release_github_options
 PUB_FUN
 releases__release_github_options() {
-  @obj \
+  @arr __releases__release_github_options__arr_1
+  @obj __releases__release_github_options__out \
     '.tag'       "" \
     '.owner'     "$(manifest__get org)" \
     '.repo'      "$(manifest__get repo)" \
-    '.artifacts' "$(@arr)" \
+    '.artifacts' "$__releases__release_github_options__arr_1" \
     '.outdir'    "." \
     '.gate'      "beta" \
     '.body'      "" \
     '.timeout'   420 \
     '.interval'  15 \
     '.token'     ""
+  println "$__releases__release_github_options__out"
 }
 
 : <<'PUB_FUN'
@@ -72,12 +74,13 @@ releases__release_github_pipeline_options() {
     log "no artifacts file at $1: publishing the release without assets"
   fi
 
-  @patch "$(releases__release_github_options)" \
+  @patch __releases__release_github_pipeline_options__out "$(releases__release_github_options)" \
     '.tag'       "$__releases__release_github_pipeline_options__tag" \
     '.artifacts' "$__releases__release_github_pipeline_options__artifacts" \
     '.outdir'    "$(tarball__artifacts_dir "$1")" \
     '.body'      "$(releases__release_github_body "$__releases__release_github_pipeline_options__tag")" \
     '.token'     "${GITHUB_TOKEN:-}"
+  println "$__releases__release_github_pipeline_options__out"
 }
 
 : <<'PUB_FUN'
@@ -105,8 +108,8 @@ Fails when the tag is missing, the wait runs out, or GitHub refuses a call.
 Usage: releases__release_publish_github "$(releases__release_github_options)"
 PUB_FUN
 releases__release_publish_github() {
-  __releases__release_publish_github__tag="$(@get "$1" '.tag' '')"
-  __releases__release_publish_github__gate="$(@get "$1" '.gate' 'beta')"
+  @get __releases__release_publish_github__tag "$1" '.tag' ''
+  @get __releases__release_publish_github__gate "$1" '.gate' 'beta'
   if ! @defined "$__releases__release_publish_github__tag"; then
     error "releases__release_publish_github: no tag to publish"
     return 1
@@ -121,7 +124,9 @@ releases__release_publish_github() {
   __releases__release_publish_github__artifacts="$(__releases__github__artifacts_with_checksums "$1")"
   __releases__release_publish_github__counts="$(releases__release_github_upload_missing "$1" "$__releases__release_publish_github__release" "$__releases__release_publish_github__artifacts")" || return 1
 
-  log "Published GitHub release $__releases__release_publish_github__tag: $(@get "$__releases__release_publish_github__counts" '.uploaded') uploaded, $(@get "$__releases__release_publish_github__counts" '.present') already there"
+  @get __releases__release_publish_github__get_2 "$__releases__release_publish_github__counts" '.uploaded'
+  @get __releases__release_publish_github__get_3 "$__releases__release_publish_github__counts" '.present'
+  log "Published GitHub release $__releases__release_publish_github__tag: $__releases__release_publish_github__get_2 uploaded, $__releases__release_publish_github__get_3 already there"
 }
 
 : <<'FUN'
@@ -133,7 +138,8 @@ tag below the gate. A leading v is the git spelling and not the version.
   __releases__github__opens 1.2.0-dev.3 beta    ->  false
 FUN
 __releases__github__opens() {
-  @succeeds versions__version_meets_confidence "${1#v}" "$2"
+  @succeeds __releases__github__opens__out versions__version_meets_confidence "${1#v}" "$2"
+  println "$__releases__github__opens__out"
 }
 
 : <<'FUN'
@@ -144,7 +150,8 @@ flag and "latest" stays on the stable one, and false for a stable tag.
   __releases__github__prerelease v1.2.0       ->  false
 FUN
 __releases__github__prerelease() {
-  @fails versions__is_release_version "${1#v}"
+  @fails __releases__github__prerelease__out versions__is_release_version "${1#v}"
+  println "$__releases__github__prerelease__out"
 }
 
 : <<'FUN'
@@ -154,19 +161,21 @@ options' body or the tag's name, flagged prerelease below stable. Fails when
 GitHub refuses either call.
 FUN
 __releases__github__release() {
-  __releases__github__release__tag="$(@get "$1" '.tag')"
+  @get __releases__github__release__tag "$1" '.tag'
   __releases__github__release__existing="$(github__release_for_tag "$1")" || return 1
   if @defined "$__releases__github__release__existing"; then
-    log "GitHub already carries the release for $__releases__github__release__tag (id $(@get "$__releases__github__release__existing" '.id'))"
+    @get __releases__github__release__get_4 "$__releases__github__release__existing" '.id'
+    log "GitHub already carries the release for $__releases__github__release__tag (id $__releases__github__release__get_4)"
     println "$__releases__github__release__existing"
     return 0
   fi
 
   __releases__github__release__created="$(github_create_release "$(__releases__github__create_options "$1")")" || return 1
-  __releases__github__release__id="$(@get "$__releases__github__release__created" '.id' '')"
+  @get __releases__github__release__id "$__releases__github__release__created" '.id' ''
   if ! @defined "$__releases__github__release__id"; then
     error "Failed to create the GitHub release for $__releases__github__release__tag. Response:"
-    error "$(@dump "$__releases__github__release__created")"
+    @dump __releases__github__release__dump_5 "$__releases__github__release__created"
+    error "$__releases__github__release__dump_5"
     return 1
   fi
 
@@ -182,12 +191,13 @@ __releases__github__create_options() {
   @defined "$__releases__github__create_options__body" \
     || __releases__github__create_options__body="Release $__releases__github__create_options__tag"
 
-  @set "$(github__new_github_release_options "$__releases__github__create_options__owner" "$__releases__github__create_options__repo")" \
+  @set __releases__github__create_options__out "$(github__new_github_release_options "$__releases__github__create_options__owner" "$__releases__github__create_options__repo")" \
     '.tag_name'   "$__releases__github__create_options__tag" \
     '.name'       "$__releases__github__create_options__tag" \
     '.body'       "$__releases__github__create_options__body" \
     '.prerelease' "$(__releases__github__prerelease "$__releases__github__create_options__tag")" \
     '.token'      "$__releases__github__create_options__token"
+  println "$__releases__github__create_options__out"
   __releases__github__create_options__status=$?
   @unlet __releases__github__create_options__ tag owner repo body token
   return "$__releases__github__create_options__status"
@@ -198,5 +208,7 @@ Prints the options' artifacts with their SHA256SUMS appended, written to the
 options' outdir.
 FUN
 __releases__github__artifacts_with_checksums() {
-  tarball__with_checksums "$(@get "$1" '.outdir' '.')" "$(@get "$1" '.artifacts')"
+  @get __releases__github__artifacts_with_checksums__get_6 "$1" '.outdir' '.'
+  @get __releases__github__artifacts_with_checksums__get_7 "$1" '.artifacts'
+  tarball__with_checksums "$__releases__github__artifacts_with_checksums__get_6" "$__releases__github__artifacts_with_checksums__get_7"
 }

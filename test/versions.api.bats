@@ -575,7 +575,8 @@ enter_attempt_repo() {
 }
 
 @test "versions__TIER: the tiers in certification order, dev first, each word the one a tag carries" {
-  assert_equal "$(json_of "$(@enum_values versions__TIER)")" '["dev","alpha","beta","rc"]'
+  @enum_values at1 versions__TIER
+  assert_equal "$(json_of "$at1")" '["dev","alpha","beta","rc"]'
   assert_equal "$versions__TIER_RC" rc
 }
 
@@ -601,24 +602,36 @@ enter_attempt_repo() {
 
 @test "versions__parse_version: the tier and the count read by the part's format, and the struct names the format" {
   parsed="$(versions__parse_version "1.2.3-alpha.4")"
-  assert_equal "$(@get "$parsed" '.pre_type')" alpha
-  assert_equal "$(@get "$parsed" '.pre_inc')" 4
-  assert_equal "$(@get "$parsed" '.format')" increment
+  @get at2 "$parsed" '.pre_type'
+  assert_equal "$at2" alpha
+  @get at3 "$parsed" '.pre_inc'
+  assert_equal "$at3" 4
+  @get at4 "$parsed" '.format'
+  assert_equal "$at4" increment
 
   parsed="$(versions__parse_version "v1.2.3-4.alpha")"
-  assert_equal "$(@get "$parsed" '.major')" 1
-  assert_equal "$(@get "$parsed" '.pre_type')" alpha
-  assert_equal "$(@get "$parsed" '.pre_inc')" 4
-  assert_equal "$(@get "$parsed" '.format')" counter
+  @get at5 "$parsed" '.major'
+  assert_equal "$at5" 1
+  @get at6 "$parsed" '.pre_type'
+  assert_equal "$at6" alpha
+  @get at7 "$parsed" '.pre_inc'
+  assert_equal "$at7" 4
+  @get at8 "$parsed" '.format'
+  assert_equal "$at8" counter
 
   parsed="$(versions__parse_version "1.2.3-dev")"
-  assert_equal "$(@get "$parsed" '.pre_type')" dev
-  assert_equal "$(@get "$parsed" '.pre_inc')" ""
-  assert_equal "$(@get "$parsed" '.format')" counter
+  @get at9 "$parsed" '.pre_type'
+  assert_equal "$at9" dev
+  @get at10 "$parsed" '.pre_inc'
+  assert_equal "$at10" ""
+  @get at11 "$parsed" '.format'
+  assert_equal "$at11" counter
 
   parsed="$(versions__parse_version "1.2.3")"
-  assert_equal "$(@get "$parsed" '.pre_type')" ""
-  assert_equal "$(@get "$parsed" '.format')" ""
+  @get at12 "$parsed" '.pre_type'
+  assert_equal "$at12" ""
+  @get at13 "$parsed" '.format'
+  assert_equal "$at13" ""
 }
 
 @test "versions__prerelease_part / versions__format_version: a parsed version spelled back in its own format" {
@@ -638,14 +651,19 @@ enter_attempt_repo() {
   parsed="$(versions__parse_version "1.2.3-dev.4")"
 
   moved="$(versions__with_prerelease "$parsed" 5.rc)"
-  assert_equal "$(@get "$moved" '.pre_type')" rc
-  assert_equal "$(@get "$moved" '.pre_inc')" 5
-  assert_equal "$(@get "$moved" '.format')" counter
+  @get at14 "$moved" '.pre_type'
+  assert_equal "$at14" rc
+  @get at15 "$moved" '.pre_inc'
+  assert_equal "$at15" 5
+  @get at16 "$moved" '.format'
+  assert_equal "$at16" counter
   assert_equal "$(versions__format_version "$moved")" 1.2.3-5.rc
 
   cleaned="$(versions__with_prerelease "$parsed" "")"
-  assert_equal "$(@get "$cleaned" '.pre_type')" ""
-  assert_equal "$(@get "$cleaned" '.format')" ""
+  @get at17 "$cleaned" '.pre_type'
+  assert_equal "$at17" ""
+  @get at18 "$cleaned" '.format'
+  assert_equal "$at18" ""
   assert_equal "$(versions__format_version "$cleaned")" 1.2.3
 
   run versions__with_prerelease "$parsed" 5

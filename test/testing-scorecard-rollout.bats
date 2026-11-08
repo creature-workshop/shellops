@@ -58,22 +58,28 @@ JSON
 #   $1 name  $2 mode  $3 reason  $4 selected  $5 total  $6 run seconds
 stage_record() {
   mkdir -p "$TESTING_METRICS_DIR"
-  @obj \
-    '.run' "$(@obj \
-      '.id' "$(@wrap "$1")" \
-      '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
+  @wrap __stage_record__wrap_1 "$1"
+  @wrap __stage_record__wrap_2 2026-08-16T12:00:00Z
+  @false __stage_record__false_3
+  @obj __stage_record__obj_4 \
+      '.id' "$__stage_record__wrap_1" \
+      '.started_at' "$__stage_record__wrap_2" \
       '.duration_seconds' "$6" \
       '.status' passed \
-      '.dispatch' "$(@false)"
-    )" \
-    '.selection' "$(@obj \
+      '.dispatch' "$__stage_record__false_3"
+  println "$__stage_record__out"
+  @arr __stage_record__arr_5 lib
+  @obj __stage_record__obj_6 \
       '.mode' "$2" \
       '.reason' "$3" \
-      '.areas' "$(@arr lib)" \
+      '.areas' "$__stage_record__arr_5" \
       '.selected' "$4" \
       '.total' "$5"
-    )" \
-    '.suites' "$(@arr)" \
+  @arr __stage_record__arr_7
+  @obj __stage_record__out \
+    '.run' "$__stage_record__obj_4" \
+    '.selection' "$__stage_record__obj_6" \
+    '.suites' "$__stage_record__arr_7" \
     > "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
 }
 
@@ -123,7 +129,8 @@ scorecard_field() {
 @test "scorecard render: the confidence line reports the clean streak against the gate, and the runs without a verdict" {
   make_mapped_proj
   stage_record a-judged selected impacted_areas 4 40 30
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" a-judged "$(@arr)"
+  @arr at8
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" a-judged "$at8"
   stage_record b-open selected impacted_areas 4 40 30
 
   run testing__scorecard__render "$(testing__scorecard__scorecard)"
@@ -144,13 +151,16 @@ scorecard_field() {
 @test "scorecard: a caller's clean streak goal is the one the block carries and the report renders" {
   make_mapped_proj
   stage_record narrow selected impacted_areas 4 40 30
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" narrow "$(@arr)"
+  @arr at9
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" narrow "$at9"
 
-  run testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 5)"
+  @obj at10 '.clean_streak_goal' 5
+  run testing__scorecard__scorecard "$at10"
   assert_success
   assert_equal "$(jq '.rollout.clean_streak_goal' <<< "$output")" '5'
 
-  run testing__scorecard__render "$(testing__scorecard__scorecard "$(@obj '.clean_streak_goal' 5)")"
+  @obj at11 '.clean_streak_goal' 5
+  run testing__scorecard__render "$(testing__scorecard__scorecard "$at11")"
   assert_success
   assert_output --partial "confidence: 1 of 5 narrowed & inert runs in a row without missed failures, no escape recorded"
 }

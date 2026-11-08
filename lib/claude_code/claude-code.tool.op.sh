@@ -14,14 +14,17 @@ DOC
   }
 
   @install() {
-    claude_code__install "$(@get "$1" '.version' '')"
+    @get __at1 "$1" '.version' ''
+    claude_code__install "$__at1"
   }
 
   @uninstall() {
-    claude_code__uninstall "$(@get "$1" '.version' '')"
+    @get __at2 "$1" '.version' ''
+    claude_code__uninstall "$__at2"
   }
 
   @installed() {
-    claude_code__installed "$(@get "$1" '.version' '')"
+    @get __at3 "$1" '.version' ''
+    claude_code__installed "$__at3"
   }
 }

@@ -40,7 +40,7 @@ FUN
       "$__areas_select__areas" \
       "$1"
     )" || return 1
-    __areas_select__claimed="$(@difference "$1" "$__areas_select__unclaimed")"
+    @difference __areas_select__claimed "$1" "$__areas_select__unclaimed"
 
     if ! @defined "$__areas_select__attached"; then
       __areas_select__attached="$(__testing__selectors__areas__attach \
@@ -61,10 +61,11 @@ FUN
     )" || return 1
     @unlet __areas_select__ names areas suites attached
 
-    @obj \
+    @obj __at_out \
       '.tests' "$__areas_select__tests" \
       '.claimed' "$__areas_select__claimed" \
       '.unclaimed' "$__areas_select__unclaimed"
+    println "$__at_out"
   }
 }
 
@@ -80,22 +81,21 @@ args:
   $4  The flat area map
 FUN
 __testing__selectors__areas__with_reaching_suites() {
-  __testing__selectors__areas__with_reaching_suites__names="$(@jq "$__testing__selectors__areas__REACHING" "$2" \
+  @jq __testing__selectors__areas__with_reaching_suites__names "$__testing__selectors__areas__REACHING" "$2" \
     --argjson impacted "$3" \
-    --argjson areas "$4"
-  )" || return 1
-  __testing__selectors__areas__with_reaching_suites__count="$(@len "$__testing__selectors__areas__with_reaching_suites__names")"
+    --argjson areas "$4" || return 1
+  @len __testing__selectors__areas__with_reaching_suites__count "$__testing__selectors__areas__with_reaching_suites__names"
   __testing__selectors__areas__with_reaching_suites__acc="$1"
   __testing__selectors__areas__with_reaching_suites__i=0
   while [ "$__testing__selectors__areas__with_reaching_suites__i" -lt "$__testing__selectors__areas__with_reaching_suites__count" ]; do
-    __testing__selectors__areas__with_reaching_suites__suite="$(@get \
+    @get __testing__selectors__areas__with_reaching_suites__suite \
       "$__testing__selectors__areas__with_reaching_suites__names" \
       ".[$__testing__selectors__areas__with_reaching_suites__i]"
-    )"
+    @get __testing__selectors__areas__with_reaching_suites__get_1 "$2" ".\"$__testing__selectors__areas__with_reaching_suites__suite\""
     __testing__selectors__areas__with_reaching_suites__acc="$(__testing__selectors__areas__with_whole_suite \
       "$__testing__selectors__areas__with_reaching_suites__acc" \
       "$__testing__selectors__areas__with_reaching_suites__suite" \
-      "$(@get "$2" ".\"$__testing__selectors__areas__with_reaching_suites__suite\"")"
+      "$__testing__selectors__areas__with_reaching_suites__get_1"
     )" || return 1
     __testing__selectors__areas__with_reaching_suites__i=$((__testing__selectors__areas__with_reaching_suites__i + 1))
   done
@@ -112,19 +112,21 @@ args:
   $3  Its effective config
 FUN
 __testing__selectors__areas__with_whole_suite() {
-  __testing__selectors__areas__with_whole_suite__root="$(@get "$3" '.root' '')"
+  @get __testing__selectors__areas__with_whole_suite__root "$3" '.root' ''
   if ! @defined "$__testing__selectors__areas__with_whole_suite__root"; then
     log "testing/selectors: areas: out-of-tree suite '$2' has no root to select whole; leaving it to its runner."
     println "$1"
     return 0
   fi
   log "testing/selectors: areas: the change reaches out-of-tree suite '$2'; selecting it whole."
+  @arr __testing__selectors__areas__with_whole_suite__arr_2 "$__testing__selectors__areas__with_whole_suite__root"
   __testing__selectors__areas__with_whole_suite__files="$(testing__glob_files \
-    "$(@arr "$__testing__selectors__areas__with_whole_suite__root")" \
+    "$__testing__selectors__areas__with_whole_suite__arr_2" \
     "$(testing__suite_patterns "$3" '.glob')" \
     "$(testing__suite_patterns "$3" '.exclude')"
   )" || return 1
-  @set "$1" ".\"$2\"" "$__testing__selectors__areas__with_whole_suite__files"
+  @set __testing__selectors__areas__with_whole_suite__out "$1" ".\"$2\"" "$__testing__selectors__areas__with_whole_suite__files"
+  println "$__testing__selectors__areas__with_whole_suite__out"
 }
 
 :<<'FUN'

@@ -74,7 +74,8 @@ Prints true when terraform version $1 is installed in the tools home, false
 otherwise.
 PUB_FUN
 terraform__installed() {
-  @succeeds [ -x "$(terraform__install_dir "$1")/terraform" ]
+  @succeeds __terraform__installed__out [ -x "$(terraform__install_dir "$1")/terraform" ]
+  println "$__terraform__installed__out"
 }
 
 : <<'PUB_FUN'
@@ -122,12 +123,12 @@ __terraform__download_verify_extract() {
   __terraform__download_verify_extract__zip="$__terraform__download_verify_extract__tmp/$__terraform__download_verify_extract__name"
   __terraform__download_verify_extract__sums="$__terraform__download_verify_extract__tmp/SHA256SUMS"
 
-  __terraform__download_verify_extract__ok="$(@false)"
+  @false __terraform__download_verify_extract__ok
   if http__download "$(terraform__zip_url "$1")" "$__terraform__download_verify_extract__zip" \
     && http__download "$(terraform__sums_url "$1")" "$__terraform__download_verify_extract__sums" \
     && __terraform__verify "$__terraform__download_verify_extract__zip" "$__terraform__download_verify_extract__sums"; then
     __terraform__extract "$__terraform__download_verify_extract__zip" "$1"
-    __terraform__download_verify_extract__ok="$(@true)"
+    @true __terraform__download_verify_extract__ok
   fi
 
   rm -rf "$__terraform__download_verify_extract__tmp"

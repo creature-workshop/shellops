@@ -16,13 +16,20 @@ setup() {
 
   run homebrew__new_formula_metadata
   assert_success
-  assert_equal "$(@get "$output" '.name')" tool
-  assert_equal "$(@get "$output" '.bin')" tool
-  assert_equal "$(@get "$output" '.artifact')" tool
-  assert_equal "$(@get "$output" '.version')" ""
-  assert_equal "$(@get "$output" '.description')" "A tool"
-  assert_equal "$(@get "$output" '.homepage')" https://github.com/ksoft/tool
-  assert_equal "$(@get "$output" '.license')" MIT
+  @get at1 "$output" '.name'
+  assert_equal "$at1" tool
+  @get at2 "$output" '.bin'
+  assert_equal "$at2" tool
+  @get at3 "$output" '.artifact'
+  assert_equal "$at3" tool
+  @get at4 "$output" '.version'
+  assert_equal "$at4" ""
+  @get at5 "$output" '.description'
+  assert_equal "$at5" "A tool"
+  @get at6 "$output" '.homepage'
+  assert_equal "$at6" https://github.com/ksoft/tool
+  @get at7 "$output" '.license'
+  assert_equal "$at7" MIT
 }
 
 @test "ruby_class_name: simple name" {
@@ -78,12 +85,12 @@ setup() {
   echo -n "linux-arm" > "$tmpdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
 
   local metadata
-  metadata="$(@obj \
+  @obj metadata \
     '.name' 'mybin' \
     '.version' '1.0.0' \
     '.description' 'A test binary' \
     '.homepage' 'https://example.com' \
-    '.license' 'MIT')"
+    '.license' 'MIT'
 
   local result
   result="$(homebrew__generate_formula "$metadata" "https://example.com/releases/v1.0.0" "$tmpdir")"
@@ -115,13 +122,13 @@ setup() {
   echo -n "d" > "$tmpdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
 
   local metadata
-  metadata="$(@obj \
+  @obj metadata \
     '.name' 'mybin' \
     '.version' '1.0.0' \
     '.description' 'Test' \
     '.homepage' 'https://example.com' \
     '.license' 'MIT' \
-    '.bin' 'custom-binary')"
+    '.bin' 'custom-binary'
 
   local result
   result="$(homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
@@ -141,14 +148,14 @@ setup() {
   echo -n "d" > "$tmpdir/cli-1.0.0-aarch64-unknown-linux-gnu.tar.gz"
 
   local metadata
-  metadata="$(@obj \
+  @obj metadata \
     '.name' 'mybin-pre' \
     '.version' '1.0.0' \
     '.description' 'Test' \
     '.homepage' 'https://example.com' \
     '.license' 'MIT' \
     '.bin' 'cli' \
-    '.artifact' 'cli')"
+    '.artifact' 'cli'
 
   local result
   result="$(homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir")"
@@ -168,7 +175,7 @@ setup() {
   echo -n "a" > "$tmpdir/mybin-1.0.0-x86_64-apple-darwin.tar.gz"
 
   local metadata
-  metadata="$(@obj '.name' 'mybin' '.version' '1.0.0')"
+  @obj metadata '.name' 'mybin' '.version' '1.0.0'
 
   run homebrew__generate_formula "$metadata" "https://example.com/v1.0.0" "$tmpdir"
   assert_failure
@@ -250,21 +257,30 @@ end'
   local result
   result="$(homebrew__build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
 
-  assert_equal "$(@get "$result" '.name')" "insights"
-  assert_equal "$(@get "$result" '.version')" "1.2.0"
-  assert_equal "$(@get "$result" '.description')" "Knowledge management"
-  assert_equal "$(@get "$result" '.homepage')" "https://example.com"
-  assert_equal "$(@get "$result" '.license')" "MIT"
-  assert_equal "$(@get "$result" '.bin')" "ins"
+  @get at8 "$result" '.name'
+  assert_equal "$at8" "insights"
+  @get at9 "$result" '.version'
+  assert_equal "$at9" "1.2.0"
+  @get at10 "$result" '.description'
+  assert_equal "$at10" "Knowledge management"
+  @get at11 "$result" '.homepage'
+  assert_equal "$at11" "https://example.com"
+  @get at12 "$result" '.license'
+  assert_equal "$at12" "MIT"
+  @get at13 "$result" '.bin'
+  assert_equal "$at13" "ins"
 }
 
 @test "build_metadata: only required fields" {
   local result
   result="$(homebrew__build_metadata "mybin" "0.1.0")"
 
-  assert_equal "$(@get "$result" '.name')" "mybin"
-  assert_equal "$(@get "$result" '.version')" "0.1.0"
-  assert_equal "$(@get "$result" '.license')" "MIT"
+  @get at14 "$result" '.name'
+  assert_equal "$at14" "mybin"
+  @get at15 "$result" '.version'
+  assert_equal "$at15" "0.1.0"
+  @get at16 "$result" '.license'
+  assert_equal "$at16" "MIT"
 
   local has_desc
   has_desc="$(echo "$result" | jq 'has("description")')"
@@ -275,7 +291,8 @@ end'
   local result
   result="$(homebrew__build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
 
-  assert_equal "$(@get "$result" '.license')" "Apache-2.0"
+  @get at17 "$result" '.license'
+  assert_equal "$at17" "Apache-2.0"
 
   local keys
   keys="$(echo "$result" | jq -r 'keys | join(",")')"

@@ -23,7 +23,9 @@ with the lowering's diagnostics when it does not lower.
 Usage: compile__compiled_text <owner> <file>
 PUB_FUN
 compile__compiled_text() {
-  (cd "$1" && kinds__lower type "$(compile__plugin_name "$2")" "$(@type_roles)" "$(@type_required)" "$2")
+  @type_roles __compile__compiled_text__roles
+  @type_required __compile__compiled_text__required
+  (cd "$1" && kinds__lower type "$(compile__plugin_name "$2")" "$__compile__compiled_text__roles" "$__compile__compiled_text__required" "$2")
 }
 
 : <<'PUB_FUN'

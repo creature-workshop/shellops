@@ -258,7 +258,7 @@ source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
 ops="$(@obj ".key" OPS)"
 kaitos="$(@obj ".key" KAITOS)"
-linear__list_teams() { @arr "$ops" "$kaitos"; }
+linear__list_teams() { @arr __linear__list_teams__out "$ops" "$kaitos"; println "$__linear__list_teams__out"; }
 manifest__get() { echo "BIZ"; }
 
 team_keys

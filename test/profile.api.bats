@@ -8,13 +8,16 @@ setup() {
 @test "profile__names: every profiler plugin under lib, in sorted path order" {
   run profile__names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.profile.op.sh' | wc -l)"
-  assert_equal "$(@get "$output" '.[0]')" forks
+  @len at1 "$output"
+  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.profile.op.sh' | wc -l)"
+  @get at2 "$output" '.[0]'
+  assert_equal "$at2" forks
 }
 
 @test "every profiler answers each required role" {
   __missing=""
-  for __name in $(@join "$(profile__names)" ' '); do
+  @join at3 "$(profile__names)" ' '
+  for __name in $at3; do
     for __role in summary run report totals; do
       command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__role"
@@ -62,7 +65,8 @@ setup() {
 
   run profile__totals demo "$BATS_TEST_TMPDIR/trace"
   assert_success
-  assert_equal "$(@get "$output" '.ran')" 1
+  @get at4 "$output" '.ran'
+  assert_equal "$at4" 1
 }
 
 @test "forks' totals are its forks and starts" {
@@ -71,7 +75,8 @@ setup() {
   profile__run forks "$trace" sh -c 'true | true'
   run profile__totals forks "$trace"
   assert_success
-  assert_equal "$(json_of "$(@keys "$output")")" '["forks","starts"]'
+  @keys at5 "$output"
+  assert_equal "$(json_of "$at5")" '["forks","starts"]'
 }
 
 @test "profile__describe: one line per profiler, name then summary" {

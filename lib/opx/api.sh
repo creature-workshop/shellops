@@ -38,13 +38,14 @@ args:
   $3  The seed, in place of PROJ's (optional)
 PUB_FUN
 opx__from_json() {
-  @awk "$__opx__DIR/emit.awk" \
+  @awk __opx__from_json__out "$__opx__DIR/emit.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/write_tree.awk" \
     -f "$__opx__DIR/from_json.awk" \
     -v root="${1:-}" \
     -v unit="${2:-}" \
     -v seed="${3:-$(__opx__seed)}"
+  println "$__opx__from_json__out"
 }
 
 : <<'PUB_FUN'
@@ -56,10 +57,11 @@ or that mixes an array's items with an object's members.
     opx__to_json < value.opx  ->  {"a":[1,"x"]}
 PUB_FUN
 opx__to_json() {
-  @awk "$__opx__DIR/lines.awk" \
+  @awk __opx__to_json__out "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/read_tree.awk" \
     -f "$__opx__DIR/to_json.awk"
+  println "$__opx__to_json__out"
 }
 
 : <<'PUB_FUN'
@@ -81,7 +83,7 @@ args:
   $3  The seed, in place of PROJ's (optional)
 PUB_FUN
 opx__from_yaml() {
-  @awk "$__opx__DIR/yaml/lines.awk" \
+  @awk __opx__from_yaml__out "$__opx__DIR/yaml/lines.awk" \
     -f "$__opx__DIR/yaml/scalars.awk" \
     -f "$__opx__DIR/yaml/flow.awk" \
     -f "$__opx__DIR/yaml/blocks.awk" \
@@ -93,6 +95,7 @@ opx__from_yaml() {
     -v root="${1:-}" \
     -v unit="${2:-}" \
     -v seed="${3:-$(__opx__seed)}"
+  println "$__opx__from_yaml__out"
 }
 
 : <<'PUB_FUN'
@@ -105,12 +108,13 @@ choice of style do not.
                                     - test
 PUB_FUN
 opx__to_yaml() {
-  @awk "$__opx__DIR/lines.awk" \
+  @awk __opx__to_yaml__out "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/read_tree.awk" \
     -f "$__opx__DIR/yaml/scalars.awk" \
     -f "$__opx__DIR/yaml/serialize.awk" \
     -f "$__opx__DIR/to_yaml.awk"
+  println "$__opx__to_yaml__out"
 }
 
 : <<'FUN'

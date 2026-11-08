@@ -18,9 +18,10 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__check_options() {
-  __agents__headless__check_options__id="$(@get "$1" '.id')"
-  __agents__headless__check_options__schema="$(@get "$1" '.schema')"
-  __agents__headless__check_options__block="$(@get "$2" ".\"$__agents__headless__check_options__id\"" "$(@obj)")"
+  @get __agents__headless__check_options__id "$1" '.id'
+  @get __agents__headless__check_options__schema "$1" '.schema'
+  @obj __agents__headless__check_options__obj_1
+  @get __agents__headless__check_options__block "$2" ".\"$__agents__headless__check_options__id\"" "$__agents__headless__check_options__obj_1"
   if ! @validate "$__agents__headless__check_options__block" "$__agents__headless__check_options__schema" >/dev/null; then
     error "$__agents__headless__check_options__id: the options' .$__agents__headless__check_options__id block does not fit $__agents__headless__check_options__schema"
     return 1
@@ -38,8 +39,9 @@ args:
   $4  The default
 PUB_FUN
 agents__headless__option() {
-  __agents__headless__option__id="$(@get "$1" '.id')"
-  @get "$2" ".\"$__agents__headless__option__id\".$3" "$4"
+  @get __agents__headless__option__id "$1" '.id'
+  @get __agents__headless__option__out "$2" ".\"$__agents__headless__option__id\".$3" "$4"
+  println "$__agents__headless__option__out"
 }
 
 :<<'PUB_FUN'
@@ -51,7 +53,8 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__state_dir() {
-  agents__headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$(@get "$1" '.id')"
+  @get __agents__headless__state_dir__get_2 "$1" '.id'
+  agents__headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$__agents__headless__state_dir__get_2"
 }
 
 :<<'PUB_FUN'
@@ -70,7 +73,7 @@ agents__headless__workspace() {
     println "$__agents__headless__workspace__dir"
     return 0
   fi
-  __agents__headless__workspace__repo="$(@get "$2" '.repo' '')"
+  @get __agents__headless__workspace__repo "$2" '.repo' ''
   if [ -d "$__agents__headless__workspace__repo" ]; then
     println "$__agents__headless__workspace__repo"
   else
@@ -88,9 +91,11 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__require_key() {
-  __agents__headless__require_key__key="$(@get "$2" '.api_key' '')"
+  @get __agents__headless__require_key__key "$2" '.api_key' ''
   if ! @defined "$__agents__headless__require_key__key"; then
-    error "$(@get "$1" '.id'): no key in the options; set $(@get "$1" '.token_env')"
+    @get __agents__headless__require_key__get_3 "$1" '.id'
+    @get __agents__headless__require_key__get_4 "$1" '.token_env'
+    error "$__agents__headless__require_key__get_3: no key in the options; set $__agents__headless__require_key__get_4"
     return 1
   fi
   println "$__agents__headless__require_key__key"
@@ -148,7 +153,8 @@ FUN
 __agents__headless__require_run_dir() {
   __agents__headless__require_run_dir__dir="$(agents__headless__run_dir "$1" "$2" "$3" "$4")"
   if [ ! -d "$__agents__headless__require_run_dir__dir" ]; then
-    error "$(@get "$1" '.id'): no run $4 on agent $3 under $(agents__headless__state_dir "$1" "$2")"
+    @get __agents__headless__require_run_dir__get_5 "$1" '.id'
+    error "$__agents__headless__require_run_dir__get_5: no run $4 on agent $3 under $(agents__headless__state_dir "$1" "$2")"
     return 1
   fi
   println "$__agents__headless__require_run_dir__dir"

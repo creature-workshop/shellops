@@ -28,7 +28,8 @@ FUN
 __gitlab__landing__open_reviews() {
   __gitlab__landing__open_reviews__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__MERGE_REQUESTS_ENDPOINT")" || return 1
   __gitlab__landing__open_reviews__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
-  __gitlab__landing__open_reviews__query="$(http__query_string "$(@obj '.state' opened '.target_branch' "$2")")"
+  @obj __gitlab__landing__open_reviews__obj_1 '.state' opened '.target_branch' "$2"
+  __gitlab__landing__open_reviews__query="$(http__query_string "$__gitlab__landing__open_reviews__obj_1")"
   __gitlab__landing__open_reviews__open="$(__gitlab__rest_paginate \
     "$__gitlab__landing__open_reviews__endpoint" \
     "$__gitlab__landing__open_reviews__http_opts" \
@@ -36,7 +37,8 @@ __gitlab__landing__open_reviews() {
     "$__gitlab__landing__open_reviews__query"
   )" || return 1
 
-  @jq "$__gitlab__GRAPHQL_DIR/open_reviews.jq" "$__gitlab__landing__open_reviews__open"
+  @jq __gitlab__landing__open_reviews__out "$__gitlab__GRAPHQL_DIR/open_reviews.jq" "$__gitlab__landing__open_reviews__open"
+  println "$__gitlab__landing__open_reviews__out"
 }
 
 : <<'FUN'
@@ -51,15 +53,17 @@ args:
 FUN
 __gitlab__landing__approval() {
   __gitlab__landing__approval__payload="$(__gitlab__landing__get "$1" "$__gitlab__MERGE_REQUEST_APPROVALS_ENDPOINT")" || return 1
-  __gitlab__landing__approval__read="$(@jq "$__gitlab__GRAPHQL_DIR/approval.jq" "$__gitlab__landing__approval__payload")" || return 1
-  __gitlab__landing__approval__at="$(@get "$__gitlab__landing__approval__read" '.approved_at' '')"
+  @jq __gitlab__landing__approval__read "$__gitlab__GRAPHQL_DIR/approval.jq" "$__gitlab__landing__approval__payload" || return 1
+  @get __gitlab__landing__approval__at "$__gitlab__landing__approval__read" '.approved_at' ''
 
   if ! @defined "$__gitlab__landing__approval__at"; then
-    @set "$__gitlab__landing__approval__read" '.approved_at' 0
+    @set __gitlab__landing__approval__out "$__gitlab__landing__approval__read" '.approved_at' 0
+    println "$__gitlab__landing__approval__out"
     return 0
   fi
 
-  @set "$__gitlab__landing__approval__read" '.approved_at' "$(time__epoch_of "$__gitlab__landing__approval__at")"
+  @set __gitlab__landing__approval__out "$__gitlab__landing__approval__read" '.approved_at' "$(time__epoch_of "$__gitlab__landing__approval__at")"
+  println "$__gitlab__landing__approval__out"
 }
 
 : <<'FUN'
@@ -76,13 +80,13 @@ FUN
 __gitlab__landing__run() {
   __gitlab__landing__run__pipelines="$(__gitlab__landing__list "$1" "$__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT")" || return 1
   __gitlab__landing__run__events="$(__gitlab__landing__list "$1" "$__gitlab__MERGE_REQUEST_LABEL_EVENTS_ENDPOINT")" || return 1
-  __gitlab__landing__run__read="$(@obj \
+  @obj __gitlab__landing__run__read \
     '.pipelines' "$__gitlab__landing__run__pipelines" \
     '.events' "$__gitlab__landing__run__events" \
     '.label' "$__gitlab__LANDING_LABEL"
-  )"
 
-  @jq "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR"
+  @jq __gitlab__landing__run__out "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR"
+  println "$__gitlab__landing__run__out"
 }
 
 : <<'FUN'
@@ -100,13 +104,15 @@ FUN
 __gitlab__landing__start() {
   __gitlab__landing__start__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT")" || return 1
   __gitlab__landing__start__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
+  @obj __gitlab__landing__start__obj_2
   __gitlab__landing__start__pipeline="$(http__post \
     "$__gitlab__landing__start__endpoint" \
-    "$(@obj)" \
+    "$__gitlab__landing__start__obj_2" \
     "$__gitlab__landing__start__http_opts"
   )" || return 1
 
-  @jq "$__gitlab__GRAPHQL_DIR/started_run.jq" "$__gitlab__landing__start__pipeline" -L "$__gitlab__GRAPHQL_DIR"
+  @jq __gitlab__landing__start__out "$__gitlab__GRAPHQL_DIR/started_run.jq" "$__gitlab__landing__start__pipeline" -L "$__gitlab__GRAPHQL_DIR"
+  println "$__gitlab__landing__start__out"
 }
 
 : <<'FUN'
@@ -128,19 +134,22 @@ __gitlab__landing__merge() {
   __gitlab__landing__merge__review="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
   __gitlab__landing__merge__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_MERGE_ENDPOINT")" || return 1
 
+  @obj __gitlab__landing__merge__obj_3 '.squash' false
   http__put \
     "$__gitlab__landing__merge__review" \
-    "$(@obj '.squash' false)" \
+    "$__gitlab__landing__merge__obj_3" \
     "$__gitlab__landing__merge__http_opts" \
     > /dev/null || return 1
 
+  @obj __gitlab__landing__merge__obj_4 '.sha' "$2" '.squash' false
   __gitlab__landing__merge__merged="$(http__put \
     "$__gitlab__landing__merge__endpoint" \
-    "$(@obj '.sha' "$2" '.squash' false)" \
+    "$__gitlab__landing__merge__obj_4" \
     "$__gitlab__landing__merge__http_opts"
   )" || return 1
 
-  @get "$__gitlab__landing__merge__merged" '.merge_commit_sha' ''
+  @get __gitlab__landing__merge__out "$__gitlab__landing__merge__merged" '.merge_commit_sha' ''
+  println "$__gitlab__landing__merge__out"
 }
 
 : <<'FUN'
@@ -149,7 +158,7 @@ Fails when the options name no merge request, or the project cannot be
 resolved.
 FUN
 __gitlab__landing__endpoint() {
-  if ! @defined "$(@get "$1" '.review_number' '')"; then
+  if @get __gitlab__landing__endpoint__get_5 "$1" '.review_number' ''; ! @defined "$__gitlab__landing__endpoint__get_5"; then
     error "gitlab landing: missing review_number (MR iid)"
     return 1
   fi

@@ -70,10 +70,9 @@ main() {
     return 0
   fi
 
-  __main__forge_options="$(@obj \
+  @obj __main__forge_options \
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
-  )"
   __main__keys="$(team_keys)" || return 1
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
@@ -146,7 +145,7 @@ manifest_team_keys() {
   if ! @defined "$__manifest_team_keys__key"; then
     return 0
   fi
-  __manifest_team_keys__keys="$(@arr "$__manifest_team_keys__key")"
+  @arr __manifest_team_keys__keys "$__manifest_team_keys__key"
 
   linear__keys_pattern "$__manifest_team_keys__keys"
 }
@@ -163,7 +162,7 @@ do.
 Usage: mention_records "$forge_options" "$review" "$comments" "$keys"
 FUN
 mention_records() {
-  __mention_records__number="$(@get "$1" '.review_number')"
+  @get __mention_records__number "$1" '.review_number'
   __mention_records__threads="$(
     forge__code_review_thread_comments "$1" "$__mention_records__number"
   )"
@@ -181,17 +180,20 @@ FUN
 review_commit_texts() {
   __review_commit_texts__range="$(forge__review_commit_range)"
   if ! @defined "$__review_commit_texts__range"; then
-    @arr
+    @arr __review_commit_texts__out
+    println "$__review_commit_texts__out"
     return 0
   fi
 
   __review_commit_texts__text="$(git__commit_text "$__review_commit_texts__range")"
   if ! @defined "$__review_commit_texts__text"; then
-    @arr
+    @arr __review_commit_texts__out
+    println "$__review_commit_texts__out"
     return 0
   fi
 
-  @arr "$__review_commit_texts__text"
+  @arr __review_commit_texts__out "$__review_commit_texts__text"
+  println "$__review_commit_texts__out"
 }
 
 :<<'FUN'
@@ -200,7 +202,8 @@ mentions out of.
 FUN
 read_review() {
   forge__get_review "$1" || {
-    error "Could not read code review #$(@get "$1" '.review_number')."
+    @get __read_review__get_1 "$1" '.review_number'
+    error "Could not read code review #$__read_review__get_1."
     return 1
   }
 }
@@ -226,7 +229,7 @@ sync_managed_comment() {
     return 0
   fi
 
-  __sync_managed_comment__review="$(@get "$1" '.review_number')"
+  @get __sync_managed_comment__review "$1" '.review_number'
   __sync_managed_comment__said="$(
     printf 'Wrote the Linear issue prompt as comment %s on code review #%s' \
       "$__sync_managed_comment__written" \
@@ -243,7 +246,7 @@ ask when nothing has been named yet.
 Usage: managed_comment_body "$records" "$resolved_issues" "$keys"
 FUN
 managed_comment_body() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __managed_comment_body__len_2 "$1"; [ "$__managed_comment_body__len_2" -eq 0 ]; then
     build_prompt "$3"
     return 0
   fi
@@ -266,12 +269,12 @@ Linear key the comment still lists what was mentioned, and that is all.
 FUN
 project_onto_issues() {
   if ! @defined "${LINEAR_API_KEY:-}"; then
-    if [ "$(@len "$4")" -gt 0 ]; then
+    if @len __project_onto_issues__len_3 "$4"; [ "$__project_onto_issues__len_3" -gt 0 ]; then
       log "LINEAR_API_KEY is not set; skipping attachments and description links."
     fi
     return 0
   fi
-  if [ "$(@len "$5")" -eq 0 ]; then
+  if @len __project_onto_issues__len_4 "$5"; [ "$__project_onto_issues__len_4" -eq 0 ]; then
     return 0
   fi
 
@@ -315,11 +318,9 @@ try_attach_review() {
     return 0
   fi
 
-  __try_attach_review__attachment="$(
-    @obj \
+  @obj __try_attach_review__attachment \
       '.title' "$3" \
       '.url' "$2"
-  )"
   if linear__add_attachment \
     "$__try_attach_review__issue_id" \
     "$__try_attach_review__attachment" \
@@ -336,7 +337,7 @@ Rewrites bare references in the description into markdown links when the
 text actually changes.
 FUN
 linkify_review_description() {
-  __linkify_review_description__body="$(@get "$2" '.body' '')"
+  @get __linkify_review_description__body "$2" '.body' ''
   __linkify_review_description__prefix="$(linear__issues_url_prefix "$4")"
   if ! @defined "$__linkify_review_description__prefix"; then
     log "Resolved issues have no url; skipping description links."
@@ -357,11 +358,10 @@ linkify_review_description() {
     return 0
   fi
 
-  __linkify_review_description__options="$(
-    @set "$1" '.body' "$__linkify_review_description__linked"
-  )"
+  @set __linkify_review_description__options "$1" '.body' "$__linkify_review_description__linked"
   forge__update_review "$__linkify_review_description__options" > /dev/null
-  log "Linkified Linear references in the description of code review #$(@get "$1" '.review_number')"
+  @get __linkify_review_description__get_5 "$1" '.review_number'
+  log "Linkified Linear references in the description of code review #$__linkify_review_description__get_5"
 }
 
 :<<'FUN'
@@ -418,13 +418,14 @@ detect_branch_ref() {
   __detect_branch_ref__ids="$(
     linear__extract_mentioned_ids "$__detect_branch_ref__branch" "$1"
   )"
-  if [ "$(@len "$__detect_branch_ref__ids")" -eq 0 ]; then
+  if @len __detect_branch_ref__len_6 "$__detect_branch_ref__ids"; [ "$__detect_branch_ref__len_6" -eq 0 ]; then
     return 0
   fi
 
-  __detect_branch_ref__first="$(@first "$__detect_branch_ref__ids")"
+  @first __detect_branch_ref__first "$__detect_branch_ref__ids"
 
-  @unwrap "$__detect_branch_ref__first"
+  @unwrap __detect_branch_ref__out "$__detect_branch_ref__first"
+  println "$__detect_branch_ref__out"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

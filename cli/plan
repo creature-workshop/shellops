@@ -76,7 +76,7 @@ HELP
 main() {
   parse_args "$@"
   require_verb
-  AD_HOC="$(@succeeds @defined "$ARG_KIND$ARG_ORG$ARG_SCOPE_KEY$ARG_PROJECT")"
+  @succeeds AD_HOC @defined "$ARG_KIND$ARG_ORG$ARG_SCOPE_KEY$ARG_PROJECT"
   SCOPES="$(scopes_of)" || exit 1
   case "$VERB" in
     read) read_plan ;;
@@ -175,7 +175,8 @@ the --kind, --org, --scope-key and --project flags name when any is given.
 FUN
 scopes_of() {
   if @is_true "$AD_HOC"; then
-    @arr "$(tracker__new_scope "${ARG_KIND:-file}" "$ARG_SCOPE_KEY" "$ARG_PROJECT" "" "$ARG_ORG")"
+    @arr __scopes_of__out "$(tracker__new_scope "${ARG_KIND:-file}" "$ARG_SCOPE_KEY" "$ARG_PROJECT" "" "$ARG_ORG")"
+    println "$__scopes_of__out"
     return 0
   fi
 
@@ -199,7 +200,8 @@ Prints the plan of every scope the call runs over, as one.
 FUN
 read_plan() {
   if @is_true "$AD_HOC"; then
-    tracker__plan "$(@first "$SCOPES")"
+    @first __read_plan__first_1 "$SCOPES"
+    tracker__plan "$__read_plan__first_1"
     return
   fi
 
@@ -218,7 +220,8 @@ Prints the states of every scope the call runs over, each with its tracker.
 FUN
 print_states() {
   if @is_true "$AD_HOC"; then
-    tracker__states "$(@first "$SCOPES")"
+    @first __print_states__first_2 "$SCOPES"
+    tracker__states "$__print_states__first_2"
     return
   fi
 
@@ -231,7 +234,8 @@ that the filter flags keep.
 FUN
 print_tickets() {
   if @is_true "$AD_HOC" || ! @defined "$ARG_TRACKER"; then
-    tracker__tickets "$(@first "$SCOPES")" "$(filter_of)"
+    @first __print_tickets__first_3 "$SCOPES"
+    tracker__tickets "$__print_tickets__first_3" "$(filter_of)"
     return
   fi
 
@@ -244,11 +248,16 @@ Prints the filter the --state, --type, --milestone and --assignee flags
 make.
 FUN
 filter_of() {
-  @set "$(tracker__new_filter)" \
-    '.state' "$(@wrap "$ARG_STATE")" \
-    '.type' "$(@wrap "$ARG_TYPE")" \
-    '.milestone' "$(@wrap "$ARG_MILESTONE")" \
-    '.assignee' "$(@wrap "$ARG_ASSIGNEE")"
+  @wrap __filter_of__wrap_4 "$ARG_STATE"
+  @wrap __filter_of__wrap_5 "$ARG_TYPE"
+  @wrap __filter_of__wrap_6 "$ARG_MILESTONE"
+  @wrap __filter_of__wrap_7 "$ARG_ASSIGNEE"
+  @set __filter_of__out "$(tracker__new_filter)" \
+    '.state' "$__filter_of__wrap_4" \
+    '.type' "$__filter_of__wrap_5" \
+    '.milestone' "$__filter_of__wrap_6" \
+    '.assignee' "$__filter_of__wrap_7"
+  println "$__filter_of__out"
 }
 
 : <<'FUN'
@@ -257,7 +266,8 @@ FUN
 print_ticket() {
   require_flag --key "$ARG_KEY"
   if @is_true "$AD_HOC"; then
-    tracker__ticket "$(@first "$SCOPES")" "$ARG_KEY"
+    @first __print_ticket__first_8 "$SCOPES"
+    tracker__ticket "$__print_ticket__first_8" "$ARG_KEY"
     return
   fi
 
@@ -270,7 +280,8 @@ FUN
 delete_ticket() {
   require_flag --key "$ARG_KEY"
   if @is_true "$AD_HOC"; then
-    tracker__delete "$(@first "$SCOPES")" "$ARG_KEY"
+    @first __delete_ticket__first_9 "$SCOPES"
+    tracker__delete "$__delete_ticket__first_9" "$ARG_KEY"
     return
   fi
 
@@ -282,12 +293,14 @@ Sets the state and the milestone of the ticket --key, and prints it.
 FUN
 update_ticket() {
   require_flag --key "$ARG_KEY"
-  __update_ticket__changes="$(@set "$(tracker__new_changes)" \
-    '.state' "$(@wrap "$ARG_STATE")" \
-    '.milestone' "$(@wrap "$ARG_MILESTONE")"
-  )"
+  @wrap __update_ticket__wrap_10 "$ARG_STATE"
+  @wrap __update_ticket__wrap_11 "$ARG_MILESTONE"
+  @set __update_ticket__changes "$(tracker__new_changes)" \
+    '.state' "$__update_ticket__wrap_10" \
+    '.milestone' "$__update_ticket__wrap_11"
   if @is_true "$AD_HOC"; then
-    tracker__update "$(@first "$SCOPES")" "$ARG_KEY" "$__update_ticket__changes"
+    @first __update_ticket__first_12 "$SCOPES"
+    tracker__update "$__update_ticket__first_12" "$ARG_KEY" "$__update_ticket__changes"
     return
   fi
 
@@ -301,7 +314,8 @@ link_tickets() {
   require_flag --blocker "$ARG_BLOCKER"
   require_flag --blocked "$ARG_BLOCKED"
   if @is_true "$AD_HOC"; then
-    tracker__link "$(@first "$SCOPES")" "$ARG_BLOCKER" "$ARG_BLOCKED"
+    @first __link_tickets__first_13 "$SCOPES"
+    tracker__link "$__link_tickets__first_13" "$ARG_BLOCKER" "$ARG_BLOCKED"
     return
   fi
 
@@ -315,7 +329,8 @@ unlink_tickets() {
   require_flag --blocker "$ARG_BLOCKER"
   require_flag --blocked "$ARG_BLOCKED"
   if @is_true "$AD_HOC"; then
-    tracker__unlink "$(@first "$SCOPES")" "$ARG_BLOCKER" "$ARG_BLOCKED"
+    @first __unlink_tickets__first_14 "$SCOPES"
+    tracker__unlink "$__unlink_tickets__first_14" "$ARG_BLOCKER" "$ARG_BLOCKED"
     return
   fi
 
@@ -327,15 +342,19 @@ Creates a ticket from --title and the other flags, and prints it.
 FUN
 create_ticket() {
   require_flag --title "$ARG_TITLE"
-  __create_ticket__ticket="$(@set "$(tracker__new_ticket)" \
-    '.title' "$(@wrap "$ARG_TITLE")" \
-    '.state' "$(@wrap "$ARG_STATE")" \
-    '.milestone' "$(@wrap "$ARG_MILESTONE")" \
+  @wrap __create_ticket__wrap_15 "$ARG_TITLE"
+  @wrap __create_ticket__wrap_16 "$ARG_STATE"
+  @wrap __create_ticket__wrap_17 "$ARG_MILESTONE"
+  @wrap __create_ticket__wrap_18 "$ARG_DESCRIPTION"
+  @set __create_ticket__ticket "$(tracker__new_ticket)" \
+    '.title' "$__create_ticket__wrap_15" \
+    '.state' "$__create_ticket__wrap_16" \
+    '.milestone' "$__create_ticket__wrap_17" \
     '.estimate' "$(estimate_value)" \
-    '.description' "$(@wrap "$ARG_DESCRIPTION")"
-  )"
+    '.description' "$__create_ticket__wrap_18"
   if @is_true "$AD_HOC"; then
-    tracker__create "$(@first "$SCOPES")" "$__create_ticket__ticket"
+    @first __create_ticket__first_19 "$SCOPES"
+    tracker__create "$__create_ticket__first_19" "$__create_ticket__ticket"
     return
   fi
 
@@ -350,7 +369,8 @@ estimate_value() {
   if @defined "$ARG_ESTIMATE"; then
     println "$ARG_ESTIMATE"
   else
-    @wrap ""
+    @wrap __estimate_value__out ""
+    println "$__estimate_value__out"
   fi
 }
 

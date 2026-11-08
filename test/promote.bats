@@ -92,7 +92,8 @@ stub_open_promotion() {
   OPEN_IID="$1"
   forge__review_for_branch() { printf '{"iid":"%s","base":"main"}\n' "$OPEN_IID"; }
   forge__get_review() {
-    echo "get_review $(@get "$1" '.review_number')" >> "$CALLS"
+    @get __stub_open_promotion__get_1 "$1" '.review_number'
+    echo "get_review $__stub_open_promotion__get_1" >> "$CALLS"
     printf '{"iid":"%s","html_url":"https://forge/mr/%s"}\n' "$OPEN_IID" "$OPEN_IID"
   }
 }
@@ -105,7 +106,9 @@ stub_forge_writes() {
     printf '{"iid":"214","webUrl":"https://forge/mr/214"}\n'
   }
   forge__request_review() {
-    echo "request_review $(@get "$1" '.review_number') $(@get "$1" '.reviewer')" >> "$CALLS"
+    @get __stub_forge_writes__get_2 "$1" '.review_number'
+    @get __stub_forge_writes__get_3 "$1" '.reviewer'
+    echo "request_review $__stub_forge_writes__get_2 $__stub_forge_writes__get_3" >> "$CALLS"
     printf '{}\n'
   }
 }
@@ -275,7 +278,8 @@ forbid_push() {
 @test "record_on_line: fetches first, then reads the lock at the remote's default branch" {
   run --separate-stderr record_on_line
   assert_success
-  assert_equal "$(@get "$output" '.latest')" "0.66.0-dev.44"
+  @get at4 "$output" '.latest'
+  assert_equal "$at4" "0.66.0-dev.44"
 
   run cat "$CALLS"
   assert_line --index 0 "fetch origin"
@@ -293,7 +297,8 @@ forbid_push() {
 
   run --separate-stderr record_on_line
   assert_success
-  assert_equal "$(@get "$output" '.latest')" "0.65.0-dev.3"
+  @get at5 "$output" '.latest'
+  assert_equal "$at5" "0.65.0-dev.3"
 
   run cat "$CALLS"
   assert_line --index 1 "file_at origin/main .ops/lock"
@@ -307,10 +312,12 @@ forbid_push() {
 }
 
 @test "assignees: --assignee names one, and the flag left off names whoever runs this" {
-  assert_equal "$(@get "$(assignees)" '.[0]')" "runner"
+  @get at6 "$(assignees)" '.[0]'
+  assert_equal "$at6" "runner"
 
   ARG_ASSIGNEE="blizz"
-  assert_equal "$(@get "$(assignees)" '.[0]')" "blizz"
+  @get at7 "$(assignees)" '.[0]'
+  assert_equal "$at7" "blizz"
 }
 
 @test "assignees: a forge that cannot say who the token is names nobody, with a warning" {
@@ -318,7 +325,8 @@ forbid_push() {
 
   run --separate-stderr assignees
   assert_success
-  assert_equal "$(@len "$output")" "0"
+  @len at8 "$output"
+  assert_equal "$at8" "0"
   assert_stderr --partial "assigned to nobody"
 }
 
@@ -390,12 +398,18 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  assert_equal "$(@get "$options" '.title')" "promote: 0.66.0-alpha.1"
-  assert_equal "$(@get "$options" '.head')" "promote/0.66.0-alpha.1"
-  assert_equal "$(@get "$options" '.base')" "main"
-  assert_equal "$(@get "$options" '.labels[0]')" "meta/promote"
-  assert_equal "$(@get "$options" '.assignees[0]')" "blizz"
-  assert_equal "$(@get "$options" '.token')" "t"
+  @get at9 "$options" '.title'
+  assert_equal "$at9" "promote: 0.66.0-alpha.1"
+  @get at10 "$options" '.head'
+  assert_equal "$at10" "promote/0.66.0-alpha.1"
+  @get at11 "$options" '.base'
+  assert_equal "$at11" "main"
+  @get at12 "$options" '.labels[0]'
+  assert_equal "$at12" "meta/promote"
+  @get at13 "$options" '.assignees[0]'
+  assert_equal "$at13" "blizz"
+  @get at14 "$options" '.token'
+  assert_equal "$at14" "t"
 }
 
 @test "plan_promotion: the climb as latest and planned, checked" {
@@ -403,8 +417,10 @@ forbid_push() {
 
   run --separate-stderr plan_promotion
   assert_success
-  assert_equal "$(@get "$output" '.latest')" "0.66.0-dev.44"
-  assert_equal "$(@get "$output" '.planned')" "0.66.0-alpha.1"
+  @get at15 "$output" '.latest'
+  assert_equal "$at15" "0.66.0-dev.44"
+  @get at16 "$output" '.planned'
+  assert_equal "$at16" "0.66.0-alpha.1"
   assert_stderr --partial "Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1"
 }
 
@@ -416,7 +432,8 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  assert_equal "$(@get "$options" '.base')" "trunk"
+  @get at17 "$options" '.base'
+  assert_equal "$at17" "trunk"
 
   run cat "$CALLS"
   assert_line "file_at origin/trunk .ops/lock"
@@ -431,11 +448,14 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  assert_equal "$(@get "$options" '.title')" "release: 0.66.0"
-  assert_equal "$(@get "$options" '.labels[0]')" "meta/release"
-  assert_equal "$(@get "$options" '.assignees[0]')" "runner"
+  @get at18 "$options" '.title'
+  assert_equal "$at18" "release: 0.66.0"
+  @get at19 "$options" '.labels[0]'
+  assert_equal "$at19" "meta/release"
+  @get at20 "$options" '.assignees[0]'
+  assert_equal "$at20" "runner"
 
-  run @get "$options" '.body'
+  run printing @get "$options" '.body'
   assert_output --partial "## What ships since 0.65.0"
   assert_output --partial "Released today."
 }

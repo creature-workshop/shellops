@@ -68,32 +68,49 @@ issues_answer() {
 
   run tracker__plan "$SCOPE"
   assert_success
-  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.states')" '.type')")")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
-  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.milestones')" '.name')")")" '["Ship","Win"]'
-  assert_equal "$(json_of "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.state.type')")")" '["todo","in_review","todo","in_progress"]'
-  assert_equal "$(@get "$output" '.tickets[1].state.name')" "In Review"
-  assert_equal "$(@get "$output" '.tickets[3].stub')" true
-  assert_equal "$(@get "$output" '.tickets[3].key')" OPS-9
-  assert_equal "$(json_of "$(compact "$(@get "$output" '.edges')")")" '[{"blocker":"OPS-9","blocked":"T-1"},{"blocker":"T-2","blocked":"T-3"}]'
-  assert_equal "$(@get "$output" '.tickets[1].assignee')" Jeff
+  @get at1 "$output" '.states'
+  @pluck at2 "$at1" '.type'
+  assert_equal "$(json_of "$(compact "$at2")")" '["backlog","todo","in_progress","in_review","done","cancelled"]'
+  @get at3 "$output" '.milestones'
+  @pluck at4 "$at3" '.name'
+  assert_equal "$(json_of "$(compact "$at4")")" '["Ship","Win"]'
+  @get at5 "$output" '.tickets'
+  @pluck at6 "$at5" '.state.type'
+  assert_equal "$(json_of "$(compact "$at6")")" '["todo","in_review","todo","in_progress"]'
+  @get at7 "$output" '.tickets[1].state.name'
+  assert_equal "$at7" "In Review"
+  @get at8 "$output" '.tickets[3].stub'
+  assert_equal "$at8" true
+  @get at9 "$output" '.tickets[3].key'
+  assert_equal "$at9" OPS-9
+  @get at10 "$output" '.edges'
+  assert_equal "$(json_of "$(compact "$at10")")" '[{"blocker":"OPS-9","blocked":"T-1"},{"blocker":"T-2","blocked":"T-3"}]'
+  @get at11 "$output" '.tickets[1].assignee'
+  assert_equal "$at11" Jeff
 }
 
 @test "tracker__update linear: looks the issue up by key, sends the id of the team's state of that name and the milestone, and names the states on a name the team lacks" {
   http_mock_enqueue '{"data":{"issue":{"id":"i-1","identifier":"T-1"}}}'
   team_answer
   http_mock_enqueue '{"data":{"issueUpdate":{"success":true,"issue":{"id":"i-1","identifier":"T-1","title":"Build it","url":"u1","description":"","estimate":2,"priority":null,"state":{"name":"In Review","type":"started"},"assignee":null,"projectMilestone":{"id":"ms-win"}}}}}'
-  changes="$(@set "$(tracker__new_changes)" '.state' "$(@wrap "In Review")" '.milestone' "$(@wrap ms-win)")"
+  @wrap at12 "In Review"
+  @wrap at13 ms-win
+  @set changes "$(tracker__new_changes)" '.state' "$at12" '.milestone' "$at13"
 
   run tracker__update "$SCOPE" T-1 "$changes"
   assert_success
-  assert_equal "$(@get "$output" '.state.type')" in_review
-  assert_equal "$(@get "$output" '.milestone')" ms-win
+  @get at14 "$output" '.state.type'
+  assert_equal "$at14" in_review
+  @get at15 "$output" '.milestone'
+  assert_equal "$at15" ms-win
   assert_equal "$(sed -n 3p "$__http_mock__BODY_LOG" | jq -c '.variables.input')" '{"stateId":"st-review","projectMilestoneId":"ms-win"}'
 
   http_mock_enqueue '{"data":{"issue":{"id":"i-1","identifier":"T-1"}}}'
   team_answer
 
-  run tracker__update "$SCOPE" T-1 "$(@set "$(tracker__new_changes)" '.state' "$(@wrap Finished)")"
+  @wrap at16 Finished
+  @set at17 "$(tracker__new_changes)" '.state' "$at16"
+  run tracker__update "$SCOPE" T-1 "$at17"
   assert_failure
   assert_output --partial "no state named Finished; the team's states: Backlog, Todo"
 }
@@ -102,19 +119,24 @@ issues_answer() {
   team_answer
   project_answer
   http_mock_enqueue '{"data":{"issueCreate":{"success":true,"issue":{"id":"i-4","identifier":"T-4","title":"Record the demo","url":"u4","description":"","estimate":null,"priority":null,"state":{"name":"Backlog","type":"backlog"},"assignee":null,"projectMilestone":null}}}}'
-  ticket="$(@set "$(tracker__new_ticket)" '.title' "$(@wrap "Record the demo")")"
+  @wrap at18 "Record the demo"
+  @set ticket "$(tracker__new_ticket)" '.title' "$at18"
 
   run tracker__create "$SCOPE" "$ticket"
   assert_success
-  assert_equal "$(@get "$output" '.key')" T-4
-  assert_equal "$(@get "$output" '.state.type')" backlog
+  @get at19 "$output" '.key'
+  assert_equal "$at19" T-4
+  @get at20 "$output" '.state.type'
+  assert_equal "$at20" backlog
   assert_equal "$(sed -n 3p "$__http_mock__BODY_LOG" | jq -c '.variables.input | keys')" '["description","projectId","teamId","title"]'
 
   team_answer
   project_answer
   http_mock_enqueue '{"data":{"issueCreate":{"success":true,"issue":{"id":"i-5","identifier":"T-5","title":"Post it","url":"u5","description":"","estimate":null,"priority":null,"state":{"name":"In Progress","type":"started"},"assignee":null,"projectMilestone":null}}}}'
 
-  run tracker__create "$SCOPE" "$(@set "$ticket" '.state' "$(@wrap "In Progress")")"
+  @wrap at21 "In Progress"
+  @set at22 "$ticket" '.state' "$at21"
+  run tracker__create "$SCOPE" "$at22"
   assert_success
   assert_equal "$(sed -n 6p "$__http_mock__BODY_LOG" | jq -r '.variables.input.stateId')" st-progress
 }
@@ -123,12 +145,17 @@ issues_answer() {
   http_mock_enqueue '{"data":{"issues":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[
     {"id":"i-2","identifier":"T-2","title":"Review it","url":"u2","description":"","estimate":1,"priority":2,"state":{"name":"In Review","type":"started"},"assignee":{"name":"Jeff"},"projectMilestone":{"id":"ms-ship"}},
     {"id":"i-4","identifier":"T-4","title":"Fix it","url":"u4","description":"","estimate":null,"priority":null,"state":{"name":"In Progress","type":"started"},"assignee":{"name":"Jeff"},"projectMilestone":{"id":"ms-ship"}}]}}}'
-  filter="$(@set "$(tracker__new_filter)" '.assignee' "$(@wrap Jeff)" '.milestone' "$(@wrap ms-ship)" '.type' "$(@wrap in_review)")"
+  @wrap at23 Jeff
+  @wrap at24 ms-ship
+  @wrap at25 in_review
+  @set filter "$(tracker__new_filter)" '.assignee' "$at23" '.milestone' "$at24" '.type' "$at25"
 
   run tracker__tickets "$SCOPE" "$filter"
   assert_success
-  assert_equal "$(json_of "$(compact "$(@pluck "$output" '.key')")")" '["T-2"]'
-  assert_equal "$(@get "$output" '.[0].tracker')" linear
+  @pluck at26 "$output" '.key'
+  assert_equal "$(json_of "$(compact "$at26")")" '["T-2"]'
+  @get at27 "$output" '.[0].tracker'
+  assert_equal "$at27" linear
   assert_equal "$(sed -n 1p "$__http_mock__BODY_LOG" | jq -c '.variables.filter')" '{"team":{"key":{"eq":"T"}},"project":{"name":{"eq":"Hackathon"}},"projectMilestone":{"id":{"eq":"ms-ship"}},"assignee":{"name":{"eq":"Jeff"}}}'
 }
 
@@ -137,8 +164,10 @@ issues_answer() {
 
   run tracker__ticket "$SCOPE" T-2
   assert_success
-  assert_equal "$(@get "$output" '.state.type')" in_review
-  assert_equal "$(@get "$output" '.tracker')" linear
+  @get at28 "$output" '.state.type'
+  assert_equal "$at28" in_review
+  @get at29 "$output" '.tracker'
+  assert_equal "$at29" linear
 
   http_mock_enqueue '{"data":{"issue":null}}'
 

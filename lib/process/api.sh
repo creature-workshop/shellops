@@ -20,11 +20,14 @@ args:
 PUB_FUN
 process__alive() {
   if @is_false "$(__process__signallable "$1")"; then
-    @false
+    @false __process__alive__out
+    println "$__process__alive__out"
   elif @is_true "$(__process__uncollected "$1")"; then
-    @false
+    @false __process__alive__out
+    println "$__process__alive__out"
   else
-    @true
+    @true __process__alive__out
+    println "$__process__alive__out"
   fi
 }
 
@@ -37,7 +40,8 @@ args:
   $1  A process id
 FUN
 __process__signallable() {
-  @succeeds kill -0 "$1" 2>/dev/null
+  @succeeds __process__signallable__out kill -0 "$1" 2>/dev/null
+  println "$__process__signallable__out"
 }
 
 :<<'FUN'
@@ -54,7 +58,7 @@ FUN
 __process__uncollected() {
   __process__uncollected__state="$(ps -o stat= -p "$1" 2>/dev/null | tr -d '[:space:]')"
   case "$__process__uncollected__state" in
-    Z*) @true ;;
-    *) @false ;;
+    Z*) @true __process__uncollected__out; println "$__process__uncollected__out" ;;
+    *) @false __process__uncollected__out; println "$__process__uncollected__out" ;;
   esac
 }

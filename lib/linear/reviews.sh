@@ -57,10 +57,11 @@ linear__reviews__judgement() {
   __linear__reviews__judgement__links="$(linear__reviews__links "$1")"
   __linear__reviews__judgement__reviews="$(linear__reviews__states "$__linear__reviews__judgement__links" "$2")"
 
-  @obj \
+  @obj __linear__reviews__judgement__out \
     '.status' "$(linear__reviews__status "$__linear__reviews__judgement__reviews")" \
     '.merged' "$(__linear__reviews__merged_refs "$__linear__reviews__judgement__reviews")" \
     '.unmerged' "$(__linear__reviews__unmerged "$__linear__reviews__judgement__reviews")"
+  println "$__linear__reviews__judgement__out"
 }
 
 : <<'PUB_FUN'
@@ -75,10 +76,12 @@ host, is left out.
 Usage: linear__reviews__links "$attachments"
 PUB_FUN
 linear__reviews__links() {
-  __linear__reviews__links__urls="$(@pluck "$1" '.url')"
-  __linear__reviews__links__links="$(@reduce __linear__reviews__collect_link "$__linear__reviews__links__urls" "$(@arr)")"
+  @pluck __linear__reviews__links__urls "$1" '.url'
+  @arr __linear__reviews__links__arr_1
+  @reduce __linear__reviews__links__links __linear__reviews__collect_link "$__linear__reviews__links__urls" "$__linear__reviews__links__arr_1"
 
-  @unique "$__linear__reviews__links__links"
+  @unique __linear__reviews__links__out "$__linear__reviews__links__links"
+  println "$__linear__reviews__links__out"
 }
 
 : <<'FUN'
@@ -86,14 +89,15 @@ linear__reviews__links() {
 points at on this forge, when it points at one.
 FUN
 __linear__reviews__collect_link() {
-  __linear__reviews__collect_link__url="$(@unwrap "$2")"
+  @unwrap __linear__reviews__collect_link__url "$2"
   __linear__reviews__collect_link__link="$(__linear__reviews__link "$__linear__reviews__collect_link__url")"
   if ! @defined "$__linear__reviews__collect_link__link"; then
     println "$1"
     return 0
   fi
 
-  @push "$1" "$__linear__reviews__collect_link__link"
+  @push __linear__reviews__collect_link__out "$1" "$__linear__reviews__collect_link__link"
+  println "$__linear__reviews__collect_link__out"
 }
 
 : <<'FUN'
@@ -115,8 +119,9 @@ __linear__reviews__link() {
 
   @let "$__linear__reviews__link__review" __linear__reviews__link__ owner repo review_number
   __linear__reviews__link__number="$(forge__review_ref "$__linear__reviews__link__review_number")"
-  @set "$__linear__reviews__link__review" \
+  @set __linear__reviews__link__out "$__linear__reviews__link__review" \
     '.ref' "${__linear__reviews__link__owner}/${__linear__reviews__link__repo}${__linear__reviews__link__number}"
+  println "$__linear__reviews__link__out"
   @unlet __linear__reviews__link__ owner repo review_number
 }
 
@@ -129,7 +134,8 @@ refuses to answer for. The forge is asked with the options $2.
 Usage: linear__reviews__states "$links" "$forge_options"
 PUB_FUN
 linear__reviews__states() {
-  @map __linear__reviews__with_state "$1" "$2"
+  @map __linear__reviews__states__out __linear__reviews__with_state "$1" "$2"
+  println "$__linear__reviews__states__out"
 }
 
 : <<'FUN'
@@ -137,9 +143,11 @@ linear__reviews__states() {
 reports when asked with the options $2.
 FUN
 __linear__reviews__with_state() {
-  @obj \
-    '.ref' "$(@get "$1" '.ref')" \
+  @get __linear__reviews__with_state__get_2 "$1" '.ref'
+  @obj __linear__reviews__with_state__out \
+    '.ref' "$__linear__reviews__with_state__get_2" \
     '.state' "$(__linear__reviews__state "$1" "$2")"
+  println "$__linear__reviews__with_state__out"
 }
 
 : <<'FUN'
@@ -152,11 +160,10 @@ Usage: __linear__reviews__state "$link" "$forge_options"
 FUN
 __linear__reviews__state() {
   @let "$1" __linear__reviews__state__ owner repo review_number
-  __linear__reviews__state__options="$(@set "$2" \
+  @set __linear__reviews__state__options "$2" \
     '.owner' "$__linear__reviews__state__owner" \
     '.repo' "$__linear__reviews__state__repo" \
     '.review_number' "$__linear__reviews__state__review_number"
-  )"
   @unlet __linear__reviews__state__ owner repo review_number
 
   __linear__reviews__state__review="$(forge__get_review "$__linear__reviews__state__options")" || {
@@ -179,9 +186,9 @@ give their issue: one of the linear__reviews__STATUS words.
 Usage: linear__reviews__status "$reviews"
 PUB_FUN
 linear__reviews__status() {
-  if @empty "$1" || @is_true "$(@any __linear__reviews__is_open "$1")"; then
+  if @any __linear__reviews__status__any_3 __linear__reviews__is_open "$1"; @empty "$1" || @is_true "$__linear__reviews__status__any_3"; then
     println "$linear__reviews__STATUS_OPEN"
-  elif @is_true "$(@all __linear__reviews__is_merged "$1")"; then
+  elif @all __linear__reviews__status__all_4 __linear__reviews__is_merged "$1"; @is_true "$__linear__reviews__status__all_4"; then
     println "$linear__reviews__STATUS_MERGED"
   else
     println "$linear__reviews__STATUS_CLOSED"
@@ -192,14 +199,16 @@ linear__reviews__status() {
 @any callback: succeeds when the code review $1 is still open.
 FUN
 __linear__reviews__is_open() {
-  [ "$(@get "$1" '.state')" = "$forge__REVIEW_STATE_OPEN" ]
+  @get __linear__reviews__is_open__get_5 "$1" '.state'
+  [ "$__linear__reviews__is_open__get_5" = "$forge__REVIEW_STATE_OPEN" ]
 }
 
 : <<'FUN'
 @all callback: succeeds when the code review $1 has merged.
 FUN
 __linear__reviews__is_merged() {
-  [ "$(@get "$1" '.state')" = "$forge__REVIEW_STATE_MERGED" ]
+  @get __linear__reviews__is_merged__get_6 "$1" '.state'
+  [ "$__linear__reviews__is_merged__get_6" = "$forge__REVIEW_STATE_MERGED" ]
 }
 
 : <<'FUN'
@@ -208,9 +217,10 @@ Prints the refs of the reviews in $1 that have merged, as a struct array.
 Usage: __linear__reviews__merged_refs "$reviews"
 FUN
 __linear__reviews__merged_refs() {
-  __linear__reviews__merged_refs__merged="$(@filter "$1" ".state == \"$forge__REVIEW_STATE_MERGED\"")"
+  @filter __linear__reviews__merged_refs__merged "$1" ".state == \"$forge__REVIEW_STATE_MERGED\""
 
-  @pluck "$__linear__reviews__merged_refs__merged" '.ref'
+  @pluck __linear__reviews__merged_refs__out "$__linear__reviews__merged_refs__merged" '.ref'
+  println "$__linear__reviews__merged_refs__out"
 }
 
 : <<'FUN'
@@ -220,5 +230,6 @@ struct array of {ref, state}.
 Usage: __linear__reviews__unmerged "$reviews"
 FUN
 __linear__reviews__unmerged() {
-  @filter "$1" ".state != \"$forge__REVIEW_STATE_MERGED\""
+  @filter __linear__reviews__unmerged__out "$1" ".state != \"$forge__REVIEW_STATE_MERGED\""
+  println "$__linear__reviews__unmerged__out"
 }

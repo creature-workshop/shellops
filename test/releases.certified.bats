@@ -22,7 +22,7 @@ setup() {
   CANDIDATE="$(git_w rev-parse HEAD)"
   export PROJ="$WORK"
   export GIT_REPO="$WORK"
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
 }
 
 git_w() {
@@ -46,12 +46,14 @@ parents_of() {
 
 @test "releases__certified__write: the first advance is the record's tree on the record alone, expecting no certified on origin" {
   RECORD="$(releases__record__write "$CANDIDATE" 0.67.0-1.rc)"
-  COMMIT="$(@get "$RECORD" '.commit')"
+  @get COMMIT "$RECORD" '.commit'
 
   WRITE="$(releases__certified__write "$RECORD")"
-  assert_equal "$(@get "$WRITE" '.ref')" "refs/heads/certified"
-  assert_equal "$(@get "$WRITE" '.expected')" ""
-  ADVANCE="$(@get "$WRITE" '.commit')"
+  @get at1 "$WRITE" '.ref'
+  assert_equal "$at1" "refs/heads/certified"
+  @get at2 "$WRITE" '.expected'
+  assert_equal "$at2" ""
+  @get ADVANCE "$WRITE" '.commit'
   assert_equal "$(git_w rev-parse "$ADVANCE^{tree}")" "$(git_w rev-parse "$COMMIT^{tree}")"
   assert_equal "$(parents_of "$ADVANCE")" "$COMMIT"
   assert_equal "$(git_w log -1 --format=%s "$ADVANCE")" "certified: 0.67.0-1.rc"
@@ -60,24 +62,31 @@ parents_of() {
 @test "releases__certified__write: a later advance sits on the previous head and the new record, and lands with the tag in one push" {
   FIRST="$(releases__record__write "$CANDIDATE" 0.67.0-1.rc)"
   FIRST_WRITE="$(releases__certified__write "$FIRST")"
-  run releases__record__publish origin "$FIRST" "$(@arr "$FIRST_WRITE")"
+  @arr at3 "$FIRST_WRITE"
+  run releases__record__publish origin "$FIRST" "$at3"
   assert_output "true"
   HEAD1="$(origin_certified)"
-  assert_equal "$HEAD1" "$(@get "$FIRST_WRITE" '.commit')"
+  @get at4 "$FIRST_WRITE" '.commit'
+  assert_equal "$HEAD1" "$at4"
 
   land one
   NEXT="$(git_w rev-parse HEAD)"
   SECOND="$(releases__record__write "$NEXT" 0.67.0-2.rc)"
   SECOND_WRITE="$(releases__certified__write "$SECOND")"
-  assert_equal "$(@get "$SECOND_WRITE" '.expected')" "$HEAD1"
-  ADVANCE="$(@get "$SECOND_WRITE" '.commit')"
-  assert_equal "$(parents_of "$ADVANCE")" "$HEAD1 $(@get "$SECOND" '.commit')"
-  assert_equal "$(git_w rev-parse "$ADVANCE^{tree}")" "$(git_w rev-parse "$(@get "$SECOND" '.commit')^{tree}")"
+  @get at5 "$SECOND_WRITE" '.expected'
+  assert_equal "$at5" "$HEAD1"
+  @get ADVANCE "$SECOND_WRITE" '.commit'
+  @get at6 "$SECOND" '.commit'
+  assert_equal "$(parents_of "$ADVANCE")" "$HEAD1 $at6"
+  @get at7 "$SECOND" '.commit'
+  assert_equal "$(git_w rev-parse "$ADVANCE^{tree}")" "$(git_w rev-parse "$at7^{tree}")"
 
-  run releases__record__publish origin "$SECOND" "$(@arr "$SECOND_WRITE")"
+  @arr at8 "$SECOND_WRITE"
+  run releases__record__publish origin "$SECOND" "$at8"
   assert_output "true"
   assert_equal "$(origin_certified)" "$ADVANCE"
-  assert_equal "$(git -C "$WORK" ls-remote origin 'refs/tags/0.67.0-2.rc^{}' | cut -f1)" "$(@get "$SECOND" '.commit')"
+  @get at9 "$SECOND" '.commit'
+  assert_equal "$(git -C "$WORK" ls-remote origin 'refs/tags/0.67.0-2.rc^{}' | cut -f1)" "$at9"
 }
 
 @test "releases__certified__write: a record whose candidate is not on the trunk is refused, and certified does not move" {
@@ -101,7 +110,7 @@ parents_of() {
   git_w commit -q -m "$(releases__record__message 0.67.0-1.rc)"
   FORGED="$(git_w rev-parse HEAD)"
   git_w checkout -q main
-  RECORD="$(@obj '.name' 0.67.0-1.rc '.candidate' "$CANDIDATE" '.commit' "$FORGED")"
+  @obj RECORD '.name' 0.67.0-1.rc '.candidate' "$CANDIDATE" '.commit' "$FORGED"
 
   run releases__certified__write "$RECORD"
   assert_failure
@@ -113,13 +122,17 @@ parents_of() {
   FIRST="$(releases__record__write "$CANDIDATE" 0.67.0-1.rc)"
   FIRST_WRITE="$(releases__certified__write "$FIRST")"
   # Another attempt advances certified between this one's read and its push.
-  git -C "$WORK" push -q origin "$(@get "$FIRST_WRITE" '.commit'):refs/heads/certified"
+  @get at10 "$FIRST_WRITE" '.commit'
+  git -C "$WORK" push -q origin "$at10:refs/heads/certified"
   MOVED="$(origin_certified)"
   git_w tag -d 0.67.0-1.rc >/dev/null
   SECOND="$(GIT_COMMITTER_DATE=2026-01-01T00:00:00Z releases__record__write "$CANDIDATE" 0.67.0-1.rc)"
-  STALE_WRITE="$(@set "$FIRST_WRITE" '.commit' "$(git__commits__graft "$(@get "$SECOND" '.commit')" "certified: 0.67.0-1.rc" "$(@get "$SECOND" '.commit')")")"
+  @get at11 "$SECOND" '.commit'
+  @get at12 "$SECOND" '.commit'
+  @set STALE_WRITE "$FIRST_WRITE" '.commit' "$(git__commits__graft "$at11" "certified: 0.67.0-1.rc" "$at12")"
 
-  run releases__record__publish origin "$SECOND" "$(@arr "$STALE_WRITE")"
+  @arr at13 "$STALE_WRITE"
+  run releases__record__publish origin "$SECOND" "$at13"
   assert_output "false"
   assert_equal "$(origin_certified)" "$MOVED"
   assert_equal "$(git -C "$WORK" ls-remote origin 'refs/tags/0.67.0-1.rc' | wc -l)" "0"

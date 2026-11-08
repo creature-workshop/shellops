@@ -17,8 +17,8 @@ version. Fails, naming the tool, when the entry names no module or no go is
 on PATH.
 FUN
 __golang__install__install() {
-  __golang__install__install__version="$(@get "$2" '.version')"
-  __golang__install__install__pkg="$(@get "$2" '.pkg')"
+  @get __golang__install__install__version "$2" '.version'
+  @get __golang__install__install__pkg "$2" '.pkg'
 
   if ! @defined "$__golang__install__install__pkg"; then
     error "go-install tool '$1' requires a 'pkg' field in manifest"
@@ -67,8 +67,9 @@ DOC
   }
 
   @dependency_default() {
-    @obj \
+    @obj __at_out \
       '.channel' 'script' \
       '.version' '1.25.5'
+    println "$__at_out"
   }
 }

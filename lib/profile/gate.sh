@@ -39,8 +39,9 @@ strings, empty when the head is within all of them.
   $3  The profiling declaration
 PUB_FUN
 profile__breaches() {
-  __profile__gate__FOUND="$(@arr)"
-  @foreach __profile__gate__profiler_breaches "$(@keys "$2")" "$1" "$2" "$3"
+  @arr __profile__gate__FOUND
+  @keys __profile__breaches__keys_1 "$2"
+  @foreach __profile__gate__profiler_breaches "$__profile__breaches__keys_1" "$1" "$2" "$3"
   println "$__profile__gate__FOUND"
 }
 
@@ -51,11 +52,14 @@ wrapped <profiler>.
   $1  The profiler, wrapped   $2  Base   $3  Head   $4  The declaration
 FUN
 __profile__gate__profiler_breaches() {
-  __profile__gate__profiler_breaches__name="$(@unwrap "$1")"
+  @unwrap __profile__gate__profiler_breaches__name "$1"
+  @get __profile__gate__profiler_breaches__get_2 "$3" "$__profile__gate__profiler_breaches__name"
+  @arr __profile__gate__profiler_breaches__arr_3
+  @get __profile__gate__profiler_breaches__get_4 "$2" "$__profile__gate__profiler_breaches__name" "$__profile__gate__profiler_breaches__arr_3"
   @foreachi __profile__gate__command_breaches \
-    "$(@get "$3" "$__profile__gate__profiler_breaches__name")" \
+    "$__profile__gate__profiler_breaches__get_2" \
     "$__profile__gate__profiler_breaches__name" \
-    "$(@get "$2" "$__profile__gate__profiler_breaches__name" "$(@arr)")" \
+    "$__profile__gate__profiler_breaches__get_4" \
     "$4"
 }
 
@@ -68,10 +72,12 @@ row does not report, then its exit status against the base row's.
   $1  Head row   $2  Index   $3  The profiler   $4  Base rows   $5  The declaration
 FUN
 __profile__gate__command_breaches() {
-  __profile__gate__command_breaches__command="$(@get "$1" '.command')"
+  @get __profile__gate__command_breaches__command "$1" '.command'
   __profile__gate__command_breaches__ceilings="$(profile__ceilings "$5" "$3" "$__profile__gate__command_breaches__command")"
-  @foreach __profile__gate__measure_breaches "$(@keys "$1")" "$1" "$2" "$4" "$__profile__gate__command_breaches__ceilings"
-  @foreach __profile__gate__unreported_ceiling "$(@keys "$__profile__gate__command_breaches__ceilings")" "$1" "$3"
+  @keys __profile__gate__command_breaches__keys_5 "$1"
+  @foreach __profile__gate__measure_breaches "$__profile__gate__command_breaches__keys_5" "$1" "$2" "$4" "$__profile__gate__command_breaches__ceilings"
+  @keys __profile__gate__command_breaches__keys_6 "$__profile__gate__command_breaches__ceilings"
+  @foreach __profile__gate__unreported_ceiling "$__profile__gate__command_breaches__keys_6" "$1" "$3"
   __profile__gate__exit_breach "$1" "$2" "$4"
 }
 
@@ -84,14 +90,14 @@ not measures.
   $1  The measure, wrapped   $2  Head row   $3  Index   $4  Base rows   $5  The ceilings
 FUN
 __profile__gate__measure_breaches() {
-  __profile__gate__measure_breaches__measure="$(@unwrap "$1")"
+  @unwrap __profile__gate__measure_breaches__measure "$1"
   if @is_false "$(profile__is_measure "$__profile__gate__measure_breaches__measure")"; then
     return 0
   fi
-  __profile__gate__measure_breaches__command="$(@get "$2" '.command')"
-  __profile__gate__measure_breaches__head="$(@get "$2" "$__profile__gate__measure_breaches__measure")"
-  __profile__gate__measure_breaches__base="$(@get "$4" ".[$3].\"$__profile__gate__measure_breaches__measure\"" '')"
-  __profile__gate__measure_breaches__ceiling="$(@get "$5" "$__profile__gate__measure_breaches__measure" '')"
+  @get __profile__gate__measure_breaches__command "$2" '.command'
+  @get __profile__gate__measure_breaches__head "$2" "$__profile__gate__measure_breaches__measure"
+  @get __profile__gate__measure_breaches__base "$4" ".[$3].\"$__profile__gate__measure_breaches__measure\"" ''
+  @get __profile__gate__measure_breaches__ceiling "$5" "$__profile__gate__measure_breaches__measure" ''
 
   if @defined "$__profile__gate__measure_breaches__base" && @is_true "$(__profile__gate__above_slack "$__profile__gate__measure_breaches__head" "$__profile__gate__measure_breaches__base")"; then
     __profile__gate__measure_breaches__above="$(profile__base_count_phrase "$__profile__gate__measure_breaches__base")"
@@ -113,7 +119,8 @@ hundred plus the slack of the base.
   $1  The head's count   $2  The base's count
 FUN
 __profile__gate__above_slack() {
-  @succeeds [ $(($1 * 100)) -gt $(($2 * (100 + __profile__gate__SLACK_PERCENT))) ]
+  @succeeds __profile__gate__above_slack__out [ $(($1 * 100)) -gt $(($2 * (100 + __profile__gate__SLACK_PERCENT))) ]
+  println "$__profile__gate__above_slack__out"
 }
 
 : <<'FUN'
@@ -124,11 +131,12 @@ nothing is noticed.
   $1  The measure, wrapped   $2  Head row   $3  The profiler
 FUN
 __profile__gate__unreported_ceiling() {
-  __profile__gate__unreported_ceiling__measure="$(@unwrap "$1")"
-  if @defined "$(@get "$2" "$__profile__gate__unreported_ceiling__measure" '')"; then
+  @unwrap __profile__gate__unreported_ceiling__measure "$1"
+  if @get __profile__gate__unreported_ceiling__get_7 "$2" "$__profile__gate__unreported_ceiling__measure" ''; @defined "$__profile__gate__unreported_ceiling__get_7"; then
     return 0
   fi
-  __profile__gate__add_breach "ops $(@get "$2" '.command'): profiling.yaml names a measure '$__profile__gate__unreported_ceiling__measure' that $3 does not report"
+  @get __profile__gate__unreported_ceiling__get_8 "$2" '.command'
+  __profile__gate__add_breach "ops $__profile__gate__unreported_ceiling__get_8: profiling.yaml names a measure '$__profile__gate__unreported_ceiling__measure' that $3 does not report"
 }
 
 : <<'FUN'
@@ -140,20 +148,21 @@ status, no base row, and a base that failed too add nothing.
   $1  Head row   $2  Index   $3  Base rows
 FUN
 __profile__gate__exit_breach() {
-  __profile__gate__exit_breach__head="$(@get "$1" '.status' '')"
-  __profile__gate__exit_breach__base="$(@get "$3" ".[$2].status" '')"
+  @get __profile__gate__exit_breach__head "$1" '.status' ''
+  @get __profile__gate__exit_breach__base "$3" ".[$2].status" ''
   if ! @defined "$__profile__gate__exit_breach__head" || [ "$__profile__gate__exit_breach__head" = 0 ] || [ "$__profile__gate__exit_breach__base" != 0 ]; then
     return 0
   fi
   __profile__gate__exit_breach__how="$(profile__exit_phrase "$__profile__gate__exit_breach__head")"
-  __profile__gate__add_breach "ops $(@get "$1" '.command'): $__profile__gate__exit_breach__how"
+  @get __profile__gate__exit_breach__get_9 "$1" '.command'
+  __profile__gate__add_breach "ops $__profile__gate__exit_breach__get_9: $__profile__gate__exit_breach__how"
 }
 
 : <<'FUN'
 Adds one breach line to those found so far.
 FUN
 __profile__gate__add_breach() {
-  __profile__gate__FOUND="$(@push "$__profile__gate__FOUND" "$1")"
+  @push __profile__gate__FOUND "$__profile__gate__FOUND" "$1"
 }
 
 : <<'FUN'

@@ -39,9 +39,11 @@ from. Fails, naming ANTHROPIC_API_KEY, when the options carry no key.
 FUN
 __agents__claude_cli__models__request_opts() {
   __agents__claude_cli__models__request_opts__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
-  @obj '.headers' "$(@obj \
+  @obj __agents__claude_cli__models__request_opts__obj_1 \
     '."x-api-key"'         "$__agents__claude_cli__models__request_opts__key" \
-    '."anthropic-version"' "$__agents__claude_cli__models__API_VERSION")"
+    '."anthropic-version"' "$__agents__claude_cli__models__API_VERSION"
+  @obj __agents__claude_cli__models__request_opts__out '.headers' "$__agents__claude_cli__models__request_opts__obj_1"
+  println "$__agents__claude_cli__models__request_opts__out"
 }
 
 :<<'FUN'
@@ -54,5 +56,6 @@ FUN
 __agents__claude_cli__models__list() {
   __agents__claude_cli__models__list__opts="$(__agents__claude_cli__models__request_opts "$1")" || return 1
   __agents__claude_cli__models__list__body="$(http__get "$(__agents__claude_cli__models__url)" "$__agents__claude_cli__models__list__opts")" || return 1
-  @jq "$__agents__claude_cli__models__FILTER" "$__agents__claude_cli__models__list__body"
+  @jq __agents__claude_cli__models__list__out "$__agents__claude_cli__models__FILTER" "$__agents__claude_cli__models__list__body"
+  println "$__agents__claude_cli__models__list__out"
 }

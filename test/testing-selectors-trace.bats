@@ -69,7 +69,11 @@ commit_all() {
 }
 
 select_for() {
-  testing__selectors__select trace "$1" "$(@obj '.names' "$(@arr)" '.added' "$(@arr)" '.areas' "$(@obj)" '.suites' "$SUITES")"
+  @arr __select_for__arr_1
+  @arr __select_for__arr_2
+  @obj __select_for__obj_3
+  @obj __select_for__obj_4 '.names' "$__select_for__arr_1" '.added' "$__select_for__arr_2" '.areas' "$__select_for__obj_3" '.suites' "$SUITES"
+  testing__selectors__select trace "$1" "$__select_for__obj_4"
 }
 
 @test "trace: loaded at import as a ground truth" {

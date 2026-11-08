@@ -75,7 +75,9 @@ none.
 Usage: sites__is_kinded <site>
 PUB_FUN
 sites__is_kinded() {
-  @succeeds @defined "$(@get "$1" '.kind' '')"
+  @get __sites__is_kinded__get_1 "$1" '.kind' ''
+  @succeeds __sites__is_kinded__out @defined "$__sites__is_kinded__get_1"
+  println "$__sites__is_kinded__out"
 }
 
 : <<'PUB_FUN'
@@ -87,7 +89,7 @@ site names none, or one no plugin is registered under.
 Usage: sites__kind_of <site>
 PUB_FUN
 sites__kind_of() {
-  __sites__kind_of__kind="$(@get "$1" '.kind' '')"
+  @get __sites__kind_of__kind "$1" '.kind' ''
 
   if ! @defined "$__sites__kind_of__kind"; then
     error "site: a site names its kind, and this one does not: $1"
@@ -122,7 +124,7 @@ sites__describe() {
 @foreach callback: prints the listing line for the wrapped plugin <name>.
 FUN
 __sites__describe() {
-  __sites__describe__name="$(@unwrap "$1")"
+  @unwrap __sites__describe__name "$1"
   printf '%-12s %s\n' \
     "$__sites__describe__name" \
     "$(sites__summary "$__sites__describe__name")"

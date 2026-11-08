@@ -95,8 +95,10 @@ Usage: gitlab_run_status "$run_options"
 FUN
   @run_status() {
     __gitlab_run_status__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__COMMIT_ENDPOINT")" || return 1
-    __gitlab_run_status__auth="$(forge__base__auth_header Bearer "$(@get "$1" '.token' '')")"
-    __gitlab_run_status__http_opts="$(@patch "$(@obj)" '.auth' "$__gitlab_run_status__auth")"
+    @get __at1 "$1" '.token' ''
+    __gitlab_run_status__auth="$(forge__base__auth_header Bearer "$__at1")"
+    @obj __at2
+    @patch __gitlab_run_status__http_opts "$__at2" '.auth' "$__gitlab_run_status__auth"
 
     __gitlab_run_status__commit="$(forge__base__probe "$__gitlab_run_status__endpoint" "$__gitlab_run_status__http_opts")" || return 1
     if ! @defined "$__gitlab_run_status__commit"; then
@@ -104,7 +106,8 @@ FUN
       return 0
     fi
 
-    @jq "$__gitlab__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit" -L "$__gitlab__GRAPHQL_DIR"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit" -L "$__gitlab__GRAPHQL_DIR"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -122,18 +125,21 @@ FUN
     __gitlab_landing_at__http_opts="$(__gitlab__http_opts "$__gitlab_landing_at__token")"
     __gitlab_landing_at__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__COMMIT_MERGE_REQUESTS_ENDPOINT")" || return 1
     __gitlab_landing_at__reviews="$(http__get "$__gitlab_landing_at__endpoint" "$__gitlab_landing_at__http_opts")" || return 1
-    __gitlab_landing_at__read="$(@obj '.reviews' "$__gitlab_landing_at__reviews" '.sha' "$(@get "$1" '.sha' '')")"
-    __gitlab_landing_at__iid="$(@jq "$__gitlab__GRAPHQL_DIR/landing_at.jq" "$__gitlab_landing_at__read")"
-    if [ "$__gitlab_landing_at__iid" = "$(@null)" ]; then
-      @null
+    @get __at3 "$1" '.sha' ''
+    @obj __gitlab_landing_at__read '.reviews' "$__gitlab_landing_at__reviews" '.sha' "$__at3"
+    @jq __gitlab_landing_at__iid "$__gitlab__GRAPHQL_DIR/landing_at.jq" "$__gitlab_landing_at__read"
+    if @null __at4; [ "$__gitlab_landing_at__iid" = "$__at4" ]; then
+      @null __at_out
+      println "$__at_out"
       return 0
     fi
 
-    __gitlab_landing_at__review_options="$(@set "$1" '.review_number' "$__gitlab_landing_at__iid")"
+    @set __gitlab_landing_at__review_options "$1" '.review_number' "$__gitlab_landing_at__iid"
     __gitlab_landing_at__review_endpoint="$(__gitlab__rest_url "$__gitlab_landing_at__review_options" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
     __gitlab_landing_at__review="$(http__get "$__gitlab_landing_at__review_endpoint" "$__gitlab_landing_at__http_opts")" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/landed.jq" "$__gitlab_landing_at__review" -L "$__gitlab__GRAPHQL_DIR"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/landed.jq" "$__gitlab_landing_at__review" -L "$__gitlab__GRAPHQL_DIR"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -153,15 +159,14 @@ FUN
     __gitlab_create_commit_status__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__COMMIT_STATUSES_ENDPOINT")" || return 1
     __gitlab_create_commit_status__http_opts="$(__gitlab__http_opts "$__gitlab_create_commit_status__token")"
 
-    if ! @defined "$(@get "$1" '.sha' '')"; then
+    if @get __at5 "$1" '.sha' ''; ! @defined "$__at5"; then
       error "Cannot record a commit status. Missing sha."
       return 1
     fi
 
-    __gitlab_create_commit_status__words="$(@obj \
+    @obj __gitlab_create_commit_status__words \
       ".$forge__OUTCOME_FAILURE" 'failed' \
       ".$forge__OUTCOME_NONE"    'skipped'
-    )"
     __gitlab_create_commit_status__body="$(forge__base__commit_status_body \
       "$1" \
       "$__gitlab_create_commit_status__words" \
@@ -196,13 +201,12 @@ FUN
     fi
 
     __gitlab_create_release__query="$(__gitlab__load_graphql 'create-release')" || return 1
-    __gitlab_create_release__variables="$(@obj \
+    @obj __gitlab_create_release__variables \
       '.projectPath' "$__gitlab_create_release__project_path" \
       '.tagName'     "$__gitlab_create_release__tag_name" \
       '.name'        "$__gitlab_create_release__name" \
       '.description' "$__gitlab_create_release__body" \
       '.ref'         "$__gitlab_create_release__ref"
-    )"
     __gitlab_create_release__http_opts="$(__gitlab__http_opts "$__gitlab_create_release__token")"
 
     __gitlab_create_release__result="$(__gitlab__graphql "$__gitlab_create_release__query" "$__gitlab_create_release__variables" "$__gitlab_create_release__http_opts")" || return 1
@@ -212,8 +216,9 @@ FUN
     # Emit a shape that looks Forgejo-ish so callers (like publish-release)
     # can keep reading `.id`. GitLab releases are keyed by tag_name, so we
     # surface that as both the id and tag_name fields.
-    __gitlab_create_release__release="$(@get "$__gitlab_create_release__result" '.releaseCreate.release')"
-    @set "$__gitlab_create_release__release" '.id' "$__gitlab_create_release__tag_name"
+    @get __gitlab_create_release__release "$__gitlab_create_release__result" '.releaseCreate.release'
+    @set __at_out "$__gitlab_create_release__release" '.id' "$__gitlab_create_release__tag_name"
+    println "$__at_out"
     __gitlab_create_release__status=$?
     @unlet __gitlab_create_release__ tag_name name body ref
     return "$__gitlab_create_release__status"
@@ -252,9 +257,10 @@ FUN
 
     # /uploads returns {markdown, url, alt, full_path}. We want the full URL
     # so the release asset link can be resolved from anywhere.
-    __gitlab_upload_artifact__relative_url="$(@get "$__gitlab_upload_artifact__upload_response" '.url')"
+    @get __gitlab_upload_artifact__relative_url "$__gitlab_upload_artifact__upload_response" '.url'
     if ! @defined "$__gitlab_upload_artifact__relative_url"; then
-      error "GitLab upload response did not include a .url field: $(@dump "$__gitlab_upload_artifact__upload_response")"
+      @dump __at6 "$__gitlab_upload_artifact__upload_response"
+      error "GitLab upload response did not include a .url field: $__at6"
       return 1
     fi
 
@@ -264,19 +270,19 @@ FUN
     __gitlab_upload_artifact__asset_url="${__gitlab__BASE}/${__gitlab_upload_artifact__project_path}${__gitlab_upload_artifact__relative_url}"
 
     __gitlab_upload_artifact__query="$(__gitlab__load_graphql 'create-release-asset-link')" || return 1
-    __gitlab_upload_artifact__variables="$(@obj \
+    @obj __gitlab_upload_artifact__variables \
       '.projectPath' "$__gitlab_upload_artifact__project_path" \
       '.tagName'     "$__gitlab_upload_artifact__tag_name" \
       '.name'        "$__gitlab_upload_artifact__filename" \
       '.url'         "$__gitlab_upload_artifact__asset_url" \
       '.linkType'    "$(__gitlab__link_type_enum "$__gitlab_upload_artifact__link_type")"
-    )"
 
     __gitlab_upload_artifact__result="$(__gitlab__graphql "$__gitlab_upload_artifact__query" "$__gitlab_upload_artifact__variables" "$__gitlab_upload_artifact__http_opts")" || return 1
 
     __gitlab__check_mutation_errors "$__gitlab_upload_artifact__result" 'releaseAssetLinkCreate' || return 1
 
-    @get "$__gitlab_upload_artifact__result" '.releaseAssetLinkCreate.link'
+    @get __at_out "$__gitlab_upload_artifact__result" '.releaseAssetLinkCreate.link'
+    println "$__at_out"
     __gitlab_upload_artifact__status=$?
     @unlet __gitlab_upload_artifact__ filepath filename tag_name link_type
     return "$__gitlab_upload_artifact__status"
@@ -295,28 +301,28 @@ FUN
     __gitlab_get_review__token="$(__gitlab__validate_token "$1")" || return 1
     __gitlab_get_review__project_path="$(__gitlab__project_path "$1")" || return 1
 
-    __gitlab_get_review__iid="$(@get "$1" '.review_number')"
+    @get __gitlab_get_review__iid "$1" '.review_number'
     if ! @defined "$__gitlab_get_review__iid"; then
       error "Cannot fetch code review. Missing review_number (MR iid)."
       return 1
     fi
 
     __gitlab_get_review__query="$(__gitlab__load_graphql 'get-merge-request')" || return 1
-    __gitlab_get_review__variables="$(@obj \
+    @obj __gitlab_get_review__variables \
       '.projectPath' "$__gitlab_get_review__project_path" \
       '.iid'         "$(__gitlab__iid_var "$__gitlab_get_review__iid")"
-    )"
     __gitlab_get_review__http_opts="$(__gitlab__http_opts "$__gitlab_get_review__token")"
 
     __gitlab_get_review__result="$(__gitlab__graphql "$__gitlab_get_review__query" "$__gitlab_get_review__variables" "$__gitlab_get_review__http_opts")" || return 1
 
-    __gitlab_get_review__mr="$(@get "$__gitlab_get_review__result" '.project.mergeRequest')"
+    @get __gitlab_get_review__mr "$__gitlab_get_review__result" '.project.mergeRequest'
     if ! @defined "$__gitlab_get_review__mr"; then
       error "GitLab merge request !${__gitlab_get_review__iid} not found in ${__gitlab_get_review__project_path}"
       return 1
     fi
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_review__mr"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_review__mr"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -336,8 +342,8 @@ FUN
 
     @let "$1" __gitlab_create_review__ title head base body labels assignees
     @defined "$__gitlab_create_review__base" || __gitlab_create_review__base='main'
-    @defined "$__gitlab_create_review__labels" || __gitlab_create_review__labels="$(@arr)"
-    @defined "$__gitlab_create_review__assignees" || __gitlab_create_review__assignees="$(@arr)"
+    @defined "$__gitlab_create_review__labels" || @arr __gitlab_create_review__labels
+    @defined "$__gitlab_create_review__assignees" || @arr __gitlab_create_review__assignees
 
     if ! @defined "$__gitlab_create_review__title" || ! @defined "$__gitlab_create_review__head"; then
       error "Cannot create merge request. Missing title or head (source branch)."
@@ -345,24 +351,23 @@ FUN
     fi
 
     __gitlab_create_review__query="$(__gitlab__load_graphql 'create-merge-request')" || return 1
-    __gitlab_create_review__variables="$(@obj \
+    @obj __gitlab_create_review__variables \
       '.projectPath'  "$__gitlab_create_review__project_path" \
       '.title'        "$__gitlab_create_review__title" \
       '.sourceBranch' "$__gitlab_create_review__head" \
       '.targetBranch' "$__gitlab_create_review__base" \
       '.description'  "$__gitlab_create_review__body" \
       '.labels'       "$__gitlab_create_review__labels"
-    )"
     __gitlab_create_review__http_opts="$(__gitlab__http_opts "$__gitlab_create_review__token")"
 
     __gitlab_create_review__result="$(__gitlab__graphql "$__gitlab_create_review__query" "$__gitlab_create_review__variables" "$__gitlab_create_review__http_opts")" || return 1
 
     __gitlab__check_mutation_errors "$__gitlab_create_review__result" 'mergeRequestCreate' || return 1
 
-    __gitlab_create_review__mr="$(@get "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest')"
-    __gitlab_create_review__assign_options="$(@set "$1" \
-      '.review_number' "$(@get "$__gitlab_create_review__mr" '.iid')"
-    )"
+    @get __gitlab_create_review__mr "$__gitlab_create_review__result" '.mergeRequestCreate.mergeRequest'
+    @get __at7 "$__gitlab_create_review__mr" '.iid'
+    @set __gitlab_create_review__assign_options "$1" \
+      '.review_number' "$__at7"
     gitlab__assign_review "$__gitlab_create_review__assign_options" "$__gitlab_create_review__assignees" || return 1
 
     println "$__gitlab_create_review__mr"
@@ -388,14 +393,14 @@ FUN
     __gitlab_update_review__options="$(__gitlab__normalize_review_options "$1")"
     __gitlab_update_review__token="$(__gitlab__validate_token "$__gitlab_update_review__options")" || return 1
 
-    __gitlab_update_review__iid="$(@get "$__gitlab_update_review__options" '.review_number')"
+    @get __gitlab_update_review__iid "$__gitlab_update_review__options" '.review_number'
     if ! @defined "$__gitlab_update_review__iid"; then
       error "gitlab_update_review: missing review_number (MR iid)"
       return 1
     fi
 
     __gitlab_update_review__body="$(__gitlab__merge_request_update_body "$__gitlab_update_review__options")"
-    if [ "$(@len "$(@keys "$__gitlab_update_review__body")")" -eq 0 ]; then
+    if @keys __at8 "$__gitlab_update_review__body"; @len __at9 "$__at8"; [ "$__at9" -eq 0 ]; then
       error "gitlab_update_review: nothing to update (expected title or body)"
       return 1
     fi
@@ -435,17 +440,16 @@ FUN
     __gitlab_list_comments__token="$(__gitlab__validate_token "$1")" || return 1
     __gitlab_list_comments__project_path="$(__gitlab__project_path "$1")" || return 1
 
-    __gitlab_list_comments__iid="$(@get "$1" '.issue_number')"
+    @get __gitlab_list_comments__iid "$1" '.issue_number'
     if ! @defined "$__gitlab_list_comments__iid"; then
       error "Cannot list comments. Missing issue_number (iid)."
       return 1
     fi
 
     __gitlab_list_comments__query="$(__gitlab__load_graphql 'list-issue-notes')" || return 1
-    __gitlab_list_comments__variables="$(@obj \
+    @obj __gitlab_list_comments__variables \
       '.projectPath' "$__gitlab_list_comments__project_path" \
       '.iid'         "$(__gitlab__iid_var "$__gitlab_list_comments__iid")"
-    )"
     __gitlab_list_comments__http_opts="$(__gitlab__http_opts "$__gitlab_list_comments__token")"
 
     graphql__paginate \
@@ -473,7 +477,7 @@ FUN
     __gitlab_create_comment__token="$(__gitlab__validate_token "$1")" || return 1
     __gitlab_create_comment__project_path="$(__gitlab__project_path "$1")" || return 1
 
-    __gitlab_create_comment__iid="$(@get "$1" '.issue_number')"
+    @get __gitlab_create_comment__iid "$1" '.issue_number'
     if ! @defined "$__gitlab_create_comment__iid"; then
       error "Cannot create comment. Missing issue_number (iid)."
       return 1
@@ -482,30 +486,29 @@ FUN
     __gitlab_create_comment__http_opts="$(__gitlab__http_opts "$__gitlab_create_comment__token")"
 
     __gitlab_create_comment__id_query="$(__gitlab__load_graphql 'get-issue-id')" || return 1
-    __gitlab_create_comment__variables="$(@obj \
+    @obj __gitlab_create_comment__variables \
       '.projectPath' "$__gitlab_create_comment__project_path" \
       '.iid'         "$(__gitlab__iid_var "$__gitlab_create_comment__iid")"
-    )"
 
     __gitlab_create_comment__result="$(__gitlab__graphql "$__gitlab_create_comment__id_query" "$__gitlab_create_comment__variables" "$__gitlab_create_comment__http_opts")" || return 1
 
-    __gitlab_create_comment__issue_gid="$(@get "$__gitlab_create_comment__result" '.project.issue.id')"
+    @get __gitlab_create_comment__issue_gid "$__gitlab_create_comment__result" '.project.issue.id'
     if ! @defined "$__gitlab_create_comment__issue_gid"; then
       error "Could not resolve GitLab issue GID for !${__gitlab_create_comment__iid} in ${__gitlab_create_comment__project_path}"
       return 1
     fi
 
     __gitlab_create_comment__create_query="$(__gitlab__load_graphql 'create-note')" || return 1
-    __gitlab_create_comment__create_variables="$(@obj \
+    @obj __gitlab_create_comment__create_variables \
       '.noteableId' "$__gitlab_create_comment__issue_gid" \
       '.body'       "$__gitlab_create_comment__body"
-    )"
 
     __gitlab_create_comment__create_result="$(__gitlab__graphql "$__gitlab_create_comment__create_query" "$__gitlab_create_comment__create_variables" "$__gitlab_create_comment__http_opts")" || return 1
 
     __gitlab__check_mutation_errors "$__gitlab_create_comment__create_result" 'createNote' || return 1
 
-    @get "$__gitlab_create_comment__create_result" '.createNote.note'
+    @get __at_out "$__gitlab_create_comment__create_result" '.createNote.note'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -523,7 +526,8 @@ FUN
   @list_review_comments() {
     __gitlab_list_review_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.jq" "$__gitlab_list_review_comments__notes"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.jq" "$__gitlab_list_review_comments__notes"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -538,7 +542,8 @@ FUN
   @list_review_thread_comments() {
     __gitlab_list_review_thread_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/mr_thread_notes.jq" "$__gitlab_list_review_thread_comments__notes"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/mr_thread_notes.jq" "$__gitlab_list_review_thread_comments__notes"
+    println "$__at_out"
   }
 
   @create_review_comment() {
@@ -559,17 +564,16 @@ FUN
     __gitlab_update_review_comment__options="$(__gitlab__normalize_review_options "$1")"
     __gitlab_update_review_comment__token="$(__gitlab__validate_token "$__gitlab_update_review_comment__options")" || return 1
 
-    __gitlab_update_review_comment__note_id="$(@get "$__gitlab_update_review_comment__options" '.comment_id')"
+    @get __gitlab_update_review_comment__note_id "$__gitlab_update_review_comment__options" '.comment_id'
     if ! @defined "$__gitlab_update_review_comment__note_id"; then
       error "gitlab_update_review_comment: missing comment_id (note gid)"
       return 1
     fi
 
     __gitlab_update_review_comment__query="$(__gitlab__load_graphql 'update-note')" || return 1
-    __gitlab_update_review_comment__variables="$(@obj \
+    @obj __gitlab_update_review_comment__variables \
       '.noteId' "$__gitlab_update_review_comment__note_id" \
       '.body'   "$2"
-    )"
     __gitlab_update_review_comment__http_opts="$(__gitlab__http_opts "$__gitlab_update_review_comment__token")"
 
     __gitlab_update_review_comment__result="$(
@@ -581,7 +585,8 @@ FUN
 
     __gitlab__check_mutation_errors "$__gitlab_update_review_comment__result" 'updateNote' || return 1
 
-    @get "$__gitlab_update_review_comment__result" '.updateNote.note'
+    @get __at_out "$__gitlab_update_review_comment__result" '.updateNote.note'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -598,16 +603,15 @@ FUN
     __gitlab_delete_review_comment__options="$(__gitlab__normalize_review_options "$1")"
     __gitlab_delete_review_comment__token="$(__gitlab__validate_token "$__gitlab_delete_review_comment__options")" || return 1
 
-    __gitlab_delete_review_comment__note_id="$(@get "$__gitlab_delete_review_comment__options" '.comment_id')"
+    @get __gitlab_delete_review_comment__note_id "$__gitlab_delete_review_comment__options" '.comment_id'
     if ! @defined "$__gitlab_delete_review_comment__note_id"; then
       error "gitlab_delete_review_comment: missing comment_id (note gid)"
       return 1
     fi
 
     __gitlab_delete_review_comment__query="$(__gitlab__load_graphql 'destroy-note')" || return 1
-    __gitlab_delete_review_comment__variables="$(@obj \
+    @obj __gitlab_delete_review_comment__variables \
       '.noteId' "$__gitlab_delete_review_comment__note_id"
-    )"
     __gitlab_delete_review_comment__http_opts="$(__gitlab__http_opts "$__gitlab_delete_review_comment__token")"
 
     __gitlab_delete_review_comment__result="$(
@@ -637,7 +641,8 @@ FUN
 
     # Reshape to forgejo-compatible records so labels__diff_labels matches without
     # any forge-specific normalization.
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_labels.jq" "$__gitlab_list_labels__all_labels"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_labels.jq" "$__gitlab_list_labels__all_labels"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -675,7 +680,7 @@ FUN
     __gitlab_edit_label__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__LABEL_ENDPOINT")" || return 1
     __gitlab_edit_label__http_opts="$(__gitlab__http_opts "$__gitlab_edit_label__token")"
 
-    __gitlab_edit_label__is_archived="$(@get "$2" '.is_archived' 'false')"
+    @get __gitlab_edit_label__is_archived "$2" '.is_archived' 'false'
     if [ "$__gitlab_edit_label__is_archived" = "true" ]; then
       http__delete "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__http_opts"
       return $?
@@ -695,14 +700,14 @@ Usage: gitlab_list_org_repos "$org_options"
 FUN
   @list_org_repos() {
     __gitlab_list_org_repos__token="$(__gitlab__validate_token "$1")" || return 1
-    __gitlab_list_org_repos__org="$(@get "$1" '.org')"
+    @get __gitlab_list_org_repos__org "$1" '.org'
     if ! @defined "$__gitlab_list_org_repos__org"; then
       error "Cannot list group projects. Missing org."
       return 1
     fi
 
     __gitlab_list_org_repos__query="$(__gitlab__load_graphql 'list-group-projects')" || return 1
-    __gitlab_list_org_repos__variables="$(@obj '.groupPath' "$__gitlab_list_org_repos__org")"
+    @obj __gitlab_list_org_repos__variables '.groupPath' "$__gitlab_list_org_repos__org"
     __gitlab_list_org_repos__http_opts="$(__gitlab__http_opts "$__gitlab_list_org_repos__token")"
 
     __gitlab_list_org_repos__all_nodes="$(
@@ -714,7 +719,8 @@ FUN
         '.group.projects'
     )" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -729,7 +735,8 @@ FUN
     __gitlab_current_user__http_opts="$(__gitlab__http_opts "$__gitlab_current_user__token")"
 
     __gitlab_current_user__user="$(http__get "$__gitlab_current_user__endpoint" "$__gitlab_current_user__http_opts")" || return 1
-    @get "$__gitlab_current_user__user" '.username'
+    @get __at_out "$__gitlab_current_user__user" '.username'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -753,7 +760,7 @@ FUN
 
     # GitLab's file path segment must be URL-encoded (slashes become %2F).
     __gitlab_get_raw_file__encoded_path="$(__gitlab__url_encode "$2")"
-    __gitlab_get_raw_file__opts_with_path="$(@set "$1" '.filepath_encoded' "$__gitlab_get_raw_file__encoded_path")"
+    @set __gitlab_get_raw_file__opts_with_path "$1" '.filepath_encoded' "$__gitlab_get_raw_file__encoded_path"
 
     __gitlab_get_raw_file__endpoint="$(__gitlab__rest_url "$__gitlab_get_raw_file__opts_with_path" "$__gitlab__RAW_FILE_ENDPOINT")" || return 1
     __gitlab_get_raw_file__endpoint="${__gitlab_get_raw_file__endpoint}?ref=${__gitlab_get_raw_file__ref}"
@@ -790,15 +797,17 @@ FUN
     # resolves the (subgroup-correct) path from CI_PROJECT_PATH / the git remote
     # rather than the flat manifest identity -- same reasoning as
     # __gitlab__normalize_review_options.
-    __gitlab_merged_reviews_since__gitlab_merged_crs__options="$(@set "$(@obj)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
+    @obj __at10
+    @set __gitlab_merged_reviews_since__gitlab_merged_crs__options "$__at10" '.token' "${FORGE_ADMIN_TOKEN:-}"
     __gitlab_merged_reviews_since__gitlab_merged_crs__token="$(__gitlab__validate_token "$__gitlab_merged_reviews_since__gitlab_merged_crs__options")" || return 1
     __gitlab_merged_reviews_since__gitlab_merged_crs__path="$(__gitlab__project_path "$__gitlab_merged_reviews_since__gitlab_merged_crs__options")" || return 1
 
     __gitlab_merged_reviews_since__gitlab_merged_crs__query="$(__gitlab__load_graphql 'list-merged-mrs')" || return 1
-    __gitlab_merged_reviews_since__gitlab_merged_crs__variables="$(@set "$(@obj)" \
+    @obj __at11
+    @set __gitlab_merged_reviews_since__gitlab_merged_crs__variables "$__at11" \
       '.fullPath' "$__gitlab_merged_reviews_since__gitlab_merged_crs__path" \
       '.branch' "$__gitlab_merged_reviews_since__gitlab_merged_crs__branch" \
-      '.since' "$(__gitlab__since_var "$__gitlab_merged_reviews_since__gitlab_merged_crs__since")")"
+      '.since' "$(__gitlab__since_var "$__gitlab_merged_reviews_since__gitlab_merged_crs__since")"
     __gitlab_merged_reviews_since__gitlab_merged_crs__http_opts="$(__gitlab__http_opts "$__gitlab_merged_reviews_since__gitlab_merged_crs__token")"
 
     __gitlab_merged_reviews_since__gitlab_merged_crs__nodes="$(
@@ -810,8 +819,9 @@ FUN
         '.project.mergeRequests'
     )" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_merged_mrs.jq" "$__gitlab_merged_reviews_since__gitlab_merged_crs__nodes" \
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_merged_mrs.jq" "$__gitlab_merged_reviews_since__gitlab_merged_crs__nodes" \
       --arg since "$__gitlab_merged_reviews_since__gitlab_merged_crs__since"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -869,7 +879,9 @@ Usage:
   gitlab_review_labels
 FUN
   @review_labels() {
-    @unique "$(@split "${CI_MERGE_REQUEST_LABELS:-}" ",")"
+    @split __at12 "${CI_MERGE_REQUEST_LABELS:-}" ","
+    @unique __at_out "$__at12"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -887,14 +899,14 @@ FUN
     __gitlab_reconcile_review_labels__options="$(__gitlab__normalize_review_options "$1")"
     __gitlab_reconcile_review_labels__token="$(__gitlab__validate_token "$__gitlab_reconcile_review_labels__options")" || return 1
 
-    __gitlab_reconcile_review_labels__iid="$(@get "$__gitlab_reconcile_review_labels__options" '.review_number')"
+    @get __gitlab_reconcile_review_labels__iid "$__gitlab_reconcile_review_labels__options" '.review_number'
     if ! @defined "$__gitlab_reconcile_review_labels__iid"; then
       error "gitlab_reconcile_review_labels: missing review_number (MR iid)"
       return 1
     fi
 
     __gitlab_reconcile_review_labels__body="$(__gitlab__label_change_body "$2" "$3")"
-    if [ "$(@len "$(@keys "$__gitlab_reconcile_review_labels__body")")" -eq 0 ]; then
+    if @keys __at13 "$__gitlab_reconcile_review_labels__body"; @len __at14 "$__at13"; [ "$__at14" -eq 0 ]; then
       return 0
     fi
 
@@ -924,7 +936,9 @@ the body is the author's own or an echo of what they are answering.
 Usage: gitlab_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    @succeeds __gitlab__note_type_is_threaded "$(@get "$1" '.type' '')"
+    @get __at15 "$1" '.type' ''
+    @succeeds __at_out __gitlab__note_type_is_threaded "$__at15"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -954,7 +968,7 @@ Usage: gitlab_request_review "$review_options"
   .token.
 FUN
   @request_review() {
-    __gitlab_request_review__reviewer="$(@get "$1" '.reviewer')"
+    @get __gitlab_request_review__reviewer "$1" '.reviewer'
     if ! @defined "$__gitlab_request_review__reviewer"; then
       error "Cannot request review. Missing reviewer username."
       return 1
@@ -985,10 +999,10 @@ FUN
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__path="$(__gitlab__project_path "$1")" || return 1
 
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__query="$(__gitlab__load_graphql 'list-mrs-awaiting-author')" || return 1
-    __gitlab_reviews_awaiting_author__gitlab_awaiting_author__variables="$(@obj \
+    @get __at16 "$1" '.branch' ''
+    @obj __gitlab_reviews_awaiting_author__gitlab_awaiting_author__variables \
       '.fullPath' "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__path" \
-      '.branches' "$(__gitlab__branches_var "$(@get "$1" '.branch' '')")"
-    )"
+      '.branches' "$(__gitlab__branches_var "$__at16")"
 
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts="$(__gitlab__http_opts "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__token")"
     __gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts="$(forge__base__with_budget "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__http_opts" "$1")"
@@ -1002,7 +1016,8 @@ FUN
         '.project.mergeRequests'
     )" || return 1
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_mrs_awaiting_author.jq" "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_mrs_awaiting_author.jq" "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1063,7 +1078,7 @@ org and repo.
 Usage: gitlab_repository
 FUN
   @repository() {
-    __gitlab_repository__nothing="$(@obj)"
+    @obj __gitlab_repository__nothing
     __gitlab_repository__path="$(__gitlab__project_path "$__gitlab_repository__nothing")" || return 1
 
     forge__base__repository_of "$__gitlab_repository__path"
@@ -1090,7 +1105,8 @@ that push alone.
 Usage: gitlab_no_run_push_options   # -> ["ci.skip"]
 FUN
   @no_run_push_options() {
-    @arr ci.skip
+    @arr __at_out ci.skip
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1108,17 +1124,16 @@ FUN
   @review_for_branch() {
     __gitlab_review_for_branch__token="$(__gitlab__validate_token "$1")" || return 1
     __gitlab_review_for_branch__project_path="$(__gitlab__project_path "$1")" || return 1
-    __gitlab_review_for_branch__branch="$(@get "$1" '.branch')"
+    @get __gitlab_review_for_branch__branch "$1" '.branch'
     if ! @defined "$__gitlab_review_for_branch__branch"; then
       error "gitlab_review_for_branch: missing branch"
       return 1
     fi
 
     __gitlab_review_for_branch__query="$(__gitlab__load_graphql 'get-branch-review')" || return 1
-    __gitlab_review_for_branch__variables="$(@obj \
+    @obj __gitlab_review_for_branch__variables \
       '.projectPath' "$__gitlab_review_for_branch__project_path" \
       '.branch'      "$__gitlab_review_for_branch__branch"
-    )"
     __gitlab_review_for_branch__http_opts="$(__gitlab__http_opts "$__gitlab_review_for_branch__token")"
     __gitlab_review_for_branch__result="$(__gitlab__graphql \
       "$__gitlab_review_for_branch__query" \
@@ -1126,13 +1141,14 @@ FUN
       "$__gitlab_review_for_branch__http_opts"
     )" || return 1
 
-    __gitlab_review_for_branch__mr="$(@get "$__gitlab_review_for_branch__result" '.project.mergeRequests.nodes[0]')"
+    @get __gitlab_review_for_branch__mr "$__gitlab_review_for_branch__result" '.project.mergeRequests.nodes[0]'
     if ! @defined "$__gitlab_review_for_branch__mr"; then
       error "No open GitLab merge request from branch '$__gitlab_review_for_branch__branch' in $__gitlab_review_for_branch__project_path"
       return 1
     fi
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_for_branch__mr"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_for_branch__mr"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1151,17 +1167,16 @@ FUN
   @review_pipeline() {
     __gitlab_review_pipeline__token="$(__gitlab__validate_token "$1")" || return 1
     __gitlab_review_pipeline__project_path="$(__gitlab__project_path "$1")" || return 1
-    __gitlab_review_pipeline__number="$(@get "$1" '.review_number' '')"
+    @get __gitlab_review_pipeline__number "$1" '.review_number' ''
     if ! @defined "$__gitlab_review_pipeline__number"; then
       error "gitlab_review_pipeline: missing review_number"
       return 1
     fi
 
     __gitlab_review_pipeline__query="$(__gitlab__load_graphql 'get-review-pipeline')" || return 1
-    __gitlab_review_pipeline__variables="$(@obj \
+    @obj __gitlab_review_pipeline__variables \
       '.projectPath' "$__gitlab_review_pipeline__project_path" \
       '.iid'         "$(__gitlab__iid_var "$__gitlab_review_pipeline__number")"
-    )"
     __gitlab_review_pipeline__http_opts="$(__gitlab__http_opts "$__gitlab_review_pipeline__token")"
     __gitlab_review_pipeline__result="$(__gitlab__graphql \
       "$__gitlab_review_pipeline__query" \
@@ -1169,13 +1184,14 @@ FUN
       "$__gitlab_review_pipeline__http_opts"
     )" || return 1
 
-    __gitlab_review_pipeline__mr="$(@get "$__gitlab_review_pipeline__result" '.project.mergeRequest')"
+    @get __gitlab_review_pipeline__mr "$__gitlab_review_pipeline__result" '.project.mergeRequest'
     if ! @defined "$__gitlab_review_pipeline__mr"; then
       error "GitLab merge request !${__gitlab_review_pipeline__number} not found in ${__gitlab_review_pipeline__project_path}"
       return 1
     fi
 
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_pipeline__mr"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_pipeline__mr"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1185,7 +1201,7 @@ Usage: gitlab_download_job_artifacts '{"job_id":"20359","token":"x"}' /tmp/20359
 FUN
   @download_job_artifacts() {
     __gitlab_download_job_artifacts__token="$(__gitlab__validate_token "$1")" || return 1
-    if ! @defined "$(@get "$1" '.job_id' '')"; then
+    if @get __at17 "$1" '.job_id' ''; ! @defined "$__at17"; then
       error "gitlab_download_job_artifacts: missing job_id"
       return 1
     fi
@@ -1217,13 +1233,15 @@ and a pipeline created before the mark is not landing.
 Usage: gitlab_current_run
 FUN
   @current_run() {
-    @obj \
+    @any __at18 __gitlab__is_landing_label "$(gitlab_review_labels)"
+    @obj __at_out \
       '.pipeline_id'   "${CI_PIPELINE_ID:-}" \
       '.sha'           "${CI_COMMIT_SHA:-}" \
       '.ref'           "${CI_MERGE_REQUEST_REF_PATH:-${CI_COMMIT_REF_NAME:-}}" \
       '.review_number' "${CI_MERGE_REQUEST_IID:-}" \
       '.base_sha'      "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
-      '.landing'       "$(@any __gitlab__is_landing_label "$(gitlab_review_labels)")"
+      '.landing'       "$__at18"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1242,12 +1260,13 @@ FUN
     fi
 
     __gitlab_branch_head__encoded="$(__gitlab__url_encode "$2")"
-    __gitlab_branch_head__options="$(@set "$1" '.branch_encoded' "$__gitlab_branch_head__encoded")"
+    @set __gitlab_branch_head__options "$1" '.branch_encoded' "$__gitlab_branch_head__encoded"
     __gitlab_branch_head__endpoint="$(__gitlab__rest_url "$__gitlab_branch_head__options" "$__gitlab__BRANCH_ENDPOINT")" || return 1
     __gitlab_branch_head__http_opts="$(__gitlab__http_opts "$__gitlab_branch_head__token")"
 
     __gitlab_branch_head__branch="$(http__get "$__gitlab_branch_head__endpoint" "$__gitlab_branch_head__http_opts")" || return 1
-    @get "$__gitlab_branch_head__branch" '.commit.id'
+    @get __at_out "$__gitlab_branch_head__branch" '.commit.id'
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1267,19 +1286,19 @@ FUN
     fi
 
     __gitlab_running_runs__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__PIPELINES_ENDPOINT")" || return 1
-    __gitlab_running_runs__filter="$(@obj \
+    @obj __gitlab_running_runs__filter \
       '.ref'      "$2" \
       '.sha'      "$3" \
       '.status'   running \
       '.order_by' id \
       '.sort'     asc \
       '.per_page' 100
-    )"
     __gitlab_running_runs__query="$(http__query_string "$__gitlab_running_runs__filter")"
     __gitlab_running_runs__http_opts="$(__gitlab__http_opts "$__gitlab_running_runs__token")"
 
     __gitlab_running_runs__pipelines="$(http__get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
-    @jq "$__gitlab__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
+    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -1295,7 +1314,7 @@ FUN
       return 1
     fi
 
-    __gitlab_cancel_run__options="$(@set "$1" '.pipeline_id' "$2")"
+    @set __gitlab_cancel_run__options "$1" '.pipeline_id' "$2"
     __gitlab_cancel_run__endpoint="$(__gitlab__rest_url "$__gitlab_cancel_run__options" "$__gitlab__PIPELINE_CANCEL_ENDPOINT")" || return 1
 
     __gitlab_cancel_run__http_opts="$(__gitlab__http_opts "$__gitlab_cancel_run__token")"

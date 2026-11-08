@@ -76,8 +76,11 @@ in schema/testing-metrics.schema.json.
 FUN
 __testing__dispatch__decide() {
   log "testing/dispatch: $4"
-  @obj '.mode' "$1" '.reason' "$2" '.dispatch' "$3" '.run' "$5" \
-    '.suites' "${6:-$(@obj)}" '.selected' "${7:-$(@obj)}"
+  @obj __testing__dispatch__decide__obj_1
+  @obj __testing__dispatch__decide__obj_2
+  @obj __testing__dispatch__decide__out '.mode' "$1" '.reason' "$2" '.dispatch' "$3" '.run' "$5" \
+    '.suites' "${6:-$__testing__dispatch__decide__obj_1}" '.selected' "${7:-$__testing__dispatch__decide__obj_2}"
+  println "$__testing__dispatch__decide__out"
 }
 
 :<<'PUB_FUN'
@@ -89,7 +92,10 @@ encode: keeps only the area/* labels and strips the prefix.
 Usage: testing__areas_from_labels "$labels"
 PUB_FUN
 testing__areas_from_labels() {
-  @unique "$(@map __testing__dispatch__strip_area_prefix "$(@filter "$1" 'startswith("area/")')")"
+  @filter __testing__areas_from_labels__filter_3 "$1" 'startswith("area/")'
+  @map __testing__areas_from_labels__map_4 __testing__dispatch__strip_area_prefix "$__testing__areas_from_labels__filter_3"
+  @unique __testing__areas_from_labels__out "$__testing__areas_from_labels__map_4"
+  println "$__testing__areas_from_labels__out"
 }
 
 :<<'FUN'
@@ -98,7 +104,7 @@ testing__areas_from_labels() {
   $1 label (wrapped)
 FUN
 __testing__dispatch__strip_area_prefix() {
-  __testing__dispatch__strip_area_prefix__label="$(@unwrap "$1")"
+  @unwrap __testing__dispatch__strip_area_prefix__label "$1"
   printf '%s' "${__testing__dispatch__strip_area_prefix__label#area/}"
 }
 
@@ -111,7 +117,11 @@ testing/full-suite label.
 Usage: if @is_true "$(testing__labels_force_full "$labels")"; then ... fi
 PUB_FUN
 testing__labels_force_full() {
-  @succeeds [ "$(@len "$(@intersect "$1" "$(@arr "$__testing__dispatch__FULL_SUITE_LABEL")")")" -gt 0 ]
+  @arr __testing__labels_force_full__arr_5 "$__testing__dispatch__FULL_SUITE_LABEL"
+  @intersect __testing__labels_force_full__intersect_6 "$1" "$__testing__labels_force_full__arr_5"
+  @len __testing__labels_force_full__len_7 "$__testing__labels_force_full__intersect_6"
+  @succeeds __testing__labels_force_full__out [ "$__testing__labels_force_full__len_7" -gt 0 ]
+  println "$__testing__labels_force_full__out"
 }
 
 :<<'FUN'
@@ -123,11 +133,15 @@ TESTING_FULL_SUITE is set in the environment.
 FUN
 __testing__dispatch__full_suite_forced() {
   if @defined "${TESTING_FULL_SUITE:-}"; then
-    @true
+    @true __testing__dispatch__full_suite_forced__out
+    println "$__testing__dispatch__full_suite_forced__out"
     return
   fi
 
-  @succeeds @is_true "$(@get "${1:-$(@obj)}" '.force_full')"
+  @obj __testing__dispatch__full_suite_forced__obj_8
+  @get __testing__dispatch__full_suite_forced__get_9 "${1:-$__testing__dispatch__full_suite_forced__obj_8}" '.force_full'
+  @succeeds __testing__dispatch__full_suite_forced__out @is_true "$__testing__dispatch__full_suite_forced__get_9"
+  println "$__testing__dispatch__full_suite_forced__out"
 }
 
 :<<'FUN'
@@ -139,7 +153,10 @@ what depends on it.
   $1 options ({own}, optional)
 FUN
 __testing__dispatch__own_asked() {
-  @succeeds @is_true "$(@get "${1:-$(@obj)}" '.own')"
+  @obj __testing__dispatch__own_asked__obj_10
+  @get __testing__dispatch__own_asked__get_11 "${1:-$__testing__dispatch__own_asked__obj_10}" '.own'
+  @succeeds __testing__dispatch__own_asked__out @is_true "$__testing__dispatch__own_asked__get_11"
+  println "$__testing__dispatch__own_asked__out"
 }
 
 :<<'FUN'
@@ -148,7 +165,11 @@ full_suite: true. Such an area is depended on more widely than its own paths,
 so a path-scoped selection would under-test it.
 FUN
 __testing__dispatch__any_full_suite() {
-  @succeeds [ "$(@len "$(@filter "$(@values "$1")" '.full_suite == true')")" -gt 0 ]
+  @values __testing__dispatch__any_full_suite__values_12 "$1"
+  @filter __testing__dispatch__any_full_suite__filter_13 "$__testing__dispatch__any_full_suite__values_12" '.full_suite == true'
+  @len __testing__dispatch__any_full_suite__len_14 "$__testing__dispatch__any_full_suite__filter_13"
+  @succeeds __testing__dispatch__any_full_suite__out [ "$__testing__dispatch__any_full_suite__len_14" -gt 0 ]
+  println "$__testing__dispatch__any_full_suite__out"
 }
 
 :<<'FUN'
@@ -161,7 +182,9 @@ changed files that reached it, so the line says what would narrow the run.
   $1 widened_by (struct array of {area, files})
 FUN
 __testing__dispatch__widened_line() {
-  @join "$(@map __testing__dispatch__widened_area "$1")" "; "
+  @map __testing__dispatch__widened_line__map_15 __testing__dispatch__widened_area "$1"
+  @join __testing__dispatch__widened_line__out "$__testing__dispatch__widened_line__map_15" "; "
+  println "$__testing__dispatch__widened_line__out"
 }
 
 :<<'FUN'
@@ -175,10 +198,12 @@ __testing__dispatch__widened_area() {
   if @empty "$__testing__dispatch__widened_area__files"; then
     __testing__dispatch__widened_area__phrase="area $__testing__dispatch__widened_area__area is tagged full_suite, reached by its label alone"
   else
-    __testing__dispatch__widened_area__phrase="area $__testing__dispatch__widened_area__area is tagged full_suite, reached through $(@join "$__testing__dispatch__widened_area__files" ", ")"
+    @join __testing__dispatch__widened_area__join_16 "$__testing__dispatch__widened_area__files" ", "
+    __testing__dispatch__widened_area__phrase="area $__testing__dispatch__widened_area__area is tagged full_suite, reached through $__testing__dispatch__widened_area__join_16"
   fi
   @unlet __testing__dispatch__widened_area__ area files
-  @wrap "$__testing__dispatch__widened_area__phrase"
+  @wrap __testing__dispatch__widened_area__out "$__testing__dispatch__widened_area__phrase"
+  println "$__testing__dispatch__widened_area__out"
 }
 
 :<<'FUN'
@@ -189,7 +214,10 @@ of code the config lost track of, whose dependents are unknown.
   $1 unmapped files (struct array)   $2 added files (struct array)
 FUN
 __testing__dispatch__has_drift() {
-  @succeeds [ "$(@len "$(@difference "$1" "$2")")" -gt 0 ]
+  @difference __testing__dispatch__has_drift__difference_17 "$1" "$2"
+  @len __testing__dispatch__has_drift__len_18 "$__testing__dispatch__has_drift__difference_17"
+  @succeeds __testing__dispatch__has_drift__out [ "$__testing__dispatch__has_drift__len_18" -gt 0 ]
+  println "$__testing__dispatch__has_drift__out"
 }
 
 :<<'FUN'
@@ -199,10 +227,12 @@ added; false for an empty review or one with any edit, removal, rename, or copy.
   $1 changed files (struct array)   $2 added files (struct array)
 FUN
 __testing__dispatch__pure_net_new() {
-  if [ "$1" = "$(@arr)" ]; then
+  if @arr __testing__dispatch__pure_net_new__arr_19; [ "$1" = "$__testing__dispatch__pure_net_new__arr_19" ]; then
     return 1
   fi
-  [ "$(@difference "$1" "$2")" = "$(@arr)" ]
+  @difference __testing__dispatch__pure_net_new__difference_20 "$1" "$2"
+  @arr __testing__dispatch__pure_net_new__arr_21
+  [ "$__testing__dispatch__pure_net_new__difference_20" = "$__testing__dispatch__pure_net_new__arr_21" ]
 }
 
 :<<'PUB_FUN'
@@ -222,9 +252,11 @@ testing__config_changed() {
   __testing__config_changed__path="$(areas__config_path)"
   @defined "$__testing__config_changed__path" || return 1
 
-  __testing__config_changed__hits="$(@intersect "$1" \
-    "$(@arr "$__testing__config_changed__path")")"
-  [ "$(@len "$__testing__config_changed__hits")" -gt 0 ]
+  @arr __testing__config_changed__arr_22 "$__testing__config_changed__path"
+  @intersect __testing__config_changed__hits "$1" \
+    "$__testing__config_changed__arr_22"
+  @len __testing__config_changed__len_23 "$__testing__config_changed__hits"
+  [ "$__testing__config_changed__len_23" -gt 0 ]
 }
 
 :<<'PUB_FUN'
@@ -250,10 +282,13 @@ PUB_FUN
 testing__config_edit() {
   __testing__config_edit__base_areas="$(areas__compute_areas "$1")" || return 1
   __testing__config_edit__head_areas="$(areas__compute_areas "$2")" || return 1
-  @jq "$__testing__dispatch__CONFIG_EDIT" "$(@obj \
-    '.base' "$(@obj '.config' "$1" '.areas' "$__testing__config_edit__base_areas")" \
-    '.head' "$(@obj '.config' "$2" '.areas' "$__testing__config_edit__head_areas")"
-  )" \
+  @obj __testing__config_edit__obj_24 '.config' "$1" '.areas' "$__testing__config_edit__base_areas"
+  @obj __testing__config_edit__obj_25 '.config' "$2" '.areas' "$__testing__config_edit__head_areas"
+  @obj __testing__config_edit__obj_26 \
+    '.base' "$__testing__config_edit__obj_24" \
+    '.head' "$__testing__config_edit__obj_25"
+  println "$__testing__config_edit__out"
+  @jq __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
     -L "$__testing__dispatch__JQLIB"
 }
 
@@ -268,23 +303,36 @@ compared cannot be trusted to have only added.
 FUN
 __testing__dispatch__config_edit_for() {
   if ! testing__config_changed "$1"; then
-    @obj \
-      '.kind' "$(@wrap untouched)" \
-      '.added_areas' "$(@arr)" \
-      '.remapped' "$(@arr)" \
-      '.scope' "$(@wrap none)" \
-      '.widen_to' "$(@arr)"
+    @wrap __testing__dispatch__config_edit_for__wrap_27 untouched
+    @arr __testing__dispatch__config_edit_for__arr_28
+    @arr __testing__dispatch__config_edit_for__arr_29
+    @wrap __testing__dispatch__config_edit_for__wrap_30 none
+    @arr __testing__dispatch__config_edit_for__arr_31
+    @obj __testing__dispatch__config_edit_for__out \
+      '.kind' "$__testing__dispatch__config_edit_for__wrap_27" \
+      '.added_areas' "$__testing__dispatch__config_edit_for__arr_28" \
+      '.remapped' "$__testing__dispatch__config_edit_for__arr_29" \
+      '.scope' "$__testing__dispatch__config_edit_for__wrap_30" \
+      '.widen_to' "$__testing__dispatch__config_edit_for__arr_31"
+    println "$__testing__dispatch__config_edit_for__out"
     return 0
   fi
 
-  __testing__dispatch__config_edit_for__base="$(@get "${2:-$(@obj)}" '.base_config' 'null')"
+  @obj __testing__dispatch__config_edit_for__obj_32
+  @get __testing__dispatch__config_edit_for__base "${2:-$__testing__dispatch__config_edit_for__obj_32}" '.base_config' 'null'
   if ! @defined "$__testing__dispatch__config_edit_for__base"; then
-    @obj \
-      '.kind' "$(@wrap remapping)" \
-      '.added_areas' "$(@arr)" \
-      '.remapped' "$(@arr "the config at the review's base is unknown")" \
-      '.scope' "$(@wrap full)" \
-      '.widen_to' "$(@arr)"
+    @wrap __testing__dispatch__config_edit_for__wrap_33 remapping
+    @arr __testing__dispatch__config_edit_for__arr_34
+    @arr __testing__dispatch__config_edit_for__arr_35 "the config at the review's base is unknown"
+    @wrap __testing__dispatch__config_edit_for__wrap_36 full
+    @arr __testing__dispatch__config_edit_for__arr_37
+    @obj __testing__dispatch__config_edit_for__out \
+      '.kind' "$__testing__dispatch__config_edit_for__wrap_33" \
+      '.added_areas' "$__testing__dispatch__config_edit_for__arr_34" \
+      '.remapped' "$__testing__dispatch__config_edit_for__arr_35" \
+      '.scope' "$__testing__dispatch__config_edit_for__wrap_36" \
+      '.widen_to' "$__testing__dispatch__config_edit_for__arr_37"
+    println "$__testing__dispatch__config_edit_for__out"
     return 0
   fi
 
@@ -302,7 +350,8 @@ the run.
   $1 remapped (struct array of phrases)
 FUN
 __testing__dispatch__remapped_line() {
-  printf '%s' "the testing config ($(areas__config_path)) remapped: $(@join "$1" "; ")"
+  @join __testing__dispatch__remapped_line__join_38 "$1" "; "
+  printf '%s' "the testing config ($(areas__config_path)) remapped: $__testing__dispatch__remapped_line__join_38"
 }
 
 :<<'FUN'
@@ -319,7 +368,8 @@ __testing__dispatch__additive_line() {
     printf '%s' "the testing config ($(areas__config_path)) changed additively, adding no area"
     return 0
   fi
-  printf '%s' "the testing config ($(areas__config_path)) changed additively, adding area(s) $(@join "$1" ", ")"
+  @join __testing__dispatch__additive_line__join_39 "$1" ", "
+  printf '%s' "the testing config ($(areas__config_path)) changed additively, adding area(s) $__testing__dispatch__additive_line__join_39"
 }
 
 :<<'PUB_FUN'
@@ -364,10 +414,11 @@ testing__run_impacted() {
     3>&1 \
     || __testing__run_impacted__status=$?
 
+  @arr __testing__run_impacted__arr_40
   __testing__dispatch__record_run \
     "$__testing__run_impacted__run" \
     "$__testing__run_impacted__plan" \
-    "${1:-$(@arr)}" \
+    "${1:-$__testing__run_impacted__arr_40}" \
     "$__testing__run_impacted__status" \
     "$__testing__run_impacted__rows"
   return "$__testing__run_impacted__status"
@@ -401,44 +452,39 @@ FUN
 __testing__dispatch__decision() {
   @let "$1" __testing__dispatch__decision__ mode reason dispatch widened_by config_edit remapped selectors
 
-  __testing__dispatch__decision__built="$(@obj \
+  @obj __testing__dispatch__decision__built \
     '.mode' "$__testing__dispatch__decision__mode" \
     '.reason' "$__testing__dispatch__decision__reason" \
     '.dispatch' "$__testing__dispatch__decision__dispatch" \
     '.areas' "$2" \
     '.status' "$(__testing__dispatch__status_word "$3")"
-  )"
   __testing__dispatch__decision__status=$?
   if @defined "$__testing__dispatch__decision__widened_by"; then
-    __testing__dispatch__decision__built="$(@set \
+    @set __testing__dispatch__decision__built \
       "$__testing__dispatch__decision__built" \
       '.widened_by' \
       "$__testing__dispatch__decision__widened_by"
-    )"
     __testing__dispatch__decision__status=$?
   fi
   if @defined "$__testing__dispatch__decision__config_edit"; then
-    __testing__dispatch__decision__built="$(@set \
+    @set __testing__dispatch__decision__built \
       "$__testing__dispatch__decision__built" \
       '.config_edit' \
       "$__testing__dispatch__decision__config_edit"
-    )"
     __testing__dispatch__decision__status=$?
   fi
   if @defined "$__testing__dispatch__decision__remapped"; then
-    __testing__dispatch__decision__built="$(@set \
+    @set __testing__dispatch__decision__built \
       "$__testing__dispatch__decision__built" \
       '.remapped' \
       "$__testing__dispatch__decision__remapped"
-    )"
     __testing__dispatch__decision__status=$?
   fi
   if @defined "$__testing__dispatch__decision__selectors"; then
-    __testing__dispatch__decision__built="$(@set \
+    @set __testing__dispatch__decision__built \
       "$__testing__dispatch__decision__built" \
       '.selectors' \
       "$__testing__dispatch__decision__selectors"
-    )"
     __testing__dispatch__decision__status=$?
   fi
   @unlet __testing__dispatch__decision__ mode reason dispatch widened_by config_edit remapped selectors
@@ -474,23 +520,27 @@ classified or widened by.
 Usage: testing__plan "$area_names" ["$changed_paths" ["$added_paths" ["$options"]]]
 PUB_FUN
 testing__plan() {
-  __testing__plan__changed="${2:-$(@arr)}"
-  __testing__plan__added="${3:-$(@arr)}"
-  __testing__plan__options="${4:-$(@obj)}"
+  @arr __testing__plan__arr_41
+  __testing__plan__changed="${2:-$__testing__plan__arr_41}"
+  @arr __testing__plan__arr_42
+  __testing__plan__added="${3:-$__testing__plan__arr_42}"
+  @obj __testing__plan__obj_43
+  __testing__plan__options="${4:-$__testing__plan__obj_43}"
   __testing__plan__config="$(areas__load_areas_config)"
 
   # No testing config: the repo has not opted into selection, so run the full
   # suite rather than nothing.
   if ! @defined "$__testing__plan__config"; then
-    __testing__dispatch__decide full_suite no_config "$(@false)" \
+    @false __testing__plan__false_44
+    __testing__dispatch__decide full_suite no_config "$__testing__plan__false_44" \
       "no testing config -- running the full suite for every framework." \
       all_frameworks
     return 0
   fi
 
   @let "$__testing__plan__config" __testing__plan__ dispatch suites
-  @defined "$__testing__plan__dispatch" || __testing__plan__dispatch="$(@false)"
-  @defined "$__testing__plan__suites" || __testing__plan__suites="$(@obj)"
+  @defined "$__testing__plan__dispatch" || @false __testing__plan__dispatch
+  @defined "$__testing__plan__suites" || @obj __testing__plan__suites
 
   if ! testing__validate_suites "$__testing__plan__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
@@ -526,14 +576,14 @@ testing__plan() {
     )"
     __testing__plan__status=$?
   else
-    __testing__plan__plan="$(__testing__dispatch__plan_for_edit "$1" "$__testing__plan__edit" "$(@obj \
+    @obj __testing__plan__obj_45 \
       '.changed' "$__testing__plan__changed" \
       '.added' "$__testing__plan__added" \
       '.config' "$__testing__plan__config" \
       '.suites' "$__testing__plan__suites" \
       '.dispatch' "$__testing__plan__dispatch" \
       '.own' "$(__testing__dispatch__own_asked "$__testing__plan__options")"
-    )")"
+    __testing__plan__plan="$(__testing__dispatch__plan_for_edit "$1" "$__testing__plan__edit" "$__testing__plan__obj_45")"
     __testing__plan__status=$?
   fi
   @unlet __testing__plan__ dispatch suites
@@ -578,8 +628,9 @@ FUN
 __testing__dispatch__plan_for_edit() {
   @let "$2" __testing__dispatch__plan_for_edit__ kind remapped
   __testing__dispatch__plan_for_edit__names="$(__testing__dispatch__names_for_edit "$1" "$2")"
+  @set __testing__dispatch__plan_for_edit__set_46 "$3" '.names' "$__testing__dispatch__plan_for_edit__names"
   __testing__dispatch__plan_for_edit__plan="$(__testing__dispatch__plan_selection \
-    "$(@set "$3" '.names' "$__testing__dispatch__plan_for_edit__names")"
+    "$__testing__dispatch__plan_for_edit__set_46"
   )"
   __testing__dispatch__plan_for_edit__status=$?
   if [ "$__testing__dispatch__plan_for_edit__status" -eq 0 ] && [ "$__testing__dispatch__plan_for_edit__kind" != untouched ]; then
@@ -613,7 +664,8 @@ __testing__dispatch__names_for_edit() {
     remapping) __testing__dispatch__names_for_edit__names="$(__testing__dispatch__names_remapping "$1" "$__testing__dispatch__names_for_edit__added_areas" "$__testing__dispatch__names_for_edit__widen_to" "$__testing__dispatch__names_for_edit__remapped")" ;;
   esac
   @unlet __testing__dispatch__names_for_edit__ kind added_areas remapped widen_to
-  @unique "$__testing__dispatch__names_for_edit__names"
+  @unique __testing__dispatch__names_for_edit__out "$__testing__dispatch__names_for_edit__names"
+  println "$__testing__dispatch__names_for_edit__out"
 }
 
 :<<'FUN'
@@ -624,7 +676,8 @@ The names an additive edit selects for: the review's <names> with the
 FUN
 __testing__dispatch__names_additive() {
   log "testing/dispatch: $(__testing__dispatch__additive_line "$2") -- selecting as the review's labels ask."
-  @concat "$1" "$2"
+  @concat __testing__dispatch__names_additive__out "$1" "$2"
+  println "$__testing__dispatch__names_additive__out"
 }
 
 :<<'FUN'
@@ -636,8 +689,9 @@ logged with the <remapped> phrases as the reason the run selects.
 FUN
 __testing__dispatch__names_remapping() {
   log "testing/dispatch: $(__testing__dispatch__remapped_line "$4") -- selecting the remapped areas with the review's labels."
-  __testing__dispatch__names_remapping__names="$(@concat "$1" "$3")"
-  @concat "$__testing__dispatch__names_remapping__names" "$2"
+  @concat __testing__dispatch__names_remapping__names "$1" "$3"
+  @concat __testing__dispatch__names_remapping__out "$__testing__dispatch__names_remapping__names" "$2"
+  println "$__testing__dispatch__names_remapping__out"
 }
 
 :<<'FUN'
@@ -648,12 +702,14 @@ any, so the record says which edit the run was classified or widened by.
   $1 plan   $2 kind (additive or remapping)   $3 remapped (struct array of phrases)
 FUN
 __testing__dispatch__with_config_edit() {
-  __testing__dispatch__with_config_edit__plan="$(@set "$1" '.config_edit' "$(@wrap "$2")")"
+  @wrap __testing__dispatch__with_config_edit__wrap_47 "$2"
+  @set __testing__dispatch__with_config_edit__plan "$1" '.config_edit' "$__testing__dispatch__with_config_edit__wrap_47"
   if @empty "$3"; then
     println "$__testing__dispatch__with_config_edit__plan"
     return 0
   fi
-  @set "$__testing__dispatch__with_config_edit__plan" '.remapped' "$3"
+  @set __testing__dispatch__with_config_edit__out "$__testing__dispatch__with_config_edit__plan" '.remapped' "$3"
+  println "$__testing__dispatch__with_config_edit__out"
 }
 
 :<<'FUN'
@@ -674,7 +730,8 @@ __testing__dispatch__plan_selection() {
   @let "$1" __testing__dispatch__plan_selection__ names changed added config suites dispatch own
 
   # No area/* labels on the review: run the full suite, never zero tests.
-  if @is_zero @len "$__testing__dispatch__plan_selection__names"; then
+  @len __testing__dispatch__plan_selection__count "$__testing__dispatch__plan_selection__names"
+  if @is_zero "$__testing__dispatch__plan_selection__count"; then
     __testing__dispatch__decide full_suite no_labels \
       "$__testing__dispatch__plan_selection__dispatch" \
       "no area/* labels on the review -- running the full suite for every runner." \
@@ -688,10 +745,10 @@ __testing__dispatch__plan_selection() {
   )" || return 1
 
   # "new" is the reserved unmapped label, not a real area, so it is dropped.
-  __testing__dispatch__plan_selection__mapped="$(@difference \
+  @arr __testing__dispatch__plan_selection__arr_48 new
+  @difference __testing__dispatch__plan_selection__mapped \
     "$__testing__dispatch__plan_selection__names" \
-    "$(@arr new)"
-  )"
+    "$__testing__dispatch__plan_selection__arr_48"
   __testing__dispatch__plan_selection__picked="$(testing__pick_areas \
     "$__testing__dispatch__plan_selection__areas" \
     "$__testing__dispatch__plan_selection__mapped"
@@ -709,19 +766,21 @@ __testing__dispatch__plan_selection() {
     "$__testing__dispatch__plan_selection__own"
   )" || return 1
 
-  __testing__dispatch__plan_selection__selections="$(testing__selectors__selections \
-    "$__testing__dispatch__plan_selection__changed" \
-    "$(@obj \
+  @obj __testing__dispatch__plan_selection__obj_49
+  @get __testing__dispatch__plan_selection__get_50 "$__testing__dispatch__plan_selection__config" '.selectors' "$__testing__dispatch__plan_selection__obj_49"
+  @obj __testing__dispatch__plan_selection__obj_51 \
       '.names' "$__testing__dispatch__plan_selection__mapped" \
       '.added' "$__testing__dispatch__plan_selection__added" \
       '.areas' "$__testing__dispatch__plan_selection__areas" \
       '.suites' "$__testing__dispatch__plan_selection__suites" \
       '.attached' "$__testing__dispatch__plan_selection__attached" \
-      '.modes' "$(@get "$__testing__dispatch__plan_selection__config" '.selectors' "$(@obj)")"
-    )"
+      '.modes' "$__testing__dispatch__plan_selection__get_50"
+  __testing__dispatch__plan_selection__selections="$(testing__selectors__selections \
+    "$__testing__dispatch__plan_selection__changed" \
+    "$__testing__dispatch__plan_selection__obj_51"
   )" || return 1
 
-  __testing__dispatch__plan_selection__plan="$(__testing__dispatch__plan_from_selections "$(@obj \
+  @obj __testing__dispatch__plan_selection__obj_52 \
     '.names' "$__testing__dispatch__plan_selection__names" \
     '.mapped' "$__testing__dispatch__plan_selection__mapped" \
     '.changed' "$__testing__dispatch__plan_selection__changed" \
@@ -733,7 +792,7 @@ __testing__dispatch__plan_selection() {
     '.dispatch' "$__testing__dispatch__plan_selection__dispatch" \
     '.selections' "$__testing__dispatch__plan_selection__selections" \
     '.own' "$__testing__dispatch__plan_selection__own"
-  )")"
+  __testing__dispatch__plan_selection__plan="$(__testing__dispatch__plan_from_selections "$__testing__dispatch__plan_selection__obj_52")"
   __testing__dispatch__plan_selection__status=$?
   @unlet __testing__dispatch__plan_selection__ names changed added config suites dispatch own
   @is_zero "$__testing__dispatch__plan_selection__status" || return 1
@@ -749,8 +808,8 @@ selector claimed and contributed set on the plan as .selectors.
       testing__selectors__selections) beside what __testing__dispatch__plan_claimed reads
 FUN
 __testing__dispatch__plan_from_selections() {
-  __testing__dispatch__plan_from_selections__selections="$(@get "$1" '.selections')"
-  __testing__dispatch__plan_from_selections__changed="$(@get "$1" '.changed')"
+  @get __testing__dispatch__plan_from_selections__selections "$1" '.selections'
+  @get __testing__dispatch__plan_from_selections__changed "$1" '.changed'
   __testing__dispatch__plan_from_selections__unclaimed="$(testing__selectors__unclaimed \
     "$__testing__dispatch__plan_from_selections__selections" \
     "$__testing__dispatch__plan_from_selections__changed"
@@ -760,14 +819,15 @@ __testing__dispatch__plan_from_selections() {
     "$__testing__dispatch__plan_from_selections__changed"
   )"
 
-  __testing__dispatch__plan_from_selections__plan="$(__testing__dispatch__plan_claimed "$(@set "$1" \
+  @set __testing__dispatch__plan_from_selections__set_53 "$1" \
     '.unclaimed' "$__testing__dispatch__plan_from_selections__unclaimed" \
     '.selected' "$__testing__dispatch__plan_from_selections__selected"
-  )")" || return 1
+  __testing__dispatch__plan_from_selections__plan="$(__testing__dispatch__plan_claimed "$__testing__dispatch__plan_from_selections__set_53")" || return 1
 
-  @set "$__testing__dispatch__plan_from_selections__plan" \
+  @set __testing__dispatch__plan_from_selections__out "$__testing__dispatch__plan_from_selections__plan" \
     '.selectors' \
     "$(testing__selectors__attribution "$__testing__dispatch__plan_from_selections__selections")"
+  println "$__testing__dispatch__plan_from_selections__out"
 }
 
 :<<'FUN'
@@ -840,13 +900,14 @@ __testing__dispatch__plan_claimed() {
       full_suites \
       "$__testing__dispatch__plan_claimed__suites"
     )"
-    @set "$__testing__dispatch__plan_claimed__decision" \
+    @set __testing__dispatch__plan_claimed__out "$__testing__dispatch__plan_claimed__decision" \
       '.widened_by' \
       "$__testing__dispatch__plan_claimed__widened"
+    println "$__testing__dispatch__plan_claimed__out"
     return 0
   fi
 
-  if [ "$(@len "$__testing__dispatch__plan_claimed__unclaimed")" -gt 0 ]; then
+  if @len __testing__dispatch__plan_claimed__len_54 "$__testing__dispatch__plan_claimed__unclaimed"; [ "$__testing__dispatch__plan_claimed__len_54" -gt 0 ]; then
     __testing__dispatch__plan_net_new \
       "$__testing__dispatch__plan_claimed__changed" \
       "$__testing__dispatch__plan_claimed__added" \
@@ -857,7 +918,7 @@ __testing__dispatch__plan_claimed() {
     return 0
   fi
 
-  if [ "$(@len "$(@intersect "$__testing__dispatch__plan_claimed__names" "$(@arr new)")")" -gt 0 ]; then
+  if @arr __testing__dispatch__plan_claimed__arr_55 new; @intersect __testing__dispatch__plan_claimed__intersect_56 "$__testing__dispatch__plan_claimed__names" "$__testing__dispatch__plan_claimed__arr_55"; @len __testing__dispatch__plan_claimed__len_57 "$__testing__dispatch__plan_claimed__intersect_56"; [ "$__testing__dispatch__plan_claimed__len_57" -gt 0 ]; then
     __testing__dispatch__decide full_suite area_new_without_new_files \
       "$__testing__dispatch__plan_claimed__dispatch" \
       "area/new with no net-new files -- running the full suite for every runner." \
@@ -919,7 +980,7 @@ __testing__dispatch__plan_net_new() {
   fi
 
   __testing__dispatch__plan_net_new__testing_dispatch__net_new__derived="$(testing__derive_for_files "$3" "$5")"
-  if [ "$(@len "$(@keys "$__testing__dispatch__plan_net_new__testing_dispatch__net_new__derived")")" -eq 0 ]; then
+  if @keys __testing__dispatch__plan_net_new__keys_58 "$__testing__dispatch__plan_net_new__testing_dispatch__net_new__derived"; @len __testing__dispatch__plan_net_new__len_59 "$__testing__dispatch__plan_net_new__keys_58"; [ "$__testing__dispatch__plan_net_new__len_59" -eq 0 ]; then
     __testing__dispatch__decide full_suite net_new_unclaimed "$6" \
       "net-new files no runner claims -- running the full suite for every runner." \
       full_suites \
@@ -962,22 +1023,24 @@ __testing__dispatch__plan_scoped() {
   __testing__dispatch__plan_scoped__testing_dispatch__scoped__untested="$(testing__untested_areas \
     "$(testing__pick_areas "$1" "$4")")"
   if ! @empty "$__testing__dispatch__plan_scoped__testing_dispatch__scoped__untested"; then
+    @join __testing__dispatch__plan_scoped__join_60 "$__testing__dispatch__plan_scoped__testing_dispatch__scoped__untested" ", "
     __testing__dispatch__decide full_suite untested_area "$5" \
-      "untested area(s) $(@join "$__testing__dispatch__plan_scoped__testing_dispatch__scoped__untested" ", ") -- code no test speaks for; running the full suite for every runner." \
+      "untested area(s) $__testing__dispatch__plan_scoped__join_60 -- code no test speaks for; running the full suite for every runner." \
       full_suites \
       "$3"
     return 0
   fi
 
-  if [ "$(@len "$(@keys "$2")")" -eq 0 ]; then
+  if @keys __testing__dispatch__plan_scoped__keys_61 "$2"; @len __testing__dispatch__plan_scoped__len_62 "$__testing__dispatch__plan_scoped__keys_61"; [ "$__testing__dispatch__plan_scoped__len_62" -eq 0 ]; then
     __testing__dispatch__decide none no_impacted_tests "$5" \
       "no impacted tests for areas $4; nothing to run." \
       none \
       "$3"
     return 0
   fi
+  @false __testing__dispatch__plan_scoped__false_63
   __testing__dispatch__decide selected impacted_areas "$5" \
-    "$(__testing__dispatch__scoped_line "${6:-$(@false)}")" \
+    "$(__testing__dispatch__scoped_line "${6:-$__testing__dispatch__plan_scoped__false_63}")" \
     selected \
     "$3" \
     "$2"
@@ -1050,7 +1113,9 @@ plan naming no suites prints an empty rows array.
   $1 suites
 FUN
 __testing__dispatch__observe_none() {
-  __testing__dispatch__observe_selected "$(@obj)" "${1:-$(@obj)}"
+  @obj __testing__dispatch__observe_none__obj_64
+  @obj __testing__dispatch__observe_none__obj_65
+  __testing__dispatch__observe_selected "$__testing__dispatch__observe_none__obj_64" "${1:-$__testing__dispatch__observe_none__obj_65}"
 }
 
 :<<'FUN'
@@ -1063,7 +1128,8 @@ __testing__dispatch__absorb_row() {
     println "$1"
     return 0
   fi
-  @push "$1" "$2"
+  @push __testing__dispatch__absorb_row__out "$1" "$2"
+  println "$__testing__dispatch__absorb_row__out"
 }
 
 :<<'FUN'
@@ -1114,17 +1180,17 @@ Usage: __testing__dispatch__observe_all_frameworks
 FUN
 __testing__dispatch__observe_all_frameworks() {
   __testing__dispatch__observe_all_frameworks__ids="$(testing__adapter_ids)"
-  __testing__dispatch__observe_all_frameworks__count="$(@len \
-    "$__testing__dispatch__observe_all_frameworks__ids")"
+  @len __testing__dispatch__observe_all_frameworks__count \
+    "$__testing__dispatch__observe_all_frameworks__ids"
   __testing__dispatch__observe_all_frameworks__i=0
   __testing__dispatch__observe_all_frameworks__failed=0
-  __testing__dispatch__observe_all_frameworks__rows="$(@arr)"
+  @arr __testing__dispatch__observe_all_frameworks__rows
 
   while [ "$__testing__dispatch__observe_all_frameworks__i" -lt \
     "$__testing__dispatch__observe_all_frameworks__count" ]; do
-    __testing__dispatch__observe_all_frameworks__id="$(@get \
+    @get __testing__dispatch__observe_all_frameworks__id \
       "$__testing__dispatch__observe_all_frameworks__ids" \
-      ".[$__testing__dispatch__observe_all_frameworks__i]")"
+      ".[$__testing__dispatch__observe_all_frameworks__i]"
     __testing__dispatch__observe_all_frameworks__i=$((__testing__dispatch__observe_all_frameworks__i + 1))
 
     __testing__dispatch__observe_all_frameworks__row="$(__testing__dispatch__run_framework_in_full \
@@ -1148,23 +1214,24 @@ Runs every configured suite in full and prints the suite rows.
   $1 suites
 FUN
 __testing__dispatch__observe_full_suites() {
-  __testing__dispatch__observe_full_suites__names="$(@keys "$1")"
-  __testing__dispatch__observe_full_suites__count="$(@len \
-    "$__testing__dispatch__observe_full_suites__names")"
+  @keys __testing__dispatch__observe_full_suites__names "$1"
+  @len __testing__dispatch__observe_full_suites__count \
+    "$__testing__dispatch__observe_full_suites__names"
   __testing__dispatch__observe_full_suites__i=0
   __testing__dispatch__observe_full_suites__failed=0
-  __testing__dispatch__observe_full_suites__rows="$(@arr)"
+  @arr __testing__dispatch__observe_full_suites__rows
 
   while [ "$__testing__dispatch__observe_full_suites__i" -lt \
     "$__testing__dispatch__observe_full_suites__count" ]; do
-    __testing__dispatch__observe_full_suites__suite="$(@get \
+    @get __testing__dispatch__observe_full_suites__suite \
       "$__testing__dispatch__observe_full_suites__names" \
-      ".[$__testing__dispatch__observe_full_suites__i]")"
+      ".[$__testing__dispatch__observe_full_suites__i]"
     __testing__dispatch__observe_full_suites__i=$((__testing__dispatch__observe_full_suites__i + 1))
 
+    @get __testing__dispatch__observe_full_suites__get_66 "$1" ".\"$__testing__dispatch__observe_full_suites__suite\""
     __testing__dispatch__observe_full_suites__row="$(__testing__dispatch__run_suite_in_full \
       "$__testing__dispatch__observe_full_suites__suite" \
-      "$(@get "$1" ".\"$__testing__dispatch__observe_full_suites__suite\"")" \
+      "$__testing__dispatch__observe_full_suites__get_66" \
       collect
     )" || __testing__dispatch__observe_full_suites__failed=1
 
@@ -1186,23 +1253,25 @@ escape check can tell a suite left out from a suite that ran everything.
   $1 selected   $2 suites
 FUN
 __testing__dispatch__observe_selected() {
-  __testing__dispatch__observe_selected__names="$(@keys "$2")"
-  __testing__dispatch__observe_selected__count="$(@len \
-    "$__testing__dispatch__observe_selected__names")"
+  @keys __testing__dispatch__observe_selected__names "$2"
+  @len __testing__dispatch__observe_selected__count \
+    "$__testing__dispatch__observe_selected__names"
   __testing__dispatch__observe_selected__i=0
   __testing__dispatch__observe_selected__failed=0
-  __testing__dispatch__observe_selected__rows="$(@arr)"
+  @arr __testing__dispatch__observe_selected__rows
 
   while [ "$__testing__dispatch__observe_selected__i" -lt \
     "$__testing__dispatch__observe_selected__count" ]; do
-    __testing__dispatch__observe_selected__suite="$(@get \
+    @get __testing__dispatch__observe_selected__suite \
       "$__testing__dispatch__observe_selected__names" \
-      ".[$__testing__dispatch__observe_selected__i]")"
+      ".[$__testing__dispatch__observe_selected__i]"
     __testing__dispatch__observe_selected__i=$((__testing__dispatch__observe_selected__i + 1))
 
+    @arr __testing__dispatch__observe_selected__arr_67
+    @get __testing__dispatch__observe_selected__get_68 "$1" ".\"$__testing__dispatch__observe_selected__suite\"" "$__testing__dispatch__observe_selected__arr_67"
     __testing__dispatch__observe_selected__row="$(__testing__dispatch__run_suite \
       "$__testing__dispatch__observe_selected__suite" \
-      "$(@get "$1" ".\"$__testing__dispatch__observe_selected__suite\"" "$(@arr)")" \
+      "$__testing__dispatch__observe_selected__get_68" \
       "$2" \
       collect
     )" || __testing__dispatch__observe_selected__failed=1
@@ -1223,7 +1292,8 @@ Unions two suite-keyed selection maps into one, per suite and de-duplicated.
   $1 selection map   $2 other selection map
 FUN
 __testing__dispatch__merge_selected() {
-  @jq "$__testing__dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
+  @jq __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
+  println "$__testing__dispatch__merge_selected__out"
 }
 
 :<<'PUB_FUN'
@@ -1240,18 +1310,18 @@ fails, 0 only when all succeed.
 Usage: testing__run_full_suites "$suites"
 PUB_FUN
 testing__run_full_suites() {
-  __testing__run_full_suites__testing_dispatch__full__names="$(@keys "$1")"
-  __testing__run_full_suites__testing_dispatch__full__count="$(@len "$__testing__run_full_suites__testing_dispatch__full__names")"
+  @keys __testing__run_full_suites__testing_dispatch__full__names "$1"
+  @len __testing__run_full_suites__testing_dispatch__full__count "$__testing__run_full_suites__testing_dispatch__full__names"
   __testing__run_full_suites__testing_dispatch__full__i=0
   __testing__run_full_suites__testing_dispatch__full__failed=0
 
   while [ "$__testing__run_full_suites__testing_dispatch__full__i" -lt "$__testing__run_full_suites__testing_dispatch__full__count" ]; do
-    __testing__run_full_suites__testing_dispatch__full__suite="$(@get "$__testing__run_full_suites__testing_dispatch__full__names" ".[$__testing__run_full_suites__testing_dispatch__full__i]")"
+    @get __testing__run_full_suites__testing_dispatch__full__suite "$__testing__run_full_suites__testing_dispatch__full__names" ".[$__testing__run_full_suites__testing_dispatch__full__i]"
     __testing__run_full_suites__testing_dispatch__full__i=$((__testing__run_full_suites__testing_dispatch__full__i + 1))
 
-    if ! __testing__dispatch__run_suite_in_full \
+    if @get __testing__run_full_suites__get_69 "$1" ".\"$__testing__run_full_suites__testing_dispatch__full__suite\""; ! __testing__dispatch__run_suite_in_full \
       "$__testing__run_full_suites__testing_dispatch__full__suite" \
-      "$(@get "$1" ".\"$__testing__run_full_suites__testing_dispatch__full__suite\"")"; then
+      "$__testing__run_full_suites__get_69"; then
       __testing__run_full_suites__testing_dispatch__full__failed=1
     fi
   done
@@ -1274,7 +1344,7 @@ __testing__dispatch__run_suite_in_full() {
   __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__suite="$1"
   __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__cfg="$2"
   __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__collect="${3:-}"
-  __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner="$(@get "$2" '.runner' "$1")"
+  @get __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner "$2" '.runner' "$1"
 
   if @is_false "$(testing__adapter_registered "$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner")"; then
     error "testing/dispatch: suite '$1' needs runner '$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner', which is not registered."
@@ -1319,7 +1389,9 @@ __testing__dispatch__with_flaky_count() {
   fi
 
   __testing__dispatch__with_flaky_count__testing_dispatch__flaky__tests="$(testing__escapes_flaky_tests "$(dirname "$__testing__dispatch__with_flaky_count__testing_dispatch__flaky__junit")")"
-  @set "$1" '.flaky' "$(@len "$__testing__dispatch__with_flaky_count__testing_dispatch__flaky__tests")"
+  @len __testing__dispatch__with_flaky_count__len_70 "$__testing__dispatch__with_flaky_count__testing_dispatch__flaky__tests"
+  @set __testing__dispatch__with_flaky_count__out "$1" '.flaky' "$__testing__dispatch__with_flaky_count__len_70"
+  println "$__testing__dispatch__with_flaky_count__out"
 }
 
 :<<'PUB_FUN'
@@ -1344,7 +1416,7 @@ testing__run_suite() {
     return
   fi
 
-  __testing__run_suite__runner="$(@get "$__testing__run_suite__cfg" '.runner' "$__testing__run_suite__name")"
+  @get __testing__run_suite__runner "$__testing__run_suite__cfg" '.runner' "$__testing__run_suite__name"
   log "testing/dispatch: running suite '$__testing__run_suite__name' via runner '$__testing__run_suite__runner' ($# file(s))."
   testing__run "$__testing__run_suite__runner" "$__testing__run_suite__cfg" "$@"
 }
@@ -1363,16 +1435,19 @@ __testing__dispatch__suite_config() {
     return 1
   fi
 
-  __testing__dispatch__suite_config__suites="$(@get "$__testing__dispatch__suite_config__config" '.suites' "$(@obj)")"
+  @obj __testing__dispatch__suite_config__obj_71
+  @get __testing__dispatch__suite_config__suites "$__testing__dispatch__suite_config__config" '.suites' "$__testing__dispatch__suite_config__obj_71"
   if ! testing__validate_suites "$__testing__dispatch__suite_config__suites"; then
     error "testing/dispatch: invalid testing.suites config (see schema errors above)."
     return 1
   fi
   __testing__dispatch__suite_config__suites="$(testing__effective_suites "$__testing__dispatch__suite_config__suites")"
 
-  __testing__dispatch__suite_config__cfg="$(@get "$__testing__dispatch__suite_config__suites" ".\"$1\"" '')"
+  @get __testing__dispatch__suite_config__cfg "$__testing__dispatch__suite_config__suites" ".\"$1\"" ''
   if ! @defined "$__testing__dispatch__suite_config__cfg"; then
-    error "testing/dispatch: no suite '$1' in the testing config (suites: $(@join "$(@keys "$__testing__dispatch__suite_config__suites")" ", "))."
+    @keys __testing__dispatch__suite_config__keys_72 "$__testing__dispatch__suite_config__suites"
+    @join __testing__dispatch__suite_config__join_73 "$__testing__dispatch__suite_config__keys_72" ", "
+    error "testing/dispatch: no suite '$1' in the testing config (suites: $__testing__dispatch__suite_config__join_73)."
     return 1
   fi
   println "$__testing__dispatch__suite_config__cfg"
@@ -1391,12 +1466,12 @@ Usage: testing__run_all_frameworks
 PUB_FUN
 testing__run_all_frameworks() {
   __testing__run_all_frameworks__testing_dispatch__all_frameworks__ids="$(testing__adapter_ids)"
-  __testing__run_all_frameworks__testing_dispatch__all_frameworks__count="$(@len "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__ids")"
+  @len __testing__run_all_frameworks__testing_dispatch__all_frameworks__count "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__ids"
   __testing__run_all_frameworks__testing_dispatch__all_frameworks__i=0
   __testing__run_all_frameworks__testing_dispatch__all_frameworks__failed=0
 
   while [ "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__i" -lt "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__count" ]; do
-    __testing__run_all_frameworks__testing_dispatch__all_frameworks__id="$(@get "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__ids" ".[$__testing__run_all_frameworks__testing_dispatch__all_frameworks__i]")"
+    @get __testing__run_all_frameworks__testing_dispatch__all_frameworks__id "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__ids" ".[$__testing__run_all_frameworks__testing_dispatch__all_frameworks__i]"
     __testing__run_all_frameworks__testing_dispatch__all_frameworks__i=$((__testing__run_all_frameworks__testing_dispatch__all_frameworks__i + 1))
 
     if ! __testing__dispatch__run_framework_in_full "$__testing__run_all_frameworks__testing_dispatch__all_frameworks__id"; then
@@ -1439,18 +1514,18 @@ Usage: testing__dispatch_selected "$selected" "$suites"
 PUB_FUN
 testing__dispatch_selected() {
   __testing__dispatch_selected__testing_dispatch__selected__suites="$2"
-  __testing__dispatch_selected__testing_dispatch__selected__names="$(@keys "$1")"
-  __testing__dispatch_selected__testing_dispatch__selected__count="$(@len "$__testing__dispatch_selected__testing_dispatch__selected__names")"
+  @keys __testing__dispatch_selected__testing_dispatch__selected__names "$1"
+  @len __testing__dispatch_selected__testing_dispatch__selected__count "$__testing__dispatch_selected__testing_dispatch__selected__names"
   __testing__dispatch_selected__testing_dispatch__selected__i=0
   __testing__dispatch_selected__testing_dispatch__selected__failed=0
 
   while [ "$__testing__dispatch_selected__testing_dispatch__selected__i" -lt "$__testing__dispatch_selected__testing_dispatch__selected__count" ]; do
-    __testing__dispatch_selected__testing_dispatch__selected__suite="$(@get "$__testing__dispatch_selected__testing_dispatch__selected__names" ".[$__testing__dispatch_selected__testing_dispatch__selected__i]")"
+    @get __testing__dispatch_selected__testing_dispatch__selected__suite "$__testing__dispatch_selected__testing_dispatch__selected__names" ".[$__testing__dispatch_selected__testing_dispatch__selected__i]"
     __testing__dispatch_selected__testing_dispatch__selected__i=$((__testing__dispatch_selected__testing_dispatch__selected__i + 1))
 
-    if ! __testing__dispatch__run_suite \
+    if @arr __testing__dispatch_selected__arr_74; @get __testing__dispatch_selected__get_75 "$1" ".\"$__testing__dispatch_selected__testing_dispatch__selected__suite\"" "$__testing__dispatch_selected__arr_74"; ! __testing__dispatch__run_suite \
       "$__testing__dispatch_selected__testing_dispatch__selected__suite" \
-      "$(@get "$1" ".\"$__testing__dispatch_selected__testing_dispatch__selected__suite\"" "$(@arr)")" \
+      "$__testing__dispatch_selected__get_75" \
       "$__testing__dispatch_selected__testing_dispatch__selected__suites"; then
       __testing__dispatch_selected__testing_dispatch__selected__failed=1
     fi
@@ -1471,11 +1546,12 @@ __testing__dispatch__run_suite() {
   __testing__dispatch__run_suite__suite="$1"
   __testing__dispatch__run_suite__files="$2"
   __testing__dispatch__run_suite__collect="${4:-}"
-  __testing__dispatch__run_suite__count="$(@len "$__testing__dispatch__run_suite__files")"
-  __testing__dispatch__run_suite__runner="$(@get "$3" \
-    ".\"$__testing__dispatch__run_suite__suite\".runner" "$__testing__dispatch__run_suite__suite")"
-  __testing__dispatch__run_suite__cfg="$(@get "$3" \
-    ".\"$__testing__dispatch__run_suite__suite\"" "$(@obj)")"
+  @len __testing__dispatch__run_suite__count "$__testing__dispatch__run_suite__files"
+  @get __testing__dispatch__run_suite__runner "$3" \
+    ".\"$__testing__dispatch__run_suite__suite\".runner" "$__testing__dispatch__run_suite__suite"
+  @obj __testing__dispatch__run_suite__obj_76
+  @get __testing__dispatch__run_suite__cfg "$3" \
+    ".\"$__testing__dispatch__run_suite__suite\"" "$__testing__dispatch__run_suite__obj_76"
 
   if [ "$__testing__dispatch__run_suite__count" -eq 0 ]; then
     log "testing/dispatch: suite '$__testing__dispatch__run_suite__suite' has no selected tests; skipping."
@@ -1495,7 +1571,8 @@ __testing__dispatch__run_suite() {
   __testing__dispatch__run_suite__i=0
   set --
   while [ "$__testing__dispatch__run_suite__i" -lt "$__testing__dispatch__run_suite__count" ]; do
-    set -- "$@" "$(@get "$__testing__dispatch__run_suite__files" ".[$__testing__dispatch__run_suite__i]")"
+    @get __testing__dispatch__run_suite__get_77 "$__testing__dispatch__run_suite__files" ".[$__testing__dispatch__run_suite__i]"
+    set -- "$@" "$__testing__dispatch__run_suite__get_77"
     __testing__dispatch__run_suite__i=$((__testing__dispatch__run_suite__i + 1))
   done
 
@@ -1542,6 +1619,7 @@ __testing__dispatch__note_skipped_row() {
     return 0
   fi
 
+  @arr __testing__dispatch__note_skipped_row__arr_78
   __testing__dispatch__note_skipped_row__testing_dispatch__skipped_row__row="$(testing__metrics__suite_row \
     "$2" \
     "$3" \
@@ -1549,9 +1627,10 @@ __testing__dispatch__note_skipped_row() {
     "$(testing__metrics__suite_total "$4")" \
     "$(time__epoch_seconds)" \
     passed \
-    "$(@arr)"
+    "$__testing__dispatch__note_skipped_row__arr_78"
   )"
-  @set "$__testing__dispatch__note_skipped_row__testing_dispatch__skipped_row__row" '.escape_key' "$(testing__runner_escape_key "$3" "$4")"
+  @set __testing__dispatch__note_skipped_row__out "$__testing__dispatch__note_skipped_row__testing_dispatch__skipped_row__row" '.escape_key' "$(testing__runner_escape_key "$3" "$4")"
+  println "$__testing__dispatch__note_skipped_row__out"
 }
 
 :<<'FUN'
@@ -1575,8 +1654,8 @@ __testing__dispatch__note_joined_row() {
   __testing__dispatch__note_joined_row__testing_dispatch__joined_row__key="$(testing__runner_escape_key \
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__runner" \
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__cfg")"
-  __testing__dispatch__note_joined_row__testing_dispatch__joined_row__row="$(@set "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" \
-    '.escape_key' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__key")"
+  @set __testing__dispatch__note_joined_row__testing_dispatch__joined_row__row "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" \
+    '.escape_key' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__key"
   __testing__dispatch__note_joined_row__testing_dispatch__joined_row__row="$(__testing__dispatch__with_flaky_count \
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" \
     "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__runner" \
@@ -1595,7 +1674,8 @@ __testing__dispatch__note_joined_row() {
     println "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row"
     return 0
   fi
-  @set "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" '.packages' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__packages"
+  @set __testing__dispatch__note_joined_row__out "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__row" '.packages' "$__testing__dispatch__note_joined_row__testing_dispatch__joined_row__packages"
+  println "$__testing__dispatch__note_joined_row__out"
 }
 
 :<<'PUB_FUN'
@@ -1619,7 +1699,8 @@ testing__review_labels() {
   __testing__review_labels__testing_dispatch__from_review__iid="${FORGE_REVIEW_IID:-${CI_MERGE_REQUEST_IID:-}}"
   if [ -z "$__testing__review_labels__testing_dispatch__from_review__iid" ]; then
     log "testing/dispatch: no code review in context (FORGE_REVIEW_IID unset); no labels to read."
-    @arr
+    @arr __testing__review_labels__out
+    println "$__testing__review_labels__out"
     return 0
   fi
 
@@ -1661,10 +1742,12 @@ label-name strings -- exactly the input testing__areas_from_labels expects.
 FUN
 __testing__dispatch__fetch_labels() {
   __testing__dispatch__fetch_labels__url="${1}/projects/${2}/merge_requests/${3}"
-  __testing__dispatch__fetch_labels__opts="$(@obj '.auth' "Bearer $4")"
+  @obj __testing__dispatch__fetch_labels__opts '.auth' "Bearer $4"
 
   __testing__dispatch__fetch_labels__resp="$(http__get \
     "$__testing__dispatch__fetch_labels__url" "$__testing__dispatch__fetch_labels__opts")" || return 1
 
-  @get "$__testing__dispatch__fetch_labels__resp" '.labels' "$(@arr)"
+  @arr __testing__dispatch__fetch_labels__arr_79
+  @get __testing__dispatch__fetch_labels__out "$__testing__dispatch__fetch_labels__resp" '.labels' "$__testing__dispatch__fetch_labels__arr_79"
+  println "$__testing__dispatch__fetch_labels__out"
 }

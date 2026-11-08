@@ -84,12 +84,14 @@ declaration exists and cannot be read.
 FUN
 __deployment__selected_targets() {
   if @defined "${SHELLOPS_DEPLOY_TARGET:-}"; then
-    @arr "$SHELLOPS_DEPLOY_TARGET"
+    @arr __deployment__selected_targets__out "$SHELLOPS_DEPLOY_TARGET"
+    println "$__deployment__selected_targets__out"
     return 0
   fi
-  __deployment__selected_targets__default="$(@arr "$__deployment__DEFAULT_TARGET")"
+  @arr __deployment__selected_targets__default "$__deployment__DEFAULT_TARGET"
   __deployment__selected_targets__declared="$(self__config__get deployment '.targets' "$__deployment__selected_targets__default")" || return 1
-  @compact "$__deployment__selected_targets__declared"
+  @compact __deployment__selected_targets__out "$__deployment__selected_targets__declared"
+  println "$__deployment__selected_targets__out"
 }
 
 : <<'FUN'
@@ -97,11 +99,12 @@ __deployment__selected_targets() {
 and otherwise says which it is and which there are, and returns 1.
 FUN
 __deployment__require_target() {
-  __deployment__require_target__name="$(@unwrap "$1")"
+  @unwrap __deployment__require_target__name "$1"
   if @is_true "$(kinds__registered deployment "$__deployment__require_target__name")"; then
     return 0
   fi
-  error "Unknown deployment target: $__deployment__require_target__name. Expected one of: $(@join "$(deployment__names)" ', ')."
+  @join __deployment__require_target__join_1 "$(deployment__names)" ', '
+  error "Unknown deployment target: $__deployment__require_target__name. Expected one of: $__deployment__require_target__join_1."
   return 1
 }
 
@@ -134,7 +137,8 @@ deployment__needs() {
   if @is_true "$(kinds__answers deployment "$1" needs)"; then
     kinds__call deployment "$1" needs
   else
-    @arr
+    @arr __deployment__needs__out
+    println "$__deployment__needs__out"
   fi
 }
 
@@ -150,7 +154,9 @@ usage: deployment__declared_needs
 PUB_FUN
 deployment__declared_needs() {
   __deployment__declared_needs__targets="$(deployment__targets)" || return 1
-  @reduce __deployment__collect_needs "$__deployment__declared_needs__targets" "$(@arr)"
+  @arr __deployment__declared_needs__arr_2
+  @reduce __deployment__declared_needs__out __deployment__collect_needs "$__deployment__declared_needs__targets" "$__deployment__declared_needs__arr_2"
+  println "$__deployment__declared_needs__out"
 }
 
 : <<'FUN'
@@ -158,7 +164,9 @@ deployment__declared_needs() {
 accumulator, each once.
 FUN
 __deployment__collect_needs() {
-  @reduce __deployment__add_need "$(deployment__needs "$(@unwrap "$2")")" "$1"
+  @unwrap __deployment__collect_needs__unwrap_3 "$2"
+  @reduce __deployment__collect_needs__out __deployment__add_need "$(deployment__needs "$__deployment__collect_needs__unwrap_3")" "$1"
+  println "$__deployment__collect_needs__out"
 }
 
 : <<'FUN'
@@ -166,11 +174,12 @@ __deployment__collect_needs() {
 is there already.
 FUN
 __deployment__add_need() {
-  __deployment__add_need__program="$(@unwrap "$2")"
+  @unwrap __deployment__add_need__program "$2"
   if @println "$1" | grep -qFx -- "$__deployment__add_need__program"; then
     println "$1"
   else
-    @push "$1" "$__deployment__add_need__program"
+    @push __deployment__add_need__out "$1" "$__deployment__add_need__program"
+    println "$__deployment__add_need__out"
   fi
 }
 

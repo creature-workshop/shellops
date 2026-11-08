@@ -210,7 +210,7 @@ _write_manifest() {
 
 @test "check_version_bump: passes when no commit mixes a version file with another" {
   export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
-  releases__commits_mixing_version_files() { @arr; }
+  releases__commits_mixing_version_files() { @arr __releases__commits_mixing_version_files__out; println "$__releases__commits_mixing_version_files__out"; }
 
   run check_version_bump
   assert_success
@@ -219,7 +219,10 @@ _write_manifest() {
 @test "check_version_bump: fails naming each commit that touches a version file beside other files" {
   export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
   releases__commits_mixing_version_files() {
-    @arr "$(@obj '.commit' 3f1c0000 '.files' "$(@arr README.md lib/x.sh)")"
+    @arr at1 README.md lib/x.sh
+    @obj at2 '.commit' 3f1c0000 '.files' "$at1"
+    @arr at_out "$at2"
+    println "$at_out"
   }
 
   run check_version_bump

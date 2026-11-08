@@ -88,7 +88,7 @@ PUB_FUN
 profile__measure__tree() {
   __profile__measure__UNDER="${3-}"
   __profile__measure__warm_tree "$1"
-  __profile__measure__MEASURED="$(@obj)"
+  @obj __profile__measure__MEASURED
   @foreach __profile__measure__profiler "$(profile__declared_profilers "$2")" "$1" "$2"
   println "$__profile__measure__MEASURED"
 }
@@ -141,13 +141,12 @@ __profile__measure__warm_tree() {
   $1  The profiler, wrapped   $2  The tree   $3  The declaration
 FUN
 __profile__measure__profiler() {
-  __profile__measure__profiler__name="$(@unwrap "$1")"
-  __profile__measure__profiler__rows="$(@map __profile__measure__command \
+  @unwrap __profile__measure__profiler__name "$1"
+  @map __profile__measure__profiler__rows __profile__measure__command \
     "$(profile__declared_commands "$3" "$__profile__measure__profiler__name")" \
     "$__profile__measure__profiler__name" \
     "$2"
-  )"
-  __profile__measure__MEASURED="$(@set "$__profile__measure__MEASURED" "$__profile__measure__profiler__name" "$__profile__measure__profiler__rows")"
+  @set __profile__measure__MEASURED "$__profile__measure__MEASURED" "$__profile__measure__profiler__name" "$__profile__measure__profiler__rows"
 }
 
 : <<'FUN'
@@ -160,7 +159,7 @@ under the assignment profile__measure__tree was given, when one was.
   $1  The command's cli words, wrapped   $2  The profiler   $3  The tree
 FUN
 __profile__measure__command() {
-  __profile__measure__command__words="$(@unwrap "$1")"
+  @unwrap __profile__measure__command__words "$1"
   __profile__measure__command__trace="$(mktemp)"
   __profile__measure__command__shellops="$(self__shellops__of "$3")"
   __profile__measure__command__status=0
@@ -172,7 +171,8 @@ __profile__measure__command() {
 
   __profile__measure__command__totals="$(profile__totals "$2" "$__profile__measure__command__trace")"
   rm -f "$__profile__measure__command__trace"
-  @set "$__profile__measure__command__totals" \
+  @set __profile__measure__command__out "$__profile__measure__command__totals" \
     '.command' "$__profile__measure__command__words" \
     '.status' "$__profile__measure__command__status"
+  println "$__profile__measure__command__out"
 }

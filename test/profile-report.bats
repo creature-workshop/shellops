@@ -16,7 +16,7 @@ setup() {
   BASE='{"forks":[{"command":"install --check","forks":9248,"starts":2541},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}'
   HEAD='{"forks":[{"command":"install --check","forks":9500,"starts":2600},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}'
   DECL='{"forks":{"install --check":{"forks":9000,"starts":2600},"lint":{"forks":3000,"starts":800},"test plan":{"forks":2600,"starts":700}}}'
-  NONE="$(@arr)"
+  @arr NONE
 }
 
 @test "report_breaches: quiet and successful with none, each one an error and a failure otherwise" {
@@ -24,14 +24,15 @@ setup() {
   assert_success
   assert_output ""
 
-  run report_breaches "$(profile__breaches "$(@obj)" "$HEAD" "$DECL")"
+  @obj at1
+  run report_breaches "$(profile__breaches "$at1" "$HEAD" "$DECL")"
   assert_failure
   assert_output --partial "ops install --check: 9500 forks, above profiling.yaml's 9000"
   assert_output --partial "raise its ceiling there in a merge request that says why"
 }
 
 @test "main: a repository that declares nothing measures nothing and passes" {
-  function profile__declaration() { @obj; }
+  function profile__declaration() { @obj __profile__declaration__out; println "$__profile__declaration__out"; }
   function profile__measure__tree() { echo "measured" >&2; }
   export -f profile__declaration profile__measure__tree
 

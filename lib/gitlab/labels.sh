@@ -14,14 +14,14 @@ __gitlab__normalize_label_body() {
     esac
   fi
 
-  __gitlab__normalize_label_body__payload="$(@obj \
+  @obj __gitlab__normalize_label_body__payload \
     '.name'        "$__gitlab__normalize_label_body__name" \
     '.color'       "$__gitlab__normalize_label_body__color" \
     '.description' "$__gitlab__normalize_label_body__description"
-  )"
 
   # Strip empties so PATCH-like partial updates don't clobber unset fields.
-  @dump "$__gitlab__normalize_label_body__payload" 'with_entries(select(.value != "" and .value != null))'
+  @dump __gitlab__normalize_label_body__out "$__gitlab__normalize_label_body__payload" 'with_entries(select(.value != "" and .value != null))'
+  println "$__gitlab__normalize_label_body__out"
   @unlet __gitlab__normalize_label_body__ name color description
 }
 
@@ -32,19 +32,15 @@ lists GitLab reads, each present only when it names something.
   __gitlab__label_change_body '["role/platform"]' '[]'  ->  {"add_labels":"role/platform"}
 FUN
 __gitlab__label_change_body() {
-  __gitlab__label_change_body__out="$(@obj)"
-  __gitlab__label_change_body__add="$(@join "$1" ",")"
-  __gitlab__label_change_body__remove="$(@join "$2" ",")"
+  @obj __gitlab__label_change_body__out
+  @join __gitlab__label_change_body__add "$1" ","
+  @join __gitlab__label_change_body__remove "$2" ","
 
   if @defined "$__gitlab__label_change_body__add"; then
-    __gitlab__label_change_body__out="$(
-      @set "$__gitlab__label_change_body__out" '.add_labels' "$__gitlab__label_change_body__add"
-    )"
+    @set __gitlab__label_change_body__out "$__gitlab__label_change_body__out" '.add_labels' "$__gitlab__label_change_body__add"
   fi
   if @defined "$__gitlab__label_change_body__remove"; then
-    __gitlab__label_change_body__out="$(
-      @set "$__gitlab__label_change_body__out" '.remove_labels' "$__gitlab__label_change_body__remove"
-    )"
+    @set __gitlab__label_change_body__out "$__gitlab__label_change_body__out" '.remove_labels' "$__gitlab__label_change_body__remove"
   fi
 
   println "$__gitlab__label_change_body__out"
@@ -63,5 +59,6 @@ __gitlab__LANDING_LABEL="scheduler/next-merge"
   @any __gitlab__is_landing_label '["type/fix","scheduler/next-merge"]'  ->  true
 FUN
 __gitlab__is_landing_label() {
-  [ "$(@unwrap "$1")" = "$__gitlab__LANDING_LABEL" ]
+  @unwrap __gitlab__is_landing_label__unwrap_1 "$1"
+  [ "$__gitlab__is_landing_label__unwrap_1" = "$__gitlab__LANDING_LABEL" ]
 }

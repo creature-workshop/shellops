@@ -27,7 +27,8 @@ __pipelines_certification__verdicts() {
   __pipelines_certification__verdicts__repositories="$(__shellops_repositories__named "$1")" || return 1
   __pipelines_certification__verdicts__pipelines="$(pipelines__verdicts "$__pipelines_certification__verdicts__repositories" "$2")" || return 1
 
-  @map __pipelines_certification__verdict "$__pipelines_certification__verdicts__pipelines"
+  @map __pipelines_certification__verdicts__out __pipelines_certification__verdict "$__pipelines_certification__verdicts__pipelines"
+  println "$__pipelines_certification__verdicts__out"
 }
 
 : <<'FUN'
@@ -35,8 +36,12 @@ __pipelines_certification__verdicts() {
 state, url}, as the certification's, {check, state, url}.
 FUN
 __pipelines_certification__verdict() {
-  @obj \
-    '.check' "$(@get "$1" '.repository' '')" \
-    '.state' "$(@get "$1" '.state' '')" \
-    '.url'   "$(@get "$1" '.url' '')"
+  @get __pipelines_certification__verdict__get_1 "$1" '.repository' ''
+  @get __pipelines_certification__verdict__get_2 "$1" '.state' ''
+  @get __pipelines_certification__verdict__get_3 "$1" '.url' ''
+  @obj __pipelines_certification__verdict__out \
+    '.check' "$__pipelines_certification__verdict__get_1" \
+    '.state' "$__pipelines_certification__verdict__get_2" \
+    '.url'   "$__pipelines_certification__verdict__get_3"
+  println "$__pipelines_certification__verdict__out"
 }

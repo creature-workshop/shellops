@@ -104,7 +104,7 @@ it names none, or one no plugin is registered under.
 Usage: git__repository__kind_of <repository>
 PUB_FUN
 git__repository__kind_of() {
-  __git__repository__kind_of__kind="$(@get "$1" '.kind' '')"
+  @get __git__repository__kind_of__kind "$1" '.kind' ''
 
   if ! @defined "$__git__repository__kind_of__kind"; then
     error "repository: a repository names its kind, and this one does not: $1"

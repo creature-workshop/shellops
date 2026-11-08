@@ -59,7 +59,8 @@ Usage: linear__review_mention_records "$review" "$comments" "$threads" "$commits
 PUB_FUN
 linear__review_mention_records() {
   if ! @defined "$5"; then
-    @arr
+    @arr __linear__review_mention_records__out
+    println "$__linear__review_mention_records__out"
     return 0
   fi
 
@@ -80,20 +81,20 @@ FUN
 __linear__mentions__review_sources() {
   @let "$1" __linear__mentions__review_sources__ title body
   __linear__mentions__review_sources__branch="$(linear__review_head_branch)"
-  __linear__mentions__review_sources__own="$(@arr \
+  @arr __linear__mentions__review_sources__own \
     "$(linear__source "$linear__refs__WHERE_TITLE" "$__linear__mentions__review_sources__title")" \
     "$(linear__source "$linear__refs__WHERE_DESCRIPTION" "$__linear__mentions__review_sources__body")" \
     "$(linear__source "$linear__refs__WHERE_BRANCH" "$__linear__mentions__review_sources__branch")"
-  )"
   @unlet __linear__mentions__review_sources__ title body
   __linear__mentions__review_sources__committed="$(linear__sources_at "$linear__refs__WHERE_COMMIT" "$4")"
   __linear__mentions__review_sources__commented="$(__linear__mentions__comment_sources "$2" "$linear__refs__WHERE_COMMENT")"
   __linear__mentions__review_sources__threaded="$(__linear__mentions__comment_sources "$3" "$linear__refs__WHERE_THREAD")"
 
-  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__own" "$__linear__mentions__review_sources__committed")"
-  __linear__mentions__review_sources__sources="$(@concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__commented")"
+  @concat __linear__mentions__review_sources__sources "$__linear__mentions__review_sources__own" "$__linear__mentions__review_sources__committed"
+  @concat __linear__mentions__review_sources__sources "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__commented"
 
-  @concat "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__threaded"
+  @concat __linear__mentions__review_sources__out "$__linear__mentions__review_sources__sources" "$__linear__mentions__review_sources__threaded"
+  println "$__linear__mentions__review_sources__out"
 }
 
 :<<'PUB_FUN'
@@ -106,7 +107,7 @@ linear__review_mention_records, with no threads and no commits read.
 Usage: linear__review_mentions "$review" "$comments" "$keys"
 PUB_FUN
 linear__review_mentions() {
-  __linear__review_mentions__none="$(@arr)"
+  @arr __linear__review_mentions__none
   __linear__review_mentions__records="$(
     linear__review_mention_records "$1" "$2" "$__linear__review_mentions__none" "$__linear__review_mentions__none" "$3"
   )"
@@ -121,7 +122,9 @@ written at WHERE. The prompt comment adds nothing.
 Usage: __linear__mentions__comment_sources "$comments" comment
 FUN
 __linear__mentions__comment_sources() {
-  @reduce __linear__mentions__add_comment_source "$1" "$(@arr)" "$2"
+  @arr __linear__mentions__comment_sources__arr_1
+  @reduce __linear__mentions__comment_sources__out __linear__mentions__add_comment_source "$1" "$__linear__mentions__comment_sources__arr_1" "$2"
+  println "$__linear__mentions__comment_sources__out"
 }
 
 :<<'FUN'
@@ -139,7 +142,8 @@ __linear__mentions__add_comment_source() {
     linear__source "$3" "$__linear__mentions__add_comment_source__body"
   )"
 
-  @push "$1" "$__linear__mentions__add_comment_source__source"
+  @push __linear__mentions__add_comment_source__out "$1" "$__linear__mentions__add_comment_source__source"
+  println "$__linear__mentions__add_comment_source__out"
 }
 
 :<<'PUB_FUN'
@@ -151,11 +155,13 @@ Usage: linear__resolve_mentions "$mentioned" "$keys"
 PUB_FUN
 linear__resolve_mentions() {
   if ! @defined "${LINEAR_API_KEY:-}" || ! @defined "$2"; then
-    @arr
+    @arr __linear__resolve_mentions__out
+    println "$__linear__resolve_mentions__out"
     return 0
   fi
-  if [ "$(@len "$1")" -eq 0 ]; then
-    @arr
+  if @len __linear__resolve_mentions__len_2 "$1"; [ "$__linear__resolve_mentions__len_2" -eq 0 ]; then
+    @arr __linear__resolve_mentions__out
+    println "$__linear__resolve_mentions__out"
     return 0
   fi
 
@@ -170,5 +176,6 @@ Prints Linear options carrying the key from the environment.
 Usage: linear__key_options
 PUB_FUN
 linear__key_options() {
-  @obj '.token' "${LINEAR_API_KEY:-}"
+  @obj __linear__key_options__out '.token' "${LINEAR_API_KEY:-}"
+  println "$__linear__key_options__out"
 }

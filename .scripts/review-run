@@ -84,7 +84,9 @@ main() {
   __main__repository="$(repository "$__main__options")" || return 1
   __main__branch="$(branch_name)" || return 1
 
-  log "Pushing ${ARG_SHA} to ${__main__branch} on ${ARG_FORGE} ($(@get "$__main__options" '.owner')/$(@get "$__main__options" '.repo'))..."
+  @get __main__get_1 "$__main__options" '.owner'
+  @get __main__get_2 "$__main__options" '.repo'
+  log "Pushing ${ARG_SHA} to ${__main__branch} on ${ARG_FORGE} ($__main__get_1/$__main__get_2)..."
   git__repository__force "$__main__repository" "$__main__branch" "$ARG_SHA" || return 1
   log "Waiting for ${ARG_FORGE} to run it..."
   __main__outcome="$(forge__wait_for_run "$__main__options")" || return 1
@@ -117,7 +119,7 @@ default forge__new_run_options gives it, and carrying the token the forge
 is asked with.
 FUN
 run_options() {
-  @patch "$(forge__new_run_options)" \
+  @patch __run_options__out "$(forge__new_run_options)" \
     '.forge'            "$ARG_FORGE" \
     '.owner'            "$ARG_OWNER" \
     '.repo'             "$ARG_REPO" \
@@ -127,6 +129,7 @@ run_options() {
     '.interval_seconds' "$ARG_INTERVAL" \
     '.grace_seconds'    "$ARG_GRACE" \
     '.token'            "$(forge__token_for "$ARG_FORGE" "$ARG_TOKEN_ENV")"
+  println "$__run_options__out"
 }
 
 : <<'FUN'
@@ -140,15 +143,18 @@ name the same copy.
     ->  {"kind": "worktree", "forge": "forgejo", "remote": "review-forgejo", "host": "https://forgejo.example", "owner": "org", "repo": "tool", "user": "bot", "token_env": "FORGEJO_TOKEN"}
 FUN
 repository() {
-  @obj \
+  @get __repository__get_3 "$1" '.owner'
+  @get __repository__get_4 "$1" '.repo'
+  @obj __repository__out \
     '.kind'      worktree \
     '.forge'     "$ARG_FORGE" \
     '.remote'    "review-${ARG_FORGE}" \
     '.host'      "$(push_host)" \
-    '.owner'     "$(@get "$1" '.owner')" \
-    '.repo'      "$(@get "$1" '.repo')" \
+    '.owner'     "$__repository__get_3" \
+    '.repo'      "$__repository__get_4" \
     '.user'      "$ARG_USER" \
     '.token_env' "$(token_env)"
+  println "$__repository__out"
 }
 
 : <<'FUN'
@@ -160,7 +166,8 @@ push_host() {
     return 0
   fi
 
-  forge__api_base "$(@obj '.forge' "$ARG_FORGE")"
+  @obj __push_host__obj_5 '.forge' "$ARG_FORGE"
+  forge__api_base "$__push_host__obj_5"
 }
 
 : <<'FUN'
@@ -206,8 +213,8 @@ data the caller acts on, and a job that asked for the run goes red with it.
   $1 the outcome ({state, url})
 FUN
 report() {
-  __report__state="$(@get "$1" '.state' '')"
-  __report__url="$(@get "$1" '.url' '(the forge reported no run page)')"
+  @get __report__state "$1" '.state' ''
+  @get __report__url "$1" '.url' '(the forge reported no run page)'
 
   if [ "$__report__state" = "$forge__OUTCOME_SUCCESS" ]; then
     log "${ARG_FORGE} ran ${ARG_SHA} green: ${__report__url}"

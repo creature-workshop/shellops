@@ -16,7 +16,9 @@ root. Defaults to the project root.
 usage: __testing__frameworks__vitest__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__vitest__project_dir() {
-  @get "${1:-$(@obj)}" '.project_dir' "."
+  @obj __testing__frameworks__vitest__project_dir__obj_1
+  @get __testing__frameworks__vitest__project_dir__out "${1:-$__testing__frameworks__vitest__project_dir__obj_1}" '.project_dir' "."
+  println "$__testing__frameworks__vitest__project_dir__out"
 }
 
 :<<'FUN'
@@ -50,7 +52,8 @@ __testing__frameworks__vitest__listed_files() {
     cd "$PROJ" \
       && "$__testing__frameworks__vitest__listed_files__bin" list --filesOnly
   )" || return 1
-  @split "$__testing__frameworks__vitest__listed_files__out"
+  @split __testing__frameworks__vitest__listed_files__out "$__testing__frameworks__vitest__listed_files__out"
+  println "$__testing__frameworks__vitest__listed_files__out"
 }
 
 :<<'DOC'
@@ -115,7 +118,8 @@ The discovery strategy vitest opts into beyond "default": the common
 "native", delegating "what is a test file?" to the framework itself.
 FUN
   @strategies() {
-    @arr native
+    @arr __at_out native
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -124,10 +128,12 @@ vitest config stays the single answer to what counts as a test; TIA adds
 only the area mapping.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at2 native
+    @obj __at_out \
       '.runner' "vitest" \
       '.project_dir' "." \
-      '.discovery' "$(@arr native)"
+      '.discovery' "$__at2"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -147,7 +153,8 @@ args:
 FUN
   @discover_all() {
     if [ "$1" != "native" ]; then
-      @obj
+      @obj __at_out
+      println "$__at_out"
       return 0
     fi
 
@@ -168,13 +175,17 @@ args:
   $4  Excludes (unused)
 FUN
   @discover() {
+    @obj __at3 '.area' "$2"
     __vitest_discover__derived="$(vitest_discover_all \
       "$1" \
-      "$(@obj '.area' "$2")" \
+      "$__at3" \
       "$3" \
       "$4"
     )" || return 1
-    @compact "$(@get "$__vitest_discover__derived" '.area' "$(@arr)")"
+    @arr __at4
+    @get __at5 "$__vitest_discover__derived" '.area' "$__at4"
+    @compact __at_out "$__at5"
+    println "$__at_out"
   }
 }
 

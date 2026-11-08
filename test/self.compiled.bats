@@ -187,7 +187,7 @@ copy_strata_tree() {
   git -C "$__copy" init --quiet
   git -C "$__copy" add lib
 
-  run env -u PROJ bash -c ". '$__copy/.envrc' && @int 3 && @types"
+  run env -u PROJ bash -c ". '$__copy/.envrc' && @int 3 && @types types && println \"\$types\""
   assert_success
   assert_line --index 0 "3"
   assert_equal "$(json_of "$(printf '%s\n' "$output" | tail -n +2)")" '["bool","int","number","string"]'

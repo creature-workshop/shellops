@@ -24,7 +24,7 @@ setup() {
   ASKED="$BATS_TEST_TMPDIR/asked"
   : > "$ASKED"
   function forge__default_branch() { printf 'main\n'; }
-  function forge__run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj '.carried' true '.state' success '.url' "https://forge/run/1"; }
+  function forge__run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj __forge__run_status__out '.carried' true '.state' success '.url' "https://forge/run/1"; println "$__forge__run_status__out"; }
   export -f forge__default_branch forge__run_status
 }
 

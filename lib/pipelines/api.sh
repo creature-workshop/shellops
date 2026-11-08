@@ -45,7 +45,7 @@ refused.
 Usage: __pipelines__stage_all <repositories> <sha>
 FUN
 __pipelines__stage_all() {
-  __pipelines__stage_all__refused="$(@any __pipelines__stage_refused "$1" "$2")"
+  @any __pipelines__stage_all__refused __pipelines__stage_refused "$1" "$2"
 
   @is_false "$__pipelines__stage_all__refused"
 }
@@ -58,7 +58,9 @@ other way up, so a walk over the repositories stops at the first refusal.
   $1 {name, repository}   $2 sha
 FUN
 __pipelines__stage_refused() {
-  ! __pipelines__stage "$(@get "$1" '.name')" "$(@get "$1" '.repository')" "$2"
+  @get __pipelines__stage_refused__get_1 "$1" '.name'
+  @get __pipelines__stage_refused__get_2 "$1" '.repository'
+  ! __pipelines__stage "$__pipelines__stage_refused__get_1" "$__pipelines__stage_refused__get_2" "$2"
 }
 
 : <<'FUN'
@@ -82,8 +84,11 @@ __pipelines__stage() {
   fi
 
   __pipelines__stage__branch="$(git__forge__candidate_branch "$2")"
-  log "Pushing ${3} to ${__pipelines__stage__branch} on $(git__forge__name "$2") ($(@get "$2" '.remote' '')), for ${1}."
-  sites__put "$1" "$(@obj '.kind' branch '.branch' "$__pipelines__stage__branch" '.repository' "$2")" "$(@obj '.commit' "$3")"
+  @get __pipelines__stage__get_3 "$2" '.remote' ''
+  log "Pushing ${3} to ${__pipelines__stage__branch} on $(git__forge__name "$2") ($__pipelines__stage__get_3), for ${1}."
+  @obj __pipelines__stage__obj_4 '.kind' branch '.branch' "$__pipelines__stage__branch" '.repository' "$2"
+  @obj __pipelines__stage__obj_5 '.commit' "$3"
+  sites__put "$1" "$__pipelines__stage__obj_4" "$__pipelines__stage__obj_5"
 }
 
 : <<'FUN'
@@ -97,7 +102,9 @@ being this run, and one on no forge answers nothing, having no pipeline.
 Usage: __pipelines__verdicts <repositories> <sha>
 FUN
 __pipelines__verdicts() {
-  @reduce __pipelines__collect_verdict "$1" "$(@arr)" "$2"
+  @arr __pipelines__verdicts__arr_6
+  @reduce __pipelines__verdicts__out __pipelines__collect_verdict "$1" "$__pipelines__verdicts__arr_6" "$2"
+  println "$__pipelines__verdicts__out"
 }
 
 : <<'FUN'
@@ -108,8 +115,8 @@ or lives on no forge.
   $1 acc   $2 {name, repository}   $3 sha
 FUN
 __pipelines__collect_verdict() {
-  __pipelines__collect_verdict__name="$(@get "$2" '.name')"
-  __pipelines__collect_verdict__repository="$(@get "$2" '.repository')"
+  @get __pipelines__collect_verdict__name "$2" '.name'
+  @get __pipelines__collect_verdict__repository "$2" '.repository'
 
   if ! @is_true "$(git__forge__named "$__pipelines__collect_verdict__repository")"; then
     log "No pipeline to wait for at ${__pipelines__collect_verdict__name}: it lives on no forge."
@@ -125,16 +132,17 @@ __pipelines__collect_verdict() {
   __pipelines__collect_verdict__state="$__pipelines__UNANSWERED"
   __pipelines__collect_verdict__url=""
   if __pipelines__collect_verdict__outcome="$(__pipelines__report "$__pipelines__collect_verdict__name" "$__pipelines__collect_verdict__repository" "$3")"; then
-    __pipelines__collect_verdict__state="$(@get "$__pipelines__collect_verdict__outcome" '.state' "$__pipelines__UNANSWERED")"
-    __pipelines__collect_verdict__url="$(@get "$__pipelines__collect_verdict__outcome" '.url' '')"
+    @get __pipelines__collect_verdict__state "$__pipelines__collect_verdict__outcome" '.state' "$__pipelines__UNANSWERED"
+    @get __pipelines__collect_verdict__url "$__pipelines__collect_verdict__outcome" '.url' ''
   fi
 
-  @push "$1" "$(@obj \
+  @obj __pipelines__collect_verdict__obj_7 \
     '.repository' "$__pipelines__collect_verdict__name" \
     '.forge'      "$(git__forge__name "$__pipelines__collect_verdict__repository")" \
     '.state'      "$__pipelines__collect_verdict__state" \
     '.url'        "$__pipelines__collect_verdict__url"
-  )"
+  println "$__pipelines__collect_verdict__out"
+  @push __pipelines__collect_verdict__out "$1" "$__pipelines__collect_verdict__obj_7"
 }
 
 : <<'FUN'

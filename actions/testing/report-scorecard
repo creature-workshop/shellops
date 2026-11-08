@@ -66,10 +66,9 @@ post_verdict() {
     return 0
   fi
 
-  __post_verdict__options="$(@obj \
+  @obj __post_verdict__options \
     '.review_number' "$__post_verdict__review" \
     '.token' "$__post_verdict__token"
-  )"
   if forge__create_review_comment "$__post_verdict__options" "$(comment_body "$1" "$2")" > /dev/null; then
     log "Posted the scorecard verdict on review $__post_verdict__review."
   else
@@ -110,10 +109,12 @@ given, nothing otherwise.
 FUN
 options() {
   if @defined "$ARG_CLEAN_STREAK_GOAL"; then
-    @obj '.clean_streak_goal' "$ARG_CLEAN_STREAK_GOAL"
+    @obj __options__out '.clean_streak_goal' "$ARG_CLEAN_STREAK_GOAL"
+    println "$__options__out"
     return 0
   fi
-  @obj
+  @obj __options__out
+  println "$__options__out"
 }
 
 parse_args() {

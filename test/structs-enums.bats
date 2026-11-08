@@ -15,14 +15,16 @@ setup() {
   assert_equal "$__t__TIP_TAGGED" 'tagged'
   assert_equal "$__t__TIP_RECORDED" 'recorded'
   assert_equal "$__t__TIP_UNRELEASED" 'unreleased'
-  assert_equal "$(json_of "$(@enum_values __t__TIP)")" '["tagged","recorded","unreleased"]'
+  @enum_values at1 __t__TIP
+  assert_equal "$(json_of "$at1")" '["tagged","recorded","unreleased"]'
 }
 
 @test "@enum: MEMBER=value spells a value of its own beside the lower-cased ones" {
   @enum __t__TAG FUZZ=fuzz-runner LANDING
   assert_equal "$__t__TAG_FUZZ" 'fuzz-runner'
   assert_equal "$__t__TAG_LANDING" 'landing'
-  assert_equal "$(json_of "$(@enum_values __t__TAG)")" '["fuzz-runner","landing"]'
+  @enum_values at2 __t__TAG
+  assert_equal "$(json_of "$at2")" '["fuzz-runner","landing"]'
 }
 
 @test "@enum: MEMBER=value may hold spaces, so a set of names from outside is an enum" {
@@ -30,14 +32,17 @@ setup() {
   assert_equal "$__t__STATE_IN_PROGRESS" 'In Progress'
   assert_equal "$__t__STATE_IN_REVIEW" 'In Review'
   assert_equal "$__t__STATE_LANDING" 'Landing'
-  assert_equal "$(json_of "$(@enum_values __t__STATE)")" '["In Progress","In Review","Landing"]'
-  assert_equal "$(@enum_check __t__STATE "In Review")" 'In Review'
-  assert_equal "$(@enum_rank __t__STATE Landing)" 2
+  @enum_values at3 __t__STATE
+  assert_equal "$(json_of "$at3")" '["In Progress","In Review","Landing"]'
+  @enum_check at4 __t__STATE "In Review"
+  assert_equal "$at4" 'In Review'
+  @enum_rank at5 __t__STATE Landing
+  assert_equal "$at5" 2
 
-  run @enum_check __t__STATE Progress
+  run printing @enum_check __t__STATE Progress
   assert_failure
   assert_output --partial "not a value of __t__STATE: Progress (values: In Progress, In Review, Landing)"
-  run @enum_check __t__STATE "In"
+  run printing @enum_check __t__STATE "In"
   assert_failure
 }
 
@@ -69,41 +74,48 @@ words"
 }
 
 @test "@enum_values: an enum nobody declared fails by name" {
-  run @enum_values __t__NOPE
+  run printing @enum_values __t__NOPE
   assert_failure
   assert_output --partial "no enum declared as: __t__NOPE"
 }
 
 @test "@enum_check: a value of the set prints as itself, a word outside it fails naming the values" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
-  assert_equal "$(@enum_check __t__TIP recorded)" 'recorded'
-  run @enum_check __t__TIP taged
+  @enum_check at6 __t__TIP recorded
+  assert_equal "$at6" 'recorded'
+  run printing @enum_check __t__TIP taged
   assert_failure
   assert_output --partial "not a value of __t__TIP: taged (values: tagged, recorded, unreleased)"
 }
 
 @test "@enum_rank: a member's place in declaration order, and a word outside the set fails naming the values" {
   @enum __t__TIER DEV ALPHA BETA RC
-  assert_equal "$(@enum_rank __t__TIER dev)" 0
-  assert_equal "$(@enum_rank __t__TIER rc)" 3
+  @enum_rank at7 __t__TIER dev
+  assert_equal "$at7" 0
+  @enum_rank at8 __t__TIER rc
+  assert_equal "$at8" 3
 
-  run @enum_rank __t__TIER stable
+  run printing @enum_rank __t__TIER stable
   assert_failure
   assert_output --partial "not a value of __t__TIER: stable (values: dev, alpha, beta, rc)"
 
-  run @enum_rank __t__NOBODY dev
+  run printing @enum_rank __t__NOBODY dev
   assert_failure
   assert_output --partial "no enum declared as: __t__NOBODY"
 }
 
 @test "@enum_rank: a member's spelled word ranks by its place, digits, dashes and dots included" {
   @enum __t__RUNNER FUZZ=fuzz-runner V2=v2 NIGHTLY=nightly.2026 PLUS=c++
-  assert_equal "$(@enum_rank __t__RUNNER fuzz-runner)" 0
-  assert_equal "$(@enum_rank __t__RUNNER v2)" 1
-  assert_equal "$(@enum_rank __t__RUNNER nightly.2026)" 2
-  assert_equal "$(@enum_rank __t__RUNNER c++)" 3
+  @enum_rank at9 __t__RUNNER fuzz-runner
+  assert_equal "$at9" 0
+  @enum_rank at10 __t__RUNNER v2
+  assert_equal "$at10" 1
+  @enum_rank at11 __t__RUNNER nightly.2026
+  assert_equal "$at11" 2
+  @enum_rank at12 __t__RUNNER c++
+  assert_equal "$at12" 3
 
-  run @enum_rank __t__RUNNER v
+  run printing @enum_rank __t__RUNNER v
   assert_failure
   assert_output --partial "not a value of __t__RUNNER: v"
 }
@@ -139,8 +151,9 @@ words"
 @test "two enums keep their own values" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
   @enum __t__DIRECTION UP DOWN
-  assert_equal "$(json_of "$(@enum_values __t__DIRECTION)")" '["up","down"]'
-  run @enum_check __t__TIP up
+  @enum_values at13 __t__DIRECTION
+  assert_equal "$(json_of "$at13")" '["up","down"]'
+  run printing @enum_check __t__TIP up
   assert_failure
 }
 
@@ -149,7 +162,7 @@ words"
   import "$SHELLOPS_DIR/lib/forks/api.sh"
   api="$SHELLOPS_DIR/lib/structs/api.sh"
   forks__trace "$BATS_TEST_TMPDIR/import.txt" bash -c ". '$api'"
-  forks__trace "$BATS_TEST_TMPDIR/enum.txt" bash -c ". '$api'; @enum __t__TIP TAGGED RECORDED UNRELEASED; @enum_check __t__TIP recorded"
+  forks__trace "$BATS_TEST_TMPDIR/enum.txt" bash -c ". '$api'; @enum __t__TIP TAGGED RECORDED UNRELEASED; @enum_check ok __t__TIP recorded"
   assert_equal "$(forks__totals "$BATS_TEST_TMPDIR/enum.txt")" "$(forks__totals "$BATS_TEST_TMPDIR/import.txt")"
 }
 

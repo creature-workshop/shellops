@@ -59,16 +59,16 @@ main() {
 
   __main__declaration="$(profile__declaration "$PROJ")" || return 1
   __main__profilers="$(profile__declared_profilers "$__main__declaration")"
-  if [ "$(@len "$__main__profilers")" -eq 0 ]; then
+  if @len __main__len_1 "$__main__profilers"; [ "$__main__len_1" -eq 0 ]; then
     log "No profiling declaration under $PROJ/.ops/config; nothing to measure."
     return 0
   fi
   @foreach require_need "$__main__profilers" || return 0
 
   __main__columns="$(profile__columns "$__main__declaration")" || return 1
-  __main__base_sha="$(@get "$__main__columns" '.base_sha' '')"
-  __main__base="$(@get "$__main__columns" '.base')"
-  __main__head="$(@get "$__main__columns" '.head')"
+  @get __main__base_sha "$__main__columns" '.base_sha' ''
+  @get __main__base "$__main__columns" '.base'
+  @get __main__head "$__main__columns" '.head'
 
   __main__breaches="$(profile__breaches "$__main__base" "$__main__head" "$__main__declaration")"
   profile__print_tables "$__main__base" "$__main__head" >&2
@@ -82,7 +82,8 @@ profiler <name>'s needs are off the PATH. main then skips the report rather
 than failing the job, since a missing tool is not a cost.
 FUN
 require_need() {
-  kinds__assert_needs profile "$(@unwrap "$1")"
+  @unwrap __require_need__unwrap_2 "$1"
+  kinds__assert_needs profile "$__require_need__unwrap_2"
 }
 
 :<<'FUN'
@@ -92,7 +93,7 @@ succeeds quietly when the list is empty.
   $1  The breaches, as profile__breaches prints them
 FUN
 report_breaches() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __report_breaches__len_3 "$1"; [ "$__report_breaches__len_3" -eq 0 ]; then
     return 0
   fi
 
@@ -105,7 +106,8 @@ report_breaches() {
 @foreach callback: logs one wrapped breach line as an error.
 FUN
 report_breach() {
-  error "$(@unwrap "$1")"
+  @unwrap __report_breach__unwrap_4 "$1"
+  error "$__report_breach__unwrap_4"
 }
 
 parse_args() {

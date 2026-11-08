@@ -51,7 +51,7 @@ CONST
 @enum __close_merged__STATE IN_PROGRESS="In Progress" IN_REVIEW="In Review" LANDING="Landing"
 
 # CONST: Whether the run prints the moves in place of writing them; --dry-run sets it.
-ARG_DRY_RUN="$(@false)"
+@false ARG_DRY_RUN
 
 main() {
   parse_args "$@"
@@ -59,8 +59,8 @@ main() {
     return 0
   fi
 
-  __main__linear_options="$(@obj '.token' "$LINEAR_API_KEY")"
-  __main__forge_options="$(@obj '.token' "$FORGE_ADMIN_TOKEN")"
+  @obj __main__linear_options '.token' "$LINEAR_API_KEY"
+  @obj __main__forge_options '.token' "$FORGE_ADMIN_TOKEN"
   __main__teams="$(linear__list_teams "$__main__linear_options")" || {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
     return 1
@@ -68,7 +68,7 @@ main() {
 
   __main__issues="$(issues_in_flight "$__main__linear_options")" || return 1
   __main__ours="$(issues_of_this_repository "$__main__issues")" || return 1
-  __main__judged="$(@map judge_issue "$__main__ours" "$__main__forge_options")"
+  @map __main__judged judge_issue "$__main__ours" "$__main__forge_options"
 
   report_and_move "$__main__judged" "$__main__teams" "$__main__linear_options"
 }
@@ -80,16 +80,19 @@ FUN
 keys_present() {
   if [ -z "${LINEAR_API_KEY:-}" ]; then
     log "LINEAR_API_KEY not set, skipping."
-    @false
+    @false __keys_present__out
+    println "$__keys_present__out"
     return 0
   fi
   if [ -z "${FORGE_ADMIN_TOKEN:-}" ]; then
     log "FORGE_ADMIN_TOKEN not set, skipping."
-    @false
+    @false __keys_present__out
+    println "$__keys_present__out"
     return 0
   fi
 
-  @true
+  @true __keys_present__out
+  println "$__keys_present__out"
 }
 
 : <<'FUN'
@@ -102,9 +105,10 @@ FUN
 issues_in_flight() {
   __issues_in_flight__base="$(forge__api_base)"
   __issues_in_flight__filter="$(issue_filter "$__issues_in_flight__base")"
-  __issues_in_flight__listing="$(@set "$1" '.filter' "$__issues_in_flight__filter")"
+  @set __issues_in_flight__listing "$1" '.filter' "$__issues_in_flight__filter"
   __issues_in_flight__issues="$(linear__list_issues "$__issues_in_flight__listing")" || return 1
-  log "Read $(@len "$__issues_in_flight__issues") issues with a link to $__issues_in_flight__base."
+  @len __issues_in_flight__len_1 "$__issues_in_flight__issues"
+  log "Read $__issues_in_flight__len_1 issues with a link to $__issues_in_flight__base."
 
   println "$__issues_in_flight__issues"
 }
@@ -120,10 +124,10 @@ FUN
 issues_of_this_repository() {
   __issues_of_this_repository__repository="$(forge__repository)" || return 1
   __issues_of_this_repository__path="$(repository_path "$__issues_of_this_repository__repository")"
-  __issues_of_this_repository__ours="$(
-    @reduce keep_issue_of "$1" "$(@arr)" "$__issues_of_this_repository__path"
-  )"
-  log "$(@len "$__issues_of_this_repository__ours") of them link to a code review of $__issues_of_this_repository__path."
+  @arr __issues_of_this_repository__arr_2
+  @reduce __issues_of_this_repository__ours keep_issue_of "$1" "$__issues_of_this_repository__arr_2" "$__issues_of_this_repository__path"
+  @len __issues_of_this_repository__len_3 "$__issues_of_this_repository__ours"
+  log "$__issues_of_this_repository__len_3 of them link to a code review of $__issues_of_this_repository__path."
 
   println "$__issues_of_this_repository__ours"
 }
@@ -145,15 +149,16 @@ a code review of the repository at the path $3, and leaves the array as it
 is otherwise.
 FUN
 keep_issue_of() {
-  __keep_issue_of__attachments="$(@get "$2" '.attachments.nodes')"
+  @get __keep_issue_of__attachments "$2" '.attachments.nodes'
   __keep_issue_of__links="$(linear__reviews__links "$__keep_issue_of__attachments")"
-  __keep_issue_of__ours="$(@filter "$__keep_issue_of__links" ".owner + \"/\" + .repo == \"$3\"")"
+  @filter __keep_issue_of__ours "$__keep_issue_of__links" ".owner + \"/\" + .repo == \"$3\""
   if @empty "$__keep_issue_of__ours"; then
     println "$1"
     return 0
   fi
 
-  @push "$1" "$2"
+  @push __keep_issue_of__out "$1" "$2"
+  println "$__keep_issue_of__out"
 }
 
 : <<'FUN'
@@ -168,7 +173,9 @@ report_and_move() {
 
   @foreach report_for_a_person "$__report_and_move__for_a_person"
   move_finished "$__report_and_move__finished" "$2" "$3"
-  log "Finished: $(@len "$__report_and_move__finished"). Left for a person: $(@len "$__report_and_move__for_a_person")."
+  @len __report_and_move__len_4 "$__report_and_move__finished"
+  @len __report_and_move__len_5 "$__report_and_move__for_a_person"
+  log "Finished: $__report_and_move__len_4. Left for a person: $__report_and_move__len_5."
 }
 
 : <<'FUN'
@@ -193,7 +200,7 @@ FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -n|--dry-run) ARG_DRY_RUN="$(@true)" ;;
+      -n|--dry-run) @true __parse_args__true_6; ARG_DRY_RUN="$__parse_args__true_6" ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       *)
         error "Unknown option: $1"
@@ -217,15 +224,16 @@ on the forge at $1.
 Usage: issue_filter "$base"
 FUN
 issue_filter() {
-  __issue_filter__states="$(@enum_values __close_merged__STATE)"
-  __issue_filter__names="$(@obj '.in' "$__issue_filter__states")"
-  __issue_filter__state="$(@obj '.name' "$__issue_filter__names")"
-  __issue_filter__url="$(@obj '.contains' "$1")"
-  __issue_filter__attachments="$(@obj '.url' "$__issue_filter__url")"
+  @enum_values __issue_filter__states __close_merged__STATE
+  @obj __issue_filter__names '.in' "$__issue_filter__states"
+  @obj __issue_filter__state '.name' "$__issue_filter__names"
+  @obj __issue_filter__url '.contains' "$1"
+  @obj __issue_filter__attachments '.url' "$__issue_filter__url"
 
-  @obj \
+  @obj __issue_filter__out \
     '.state' "$__issue_filter__state" \
     '.attachments' "$__issue_filter__attachments"
+  println "$__issue_filter__out"
 }
 
 : <<'FUN'
@@ -244,10 +252,11 @@ judge_issue() {
   @let "$1" __judge_issue__ id identifier team.key attachments.nodes
   __judge_issue__judgement="$(linear__reviews__judgement "$__judge_issue__attachments_nodes" "$2")"
 
-  @set "$__judge_issue__judgement" \
+  @set __judge_issue__out "$__judge_issue__judgement" \
     '.identifier' "$__judge_issue__identifier" \
     '.id' "$__judge_issue__id" \
     '.team' "$__judge_issue__team_key"
+  println "$__judge_issue__out"
   @unlet __judge_issue__ id identifier team.key attachments.nodes
 }
 
@@ -257,7 +266,8 @@ Prints the judged issues $1 whose status is $2, as a struct array.
 Usage: with_status "$judged" "$status"
 FUN
 with_status() {
-  @filter "$1" ".status == \"$2\""
+  @filter __with_status__out "$1" ".status == \"$2\""
+  println "$__with_status__out"
 }
 
 : <<'FUN'
@@ -278,7 +288,9 @@ Prints the code reviews $1, each as its ref and its state, in one line.
   refs_with_states '[{"ref": "org/tool!5", "state": "closed"}]'  ->  org/tool!5 closed
 FUN
 refs_with_states() {
-  @join "$(@map ref_with_state "$1")" ", "
+  @map __refs_with_states__map_7 ref_with_state "$1"
+  @join __refs_with_states__out "$__refs_with_states__map_7" ", "
+  println "$__refs_with_states__out"
 }
 
 : <<'FUN'
@@ -286,7 +298,10 @@ refs_with_states() {
 word pair, wrapped for the array it joins.
 FUN
 ref_with_state() {
-  @wrap "$(@get "$1" '.ref') $(@get "$1" '.state')"
+  @get __ref_with_state__get_8 "$1" '.ref'
+  @get __ref_with_state__get_9 "$1" '.state'
+  @wrap __ref_with_state__out "$__ref_with_state__get_8 $__ref_with_state__get_9"
+  println "$__ref_with_state__out"
 }
 
 : <<'FUN'
@@ -298,7 +313,8 @@ refs_or_none() {
     return 0
   fi
 
-  @join "$1" ", "
+  @join __refs_or_none__out "$1" ", "
+  println "$__refs_or_none__out"
 }
 
 : <<'FUN'
@@ -306,7 +322,10 @@ refs_or_none() {
 finished issue $1.
 FUN
 announce_move() {
-  log "Would move $(@get "$1" '.identifier') to Done: $(@join "$(@get "$1" '.merged')" ", ")."
+  @get __announce_move__get_10 "$1" '.identifier'
+  @get __announce_move__get_11 "$1" '.merged'
+  @join __announce_move__join_12 "$__announce_move__get_11" ", "
+  log "Would move $__announce_move__get_10 to Done: $__announce_move__join_12."
 }
 
 : <<'FUN'
@@ -319,19 +338,20 @@ leaves its issue as it is, and says so.
 Usage: move_to_done "$judged_issue" "$teams" "$linear_options"
 FUN
 move_to_done() {
-  __move_to_done__identifier="$(@get "$1" '.identifier')"
-  __move_to_done__team="$(@get "$1" '.team')"
+  @get __move_to_done__identifier "$1" '.identifier'
+  @get __move_to_done__team "$1" '.team'
   __move_to_done__done_state="$(linear__find_done_state "$2" "$__move_to_done__team")"
   if ! @defined "$__move_to_done__done_state"; then
     log "Left as it is: ${__move_to_done__identifier}. Team ${__move_to_done__team} has no Done state."
     return 0
   fi
 
-  __move_to_done__id="$(@get "$1" '.id')"
-  __move_to_done__merged="$(@get "$1" '.merged')"
+  @get __move_to_done__id "$1" '.id'
+  @get __move_to_done__merged "$1" '.merged'
   linear__update_issue_state "$__move_to_done__id" "$__move_to_done__done_state" "$3" || return 1
   linear__add_comment "$__move_to_done__id" "$(comment_body "$__move_to_done__merged")" "$3" || return 1
-  log "Moved ${__move_to_done__identifier} to Done: $(@join "$__move_to_done__merged" ", ")."
+  @join __move_to_done__join_13 "$__move_to_done__merged" ", "
+  log "Moved ${__move_to_done__identifier} to Done: $__move_to_done__join_13."
 }
 
 : <<'FUN'
@@ -346,14 +366,18 @@ reviews an issue carries.
 Usage: comment_body "$merged_refs"
 FUN
 comment_body() {
-  println "recordkeeper, $(date -u +%Y-%m-%d): every code review on this ticket is merged: $(@join "$(@map quoted_ref "$1")" ", "). Done."
+  @map __comment_body__map_14 quoted_ref "$1"
+  @join __comment_body__join_15 "$__comment_body__map_14" ", "
+  println "recordkeeper, $(date -u +%Y-%m-%d): every code review on this ticket is merged: $__comment_body__join_15. Done."
 }
 
 : <<'FUN'
 @map callback: wraps the ref $1 in backticks.
 FUN
 quoted_ref() {
-  @wrap "\`$(@unwrap "$1")\`"
+  @unwrap __quoted_ref__unwrap_16 "$1"
+  @wrap __quoted_ref__out "\`$__quoted_ref__unwrap_16\`"
+  println "$__quoted_ref__out"
 }
 
 case "$0" in

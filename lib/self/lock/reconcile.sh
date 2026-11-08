@@ -62,8 +62,11 @@ args:
 PUB_FUN
 self__lock__reconcile__section() {
   __self__lock__reconcile__CONTEXT="$1"
-  __self__lock__reconcile__RECORDED="$(@get "$1" '.recorded' "$(@obj)")"
-  @foreach __self__lock__reconcile__item "$(@get "$1" '.declared' "$(@arr)")" || return 1
+  @obj __self__lock__reconcile__section__obj_1
+  @get __self__lock__reconcile__RECORDED "$1" '.recorded' "$__self__lock__reconcile__section__obj_1"
+  @arr __self__lock__reconcile__section__arr_2
+  @get __self__lock__reconcile__section__get_3 "$1" '.declared' "$__self__lock__reconcile__section__arr_2"
+  @foreach __self__lock__reconcile__item "$__self__lock__reconcile__section__get_3" || return 1
   println "$__self__lock__reconcile__RECORDED"
 }
 
@@ -75,8 +78,8 @@ args:
   $1  The declared item
 FUN
 __self__lock__reconcile__item() {
-  __self__lock__reconcile__item__key="$(@get "$__self__lock__reconcile__CONTEXT" '.key')"
-  __self__lock__reconcile__item__name="$(@get "$1" ".$__self__lock__reconcile__item__key")"
+  @get __self__lock__reconcile__item__key "$__self__lock__reconcile__CONTEXT" '.key'
+  @get __self__lock__reconcile__item__name "$1" ".$__self__lock__reconcile__item__key"
   __self__lock__reconcile__WITH="$(__self__lock__reconcile__system_of "$1")"
   __self__lock__reconcile__item__input="$(__self__lock__reconcile__call input "$1")" || return 1
   __self__lock__reconcile__item__id="$(__self__lock__reconcile__known_id "$1" "$__self__lock__reconcile__item__name")"
@@ -86,7 +89,7 @@ __self__lock__reconcile__item() {
     __self__lock__reconcile__item__entry="$(__self__lock__reconcile__settle_unknown "$__self__lock__reconcile__item__input" "$__self__lock__reconcile__item__name")" || return 1
   fi
   __self__lock__reconcile__item__entry="$(__self__lock__reconcile__on_system "$__self__lock__reconcile__item__entry")"
-  __self__lock__reconcile__RECORDED="$(@set "$__self__lock__reconcile__RECORDED" ".[\"$__self__lock__reconcile__item__name\"]" "$__self__lock__reconcile__item__entry")"
+  @set __self__lock__reconcile__RECORDED "$__self__lock__reconcile__RECORDED" ".[\"$__self__lock__reconcile__item__name\"]" "$__self__lock__reconcile__item__entry"
 }
 
 : <<'FUN'
@@ -97,13 +100,14 @@ args:
   $1  The declared item
 FUN
 __self__lock__reconcile__system_of() {
-  __self__lock__reconcile__system_of__field="$(@get "$__self__lock__reconcile__CONTEXT" '.with_field' '')"
-  __self__lock__reconcile__system_of__default="$(@get "$__self__lock__reconcile__CONTEXT" '.with' '')"
+  @get __self__lock__reconcile__system_of__field "$__self__lock__reconcile__CONTEXT" '.with_field' ''
+  @get __self__lock__reconcile__system_of__default "$__self__lock__reconcile__CONTEXT" '.with' ''
   if ! @defined "$__self__lock__reconcile__system_of__field"; then
     println "$__self__lock__reconcile__system_of__default"
     return 0
   fi
-  @get "$1" ".$__self__lock__reconcile__system_of__field" "$__self__lock__reconcile__system_of__default"
+  @get __self__lock__reconcile__system_of__out "$1" ".$__self__lock__reconcile__system_of__field" "$__self__lock__reconcile__system_of__default"
+  println "$__self__lock__reconcile__system_of__out"
 }
 
 : <<'FUN'
@@ -114,12 +118,13 @@ args:
   $1  The entry
 FUN
 __self__lock__reconcile__on_system() {
-  __self__lock__reconcile__on_system__field="$(@get "$__self__lock__reconcile__CONTEXT" '.with_field' '')"
+  @get __self__lock__reconcile__on_system__field "$__self__lock__reconcile__CONTEXT" '.with_field' ''
   if ! @defined "$__self__lock__reconcile__on_system__field"; then
     println "$1"
     return 0
   fi
-  @set "$1" ".$__self__lock__reconcile__on_system__field" "$__self__lock__reconcile__WITH"
+  @set __self__lock__reconcile__on_system__out "$1" ".$__self__lock__reconcile__on_system__field" "$__self__lock__reconcile__WITH"
+  println "$__self__lock__reconcile__on_system__out"
 }
 
 : <<'FUN'
@@ -131,7 +136,7 @@ args:
   $@  The arguments after it
 FUN
 __self__lock__reconcile__call() {
-  __self__lock__reconcile__call__fn="$(@get "$__self__lock__reconcile__CONTEXT" ".callbacks.$1")"
+  @get __self__lock__reconcile__call__fn "$__self__lock__reconcile__CONTEXT" ".callbacks.$1"
   shift
   "$__self__lock__reconcile__call__fn" "$__self__lock__reconcile__WITH" "$@"
 }
@@ -147,12 +152,12 @@ args:
   $2  The item's name, its value of the key field
 FUN
 __self__lock__reconcile__known_id() {
-  __self__lock__reconcile__known_id__declared="$(@get "$1" '.id' '')"
+  @get __self__lock__reconcile__known_id__declared "$1" '.id' ''
   if @defined "$__self__lock__reconcile__known_id__declared"; then
     println "$__self__lock__reconcile__known_id__declared"
     return 0
   fi
-  __self__lock__reconcile__known_id__recorded="$(@get "$__self__lock__reconcile__RECORDED" ".[\"$2\"]" '')"
+  @get __self__lock__reconcile__known_id__recorded "$__self__lock__reconcile__RECORDED" ".[\"$2\"]" ''
   if ! @defined "$__self__lock__reconcile__known_id__recorded"; then
     return 0
   fi
@@ -161,7 +166,8 @@ __self__lock__reconcile__known_id() {
     __self__lock__reconcile__announce "$2" "left on $__self__lock__reconcile__known_id__was_on"
     return 0
   fi
-  @get "$__self__lock__reconcile__known_id__recorded" '.id' ''
+  @get __self__lock__reconcile__known_id__out "$__self__lock__reconcile__known_id__recorded" '.id' ''
+  println "$__self__lock__reconcile__known_id__out"
 }
 
 : <<'FUN'
@@ -174,12 +180,13 @@ args:
   $1  The recorded entry
 FUN
 __self__lock__reconcile__recorded_system() {
-  __self__lock__reconcile__recorded_system__field="$(@get "$__self__lock__reconcile__CONTEXT" '.with_field' '')"
+  @get __self__lock__reconcile__recorded_system__field "$__self__lock__reconcile__CONTEXT" '.with_field' ''
   if ! @defined "$__self__lock__reconcile__recorded_system__field"; then
     println "$__self__lock__reconcile__WITH"
     return 0
   fi
-  @get "$1" ".$__self__lock__reconcile__recorded_system__field" "$__self__lock__reconcile__WITH"
+  @get __self__lock__reconcile__recorded_system__out "$1" ".$__self__lock__reconcile__recorded_system__field" "$__self__lock__reconcile__WITH"
+  println "$__self__lock__reconcile__recorded_system__out"
 }
 
 : <<'FUN'
@@ -222,7 +229,8 @@ __self__lock__reconcile__settle_unknown() {
     __self__lock__reconcile__call create "$1"
   else
     __self__lock__reconcile__announce "$2" "would be created"
-    @obj '.id' ""
+    @obj __self__lock__reconcile__settle_unknown__out '.id' ""
+    println "$__self__lock__reconcile__settle_unknown__out"
   fi
 }
 
@@ -231,7 +239,8 @@ Prints true when the context applies its changes, false when it only
 announces them.
 FUN
 __self__lock__reconcile__applying() {
-  @get "$__self__lock__reconcile__CONTEXT" '.apply' false
+  @get __self__lock__reconcile__applying__out "$__self__lock__reconcile__CONTEXT" '.apply' false
+  println "$__self__lock__reconcile__applying__out"
 }
 
 : <<'FUN'
@@ -242,5 +251,6 @@ args:
   $2  What happened: created, updated, unchanged, or the would-be forms
 FUN
 __self__lock__reconcile__announce() {
-  log "$(@get "$__self__lock__reconcile__CONTEXT" '.section'): $1: $2 on $__self__lock__reconcile__WITH."
+  @get __self__lock__reconcile__announce__get_4 "$__self__lock__reconcile__CONTEXT" '.section'
+  log "$__self__lock__reconcile__announce__get_4: $1: $2 on $__self__lock__reconcile__WITH."
 }

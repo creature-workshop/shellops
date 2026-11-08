@@ -75,8 +75,8 @@ calling shell, so a declaration still starts no subprocess.
 FUN
 __structs__enum__declare_type() {
   eval "${1}_is() { __structs__enum__is $1 \"\$1\"; }
-${1}_from() { @enum_check $1 \"\$1\"; }
-${1}_values() { @enum_values $1; }"
+${1}_from() { @enum_check __structs__enum__from__out $1 \"\$1\"; println \"\$__structs__enum__from__out\"; }
+${1}_values() { @enum_values __structs__enum__values__out $1; println \"\$__structs__enum__values__out\"; }"
   kinds__register type "$1" "$__structs__roles__REQUIRED"
 }
 
@@ -93,15 +93,18 @@ __structs__enum__is() {
 Prints the words of the enum PREFIX as a struct array, in declaration
 order. Fails naming the prefix when no enum was declared under it.
 
-  @enum_values __releases__TIP  ->  ["tagged","recorded","unreleased"]
+  @enum_values x __releases__TIP  ->  x=["tagged","recorded","unreleased"]
 PUB_FUN
 @enum_values() {
+  __structs__enum_values__out="$1"
+  __structs__answer_to "$__structs__enum_values__out" '' || return 1
+  shift
   __structs__enum__declared "$1"
   if [ -z "$__structs__enum__declared__words" ]; then
     error "@enum_values: no enum declared as: $1"
     return 1
   fi
-  __structs__enum__values_of "$__structs__enum__declared__words"
+  __structs__enum__values_of "$__structs__enum_values__out" "$__structs__enum__declared__words"
 }
 
 :<<'FUN'
@@ -110,12 +113,13 @@ The split is on the newline alone, in the calling shell, so a word with a
 space stays one element and nothing forks.
 FUN
 __structs__enum__values_of() {
+  __structs__enum__values_of__out="$1"
   __structs__enum__values_of__ifs="$IFS"
   IFS="$__structs__enum__NL"
   # shellcheck disable=SC2086  # a word never holds a newline or a glob character, so the split is exact
-  set -- $1
+  set -- $2
   IFS="$__structs__enum__values_of__ifs"
-  @arr "$@"
+  @arr "$__structs__enum__values_of__out" "$@"
 }
 
 :<<'PUB_FUN'
@@ -123,11 +127,14 @@ Prints <word> once the enum PREFIX is known to hold it: the check at a
 boundary, where a word arrives from a file, a flag or an API. A word
 outside the set fails naming the set.
 
-  @enum_check __releases__TIP tagged  ->  tagged
+  @enum_check x __releases__TIP tagged  ->  x=tagged
 
-Usage: @enum_check <PREFIX> <word>
+Usage: @enum_check <result> <PREFIX> <word>
 PUB_FUN
 @enum_check() {
+  __structs__enum_check__out="$1"
+  __structs__answer_to "$__structs__enum_check__out" '' || return 1
+  shift
   __structs__enum__declared "$1"
   if [ -z "$__structs__enum__declared__words" ]; then
     error "@enum_check: no enum declared as: $1"
@@ -138,7 +145,7 @@ PUB_FUN
     error "@enum_check: not a value of $1: $2 (values: $__structs__enum__listed__words)"
     return 1
   fi
-  println "$2"
+  __structs__answer_to "$__structs__enum_check__out" "$2"
 }
 
 :<<'PUB_FUN'
@@ -148,17 +155,20 @@ means something, a ladder of tiers or of severities, is compared by rank. A
 word is matched whole, so a spelled word with digits, punctuation or spaces
 ranks like any other, and a word outside the set fails naming the set.
 
-  @enum_rank versions__TIER beta  ->  2
+  @enum_rank x versions__TIER beta  ->  x=2
 
-Usage: @enum_rank <PREFIX> <word>
+Usage: @enum_rank <result> <PREFIX> <word>
 PUB_FUN
 @enum_rank() {
+  __structs__enum_rank__out="$1"
+  __structs__answer_to "$__structs__enum_rank__out" '' || return 1
+  shift
   __structs__enum__declared "$1"
   if [ -z "$__structs__enum__declared__words" ]; then
     error "@enum_rank: no enum declared as: $1"
     return 1
   fi
-  __structs__enum__rank_of "$1" "$2" "$__structs__enum__declared__words"
+  __structs__enum__rank_of "$__structs__enum_rank__out" "$1" "$2" "$__structs__enum__declared__words"
 }
 
 :<<'FUN'
@@ -169,18 +179,19 @@ words when <word> is not among them.
 Usage: __structs__enum__rank_of <prefix> <word> <words>
 FUN
 __structs__enum__rank_of() {
-  __structs__enum__rank_of__prefix="$1"
-  __structs__enum__rank_of__word="$2"
-  __structs__enum__rank_of__words="$3"
+  __structs__enum__rank_of__out="$1"
+  __structs__enum__rank_of__prefix="$2"
+  __structs__enum__rank_of__word="$3"
+  __structs__enum__rank_of__words="$4"
   __structs__enum__rank_of__ifs="$IFS"
   IFS="$__structs__enum__NL"
   # shellcheck disable=SC2086  # a word never holds a newline or a glob character, so the split is exact
-  set -- $3
+  set -- $4
   IFS="$__structs__enum__rank_of__ifs"
   __structs__enum__rank_of__rank=0
   for __structs__enum__rank_of__each in "$@"; do
     if [ "$__structs__enum__rank_of__each" = "$__structs__enum__rank_of__word" ]; then
-      println "$__structs__enum__rank_of__rank"
+      __structs__answer_to "$__structs__enum__rank_of__out" "$__structs__enum__rank_of__rank"
       return 0
     fi
     __structs__enum__rank_of__rank=$((__structs__enum__rank_of__rank + 1))

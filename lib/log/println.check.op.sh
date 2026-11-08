@@ -12,11 +12,13 @@ DOC
   }
 
   @languages() {
-    @arr shell
+    @arr __check_println__out shell
+    println "$__check_println__out"
   }
 
   @scopes() {
-    @arr code
+    @arr __check_println__out code
+    println "$__check_println__out"
   }
 
   @hint() {

@@ -46,17 +46,17 @@ import \
   "$SHELLOPS_DIR/lib/bump/api.sh"
 
 
-FLAG_MAJOR="$(@false)"
-FLAG_MINOR="$(@false)"
-FLAG_PATCH="$(@false)"
-FLAG_DEV="$(@false)"
-FLAG_ALPHA="$(@false)"
-FLAG_BETA="$(@false)"
-FLAG_RC="$(@false)"
-FLAG_RELEASE="$(@false)"
-FLAG_DRY_RUN="$(@false)"
+@false FLAG_MAJOR
+@false FLAG_MINOR
+@false FLAG_PATCH
+@false FLAG_DEV
+@false FLAG_ALPHA
+@false FLAG_BETA
+@false FLAG_RC
+@false FLAG_RELEASE
+@false FLAG_DRY_RUN
 FLAG_CONFIDENCE_GATE=""
-FLAG_STRICT_RELEASE="$(@false)"
+@false FLAG_STRICT_RELEASE
 FLAG_FROM_PLAN=""
 
 main() {
@@ -126,18 +126,18 @@ FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -M|--major)   FLAG_MAJOR="$(@true)";;
-      -m|--minor)   FLAG_MINOR="$(@true)";;
-      -p|--patch)   FLAG_PATCH="$(@true)";;
-      -d|--dev)     FLAG_DEV="$(@true)";;
-      -a|--alpha)   FLAG_ALPHA="$(@true)";;
-      -b|--beta)    FLAG_BETA="$(@true)";;
-      -c|--rc)       FLAG_RC="$(@true)";;
-      -r|--release) FLAG_RELEASE="$(@true)";;
-      --dry-run) FLAG_DRY_RUN="$(@true)";;
+      -M|--major)   @true __parse_args__true_1; FLAG_MAJOR="$__parse_args__true_1";;
+      -m|--minor)   @true __parse_args__true_2; FLAG_MINOR="$__parse_args__true_2";;
+      -p|--patch)   @true __parse_args__true_3; FLAG_PATCH="$__parse_args__true_3";;
+      -d|--dev)     @true __parse_args__true_4; FLAG_DEV="$__parse_args__true_4";;
+      -a|--alpha)   @true __parse_args__true_5; FLAG_ALPHA="$__parse_args__true_5";;
+      -b|--beta)    @true __parse_args__true_6; FLAG_BETA="$__parse_args__true_6";;
+      -c|--rc)       @true __parse_args__true_7; FLAG_RC="$__parse_args__true_7";;
+      -r|--release) @true __parse_args__true_8; FLAG_RELEASE="$__parse_args__true_8";;
+      --dry-run) @true __parse_args__true_9; FLAG_DRY_RUN="$__parse_args__true_9";;
       --from-plan) FLAG_FROM_PLAN="$2"; shift;;
       --confidence-gate) FLAG_CONFIDENCE_GATE="$2"; shift;;
-      --strict-release) FLAG_STRICT_RELEASE="$(@true)";;
+      --strict-release) @true __parse_args__true_10; FLAG_STRICT_RELEASE="$__parse_args__true_10";;
       -h|--help)  log "$USAGE" && exit 0;;
       *)
         log "Unknown option: $1"
@@ -181,17 +181,21 @@ prerelease_flags_valid() {
   which is how the validators spot two flags of one family given together.
 FUN
 at_most_one_set() {
-  __at_most_one_set__on="$(@filter "$(@arr "$@")" '. == true')"
-  @succeeds [ "$(@len "$__at_most_one_set__on")" -le 1 ]
+  @arr __at_most_one_set__arr_11 "$@"
+  @filter __at_most_one_set__on "$__at_most_one_set__arr_11" '. == true'
+  @len __at_most_one_set__len_12 "$__at_most_one_set__on"
+  @succeeds __at_most_one_set__out [ "$__at_most_one_set__len_12" -le 1 ]
+  println "$__at_most_one_set__out"
 }
 
 bump_options() {
-  @obj \
+  @obj __bump_options__out \
     '.release_type' "$(get_release_flag)" \
     '.prerelease_type' "$(get_prerelease_flag)" \
     '.release' "$FLAG_RELEASE" \
     '.confidence_gate' "$FLAG_CONFIDENCE_GATE" \
     '.strict_release' "$FLAG_STRICT_RELEASE"
+  println "$__bump_options__out"
 }
 
 is_bumping_release() {

@@ -22,11 +22,13 @@ setup() {
 }
 
 @test "@is_tag: a wrapped release name is one; a bare name and a wrapped stranger are not" {
-  run @is_tag "$(@wrap 0.67.0-1.alpha)"
+  @wrap at1 0.67.0-1.alpha
+  run @is_tag "$at1"
   assert_success
   run @is_tag 0.67.0-1.alpha
   assert_failure
-  run @is_tag "$(@wrap latest)"
+  @wrap at2 latest
+  run @is_tag "$at2"
   assert_failure
 }
 

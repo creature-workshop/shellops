@@ -84,7 +84,8 @@ carries: every value percent-encoded, the pairs joined with &.
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 PUB_FUN
 http__query_string() {
-  @jq "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
+  @jq __http__query_string__out "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
+  println "$__http__query_string__out"
 }
 
 :<<'PUB_FUN'
@@ -94,8 +95,9 @@ path segment or a parameter value.
   http__encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
 PUB_FUN
 http__encode() {
-  __http__encode__string="$(@wrap "$1")"
-  @jq "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
+  @wrap __http__encode__string "$1"
+  @jq __http__encode__out "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
+  println "$__http__encode__out"
 }
 
 :<<'PUB_FUN'
@@ -118,7 +120,7 @@ Usage:
 PUB_FUN
 http__get() {
   __http__get__options="${2:-}"
-  [ -n "$__http__get__options" ] || __http__get__options="$(@obj)"
+  [ -n "$__http__get__options" ] || @obj __http__get__options
   http__request "GET" "$1" "" "$__http__get__options"
 }
 
@@ -133,10 +135,10 @@ PUB_FUN
 http__post() {
   __http__post__body="${2:-}"
   __http__post__options="${3:-}"
-  [ -n "$__http__post__options" ] || __http__post__options="$(@obj)"
+  [ -n "$__http__post__options" ] || @obj __http__post__options
 
-  __http__post__content_type="$(@get "$__http__post__options" '.content_type' 'application/json')"
-  __http__post__options="$(@set "$__http__post__options" '.content_type' "$__http__post__content_type")"
+  @get __http__post__content_type "$__http__post__options" '.content_type' 'application/json'
+  @set __http__post__options "$__http__post__options" '.content_type' "$__http__post__content_type"
 
   http__request "POST" "$1" "$__http__post__body" "$__http__post__options"
 }
@@ -151,10 +153,10 @@ PUB_FUN
 http__put() {
   __http__put__body="${2:-}"
   __http__put__options="${3:-}"
-  [ -n "$__http__put__options" ] || __http__put__options="$(@obj)"
+  [ -n "$__http__put__options" ] || @obj __http__put__options
 
-  __http__put__content_type="$(@get "$__http__put__options" '.content_type' 'application/json')"
-  __http__put__options="$(@set "$__http__put__options" '.content_type' "$__http__put__content_type")"
+  @get __http__put__content_type "$__http__put__options" '.content_type' 'application/json'
+  @set __http__put__options "$__http__put__options" '.content_type' "$__http__put__content_type"
 
   http__request "PUT" "$1" "$__http__put__body" "$__http__put__options"
 }
@@ -169,10 +171,10 @@ PUB_FUN
 http__patch() {
   __http__patch__body="${2:-}"
   __http__patch__options="${3:-}"
-  [ -n "$__http__patch__options" ] || __http__patch__options="$(@obj)"
+  [ -n "$__http__patch__options" ] || @obj __http__patch__options
 
-  __http__patch__content_type="$(@get "$__http__patch__options" '.content_type' 'application/json')"
-  __http__patch__options="$(@set "$__http__patch__options" '.content_type' "$__http__patch__content_type")"
+  @get __http__patch__content_type "$__http__patch__options" '.content_type' 'application/json'
+  @set __http__patch__options "$__http__patch__options" '.content_type' "$__http__patch__content_type"
 
   http__request "PATCH" "$1" "$__http__patch__body" "$__http__patch__options"
 }
@@ -185,7 +187,7 @@ Usage:
 PUB_FUN
 http__delete() {
   __http__delete__options="${2:-}"
-  [ -n "$__http__delete__options" ] || __http__delete__options="$(@obj)"
+  [ -n "$__http__delete__options" ] || @obj __http__delete__options
   http__request "DELETE" "$1" "" "$__http__delete__options"
 }
 
@@ -206,7 +208,7 @@ http__upload() {
   __http__upload__url="$1"
   __http__upload__filepath="$2"
   __http__upload__options="${3:-}"
-  [ -n "$__http__upload__options" ] || __http__upload__options="$(@obj)"
+  [ -n "$__http__upload__options" ] || @obj __http__upload__options
 
   __http__reset_failure_detail
 
@@ -267,9 +269,9 @@ http__download() {
   __http__download__url="$1"
   __http__download__dest="$2"
   __http__download__options="${3:-}"
-  [ -n "$__http__download__options" ] || __http__download__options="$(@obj)"
+  [ -n "$__http__download__options" ] || @obj __http__download__options
 
-  __http__download__auth="$(@get "$__http__download__options" '.auth' '')"
+  @get __http__download__auth "$__http__download__options" '.auth' ''
 
   set -- -fSL -o "$__http__download__dest"
 
@@ -315,7 +317,7 @@ reads; any other text as written.
   __http__body_on_the_wire 'grant_type=x'  ->  grant_type=x
 FUN
 __http__body_on_the_wire() {
-  if __http__body_on_the_wire__json="$(@dump "$1" 2>/dev/null)"; then
+  if @dump __http__body_on_the_wire__json "$1" 2>/dev/null; then
     println "$__http__body_on_the_wire__json"
   else
     println "$1"
@@ -348,7 +350,7 @@ http__request() {
   __http__request__url="$2"
   __http__request__body="${3:-}"
   __http__request__options="${4:-}"
-  [ -n "$__http__request__options" ] || __http__request__options="$(@obj)"
+  [ -n "$__http__request__options" ] || @obj __http__request__options
 
   __http__reset_failure_detail
 
@@ -387,7 +389,8 @@ array; empty when the options name none.
   __http__header_flags '{"headers":{"x-api-key":"k"}}'  ->  ["-H","x-api-key: k"]
 FUN
 __http__header_flags() {
-  @jq "$__http__DIR/header_flags.jq" "$1"
+  @jq __http__header_flags__out "$__http__DIR/header_flags.jq" "$1"
+  println "$__http__header_flags__out"
 }
 
 :<<'FUN'

@@ -5,7 +5,7 @@ How a GitHub request is authorised and shaped: the token check, the headers, and
 FRAGMENT
 
 __github__validate_token() {
-  __github__validate_token__token="$(@get "$1" '.token')"
+  @get __github__validate_token__token "$1" '.token'
   if ! @defined "$__github__validate_token__token"; then
     error "No authorization token set"
     return 1
@@ -15,7 +15,8 @@ __github__validate_token() {
 }
 
 __github__http_opts() {
-  @obj '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
+  @obj __github__http_opts__out '.auth' "Bearer $1" '.accept' "application/vnd.github+json"
+  println "$__github__http_opts__out"
 }
 
 :<<'FUN'
@@ -26,12 +27,15 @@ repository answers a caller with no credentials on.
 Usage: __github__open_http_opts "$token"
 FUN
 __github__open_http_opts() {
-  @patch "$(@obj '.accept' "application/vnd.github+json")" \
+  @obj __github__open_http_opts__obj_1 '.accept' "application/vnd.github+json"
+  @patch __github__open_http_opts__out "$__github__open_http_opts__obj_1" \
     '.auth' "$(forge__base__auth_header Bearer "$1")"
+  println "$__github__open_http_opts__out"
 }
 
 __github__release_body() {
-  @dump "$1" "{tag_name,name,body,prerelease}"
+  @dump __github__release_body__out "$1" "{tag_name,name,body,prerelease}"
+  println "$__github__release_body__out"
 }
 
 :<<'FUN'
@@ -41,7 +45,8 @@ that describes it.
 Usage: __github__raw_http_opts "$token"
 FUN
 __github__raw_http_opts() {
-  @obj '.auth' "Bearer $1" '.accept' "application/vnd.github.raw+json"
+  @obj __github__raw_http_opts__out '.auth' "Bearer $1" '.accept' "application/vnd.github.raw+json"
+  println "$__github__raw_http_opts__out"
 }
 
 :<<'FUN'
@@ -57,12 +62,12 @@ __github__paginate() {
     __github__paginate__query="&${__github__paginate__query}"
   fi
   __github__paginate__page=1
-  __github__paginate__all="$(@arr)"
+  @arr __github__paginate__all
 
   while :; do
     __github__paginate__result="$(http__get "${1}?per_page=${__github__PAGE_LIMIT}&page=${__github__paginate__page}${__github__paginate__query}" "$2")" || return 1
-    __github__paginate__all="$(@concat "$__github__paginate__all" "$__github__paginate__result")"
-    if [ "$(@len "$__github__paginate__result")" -lt "$__github__PAGE_LIMIT" ]; then
+    @concat __github__paginate__all "$__github__paginate__all" "$__github__paginate__result"
+    if @len __github__paginate__len_2 "$__github__paginate__result"; [ "$__github__paginate__len_2" -lt "$__github__PAGE_LIMIT" ]; then
       break
     fi
     __github__paginate__page=$((__github__paginate__page + 1))
@@ -89,11 +94,14 @@ reviews; nothing when no reviewer is waiting on its author.
 Usage: __github__awaiting_record "$pull" "$options" "$http_opts"
 FUN
 __github__awaiting_record() {
-  __github__awaiting_record__options="$(@set "$2" '.review_number' "$(@get "$1" '.number')")"
+  @get __github__awaiting_record__get_3 "$1" '.number'
+  @set __github__awaiting_record__options "$2" '.review_number' "$__github__awaiting_record__get_3"
   __github__awaiting_record__reviews="$(__github__paginate \
     "$(__github__render_endpoint "$__github__PULL_REVIEWS_ENDPOINT" "$__github__awaiting_record__options")" \
     "$3"
   )" || return 1
 
-  @jq "$__github__JQ_DIR/awaiting_author.jq" "$(@obj '.pull' "$1" '.reviews' "$__github__awaiting_record__reviews")"
+  @obj __github__awaiting_record__obj_4 '.pull' "$1" '.reviews' "$__github__awaiting_record__reviews"
+  @jq __github__awaiting_record__out "$__github__JQ_DIR/awaiting_author.jq" "$__github__awaiting_record__obj_4"
+  println "$__github__awaiting_record__out"
 }

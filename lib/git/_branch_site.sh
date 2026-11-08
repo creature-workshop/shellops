@@ -41,10 +41,10 @@ not hold, the repository refuses the tag, or the branch cannot move.
 Usage: __git__branch_site__put <name> <site> <version>
 FUN
 __git__branch_site__put() {
-  __git__branch_site__put__branch="$(@get "$2" '.branch' '')"
+  @get __git__branch_site__put__branch "$2" '.branch' ''
   __git__branch_site__put__repository="$(__git__branch_site__repository "$2")"
-  __git__branch_site__put__commit="$(@get "$3" '.commit' '')"
-  __git__branch_site__put__tag="$(@get "$3" '.tag' '')"
+  @get __git__branch_site__put__commit "$3" '.commit' ''
+  @get __git__branch_site__put__tag "$3" '.tag' ''
 
   if ! @defined "$__git__branch_site__put__branch"; then
     error "site: a branch site names its branch, and ${1} does not: $2"
@@ -67,7 +67,8 @@ __git__branch_site__put() {
   fi
 
   if @is_true "$(__git__branch_site__leased "$3")"; then
-    git__repository__update "$__git__branch_site__put__repository" "$__git__branch_site__put__branch" "$(@get "$3" '.lease' '')" "$__git__branch_site__put__commit"
+    @get __git__branch_site__put__get_1 "$3" '.lease' ''
+    git__repository__update "$__git__branch_site__put__repository" "$__git__branch_site__put__branch" "$__git__branch_site__put__get_1" "$__git__branch_site__put__commit"
   else
     __git__branch_site__promote "$__git__branch_site__put__repository" "$__git__branch_site__put__branch" "$__git__branch_site__put__commit"
   fi
@@ -78,17 +79,21 @@ Prints the repository the branch site <site> names, or origin through a
 worktree when it names none.
 FUN
 __git__branch_site__repository() {
-  @get "$1" '.repository' "$(@obj '.kind' worktree '.remote' origin)"
+  @obj __git__branch_site__repository__obj_2 '.kind' worktree '.remote' origin
+  @get __git__branch_site__repository__out "$1" '.repository' "$__git__branch_site__repository__obj_2"
+  println "$__git__branch_site__repository__out"
 }
 
 : <<'FUN'
 Prints true when the version <version> carries a lease, however empty.
 FUN
 __git__branch_site__leased() {
-  if @println "$(@keys "$1")" | grep -qFx -- lease; then
-    @true
+  if @keys __git__branch_site__leased__keys_3 "$1"; @println "$__git__branch_site__leased__keys_3" | grep -qFx -- lease; then
+    @true __git__branch_site__leased__out
+    println "$__git__branch_site__leased__out"
   else
-    @false
+    @false __git__branch_site__leased__out
+    println "$__git__branch_site__leased__out"
   fi
 }
 
@@ -100,7 +105,7 @@ Usage: __git__branch_site__push_tag <repository> <tag>
 FUN
 __git__branch_site__push_tag() {
   __git__branch_site__push_tag__name="$(git__forge__name "$1")"
-  __git__branch_site__push_tag__remote="$(@get "$1" '.remote' 'this clone')"
+  @get __git__branch_site__push_tag__remote "$1" '.remote' 'this clone'
 
   if ! git__repository__tag "$1" "$2"; then
     error "site: ${__git__branch_site__push_tag__name} (${__git__branch_site__push_tag__remote}) refused the tag ${2}."
@@ -118,7 +123,7 @@ does not.
 Usage: __git__branch_site__promote <repository> <branch> <commit>
 FUN
 __git__branch_site__promote() {
-  __git__branch_site__promote__remote="$(@get "$1" '.remote' 'this clone')"
+  @get __git__branch_site__promote__remote "$1" '.remote' 'this clone'
   __git__branch_site__promote__current="$(git__repository__tip "$1" "$2")" || return 1
 
   if [ "$__git__branch_site__promote__current" = "$3" ]; then
@@ -144,13 +149,15 @@ __git__branch_site__refuse_unless_vouched() {
   __git__branch_site__refuse_unless_vouched__masked="$(releases__release_files)" || return 1
   __git__branch_site__refuse_unless_vouched__verdict="$(git__provenance "$3" "$4" "$__git__branch_site__refuse_unless_vouched__masked")" || return 1
 
-  if @is_true "$(@get "$__git__branch_site__refuse_unless_vouched__verdict" '.clean')"; then
-    log "${2} on ${1}: $(@get "$__git__branch_site__refuse_unless_vouched__verdict" '.commits') side commit(s) vouched for."
+  if @get __git__branch_site__refuse_unless_vouched__get_4 "$__git__branch_site__refuse_unless_vouched__verdict" '.clean'; @is_true "$__git__branch_site__refuse_unless_vouched__get_4"; then
+    @get __git__branch_site__refuse_unless_vouched__get_5 "$__git__branch_site__refuse_unless_vouched__verdict" '.commits'
+    log "${2} on ${1}: $__git__branch_site__refuse_unless_vouched__get_5 side commit(s) vouched for."
     return 0
   fi
 
-  __git__branch_site__refuse_unless_vouched__reason="$(@get "$__git__branch_site__refuse_unless_vouched__verdict" '.reason')"
+  @get __git__branch_site__refuse_unless_vouched__reason "$__git__branch_site__refuse_unless_vouched__verdict" '.reason'
   __git__branch_site__refuse_unless_vouched__text="$(git__provenance__reason_text "$__git__branch_site__refuse_unless_vouched__reason")"
-  error "site: refusing to move ${2} on ${1}: commit $(@get "$__git__branch_site__refuse_unless_vouched__verdict" '.commit') has ${__git__branch_site__refuse_unless_vouched__text}."
+  @get __git__branch_site__refuse_unless_vouched__get_6 "$__git__branch_site__refuse_unless_vouched__verdict" '.commit'
+  error "site: refusing to move ${2} on ${1}: commit $__git__branch_site__refuse_unless_vouched__get_6 has ${__git__branch_site__refuse_unless_vouched__text}."
   return 1
 }

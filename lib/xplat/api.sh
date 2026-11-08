@@ -117,14 +117,17 @@ PUB_FUN
 xplat__build_triples() {
   __xplat__build_triples__targets="$(__xplat__resolve_build_target_config)"
 
-  @reduce __xplat__concat_target_triples "$__xplat__build_triples__targets" "$(@arr)"
+  @arr __xplat__build_triples__arr_1
+  @reduce __xplat__build_triples__out __xplat__concat_target_triples "$__xplat__build_triples__targets" "$__xplat__build_triples__arr_1"
+  println "$__xplat__build_triples__out"
 }
 
 __xplat__concat_target_triples() {
   __xplat__concat_target_triples__acc="$1"
   __xplat__concat_target_triples__target="$2"
   __xplat__concat_target_triples__triples="$(__xplat__expand_target "$__xplat__concat_target_triples__target")"
-  @concat "$__xplat__concat_target_triples__acc" "$__xplat__concat_target_triples__triples"
+  @concat __xplat__concat_target_triples__out "$__xplat__concat_target_triples__acc" "$__xplat__concat_target_triples__triples"
+  println "$__xplat__concat_target_triples__out"
 }
 
 __xplat__expand_target() {
@@ -132,7 +135,8 @@ __xplat__expand_target() {
 
   @let "$__xplat__expand_target__target" __xplat__expand_target__ vendor os abi archs
 
-  @map __xplat__arch_to_triple "$__xplat__expand_target__archs" "$__xplat__expand_target__vendor" "$__xplat__expand_target__os" "$__xplat__expand_target__abi"
+  @map __xplat__expand_target__out __xplat__arch_to_triple "$__xplat__expand_target__archs" "$__xplat__expand_target__vendor" "$__xplat__expand_target__os" "$__xplat__expand_target__abi"
+  println "$__xplat__expand_target__out"
   __xplat__expand_target__status=$?
   @unlet __xplat__expand_target__ vendor os abi archs
   return "$__xplat__expand_target__status"
@@ -143,7 +147,7 @@ __xplat__arch_to_triple() {
   __xplat__arch_to_triple__os="$3"
   __xplat__arch_to_triple__abi="$4"
 
-  __xplat__arch_to_triple__arch="$(@get "$1" '.')"
+  @get __xplat__arch_to_triple__arch "$1" '.'
 
   if @defined "$__xplat__arch_to_triple__abi"; then
     __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os" "$__xplat__arch_to_triple__abi")"
@@ -151,7 +155,8 @@ __xplat__arch_to_triple() {
     __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os")"
   fi
 
-  @wrap "$__xplat__arch_to_triple__triple"
+  @wrap __xplat__arch_to_triple__out "$__xplat__arch_to_triple__triple"
+  println "$__xplat__arch_to_triple__out"
 }
 
 __xplat__resolve_build_target_config() {
@@ -159,7 +164,7 @@ __xplat__resolve_build_target_config() {
 
   if @is_true "$(self__config__present manifest)"; then
     __xplat__resolve_build_target_config__manifest_json="$(self__config__load manifest)"
-    __xplat__resolve_build_target_config__override="$(@get "$__xplat__resolve_build_target_config__manifest_json" '."build-targets"' 'null')"
+    @get __xplat__resolve_build_target_config__override "$__xplat__resolve_build_target_config__manifest_json" '."build-targets"' 'null'
     if @defined "$__xplat__resolve_build_target_config__override"; then
       echo "$__xplat__resolve_build_target_config__override"
       return

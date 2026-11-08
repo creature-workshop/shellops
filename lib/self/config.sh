@@ -31,12 +31,11 @@ MODULE
 __self__config__DIR='.ops/config'
 
 # CONST: The root file each declaration replaces, read while a repository has not converted.
-__self__config__FALLBACKS="$(@obj \
+@obj __self__config__FALLBACKS \
   '.manifest' 'manifest.json' \
   '.ecosystems' 'manifest.json' \
   '.tools' 'ops.lock' \
   '.lint' 'lint.json'
-)"
 
 : <<'PUB_FUN'
 Prints the path of the declaration <name> under the repository <root>,
@@ -71,11 +70,14 @@ self__config__present() {
   __self__config__present__fallback="$(__self__config__fallback "$1" "${2:-}")"
 
   if [ -f "$__self__config__present__file" ]; then
-    @true
+    @true __self__config__present__out
+    println "$__self__config__present__out"
   elif @defined "$__self__config__present__fallback" && [ -f "$__self__config__present__fallback" ]; then
-    @true
+    @true __self__config__present__out
+    println "$__self__config__present__out"
   else
-    @false
+    @false __self__config__present__out
+    println "$__self__config__present__out"
   fi
 }
 
@@ -128,7 +130,8 @@ self__config__get() {
     return 0
   fi
   __self__config__get__declaration="$(self__config__load "$1" "${4:-}")" || return 1
-  @get "$__self__config__get__declaration" "$2" "$3"
+  @get __self__config__get__out "$__self__config__get__declaration" "$2" "$3"
+  println "$__self__config__get__out"
 }
 
 : <<'FUN'
@@ -160,7 +163,7 @@ args:
   $2  The repository's root; $PROJ when omitted
 FUN
 __self__config__fallback() {
-  __self__config__fallback__file="$(@get "$__self__config__FALLBACKS" ".$1" '')"
+  @get __self__config__fallback__file "$__self__config__FALLBACKS" ".$1" ''
   if @defined "$__self__config__fallback__file"; then
     printf '%s/%s\n' "${2:-$PROJ}" "$__self__config__fallback__file"
   fi
@@ -198,7 +201,9 @@ args:
 FUN
 __self__config__read_legacy() {
   if [ "$1" = ecosystems ]; then
-    @get "$(cat "$2")" '.ecosystems' "$(@obj)"
+    @obj __self__config__read_legacy__obj_1
+    @get __self__config__read_legacy__out "$(cat "$2")" '.ecosystems' "$__self__config__read_legacy__obj_1"
+    println "$__self__config__read_legacy__out"
   else
     cat "$2"
   fi

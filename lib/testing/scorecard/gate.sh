@@ -33,32 +33,32 @@ testing__scorecard__verdict() {
     return 0
   fi
 
-  if ! @is_true "$(@get "$1" '.configured')"; then
+  if @get __testing__scorecard__verdict__get_1 "$1" '.configured'; ! @is_true "$__testing__scorecard__verdict__get_1"; then
     println "$__testing__scorecard__gate__CLEAN"
     return 0
   fi
 
-  if ! @is_true "$(@get "$1" '.summary.ready')"; then
+  if @get __testing__scorecard__verdict__get_2 "$1" '.summary.ready'; ! @is_true "$__testing__scorecard__verdict__get_2"; then
     log "testing scorecard: mapping incomplete -- see gaps above."
     println "$__testing__scorecard__gate__BLOCKED"
     return 0
   fi
 
-  __testing__scorecard__verdict__advisory="$(@get "$1" '.summary.undeclared_dirs' 0)"
+  @get __testing__scorecard__verdict__advisory "$1" '.summary.undeclared_dirs' 0
   if [ "$__testing__scorecard__verdict__advisory" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__advisory undeclared directory(ies) reported above -- advisory."
     println "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  __testing__scorecard__verdict__trace="$(@get "$1" '.summary.trace_gaps' 0)"
+  @get __testing__scorecard__verdict__trace "$1" '.summary.trace_gaps' 0
   if [ "$__testing__scorecard__verdict__trace" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__trace file(s) the trace map reads that selection would not answer for, reported above -- advisory."
     println "$__testing__scorecard__gate__ADVISORY"
     return 0
   fi
 
-  __testing__scorecard__verdict__reach="$(@get "$1" '.summary.reach_gaps' 0)"
+  @get __testing__scorecard__verdict__reach "$1" '.summary.reach_gaps' 0
   if [ "$__testing__scorecard__verdict__reach" -gt 0 ]; then
     log "testing scorecard: mapping complete, with $__testing__scorecard__verdict__reach suite(s) seen reaching outside their process tree and not marked out_of_tree, reported above -- advisory."
     println "$__testing__scorecard__gate__ADVISORY"

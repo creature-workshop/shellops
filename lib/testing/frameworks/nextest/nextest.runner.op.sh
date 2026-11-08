@@ -64,9 +64,10 @@ cargo's default suite config under this runner's id, run under the "tia"
 profile.
 FUN
   @suite_defaults() {
-    @set "$(cargo_suite_defaults)" \
+    @set __at_out "$(cargo_suite_defaults)" \
       '.runner' "nextest" \
       '.profile' "tia"
+    println "$__at_out"
   }
 
   :<<'FUN'

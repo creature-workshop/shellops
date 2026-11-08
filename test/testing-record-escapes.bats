@@ -54,9 +54,9 @@ run_main_with_stubbed_forge() {
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
-forge__list_review_comments() { @arr; }
+forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
 forge__sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
-forge__get_review() { @obj '.base' "$REVIEW_TARGET"; }
+forge__get_review() { @obj __forge__get_review__out '.base' "$REVIEW_TARGET"; println "$__forge__get_review__out"; }
 forge__default_branch() { printf 'main\n'; }
 target_reports() {
   printf 'TARGET REPORTS read for %s\n' "$2" >&2
@@ -222,9 +222,9 @@ run_main_with_stubbed_forge_and_linear() {
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
-forge__list_review_comments() { @arr; }
+forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
 forge__sync_managed_comment() { printf '7\n'; }
-forge__get_review() { @obj '.base' main; }
+forge__get_review() { @obj __forge__get_review__out '.base' main; println "$__forge__get_review__out"; }
 forge__default_branch() { printf 'main\n'; }
 linear__list_teams() { printf '%s\n' '[{"id":"team-ops","key":"OPS","name":"Operations"}]'; }
 linear__create_issue() {
@@ -338,9 +338,9 @@ run_main_landed() {
 export PROJ="$SHELLOPS_DIR"
 unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 source "$SHELLOPS_DIR/actions/testing/record-escapes" > /dev/null 2>&1
-forge__list_review_comments() { @arr; }
+forge__list_review_comments() { @arr __forge__list_review_comments__out; println "$__forge__list_review_comments__out"; }
 forge__sync_managed_comment() { printf 'SYNCED: %s\n' "$4" >&2; printf '7\n'; }
-forge__get_review() { @obj '.base' "$REVIEW_TARGET"; }
+forge__get_review() { @obj __forge__get_review__out '.base' "$REVIEW_TARGET"; println "$__forge__get_review__out"; }
 forge__default_branch() { printf 'main\n'; }
 forge__code_review_refs() { printf '%s\n' "$1" | grep -oE '![0-9]+' | tr -d '!' || true; }
 git__commit_message() { printf '%s\n' "$COMMIT_MESSAGE"; }

@@ -14,7 +14,8 @@ the struct through this function, so the comparison holds on every backend.
   json_of "$(@arr a b)"  ->  ["a","b"]
 DOC
 json_of() {
-  @dump "$1" | jq -c '.'
+  @dump __json_of__out "$1"
+  println "$__json_of__out" | jq -c '.'
 }
 
 : <<'DOC'
@@ -38,7 +39,7 @@ call printed it.
   document_as_json 'done'          ->  done
 DOC
 document_as_json() {
-  if __document_as_json__text="$(@dump "$1" 2>/dev/null)"; then
+  if @dump __document_as_json__text "$1" 2>/dev/null; then
     printf '%s\n' "$__document_as_json__text"
   else
     printf '%s\n' "$1"

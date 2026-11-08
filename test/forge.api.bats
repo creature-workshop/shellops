@@ -71,38 +71,42 @@ EOF
 # Shared owner/repo/token plus the ids each writer addresses. Built with @obj
 # so a case that needs a different field @set's it rather than reserializing.
 gitlab_comment_opts() {
-  @obj \
+  @obj __gitlab_comment_opts__out \
     '.owner' 'a' \
     '.repo' 'b' \
     '.review_number' '7' \
     '.comment_id' 'gid://gitlab/Note/4070' \
     '.token' 'x'
+  println "$__gitlab_comment_opts__out"
 }
 
 forgejo_comment_opts() {
-  @obj \
+  @obj __forgejo_comment_opts__out \
     '.owner' 'a' \
     '.repo' 'b' \
     '.comment_id' '4070' \
     '.token' 'x'
+  println "$__forgejo_comment_opts__out"
 }
 
 gitlab_review_opts() {
-  @obj \
+  @obj __gitlab_review_opts__out \
     '.owner' 'a' \
     '.repo' 'b' \
     '.review_number' '7' \
     '.body' 'd' \
     '.token' 'x'
+  println "$__gitlab_review_opts__out"
 }
 
 forgejo_review_opts() {
-  @obj \
+  @obj __forgejo_review_opts__out \
     '.owner' 'a' \
     '.repo' 'b' \
     '.review_number' '42' \
     '.body' 'd' \
     '.token' 'x'
+  println "$__forgejo_review_opts__out"
 }
 
 # Prints "complete" when every forge_* dispatcher has a gitlab_*, forgejo_* and
@@ -599,9 +603,11 @@ forge__token_env_for github
 @test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
   run on_forge gitlab 'forge__no_run_push_options'
   assert_success
-  assert_output "$(@arr ci.skip)"
+  @arr at1 ci.skip
+  assert_output "$at1"
 
   run on_forge forgejo 'forge__no_run_push_options'
   assert_success
-  assert_output "$(@arr)"
+  @arr at2
+  assert_output "$at2"
 }

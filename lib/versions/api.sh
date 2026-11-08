@@ -103,13 +103,14 @@ versions__parse_version() {
       ;;
   esac
 
-  @obj \
+  @obj __versions__parse_version__out \
     '.major' "$__versions__parse_version__major" \
     '.minor' "$__versions__parse_version__minor" \
     '.patch' "$__versions__parse_version__patch" \
     '.pre_type' "$__versions__parse_version__pre_type" \
     '.pre_inc' "$__versions__parse_version__pre_inc" \
     '.format' "$__versions__parse_version__format"
+  println "$__versions__parse_version__out"
 }
 
 : <<'PUB_FUN'
@@ -143,15 +144,17 @@ format reads it.
 PUB_FUN
 versions__with_prerelease() {
   if ! @defined "$2"; then
-    @set "$1" '.pre_type' "" '.pre_inc' "" '.format' ""
+    @set __versions__with_prerelease__out "$1" '.pre_type' "" '.pre_inc' "" '.format' ""
+    println "$__versions__with_prerelease__out"
     return 0
   fi
 
   __versions__with_prerelease__format="$(versions__format_of "$2")" || return 1
-  @set "$1" \
+  @set __versions__with_prerelease__out "$1" \
     '.pre_type' "$(versions__format__call "$__versions__with_prerelease__format" tier "$2")" \
     '.pre_inc' "$(versions__format__call "$__versions__with_prerelease__format" count "$2")" \
     '.format' "$__versions__with_prerelease__format"
+  println "$__versions__with_prerelease__out"
 }
 
 : <<'PUB_FUN'
@@ -197,7 +200,9 @@ an awk program ranking tiers takes as its tiers variable
   versions__tier_words  ->  dev alpha beta rc
 PUB_FUN
 versions__tier_words() {
-  @join "$(@enum_values versions__TIER)" ' '
+  @enum_values __versions__tier_words__enum_values_1 versions__TIER
+  @join __versions__tier_words__out "$__versions__tier_words__enum_values_1" ' '
+  println "$__versions__tier_words__out"
 }
 
 : <<'PUB_FUN'
@@ -212,7 +217,8 @@ versions__tier_rank() {
     return 0
   fi
 
-  @enum_rank versions__TIER "$1"
+  @enum_rank __versions__tier_rank__out versions__TIER "$1"
+  println "$__versions__tier_rank__out"
 }
 
 : <<'PUB_FUN'
@@ -310,8 +316,8 @@ Example:
 - 1.0.0-rc.20 -> false
 PUB_FUN
 versions__is_release_version() {
-  __versions__is_release_version__parsed="$(versions__parse_version "$1")" || __versions__is_release_version__parsed="$(@obj)"
-  __versions__is_release_version__pre_type="$(@get "$__versions__is_release_version__parsed" '.pre_type' '')"
+    __versions__is_release_version__parsed="$(versions__parse_version "$1")" || @obj __versions__is_release_version__parsed
+  @get __versions__is_release_version__pre_type "$__versions__is_release_version__parsed" '.pre_type' ''
   ! @defined "$__versions__is_release_version__pre_type"
 }
 
@@ -327,7 +333,7 @@ Example:
 - etc
 PUB_FUN
 versions__get_release_type() {
-  __versions__get_release_type__parsed="$(versions__parse_version "$1")" || __versions__get_release_type__parsed="$(@obj)"
+    __versions__get_release_type__parsed="$(versions__parse_version "$1")" || @obj __versions__get_release_type__parsed
 
   @let "$__versions__get_release_type__parsed" __versions__get_release_type__ pre_type patch minor
   @defined "$__versions__get_release_type__patch" || __versions__get_release_type__patch=0
@@ -364,7 +370,7 @@ PUB_FUN
 versions__version_meets_confidence() {
   __versions__version_meets_confidence__parsed="$(versions__parse_version "$1")" || return 1
 
-  __versions__version_meets_confidence__pre_type="$(@get "$__versions__version_meets_confidence__parsed" '.pre_type' '')"
+  @get __versions__version_meets_confidence__pre_type "$__versions__version_meets_confidence__parsed" '.pre_type' ''
   if ! @defined "$__versions__version_meets_confidence__pre_type"; then
     return 0
   fi
@@ -452,7 +458,8 @@ versions__compare_versions.
 PUB_FUN
 versions__version_is_newer() {
   __versions__version_is_newer__order="$(versions__compare_versions "$1" "$2")"
-  @equals "$__versions__version_is_newer__order" "$(@int -1)"
+  @equals __versions__version_is_newer__out "$__versions__version_is_newer__order" "$(@int -1)"
+  println "$__versions__version_is_newer__out"
 }
 
 : <<'FUN'
@@ -690,7 +697,8 @@ versions__tag_for_version() {
   Usage: versions__tag_exists "v0.8.0"  # -> true
 PUB_FUN
 versions__tag_exists() {
-  @succeeds git show-ref --verify --quiet "refs/tags/$1"
+  @succeeds __versions__tag_exists__out git show-ref --verify --quiet "refs/tags/$1"
+  println "$__versions__tag_exists__out"
 }
 
 : <<'PUB_FUN'
@@ -706,19 +714,21 @@ Usage: versions__tag_at <ref>
 PUB_FUN
 versions__tag_at() {
   __versions__tag_at__tags="$(git__tags_at "$1")" || return 1
-  __versions__tag_at__found="$(@find __versions__tag_at__is_version "$__versions__tag_at__tags")"
-  if [ "$__versions__tag_at__found" = "$(@null)" ]; then
+  @find __versions__tag_at__found __versions__tag_at__is_version "$__versions__tag_at__tags"
+  if @null __versions__tag_at__null_2; [ "$__versions__tag_at__found" = "$__versions__tag_at__null_2" ]; then
     return 0
   fi
 
-  @unwrap "$__versions__tag_at__found"
+  @unwrap __versions__tag_at__out "$__versions__tag_at__found"
+  println "$__versions__tag_at__out"
 }
 
 : <<'FUN'
 @find callback: whether the wrapped tag $1 names a version.
 FUN
 __versions__tag_at__is_version() {
-  versions__is_valid_semver "$(@unwrap "$1")"
+  @unwrap __versions__tag_at__is_version__unwrap_3 "$1"
+  versions__is_valid_semver "$__versions__tag_at__is_version__unwrap_3"
 }
 
 : <<'PUB_FUN'
@@ -807,25 +817,26 @@ versions__list_commits() {
 
   __versions__list_commits__lines="$(git log --oneline --no-merges "${__versions__list_commits__begin}..${__versions__list_commits__end}")"
   if ! @defined "$__versions__list_commits__lines"; then
-    @arr
+    @arr __versions__list_commits__out
+    println "$__versions__list_commits__out"
     return
   fi
 
   # Pipe into the loop (no here-strings/process substitution) and echo the
   # accumulated array from inside the subshell so it reaches stdout.
   println "$__versions__list_commits__lines" | {
-    objects="$(@arr)"
+    @arr objects
     while IFS= read -r line; do
       hash="${line%% *}"
       message="${line#* }"
       review_number="$(__versions__extract_review_number "$message")"
 
-      objects="$(@push "$objects" "$(
+      @push objects "$objects" "$(
         @obj \
           '.hash' "$hash" \
           '.message' "$message" \
           '.review_number' "$review_number"
-      )")"
+      )"
     done
     println "$objects"
   }
@@ -989,7 +1000,8 @@ __versions__is_same_channel() {
       __versions__same_major_channel "$__versions__is_same_channel__candidate" "$2"
       ;;
     *)
-      @false
+      @false __versions__is_same_channel__out
+      println "$__versions__is_same_channel__out"
       ;;
   esac
 }
@@ -1001,7 +1013,10 @@ the parsed <current>; <default> stands in for a field either lacks.
 Usage: __versions__same_field "$candidate" "$current" '.pre_type' ''
 FUN
 __versions__same_field() {
-  @succeeds [ "$(@get "$1" "$3" "${4:-}")" = "$(@get "$2" "$3" "${4:-}")" ]
+  @get __versions__same_field__get_4 "$1" "$3" "${4:-}"
+  @get __versions__same_field__get_5 "$2" "$3" "${4:-}"
+  @succeeds __versions__same_field__out [ "$__versions__same_field__get_4" = "$__versions__same_field__get_5" ]
+  println "$__versions__same_field__out"
 }
 
 : <<'FUN'
@@ -1009,7 +1024,9 @@ Prints the struct boolean for whether the parsed <candidate> is a final release
 (carries no pre_type).
 FUN
 __versions__is_final_release() {
-  @fails @defined "$(@get "$1" '.pre_type')"
+  @get __versions__is_final_release__get_6 "$1" '.pre_type'
+  @fails __versions__is_final_release__out @defined "$__versions__is_final_release__get_6"
+  println "$__versions__is_final_release__out"
 }
 
 : <<'FUN'
@@ -1019,9 +1036,11 @@ FUN
 __versions__same_prerelease_channel() {
   if @is_true "$(__versions__same_target_release "$1" "$2")" \
     && @is_true "$(__versions__same_field "$1" "$2" '.pre_type' '')"; then
-    @true
+    @true __versions__same_prerelease_channel__out
+    println "$__versions__same_prerelease_channel__out"
   else
-    @false
+    @false __versions__same_prerelease_channel__out
+    println "$__versions__same_prerelease_channel__out"
   fi
 }
 
@@ -1032,9 +1051,11 @@ __versions__same_patch_channel() {
   if @is_true "$(__versions__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.minor')" \
     && @is_true "$(__versions__is_final_release "$1")"; then
-    @true
+    @true __versions__same_patch_channel__out
+    println "$__versions__same_patch_channel__out"
   else
-    @false
+    @false __versions__same_patch_channel__out
+    println "$__versions__same_patch_channel__out"
   fi
 }
 
@@ -1042,12 +1063,14 @@ __versions__same_patch_channel() {
 A final x.y.0 in the same major: the series a minor tag advances.
 FUN
 __versions__same_minor_channel() {
-  if @is_true "$(__versions__same_field "$1" "$2" '.major')" \
-    && [ "$(@get "$1" '.patch')" = "0" ] \
+  if @get __versions__same_minor_channel__get_7 "$1" '.patch'; @is_true "$(__versions__same_field "$1" "$2" '.major')" \
+    && [ "$__versions__same_minor_channel__get_7" = "0" ] \
     && @is_true "$(__versions__is_final_release "$1")"; then
-    @true
+    @true __versions__same_minor_channel__out
+    println "$__versions__same_minor_channel__out"
   else
-    @false
+    @false __versions__same_minor_channel__out
+    println "$__versions__same_minor_channel__out"
   fi
 }
 
@@ -1059,9 +1082,11 @@ __versions__same_major_channel() {
   if [ "$__versions__same_major_channel__minor" = "0" ] \
     && [ "$__versions__same_major_channel__patch" = "0" ] \
     && @is_true "$(__versions__is_final_release "$1")"; then
-    @true
+    @true __versions__same_major_channel__out
+    println "$__versions__same_major_channel__out"
   else
-    @false
+    @false __versions__same_major_channel__out
+    println "$__versions__same_major_channel__out"
   fi
   @unlet __versions__same_major_channel__ minor patch
 }
@@ -1076,9 +1101,11 @@ __versions__same_target_release() {
   if @is_true "$(__versions__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.minor')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.patch')"; then
-    @true
+    @true __versions__same_target_release__out
+    println "$__versions__same_target_release__out"
   else
-    @false
+    @false __versions__same_target_release__out
+    println "$__versions__same_target_release__out"
   fi
 }
 

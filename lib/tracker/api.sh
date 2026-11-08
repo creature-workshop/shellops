@@ -80,7 +80,7 @@ __tracker__ROLES="plan states tickets ticket update link unlink create delete"
 __tracker__REQUIRED="plan states tickets ticket update link unlink create delete"
 
 # CONST: The types a state of any tracker is of, as a struct string array.
-__tracker__TYPES="$(@arr backlog todo in_progress in_review "done" cancelled)"
+@arr __tracker__TYPES backlog todo in_progress in_review "done" cancelled
 
 # CONST: The plan file a repository with no tracker keeps, relative to its root: under .ops/data, the XDG data of the project, what a program writes and reads back and the repository keeps.
 __tracker__PLAN_FILE=".ops/data/plan.yaml"
@@ -125,7 +125,8 @@ Prints true when <type> is one of the types, false otherwise.
 Usage: tracker__is_type in_review
 PUB_FUN
 tracker__is_type() {
-  @any __tracker__type_equals "$(tracker__types)" "$1"
+  @any __tracker__is_type__out __tracker__type_equals "$(tracker__types)" "$1"
+  println "$__tracker__is_type__out"
 }
 
 : <<'FUN'
@@ -133,7 +134,8 @@ Succeeds when the struct string <element> is the type <type>; the callback
 @any runs over the types.
 FUN
 __tracker__type_equals() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __tracker__type_equals__unwrap_1 "$1"
+  [ "$__tracker__type_equals__unwrap_1" = "$2" ]
 }
 
 : <<'PUB_FUN'
@@ -143,7 +145,10 @@ tracker__types.
 Usage: tracker__new_state "In Review" in_review
 PUB_FUN
 tracker__new_state() {
-  @obj '.name' "$(@wrap "$1")" '.type' "$(@wrap "$2")"
+  @wrap __tracker__new_state__wrap_2 "$1"
+  @wrap __tracker__new_state__wrap_3 "$2"
+  @obj __tracker__new_state__out '.name' "$__tracker__new_state__wrap_2" '.type' "$__tracker__new_state__wrap_3"
+  println "$__tracker__new_state__out"
 }
 
 : <<'PUB_FUN'
@@ -153,7 +158,8 @@ has when it declares none of its own.
   tracker__default_states  ->  [{"name":"backlog","type":"backlog"}, ..., {"name":"cancelled","type":"cancelled"}]
 PUB_FUN
 tracker__default_states() {
-  @map __tracker__default_state "$(tracker__types)"
+  @map __tracker__default_states__out __tracker__default_state "$(tracker__types)"
+  println "$__tracker__default_states__out"
 }
 
 : <<'FUN'
@@ -161,7 +167,9 @@ Prints the state named for the struct string <type>, of that type; the
 callback @map runs over the types.
 FUN
 __tracker__default_state() {
-  tracker__new_state "$(@unwrap "$1")" "$(@unwrap "$1")"
+  @unwrap __tracker__default_state__unwrap_4 "$1"
+  @unwrap __tracker__default_state__unwrap_5 "$1"
+  tracker__new_state "$__tracker__default_state__unwrap_4" "$__tracker__default_state__unwrap_5"
 }
 
 : <<'PUB_FUN'
@@ -171,13 +179,16 @@ the states there are, when none has that name.
 Usage: tracker__state_named "$(tracker__states "$scope")" "In Review"
 PUB_FUN
 tracker__state_named() {
-  __tracker__state_named__found="$(@filter "$1" ".name == \"$2\"")"
+  @filter __tracker__state_named__found "$1" ".name == \"$2\""
   if @empty "$__tracker__state_named__found"; then
-    error "no state named $2; the tracker's states: $(@join "$(@pluck "$1" '.name')" ', ')"
+    @pluck __tracker__state_named__pluck_6 "$1" '.name'
+    @join __tracker__state_named__join_7 "$__tracker__state_named__pluck_6" ', '
+    error "no state named $2; the tracker's states: $__tracker__state_named__join_7"
     return 1
   fi
 
-  @first "$__tracker__state_named__found"
+  @first __tracker__state_named__out "$__tracker__state_named__found"
+  println "$__tracker__state_named__out"
 }
 
 : <<'PUB_FUN'
@@ -190,12 +201,18 @@ Usage: tracker__new_scope linear SHOP "Hermes Hackathon"
        tracker__new_scope github hermes-agent "" public creature-workshop
 PUB_FUN
 tracker__new_scope() {
-  @obj \
-    '.name' "$(@wrap "${4:-$1}")" \
-    '.kind' "$(@wrap "$1")" \
-    '.org' "$(@wrap "${5:-}")" \
-    '.key' "$(@wrap "$2")" \
-    '.project' "$(@wrap "${3:-}")"
+  @wrap __tracker__new_scope__wrap_8 "${4:-$1}"
+  @wrap __tracker__new_scope__wrap_9 "$1"
+  @wrap __tracker__new_scope__wrap_10 "${5:-}"
+  @wrap __tracker__new_scope__wrap_11 "$2"
+  @wrap __tracker__new_scope__wrap_12 "${3:-}"
+  @obj __tracker__new_scope__out \
+    '.name' "$__tracker__new_scope__wrap_8" \
+    '.kind' "$__tracker__new_scope__wrap_9" \
+    '.org' "$__tracker__new_scope__wrap_10" \
+    '.key' "$__tracker__new_scope__wrap_11" \
+    '.project' "$__tracker__new_scope__wrap_12"
+  println "$__tracker__new_scope__out"
 }
 
 : <<'PUB_FUN'
@@ -208,11 +225,12 @@ the filter to its API and applies the rest itself.
 Usage: filter="$(@set "$(tracker__new_filter)" '.type' in_progress)"
 PUB_FUN
 tracker__new_filter() {
-  @obj \
+  @obj __tracker__new_filter__out \
     '.state' "" \
     '.type' "" \
     '.milestone' "" \
     '.assignee' ""
+  println "$__tracker__new_filter__out"
 }
 
 : <<'PUB_FUN'
@@ -223,7 +241,8 @@ part of a filter its API cannot.
 Usage: tracker__filter_tickets "$tickets" "$filter"
 PUB_FUN
 tracker__filter_tickets() {
-  @jq "$__tracker__DIR/filter_tickets.jq" "$1" --argjson filter "$2"
+  @jq __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.jq" "$1" --argjson filter "$2"
+  println "$__tracker__filter_tickets__out"
 }
 
 : <<'PUB_FUN'
@@ -234,9 +253,10 @@ before the update.
 Usage: changes="$(@set "$(tracker__new_changes)" '.state' "In Review")"
 PUB_FUN
 tracker__new_changes() {
-  @obj \
+  @obj __tracker__new_changes__out \
     '.state' "" \
     '.milestone' ""
+  println "$__tracker__new_changes__out"
 }
 
 : <<'PUB_FUN'
@@ -250,12 +270,13 @@ default state.
 Usage: ticket="$(@set "$(tracker__new_ticket)" '.title' "Record the demo" '.estimate' 2)"
 PUB_FUN
 tracker__new_ticket() {
-  @obj \
+  @obj __tracker__new_ticket__out \
     '.title' "" \
     '.state' "" \
     '.milestone' "" \
     '.estimate' "" \
     '.description' ""
+  println "$__tracker__new_ticket__out"
 }
 
 : <<'PUB_FUN'
@@ -276,7 +297,8 @@ tracker__scopes() {
   __tracker__scopes__root="${1:-$PROJ}"
   __tracker__scopes__declared="$(__tracker__scopes__declared "$__tracker__scopes__root")" || return 1
   if ! @empty "$__tracker__scopes__declared"; then
-    @map __tracker__scopes__declared_scope "$__tracker__scopes__declared"
+    @map __tracker__scopes__out __tracker__scopes__declared_scope "$__tracker__scopes__declared"
+    println "$__tracker__scopes__out"
     return 0
   fi
 
@@ -295,14 +317,17 @@ Prints the scopes the manifest declaration of <root> lists under
 are written; empty when it has neither.
 FUN
 __tracker__scopes__declared() {
-  __tracker__scopes__declared__list="$(self__config__get manifest '.trackers' "$(@arr)" "$1")" || return 1
+  @arr __tracker__scopes__declared__arr_13
+  __tracker__scopes__declared__list="$(self__config__get manifest '.trackers' "$__tracker__scopes__declared__arr_13" "$1")" || return 1
   __tracker__scopes__declared__one="$(self__config__get manifest '.tracker' '' "$1")" || return 1
   if ! @empty "$__tracker__scopes__declared__list"; then
     println "$__tracker__scopes__declared__list"
-  elif @defined "$(@get "$__tracker__scopes__declared__one" '.kind' '')"; then
-    @arr "$__tracker__scopes__declared__one"
+  elif @get __tracker__scopes__declared__get_14 "$__tracker__scopes__declared__one" '.kind' ''; @defined "$__tracker__scopes__declared__get_14"; then
+    @arr __tracker__scopes__declared__out "$__tracker__scopes__declared__one"
+    println "$__tracker__scopes__declared__out"
   else
-    @arr
+    @arr __tracker__scopes__declared__out
+    println "$__tracker__scopes__declared__out"
   fi
 }
 
@@ -312,14 +337,14 @@ the linear team its manifest names, one for its plan file, each when it
 has it; empty when it has neither.
 FUN
 __tracker__scopes__fallback() {
-  __tracker__scopes__fallback__scopes="$(@arr)"
+  @arr __tracker__scopes__fallback__scopes
   __tracker__scopes__fallback__team="$(self__config__get manifest '."linear-team"' '' "$1")" || return 1
   if @defined "$__tracker__scopes__fallback__team"; then
-    __tracker__scopes__fallback__scopes="$(@push "$__tracker__scopes__fallback__scopes" "$(tracker__new_scope linear "$__tracker__scopes__fallback__team")")"
+    @push __tracker__scopes__fallback__scopes "$__tracker__scopes__fallback__scopes" "$(tracker__new_scope linear "$__tracker__scopes__fallback__team")"
   fi
 
   if [ -f "$1/$__tracker__PLAN_FILE" ]; then
-    __tracker__scopes__fallback__scopes="$(@push "$__tracker__scopes__fallback__scopes" "$(tracker__new_scope file "$__tracker__PLAN_FILE")")"
+    @push __tracker__scopes__fallback__scopes "$__tracker__scopes__fallback__scopes" "$(tracker__new_scope file "$__tracker__PLAN_FILE")"
   fi
 
   println "$__tracker__scopes__fallback__scopes"
@@ -330,12 +355,18 @@ Prints the scope a declared block <declared> names, with its name, org,
 key and project present even when the block leaves them out.
 FUN
 __tracker__scopes__declared_scope() {
+  @get __tracker__scopes__declared_scope__get_15 "$1" '.kind'
+  @get __tracker__scopes__declared_scope__get_16 "$1" '.key' ''
+  @get __tracker__scopes__declared_scope__get_17 "$1" '.project' ''
+  @get __tracker__scopes__declared_scope__get_18 "$1" '.kind'
+  @get __tracker__scopes__declared_scope__get_19 "$1" '.name' "$__tracker__scopes__declared_scope__get_18"
+  @get __tracker__scopes__declared_scope__get_20 "$1" '.org' ''
   tracker__new_scope \
-    "$(@get "$1" '.kind')" \
-    "$(@get "$1" '.key' '')" \
-    "$(@get "$1" '.project' '')" \
-    "$(@get "$1" '.name' "$(@get "$1" '.kind')")" \
-    "$(@get "$1" '.org' '')"
+    "$__tracker__scopes__declared_scope__get_15" \
+    "$__tracker__scopes__declared_scope__get_16" \
+    "$__tracker__scopes__declared_scope__get_17" \
+    "$__tracker__scopes__declared_scope__get_19" \
+    "$__tracker__scopes__declared_scope__get_20"
 }
 
 : <<'PUB_FUN'
@@ -347,7 +378,8 @@ args:
 PUB_FUN
 tracker__scope() {
   __tracker__scope__scopes="$(tracker__scopes "${1:-}")" || return 1
-  @first "$__tracker__scope__scopes"
+  @first __tracker__scope__out "$__tracker__scope__scopes"
+  println "$__tracker__scope__out"
 }
 
 : <<'PUB_FUN'
@@ -357,13 +389,16 @@ the scopes there are, when none has that name.
 Usage: tracker__scope_named "$(tracker__scopes)" public
 PUB_FUN
 tracker__scope_named() {
-  __tracker__scope_named__found="$(@filter "$1" ".name == \"$2\"")"
+  @filter __tracker__scope_named__found "$1" ".name == \"$2\""
   if @empty "$__tracker__scope_named__found"; then
-    error "no tracker named $2; the declared ones: $(@join "$(@pluck "$1" '.name')" ', ')"
+    @pluck __tracker__scope_named__pluck_21 "$1" '.name'
+    @join __tracker__scope_named__join_22 "$__tracker__scope_named__pluck_21" ', '
+    error "no tracker named $2; the declared ones: $__tracker__scope_named__join_22"
     return 1
   fi
 
-  @first "$__tracker__scope_named__found"
+  @first __tracker__scope_named__out "$__tracker__scope_named__found"
+  println "$__tracker__scope_named__out"
 }
 
 : <<'PUB_FUN'
@@ -377,8 +412,10 @@ args:
 PUB_FUN
 tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
-  __tracker__declared_plan__plans="$(@map tracker__plan "$__tracker__declared_plan__scopes")" || return 1
-  @jq "$__tracker__DIR/merge.jq" "$(@obj '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans")"
+  @map __tracker__declared_plan__plans tracker__plan "$__tracker__declared_plan__scopes" || return 1
+  @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
+  @jq __tracker__declared_plan__out "$__tracker__DIR/merge.jq" "$__tracker__declared_plan__obj_23"
+  println "$__tracker__declared_plan__out"
 }
 
 : <<'PUB_FUN'
@@ -390,20 +427,24 @@ Usage: tracker__scope_of_ticket SHOP-44
 PUB_FUN
 tracker__scope_of_ticket() {
   __tracker__scope_of_ticket__plan="$(tracker__declared_plan "${2:-}")" || return 1
-  __tracker__scope_of_ticket__found="$(@filter "$(@get "$__tracker__scope_of_ticket__plan" '.tickets')" ".key == \"$1\" and (.stub | not)")"
+  @get __tracker__scope_of_ticket__get_24 "$__tracker__scope_of_ticket__plan" '.tickets'
+  @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__get_24" ".key == \"$1\" and (.stub | not)"
   if @empty "$__tracker__scope_of_ticket__found"; then
     error "no ticket $1 in the plan of any declared tracker"
     return 1
   fi
 
-  tracker__scope_named "$(tracker__scopes "${2:-}")" "$(@get "$(@first "$__tracker__scope_of_ticket__found")" '.tracker')"
+  @first __tracker__scope_of_ticket__first_25 "$__tracker__scope_of_ticket__found"
+  @get __tracker__scope_of_ticket__get_26 "$__tracker__scope_of_ticket__first_25" '.tracker'
+  tracker__scope_named "$(tracker__scopes "${2:-}")" "$__tracker__scope_of_ticket__get_26"
 }
 
 : <<'FUN'
 Prints the name of the tracker the scope <scope> names: its .kind.
 FUN
 __tracker__kind_of() {
-  @get "$1" '.kind'
+  @get __tracker__kind_of__out "$1" '.kind'
+  println "$__tracker__kind_of__out"
 }
 
 : <<'PUB_FUN'
@@ -426,7 +467,8 @@ PUB_FUN
 tracker__tickets() {
   __tracker__tickets__filter="${2:-$(tracker__new_filter)}"
   __tracker__tickets__tickets="$(kinds__call tracker "$(__tracker__kind_of "$1")" tickets "$1" "$__tracker__tickets__filter")" || return 1
-  @map __tracker__with_tracker_of "$__tracker__tickets__tickets" "$1"
+  @map __tracker__tickets__out __tracker__with_tracker_of "$__tracker__tickets__tickets" "$1"
+  println "$__tracker__tickets__out"
 }
 
 : <<'FUN'
@@ -456,8 +498,9 @@ args:
 PUB_FUN
 tracker__declared_states() {
   __tracker__declared_states__scopes="$(tracker__scopes "${1:-}")" || return 1
-  __tracker__declared_states__read="$(@map __tracker__declared_states__of_scope "$__tracker__declared_states__scopes")" || return 1
-  @jq "$__tracker__DIR/declared_states.jq" "$__tracker__declared_states__read"
+  @map __tracker__declared_states__read __tracker__declared_states__of_scope "$__tracker__declared_states__scopes" || return 1
+  @jq __tracker__declared_states__out "$__tracker__DIR/declared_states.jq" "$__tracker__declared_states__read"
+  println "$__tracker__declared_states__out"
 }
 
 : <<'FUN'
@@ -466,7 +509,8 @@ Prints the scope <scope> with its states, {scope, states}; the callback
 FUN
 __tracker__declared_states__of_scope() {
   __tracker__declared_states__of_scope__states="$(tracker__states "$1")" || return 1
-  @obj '.scope' "$1" '.states' "$__tracker__declared_states__of_scope__states"
+  @obj __tracker__declared_states__of_scope__out '.scope' "$1" '.states' "$__tracker__declared_states__of_scope__states"
+  println "$__tracker__declared_states__of_scope__out"
 }
 
 : <<'PUB_FUN'
@@ -537,7 +581,10 @@ Prints the ticket <ticket> carrying the name of the scope <scope> as its
 tracker, the way the union plan's tickets do.
 FUN
 __tracker__with_tracker() {
-  @set "$2" '.tracker' "$(@wrap "$(@get "$1" '.name')")"
+  @get __tracker__with_tracker__get_27 "$1" '.name'
+  @wrap __tracker__with_tracker__wrap_28 "$__tracker__with_tracker__get_27"
+  @set __tracker__with_tracker__out "$2" '.tracker' "$__tracker__with_tracker__wrap_28"
+  println "$__tracker__with_tracker__out"
 }
 
 : <<'PUB_FUN'
@@ -576,7 +623,7 @@ PUB_FUN
 tracker__link_tickets() {
   __tracker__link_tickets__blocker="$(tracker__scope_of_ticket "$1" "${3:-}")" || return 1
   __tracker__link_tickets__blocked="$(tracker__scope_of_ticket "$2" "${3:-}")" || return 1
-  if [ "$(@get "$__tracker__link_tickets__blocker" '.name')" != "$(@get "$__tracker__link_tickets__blocked" '.name')" ]; then
+  if @get __tracker__link_tickets__get_30 "$__tracker__link_tickets__blocked" '.name'; @get __tracker__link_tickets__get_29 "$__tracker__link_tickets__blocker" '.name'; [ "$__tracker__link_tickets__get_29" != "$__tracker__link_tickets__get_30" ]; then
     error "$1 and $2 are in different trackers; write \"Blocked by $1\" in $2's description instead"
     return 1
   fi
@@ -619,7 +666,7 @@ tracker__create_in() {
   if @defined "$1"; then
     __tracker__create_in__scope="$(tracker__scope_named "$__tracker__create_in__scopes" "$1")" || return 1
   else
-    __tracker__create_in__scope="$(@first "$__tracker__create_in__scopes")"
+    @first __tracker__create_in__scope "$__tracker__create_in__scopes"
   fi
 
   tracker__create "$__tracker__create_in__scope" "$2"

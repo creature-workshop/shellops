@@ -29,7 +29,8 @@ record_file() {
 @test "testing__metrics__record_verdict: a clean verdict is an empty escapes list on the record" {
   stage_record one selected impacted_areas 3 10 40
 
-  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$(@arr)"
+  @arr at1
+  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at1"
   assert_success
   assert_equal "$(jq -c '.escapes' "$(record_file one)")" '[]'
 }
@@ -47,7 +48,8 @@ record_file() {
 @test "testing__metrics__record_verdict: the escapes found go on the record and the rest of it stands" {
   stage_record one selected impacted_areas 3 10 40
 
-  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$(@arr test/a.bats test/b.bats)"
+  @arr at2 test/a.bats test/b.bats
+  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at2"
   assert_success
   assert_equal "$(jq -c '.escapes' "$(record_file one)")" '["test/a.bats","test/b.bats"]'
   assert_equal "$(jq -c '.selection.reason' "$(record_file one)")" '"impacted_areas"'
@@ -55,7 +57,8 @@ record_file() {
 
 @test "testing__metrics__record_verdict: the judged record still reads back through the schema" {
   stage_record one selected impacted_areas 3 10 40
-  testing__metrics__record_verdict "$(record_file one)" "$(@arr test/a.bats)" 2> /dev/null
+  @arr at3 test/a.bats
+  testing__metrics__record_verdict "$(record_file one)" "$at3" 2> /dev/null
 
   run testing__metrics__records
   assert_success
@@ -63,7 +66,8 @@ record_file() {
 }
 
 @test "testing__metrics__record_verdict: a missing record is a warning, not a failure" {
-  run --separate-stderr testing__metrics__record_verdict "$TESTING_METRICS_DIR/none.json" "$(@arr)"
+  @arr at4
+  run --separate-stderr testing__metrics__record_verdict "$TESTING_METRICS_DIR/none.json" "$at4"
   assert_success
   assert_equal "$(grep -c 'no verdict written' <<< "$stderr")" 1
 }
@@ -71,7 +75,8 @@ record_file() {
 @test "testing__metrics__record_verdict: a verdict the schema rejects is refused and the record stands" {
   stage_record one selected impacted_areas 3 10 40
 
-  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$(@obj '.x' 1)"
+  @obj at5 '.x' 1
+  run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at5"
   assert_success
   assert_equal "$(grep -c 'refusing to write a verdict' <<< "$stderr")" 1
   assert_equal "$(jq 'has("escapes")' "$(record_file one)")" 'false'

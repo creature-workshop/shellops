@@ -41,7 +41,9 @@ args:
   $1  The manifest JSON
 FUN
 __areas__inline_config() {
-  @compact "$(@get "$1" '.testing' 'null')"
+  @get __areas__inline_config__get_1 "$1" '.testing' 'null'
+  @compact __areas__inline_config__out "$__areas__inline_config__get_1"
+  println "$__areas__inline_config__out"
 }
 
 :<<'FUN'
@@ -51,7 +53,8 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testmap_config() {
-  __areas__load_testmap "$(@get "$1" '.testing' '')"
+  @get __areas__testmap_config__get_2 "$1" '.testing' ''
+  __areas__load_testmap "$__areas__testmap_config__get_2"
 }
 
 :<<'FUN'
@@ -77,7 +80,9 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testing_kind() {
-  @unwrap "$(@jq "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1")"
+  @jq __areas__testing_kind__jq_3 "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1"
+  @unwrap __areas__testing_kind__out "$__areas__testing_kind__jq_3"
+  println "$__areas__testing_kind__out"
 }
 
 :<<'FUN'
@@ -96,7 +101,8 @@ __areas__load_testmap() {
     printf 'null'
     return
   fi
-  @compact "$(cat "$__areas__load_testmap__path")"
+  @compact __areas__load_testmap__out "$(cat "$__areas__load_testmap__path")"
+  println "$__areas__load_testmap__out"
 }
 
 :<<'FUN'
@@ -118,7 +124,8 @@ Prints the struct boolean for whether the repo declares a testing config
 Usage: if @is_true "$(areas__has_areas_config)"; then ... fi
 PUB_FUN
 areas__has_areas_config() {
-  @succeeds @defined "$(areas__load_areas_config)"
+  @succeeds __areas__has_areas_config__out @defined "$(areas__load_areas_config)"
+  println "$__areas__has_areas_config__out"
 }
 
 :<<'PUB_FUN'
@@ -158,7 +165,8 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testmap_config_path() {
-  @get "$1" '.testing' ''
+  @get __areas__testmap_config_path__out "$1" '.testing' ''
+  println "$__areas__testmap_config_path__out"
 }
 
 :<<'PUB_FUN'
@@ -177,7 +185,8 @@ args:
   $1  The testing config object (from areas__load_areas_config)
 PUB_FUN
 areas__compute_areas() {
-  @jq "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
+  @jq __areas__compute_areas__out "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
+  println "$__areas__compute_areas__out"
 }
 
 :<<'PUB_FUN'
@@ -190,7 +199,10 @@ args:
   $1  The canonical area set (from areas__compute_areas)
 PUB_FUN
 areas__to_label_items() {
-  @reduce __areas__area_to_label_item "$(@entries "$1")" "$(@obj)"
+  @entries __areas__to_label_items__entries_4 "$1"
+  @obj __areas__to_label_items__obj_5
+  @reduce __areas__to_label_items__out __areas__area_to_label_item "$__areas__to_label_items__entries_4" "$__areas__to_label_items__obj_5"
+  println "$__areas__to_label_items__out"
 }
 
 :<<'FUN'
@@ -202,9 +214,9 @@ args:
   $2  The entry (its key is the dotted area name, its value the area)
 FUN
 __areas__area_to_label_item() {
-  __areas__area_to_label_item__name="$(@get "$2" '.key')"
-  __areas__area_to_label_item__paths="$(@get "$2" '.value.paths')"
-  __areas__area_to_label_item__joined="$(@join "$__areas__area_to_label_item__paths" ", ")"
+  @get __areas__area_to_label_item__name "$2" '.key'
+  @get __areas__area_to_label_item__paths "$2" '.value.paths'
+  @join __areas__area_to_label_item__joined "$__areas__area_to_label_item__paths" ", "
 
   if ! @defined "$__areas__area_to_label_item__joined"; then
     __areas__area_to_label_item__desc="Virtual area (no source path)"
@@ -212,5 +224,6 @@ __areas__area_to_label_item() {
     __areas__area_to_label_item__desc="Source: $__areas__area_to_label_item__joined"
   fi
 
-  @set "$1" ".\"$__areas__area_to_label_item__name\"" "$__areas__area_to_label_item__desc"
+  @set __areas__area_to_label_item__out "$1" ".\"$__areas__area_to_label_item__name\"" "$__areas__area_to_label_item__desc"
+  println "$__areas__area_to_label_item__out"
 }

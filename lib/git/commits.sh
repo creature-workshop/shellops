@@ -21,11 +21,13 @@ PUB_FUN
 git__side_commits() {
   __git__side_commits__listed="$(git -C "$(__git__repo)" rev-list --reverse "$1" "^$2")" || return 1
   if ! @defined "$__git__side_commits__listed"; then
-    @arr
+    @arr __git__side_commits__out
+    println "$__git__side_commits__out"
     return 0
   fi
 
-  @split "$__git__side_commits__listed"
+  @split __git__side_commits__out "$__git__side_commits__listed"
+  println "$__git__side_commits__out"
 }
 
 : <<'PUB_FUN'
@@ -59,7 +61,8 @@ Prints true when <ancestor> is reachable from <descendant>, false otherwise.
 Usage: git__is_ancestor <ancestor> <descendant>
 PUB_FUN
 git__is_ancestor() {
-  @succeeds git -C "$(__git__repo)" merge-base --is-ancestor "$1" "$2"
+  @succeeds __git__is_ancestor__out git -C "$(__git__repo)" merge-base --is-ancestor "$1" "$2"
+  println "$__git__is_ancestor__out"
 }
 
 : <<'PUB_FUN'
@@ -87,11 +90,13 @@ git__patch_ids() {
     | git -C "$(__git__repo)" patch-id --stable \
     | cut -d' ' -f1)" || return 1
   if ! @defined "$__git__patch_ids__listed"; then
-    @arr
+    @arr __git__patch_ids__out
+    println "$__git__patch_ids__out"
     return 0
   fi
 
-  @split "$__git__patch_ids__listed"
+  @split __git__patch_ids__out "$__git__patch_ids__listed"
+  println "$__git__patch_ids__out"
 }
 
 : <<'PUB_FUN'
@@ -137,11 +142,13 @@ git__commits__with_parent() {
     | awk -v parent="$__git__commits__with_parent__parent" -f "$SHELLOPS_DIR/lib/git/commits_with_parent.awk"
   )"
   if ! @defined "$__git__commits__with_parent__listed"; then
-    @arr
+    @arr __git__commits__with_parent__out
+    println "$__git__commits__with_parent__out"
     return 0
   fi
 
-  @split "$__git__commits__with_parent__listed"
+  @split __git__commits__with_parent__out "$__git__commits__with_parent__listed"
+  println "$__git__commits__with_parent__out"
 }
 
 : <<'PUB_FUN'
@@ -248,9 +255,11 @@ PUB_FUN
 git__commit_files() {
   __git__commit_files__listed="$(git -C "$(__git__repo)" show --format= --name-only --first-parent -m "$1")" || return 1
   if ! @defined "$__git__commit_files__listed"; then
-    @arr
+    @arr __git__commit_files__out
+    println "$__git__commit_files__out"
     return 0
   fi
 
-  @split "$__git__commit_files__listed"
+  @split __git__commit_files__out "$__git__commit_files__listed"
+  println "$__git__commit_files__out"
 }

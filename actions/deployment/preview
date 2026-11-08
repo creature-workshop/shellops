@@ -55,7 +55,7 @@ usage: deploy_preview <target> <project-dir>, the target wrapped as
 @foreach hands it over
 FUN
 deploy_preview() {
-  __deploy_preview__target="$(@unwrap "$1")"
+  @unwrap __deploy_preview__target "$1"
   deployment__assert_needs "$__deploy_preview__target" || return 1
   __deploy_preview__output="$(deployment__preview "$__deploy_preview__target" "$2" | tee /dev/stderr)"
   __deploy_preview__url="$(deployment__preview_url "$__deploy_preview__target" "$__deploy_preview__output")"
@@ -89,10 +89,9 @@ post_preview_comment() {
     return 0
   fi
 
-  __post_preview_comment__options="$(@obj \
+  @obj __post_preview_comment__options \
     '.review_number' "$__post_preview_comment__review" \
     '.token' "$__post_preview_comment__token"
-  )"
   __post_preview_comment__options="$(review_project_options "$__post_preview_comment__options")"
   __post_preview_comment__text="$(comment_body "$1" "${2:-}")"
   __post_preview_comment__body="$(printf '%s\n%s' "$__preview__MARKER" "$__post_preview_comment__text")"
@@ -118,9 +117,11 @@ review_project_options() {
     println "$1"
     return 0
   fi
-  @set \
-    "$(@set "$1" '.owner' "${FORGE_REVIEW_PROJECT%/*}")" \
+  @set __review_project_options__set_1 "$1" '.owner' "${FORGE_REVIEW_PROJECT%/*}"
+  @set __review_project_options__out \
+    "$__review_project_options__set_1" \
     '.repo' "${FORGE_REVIEW_PROJECT##*/}"
+  println "$__review_project_options__out"
 }
 
 :<<'FUN'

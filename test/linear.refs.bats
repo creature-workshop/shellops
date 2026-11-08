@@ -455,7 +455,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: reads every text it is given" {
-  texts="$(@arr "touch OPS-10" "See OPS-51" "feat/ops-99-branch")"
+  @arr texts "touch OPS-10" "See OPS-51" "feat/ops-99-branch"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
@@ -466,7 +466,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: an identifier named twice is one identifier" {
-  texts="$(@arr "Closes OPS-51" "still OPS-51, and ops-51 again")"
+  @arr texts "Closes OPS-51" "still OPS-51, and ops-51 again"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
@@ -475,7 +475,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: an identifier shown as code is an example" {
-  texts="$(@arr 'Write `OPS-51` like this. Refs OPS-10.')"
+  @arr texts 'Write `OPS-51` like this. Refs OPS-10.'
 
   run linear__mentions_in_texts "$texts" "OPS"
 
@@ -484,7 +484,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__closings_in_texts: reads a declaration out of any of them" {
-  texts="$(@arr "feat: a thing" "Closes OPS-51" "see OPS-10")"
+  @arr texts "feat: a thing" "Closes OPS-51" "see OPS-10"
 
   run linear__closings_in_texts "$texts" "OPS"
 
@@ -495,7 +495,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 @test "linear__closings_in_texts: a clause cannot reach into the next text" {
   # Read as one blob, the bare "Closes:" would collect the bullet under it and
   # close an issue whose own author only listed it.
-  texts="$(@arr "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this")"
+  @arr texts "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this"
 
   run linear__closings_in_texts "$texts" "OPS"
 
@@ -504,9 +504,9 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__closings_in_texts: a bulleted list under its own Closes: still counts" {
-  texts="$(@arr "Closes:
+  @arr texts "Closes:
 - OPS-51
-- OPS-84")"
+- OPS-84"
 
   run linear__closings_in_texts "$texts" "OPS"
 
@@ -515,7 +515,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__closings_in_texts: a keyword shown as code declares nothing" {
-  texts="$(@arr 'Write `Closes OPS-51` in the description.')"
+  @arr texts 'Write `Closes OPS-51` in the description.'
 
   run linear__closings_in_texts "$texts" "OPS"
 
@@ -524,7 +524,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: nothing to read means no mentions" {
-  texts="$(@arr "" "no identifiers here")"
+  @arr texts "" "no identifiers here"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
@@ -606,7 +606,8 @@ Fixes:
 
 @test "linear__mention_closes: a clause or a list closes in the description or a commit, a reply closes in a comment, and nothing else does" {
   closes() {
-    linear__mention_closes "$(@obj ".id" "OPS-1" ".where" "$1" ".how" "$2")"
+    @obj at1 ".id" "OPS-1" ".where" "$1" ".how" "$2"
+    linear__mention_closes "$at1"
   }
   assert_equal "$(closes description clause)" true
   assert_equal "$(closes commit list)" true
@@ -619,15 +620,20 @@ Fixes:
 }
 
 @test "linear__closing_ids and linear__mentioned_ids: canonical, each once, the closing ones by linear__mention_closes" {
-  records="$(@arr \
-    "$(@obj ".id" "OPS-84" ".where" "description" ".how" "mention")" \
-    "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
-    "$(@obj ".id" "OPS-84" ".where" "comment" ".how" "reply")" \
-    "$(@obj ".id" "OPS-412" ".where" "thread" ".how" "mention")")"
+  @obj at2 ".id" "OPS-84" ".where" "description" ".how" "mention"
+  @obj at3 ".id" "OPS-51" ".where" "description" ".how" "clause"
+  @obj at4 ".id" "OPS-84" ".where" "comment" ".how" "reply"
+  @obj at5 ".id" "OPS-412" ".where" "thread" ".how" "mention"
+  @arr records \
+    "$at2" \
+    "$at3" \
+    "$at4" \
+    "$at5"
 
   assert_equal "$(json_of "$(linear__closing_ids "$records")")" '["OPS-51","OPS-84"]'
   assert_equal "$(json_of "$(linear__mentioned_ids "$records")")" '["OPS-412","OPS-51","OPS-84"]'
-  assert_equal "$(json_of "$(linear__closing_ids "$(@arr)")")" '[]'
+  @arr at6
+  assert_equal "$(json_of "$(linear__closing_ids "$at6")")" '[]'
 }
 
 # Prints the sources linear__sources_at writes for $1 and the texts $2, as
@@ -643,26 +649,30 @@ mention_records_in() {
 }
 
 @test "linear__sources_at: one source per text, all written at the same where" {
-  run sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")"
+  @arr at7 "Closes OPS-1" "see OPS-2"
+  run sources_at commit "$at7"
 
   assert_success
   assert_struct '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
 }
 
 @test "linear__mention_records_in: reads every source at its own where, in order" {
-  run mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS
+  @arr at8 "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")"
+  run mention_records_in "$at8" OPS
 
   assert_success
   assert_struct '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
 }
 
 @test "linear__keys_pattern: every key as one alternation, and nothing for no keys" {
-  run linear__keys_pattern "$(@arr OPS BIZ)"
+  @arr at9 OPS BIZ
+  run linear__keys_pattern "$at9"
 
   assert_success
   assert_output "(OPS|BIZ)"
 
-  run linear__keys_pattern "$(@arr)"
+  @arr at10
+  run linear__keys_pattern "$at10"
 
   assert_success
   assert_output ""

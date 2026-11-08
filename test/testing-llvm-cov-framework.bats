@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # a verb assigns in the test's own shell, and bats runs each test in a subshell
 
 setup() {
   load helpers/setup.bash
@@ -77,7 +78,8 @@ run_args_prefix() {
 
 # The suite defaults with nextest as the harness.
 nextest_defaults() {
-  @set "$(defaults)" '.harness' 'nextest'
+  @set __nextest_defaults__out "$(defaults)" '.harness' 'nextest'
+  println "$__nextest_defaults__out"
 }
 
 nextest_prefix() {
@@ -95,7 +97,7 @@ nextest_run_args() {
 }
 
 @test "harness nextest: run_all targets the suite manifest" {
-  cfg="$(@set "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set cfg "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml'
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(nextest_prefix) $(nextest_run_args) --manifest-path $TEST_PROJ/engine/Cargo.toml"
@@ -116,14 +118,14 @@ nextest_run_args() {
 }
 
 @test "harness nextest: the ignore regex sits with llvm-cov's options, ahead of nextest's" {
-  cfg="$(@set "$(nextest_defaults)" '.ignore' 'src/bin/')"
+  @set cfg "$(nextest_defaults)" '.ignore' 'src/bin/'
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(nextest_prefix) --ignore-filename-regex src/bin/ $(nextest_run_args)"
 }
 
 @test "harness nextest: the profile follows the suite config" {
-  cfg="$(@set "$(nextest_defaults)" '.profile' 'ci')"
+  @set cfg "$(nextest_defaults)" '.profile' 'ci'
 
   run llvm_cov_run_all "$cfg"
   assert_output --partial "--profile ci"
@@ -164,7 +166,7 @@ nextest_run_args() {
 }
 
 @test "junit_path: nextest's report under nextest, none under cargo test" {
-  cfg="$(@set "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set cfg "$(nextest_defaults)" '.manifest' 'engine/Cargo.toml'
 
   run llvm_cov_junit_path "$cfg"
   assert_output "$TEST_PROJ/engine/target/nextest/tia/junit.xml"
@@ -174,13 +176,15 @@ nextest_run_args() {
 }
 
 @test "suite_defaults: the harness is cargo test" {
-  assert_equal "$(@get "$(defaults)" '.harness')" "cargo"
+  @get at1 "$(defaults)" '.harness'
+  assert_equal "$at1" "cargo"
 }
 
 @test "suite_schema: declares the harness with its two values" {
   schema="$(llvm_cov_suite_schema)"
 
-  assert_equal "$(@get "$schema" '.properties.harness.enum' | jq -c .)" '["cargo","nextest"]'
+  @get at2 "$schema" '.properties.harness.enum' | jq -c .
+  assert_equal "$at2" '["cargo","nextest"]'
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {
@@ -199,7 +203,7 @@ nextest_run_args() {
 }
 
 @test "run_all: targets the workspace named by the suite manifest" {
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --workspace --manifest-path $TEST_PROJ/engine/Cargo.toml"
@@ -211,28 +215,30 @@ nextest_run_args() {
 }
 
 @test "run_all: joins the ignore patterns into one --ignore-filename-regex" {
-  cfg="$(@set "$(defaults)" '.ignore' "$(@arr 'src/bin/' 'main\.rs$')")"
+  @arr at3 'src/bin/' 'main\.rs$'
+  @set cfg "$(defaults)" '.ignore' "$at3"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/|main\\.rs$ --workspace"
 }
 
 @test "run_all: a single ignore string is the whole regex" {
-  cfg="$(@set "$(defaults)" '.ignore' 'src/bin/')"
+  @set cfg "$(defaults)" '.ignore' 'src/bin/'
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --workspace"
 }
 
 @test "run_all: cargo_args replaces the default instrumented-run arguments" {
-  cfg="$(@set "$(defaults)" '.cargo_args' "$(@arr --features ml-features)")"
+  @arr at4 --features ml-features
+  @set cfg "$(defaults)" '.cargo_args' "$at4"
 
   run llvm_cov_run_all "$cfg"
   assert_output "cargo llvm-cov --features ml-features --json --output-path $TEST_PROJ/target/coverage/llvm-cov/llvm-cov.json --workspace"
 }
 
 @test "run_all: report_dir moves the export" {
-  cfg="$(@set "$(defaults)" '.report_dir' 'reports/cov')"
+  @set cfg "$(defaults)" '.report_dir' 'reports/cov'
 
   run llvm_cov_run_all "$cfg"
   assert_output "cargo llvm-cov --no-default-features --locked --json --output-path $TEST_PROJ/reports/cov/llvm-cov.json --workspace"
@@ -262,8 +268,8 @@ nextest_run_args() {
 
 @test "run_selected: targets the suite manifest while selecting packages" {
   make_crate engine/opcache opcache
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo__workspace_member_names() { @arr opcache; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache; println "$__cargo__workspace_member_names__out"; }
 
   run llvm_cov_run_selected "$cfg" engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml -p opcache"
@@ -288,20 +294,30 @@ nextest_run_args() {
 @test "suite_defaults: cargo's defaults under the llvm_cov id, with report dir and cargo args" {
   cfg="$(defaults)"
 
-  assert_equal "$(@get "$cfg" '.runner')" "llvm_cov"
-  assert_equal "$(@get "$cfg" '.glob')" "*.rs"
-  assert_equal "$(@get "$cfg" '.report_dir')" "target/coverage/llvm-cov"
-  assert_equal "$(@join "$(@get "$cfg" '.cargo_args')" ' ')" "--no-default-features --locked"
+  @get at5 "$cfg" '.runner'
+  assert_equal "$at5" "llvm_cov"
+  @get at6 "$cfg" '.glob'
+  assert_equal "$at6" "*.rs"
+  @get at7 "$cfg" '.report_dir'
+  assert_equal "$at7" "target/coverage/llvm-cov"
+  @get at8 "$cfg" '.cargo_args'
+  @join at9 "$at8" ' '
+  assert_equal "$at9" "--no-default-features --locked"
 }
 
 @test "suite_schema: pins the runner const and declares the coverage options" {
   schema="$(llvm_cov_suite_schema)"
 
-  assert_equal "$(@get "$schema" '.properties.runner.const')" "llvm_cov"
-  assert_equal "$(@get "$schema" '.properties | has("ignore")')" "true"
-  assert_equal "$(@get "$schema" '.properties | has("report_dir")')" "true"
-  assert_equal "$(@get "$schema" '.properties | has("cargo_args")')" "true"
-  assert_equal "$(@get "$schema" '.additionalProperties')" "false"
+  @get at10 "$schema" '.properties.runner.const'
+  assert_equal "$at10" "llvm_cov"
+  @get at11 "$schema" '.properties | has("ignore")'
+  assert_equal "$at11" "true"
+  @get at12 "$schema" '.properties | has("report_dir")'
+  assert_equal "$at12" "true"
+  @get at13 "$schema" '.properties | has("cargo_args")'
+  assert_equal "$at13" "true"
+  @get at14 "$schema" '.additionalProperties'
+  assert_equal "$at14" "false"
 }
 
 @test "strategies: delegates to cargo's" {
@@ -311,25 +327,34 @@ nextest_run_args() {
 
 @test "coverage_summary: normalizes the export to regions, workspace-relative, attributed" {
   write_export
-  cfg="$(@set "$(defaults)" '.suite' 'unit')"
+  @set cfg "$(defaults)" '.suite' 'unit'
 
   report="$(llvm_cov_coverage_summary "$cfg")"
 
-  assert_equal "$(@get "$report" '.metric')" "regions"
-  assert_equal "$(@get "$report" '.totals.covered')" "8"
-  assert_equal "$(@get "$report" '.totals.total')" "13"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".covered')" "8"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".total')" "9"
-  assert_equal "$(@get "$report" '.files."src/cli.rs".covered')" "0"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".suite')" "unit"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".runner')" "llvm_cov"
+  @get at15 "$report" '.metric'
+  assert_equal "$at15" "regions"
+  @get at16 "$report" '.totals.covered'
+  assert_equal "$at16" "8"
+  @get at17 "$report" '.totals.total'
+  assert_equal "$at17" "13"
+  @get at18 "$report" '.files."src/lib.rs".covered'
+  assert_equal "$at18" "8"
+  @get at19 "$report" '.files."src/lib.rs".total'
+  assert_equal "$at19" "9"
+  @get at20 "$report" '.files."src/cli.rs".covered'
+  assert_equal "$at20" "0"
+  @get at21 "$report" '.files."src/lib.rs".suite'
+  assert_equal "$at21" "unit"
+  @get at22 "$report" '.files."src/lib.rs".runner'
+  assert_equal "$at22" "llvm_cov"
 }
 
 @test "coverage_summary: attributes to the runner id when the config names no suite" {
   write_export
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".suite')" "llvm_cov"
+  @get at23 "$report" '.files."src/lib.rs".suite'
+  assert_equal "$at23" "llvm_cov"
 }
 
 @test "coverage_summary: fails when the suite has not been run" {
@@ -382,32 +407,37 @@ write_outside_report() {
 }
 
 @test "run_all: an ignore list of one is the regex itself, no separator" {
-  cfg="$(@set "$(defaults)" '.ignore' "$(@arr 'src/bin/')")"
+  @arr at24 'src/bin/'
+  @set cfg "$(defaults)" '.ignore' "$at24"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --workspace"
 }
 
 @test "run_all: an empty cargo_args list adds nothing" {
-  cfg="$(@set "$(defaults)" '.cargo_args' "$(@arr)")"
+  @arr at25
+  @set cfg "$(defaults)" '.cargo_args' "$at25"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(no_args_prefix) --workspace"
 }
 
 @test "run_all: an empty ignore adds no exclusion" {
-  run llvm_cov_run_all "$(@set "$(defaults)" '.ignore' '')"
+  @set at26 "$(defaults)" '.ignore' ''
+  run llvm_cov_run_all "$at26"
   assert_output "$(run_args_prefix) --workspace"
 
-  run llvm_cov_run_all "$(@set "$(defaults)" '.ignore' "$(@arr)")"
+  @arr at27
+  @set at28 "$(defaults)" '.ignore' "$at27"
+  run llvm_cov_run_all "$at28"
   assert_output "$(run_args_prefix) --workspace"
 }
 
 @test "run_selected: manifest, ignore and packages compose in one argv" {
   make_crate engine/opcache opcache
   make_crate engine/parser parser
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.ignore' 'src/bin/')"
-  cargo__workspace_member_names() { @arr opcache parser; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.ignore' 'src/bin/'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache parser; println "$__cargo__workspace_member_names__out"; }
 
   run llvm_cov_run_selected "$cfg" engine/parser/src/lib.rs engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --manifest-path $TEST_PROJ/engine/Cargo.toml -p opcache -p parser"
@@ -415,8 +445,8 @@ write_outside_report() {
 
 @test "run_selected: a non-member package falls back to the whole workspace, manifest kept" {
   make_crate tools/gen gen
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo__workspace_member_names() { @arr opcache; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache; println "$__cargo__workspace_member_names__out"; }
 
   run llvm_cov_run_selected "$cfg" tools/gen/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml --workspace"
@@ -435,8 +465,11 @@ write_outside_report() {
 @test "suite_defaults: keeps cargo's discovery and glob" {
   cfg="$(defaults)"
 
-  assert_equal "$(@join "$(@get "$cfg" '.discovery')" ',')" "native"
-  assert_equal "$(@get "$cfg" '.glob')" "*.rs"
+  @get at29 "$cfg" '.discovery'
+  @join at30 "$at29" ','
+  assert_equal "$at30" "native"
+  @get at31 "$cfg" '.glob'
+  assert_equal "$at31" "*.rs"
 }
 
 @test "discover_all and discover: delegate to cargo's, arguments intact" {
@@ -454,29 +487,39 @@ write_outside_report() {
   write_empty_report
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  assert_equal "$(@len "$(@get "$report" '.files')")" "0"
-  assert_equal "$(@get "$report" '.totals.covered')" "0"
-  assert_equal "$(@get "$report" '.totals.total')" "0"
+  @get at32 "$report" '.files'
+  @len at33 "$at32"
+  assert_equal "$at33" "0"
+  @get at34 "$report" '.totals.covered'
+  assert_equal "$at34" "0"
+  @get at35 "$report" '.totals.total'
+  assert_equal "$at35" "0"
 }
 
 @test "coverage_summary: a file outside the workspace keeps its absolute path" {
   write_outside_report
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  assert_equal "$(@get "$report" '.files | keys | .[0]')" "/opt/dep/src/lib.rs"
+  @get at36 "$report" '.files | keys | .[0]'
+  assert_equal "$at36" "/opt/dep/src/lib.rs"
 }
 
 @test "coverage_summary: attributes to the suite name an effective config carries" {
   write_report
-  effective="$(testing__effective_suites "$(@obj '.cov' "$(@obj '.runner' llvm_cov)")")"
+  @obj at37 '.runner' llvm_cov
+  @obj at38 '.cov' "$at37"
+  effective="$(testing__effective_suites "$at38")"
 
-  report="$(llvm_cov_coverage_summary "$(@get "$effective" '.cov')")"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".suite')" "cov"
-  assert_equal "$(@get "$report" '.files."src/lib.rs".runner')" "llvm_cov"
+  @get at39 "$effective" '.cov'
+  report="$(llvm_cov_coverage_summary "$at39")"
+  @get at40 "$report" '.files."src/lib.rs".suite'
+  assert_equal "$at40" "cov"
+  @get at41 "$report" '.files."src/lib.rs".runner'
+  assert_equal "$at41" "llvm_cov"
 }
 
 @test "coverage_summary: a report_dir override is where the summary reads from" {
-  cfg="$(@set "$(defaults)" '.report_dir' 'reports/cov')"
+  @set cfg "$(defaults)" '.report_dir' 'reports/cov'
   write_report_to "$TEST_PROJ/reports/cov"
 
   run llvm_cov_coverage_summary "$cfg"
@@ -485,7 +528,8 @@ write_outside_report() {
 }
 
 @test "run_all: an empty pattern inside the ignore list is dropped, not joined" {
-  cfg="$(@set "$(defaults)" '.ignore' "$(@arr 'src/bin/' '')")"
+  @arr at42 'src/bin/' ''
+  @set cfg "$(defaults)" '.ignore' "$at42"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --workspace"

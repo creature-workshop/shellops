@@ -78,7 +78,7 @@ make_release_tree() {
 # the workspace manifest and its lockfile, with nothing to sync here.
 stub_crate_ecosystem() {
   ecosystems__sync_version() { :; }
-  ecosystems__version_files() { @arr engine/Cargo.lock "$WORK/engine/Cargo.toml"; }
+  ecosystems__version_files() { @arr __ecosystems__version_files__out engine/Cargo.lock "$WORK/engine/Cargo.toml"; println "$__ecosystems__version_files__out"; }
 }
 
 # Stage a local release commit + tag for $1 on top of the working clone's tip.
@@ -211,10 +211,11 @@ advance_past_the_rc() {
 }
 
 @test "releases__release_files: with no ecosystem declared, the lock alone" {
-  ecosystems__version_files() { @arr; }
+  ecosystems__version_files() { @arr __ecosystems__version_files__out; println "$__ecosystems__version_files__out"; }
   run releases__release_files
   assert_success
-  assert_output "$(@arr .ops/lock)"
+  @arr at1 .ops/lock
+  assert_output "$at1"
 }
 
 
@@ -225,7 +226,8 @@ advance_past_the_rc() {
 
   run releases__release_files
   assert_success
-  assert_output "$(@arr .ops/lock engine/Cargo.lock "$WORK/engine/Cargo.toml")"
+  @arr at2 .ops/lock engine/Cargo.lock "$WORK/engine/Cargo.toml"
+  assert_output "$at2"
 }
 
 @test "releases__commit_release: commits the synced files alone and leaves the job's untracked tree out" {
@@ -444,7 +446,7 @@ EOF
     printf 'version = "%s"\n' "$1" > backend/Cargo.toml
     echo "synced" > backend/Cargo.lock
   }
-  cargo_version_files() { @arr backend/Cargo.lock backend/Cargo.toml; }
+  cargo_version_files() { @arr __cargo_version_files__out backend/Cargo.lock backend/Cargo.toml; println "$__cargo_version_files__out"; }
 
   run releases__release_prepare
   assert_success
@@ -628,7 +630,8 @@ Release-Record: 1.2.3"
   forge__default_branch() { echo "main"; }
   forge__merged_reviews_since() {
     printf '%s\n' "$1" > "$TMPROOT/since"
-    @arr
+    @arr at_out
+    println "$at_out"
   }
 
   run releases__release_refs
@@ -640,7 +643,10 @@ Release-Record: 1.2.3"
   versions__nearest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   forge__default_branch() { echo "main"; }
   forge__merged_reviews_since() {
-    @arr "$(@obj '.iid' 12 '.merged_at' 'x')" "$(@obj '.iid' 15 '.merged_at' 'y')"
+    @obj at3 '.iid' 12 '.merged_at' 'x'
+    @obj at4 '.iid' 15 '.merged_at' 'y'
+    @arr at_out "$at3" "$at4"
+    println "$at_out"
   }
 
   run releases__release_refs
@@ -693,7 +699,7 @@ Release-Record: 1.2.3"
   releases__record__set_latest 0.67.0-dev "$WORK"
   git commit -q -am "the trunk's name"
   git push -q origin main
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
   releases__sync_forge_labels() { :; }
   releases__plan_version() { echo "PLANNED" >&2; echo 1.2.3; }
   releases__release_land() { echo "LANDED" >&2; echo 0.67.0-1.dev; }

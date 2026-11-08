@@ -10,7 +10,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/agents/incident.sh"
   source "$TEST_DIR/helpers/http_mock.bash"
   http_mock_reset
-  OPTS="$(@set "$(linear__new_linear_options)" '.token' 'lin-key')"
+  @set OPTS "$(linear__new_linear_options)" '.token' 'lin-key'
 }
 
 none='{"data":{"issues":{"nodes":[]}}}'

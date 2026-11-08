@@ -22,10 +22,10 @@ without committing when there is nothing to commit.
 HELP
 )"
 
-FLAG_ALL="$(@false)"
+@false FLAG_ALL
 
 # CONST: Struct array of pathspecs (POSIX sh has no arrays).
-ARG_PATHS="$(@arr)"
+@arr ARG_PATHS
 
 # CONST: The message committed when -m gives none.
 STR_COMMIT_MSG="$(cat <<EOF
@@ -109,7 +109,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -a|--all)
-        FLAG_ALL="$(@true)"
+        @true FLAG_ALL
         ;;
       -m|--message)
         shift # discard actual flag.
@@ -140,7 +140,7 @@ Collects the pathspecs following -- into ARG_PATHS.
 Usage: collect_paths <path>...
 FUN
 collect_paths() {
-  ARG_PATHS="$(@arr "$@")"
+  @arr ARG_PATHS "$@"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

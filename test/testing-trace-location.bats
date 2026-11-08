@@ -49,7 +49,8 @@ stage_map() {
 
   run --separate-stderr testing__trace__latest_map
   assert_success
-  assert_equal "$(@get "$output" '.commit')" bbbbbbbb
+  @get at1 "$output" '.commit'
+  assert_equal "$at1" bbbbbbbb
   assert_stderr --partial "skipping unreadable map"
 }
 
@@ -102,11 +103,13 @@ a_map_at() {
 
   run testing__trace__noted_map
   assert_success
-  assert_equal "$(@get "$output" '.commit')" "$M"
+  @get at2 "$output" '.commit'
+  assert_equal "$at2" "$M"
 
   run testing__trace__latest_map
   assert_success
-  assert_equal "$(@get "$output" '.commit')" "$M"
+  @get at3 "$output" '.commit'
+  assert_equal "$at3" "$M"
 }
 
 @test "noted_map: nothing when no commit on the history carries a note, and the directory answers" {
@@ -118,7 +121,8 @@ a_map_at() {
 
   run testing__trace__latest_map
   assert_success
-  assert_equal "$(@get "$output" '.commit')" dddddddd
+  @get at4 "$output" '.commit'
+  assert_equal "$at4" dddddddd
 }
 
 @test "noted_map: a note the schema rejects is skipped with a warning" {
@@ -145,7 +149,8 @@ a_map_at() {
   run testing__trace__notes_fetch
   assert_success
   run testing__trace__noted_map
-  assert_equal "$(@get "$output" '.commit')" "$M"
+  @get at5 "$output" '.commit'
+  assert_equal "$at5" "$M"
 }
 
 @test "notes_push: sends the clone's notes to the remote, and a clone holding no notes pushes nothing" {
@@ -195,7 +200,8 @@ a_map_at() {
   assert_success
   assert_output ""
   assert_equal "$(testing__trace__map_files | wc -l | tr -d ' ')" 1
-  assert_equal "$(json_of "$(@get "$(testing__trace__latest_map)" '.suites')")" '{"unit":{"runner":"bats","tests":{}}}'
+  @get at6 "$(testing__trace__latest_map)" '.suites'
+  assert_equal "$(json_of "$at6")" '{"unit":{"runner":"bats","tests":{}}}'
 
 }
 
@@ -212,7 +218,8 @@ a_map_at() {
   run testing__trace__keep '{"commit":null,"suites":"half"}'
   assert_failure
   assert_output --partial "refusing to keep a map"
-  assert_equal "$(@get "$(testing__trace__latest_map)" '.commit')" null
+  @get at7 "$(testing__trace__latest_map)" '.commit'
+  assert_equal "$at7" null
 }
 
 @test "map_age_days and map_cutoff: the age limit in days, and the cutoff that many days ago as a UTC timestamp" {

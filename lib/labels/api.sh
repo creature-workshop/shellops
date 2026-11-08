@@ -64,10 +64,12 @@ __labels__inject_computed_areas() {
   }
   __labels__inject_computed_areas__label_items="$(areas__to_label_items "$__labels__inject_computed_areas__canonical_areas")"
 
-  __labels__inject_computed_areas__existing_area="$(@get "$__labels__inject_computed_areas__repo_labels" '.area' "$(@obj)")"
-  __labels__inject_computed_areas__merged_area="$(@merge "$__labels__inject_computed_areas__existing_area" "$__labels__inject_computed_areas__label_items")"
+  @obj __labels__inject_computed_areas__obj_1
+  @get __labels__inject_computed_areas__existing_area "$__labels__inject_computed_areas__repo_labels" '.area' "$__labels__inject_computed_areas__obj_1"
+  @merge __labels__inject_computed_areas__merged_area "$__labels__inject_computed_areas__existing_area" "$__labels__inject_computed_areas__label_items"
 
-  @set "$__labels__inject_computed_areas__repo_labels" '.area' "$__labels__inject_computed_areas__merged_area"
+  @set __labels__inject_computed_areas__out "$__labels__inject_computed_areas__repo_labels" '.area' "$__labels__inject_computed_areas__merged_area"
+  println "$__labels__inject_computed_areas__out"
 }
 
 __labels__load_base() {
@@ -80,19 +82,23 @@ __labels__load_base() {
 
 __labels__load_repo_labels() {
   __labels__load_repo_labels__manifest="$(self__config__load manifest)"
-  @get "$__labels__load_repo_labels__manifest" '.labels' "$(@obj)"
+  @obj __labels__load_repo_labels__obj_2
+  @get __labels__load_repo_labels__out "$__labels__load_repo_labels__manifest" '.labels' "$__labels__load_repo_labels__obj_2"
+  println "$__labels__load_repo_labels__out"
 }
 
 __labels__validate() {
   __labels__validate__base="$1"
   __labels__validate__repo_labels="$2"
 
-  __labels__validate__entries="$(@entries "$__labels__validate__repo_labels")"
-  __labels__validate__missing="$(@reduce __labels__find_missing_colors "$__labels__validate__entries" "$(@arr)" "$__labels__validate__base")"
-  __labels__validate__count="$(@len "$__labels__validate__missing")"
+  @entries __labels__validate__entries "$__labels__validate__repo_labels"
+  @arr __labels__validate__arr_3
+  @reduce __labels__validate__missing __labels__find_missing_colors "$__labels__validate__entries" "$__labels__validate__arr_3" "$__labels__validate__base"
+  @len __labels__validate__count "$__labels__validate__missing"
 
   if [ "$__labels__validate__count" -gt 0 ]; then
-    error "Label categories not in base and missing color: $(@join "$__labels__validate__missing" ", ")"
+    @join __labels__validate__join_4 "$__labels__validate__missing" ", "
+    error "Label categories not in base and missing color: $__labels__validate__join_4"
     return 1
   fi
 }
@@ -103,16 +109,18 @@ __labels__find_missing_colors() {
   __labels__find_missing_colors__base="$3"
 
   @let "$__labels__find_missing_colors__entry" __labels__find_missing_colors__ key value
-  __labels__find_missing_colors__base_cat="$(@get "$__labels__find_missing_colors__base" ".\"$__labels__find_missing_colors__key\"")"
+  @get __labels__find_missing_colors__base_cat "$__labels__find_missing_colors__base" ".\"$__labels__find_missing_colors__key\""
 
   if @defined "$__labels__find_missing_colors__base_cat"; then
     echo "$__labels__find_missing_colors__acc"
     return
   fi
 
-  if [ "$(@typeof "$__labels__find_missing_colors__value" '.items')" != "object" ] ||
-  [ "$(@typeof "$__labels__find_missing_colors__value" '.color')" != "string" ]; then
-    @push "$__labels__find_missing_colors__acc" "\"$__labels__find_missing_colors__key\""
+  if @typeof __labels__find_missing_colors__typeof_5 "$__labels__find_missing_colors__value" '.items'; [ "$__labels__find_missing_colors__typeof_5" != "object" ] ||
+  @typeof __labels__find_missing_colors__typeof_6 "$__labels__find_missing_colors__value" '.color'
+  [ "$__labels__find_missing_colors__typeof_6" != "string" ]; then
+    @push __labels__find_missing_colors__out "$__labels__find_missing_colors__acc" "\"$__labels__find_missing_colors__key\""
+    println "$__labels__find_missing_colors__out"
     return
   fi
 
@@ -124,8 +132,9 @@ __labels__merge() {
   __labels__merge__base="$1"
   __labels__merge__repo_labels="$2"
 
-  __labels__merge__entries="$(@entries "$__labels__merge__repo_labels")"
-  @reduce __labels__merge_category "$__labels__merge__entries" "$__labels__merge__base"
+  @entries __labels__merge__entries "$__labels__merge__repo_labels"
+  @reduce __labels__merge__out __labels__merge_category "$__labels__merge__entries" "$__labels__merge__base"
+  println "$__labels__merge__out"
 }
 
 :<<'FUN'
@@ -138,14 +147,14 @@ __labels__merge_category() {
 
   @let "$__labels__merge_category__entry" __labels__merge_category__ key value
 
-  if [ "$(@typeof "$__labels__merge_category__value" '.items')" = "object" ]; then
+  if @typeof __labels__merge_category__typeof_7 "$__labels__merge_category__value" '.items'; [ "$__labels__merge_category__typeof_7" = "object" ]; then
     @let "$__labels__merge_category__value" __labels__merge_category__ items color
   else
     __labels__merge_category__items="$__labels__merge_category__value"
     __labels__merge_category__color=""
   fi
 
-  __labels__merge_category__existing="$(@get "$__labels__merge_category__acc" ".\"$__labels__merge_category__key\"")"
+  @get __labels__merge_category__existing "$__labels__merge_category__acc" ".\"$__labels__merge_category__key\""
 
   if @defined "$__labels__merge_category__existing"; then
     __labels__merge_existing "$__labels__merge_category__acc" "$__labels__merge_category__key" "$__labels__merge_category__existing" "$__labels__merge_category__items"
@@ -164,10 +173,11 @@ __labels__merge_existing() {
   __labels__merge_existing__existing="$3"
   __labels__merge_existing__items="$4"
 
-  __labels__merge_existing__existing_items="$(@get "$__labels__merge_existing__existing" '.items')"
-  __labels__merge_existing__merged_items="$(@merge "$__labels__merge_existing__existing_items" "$__labels__merge_existing__items")"
+  @get __labels__merge_existing__existing_items "$__labels__merge_existing__existing" '.items'
+  @merge __labels__merge_existing__merged_items "$__labels__merge_existing__existing_items" "$__labels__merge_existing__items"
 
-  @set "$__labels__merge_existing__acc" ".\"$__labels__merge_existing__key\".items" "$__labels__merge_existing__merged_items"
+  @set __labels__merge_existing__out "$__labels__merge_existing__acc" ".\"$__labels__merge_existing__key\".items" "$__labels__merge_existing__merged_items"
+  println "$__labels__merge_existing__out"
 }
 
 __labels__add_new() {
@@ -176,8 +186,9 @@ __labels__add_new() {
   __labels__add_new__color="$3"
   __labels__add_new__items="$4"
 
-  __labels__add_new__new_cat="$(@obj '.color' "$__labels__add_new__color" '.items' "$__labels__add_new__items")"
-  @set "$__labels__add_new__acc" ".\"$__labels__add_new__key\"" "$__labels__add_new__new_cat"
+  @obj __labels__add_new__new_cat '.color' "$__labels__add_new__color" '.items' "$__labels__add_new__items"
+  @set __labels__add_new__out "$__labels__add_new__acc" ".\"$__labels__add_new__key\"" "$__labels__add_new__new_cat"
+  println "$__labels__add_new__out"
 }
 
 :<<'PUB_FUN'
@@ -189,7 +200,8 @@ Usage: labels__flatten_labels "$merged_labels_json"
 PUB_FUN
 labels__flatten_labels() {
   __labels__flatten_labels__merged="$1"
-  @jq "$SHELLOPS_DIR/lib/labels/flatten_labels.jq" "$__labels__flatten_labels__merged"
+  @jq __labels__flatten_labels__out "$SHELLOPS_DIR/lib/labels/flatten_labels.jq" "$__labels__flatten_labels__merged"
+  println "$__labels__flatten_labels__out"
 }
 
 :<<'PUB_FUN'
@@ -209,6 +221,7 @@ labels__diff_labels() {
   __labels__diff_labels__desired="$1"
   __labels__diff_labels__actual="$2"
 
-  @jq "$SHELLOPS_DIR/lib/labels/diff_labels.jq" "$__labels__diff_labels__desired" \
+  @jq __labels__diff_labels__out "$SHELLOPS_DIR/lib/labels/diff_labels.jq" "$__labels__diff_labels__desired" \
     --argjson actual "$__labels__diff_labels__actual"
+  println "$__labels__diff_labels__out"
 }

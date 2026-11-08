@@ -16,7 +16,8 @@ require_owner() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at1
+  run __structs__lint__no_string_tests "$at1" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -30,7 +31,8 @@ has_name() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at2
+  run __structs__lint__no_string_tests "$at2" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -49,7 +51,8 @@ first_and_rest() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at3
+  run __structs__lint__no_string_tests "$at3" "$__f"
   assert_failure
   assert_output --partial "$__f:5:"
   assert_output --partial "$__f:8:"
@@ -66,7 +69,8 @@ release_id() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at4
+  run __structs__lint__no_string_tests "$at4" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -81,7 +85,8 @@ name_or_default() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at5
+  run __structs__lint__no_string_tests "$at5" "$__f"
   assert_success
   assert_output ""
 }
@@ -98,7 +103,8 @@ other() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at6
+  run __structs__lint__no_string_tests "$at6" "$__f"
   assert_success
   assert_output ""
 }
@@ -112,7 +118,8 @@ configured() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at7
+  run __structs__lint__no_string_tests "$at7" "$__f"
   assert_success
   assert_output ""
 }
@@ -126,7 +133,8 @@ listed() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at8
+  run __structs__lint__no_string_tests "$at8" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -140,7 +148,8 @@ has_owner() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at9
+  run __structs__lint__no_string_tests "$at9" "$__f"
   assert_success
   assert_output ""
 }
@@ -156,7 +165,8 @@ has_x() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at10
+  run __structs__lint__no_string_tests "$at10" "$__f"
   assert_success
   assert_output ""
 }
@@ -170,7 +180,8 @@ has_suffix() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__f"
+  @obj at11
+  run __structs__lint__no_string_tests "$at11" "$__f"
   assert_success
   assert_output ""
 }
@@ -190,7 +201,8 @@ has_result() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj)" "$__surface" "$__interp"
+  @obj at12
+  run __structs__lint__no_string_tests "$at12" "$__surface" "$__interp"
   assert_success
   assert_output ""
 }
@@ -211,7 +223,8 @@ has_owner() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at13 '.added_only' true
+  run __structs__lint__no_string_tests "$at13" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:3:'
 }
@@ -235,7 +248,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_string_tests "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at14 '.added_only' true
+  run __structs__lint__no_string_tests "$at14" "$STAGED_FILE"
   assert_success
   assert_output ""
 }

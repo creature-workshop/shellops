@@ -19,7 +19,8 @@ which case only the head column is filled.
   $1  Base measurements (may be empty)   $2  Head measurements
 PUB_FUN
 profile__print_tables() {
-  @foreach __profile__tables__table "$(@keys "$2")" "$1" "$2"
+  @keys __profile__print_tables__keys_1 "$2"
+  @foreach __profile__tables__table "$__profile__print_tables__keys_1" "$1" "$2"
 }
 
 : <<'FUN'
@@ -28,11 +29,14 @@ profile__print_tables() {
   $1  The profiler, wrapped   $2  Base   $3  Head
 FUN
 __profile__tables__table() {
-  __profile__tables__table__name="$(@unwrap "$1")"
+  @unwrap __profile__tables__table__name "$1"
   tui__rule 4
   tui__row "$__profile__tables__table__name" measure base head delta
   tui__rule 4
-  @foreachi __profile__tables__rows "$(@get "$3" "$__profile__tables__table__name")" "$(@get "$2" "$__profile__tables__table__name" "$(@arr)")"
+  @get __profile__tables__table__get_2 "$3" "$__profile__tables__table__name"
+  @arr __profile__tables__table__arr_3
+  @get __profile__tables__table__get_4 "$2" "$__profile__tables__table__name" "$__profile__tables__table__arr_3"
+  @foreachi __profile__tables__rows "$__profile__tables__table__get_2" "$__profile__tables__table__get_4"
   tui__rule 4
 }
 
@@ -43,7 +47,8 @@ __profile__tables__table() {
   $1  Head row   $2  Index   $3  Base rows
 FUN
 __profile__tables__rows() {
-  @foreach __profile__tables__row "$(@keys "$1")" "$1" "$2" "$3"
+  @keys __profile__tables__rows__keys_5 "$1"
+  @foreach __profile__tables__row "$__profile__tables__rows__keys_5" "$1" "$2" "$3"
 }
 
 : <<'FUN'
@@ -52,14 +57,15 @@ __profile__tables__rows() {
   $1  The measure, wrapped   $2  Head row   $3  Index   $4  Base rows
 FUN
 __profile__tables__row() {
-  __profile__tables__row__measure="$(@unwrap "$1")"
+  @unwrap __profile__tables__row__measure "$1"
   if @is_false "$(profile__is_measure "$__profile__tables__row__measure")"; then
     return 0
   fi
-  __profile__tables__row__base="$(@get "$4" ".[$3].\"$__profile__tables__row__measure\"" '')"
-  __profile__tables__row__head="$(@get "$2" "$__profile__tables__row__measure")"
+  @get __profile__tables__row__base "$4" ".[$3].\"$__profile__tables__row__measure\"" ''
+  @get __profile__tables__row__head "$2" "$__profile__tables__row__measure"
+  @get __profile__tables__row__get_6 "$2" '.command'
   tui__row \
-    "ops $(@get "$2" '.command')" \
+    "ops $__profile__tables__row__get_6" \
     "$__profile__tables__row__measure" \
     "${__profile__tables__row__base:--}" \
     "$__profile__tables__row__head" \

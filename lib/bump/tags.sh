@@ -17,7 +17,7 @@ v-prefixed.
 Usage: if @is_true "$(__bump__tag_exists "1.2.3")"; then ... fi
 FUN
 __bump__tag_exists() {
-  git tag -l "$1" "v$1" | @succeeds grep -q .
+  git tag -l "$1" "v$1" | { @succeeds __bump__tag_exists__out grep -q .; println "$__bump__tag_exists__out"; }
 }
 
 : <<'FUN'
@@ -34,7 +34,7 @@ __bump__ensure_tag_available() {
   __bump__ensure_tag_available__options="$2"
 
   __bump__ensure_tag_available__parsed="$(versions__parse_version "$__bump__ensure_tag_available__version")"
-  __bump__ensure_tag_available__pre_type="$(@get "$__bump__ensure_tag_available__parsed" '.pre_type' '')"
+  @get __bump__ensure_tag_available__pre_type "$__bump__ensure_tag_available__parsed" '.pre_type' ''
 
   if @defined "$__bump__ensure_tag_available__pre_type"; then
     __bump__ensure_tag_available__level="pre"
@@ -47,19 +47,22 @@ __bump__ensure_tag_available() {
     log "Tag ${__bump__ensure_tag_available__version} already exists, advancing..."
     case "$__bump__ensure_tag_available__level" in
       major)
-        __bump__ensure_tag_available__next="$(( $(@get "$__bump__ensure_tag_available__parsed" '.major' 0) + 1 ))"
-        __bump__ensure_tag_available__parsed="$(@set "$__bump__ensure_tag_available__parsed" '.major' "$__bump__ensure_tag_available__next" '.minor' 0 '.patch' 0)"
+        @get __bump__ensure_tag_available__get_1 "$__bump__ensure_tag_available__parsed" '.major' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_1 + 1 ))"
+        @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.major' "$__bump__ensure_tag_available__next" '.minor' 0 '.patch' 0
         ;;
       minor)
-        __bump__ensure_tag_available__next="$(( $(@get "$__bump__ensure_tag_available__parsed" '.minor' 0) + 1 ))"
-        __bump__ensure_tag_available__parsed="$(@set "$__bump__ensure_tag_available__parsed" '.minor' "$__bump__ensure_tag_available__next" '.patch' 0)"
+        @get __bump__ensure_tag_available__get_2 "$__bump__ensure_tag_available__parsed" '.minor' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_2 + 1 ))"
+        @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.minor' "$__bump__ensure_tag_available__next" '.patch' 0
         ;;
       pre)
         __bump__ensure_tag_available__parsed="$(__bump__move_on_tier "$__bump__ensure_tag_available__parsed")" || return 1
         ;;
       *)
-        __bump__ensure_tag_available__next="$(( $(@get "$__bump__ensure_tag_available__parsed" '.patch' 0) + 1 ))"
-        __bump__ensure_tag_available__parsed="$(@set "$__bump__ensure_tag_available__parsed" '.patch' "$__bump__ensure_tag_available__next")"
+        @get __bump__ensure_tag_available__get_3 "$__bump__ensure_tag_available__parsed" '.patch' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_3 + 1 ))"
+        @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.patch' "$__bump__ensure_tag_available__next"
         ;;
     esac
 

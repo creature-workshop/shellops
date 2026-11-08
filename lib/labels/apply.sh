@@ -54,7 +54,10 @@ to remove from, so area/new is dropped when no longer due.
 Usage: labels__universe "$areas"
 PUB_FUN
 labels__universe() {
-  @unique "$(@push "$(labels__from_areas "$(@keys "$1")")" "$__labels__apply__NEW_LABEL")"
+  @keys __labels__universe__keys "$1"
+  @push __labels__universe__push "$(labels__from_areas "$__labels__universe__keys")" "$__labels__apply__NEW_LABEL"
+  @unique __labels__universe__out "$__labels__universe__push"
+  println "$__labels__universe__out"
 }
 
 :<<'PUB_FUN'
@@ -76,7 +79,10 @@ PUB_FUN
 labels__plan() {
   __labels__plan__config="$(areas__load_areas_config)"
   if ! @defined "$__labels__plan__config"; then
-    @obj '.add' "$(@arr)" '.remove' "$(@arr)"
+    @arr __labels__plan__arr_5
+    @arr __labels__plan__arr_6
+    @obj __labels__plan__out '.add' "$__labels__plan__arr_5" '.remove' "$__labels__plan__arr_6"
+    println "$__labels__plan__out"
     return 0
   fi
 
@@ -86,25 +92,27 @@ labels__plan() {
 
   # Only labels the project already defines can be applied; the rest fall back to
   # area/new (GitLab drops add_labels for undefined labels).
-  __labels__plan__established="$(@intersect "$__labels__plan__precise" "$3")"
-  __labels__plan__unestablished="$(@difference "$__labels__plan__precise" "$3")"
+  @intersect __labels__plan__established "$__labels__plan__precise" "$3"
+  @difference __labels__plan__unestablished "$__labels__plan__precise" "$3"
 
   # Only an added unmapped file earns area/new; an edited or removed one is drift
   # and earns no label.
   __labels__plan__unmapped="$(testing__unmapped_for_paths "$__labels__plan__areas" "$1")"
-  __labels__plan__unmapped_added="$(@intersect "$__labels__plan__unmapped" "$2")"
+  @intersect __labels__plan__unmapped_added "$__labels__plan__unmapped" "$2"
 
   __labels__plan__add="$__labels__plan__established"
-  if [ "$(@len "$__labels__plan__unestablished")" -gt 0 ] || [ "$(@len "$__labels__plan__unmapped_added")" -gt 0 ]; then
-    __labels__plan__add="$(@unique "$(@push "$__labels__plan__established" "$__labels__apply__NEW_LABEL")")"
+  if @len __labels__plan__len_8 "$__labels__plan__unmapped_added"; @len __labels__plan__len_7 "$__labels__plan__unestablished"; [ "$__labels__plan__len_7" -gt 0 ] || [ "$__labels__plan__len_8" -gt 0 ]; then
+    @push __labels__plan__push_9 "$__labels__plan__established" "$__labels__apply__NEW_LABEL"
+    @unique __labels__plan__add "$__labels__plan__push_9"
   fi
 
   __labels__plan__universe="$(labels__universe "$__labels__plan__areas")"
-  __labels__plan__remove="$(@difference "$__labels__plan__universe" "$__labels__plan__add")"
+  @difference __labels__plan__remove "$__labels__plan__universe" "$__labels__plan__add"
 
-  @obj \
+  @obj __labels__plan__out \
     '.add' "$__labels__plan__add" \
     '.remove' "$__labels__plan__remove"
+  println "$__labels__plan__out"
 }
 
 :<<'PUB_FUN'
@@ -159,16 +167,16 @@ labels__apply() {
       "$__labels__apply__established" \
       "$__labels__apply__base" "$__labels__apply__project" "$__labels__apply__token")"
   else
-    __labels__apply__established="$(@arr)"
+    @arr __labels__apply__established
   fi
 
   __labels__apply__plan="$(labels__plan "$1" "$2" "$__labels__apply__established")" || return 1
   @let "$__labels__apply__plan" __labels__apply__ add remove
-  @defined "$__labels__apply__add" || __labels__apply__add="$(@arr)"
-  @defined "$__labels__apply__remove" || __labels__apply__remove="$(@arr)"
+  @defined "$__labels__apply__add" || @arr __labels__apply__add
+  @defined "$__labels__apply__remove" || @arr __labels__apply__remove
 
-  __labels__apply__add_csv="$(@join "$__labels__apply__add" ",")"
-  __labels__apply__remove_csv="$(@join "$__labels__apply__remove" ",")"
+  @join __labels__apply__add_csv "$__labels__apply__add" ","
+  @join __labels__apply__remove_csv "$__labels__apply__remove" ","
 
   if ! @defined "$__labels__apply__add_csv" \
     && ! @defined "$__labels__apply__remove_csv"; then
@@ -210,17 +218,17 @@ FUN
 __labels__apply__send_request() {
   __labels__apply__send_request__url="${1}/projects/${2}/merge_requests/${3}"
 
-  __labels__apply__send_request__body="$(@obj)"
+  @obj __labels__apply__send_request__body
   if [ -n "$5" ]; then
-    __labels__apply__send_request__body="$(@set "$__labels__apply__send_request__body" '.add_labels' "$5")"
+    @set __labels__apply__send_request__body "$__labels__apply__send_request__body" '.add_labels' "$5"
   fi
   if [ -n "$6" ]; then
-    __labels__apply__send_request__body="$(@set "$__labels__apply__send_request__body" '.remove_labels' "$6")"
+    @set __labels__apply__send_request__body "$__labels__apply__send_request__body" '.remove_labels' "$6"
   fi
 
-  __labels__apply__send_request__opts="$(@obj \
+  @obj __labels__apply__send_request__opts \
     '.auth' "Bearer $4" \
-    '.content_type' 'application/json')"
+    '.content_type' 'application/json'
 
   http__request "PUT" \
     "$__labels__apply__send_request__url" \
@@ -252,17 +260,19 @@ args:
 FUN
 __labels__apply__fetch_established_labels() {
   __labels__apply__fetch_established_labels__endpoint="${1}/projects/${2}/labels"
-  __labels__apply__fetch_established_labels__opts="$(@obj '.auth' "Bearer $3")"
+  @obj __labels__apply__fetch_established_labels__opts '.auth' "Bearer $3"
 
   if ! __labels__apply__fetch_established_labels__labels="$(__labels__apply__read_label_pages \
     "$__labels__apply__fetch_established_labels__endpoint" \
     "$__labels__apply__fetch_established_labels__opts"
   )"; then
-    @arr
+    @arr __labels__apply__fetch_established_labels__out
+    println "$__labels__apply__fetch_established_labels__out"
     return 0
   fi
 
-  @jq "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels"
+  @jq __labels__apply__fetch_established_labels__out "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels"
+  println "$__labels__apply__fetch_established_labels__out"
 }
 
 :<<'FUN'
@@ -276,7 +286,7 @@ args:
 FUN
 __labels__apply__read_label_pages() {
   __labels__apply__read_label_pages__page=1
-  __labels__apply__read_label_pages__all="$(@arr)"
+  @arr __labels__apply__read_label_pages__all
 
   while true; do
     __labels__apply__read_label_pages__result="$(__labels__apply__read_label_page \
@@ -284,11 +294,10 @@ __labels__apply__read_label_pages() {
       "$2" \
       "$__labels__apply__read_label_pages__page"
     )" || return 1
-    __labels__apply__read_label_pages__all="$(@concat \
+    @concat __labels__apply__read_label_pages__all \
       "$__labels__apply__read_label_pages__all" \
       "$__labels__apply__read_label_pages__result"
-    )"
-    if [ "$(@len "$__labels__apply__read_label_pages__result")" -lt "$__labels__apply__PAGE_SIZE" ]; then
+    if @len __labels__apply__read_label_pages__len_10 "$__labels__apply__read_label_pages__result"; [ "$__labels__apply__read_label_pages__len_10" -lt "$__labels__apply__PAGE_SIZE" ]; then
       break
     fi
     __labels__apply__read_label_pages__page=$((__labels__apply__read_label_pages__page + 1))

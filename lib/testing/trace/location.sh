@@ -63,7 +63,8 @@ args:
   $1  The map
 FUN
 __testing__trace__valid() {
-  @succeeds @validate "$1" "$__testing__trace__SCHEMA"
+  @succeeds __testing__trace__valid__out @validate "$1" "$__testing__trace__SCHEMA"
+  println "$__testing__trace__valid__out"
 }
 
 : <<'FUN'
@@ -94,7 +95,8 @@ args:
 Usage: testing__trace__read <path>
 PUB_FUN
 testing__trace__read() {
-  @load "$1" "$__testing__trace__SCHEMA" 2>/dev/null
+  @load __testing__trace__read__out "$1" "$__testing__trace__SCHEMA" 2>/dev/null
+  println "$__testing__trace__read__out"
 }
 
 : <<'FUN'
@@ -210,9 +212,11 @@ args:
 Usage: testing__trace__map_path "$map"
 PUB_FUN
 testing__trace__map_path() {
+  @get __testing__trace__map_path__get_1 "$1" '.recorded_at'
+  @get __testing__trace__map_path__get_2 "$1" '.commit' ''
   __testing__trace__map_path__name="$(__testing__trace__filename \
-    "$(@get "$1" '.recorded_at')" \
-    "$(@get "$1" '.commit' '')"
+    "$__testing__trace__map_path__get_1" \
+    "$__testing__trace__map_path__get_2"
   )"
   printf '%s/%s\n' "$(testing__trace__dir)" "$__testing__trace__map_path__name"
 }
@@ -251,7 +255,7 @@ testing__trace__keep() {
   __testing__trace__refuse_invalid "$1" keep || return 1
   __testing__trace__write_file "$1" > /dev/null || return 1
 
-  __testing__trace__keep__commit="$(@get "$1" '.commit' '')"
+  @get __testing__trace__keep__commit "$1" '.commit' ''
   if ! @defined "$__testing__trace__keep__commit"; then
     return 0
   fi
@@ -305,7 +309,7 @@ args:
   $1  The map
 FUN
 __testing__trace__note_commit() {
-  __testing__trace__note_commit__commit="$(@get "$1" '.commit' '')"
+  @get __testing__trace__note_commit__commit "$1" '.commit' ''
   if ! @defined "$__testing__trace__note_commit__commit"; then
     error "testing/trace: refusing to note a map that names no commit."
     return 1
@@ -326,7 +330,8 @@ __testing__trace__write_note() {
   __testing__trace__write_note__commit="$2"
 
   __testing__trace__write_note__file="$(mktemp)" || return 1
-  @dump "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
+  @dump __testing__trace__write_note__out "$__testing__trace__write_note__map"
+  println "$__testing__trace__write_note__out" > "$__testing__trace__write_note__file"
 
   __testing__trace__write_note__status=0
   git__notes__write \

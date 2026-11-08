@@ -34,8 +34,9 @@ fixture_facts() {
 
 # The field at <path> of the last run's output, on one line.
 field() {
-  __field__value="$(@get "$output" "$1")"
-  @compact "$__field__value"
+  @get __field__value "$output" "$1"
+  @compact __field__out "$__field__value"
+  println "$__field__out"
 }
 
 @test "facts: every tracked file the trace read, once each, sorted" {
@@ -153,7 +154,8 @@ runner_facts() {
 }
 
 @test "observation.jq: the facts as one struct of sorted arrays" {
-  run @jq "$FIXTURES/observation.jq" "$(@split "$(fixture_facts)")"
+  @split at1 "$(fixture_facts)"
+  run printing @jq "$FIXTURES/observation.jq" "$at1"
   assert_success
   assert_equal "$(json_of "$(field '.reads')")" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
   assert_equal "$(json_of "$(field '.probes')")" '["lib/missing.sh"]'
@@ -162,7 +164,8 @@ runner_facts() {
 }
 
 @test "observation.jq: no facts is four empty arrays" {
-  run @jq "$FIXTURES/observation.jq" "$(@arr)"
+  @arr at2
+  run printing @jq "$FIXTURES/observation.jq" "$at2"
   assert_struct '{"reads":[],"probes":[],"execs":[],"connects":[]}'
 }
 
@@ -200,5 +203,7 @@ runner_facts() {
   assert_equal "$(json_of "$(field '.reads')")" '["lib/a.sh"]'
   assert_equal "$(json_of "$(field '.probes')")" '["lib/absent.sh"]'
   assert_equal "$(json_of "$(field '.connects')")" '[]'
-  [ "$(@len "$(@get "$output" '.execs')")" -ge 1 ]
+  @get at3 "$output" '.execs'
+  @len at4 "$at3"
+  [ "$at4" -ge 1 ]
 }

@@ -55,7 +55,8 @@ Prints true when Claude Code version $1 is installed in the tools home,
 false otherwise.
 PUB_FUN
 claude_code__installed() {
-  @succeeds [ -x "$(claude_code__bin_dir "$1")/claude" ]
+  @succeeds __claude_code__installed__out [ -x "$(claude_code__bin_dir "$1")/claude" ]
+  println "$__claude_code__installed__out"
 }
 
 : <<'PUB_FUN'

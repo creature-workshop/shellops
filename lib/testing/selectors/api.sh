@@ -77,10 +77,10 @@ __testing__selectors__each_id() {
   __testing__selectors__each_id__fn="$1"
   shift
   __testing__selectors__each_id__ids="$(kinds__names selector)"
-  __testing__selectors__each_id__count="$(@len "$__testing__selectors__each_id__ids")"
+  @len __testing__selectors__each_id__count "$__testing__selectors__each_id__ids"
   __testing__selectors__each_id__i=0
   while [ "$__testing__selectors__each_id__i" -lt "$__testing__selectors__each_id__count" ]; do
-    __testing__selectors__each_id__id="$(@get "$__testing__selectors__each_id__ids" ".[$__testing__selectors__each_id__i]")"
+    @get __testing__selectors__each_id__id "$__testing__selectors__each_id__ids" ".[$__testing__selectors__each_id__i]"
     "$__testing__selectors__each_id__fn" "$__testing__selectors__each_id__id" "$@" || return 1
     __testing__selectors__each_id__i=$((__testing__selectors__each_id__i + 1))
   done
@@ -96,7 +96,9 @@ FUN
 __testing__selectors__hold_confidence() {
   __testing__selectors__hold_confidence__word="$(kinds__call selector "$1" confidence)" || return 1
   if ! testing__selectors__CONFIDENCE_is "$__testing__selectors__hold_confidence__word"; then
-    error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $(@join "$(@enum_values testing__selectors__CONFIDENCE)" ', ')"
+    @enum_values __testing__selectors__hold_confidence__enum_values_1 testing__selectors__CONFIDENCE
+    @join __testing__selectors__hold_confidence__join_2 "$__testing__selectors__hold_confidence__enum_values_1" ', '
+    error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $__testing__selectors__hold_confidence__join_2"
     return 1
   fi
 }
@@ -143,9 +145,11 @@ args:
   $2  The modes ({<id>: active|shadow})
 PUB_FUN
 testing__selectors__mode() {
-  __testing__selectors__mode__word="$(@get "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE")"
+  @get __testing__selectors__mode__word "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE"
   if ! testing__selectors__MODE_is "$__testing__selectors__mode__word"; then
-    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $(@join "$(@enum_values testing__selectors__MODE)" ', ')"
+    @enum_values __testing__selectors__mode__enum_values_3 testing__selectors__MODE
+    @join __testing__selectors__mode__join_4 "$__testing__selectors__mode__enum_values_3" ', '
+    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $__testing__selectors__mode__join_4"
     return 1
   fi
   println "$__testing__selectors__mode__word"
@@ -169,7 +173,7 @@ args:
   $2  The context, as @select takes it, with .modes
 PUB_FUN
 testing__selectors__selections() {
-  __testing__selectors__SELECTIONS_ACC="$(@arr)"
+  @arr __testing__selectors__SELECTIONS_ACC
   __testing__selectors__each_id __testing__selectors__selection "$1" "$2" || return 1
   println "$__testing__selectors__SELECTIONS_ACC"
 }
@@ -185,20 +189,23 @@ args:
   $3  The context
 FUN
 __testing__selectors__selection() {
+  @obj __testing__selectors__selection__obj_5
+  @get __testing__selectors__selection__get_6 "$3" '.modes' "$__testing__selectors__selection__obj_5"
   __testing__selectors__selection__mode="$(testing__selectors__mode \
     "$1" \
-    "$(@get "$3" '.modes' "$(@obj)")"
+    "$__testing__selectors__selection__get_6"
   )" || return 1
   __testing__selectors__selection__answer="$(testing__selectors__select "$1" "$2" "$3")" || return 1
-  __testing__selectors__selection__answer="$(@set "$__testing__selectors__selection__answer" \
-    '.id' "$(@wrap "$1")" \
-    '.confidence' "$(@wrap "$(testing__selectors__confidence "$1")")" \
-    '.mode' "$(@wrap "$__testing__selectors__selection__mode")"
-  )"
-  __testing__selectors__SELECTIONS_ACC="$(@push \
+  @wrap __testing__selectors__selection__wrap_7 "$1"
+  @wrap __testing__selectors__selection__wrap_8 "$(testing__selectors__confidence "$1")"
+  @wrap __testing__selectors__selection__wrap_9 "$__testing__selectors__selection__mode"
+  @set __testing__selectors__selection__answer "$__testing__selectors__selection__answer" \
+    '.id' "$__testing__selectors__selection__wrap_7" \
+    '.confidence' "$__testing__selectors__selection__wrap_8" \
+    '.mode' "$__testing__selectors__selection__wrap_9"
+  @push __testing__selectors__SELECTIONS_ACC \
     "$__testing__selectors__SELECTIONS_ACC" \
     "$__testing__selectors__selection__answer"
-  )"
 }
 
 : <<'PUB_FUN'
@@ -215,7 +222,9 @@ args:
 PUB_FUN
 testing__selectors__unclaimed() {
   __testing__selectors__unclaimed__claims="$(__testing__selectors__claims "$1")"
-  @unique "$(@difference "$2" "$__testing__selectors__unclaimed__claims")"
+  @difference __testing__selectors__unclaimed__difference_10 "$2" "$__testing__selectors__unclaimed__claims"
+  @unique __testing__selectors__unclaimed__out "$__testing__selectors__unclaimed__difference_10"
+  println "$__testing__selectors__unclaimed__out"
 }
 
 : <<'FUN'
@@ -226,11 +235,12 @@ args:
   $1  The selections (from testing__selectors__selections)
 FUN
 __testing__selectors__claims() {
-  __testing__selectors__claims__claiming="$(@filter \
+  @filter __testing__selectors__claims__claiming \
     "$1" \
     ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\" and .mode != \"$testing__selectors__MODE_SHADOW\""
-  )"
-  @unique "$(@pluck "$__testing__selectors__claims__claiming" '.claimed[]')"
+  @pluck __testing__selectors__claims__pluck_11 "$__testing__selectors__claims__claiming" '.claimed[]'
+  @unique __testing__selectors__claims__out "$__testing__selectors__claims__pluck_11"
+  println "$__testing__selectors__claims__out"
 }
 
 : <<'PUB_FUN'
@@ -247,11 +257,12 @@ args:
   $2  The changed files (struct array)
 PUB_FUN
 testing__selectors__union() {
-  @jq "$__testing__selectors__DIR/union.jq" "$1" \
+  @jq __testing__selectors__union__out "$__testing__selectors__DIR/union.jq" "$1" \
     --argjson changed "$2" \
     --arg prior "$testing__selectors__CONFIDENCE_PRIOR" \
     --arg ground_truth "$testing__selectors__CONFIDENCE_GROUND_TRUTH" \
     --arg shadow "$testing__selectors__MODE_SHADOW"
+  println "$__testing__selectors__union__out"
 }
 
 : <<'PUB_FUN'
@@ -265,7 +276,8 @@ args:
   $1  The selections (from testing__selectors__selections)
 PUB_FUN
 testing__selectors__attribution() {
-  @jq "$__testing__selectors__DIR/attribution.jq" "$1"
+  @jq __testing__selectors__attribution__out "$__testing__selectors__DIR/attribution.jq" "$1"
+  println "$__testing__selectors__attribution__out"
 }
 
 testing__selectors__load_all "$__testing__selectors__DIR"

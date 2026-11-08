@@ -28,9 +28,10 @@ PUB_FUN
 agents__headless__new_options() {
   __agents__headless__new_options__command="$1"
   shift
-  @obj \
+  @obj __agents__headless__new_options__out \
     '.command'   "$__agents__headless__new_options__command" \
     '.workspace' '' \
     '.state_dir' '' \
     "$@"
+  println "$__agents__headless__new_options__out"
 }

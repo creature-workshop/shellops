@@ -77,21 +77,20 @@ self__hint_lock_entry() {
   __self__hint_lock_entry__channel="${2:?usage: self__hint_lock_entry <tool> <channel> <entry>}"
   __self__hint_lock_entry__entry="${3:-}"
   if [ -z "$__self__hint_lock_entry__entry" ]; then
-    __self__hint_lock_entry__entry="$(@obj)"
+    @obj __self__hint_lock_entry__entry
   fi
 
   hint "To pin your own version, add it to your ops.lock:"
   hint ""
 
-  __self__hint_lock_entry__block="$(
-    @obj \
+  @obj __self__hint_lock_entry__block \
       ".\"$__self__hint_lock_entry__channel\".\"$__self__hint_lock_entry__tool\"" \
       "$__self__hint_lock_entry__entry"
-  )"
 
   # The outer braces drop so the block reads as an ops.lock fragment; @obj
   # pretty-prints at two spaces, which is also the hint indentation.
-  @dump "$__self__hint_lock_entry__block" \
+  @dump __self__hint_lock_entry__out "$__self__hint_lock_entry__block"
+  println "$__self__hint_lock_entry__out" \
     | sed -e '1d' -e '$d' \
     | while IFS= read -r __self__hint_lock_entry__line; do
         hint "$__self__hint_lock_entry__line"

@@ -134,12 +134,13 @@ measured_run_selected() { :; }
 measured_run_all() { :; }
 measured_suite_schema() { echo '{"properties":{"runner":{"const":"measured"}},"additionalProperties":false}'; }
 measured_suite_defaults() { echo '{"runner":"measured"}'; }
-measured_coverage_summary() { echo "summary for $(@get "$1" '.suite')"; }
+measured_coverage_summary() { @get __measured_suite_defaults__get_1 "$1" '.suite'; echo "summary for $__measured_suite_defaults__get_1"; }
 
 @test "coverage_summary: dispatches to the runner's optional role with the suite config" {
   testing__register_adapter measured
 
-  run testing__coverage_summary measured "$(@obj '.runner' measured '.suite' unit)"
+  @obj at2 '.runner' measured '.suite' unit
+  run testing__coverage_summary measured "$at2"
   assert_success
   assert_output "summary for unit"
 }
@@ -147,22 +148,28 @@ measured_coverage_summary() { echo "summary for $(@get "$1" '.suite')"; }
 @test "coverage_summary: fails for a runner that measures no coverage" {
   testing__register_adapter demo
 
-  run testing__coverage_summary demo "$(@obj '.runner' demo)"
+  @obj at3 '.runner' demo
+  run testing__coverage_summary demo "$at3"
   assert_failure
   assert_output --partial "measures no coverage"
 }
 
 @test "coverage_summary: fails for an unregistered runner" {
-  run testing__coverage_summary ghost "$(@obj)"
+  @obj at4
+  run testing__coverage_summary ghost "$at4"
   assert_failure
 }
 
 @test "effective_suites: records each suite's name and runner on its config" {
   testing__register_adapter demo
 
-  effective="$(testing__effective_suites "$(@obj '.unit' "$(@obj '.runner' demo)")")"
-  assert_equal "$(@get "$effective" '.unit.suite')" "unit"
-  assert_equal "$(@get "$effective" '.unit.runner')" "demo"
+  @obj at5 '.runner' demo
+  @obj at6 '.unit' "$at5"
+  effective="$(testing__effective_suites "$at6")"
+  @get at7 "$effective" '.unit.suite'
+  assert_equal "$at7" "unit"
+  @get at8 "$effective" '.unit.runner'
+  assert_equal "$at8" "demo"
 }
 
 # An adapter whose coverage_summary role fails, so the dispatch's status
@@ -176,7 +183,8 @@ failing_coverage_summary() { echo "no report"; return 1; }
 @test "coverage_summary: a failing role fails the dispatch and keeps its output" {
   testing__register_adapter failing
 
-  run testing__coverage_summary failing "$(@obj '.runner' failing)"
+  @obj at9 '.runner' failing
+  run testing__coverage_summary failing "$at9"
   assert_failure
   assert_output "no report"
 }
@@ -184,25 +192,38 @@ failing_coverage_summary() { echo "no report"; return 1; }
 @test "effective_suites: a suite naming no runner takes its key as runner and suite" {
   testing__register_adapter demo
 
-  effective="$(testing__effective_suites "$(@obj '.demo' "$(@obj)")")"
-  assert_equal "$(@get "$effective" '.demo.runner')" "demo"
-  assert_equal "$(@get "$effective" '.demo.suite')" "demo"
+  @obj at10
+  @obj at11 '.demo' "$at10"
+  effective="$(testing__effective_suites "$at11")"
+  @get at12 "$effective" '.demo.runner'
+  assert_equal "$at12" "demo"
+  @get at13 "$effective" '.demo.suite'
+  assert_equal "$at13" "demo"
 }
 
 @test "effective_suites: manifest overrides survive and the suite name is stamped" {
   testing__register_adapter demo
 
-  effective="$(testing__effective_suites "$(@obj '.unit' "$(@obj '.runner' demo '.root' custom)")")"
-  assert_equal "$(@get "$effective" '.unit.root')" "custom"
-  assert_equal "$(@get "$effective" '.unit.suite')" "unit"
+  @obj at14 '.runner' demo '.root' custom
+  @obj at15 '.unit' "$at14"
+  effective="$(testing__effective_suites "$at15")"
+  @get at16 "$effective" '.unit.root'
+  assert_equal "$at16" "custom"
+  @get at17 "$effective" '.unit.suite'
+  assert_equal "$at17" "unit"
 }
 
 @test "effective_suites: two suites on one runner keep their own names" {
   testing__register_adapter demo
 
-  effective="$(testing__effective_suites "$(@obj '.fast' "$(@obj '.runner' demo)" '.slow' "$(@obj '.runner' demo)")")"
-  assert_equal "$(@get "$effective" '.fast.suite')" "fast"
-  assert_equal "$(@get "$effective" '.slow.suite')" "slow"
+  @obj at18 '.runner' demo
+  @obj at19 '.runner' demo
+  @obj at20 '.fast' "$at18" '.slow' "$at19"
+  effective="$(testing__effective_suites "$at20")"
+  @get at21 "$effective" '.fast.suite'
+  assert_equal "$at21" "fast"
+  @get at22 "$effective" '.slow.suite'
+  assert_equal "$at22" "slow"
 }
 
 # A runner keyed by package for the escape join, beside the file-keyed ones
@@ -211,9 +232,9 @@ pkg_run_selected() { :; }
 pkg_run_all() { :; }
 pkg_suite_schema() { echo '{"properties":{"runner":{"const":"pkg"}},"additionalProperties":false}'; }
 pkg_suite_defaults() { echo '{"runner":"pkg"}'; }
-pkg_escape_key() { echo "package for $(@get "$1" '.suite')"; }
+pkg_escape_key() { @get __pkg_suite_defaults__get_23 "$1" '.suite'; echo "package for $__pkg_suite_defaults__get_23"; }
 pkg_selected_packages() { shift; echo "packages for: $*"; }
-pkg_junit_path() { echo "/reports/$(@get "$1" '.suite')/junit.xml"; }
+pkg_junit_path() { @get __pkg_selected_packages__get_24 "$1" '.suite'; echo "/reports/$__pkg_selected_packages__get_24/junit.xml"; }
 
 @test "runner_escape_key: a runner without the role joins by file path" {
   run testing__runner_escape_key demo '{"suite":"unit"}'

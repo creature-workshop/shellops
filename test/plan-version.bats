@@ -14,7 +14,7 @@ setup() {
   # lookup or network call happens.
   versions__latest_version() { echo "0.0.8"; }
   versions__nearest_tag_date() { echo "2026-01-01T00:00:00Z"; }
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   # Level with the last tag, so the manifest is not ahead and planning proceeds
   # from labels, on the dev channel the silent manifest gives. Tests of the
@@ -39,7 +39,7 @@ stub_manifest() {
   STUB_LATEST="$1"
   STUB_CHANNEL="${2:-dev}"
   STUB_UNTIL="${3:-stable}"
-  manifest__present() { @true; }
+  manifest__present() { @true __manifest__present__out; println "$__manifest__present__out"; }
   manifest__get() {
     case "$1" in
       latest) echo "$STUB_LATEST" ;;

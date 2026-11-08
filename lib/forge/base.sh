@@ -253,10 +253,11 @@ forge__base__review_from_url() {
   )"
   @defined "$__forge__base__review_from_url__number" || return 0
 
-  @obj \
+  @obj __forge__base__review_from_url__out \
     '.owner' "${__forge__base__review_from_url__path%/*}" \
     '.repo' "${__forge__base__review_from_url__path##*/}" \
     '.review_number' "$__forge__base__review_from_url__number"
+  println "$__forge__base__review_from_url__out"
 }
 
 :<<'FUN'
@@ -272,8 +273,8 @@ Usage: __forge__base__is_review_page "$url" "$base" "$segment"
 FUN
 __forge__base__is_review_page() {
   case "$1" in
-    "$2"/*/*"$3"*) @true ;;
-    *) @false ;;
+    "$2"/*/*"$3"*) @true __forge__base__is_review_page__out; println "$__forge__base__is_review_page__out" ;;
+    *) @false __forge__base__is_review_page__out; println "$__forge__base__is_review_page__out" ;;
   esac
 }
 
@@ -315,9 +316,10 @@ one owner. For adaptors that implement <forge>_repository.
 Usage: forge__base__repository_of "$path"
 PUB_FUN
 forge__base__repository_of() {
-  @obj \
+  @obj __forge__base__repository_of__out \
     '.owner' "${1%/*}" \
     '.repo' "${1##*/}"
+  println "$__forge__base__repository_of__out"
 }
 
 :<<'PUB_FUN'
@@ -349,9 +351,10 @@ PUB_FUN
 forge__base__with_budget() {
   @let "$2" __forge__base__with_budget__ max_time retries
 
-  @patch "$1" \
+  @patch __forge__base__with_budget__out "$1" \
     '.max_time' "$__forge__base__with_budget__max_time" \
     '.retries'  "$__forge__base__with_budget__retries"
+  println "$__forge__base__with_budget__out"
   __forge__base__with_budget__status=$?
   @unlet __forge__base__with_budget__ max_time retries
   return "$__forge__base__with_budget__status"
@@ -365,7 +368,7 @@ The .ref key is the commit or branch the release targets.
 Usage: forge__new_release_options
 PUB_FUN
 forge__new_release_options() {
-  @obj \
+  @obj __forge__new_release_options__out \
     '.owner'      "$(manifest__get org)" \
     '.repo'       "$(manifest__get repo)" \
     '.tag_name'   "" \
@@ -374,6 +377,7 @@ forge__new_release_options() {
     '.prerelease' false \
     '.ref'        "" \
     '.token'      ""
+  println "$__forge__new_release_options__out"
 }
 
 :<<'PUB_FUN'
@@ -386,7 +390,7 @@ asset's link type.
 Usage: forge__new_upload_options
 PUB_FUN
 forge__new_upload_options() {
-  @obj \
+  @obj __forge__new_upload_options__out \
     '.owner'      "$(manifest__get org)" \
     '.repo'       "$(manifest__get repo)" \
     '.release_id' "" \
@@ -395,6 +399,7 @@ forge__new_upload_options() {
     '.filepath'   "" \
     '.link_type'  "other" \
     '.token'      ""
+  println "$__forge__new_upload_options__out"
 }
 
 :<<'PUB_FUN'
@@ -408,16 +413,19 @@ label names.
 Usage: forge__new_create_review_options
 PUB_FUN
 forge__new_create_review_options() {
-  @obj \
+  @arr __forge__new_create_review_options__arr_1
+  @arr __forge__new_create_review_options__arr_2
+  @obj __forge__new_create_review_options__out \
     '.owner'     "$(manifest__get org)" \
     '.repo'      "$(manifest__get repo)" \
     '.title'     "" \
     '.head'      "" \
     '.base'      "main" \
     '.body'      "" \
-    '.assignees' "$(@arr)" \
-    '.labels'    "$(@arr)" \
+    '.assignees' "$__forge__new_create_review_options__arr_1" \
+    '.labels'    "$__forge__new_create_review_options__arr_2" \
     '.token'     ""
+  println "$__forge__new_create_review_options__out"
 }
 
 :<<'PUB_FUN'
@@ -426,10 +434,11 @@ Default label options populated with owner/repo from manifest.json.
 Usage: forge__new_label_options
 PUB_FUN
 forge__new_label_options() {
-  @obj \
+  @obj __forge__new_label_options__out \
     '.owner' "$(manifest__get org)" \
     '.repo'  "$(manifest__get repo)" \
     '.token' ""
+  println "$__forge__new_label_options__out"
 }
 
 :<<'PUB_FUN'
@@ -438,9 +447,10 @@ Default org options for project discovery.
 Usage: forge__new_org_options
 PUB_FUN
 forge__new_org_options() {
-  @obj \
+  @obj __forge__new_org_options__out \
     '.org'   "$(manifest__get org)" \
     '.token' ""
+  println "$__forge__new_org_options__out"
 }
 
 :<<'PUB_FUN'
@@ -454,7 +464,7 @@ the request budget (see forge__base__with_budget).
 Usage: forge__new_review_options
 PUB_FUN
 forge__new_review_options() {
-  @obj \
+  @obj __forge__new_review_options__out \
     '.owner'     "$(manifest__get org)" \
     '.repo'      "$(manifest__get repo)" \
     '.branch'    "" \
@@ -463,6 +473,7 @@ forge__new_review_options() {
     '.max_time'  "" \
     '.retries'   "" \
     '.token'     ""
+  println "$__forge__new_review_options__out"
 }
 
 :<<'PUB_FUN'
@@ -502,7 +513,7 @@ a commit nothing triggers never gets one.
 Usage: forge__new_run_options
 PUB_FUN
 forge__new_run_options() {
-  @obj \
+  @obj __forge__new_run_options__out \
     '.forge'    "" \
     '.host'     "" \
     '.owner'    "$(manifest__get org)" \
@@ -512,6 +523,7 @@ forge__new_run_options() {
     '.interval_seconds' 15 \
     '.grace_seconds'    120 \
     '.token'    ""
+  println "$__forge__new_run_options__out"
 }
 
 :<<'PUB_FUN'
@@ -528,7 +540,7 @@ name.
 Usage: forge__new_commit_status_options
 PUB_FUN
 forge__new_commit_status_options() {
-  @obj \
+  @obj __forge__new_commit_status_options__out \
     '.forge'       "" \
     '.owner'       "$(manifest__get org)" \
     '.repo'        "$(manifest__get repo)" \
@@ -538,6 +550,7 @@ forge__new_commit_status_options() {
     '.url'         "" \
     '.description' "" \
     '.token'       ""
+  println "$__forge__new_commit_status_options__out"
 }
 
 :<<'PUB_FUN'
@@ -580,8 +593,8 @@ has a word to record.
   __forge__base__commit_status_word none "$(@obj '.failure' failed '.none' skipped)"  ->  skipped
 FUN
 __forge__base__commit_status_word() {
-  __forge__base__commit_status_word__spellings="$(@set "$2" ".$forge__OUTCOME_SUCCESS" "$forge__OUTCOME_SUCCESS")"
-  __forge__base__commit_status_word__word="$(@get "$__forge__base__commit_status_word__spellings" ".$1" '')"
+  @set __forge__base__commit_status_word__spellings "$2" ".$forge__OUTCOME_SUCCESS" "$forge__OUTCOME_SUCCESS"
+  @get __forge__base__commit_status_word__word "$__forge__base__commit_status_word__spellings" ".$1" ''
 
   if ! @defined "$__forge__base__commit_status_word__word"; then
     error "A commit status records an outcome a run reached, not one that is '$1'."
@@ -602,16 +615,20 @@ status carries neither empty.
   ->  {"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469"}
 PUB_FUN
 forge__base__commit_status_body() {
-  __forge__base__commit_status_body__state="$(@get "$1" '.state' '')"
+  @get __forge__base__commit_status_body__state "$1" '.state' ''
   __forge__base__commit_status_body__word="$(
     __forge__base__commit_status_word "$__forge__base__commit_status_body__state" "$2"
   )" || return 1
-  __forge__base__commit_status_body__out="$(@obj '.state' "$__forge__base__commit_status_body__word")"
+  @obj __forge__base__commit_status_body__out '.state' "$__forge__base__commit_status_body__word"
 
-  @patch "$__forge__base__commit_status_body__out" \
-    "$3"           "$(@get "$1" '.name' '')" \
-    '.target_url'  "$(@get "$1" '.url' '')" \
-    '.description' "$(@get "$1" '.description' '')"
+  @get __forge__base__commit_status_body__get_3 "$1" '.name' ''
+  @get __forge__base__commit_status_body__get_4 "$1" '.url' ''
+  @get __forge__base__commit_status_body__get_5 "$1" '.description' ''
+  @patch __forge__base__commit_status_body__out "$__forge__base__commit_status_body__out" \
+    "$3"           "$__forge__base__commit_status_body__get_3" \
+    '.target_url'  "$__forge__base__commit_status_body__get_4" \
+    '.description' "$__forge__base__commit_status_body__get_5"
+  println "$__forge__base__commit_status_body__out"
 }
 
 :<<'PUB_FUN'
@@ -621,10 +638,12 @@ Prints the {carried: false, state: "", url: ""} answer every adaptor's
 Usage: forge__base__not_carried
 PUB_FUN
 forge__base__not_carried() {
-  @obj \
-    '.carried' "$(@false)" \
+  @false __forge__base__not_carried__false_6
+  @obj __forge__base__not_carried__out \
+    '.carried' "$__forge__base__not_carried__false_6" \
     '.state'   "" \
     '.url'     ""
+  println "$__forge__base__not_carried__out"
 }
 
 :<<'PUB_FUN'

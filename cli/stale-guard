@@ -49,7 +49,7 @@ HELP
 )"
 
 ARG_EVERY="${SHELLOPS_STALE_GUARD_EVERY:-60}"
-ARG_ONCE="$(@false)"
+@false ARG_ONCE
 
 # CONST: How far an unanswered ask stretches the wait, as a multiple of the interval.
 __stale_guard__BACKOFF_CAP=10
@@ -112,7 +112,7 @@ guarding() {
   fi
 
   __guarding__options="$(forge__new_run_options)"
-  __stale_guard__OPTIONS="$(@set "$__guarding__options" '.token' "$__guarding__token")"
+  @set __stale_guard__OPTIONS "$__guarding__options" '.token' "$__guarding__token"
 }
 
 : <<'FUN'
@@ -204,7 +204,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -1|--once) ARG_ONCE="$(@true)" ;;
+      -1|--once) @true __parse_args__true_1; ARG_ONCE="$__parse_args__true_1" ;;
       -e|--every)
         ARG_EVERY="${2:-}"
         shift

@@ -20,17 +20,24 @@ setup() {
 @test "profile__breaches: one line per command and measure above the merge base, and one per ceiling passed" {
   run profile__breaches "$BASE" '{"forks":[{"command":"install --check","forks":10500,"starts":2900},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2343,"starts":634}]}' "$DECL"
   assert_success
-  assert_equal "$(@len "$output")" 4
-  assert_equal "$(@get "$output" '.[0]')" "ops install --check: 10500 forks, above the merge base's 9248 by more than 10%"
-  assert_equal "$(@get "$output" '.[1]')" "ops install --check: 10500 forks, above profiling.yaml's 9000"
-  assert_equal "$(@get "$output" '.[2]')" "ops install --check: 2900 starts, above the merge base's 2541 by more than 10%"
-  assert_equal "$(@get "$output" '.[3]')" "ops install --check: 2900 starts, above profiling.yaml's 2600"
+  @len at1 "$output"
+  assert_equal "$at1" 4
+  @get at2 "$output" '.[0]'
+  assert_equal "$at2" "ops install --check: 10500 forks, above the merge base's 9248 by more than 10%"
+  @get at3 "$output" '.[1]'
+  assert_equal "$at3" "ops install --check: 10500 forks, above profiling.yaml's 9000"
+  @get at4 "$output" '.[2]'
+  assert_equal "$at4" "ops install --check: 2900 starts, above the merge base's 2541 by more than 10%"
+  @get at5 "$output" '.[3]'
+  assert_equal "$at5" "ops install --check: 2900 starts, above profiling.yaml's 2600"
 }
 
 @test "profile__breaches: a rise within the slack of the merge base is not a breach" {
-  run profile__breaches "$BASE" '{"forks":[{"command":"install --check","forks":10000,"starts":2700},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}' "$(@obj)"
+  @obj at6
+  run profile__breaches "$BASE" '{"forks":[{"command":"install --check","forks":10000,"starts":2700},{"command":"lint","forks":2674,"starts":783},{"command":"test plan","forks":2510,"starts":710}]}' "$at6"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at7 "$output"
+  assert_equal "$at7" 0
 }
 
 @test "__profile__gate__above_slack: true past the slack, false within it or below" {
@@ -43,45 +50,62 @@ setup() {
 }
 
 @test "profile__breaches: empty when every command is at or under the base and the ceilings" {
-  run profile__breaches "$HEAD" "$HEAD" "$(@obj)"
+  @obj at8
+  run profile__breaches "$HEAD" "$HEAD" "$at8"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at9 "$output"
+  assert_equal "$at9" 0
 }
 
 @test "profile__breaches: without a base, only the ceilings hold" {
-  run profile__breaches "$(@obj)" "$HEAD" "$DECL"
+  @obj at10
+  run profile__breaches "$at10" "$HEAD" "$DECL"
   assert_success
-  assert_equal "$(@len "$output")" 1
-  assert_equal "$(@get "$output" '.[0]')" "ops install --check: 9500 forks, above profiling.yaml's 9000"
+  @len at11 "$output"
+  assert_equal "$at11" 1
+  @get at12 "$output" '.[0]'
+  assert_equal "$at12" "ops install --check: 9500 forks, above profiling.yaml's 9000"
 }
 
 @test "profile__breaches: a ceiling naming a measure the profiler does not report is a breach" {
-  run profile__breaches "$(@obj)" "$HEAD" '{"forks":{"lint":{"forks":3000,"wall":5}}}'
+  @obj at13
+  run profile__breaches "$at13" "$HEAD" '{"forks":{"lint":{"forks":3000,"wall":5}}}'
   assert_success
-  assert_equal "$(@len "$output")" 1
-  assert_equal "$(@get "$output" '.[0]')" "ops lint: profiling.yaml names a measure 'wall' that forks does not report"
+  @len at14 "$output"
+  assert_equal "$at14" 1
+  @get at15 "$output" '.[0]'
+  assert_equal "$at15" "ops lint: profiling.yaml names a measure 'wall' that forks does not report"
 }
 
 @test "profile__breaches: a command that exits non-zero where the base's run exited zero is a breach" {
   __base='{"forks":[{"command":"lint","forks":2674,"starts":783,"status":0}]}'
   __head='{"forks":[{"command":"lint","forks":12,"starts":3,"status":1}]}'
-  run profile__breaches "$__base" "$__head" "$(@obj)"
+  @obj at16
+  run profile__breaches "$__base" "$__head" "$at16"
   assert_success
-  assert_equal "$(@len "$output")" 1
-  assert_equal "$(@get "$output" '.[0]')" "ops lint: exits 1, and 0 on the merge base"
+  @len at17 "$output"
+  assert_equal "$at17" 1
+  @get at18 "$output" '.[0]'
+  assert_equal "$at18" "ops lint: exits 1, and 0 on the merge base"
 
-  run profile__breaches '{"forks":[{"command":"lint","forks":2674,"starts":783,"status":2}]}' "$__head" "$(@obj)"
+  @obj at19
+  run profile__breaches '{"forks":[{"command":"lint","forks":2674,"starts":783,"status":2}]}' "$__head" "$at19"
   assert_success
-  assert_equal "$(@len "$output")" 0
+  @len at20 "$output"
+  assert_equal "$at20" 0
 }
 
 @test "profile__breaches: under the variant, the lines name the assignment" {
   export PROFILE_VARIANT=STRUCTS_BACKEND=silt
   __base='{"forks":[{"command":"lint","forks":2674,"starts":783,"status":0}]}'
   __head='{"forks":[{"command":"lint","forks":3500,"starts":783,"status":1}]}'
-  run profile__breaches "$__base" "$__head" "$(@obj)"
+  @obj at21
+  run profile__breaches "$__base" "$__head" "$at21"
   assert_success
-  assert_equal "$(@len "$output")" 2
-  assert_equal "$(@get "$output" '.[0]')" "ops lint: 3500 forks, above 2674 without STRUCTS_BACKEND=silt by more than 10%"
-  assert_equal "$(@get "$output" '.[1]')" "ops lint: exits 1 under STRUCTS_BACKEND=silt, and 0 without"
+  @len at22 "$output"
+  assert_equal "$at22" 2
+  @get at23 "$output" '.[0]'
+  assert_equal "$at23" "ops lint: 3500 forks, above 2674 without STRUCTS_BACKEND=silt by more than 10%"
+  @get at24 "$output" '.[1]'
+  assert_equal "$at24" "ops lint: exits 1 under STRUCTS_BACKEND=silt, and 0 without"
 }

@@ -52,7 +52,7 @@ make_origin_repo() {
   CANDIDATE="$(git_w rev-parse HEAD)"
   export PROJ="$WORK"
   export GIT_REPO="$WORK"
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
 }
 
 origin_tag_commit() {
@@ -81,14 +81,17 @@ origin_tag_commit() {
   make_origin_repo
 
   REC="$(releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
-  assert_equal "$(@get "$REC" '.name')" "1.2.0-1.rc"
-  assert_equal "$(@get "$REC" '.candidate')" "$CANDIDATE"
-  RECORD="$(@get "$REC" '.commit')"
+  @get at1 "$REC" '.name'
+  assert_equal "$at1" "1.2.0-1.rc"
+  @get at2 "$REC" '.candidate'
+  assert_equal "$at2" "$CANDIDATE"
+  @get RECORD "$REC" '.commit'
   [ -n "$RECORD" ]
 
   assert_equal "$(git_w rev-parse "$RECORD^")" "$CANDIDATE"
   assert_equal "$(git_w diff --name-only "$CANDIDATE" "$RECORD")" ".ops/lock"
-  assert_equal "$(@get "$(git_w show "$RECORD:.ops/lock")" '.release.latest')" "1.2.0-1.rc"
+  @get at3 "$(git_w show "$RECORD:.ops/lock")" '.release.latest'
+  assert_equal "$at3" "1.2.0-1.rc"
   assert_equal "$(releases__record__at "$RECORD")" "1.2.0-1.rc"
   assert_equal "$(git_w rev-parse "1.2.0-1.rc^{commit}")" "$RECORD"
 
@@ -127,14 +130,18 @@ origin_tag_commit() {
   run releases__record__publish origin "$FIRST"
   assert_success
   assert_output "true"
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$(@get "$FIRST" '.commit')"
+  @get at4 "$FIRST" '.commit'
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at4"
 
   git_w tag -d 1.2.0-1.rc >/dev/null
   SECOND="$(GIT_COMMITTER_DATE=2026-01-01T00:00:00Z releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
-  assert_not_equal "$(@get "$SECOND" '.commit')" "$(@get "$FIRST" '.commit')"
+  @get at5 "$SECOND" '.commit'
+  @get at6 "$FIRST" '.commit'
+  assert_not_equal "$at5" "$at6"
 
   run releases__record__publish origin "$SECOND"
   assert_success
   assert_output "false"
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$(@get "$FIRST" '.commit')"
+  @get at7 "$FIRST" '.commit'
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at7"
 }
