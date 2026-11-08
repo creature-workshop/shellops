@@ -281,18 +281,13 @@ class Rewriter:
     """`@verb args [> file] [| cmd]` becomes `@verb out args` and `println "$out" [> file] [| cmd]`; output sent to /dev/null is dropped."""
 
     out = out_variable(enclosing_function(self.text, bare.first), self.in_bats)
-    head, tail = split_pipeline(bare.statement)
-    head, suffix = split_suffix(head)
-    discards = TO_DEV_NULL.search(head) is not None
-    head = TO_DEV_NULL.sub("", head)
-    head, redirect = split_redirect(head) if not discards else (head, "")
-    args = trim_continuation(head[len(bare.indent) + 1 + len(bare.verb):])
-    statement = f"{bare.indent}@{bare.verb} {out}{separator(args)}{args}{suffix}"
-    if not discards:
-      return f'{statement}\n{bare.indent}println "${out}"{redirect}{tail}'
+    parts = BareParts(bare)
+    statement = f"{bare.indent}@{bare.verb} {out}{separator(parts.args)}{parts.args}{parts.suffix}"
+    if not parts.discards:
+      return f'{statement}\n{bare.indent}println "${out}"{parts.redirect}{parts.tail}'
 
-    if tail:
-      return f"{statement}\n{bare.indent}true{tail}"
+    if parts.tail:
+      return f"{statement}\n{bare.indent}true{parts.tail}"
 
     return statement
 
@@ -348,6 +343,18 @@ class Call:
     rest = self.statement[offset:]
     call_at = self.opener.start - self.first - offset
     return rest[:call_at] + "$" + temporary + rest[call_at + (self.opener.end - self.opener.start):]
+
+
+class BareParts:
+  """A bare statement taken apart: its arguments, its chain suffix, its pipe tail, its stdout redirect, and whether it discards its output."""
+
+  def __init__(self, bare):
+    head, self.tail = split_pipeline(bare.statement)
+    head, self.suffix = split_suffix(head)
+    self.discards = TO_DEV_NULL.search(head) is not None
+    head = TO_DEV_NULL.sub("", head)
+    head, self.redirect = split_redirect(head) if not self.discards else (head, "")
+    self.args = trim_continuation(head[len(bare.indent) + 1 + len(bare.verb):])
 
 
 class BareStatement:

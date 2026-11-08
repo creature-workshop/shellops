@@ -132,12 +132,19 @@ def take_hoists_above(repaired, line):
 
 
 def repaired_one_liner(definition, hoists, value_verbs):
+  """The one-liner with the hoists first, then the nested calls, then its body with every verb answering."""
+
   out = out_variable(definition.group("name"), False)
   body, nested = hoist_nested_calls(definition.group("body").rstrip().rstrip(";"), out[:-5], value_verbs)
-  body = BARE_BOOLEAN.sub(lambda match: f'{match.group(1)}@{match.group(2)} {out}; println "${out}";', body)
-  segments = body.split("; ")
+  segments = answered_bare_booleans(body, out).split("; ")
   segments[-1] = answered_trailing_call(segments[-1], out, value_verbs)
   return f"{definition.group('indent')}{definition.group('definition')}{'; '.join(hoists + nested + segments)}; }}"
+
+
+def answered_bare_booleans(body, out):
+  """The body with every bare `@true;`, `@false;` or `@null;` answering into out and printing it."""
+
+  return BARE_BOOLEAN.sub(lambda match: f'{match.group(1)}@{match.group(2)} {out}; println "${out}";', body)
 
 
 def hoist_nested_calls(body, prefix, value_verbs):
