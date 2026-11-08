@@ -87,7 +87,8 @@ main() {
 
   __main__status="$(wait_for_run "$__main__options" "$__main__agent" "$__main__run")"
   __main__record="$(agents__get_run "$__main__options" "$__main__agent" "$__main__run")" || exit 1
-  report "$__main__started" "$__main__status" "$__main__record"
+  __main__report="$(report "$__main__started" "$__main__status" "$__main__record")"
+  @dump "$__main__report"
   hand_back "$__main__options" "$__main__started" "$__main__record"
 
   if [ "$__main__status" != FINISHED ]; then

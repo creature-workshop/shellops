@@ -223,17 +223,23 @@ the environment's forge when $1 is not a struct or names none.
   __forge__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
 FUN
 __forge__forge_of() {
-  __forge__forge_of__named=""
-  case "$1" in
-    \{*) __forge__forge_of__named="$(@get "$1" '.forge' '')" ;;
-  esac
-
+  __forge__forge_of__named="$(__forge__forge_of__named_in "$1")"
   if @defined "$__forge__forge_of__named"; then
     println "$__forge__forge_of__named" | tr '[:upper:]' '[:lower:]'
     return 0
   fi
 
   forge__selected
+}
+
+:<<'FUN'
+Prints the forge the options $1 name, and nothing when $1 is text rather
+than a struct, or a struct that names no forge.
+FUN
+__forge__forge_of__named_in() {
+  if [ "$(@typeof "$1" 2>/dev/null)" = object ]; then
+    @get "$1" '.forge' ''
+  fi
 }
 
 :<<'FUN'
