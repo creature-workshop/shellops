@@ -1034,9 +1034,10 @@ ENV
   system_packages__install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
   __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
 
-  __structs__BACKEND="awk"
+  # The shell loads one backend, so a run without jq is a backend that
+  # answers it has none, not a switch to a backend that is not loaded.
+  __structs__backend_has_jq() { println false; }
   run __tools_api__bootstrap_jq --check
-  __structs__BACKEND="jq"
   assert_success
   assert_equal "$(cat "$FAKE_PROJ/installed")" "jq 1.7.1"
   assert_equal "$(cat "$FAKE_PROJ/restarted")" "--check"

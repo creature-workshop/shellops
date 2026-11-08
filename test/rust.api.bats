@@ -211,7 +211,14 @@ setup() {
 }
 
 @test "rustup__installed: false when no rustup is on PATH" {
-  function command() { return 1; }
+  # Hides rustup alone: the structs dispatch resolves its verbs with
+  # command -v as well, so a command that answers nothing hides them too.
+  function command() {
+    if [ "$1 $2" = "-v rustup" ]; then
+      return 1
+    fi
+    builtin command "$@"
+  }
   export -f command
 
   run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
