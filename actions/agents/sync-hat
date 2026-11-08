@@ -98,7 +98,7 @@ sync_hat_label() {
   @difference __sync_hat_label__add "$__sync_hat_label__wanted" "$__sync_hat_label__current"
   @difference __sync_hat_label__remove "$__sync_hat_label__current" "$__sync_hat_label__wanted"
 
-  if @len __sync_hat_label__len_3 "$__sync_hat_label__remove"; @len __sync_hat_label__len_2 "$__sync_hat_label__add"; [ "$__sync_hat_label__len_2" -eq 0 ] && [ "$__sync_hat_label__len_3" -eq 0 ]; then
+  if @len __sync_hat_label__len_2 "$__sync_hat_label__add"; @len __sync_hat_label__len_3 "$__sync_hat_label__remove"; [ "$__sync_hat_label__len_2" -eq 0 ] && [ "$__sync_hat_label__len_3" -eq 0 ]; then
     @join __sync_hat_label__join_4 "$__sync_hat_label__wanted" ""
     log "Hat label already $__sync_hat_label__join_4."
     return 0

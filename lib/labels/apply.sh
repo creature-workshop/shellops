@@ -101,7 +101,7 @@ labels__plan() {
   @intersect __labels__plan__unmapped_added "$__labels__plan__unmapped" "$2"
 
   __labels__plan__add="$__labels__plan__established"
-  if @len __labels__plan__len_8 "$__labels__plan__unmapped_added"; @len __labels__plan__len_7 "$__labels__plan__unestablished"; [ "$__labels__plan__len_7" -gt 0 ] || [ "$__labels__plan__len_8" -gt 0 ]; then
+  if @len __labels__plan__len_7 "$__labels__plan__unestablished"; @len __labels__plan__len_8 "$__labels__plan__unmapped_added"; [ "$__labels__plan__len_7" -gt 0 ] || [ "$__labels__plan__len_8" -gt 0 ]; then
     @push __labels__plan__push_9 "$__labels__plan__established" "$__labels__apply__NEW_LABEL"
     @unique __labels__plan__add "$__labels__plan__push_9"
   fi

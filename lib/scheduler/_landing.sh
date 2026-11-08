@@ -165,7 +165,7 @@ the first that holds of stacked, unapproved, conflicts and red, or nothing
 when it is in the queue.
 FUN
 __scheduler__landing__membership() {
-  if @get __scheduler__landing__membership__get_8 "$2" '.trunk.branch' ''; @get __scheduler__landing__membership__get_7 "$1" '.target' ''; [ "$__scheduler__landing__membership__get_7" != "$__scheduler__landing__membership__get_8" ]; then
+  if @get __scheduler__landing__membership__get_7 "$1" '.target' ''; @get __scheduler__landing__membership__get_8 "$2" '.trunk.branch' ''; [ "$__scheduler__landing__membership__get_7" != "$__scheduler__landing__membership__get_8" ]; then
     println "$scheduler__landing__EVENT_STACKED"
     return 0
   fi
@@ -192,7 +192,7 @@ otherwise what that run's status says. Fails on a status the tick does not
 know.
 FUN
 __scheduler__landing__head_event() {
-  if @get __scheduler__landing__head_event__get_12 "$2" '.trunk.base' ''; @get __scheduler__landing__head_event__get_11 "$1" '.base' ''; [ "$__scheduler__landing__head_event__get_11" != "$__scheduler__landing__head_event__get_12" ]; then
+  if @get __scheduler__landing__head_event__get_11 "$1" '.base' ''; @get __scheduler__landing__head_event__get_12 "$2" '.trunk.base' ''; [ "$__scheduler__landing__head_event__get_11" != "$__scheduler__landing__head_event__get_12" ]; then
     println "$scheduler__landing__EVENT_OFF_BASE"
     return 0
   fi
@@ -249,7 +249,7 @@ __scheduler__landing__red_on_head() {
     println "$__scheduler__landing__red_on_head__out"
     return 0
   fi
-  if @get __scheduler__landing__red_on_head__get_16 "$1" '.head' ''; @get __scheduler__landing__red_on_head__get_15 "$1" '.run.sha' ''; [ "$__scheduler__landing__red_on_head__get_15" != "$__scheduler__landing__red_on_head__get_16" ]; then
+  if @get __scheduler__landing__red_on_head__get_15 "$1" '.run.sha' ''; @get __scheduler__landing__red_on_head__get_16 "$1" '.head' ''; [ "$__scheduler__landing__red_on_head__get_15" != "$__scheduler__landing__red_on_head__get_16" ]; then
     @false __scheduler__landing__red_on_head__out
     println "$__scheduler__landing__red_on_head__out"
     return 0
@@ -283,7 +283,7 @@ Prints true when the merge request <mr>'s landing run is the run of its
 current head on the trunk's base of <snapshot>, so its verdict will count.
 FUN
 __scheduler__landing__run_on_head() {
-  if @get __scheduler__landing__run_on_head__get_21 "$1" '.head' ''; @get __scheduler__landing__run_on_head__get_20 "$1" '.run.sha' ''; [ "$__scheduler__landing__run_on_head__get_20" != "$__scheduler__landing__run_on_head__get_21" ]; then
+  if @get __scheduler__landing__run_on_head__get_20 "$1" '.run.sha' ''; @get __scheduler__landing__run_on_head__get_21 "$1" '.head' ''; [ "$__scheduler__landing__run_on_head__get_20" != "$__scheduler__landing__run_on_head__get_21" ]; then
     @false __scheduler__landing__run_on_head__out
     println "$__scheduler__landing__run_on_head__out"
     return 0

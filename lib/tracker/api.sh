@@ -623,7 +623,7 @@ PUB_FUN
 tracker__link_tickets() {
   __tracker__link_tickets__blocker="$(tracker__scope_of_ticket "$1" "${3:-}")" || return 1
   __tracker__link_tickets__blocked="$(tracker__scope_of_ticket "$2" "${3:-}")" || return 1
-  if @get __tracker__link_tickets__get_30 "$__tracker__link_tickets__blocked" '.name'; @get __tracker__link_tickets__get_29 "$__tracker__link_tickets__blocker" '.name'; [ "$__tracker__link_tickets__get_29" != "$__tracker__link_tickets__get_30" ]; then
+  if @get __tracker__link_tickets__get_29 "$__tracker__link_tickets__blocker" '.name'; @get __tracker__link_tickets__get_30 "$__tracker__link_tickets__blocked" '.name'; [ "$__tracker__link_tickets__get_29" != "$__tracker__link_tickets__get_30" ]; then
     error "$1 and $2 are in different trackers; write \"Blocked by $1\" in $2's description instead"
     return 1
   fi

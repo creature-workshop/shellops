@@ -24,8 +24,8 @@ DOC
 
   @targets() {
     case "$1" in
-      rc)     @arr staging ;;
-      stable) @arr production ;;
+      rc)     @arr __promotion_cloud__out staging; println "$__promotion_cloud__out" ;;
+      stable) @arr __promotion_cloud__out production; println "$__promotion_cloud__out" ;;
       *)
         error "The cloud ladder climbs rc and stable, not '$1'."
         return 1

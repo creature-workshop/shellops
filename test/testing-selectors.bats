@@ -35,8 +35,7 @@ plugin_root() {
 load_inline_selector() {
   @selector.inline() {
     @confidence() { printf 'advisory\n'; }
-    @arr __load_inline_selector__arr_1 test/z.bats
-    @select() { @obj __load_inline_selector__obj_2 '.unit' "$__load_inline_selector__arr_1"; @arr __load_inline_selector__arr_3; @obj __select__out '.tests' "$__load_inline_selector__obj_2" '.claimed' "$__load_inline_selector__arr_3" '.unclaimed' "$1"; println "$__select__out"; }
+    @select() { @arr __load_inline_selector__arr_1 test/z.bats; @obj __load_inline_selector__obj_2 '.unit' "$__load_inline_selector__arr_1"; @arr __load_inline_selector__arr_3; @obj __select__out '.tests' "$__load_inline_selector__obj_2" '.claimed' "$__load_inline_selector__arr_3" '.unclaimed' "$1"; println "$__select__out"; }
   }
   testing__selectors__load inline
 }

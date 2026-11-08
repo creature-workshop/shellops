@@ -684,8 +684,8 @@ Usage: __forge__run_settled "$state" "$looks_since_carried" "$grace_looks"
 FUN
 __forge__run_settled() {
   case "$1" in
-    "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true __forge__run_settled__out ; println "$__forge__run_settled__out";;
+    "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true __forge__run_settled__out; println "$__forge__run_settled__out" ;;
     "$forge__OUTCOME_NONE")                             @succeeds __forge__run_settled__out [ "$2" -ge "$3" ]; println "$__forge__run_settled__out" ;;
-    *)                                                  @false __forge__run_settled__out ; println "$__forge__run_settled__out";;
+    *)                                                  @false __forge__run_settled__out; println "$__forge__run_settled__out" ;;
   esac
 }

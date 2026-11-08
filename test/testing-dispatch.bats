@@ -1173,8 +1173,7 @@ JSON
 load_claiming_selector() {
   @selector.ggg() {
     @confidence() { printf 'ground_truth\n'; }
-    @arr __load_claiming_selector__arr_10 test/z.bats
-    @select() { @obj __load_claiming_selector__obj_11 '.unit' "$__load_claiming_selector__arr_10"; @arr __load_claiming_selector__arr_12 stray.sh; @arr __load_claiming_selector__arr_13 stray.sh; @difference __load_claiming_selector__difference_14 "$1" "$__load_claiming_selector__arr_13"; @obj __select__out '.tests' "$__load_claiming_selector__obj_11" '.claimed' "$__load_claiming_selector__arr_12" '.unclaimed' "$__load_claiming_selector__difference_14"; println "$__select__out"; }
+    @select() { @arr __load_claiming_selector__arr_10 test/z.bats; @obj __load_claiming_selector__obj_11 '.unit' "$__load_claiming_selector__arr_10"; @arr __load_claiming_selector__arr_12 stray.sh; @arr __load_claiming_selector__arr_13 stray.sh; @difference __load_claiming_selector__difference_14 "$1" "$__load_claiming_selector__arr_13"; @obj __select__out '.tests' "$__load_claiming_selector__obj_11" '.claimed' "$__load_claiming_selector__arr_12" '.unclaimed' "$__load_claiming_selector__difference_14"; println "$__select__out"; }
   }
   testing__selectors__load ggg
 }

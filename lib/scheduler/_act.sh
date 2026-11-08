@@ -181,7 +181,7 @@ __scheduler__landing__act__cancel_run() {
   __scheduler__landing__act__cancel_run__options="$(__scheduler__landing__act__for "$1" "$2")"
   __scheduler__landing__act__cancel_run__run="$(forge__landing_run "$__scheduler__landing__act__cancel_run__options")" || return 1
 
-  if @get __scheduler__landing__act__cancel_run__get_20 "$2" '.run'; @get __scheduler__landing__act__cancel_run__get_19 "$__scheduler__landing__act__cancel_run__run" '.sha' ''; [ "$__scheduler__landing__act__cancel_run__get_19" != "$__scheduler__landing__act__cancel_run__get_20" ]; then
+  if @get __scheduler__landing__act__cancel_run__get_19 "$__scheduler__landing__act__cancel_run__run" '.sha' ''; @get __scheduler__landing__act__cancel_run__get_20 "$2" '.run'; [ "$__scheduler__landing__act__cancel_run__get_19" != "$__scheduler__landing__act__cancel_run__get_20" ]; then
     __scheduler__landing__skipped 'its landing run is another commit now'
     return 0
   fi

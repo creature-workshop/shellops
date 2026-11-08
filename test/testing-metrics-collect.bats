@@ -70,9 +70,8 @@ stage_pipeline() {
     '.iid' "$1" \
     '.base' main \
     '.pipeline' "$__stage_pipeline__obj_10" \
-    '.jobs' "$jobs" \
-    > "$TEST_TMP/pipeline-$1.json"
-  println "$__stage_pipeline__out"
+    '.jobs' "$jobs"
+  println "$__stage_pipeline__out" > "$TEST_TMP/pipeline-$1.json"
 }
 
 # Job $1's archive, holding the record of run $1 where the job wrote it.

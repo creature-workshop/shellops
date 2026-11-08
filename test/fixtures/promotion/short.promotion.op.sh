@@ -20,8 +20,8 @@ DOC
   @targets() {
     case "$1" in
       dev)    @arr __promotion_short__out; println "$__promotion_short__out" ;;
-      rc)     @arr preview ;;
-      stable) @arr preview released ;;
+      rc)     @arr __promotion_short__out preview; println "$__promotion_short__out" ;;
+      stable) @arr __promotion_short__out preview released; println "$__promotion_short__out" ;;
       *)
         error "The short ladder climbs dev, rc and stable, not '$1'."
         return 1

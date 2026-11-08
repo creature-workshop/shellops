@@ -1,125 +1,236 @@
-"""A shell lexer that is just enough to find `$(@verb ...)` substitutions and
-the statement each one sits in: it tracks single and double quotes, `$(`
-depth, comments and the bodies of heredocs."""
+"""A reading of a shell file that is just enough to find `$(@verb ...)` and
+the statement around it.
+
+The lexer walks the text once and records, for every character, how deep in
+`$( )` it sits and whether it is code: outside a comment, a single-quoted
+string, an ANSI-C quoted string and the body of a heredoc. It also lists
+every `$(@verb` with the index of its matching `)`. A double-quoted string is
+code, since a substitution expands inside it.
+"""
 
 import re
+from collections import namedtuple
 
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-SUBST_AT = re.compile(r"\$\(@([a-z_]+)(?=[\s)])")
+Lexed = namedtuple("Lexed", "depth code openers")
+
+Opener = namedtuple("Opener", "start end verb")
+
+OpenParen = namedtuple("OpenParen", "start is_substitution verb")
+
+HEREDOC_OPENER = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+VERB_SUBSTITUTION = re.compile(r"\$\(@([a-z_]+)(?=[\s)])")
+
+COMMENT_MAY_FOLLOW = " \t\n;("
 
 
 def lex(text):
-  """Per character: depth of `$(` nesting and whether the character is code
-  (outside single quotes, comments and heredoc bodies). Returns (depth, code)
-  lists, each as long as text, and a list of (start, end, verb) for every
-  `$(@verb` opener found in code with its matching `)` index (end exclusive)."""
+  """The depth and code of every character of text, and every `$(@verb ... )` in it as (start, end, verb), end exclusive."""
 
-  n = len(text)
-  depth = [0] * n
-  code = [True] * n
-  openers = []
-  stack = []  # entries: ('paren', start, verb|None) or ('dq',)
-  i = 0
-  pending_heredocs = []
-  in_dq = False
-  dq_stack = []  # saves in_dq at each `$(`
-  while i < n:
-    c = text[i]
-    depth[i] = len([s for s in stack if s[0] == 'paren'])
-    if c == '\n':
-      if pending_heredocs:
-        # skip heredoc bodies, one per pending tag, in order
-        j = i + 1
-        for tag in pending_heredocs:
-          while j < n:
-            line_end = text.find('\n', j)
-            if line_end == -1:
-              line_end = n
-            line = text[j:line_end]
-            for k in range(j, min(line_end + 1, n)):
-              code[k] = False
-            j = line_end + 1
-            if line.strip() == tag or line.lstrip('\t') == tag:
-              break
-        for k in range(i + 1, min(j, n)):
-          code[k] = False
-          depth[k] = depth[i]
-        pending_heredocs = []
-        i = j
-        continue
-      i += 1
-      continue
-    if not in_dq and c == '#' and (i == 0 or text[i-1] in ' \t\n;(') :
-      j = text.find('\n', i)
-      if j == -1:
-        j = n
-      for k in range(i, j):
-        code[k] = False
-        depth[k] = depth[i]
-      i = j
-      continue
-    if not in_dq and c == "'" and i > 0 and text[i-1] == "$":
-      j = i + 1
-      while j < n and text[j] != "'":
-        j += 2 if text[j] == "\\" else 1
-      for k in range(i, min(j + 1, n)):
-        code[k] = False
-        depth[k] = depth[i]
-      i = j + 1
-      continue
-    if not in_dq and c == "'":
-      j = text.find("'", i + 1)
-      if j == -1:
-        j = n - 1
-      for k in range(i, j + 1):
-        code[k] = False
-        depth[k] = depth[i]
-      i = j + 1
-      continue
-    if c == '\\':
-      if i + 1 < n:
-        depth[i+1] = depth[i]
-      i += 2
-      continue
-    if c == '"':
-      in_dq = not in_dq
-      i += 1
-      continue
-    if c == '`' and not in_dq:
-      j = text.find('`', i + 1)
-      if j == -1:
-        j = n - 1
-      i = j + 1
-      continue
-    if c == '$' and i + 1 < n and text[i+1] == '(':
-      m = SUBST_AT.match(text, i)
-      verb = m.group(1) if m else None
-      stack.append(('paren', i, verb))
-      dq_stack.append(in_dq)
-      in_dq = False
-      i += 2
-      continue
-    if c == '(' and not in_dq:
-      stack.append(('bare', i, None))
-      dq_stack.append(in_dq)
-      i += 1
-      continue
-    if c == ')' and not in_dq and stack:
-      kind, start, verb = stack.pop()
-      in_dq = dq_stack.pop() if dq_stack else False
-      if kind == 'paren' and verb:
-        openers.append((start, i + 1, verb))
-      i += 1
-      continue
-    if not in_dq and c == '<' and text.startswith('<<<', i):
-      i += 3
-      continue
-    if not in_dq and c == '<' and text.startswith('<<', i):
-      m = HEREDOC.match(text, i)
-      if m:
-        pending_heredocs.append(m.group(2))
-        i = m.end()
-        continue
-    i += 1
-  openers.sort()
-  return depth, code, openers
+  return Lexer(text).run()
+
+
+class Lexer:
+  def __init__(self, text):
+    self.text = text
+    self.length = len(text)
+    self.depth = [0] * self.length
+    self.code = [True] * self.length
+    self.openers = []
+    self.open_parens = []
+    self.quoted_before_paren = []
+    self.in_double_quotes = False
+    self.pending_heredocs = []
+    self.position = 0
+
+  def run(self):
+    """Reads the whole text and returns what it found."""
+
+    while self.position < self.length:
+      self.depth[self.position] = self.substitution_depth()
+      self.read_one()
+
+    self.openers.sort()
+    return Lexed(self.depth, self.code, self.openers)
+
+  def substitution_depth(self):
+    """How many `$(` are open at the current position."""
+
+    return len([paren for paren in self.open_parens if paren.is_substitution])
+
+  def read_one(self):
+    """Reads the construct that starts at the current position, or one character."""
+
+    character = self.text[self.position]
+    if character == "\n":
+      self.read_newline()
+    elif self.opens_comment(character):
+      self.skip_comment()
+    elif self.opens_ansi_c_quote(character):
+      self.skip_ansi_c_quoted()
+    elif not self.in_double_quotes and character == "'":
+      self.skip_single_quoted()
+    elif character == "\\":
+      self.skip_escaped()
+    elif character == '"':
+      self.in_double_quotes = not self.in_double_quotes
+      self.position += 1
+    elif not self.in_double_quotes and character == "`":
+      self.skip_backticks()
+    elif self.text.startswith("$(", self.position):
+      self.enter_substitution()
+    elif not self.in_double_quotes and character == "(":
+      self.enter_bare_paren()
+    elif not self.in_double_quotes and character == ")" and self.open_parens:
+      self.leave_paren()
+    elif self.opens_heredoc():
+      self.note_heredoc()
+    else:
+      self.position += 1
+
+  def read_newline(self):
+    """At a newline, the bodies of the heredocs this line opened are not code; the reading continues after them."""
+
+    if not self.pending_heredocs:
+      self.position += 1
+      return
+
+    body_start = self.position + 1
+    body_end = self.skip_heredoc_bodies(body_start)
+    self.mark_not_code(body_start, body_end, self.depth[self.position])
+    self.pending_heredocs = []
+    self.position = body_end
+
+  def skip_heredoc_bodies(self, start):
+    """The index after the last pending heredoc's terminator line, each body read in the order the tags were opened."""
+
+    position = start
+    for tag in self.pending_heredocs:
+      position = self.skip_heredoc_body(position, tag)
+
+    return position
+
+  def skip_heredoc_body(self, start, tag):
+    """The index after the line that is exactly the tag, or the end of the text when no line is."""
+
+    position = start
+    while position < self.length:
+      line_end = self.text.find("\n", position)
+      if line_end == -1:
+        line_end = self.length
+
+      line = self.text[position:line_end]
+      position = line_end + 1
+      if line.strip() == tag or line.lstrip("\t") == tag:
+        break
+
+    return min(position, self.length)
+
+  def opens_comment(self, character):
+    """Whether a # here starts a comment: outside double quotes and after a separator."""
+
+    if self.in_double_quotes or character != "#":
+      return False
+
+    return self.position == 0 or self.text[self.position - 1] in COMMENT_MAY_FOLLOW
+
+  def skip_comment(self):
+    """A comment is not code, up to the end of its line."""
+
+    end = self.text.find("\n", self.position)
+    if end == -1:
+      end = self.length
+
+    self.mark_not_code(self.position, end, self.depth[self.position])
+    self.position = end
+
+  def opens_ansi_c_quote(self, character):
+    """Whether a quote here opens a $'...' string, whose backslash escapes a quote inside it."""
+
+    return not self.in_double_quotes and character == "'" and self.position > 0 and self.text[self.position - 1] == "$"
+
+  def skip_ansi_c_quoted(self):
+    """A $'...' string is not code; an escaped quote inside it does not end it."""
+
+    position = self.position + 1
+    while position < self.length and self.text[position] != "'":
+      position += 2 if self.text[position] == "\\" else 1
+
+    self.mark_not_code(self.position, min(position + 1, self.length), self.depth[self.position])
+    self.position = position + 1
+
+  def skip_single_quoted(self):
+    """A single-quoted string is not code, up to the next quote."""
+
+    end = self.text.find("'", self.position + 1)
+    if end == -1:
+      end = self.length - 1
+
+    self.mark_not_code(self.position, end + 1, self.depth[self.position])
+    self.position = end + 1
+
+  def skip_escaped(self):
+    """A backslash and the character after it are read as one."""
+
+    if self.position + 1 < self.length:
+      self.depth[self.position + 1] = self.depth[self.position]
+
+    self.position += 2
+
+  def skip_backticks(self):
+    """A backtick substitution is read as one piece, up to the closing backtick."""
+
+    end = self.text.find("`", self.position + 1)
+    if end == -1:
+      end = self.length - 1
+
+    self.position = end + 1
+
+  def enter_substitution(self):
+    """At `$(`, a substitution opens; whether it is `$(@verb` is noted for the matching `)`."""
+
+    match = VERB_SUBSTITUTION.match(self.text, self.position)
+    verb = match.group(1) if match else None
+    self.open_parens.append(OpenParen(self.position, True, verb))
+    self.quoted_before_paren.append(self.in_double_quotes)
+    self.in_double_quotes = False
+    self.position += 2
+
+  def enter_bare_paren(self):
+    """A bare `(` is tracked so that the `)` that closes it is not taken for a substitution's."""
+
+    self.open_parens.append(OpenParen(self.position, False, None))
+    self.quoted_before_paren.append(self.in_double_quotes)
+    self.position += 1
+
+  def leave_paren(self):
+    """At `)`, the innermost open paren closes; a `$(@verb` that closes is an opener."""
+
+    paren = self.open_parens.pop()
+    self.in_double_quotes = self.quoted_before_paren.pop() if self.quoted_before_paren else False
+    if paren.is_substitution and paren.verb:
+      self.openers.append(Opener(paren.start, self.position + 1, paren.verb))
+
+    self.position += 1
+
+  def opens_heredoc(self):
+    """Whether `<<` here opens a heredoc; `<<<` is a here-string and does not."""
+
+    if self.in_double_quotes or not self.text.startswith("<<", self.position):
+      return False
+
+    return not self.text.startswith("<<<", self.position) and HEREDOC_OPENER.match(self.text, self.position) is not None
+
+  def note_heredoc(self):
+    """Remembers a heredoc's tag, so the newline that ends this line skips its body."""
+
+    match = HEREDOC_OPENER.match(self.text, self.position)
+    self.pending_heredocs.append(match.group(2))
+    self.position = match.end()
+
+  def mark_not_code(self, start, end, depth):
+    """Marks a range as not code, at the depth of the construct that opened it."""
+
+    for index in range(start, min(end, self.length)):
+      self.code[index] = False
+      self.depth[index] = depth
