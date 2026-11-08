@@ -400,6 +400,19 @@ __structs__silt__struct() {
 }
 
 : <<'FUN'
+Prints the document <doc> as a struct value, through
+__structs__silt__struct, which is how every verb that answers a document
+prints it: a collection with members as the document, and an empty one in
+its JSON spelling.
+
+  __structs__silt__print '0.:list'  ->  []
+FUN
+__structs__silt__print() {
+  __structs__silt__struct "$1"
+  println "$__structs__silt__struct__text"
+}
+
+: <<'FUN'
 Sets __structs__silt__raw__text to the document <doc> as jq -r prints a
 value: a str as its text, another scalar in its spelling, a null as the
 word, and a map or a list as the document.
@@ -743,7 +756,7 @@ __structs__silt__set() {
     __structs__silt__place "$1" "$2" || return 1
     shift 2
   done
-  println "$__structs__silt__set__doc"
+  __structs__silt__print "$__structs__silt__set__doc"
 }
 
 : <<'FUN'
@@ -820,7 +833,7 @@ __structs__silt__push() {
   if [ "$__structs__silt__push__path" != . ]; then
     silt__set __structs__silt__push__doc "$__structs__silt__at__value" "$__structs__silt__push__path" "$__structs__silt__push__doc" || return 1
   fi
-  println "$__structs__silt__push__doc"
+  __structs__silt__print "$__structs__silt__push__doc"
 }
 
 : <<'FUN'
@@ -871,7 +884,7 @@ __structs__silt__collect() {
   __structs__silt__give_back_ifs
 
   __structs__silt__list_of "$@"
-  println "$__structs__silt__list_of__doc"
+  __structs__silt__print "$__structs__silt__list_of__doc"
 }
 
 : <<'FUN'
@@ -974,7 +987,7 @@ __structs__silt__pop() {
   __structs__silt__read "@pop" "$1" || return 1
   silt__pop __structs__silt__pop__last __structs__silt__pop__rest "$__structs__silt__read__doc" || return 1
   __structs__silt__element "$__structs__silt__pop__last"
-  println "$__structs__silt__pop__rest"
+  __structs__silt__print "$__structs__silt__pop__rest"
 }
 
 : <<'FUN'
@@ -984,7 +997,7 @@ __structs__silt__shift() {
   __structs__silt__read "@shift" "$1" || return 1
   silt__shift __structs__silt__shift__first __structs__silt__shift__rest "$__structs__silt__read__doc" || return 1
   __structs__silt__element "$__structs__silt__shift__first"
-  println "$__structs__silt__shift__rest"
+  __structs__silt__print "$__structs__silt__shift__rest"
 }
 
 : <<'FUN'
@@ -1002,7 +1015,7 @@ __structs__silt__take() {
   esac
   __structs__silt__require_root "@take" "$1" array || return 1
   silt__take __structs__silt__take__doc "$__structs__silt__at__value" "$2" || return 1
-  println "$__structs__silt__take__doc"
+  __structs__silt__print "$__structs__silt__take__doc"
 }
 
 : <<'FUN'
@@ -1074,7 +1087,7 @@ __structs__silt__of_two() {
   __structs__silt__of_two__left="$__structs__silt__read__doc"
   __structs__silt__read "@$1" "$3" || return 1
   "silt__$1" __structs__silt__of_two__doc "$__structs__silt__of_two__left" "$__structs__silt__read__doc" || return 1
-  println "$__structs__silt__of_two__doc"
+  __structs__silt__print "$__structs__silt__of_two__doc"
 }
 
 : <<'FUN'
@@ -1105,7 +1118,7 @@ FUN
 __structs__silt__unique() {
   __structs__silt__read "@unique" "$1" || return 1
   silt__unique __structs__silt__unique__doc "$__structs__silt__read__doc" || return 1
-  println "$__structs__silt__unique__doc"
+  __structs__silt__print "$__structs__silt__unique__doc"
 }
 
 : <<'FUN'
@@ -1115,7 +1128,7 @@ FUN
 __structs__silt__entries() {
   __structs__silt__require_root "@entries" "$1" object || return 1
   silt__entries __structs__silt__entries__doc "$__structs__silt__at__value" || return 1
-  println "$__structs__silt__entries__doc"
+  __structs__silt__print "$__structs__silt__entries__doc"
 }
 
 : <<'FUN'
@@ -1126,7 +1139,7 @@ __structs__silt__keys() {
   __structs__silt__read "@keys" "$1" || return 1
   silt__canon __structs__silt__keys__doc "$__structs__silt__read__doc" || return 1
   silt__keys __structs__silt__keys__doc "$__structs__silt__keys__doc" || return 1
-  println "$__structs__silt__keys__doc"
+  __structs__silt__print "$__structs__silt__keys__doc"
 }
 
 : <<'FUN'
@@ -1135,7 +1148,7 @@ FUN
 __structs__silt__values() {
   __structs__silt__read "@values" "$1" || return 1
   silt__values __structs__silt__values__doc "$__structs__silt__read__doc" || return 1
-  println "$__structs__silt__values__doc"
+  __structs__silt__print "$__structs__silt__values__doc"
 }
 
 : <<'FUN'
@@ -1159,7 +1172,7 @@ omitted or empty, as @split does.
 FUN
 __structs__silt__split() {
   silt__split __structs__silt__split__doc "$1" "${2-}" || return 1
-  println "$__structs__silt__split__doc"
+  __structs__silt__print "$__structs__silt__split__doc"
 }
 
 : <<'FUN'
@@ -1207,7 +1220,7 @@ __structs__silt__merge() {
   __structs__silt__read "@merge" "$2" || return 1
   __structs__silt__arrays "${3:-}"
   silt__each "$__structs__silt__read__doc" __structs__silt__merge__lay "$__structs__silt__arrays__how" || return 1
-  println "$__structs__silt__MERGED"
+  __structs__silt__print "$__structs__silt__MERGED"
 }
 
 : <<'FUN'
@@ -1263,7 +1276,7 @@ __structs__silt__deepmerge() {
   __structs__silt__read "@deepmerge" "$2" || return 1
   __structs__silt__arrays "${3:-}"
   silt__deepmerge __structs__silt__deepmerge__doc "$__structs__silt__deepmerge__under" "$__structs__silt__read__doc" --lists "$__structs__silt__arrays__how" || return 1
-  println "$__structs__silt__deepmerge__doc"
+  __structs__silt__print "$__structs__silt__deepmerge__doc"
 }
 
 : <<'FUN'
@@ -1282,7 +1295,7 @@ __structs__silt__pluck() {
   __structs__silt__read "@pluck" "$1" || return 1
   __structs__normalized_path "$2"
   silt__pluck __structs__silt__pluck__doc "$__structs__silt__read__doc" "$__structs__normalized_path__value" || return 1
-  println "$__structs__silt__pluck__doc"
+  __structs__silt__print "$__structs__silt__pluck__doc"
 }
 
 : <<'FUN'
@@ -1329,7 +1342,7 @@ __structs__silt__project() {
   __structs__silt__give_back_ifs
 
   silt__project __structs__silt__project__doc "$__structs__silt__at__value" "$@" || return 1
-  println "$__structs__silt__project__doc"
+  __structs__silt__print "$__structs__silt__project__doc"
 }
 
 : <<'FUN'
@@ -1338,7 +1351,7 @@ FUN
 __structs__silt__flatten() {
   __structs__silt__read "@flatten" "$1" || return 1
   silt__flatten __structs__silt__flatten__doc "$__structs__silt__read__doc" "$2" "${3:-.}" || return 1
-  println "$__structs__silt__flatten__doc"
+  __structs__silt__print "$__structs__silt__flatten__doc"
 }
 
 : <<'FUN'
