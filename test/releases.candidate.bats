@@ -1,19 +1,23 @@
 #!/usr/bin/env bats
 # Covers lib/releases/candidate.sh: a commit proven as a version's candidate
 # through the certifications the ladder names for its rung, shellops' own
-# here: put at the candidate branch of each repository the certification
-# names that has a host, each repository's pipeline waited for and recorded
-# through report-run, green everywhere before the tag may follow and red
-# anywhere named; and the promotions with nothing to prove, a stable one, a
-# rung that needs no certification, no ladder, and no version at all. The git
-# primitives and the report-run action are recorded rather than run.
+# certifications on a ladder fixture that asks for them: put at the
+# candidate branch of each repository the certification names that has a
+# host, each repository's pipeline waited for and recorded through
+# report-run, green everywhere before the tag may follow and red anywhere
+# named; and the promotions with nothing to prove, a stable one, a rung that
+# needs no certification, shellops' own ladder while its proofs are
+# rebuilt, no ladder, and no version at all. The git primitives and the
+# report-run action are recorded rather than run.
 # shellcheck disable=SC2030,SC2031,SC2317
 
 setup() {
   load helpers/setup.bash
 
   import "$SHELLOPS_DIR/lib/releases/candidate.sh"
+  cp "$TEST_DIR/fixtures/promotion/proving.promotion.op.sh" "$BATS_TEST_TMPDIR/"
   promotion__load_ladders "$SHELLOPS_DIR/.scripts"
+  promotion__load_ladders "$BATS_TEST_TMPDIR"
   certification__load_all "$SHELLOPS_DIR/.scripts"
 
   REACHES="$BATS_TEST_TMPDIR/reaches"
@@ -34,7 +38,7 @@ setup() {
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"
   }
-  LADDER=shellops
+  LADDER=proving
   manifest__get() { case "$1" in promotion) echo "$LADDER" ;; esac; }
 
   export SHELLOPS_FORGE=gitlab
@@ -53,6 +57,18 @@ load_short_ladder() {
   cp "$TEST_DIR/fixtures/promotion/short.promotion.op.sh" "$BATS_TEST_TMPDIR/"
   promotion__load_ladders "$BATS_TEST_TMPDIR"
   LADDER=short
+}
+
+@test "releases__release_candidate: on shellops' own ladder no rung has anything to prove while the proofs are rebuilt, and nothing is pushed or waited for" {
+  LADDER=shellops
+
+  for __version in 1.2.0-alpha.1 1.2.0-beta.1 1.2.0-rc.1; do
+    run releases__release_candidate abc123 "$__version"
+    assert_success
+    assert_output --partial "Nothing to prove"
+  done
+  assert_equal "$(cat "$REACHES")" ""
+  assert_equal "$(cat "$REPORTS")" ""
 }
 
 @test "releases__release_candidate: no version planned is nothing to prove" {

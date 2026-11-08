@@ -2,14 +2,18 @@
 
 import "$SHELLOPS_DIR/.scripts/_shellops_repositories.sh"
 
+# file-label-check: allow -- a plugin under .scripts is keyed outside any library root and would read as an entrypoint
 :<<'DOC'
 shellops's own ladder: dev, alpha, beta, rc and stable, and what a tag at
 each is put at across the three forge sets shellops promotes across,
 internal, staging and public: ADR 000020's table. A site is one branch of
 one of shellops' six copies (_shellops_repositories.sh), moved to the tag,
-in the order they move. A candidate for alpha, beta or rc earns the
-certification of that name, shellops' own (<rung>.certification.op.sh). See
-lib/promotion/api.sh for what the roles mean.
+in the order they move. No rung asks for a certification for now: every
+landing climbs to rc on the ladder's own plumbing, so the public copies
+follow main, while the proofs behind alpha are rebuilt (OPS-1734,
+OPS-1724). The certifications themselves, <rung>.certification.op.sh,
+stay for the day they are asked for again. See lib/promotion/api.sh for
+what the roles mean.
 DOC
 @promotion.shellops() {
   @summary() {
@@ -35,8 +39,7 @@ DOC
 
   @certifies() {
     case "$1" in
-      dev|stable)    @arr ;;
-      alpha|beta|rc) @arr "$1" ;;
+      dev|alpha|beta|rc|stable) @arr ;;
       *)
         error "The shellops ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1
