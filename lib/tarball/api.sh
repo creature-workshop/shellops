@@ -49,7 +49,7 @@ tarball__save_artifacts_json() {
   fi
 
   mkdir -p "$__tarball__save_artifacts_json__outdir"
-  echo "$__tarball__save_artifacts_json__json" | tee "${__tarball__save_artifacts_json__outdir}/artifacts.json"
+  @dump "$__tarball__save_artifacts_json__json" | tee "${__tarball__save_artifacts_json__outdir}/artifacts.json"
 }
 
 : <<'PUB_FUN'

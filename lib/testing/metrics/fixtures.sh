@@ -57,7 +57,7 @@ measures against, and only a hand-written record can state one.
 PUB_FUN
 testing__metrics__fixture_staged_record() {
   mkdir -p "$1"
-  @obj \
+  __testing__metrics__fixture_staged_record__record="$(@obj \
     '.run' "$(@obj \
       '.id' "$(@wrap "$2")" \
       '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
@@ -72,7 +72,9 @@ testing__metrics__fixture_staged_record() {
       '.selected' "$5" \
       '.total' "$6"
     )" \
-    '.suites' "$(@arr)" \
+    '.suites' "$(@arr)"
+  )"
+  @dump "$__testing__metrics__fixture_staged_record__record" \
     > "$1/20260816T120000Z-$2.json"
 }
 

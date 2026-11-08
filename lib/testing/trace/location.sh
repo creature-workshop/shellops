@@ -326,7 +326,7 @@ __testing__trace__write_note() {
   __testing__trace__write_note__commit="$2"
 
   __testing__trace__write_note__file="$(mktemp)" || return 1
-  println "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
+  @dump "$__testing__trace__write_note__map" > "$__testing__trace__write_note__file"
 
   __testing__trace__write_note__status=0
   git__notes__write \

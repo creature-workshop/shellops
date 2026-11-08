@@ -51,11 +51,11 @@ setup() {
 @test "render_all: renders every source, markdown through pandoc and the template, and writes a valid artifacts.json" {
   run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$(@arr "$SRC")")"
   assert_success
-  assert_output "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
+  assert_equal "$(printf '%s\n' "$output" | jq -c .)" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   [ -f "$OUT/one-pager.pdf" ]
   [ -f "$OUT/report.pdf" ]
   [ -f "$OUT/.tex/one-pager.tex" ]
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   tarball__validate_artifacts "$(cat "$OUT/artifacts.json")"
   grep -q -- "--template $TEMPLATE" "$TOOL_STUB_LOG"
 }
@@ -72,13 +72,13 @@ setup() {
   assert_success
   [ -f "$OUT/one-pager.pdf" ]
   [ -f "$OUT/report.pdf" ]
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
 }
 
 @test "render: sources repeat, and a single file renders alone" {
   run main --outdir "$OUT" "$TEX"
   assert_success
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/report.pdf\"]"
 }
 
 @test "render: without a source it prints the usage and fails" {
