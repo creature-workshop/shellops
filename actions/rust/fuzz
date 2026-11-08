@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
-import "$SHELLOPS_DIR/lib/rust/api.sh"
+import "$SHELLOPS_DIR/lib/testing/frameworks/fuzz/commands.sh"
 
 USAGE="$(cat <<HELP
 Runs cargo-fuzz checks.
@@ -28,10 +28,10 @@ main() {
   parse_args "$@"
 
   case "$__main__mode" in
-    check) rust__fuzz_check "$__main__project_dir" "$__main__target" ;;
-    replay) rust__fuzz_replay "$__main__project_dir" "$__main__target" ;;
-    explore) rust__fuzz_explore "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
-    explore-minutes) rust__fuzz_explore_minutes_nonblocking "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
+    check) testing__frameworks__fuzz__check "$__main__project_dir" "$__main__target" ;;
+    replay) testing__frameworks__fuzz__replay "$__main__project_dir" "$__main__target" ;;
+    explore) testing__frameworks__fuzz__explore "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
+    explore-minutes) testing__frameworks__fuzz__explore_minutes_nonblocking "$__main__project_dir" "$__main__target" "$__main__seconds" ;;
     *)
       error "Unknown fuzz mode: $__main__mode"
       log "$USAGE"

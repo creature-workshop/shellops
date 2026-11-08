@@ -4,16 +4,14 @@ import \
   "$SHELLOPS_DIR/lib/cargo/api.sh" \
   "$SHELLOPS_DIR/lib/self/api.sh" \
   "$SHELLOPS_DIR/lib/rust/tools.sh" \
-  "$SHELLOPS_DIR/lib/rustup/api.sh" \
-  "$SHELLOPS_DIR/lib/rust/fuzz.sh"
+  "$SHELLOPS_DIR/lib/rustup/api.sh"
 
 : <<'MODULE'
 The Rust module, importable on its own: a caller reaches every rust_<op> from
-this file. The toolchain's homes and installers live in lib/rustup/api.sh,
-fuzzing in lib/rust/fuzz.sh, and tool presence is asserted by
-lib/rust/tools.sh; the cargo checks CI runs over a workspace are defined here.
-Coverage is a TIA runner concern: see lib/testing/frameworks/{tarpaulin,llvm_cov}
-and lib/coverage/api.sh.
+this file. The toolchain's homes and installers live in lib/rustup/api.sh and
+tool presence is asserted by lib/rust/tools.sh; the cargo checks CI runs over a
+workspace are defined here. Fuzzing and coverage are TIA runner concerns: see
+lib/testing/frameworks/{fuzz,tarpaulin,llvm_cov} and lib/coverage/api.sh.
 MODULE
 
 rust__fmt_check() {
