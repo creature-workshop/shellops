@@ -84,6 +84,10 @@ when this clone already has a tag named <name>.
   releases__record__write 9a02... 0.67.0-6.rc
     ->  {"name": "0.67.0-6.rc", "candidate": "9a02...", "commit": "3f1c..."}
 
+Output:
+  The record is all this prints; an installer's output among the build's
+  steps goes to stderr.
+
 args:
   $1  The candidate's commit
   $2  The record's name, the tag's name: a version and its tier with the
@@ -93,7 +97,7 @@ releases__record__write() {
   __releases__record__write__candidate="$(git__commit_of "$1")" || return 1
   __releases__record__write__dir="$(mktemp -d)/record"
   git__worktree_checkout "$__releases__record__write__dir" "$__releases__record__write__candidate" || return 1
-  if ! __releases__record__build "$__releases__record__write__dir" "$2"; then
+  if ! __releases__record__build "$__releases__record__write__dir" "$2" >&2; then
     git__worktree_remove "$__releases__record__write__dir"
     return 1
   fi

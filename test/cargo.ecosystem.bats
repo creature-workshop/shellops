@@ -23,11 +23,12 @@ stub_manifest_crate() {
 }
 
 # A fake SHELLOPS_DIR whose cli/install and action record what they were
-# asked, so the sync's calls can be read back.
+# asked, so the sync's calls can be read back. The install also reports the
+# toolchain's state on stdout, as rustup does.
 make_fake_tooling() {
   FAKE="$BATS_TEST_TMPDIR/fake"
   mkdir -p "$FAKE/cli"
-  printf '#!/usr/bin/env bash\necho "install $*" >> "%s"\n' "$FAKE/calls" > "$FAKE/cli/install"
+  printf '#!/usr/bin/env bash\necho "install $*" >> "%s"\necho "1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0"\n' "$FAKE/calls" > "$FAKE/cli/install"
   printf '#!/usr/bin/env bash\necho "action $*" >> "%s"\n' "$FAKE/calls" > "$FAKE/action"
   chmod +x "$FAKE/cli/install" "$FAKE/action"
 }
@@ -62,4 +63,14 @@ make_fake_tooling() {
   assert_success
   assert_equal "$(cat "$FAKE/calls")" "install rustup
 action cargo sync-version --workspace true --cargo-path engine/Cargo.toml 1.2.3"
+}
+
+@test "cargo sync_version: prints nothing, and what the installer reports goes to stderr" {
+  stub_manifest_crate engine/Cargo.toml true
+  make_fake_tooling
+
+  SHELLOPS_DIR="$FAKE" run --separate-stderr kinds__call ecosystem cargo sync_version 1.2.3
+  assert_success
+  assert_output ""
+  assert_equal "$stderr" "1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0"
 }
