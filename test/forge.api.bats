@@ -303,7 +303,7 @@ Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
 @test "forge__code_review_comments: an unreachable review yields no comments" {
   # A commit can name a review that has since been deleted. That is a gap in
   # what we can read, not a reason to fail the run.
-  run on_unreachable_forge gitlab "forge__code_review_comments \"\$(@obj '.token' 'x')\" 999"
+  run on_unreachable_forge gitlab "@obj opts '.token' 'x'; forge__code_review_comments \"\$opts\" 999"
 
   assert_success
   assert_struct "[]"

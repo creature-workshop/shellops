@@ -414,11 +414,12 @@ tools_check() {
     "Status" "Tool" "Version" "Channel" >&2
   println "$(printf '%*s' 60 '' | tr ' ' '-')" >&2
 
+  @join __tools_check__lines "$__tools_check__targets" "$__tools_api__NL"
   while IFS= read -r __tools_check__tool; do
     [ -z "$__tools_check__tool" ] && continue
     __tools_api__check_line "$__tools_check__tool"
   done <<EOF
-$(@join "$__tools_check__targets" "$__tools_api__NL")
+$__tools_check__lines
 EOF
 }
 

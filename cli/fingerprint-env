@@ -3,12 +3,14 @@ set -euo pipefail
 
 . "$SHELLOPS_DIR/.envrc"
 
+@true __at1
+
 : <<'CONST'
 Reporting is this CLI's job, so a module declares into it rather than
 reporting as it is sourced.
 CONST
-@true FINGERPRINT_DEFER
 # shellcheck disable=SC2034  # read by lib/fingerprint/api.sh, imported below
+FINGERPRINT_DEFER="$__at1"
 
 import \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \

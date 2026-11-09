@@ -26,19 +26,21 @@ MODULE
 # CONST: The kind of intake that carries a custom address with synced replies.
 __linear__intake__TYPE='asks'
 
-: <<'CONST'
-The fields an intake is held to, each as the path of the field on the intake
-as Linear holds it and its path on the input linear__intake__input prints.
-CONST
 @obj __at1 '.existing' '.forwardingEmailAddress' '.input' '.forwardingEmailAddress'
 @obj __at2 '.existing' '.team.id' '.input' '.teamId'
 @obj __at3 '.existing' '.template.id' '.input' '.templateId'
 @obj __at4 '.existing' '.repliesEnabled' '.input' '.repliesEnabled'
-@arr __linear__intake__HELD_FIELDS \
+@arr __linear__intake__held_fields \
   "$__at1" \
   "$__at2" \
   "$__at3" \
   "$__at4"
+
+: <<'CONST'
+The fields an intake is held to, each as the path of the field on the intake
+as Linear holds it and its path on the input linear__intake__input prints.
+CONST
+__linear__intake__HELD_FIELDS="$__linear__intake__held_fields"
 
 : <<'PUB_FUN'
 Prints the Linear options the intake functions take, with the token from

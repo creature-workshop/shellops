@@ -79,15 +79,17 @@ ARG_TOKEN_ENV=""
 ARG_TICKET_TEAM=""
 ARG_TICKET_LABEL=""
 
+@obj __at1 \
+  ".$forge__OUTCOME_SUCCESS" 'passed' \
+  ".$forge__OUTCOME_FAILURE" 'failed' \
+  ".$forge__OUTCOME_NONE"    'has no run'
+
 : <<'CONST'
 What a status says under its name, by the outcome the run reached: one
 entry per forge__OUTCOME word, since those are what forge__wait_for_run
 answers with and so the outcomes there is a status to record at all.
 CONST
-@obj __report_run__OUTCOMES \
-  ".$forge__OUTCOME_SUCCESS" 'passed' \
-  ".$forge__OUTCOME_FAILURE" 'failed' \
-  ".$forge__OUTCOME_NONE"    'has no run'
+__report_run__OUTCOMES="$__at1"
 
 # CONST: The red-run ticket's prose, which the render fills.
 __report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"

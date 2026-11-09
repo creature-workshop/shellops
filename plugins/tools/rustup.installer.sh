@@ -20,8 +20,11 @@ HELP
 
 main() {
   rustup__source_cargo_env
-  __main__toolchain="$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.override' "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.toolchain' 'stable')")"
-  __main__components="$(@join "$(@get "$SHELLOPS_TOOL_REQUIREMENTS" '.components' "$(@arr)")" " ")"
+  @get __main__default "$SHELLOPS_TOOL_REQUIREMENTS" '.toolchain' 'stable'
+  @get __main__toolchain "$SHELLOPS_TOOL_REQUIREMENTS" '.override' "$__main__default"
+  @arr __main__none
+  @get __main__component_list "$SHELLOPS_TOOL_REQUIREMENTS" '.components' "$__main__none"
+  @join __main__components "$__main__component_list" " "
 
   # shellcheck disable=SC2086  # component names are single tokens, so the word split is intended
   __rustup__ensure "$__main__toolchain" $__main__components

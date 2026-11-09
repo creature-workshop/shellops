@@ -26,14 +26,16 @@ rather than being judged on facts the tick does not have, so a queue read in
 half never reaches the tick as a whole one.
 FRAGMENT
 
+@obj __scheduler__landing__priorities \
+  '."priority/low"' -1 \
+  '."priority/high"' 1 \
+  '."priority/urgent"' 2
+
 : <<'CONST'
 What a person's priority label scores a merge request, against the 0 of one
 carrying none, so a label moves it either way (ADR.19@global).
 CONST
-@obj __scheduler__landing__PRIORITIES \
-  '."priority/low"' -1 \
-  '."priority/high"' 1 \
-  '."priority/urgent"' 2
+__scheduler__landing__PRIORITIES="$__scheduler__landing__priorities"
 
 # CONST: What the marks a merge request carries are read by.
 __scheduler__landing__MARKS="$SHELLOPS_DIR/lib/scheduler/marks.jq"

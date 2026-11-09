@@ -3,12 +3,15 @@
 function __shellops__tool_version() {
   local tool="$1"
   # shellcheck disable=SC2154
+  local version
   if [[ -n "${SHELLOPS_TOOL_REQUIREMENTS:-}" ]]; then
-    @get "$SHELLOPS_TOOL_REQUIREMENTS" '.version'
+    @get version "$SHELLOPS_TOOL_REQUIREMENTS" '.version'
+    println "$version"
     return 0
   fi
   if [[ -n "${__tools_api__registry:-}" ]]; then
-    @get "$__tools_api__registry" ".\"$tool\".version"
+    @get version "$__tools_api__registry" ".\"$tool\".version"
+    println "$version"
     return 0
   fi
   error "__shellops__tool_version: missing SHELLOPS_TOOL_REQUIREMENTS or __tools_api__registry (tool '$tool')"

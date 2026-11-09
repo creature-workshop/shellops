@@ -311,11 +311,7 @@ interpreter__load_forge() {
     "$1" "$__interpreter__load_forge__join_2"
 }
 
-: <<'CONST'
-The roles a forge may declare, the facade's dispatch surface, and the two it
-must.
-CONST
-@arr __shellops_interpreter__FORGE_ROLES \
+@arr __interpreter__forge_roles \
   api_base token_env run_status create_release upload_artifact \
   get_review create_review update_review \
   list_comments create_comment \
@@ -330,6 +326,12 @@ CONST
   current_run branch_head running_runs cancel_run landing_at \
   open_reviews review_approval landing_run start_landing_run merge_review \
   current_user
+
+: <<'CONST'
+The roles a forge may declare, the facade's dispatch surface, and the two it
+must.
+CONST
+__shellops_interpreter__FORGE_ROLES="$__interpreter__forge_roles"  # private-name-check: allow -- every name in this file carries the shellops_ prefix
 @arr __shellops_interpreter__FORGE_REQUIRED api_base run_status
 
 :<<'FUN'

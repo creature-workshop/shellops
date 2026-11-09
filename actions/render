@@ -69,6 +69,7 @@ files. A path that is neither fails the call.
 FUN
 collect_sources() {
   @arr __collect_sources__list
+  @get __collect_sources__each "$1" '.[]'
   while IFS= read -r __collect_sources__path; do
     @defined "$__collect_sources__path" || continue
     if [ -d "$__collect_sources__path" ]; then
@@ -81,7 +82,7 @@ collect_sources() {
       return 1
     fi
   done <<EOF
-$(@get "$1" '.[]')
+$__collect_sources__each
 EOF
   println "$__collect_sources__list"
 }
@@ -129,6 +130,7 @@ render_all() {
   fi
 
   mkdir -p "$__render_all__outdir"
+  @get __render_all__each "$__render_all__sources" '.[]'
   @arr __render_all__pdfs
   while IFS= read -r __render_all__source; do
     @defined "$__render_all__source" || continue
@@ -136,7 +138,7 @@ render_all() {
     @wrap __render_all__wrap_4 "$__render_all__pdf"
     @push __render_all__pdfs "$__render_all__pdfs" "$__render_all__wrap_4"
   done <<EOF
-$(@get "$__render_all__sources" '.[]')
+$__render_all__each
 EOF
 
   tarball__save_artifacts_json "$__render_all__outdir" "$__render_all__pdfs"

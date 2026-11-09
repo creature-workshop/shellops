@@ -75,12 +75,13 @@ contract is validated at registration time rather than merely documented -- a
 misspelt or missing function fails loudly, naming the offenders.
 MODULE
 
+@arr __testing__adapter__contract run_selected run_all suite_schema suite_defaults
+
 : <<'CONST'
 The adapter contract: every registered adapter <id> must define a function
 named <id>_<suffix> for each suffix in this struct array.
 CONST
-@arr __at1 run_selected run_all suite_schema suite_defaults
-__testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$__at1}"
+__testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$__testing__adapter__contract}"
 
 : <<'CONST'
 Co-located caller that folds the per-runner fragments into one discriminated-

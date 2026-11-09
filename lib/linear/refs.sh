@@ -280,8 +280,7 @@ __linear__refs__is_refs_only() {
       | tr -d '[:space:],'
   )"
 
-  @succeeds __linear__refs__is_refs_only__out [ -z "$__linear__refs__is_refs_only__residue" ]
-  # structs-lint: allow -- the word null left in the text is still residue
+  @succeeds __linear__refs__is_refs_only__out [ -z "$__linear__refs__is_refs_only__residue" ]  # structs-lint: allow -- the word null left in the text is still residue
   println "$__linear__refs__is_refs_only__out"
 }
 

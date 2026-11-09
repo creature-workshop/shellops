@@ -46,11 +46,13 @@ answers one of these and releases__cut_release dispatches on it.
 CONST
 @enum __releases__TIP TAGGED RECORDED UNRELEASED
 
+@false __releases__prepared
+
 : <<'CONST'
 True once releases__release_prepare has pushed a release, so a caller running both
 phases knows whether there is anything to publish.
 CONST
-@false __releases__PREPARED
+__releases__PREPARED="$__releases__prepared"
 
 : <<'PUB_FUN'
 Prepares the release on the default branch: syncs the forge labels, then

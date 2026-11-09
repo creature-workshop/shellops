@@ -70,11 +70,6 @@ bound once main has asked the forge which branch that is.
 CONST
 __promote__LINE=""
 
-: <<'CONST'
-What each mode asks for: the label its merge carries, the word its title and
-commit message open with, the check that refuses a plan which is not a
-climb, and the body its merge request says.
-CONST
 @obj __at1 \
     '.label' meta/promote \
     '.verb'  promote \
@@ -85,9 +80,16 @@ CONST
     '.verb'  release \
     '.check' check_climb_to_stable \
     '.body'  release_body
-@obj __promote__MODES \
+@obj __at3 \
   '.up' "$__at1" \
   '.release' "$__at2"
+
+: <<'CONST'
+What each mode asks for: the label its merge carries, the word its title and
+commit message open with, the check that refuses a plan which is not a
+climb, and the body its merge request says.
+CONST
+__promote__MODES="$__at3"
 
 : <<'CONST'
 The forge token every call in this CLI authenticates with, bound once main

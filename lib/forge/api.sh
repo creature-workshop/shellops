@@ -147,12 +147,14 @@ fingerprint__secret "$(forge__pr_token_env_name)"
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
+@arr __forge__adaptor_ids gitlab forgejo github
+
 : <<'CONST'
 The adaptors shellops ships, by the name a call selects one with; each lives
 under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
 CONST
-@arr __forge__ADAPTOR_IDS gitlab forgejo github
+__forge__ADAPTOR_IDS="$__forge__adaptor_ids"
 
 : <<'CONST'
 The directory the adaptors are loaded from, fixed at load so a caller that
