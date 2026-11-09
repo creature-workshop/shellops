@@ -64,13 +64,14 @@ Returns:
   lib/tracker/plan.schema.json. A state is {name, type}: the tracker's own
   name for it, and one of tracker__types, the six kinds of state work moves
   through, so a reader groups the states of any tracker the same way. The
-  milestones are [{id, name, target}] in lane order. A ticket is {id, key,
-  title, state, estimate, priority, assignee, milestone, url, description,
-  stub, tracker}: key is the name the tracker gives it (SHOP-44) and the
-  name edges use, id the tracker's own for writes, state one of the
-  tracker's states, milestone the id of its lane, stub true for a ticket
-  outside the scope that an edge reaches, and tracker the name of the scope
-  it came from. An edge is {blocker, blocked}, both keys.
+  milestones are [{id, name, target}] in the tracker's order. A ticket is
+  {id, key, title, state, estimate, priority, assignee, milestone, lane,
+  url, description, stub, tracker}: key is the name the tracker gives it
+  (SHOP-44) and the name edges use, id the tracker's own for writes, state
+  one of the tracker's states, milestone the id of the milestone it sits
+  under, lane the column it stacks in (its initiative, else its project, as
+  the tracker names it, or null), stub true for a ticket outside the scope
+  that an edge reaches, and tracker the name of the scope it came from. An edge is {blocker, blocked}, both keys.
 MODULE
 
 # CONST: The roles a tracker may declare.

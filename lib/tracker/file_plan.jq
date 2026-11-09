@@ -20,6 +20,7 @@ def ticket: {
   priority: .priority,
   assignee: (.assignee | text),
   milestone: (.milestone | text),
+  lane: (.lane | text),
   url: null,
   description: ((.description // "") | tostring),
   stub: false

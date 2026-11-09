@@ -32,7 +32,7 @@ declare_manifest() {
   printf '%s\n' "$1" > "$TMPROOT/.ops/config/manifest.yaml"
 }
 
-# A plan file of two milestones and three tickets, T-3 blocked by T-2.
+# A plan file of two milestones and three tickets, T-3 blocked by T-2, T-2 alone in a lane.
 write_plan() {
   cat > "$TMPROOT/.ops/data/plan.yaml" <<'YAML'
 prefix: T
@@ -52,6 +52,7 @@ tickets:
     title: Review it
     state: in_progress
     milestone: ship
+    lane: Pane
   - key: T-3
     title: Demo it
     state: todo
@@ -151,7 +152,7 @@ linear-team: OPS'
   assert_output --partial "no tracker named jira; the declared ones: file, public"
 }
 
-@test "tracker__plan file: the default states, the milestones in order, every ticket with its state, and the edges by key" {
+@test "tracker__plan file: the default states, the milestones in order, every ticket with its state and lane, and the edges by key" {
   scope="$(file_scope)"
 
   run tracker__plan "$scope"
@@ -162,6 +163,7 @@ linear-team: OPS'
   assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.key')")" '["T-1","T-2","T-3"]'
   assert_equal "$(compact "$(@get "$output" '.edges')")" '[{"blocker":"T-2","blocked":"T-3"}]'
   assert_equal "$(@get "$output" '.tickets[0].estimate')" 2
+  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.lane')")" '[null,"Pane",null]'
 }
 
 @test "tracker__update file: the state and the milestone change in the file and in the next read" {

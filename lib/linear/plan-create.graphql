@@ -12,6 +12,7 @@ mutation($input: IssueCreateInput!) {
       state { name type }
       assignee { name }
       projectMilestone { id }
+      project { name initiatives { nodes { name } } }
     }
   }
 }

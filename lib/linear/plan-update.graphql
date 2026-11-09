@@ -12,6 +12,7 @@ mutation($id: String!, $input: IssueUpdateInput!) {
       state { name type }
       assignee { name }
       projectMilestone { id }
+      project { name initiatives { nodes { name } } }
     }
   }
 }

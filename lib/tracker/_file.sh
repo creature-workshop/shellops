@@ -8,9 +8,9 @@ for a project with no tracker, and the plan every reader of the kind can be
 tried against. The scope's key is the file's path relative to $PROJ.
 
 The file keeps a prefix, the key new tickets take, its states, each named
-and of one of the kind's types, its milestones in lane order, and its
+and of one of the kind's types, its milestones in order, and its
 tickets, each with its key, title, state, estimate, priority, assignee,
-milestone id and the keys that block it:
+milestone id, lane and the keys that block it:
 
   prefix: PLAN
   states:

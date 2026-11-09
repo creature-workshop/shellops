@@ -12,6 +12,7 @@ query($filter: IssueFilter!, $cursor: String) {
       state { name type }
       assignee { name }
       projectMilestone { id }
+      project { name initiatives { nodes { name } } }
     }
   }
 }
