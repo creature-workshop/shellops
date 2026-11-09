@@ -101,31 +101,31 @@ default:
     - git submodule update --init --recursive --depth 1 || true
     - !reference [.stale-guard, before_script]
 
+# The Rust toolchain, cargo's registry and every cargo tool live under
+# SHELLOPS_TOOLS_HOME like the other tools (lib/rustup derives CARGO_HOME
+# and RUSTUP_HOME from it), so the tools cache carries them and a warm
+# runner installs none of them again. The cache has a prefix of its own:
+# a general job has no use for the toolchain and does not pay to restore
+# it. The build output alone keys on the engine's lockfile.
 .shellops-rust:
   extends: .shellops
   variables:
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo"
-    RUSTUP_HOME: "$CI_PROJECT_DIR/.rustup"
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
   cache:
     - key:
         files:
+          - .ops/config/tools.yaml
+          - .ops/config/imports.yaml
+        prefix: ops-tools-rust
+      paths:
+        - .ops/cache/
+    - key:
+        files:
           - engine/Cargo.lock
         prefix: rust-engine
       paths:
-        - .cargo/registry
-        - .cargo/git
-        - .cargo/bin
-        - .rustup
         - engine/target
-    - key:
-        files:
-          - .ops/config/tools.yaml
-          - .ops/config/imports.yaml
-        prefix: ops-tools
-      paths:
-        - .ops/cache/
   before_script:
     - !reference [.memory-cap, before_script]
     - !reference [.git-present, before_script]

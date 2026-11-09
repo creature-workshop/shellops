@@ -1,7 +1,9 @@
 # Fuzz preset: the base every fuzz job extends.
 #
-# The toolchain cache carries its own key because these jobs make nightly the
-# default toolchain, which must not reach the stable jobs' cache.
+# The tools cache carries its own key because these jobs make nightly the
+# default toolchain, which must not reach the stable jobs' cache. The
+# toolchain, cargo's registry and the cargo tools all sit under .ops/cache,
+# where lib/rustup puts them, so that one path carries them.
 #
 # The rust-fuzz caches key on the fuzz crates' own files, never on
 # engine/Cargo.lock: the release bot rewrites that lock on every version bump,
@@ -29,14 +31,10 @@
         prefix: fuzz-tools
       paths:
         - .ops/cache/
-        - .cargo/bin
-        - .rustup
     - key:
         files:
           - engine/parser/fuzz/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
         prefix: rust-fuzz-parser
       paths:
-        - .cargo/registry
-        - .cargo/git
         - engine/parser/fuzz/target
