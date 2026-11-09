@@ -1143,12 +1143,14 @@ ENV
 @test "cargo_binstall: passes GITHUB_TOKEN to cargo binstall when the variable is set, and no token flag without it" {
   function cargo() { echo "cargo $*"; }
 
-  GITHUB_TOKEN="t0k" run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  @obj at81 '.version' '0.22.2'
+  GITHUB_TOKEN="t0k" run __cargo__binstall__install cargo-audit "$at81"
   assert_success
   assert_output --partial "--github-token t0k"
 
   unset GITHUB_TOKEN
-  run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  @obj at82 '.version' '0.22.2'
+  run __cargo__binstall__install cargo-audit "$at82"
   assert_success
   refute_output --partial "--github-token"
 }
@@ -1158,11 +1160,12 @@ ENV
   cargo__prebuilt__install() { echo "prebuilt $*"; }
   export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
 
-  run __cargo__binstall__install cargo-nextest "$(@obj \
+  @true at83
+  @obj at84 \
     '.version' '0.9.144' \
-    '.musl'    "$(@true)" \
+    '.musl'    "$at83" \
     '.release' 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{ version }/cargo-nextest-{ version }-{ target }.tar.gz'
-  )"
+  run __cargo__binstall__install cargo-nextest "$at84"
   assert_success
   assert_output --partial "prebuilt cargo-nextest https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.144/cargo-nextest-0.9.144-$(uname -m)-unknown-linux-musl.tar.gz $BATS_TEST_TMPDIR/cargo/bin"
   refute_output --partial "cargo binstall"
@@ -1172,11 +1175,11 @@ ENV
   cargo__prebuilt__install() { echo "prebuilt $*"; }
   export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
 
-  run __cargo__binstall__install cargo-audit "$(@obj \
+  @obj at85 \
     '.version' '0.22.2' \
     '.bin'     'audit' \
     '.release' 'https://github.com/rustsec/rustsec/releases/download/cargo-audit/v{ version }/cargo-audit-{ target }-v{ version }.tgz'
-  )"
+  run __cargo__binstall__install cargo-audit "$at85"
   assert_success
   assert_output --partial "prebuilt audit https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-$(xplat__host_triple)-v0.22.2.tgz"
 }
@@ -1187,7 +1190,8 @@ ENV
   mkdir -p "$CARGO_HOME/bin"
   touch "$CARGO_HOME/bin/cargo-nextest" "$CARGO_HOME/bin/cargo-audit"
 
-  run __cargo__binstall__uninstall cargo-nextest "$(@obj '.version' '0.9.144' '.release' 'https://github.com/o/r/{ version }-{ target }.tar.gz')"
+  @obj at86 '.version' '0.9.144' '.release' 'https://github.com/o/r/{ version }-{ target }.tar.gz'
+  run __cargo__binstall__uninstall cargo-nextest "$at86"
   assert_success
   refute_output --partial "cargo uninstall"
   [ ! -e "$CARGO_HOME/bin/cargo-nextest" ]

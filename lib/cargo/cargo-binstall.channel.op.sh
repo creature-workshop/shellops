@@ -58,9 +58,9 @@ binstall: the entry's extra arguments, the musl target when it asks for
 one, and the GitHub token when the environment has one.
 FUN
 __cargo__binstall__install_with_binstall() {
-  __cargo__binstall__install_with_binstall__version="$(@get "$2" '.version')"
+  @get __cargo__binstall__install_with_binstall__version "$2" '.version'
   __cargo__binstall__install_with_binstall__crate="$(__cargo__binstall__crate "$1" "$2")"
-  __cargo__binstall__install_with_binstall__args="$(@get "$2" '.args' '')"
+  @get __cargo__binstall__install_with_binstall__args "$2" '.args' ''
 
   if @is_true "$(__cargo__binstall__wants_musl "$2")"; then
     __cargo__binstall__install_with_binstall__args="$__cargo__binstall__install_with_binstall__args --target $(__cargo__binstall__musl_target)"
@@ -80,7 +80,7 @@ Installs the tool $1 from the release archive its requirements $2 name,
 for the target the entry asks for, into cargo's bin directory.
 FUN
 __cargo__binstall__install_prebuilt() {
-  __cargo__binstall__install_prebuilt__version="$(@get "$2" '.version')"
+  @get __cargo__binstall__install_prebuilt__version "$2" '.version'
   __cargo__binstall__install_prebuilt__url="$(cargo__prebuilt__url \
     "$(__cargo__binstall__release "$2")" \
     "$__cargo__binstall__install_prebuilt__version" \
@@ -99,7 +99,8 @@ Prints the release archive template the entry $1 names, nothing when it
 names none.
 FUN
 __cargo__binstall__release() {
-  @get "$1" '.release' ''
+  @get __cargo__binstall__release__out "$1" '.release' ''
+  println "$__cargo__binstall__release__out"
 }
 
 : <<'FUN'
@@ -107,7 +108,8 @@ Prints the crate the entry $2 installs for the tool $1: its override, or
 the tool's name.
 FUN
 __cargo__binstall__crate() {
-  @get "$2" '.crate' "$1"
+  @get __cargo__binstall__crate__out "$2" '.crate' "$1"
+  println "$__cargo__binstall__crate__out"
 }
 
 : <<'FUN'
@@ -115,7 +117,8 @@ Prints the binary the entry $2 installs for the tool $1: its override, or
 the tool's name.
 FUN
 __cargo__binstall__bin() {
-  @get "$2" '.bin' "$1"
+  @get __cargo__binstall__bin__out "$2" '.bin' "$1"
+  println "$__cargo__binstall__bin__out"
 }
 
 : <<'FUN'
@@ -131,7 +134,7 @@ Prints true when the entry $1 asks for the statically linked musl build,
 false otherwise.
 FUN
 __cargo__binstall__wants_musl() {
-  if @is_true "$(@get "$1" '.musl' "$(@false)")"; then
+  if @false __cargo__binstall__wants_musl__false_1; @get __cargo__binstall__wants_musl__get_2 "$1" '.musl' "$__cargo__binstall__wants_musl__false_1"; @is_true "$__cargo__binstall__wants_musl__get_2"; then
     println true
   else
     println false
@@ -185,9 +188,10 @@ DOC
   }
 
   @dependency_default() {
-    @obj \
+    @obj __at_out \
       '.channel' 'cargo-install' \
       '.version' '1.18.0' \
       '.crate' 'cargo-binstall'
+    println "$__at_out"
   }
 }

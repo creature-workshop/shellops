@@ -65,7 +65,7 @@ write_node_stub() {
   setup_proj
   write_node_stub 1
   mkdir -p "$TEST_PROJ/web"
-  cfg="$(@set "$(node_test_suite_defaults)" '.project_dir' "web")"
+  @set cfg "$(node_test_suite_defaults)" '.project_dir' "web"
 
   run node_test_run_selected "$cfg" lib/a.test.js
   assert_failure
@@ -114,17 +114,23 @@ write_node_stub() {
 @test "suite_schema: pins the runner const and the file-layout fields" {
   local frag
   frag="$(node_test_suite_schema)"
-  assert_equal "$(@get "$frag" '.properties.runner.const')" "node_test"
-  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
-  assert_equal "$(@get "$frag" '.properties.root.type')" "string"
+  @get at1 "$frag" '.properties.runner.const'
+  assert_equal "$at1" "node_test"
+  @get at2 "$frag" '.additionalProperties'
+  assert_equal "$at2" "false"
+  @get at3 "$frag" '.properties.root.type'
+  assert_equal "$at3" "string"
 }
 
 @test "suite_defaults: *.test.js anywhere under the root" {
   local d
   d="$(node_test_suite_defaults)"
-  assert_equal "$(@get "$d" '.runner')" "node_test"
-  assert_equal "$(@get "$d" '.root')" "."
-  assert_equal "$(@get "$d" '.glob')" "*.test.js"
+  @get at4 "$d" '.runner'
+  assert_equal "$at4" "node_test"
+  @get at5 "$d" '.root'
+  assert_equal "$at5" "."
+  @get at6 "$d" '.glob'
+  assert_equal "$at6" "*.test.js"
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
 }
 

@@ -18,7 +18,9 @@ root. Defaults to the project root.
 usage: __testing__frameworks__playwright__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__playwright__project_dir() {
-  @get "${1:-$(@obj)}" '.project_dir' "."
+  @obj __testing__frameworks__playwright__project_dir__obj_1
+  @get __testing__frameworks__playwright__project_dir__out "${1:-$__testing__frameworks__playwright__project_dir__obj_1}" '.project_dir' "."
+  println "$__testing__frameworks__playwright__project_dir__out"
 }
 
 :<<'FUN'
@@ -39,7 +41,8 @@ no config and playwright finds its own.
 usage: __testing__frameworks__playwright__config_args "$suite_cfg"
 FUN
 __testing__frameworks__playwright__config_args() {
-  __testing__frameworks__playwright__config_args__path="$(@get "${1:-$(@obj)}" '.config' "")"
+  @obj __testing__frameworks__playwright__config_args__obj_2
+  @get __testing__frameworks__playwright__config_args__path "${1:-$__testing__frameworks__playwright__config_args__obj_2}" '.config' ""
   if @defined "$__testing__frameworks__playwright__config_args__path"; then
     printf -- '--config\n%s\n' "$__testing__frameworks__playwright__config_args__path"
   fi
@@ -110,7 +113,8 @@ FUN
 The resolver-owned discovery strategies playwright opts into.
 FUN
   @strategies() {
-    @arr sibling filename
+    @arr __at_out sibling filename
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -118,13 +122,15 @@ playwright's default suite config: spec files beside the code they test,
 named *.spec.ts, run by the project's own playwright with its own config.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at3 sibling filename
+    @obj __at_out \
       '.runner' "playwright" \
       '.project_dir' "." \
       '.root' "tests" \
       '.glob' "*.spec.ts" \
       '.config' "" \
-      '.discovery' "$(@arr sibling filename)"
+      '.discovery' "$__at3"
+    println "$__at_out"
   }
 }
 

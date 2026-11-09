@@ -108,8 +108,10 @@ origin_tag_commit() {
 
   run --separate-stderr releases__record__write "$CANDIDATE" 1.2.0-1.rc
   assert_success
-  assert_equal "$(@get "$output" .name)" 1.2.0-1.rc
-  assert_equal "$(@get "$output" .candidate)" "$CANDIDATE"
+  @get at4 "$output" .name
+  assert_equal "$at4" 1.2.0-1.rc
+  @get at5 "$output" .candidate
+  assert_equal "$at5" "$CANDIDATE"
   assert_equal "$stderr" "1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0"
 }
 
@@ -130,18 +132,18 @@ origin_tag_commit() {
   run releases__record__publish origin "$FIRST"
   assert_success
   assert_output "true"
-  @get at4 "$FIRST" '.commit'
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at4"
+  @get at6 "$FIRST" '.commit'
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at6"
 
   git_w tag -d 1.2.0-1.rc >/dev/null
   SECOND="$(GIT_COMMITTER_DATE=2026-01-01T00:00:00Z releases__record__write "$CANDIDATE" 1.2.0-1.rc)"
-  @get at5 "$SECOND" '.commit'
-  @get at6 "$FIRST" '.commit'
-  assert_not_equal "$at5" "$at6"
+  @get at7 "$SECOND" '.commit'
+  @get at8 "$FIRST" '.commit'
+  assert_not_equal "$at7" "$at8"
 
   run releases__record__publish origin "$SECOND"
   assert_success
   assert_output "false"
-  @get at7 "$FIRST" '.commit'
-  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at7"
+  @get at9 "$FIRST" '.commit'
+  assert_equal "$(origin_tag_commit 1.2.0-1.rc)" "$at9"
 }

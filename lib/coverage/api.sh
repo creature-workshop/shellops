@@ -166,11 +166,12 @@ file_entry does for one built with jq.
   coverage__file_entry 8 9 unit python  ->  {"covered":8,"total":9,"suite":"unit","runner":"python"}
 PUB_FUN
 coverage__file_entry() {
-  @obj \
+  @obj __coverage__file_entry__out \
     '.covered' "$1" \
     '.total' "$2" \
     '.suite' "$3" \
     '.runner' "$4"
+  println "$__coverage__file_entry__out"
 }
 
 : <<'PUB_FUN'
@@ -182,10 +183,12 @@ of lib/coverage/jq's report.
     ->  {"metric":"lines","files":{...},"totals":{"covered":10,"total":12}}
 PUB_FUN
 coverage__report() {
-  @obj \
+  @obj __coverage__report__obj_1 '.covered' "$3" '.total' "$4"
+  @obj __coverage__report__out \
     '.metric' "$1" \
     '.files' "$2" \
-    '.totals' "$(@obj '.covered' "$3" '.total' "$4")"
+    '.totals' "$__coverage__report__obj_1"
+  println "$__coverage__report__out"
 }
 
 : <<'PUB_FUN'
@@ -202,13 +205,15 @@ coverage__merge() {
     error "coverage__merge: no report to merge"
     return 1
   fi
-  __coverage__merge__metric="$(coverage__metric "$(@first "$1")")"
-  __coverage__merge__other="$(@find __coverage__metric_differs "$1" "$__coverage__merge__metric")"
+  @first __coverage__merge__first_2 "$1"
+  __coverage__merge__metric="$(coverage__metric "$__coverage__merge__first_2")"
+  @find __coverage__merge__other __coverage__metric_differs "$1" "$__coverage__merge__metric"
   if @defined "$__coverage__merge__other"; then
     error "coverage__merge: a report measures $(coverage__metric "$__coverage__merge__other") where the first measures $__coverage__merge__metric; reports of one metric merge"
     return 1
   fi
-  __coverage__merge__files="$(@reduce __coverage__merge_report "$1" "$(@obj)")"
+  @obj __coverage__merge__obj_3
+  @reduce __coverage__merge__files __coverage__merge_report "$1" "$__coverage__merge__obj_3"
   coverage__report \
     "$__coverage__merge__metric" \
     "$__coverage__merge__files" \
@@ -232,7 +237,11 @@ args:
   $2  One report
 FUN
 __coverage__merge_report() {
-  @reduce __coverage__merge_file "$(@entries "$(@get "$2" '.files' "$(@obj)")")" "$1"
+  @obj __coverage__merge_report__obj_4
+  @get __coverage__merge_report__get_5 "$2" '.files' "$__coverage__merge_report__obj_4"
+  @entries __coverage__merge_report__entries_6 "$__coverage__merge_report__get_5"
+  @reduce __coverage__merge_report__out __coverage__merge_file "$__coverage__merge_report__entries_6" "$1"
+  println "$__coverage__merge_report__out"
 }
 
 : <<'FUN'
@@ -244,13 +253,15 @@ args:
   $2  One file's entry of a report, as {key, value}
 FUN
 __coverage__merge_file() {
-  __coverage__merge_file__key="$(@get "$2" '.key')"
-  __coverage__merge_file__kept="$(@get "$1" ".\"$__coverage__merge_file__key\".covered" "")"
-  if @defined "$__coverage__merge_file__kept" && [ "$__coverage__merge_file__kept" -ge "$(@get "$2" '.value.covered' 0)" ]; then
+  @get __coverage__merge_file__key "$2" '.key'
+  @get __coverage__merge_file__kept "$1" ".\"$__coverage__merge_file__key\".covered" ""
+  if @get __coverage__merge_file__get_7 "$2" '.value.covered' 0; @defined "$__coverage__merge_file__kept" && [ "$__coverage__merge_file__kept" -ge "$__coverage__merge_file__get_7" ]; then
     println "$1"
     return 0
   fi
-  @set "$1" ".\"$__coverage__merge_file__key\"" "$(@get "$2" '.value')"
+  @get __coverage__merge_file__get_8 "$2" '.value'
+  @set __coverage__merge_file__out "$1" ".\"$__coverage__merge_file__key\"" "$__coverage__merge_file__get_8"
+  println "$__coverage__merge_file__out"
 }
 
 : <<'FUN'
@@ -259,7 +270,9 @@ Prints the sum of one count, covered or total, over a files object.
   __coverage__sum "$files" covered  ->  18
 FUN
 __coverage__sum() {
-  @reduce __coverage__add "$(@entries "$1")" 0 "$2"
+  @entries __coverage__sum__entries_9 "$1"
+  @reduce __coverage__sum__out __coverage__add "$__coverage__sum__entries_9" 0 "$2"
+  println "$__coverage__sum__out"
 }
 
 : <<'FUN'
@@ -271,7 +284,8 @@ args:
   $3  The count, covered or total
 FUN
 __coverage__add() {
-  println "$(( $1 + $(@get "$2" ".value.$3" 0) ))"
+  @get __coverage__add__get_10 "$2" ".value.$3" 0
+  println "$(( $1 + __coverage__add__get_10 ))"
 }
 
 : <<'PUB_FUN'
@@ -282,7 +296,11 @@ summed over the files kept.
   coverage__under "$report" "$(@arr workshop dashboard)"
 PUB_FUN
 coverage__under() {
-  __coverage__under__files="$(@reduce __coverage__keep_under "$(@entries "$(@get "$1" '.files' "$(@obj)")")" "$(@obj)" "$2")"
+  @obj __coverage__under__obj_11
+  @get __coverage__under__get_12 "$1" '.files' "$__coverage__under__obj_11"
+  @entries __coverage__under__entries_13 "$__coverage__under__get_12"
+  @obj __coverage__under__obj_14
+  @reduce __coverage__under__files __coverage__keep_under "$__coverage__under__entries_13" "$__coverage__under__obj_14" "$2"
   coverage__report \
     "$(coverage__metric "$1")" \
     "$__coverage__under__files" \
@@ -299,8 +317,11 @@ args:
   $3  The paths, a struct array
 FUN
 __coverage__keep_under() {
-  if @is_true "$(@any __coverage__path_covers "$3" "$(@get "$2" '.key')")"; then
-    @set "$1" ".\"$(@get "$2" '.key')\"" "$(@get "$2" '.value')"
+  if @get __coverage__keep_under__get_15 "$2" '.key'; @any __coverage__keep_under__any_16 __coverage__path_covers "$3" "$__coverage__keep_under__get_15"; @is_true "$__coverage__keep_under__any_16"; then
+    @get __coverage__keep_under__get_17 "$2" '.key'
+    @get __coverage__keep_under__get_18 "$2" '.value'
+    @set __coverage__keep_under__out "$1" ".\"$__coverage__keep_under__get_17\"" "$__coverage__keep_under__get_18"
+    println "$__coverage__keep_under__out"
     return 0
   fi
   println "$1"
@@ -311,7 +332,7 @@ Succeeds when the struct string <path> is the file <file> or a directory above
 it; the callback @any runs over an area's paths.
 FUN
 __coverage__path_covers() {
-  __coverage__path_covers__path="$(@unwrap "$1")"
+  @unwrap __coverage__path_covers__path "$1"
   case "$2" in
     "$__coverage__path_covers__path"|"$__coverage__path_covers__path"/*) return 0 ;;
     *) return 1 ;;
@@ -337,11 +358,14 @@ args:
   $2  The areas, as areas__compute_areas prints them
 PUB_FUN
 coverage__gate_areas() {
-  __coverage__gate_areas__failed="$(@reduce __coverage__gate_area "$(@entries "$2")" "$(@arr)" "$1")" || return 1
+  @entries __coverage__gate_areas__entries_19 "$2"
+  @arr __coverage__gate_areas__arr_20
+  @reduce __coverage__gate_areas__failed __coverage__gate_area "$__coverage__gate_areas__entries_19" "$__coverage__gate_areas__arr_20" "$1" || return 1
   if @empty "$__coverage__gate_areas__failed"; then
     return 0
   fi
-  error "Coverage below the floor in: $(@join "$__coverage__gate_areas__failed" ", ")"
+  @join __coverage__gate_areas__join_21 "$__coverage__gate_areas__failed" ", "
+  error "Coverage below the floor in: $__coverage__gate_areas__join_21"
   return 1
 }
 
@@ -355,15 +379,18 @@ args:
   $3  The report
 FUN
 __coverage__gate_area() {
-  __coverage__gate_area__name="$(@get "$2" '.key')"
-  __coverage__gate_area__floor="$(@get "$2" '.value.coverage.min' "")"
-  if @is_true "$(@get "$2" '.value.inert' false)" || ! @defined "$__coverage__gate_area__floor"; then
+  @get __coverage__gate_area__name "$2" '.key'
+  @get __coverage__gate_area__floor "$2" '.value.coverage.min' ""
+  if @get __coverage__gate_area__get_22 "$2" '.value.inert' false; @is_true "$__coverage__gate_area__get_22" || ! @defined "$__coverage__gate_area__floor"; then
     println "$1"
     return 0
   fi
-  __coverage__assert_mode_fits "$__coverage__gate_area__name" "$(@get "$2" '.value.coverage.mode' line)" "$(coverage__metric "$3")" || return 1
-  __coverage__gate_area__report="$(coverage__under "$3" "$(@get "$2" '.value.paths' "$(@arr)")")"
-  if [ "$(@get "$__coverage__gate_area__report" '.totals.total' 0)" -eq 0 ]; then
+  @get __coverage__gate_area__get_23 "$2" '.value.coverage.mode' line
+  __coverage__assert_mode_fits "$__coverage__gate_area__name" "$__coverage__gate_area__get_23" "$(coverage__metric "$3")" || return 1
+  @arr __coverage__gate_area__arr_24
+  @get __coverage__gate_area__get_25 "$2" '.value.paths' "$__coverage__gate_area__arr_24"
+  __coverage__gate_area__report="$(coverage__under "$3" "$__coverage__gate_area__get_25")"
+  if @get __coverage__gate_area__get_26 "$__coverage__gate_area__report" '.totals.total' 0; [ "$__coverage__gate_area__get_26" -eq 0 ]; then
     println "$__coverage__gate_area__name: no measured files" >&2
     println "$1"
     return 0
@@ -374,7 +401,9 @@ __coverage__gate_area() {
     println "$1"
     return 0
   fi
-  @push "$1" "$(@wrap "$__coverage__gate_area__name")"
+  @wrap __coverage__gate_area__wrap_27 "$__coverage__gate_area__name"
+  @push __coverage__gate_area__out "$1" "$__coverage__gate_area__wrap_27"
+  println "$__coverage__gate_area__out"
 }
 
 : <<'FUN'
@@ -408,7 +437,12 @@ coverage__overlay() {
     error "coverage__overlay: the baseline measures $(coverage__metric "$1") and the run measures $(coverage__metric "$2"); a run overlays a baseline of its own metric"
     return 1
   fi
-  __coverage__overlay__files="$(@reduce __coverage__overlay_file "$(@entries "$(@get "$2" '.files' "$(@obj)")")" "$(@get "$1" '.files' "$(@obj)")")"
+  @obj __coverage__overlay__obj_28
+  @get __coverage__overlay__get_29 "$2" '.files' "$__coverage__overlay__obj_28"
+  @entries __coverage__overlay__entries_30 "$__coverage__overlay__get_29"
+  @obj __coverage__overlay__obj_31
+  @get __coverage__overlay__get_32 "$1" '.files' "$__coverage__overlay__obj_31"
+  @reduce __coverage__overlay__files __coverage__overlay_file "$__coverage__overlay__entries_30" "$__coverage__overlay__get_32"
   coverage__report \
     "$(coverage__metric "$1")" \
     "$__coverage__overlay__files" \
@@ -424,5 +458,8 @@ args:
   $2  One file's entry of the run, as {key, value}
 FUN
 __coverage__overlay_file() {
-  @set "$1" ".\"$(@get "$2" '.key')\"" "$(@get "$2" '.value')"
+  @get __coverage__overlay_file__get_33 "$2" '.key'
+  @get __coverage__overlay_file__get_34 "$2" '.value'
+  @set __coverage__overlay_file__out "$1" ".\"$__coverage__overlay_file__get_33\"" "$__coverage__overlay_file__get_34"
+  println "$__coverage__overlay_file__out"
 }

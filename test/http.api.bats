@@ -155,7 +155,8 @@ setup() {
   unset OPS_DOWNLOAD_MIRROR
   export GITHUB_TOKEN="t0k"
   http__download "https://github.com/o/r/releases/download/v1/a.tgz" "$BATS_TEST_TMPDIR/a.tgz"
-  http__download "https://github.com/o/r/releases/download/v1/b.tgz" "$BATS_TEST_TMPDIR/b.tgz" "$(@obj '.auth' 'Bearer mine')"
+  @obj at8 '.auth' 'Bearer mine'
+  http__download "https://github.com/o/r/releases/download/v1/b.tgz" "$BATS_TEST_TMPDIR/b.tgz" "$at8"
   http__download "https://go.dev/dl/go1.25.tar.gz" "$BATS_TEST_TMPDIR/go.tar.gz"
   assert_equal "$(grep -c -- '-H Authorization: token t0k' "$BATS_TEST_TMPDIR/argv")" "1"
   assert_equal "$(grep -c -- '-H Authorization: Bearer mine' "$BATS_TEST_TMPDIR/argv")" "1"

@@ -17,7 +17,9 @@ resolve their imports from. Defaults to the project root.
 usage: __testing__frameworks__node_test__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__node_test__project_dir() {
-  @get "${1:-$(@obj)}" '.project_dir' "."
+  @obj __testing__frameworks__node_test__project_dir__obj_1
+  @get __testing__frameworks__node_test__project_dir__out "${1:-$__testing__frameworks__node_test__project_dir__obj_1}" '.project_dir' "."
+  println "$__testing__frameworks__node_test__project_dir__out"
 }
 
 :<<'FUN'
@@ -62,12 +64,13 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__node_test__all_files() {
-  __testing__frameworks__node_test__all_files__root="$(@get "$1" '.root' '.')"
+  @get __testing__frameworks__node_test__all_files__root "$1" '.root' '.'
   (
     cd "$PROJ" || exit
+    @get __testing__frameworks__node_test__all_files__get_2 "$1" '.glob' '*.test.js'
     find "$__testing__frameworks__node_test__all_files__root" -mindepth 1 \
       \( -name '.*' -o -name node_modules \) -prune \
-      -o -type f -name "$(@get "$1" '.glob' '*.test.js')" -print \
+      -o -type f -name "$__testing__frameworks__node_test__all_files__get_2" -print \
       | sed 's|^\./||' \
       | LC_ALL=C sort
   )
@@ -84,7 +87,9 @@ FUN
 __testing__frameworks__node_test__run_whole() {
   mapfile -t __testing__frameworks__node_test__run_whole__files < <(__testing__frameworks__node_test__all_files "$1")
   if [ "${#__testing__frameworks__node_test__run_whole__files[@]}" -eq 0 ]; then
-    error "node_test_run_all: no test files under $(@get "$1" '.root' '.') match $(@get "$1" '.glob' '*.test.js')"
+    @get __testing__frameworks__node_test__run_whole__get_3 "$1" '.root' '.'
+    @get __testing__frameworks__node_test__run_whole__get_4 "$1" '.glob' '*.test.js'
+    error "node_test_run_all: no test files under $__testing__frameworks__node_test__run_whole__get_3 match $__testing__frameworks__node_test__run_whole__get_4"
     return 1
   fi
 
@@ -129,7 +134,8 @@ FUN
 The resolver-owned discovery strategies node_test opts into.
 FUN
   @strategies() {
-    @arr sibling filename
+    @arr __at_out sibling filename
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -137,12 +143,14 @@ node_test's default suite config: *.test.js files anywhere under the root,
 beside the code they test.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at5 sibling filename
+    @obj __at_out \
       '.runner' "node_test" \
       '.project_dir' "." \
       '.root' "." \
       '.glob' "*.test.js" \
-      '.discovery' "$(@arr sibling filename)"
+      '.discovery' "$__at5"
+    println "$__at_out"
   }
 }
 

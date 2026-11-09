@@ -64,8 +64,8 @@ write_playwright_stub() {
 @test "run_selected: passes the suite's config and project_dir through" {
   setup_proj
   write_playwright_stub apps/web
-  cfg="$(@set "$(playwright_suite_defaults)" '.project_dir' "apps/web")"
-  cfg="$(@set "$cfg" '.config' "config/playwright-ct.config.js")"
+  @set cfg "$(playwright_suite_defaults)" '.project_dir' "apps/web"
+  @set cfg "$cfg" '.config' "config/playwright-ct.config.js"
 
   run playwright_run_selected "$cfg" src/pane.ct.jsx
   assert_success
@@ -102,7 +102,7 @@ write_playwright_stub() {
 @test "run_all: runs the whole suite through the project binary with the suite's config" {
   setup_proj
   write_playwright_stub
-  cfg="$(@set "$(playwright_suite_defaults)" '.config' "pw.config.js")"
+  @set cfg "$(playwright_suite_defaults)" '.config' "pw.config.js"
 
   run playwright_run_all "$cfg"
   assert_success
@@ -112,18 +112,25 @@ write_playwright_stub() {
 @test "suite_schema: pins the runner const and names the config field" {
   local frag
   frag="$(playwright_suite_schema)"
-  assert_equal "$(@get "$frag" '.properties.runner.const')" "playwright"
-  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
-  assert_equal "$(@get "$frag" '.properties.config.type')" "string"
-  assert_equal "$(@get "$frag" '.properties.project_dir.type')" "string"
+  @get at1 "$frag" '.properties.runner.const'
+  assert_equal "$at1" "playwright"
+  @get at2 "$frag" '.additionalProperties'
+  assert_equal "$at2" "false"
+  @get at3 "$frag" '.properties.config.type'
+  assert_equal "$at3" "string"
+  @get at4 "$frag" '.properties.project_dir.type'
+  assert_equal "$at4" "string"
 }
 
 @test "suite_defaults: spec files beside the code, the project's own config" {
   local d
   d="$(playwright_suite_defaults)"
-  assert_equal "$(@get "$d" '.runner')" "playwright"
-  assert_equal "$(@get "$d" '.glob')" "*.spec.ts"
-  assert_equal "$(@get "$d" '.config')" ""
+  @get at5 "$d" '.runner'
+  assert_equal "$at5" "playwright"
+  @get at6 "$d" '.glob'
+  assert_equal "$at6" "*.spec.ts"
+  @get at7 "$d" '.config'
+  assert_equal "$at7" ""
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
 }
 

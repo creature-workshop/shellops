@@ -36,10 +36,12 @@ Runs the whole suite: unittest's discovery from the suite's root with the
 project dir as the top level, matching the suite's glob.
 FUN
   @run_all() {
+    @get __at1 "$1" '.root' 'tests'
+    @get __at2 "$1" '.glob' 'test_*.py'
     testing__frameworks__python__run "$1" unittest discover \
-      -s "$(@get "$1" '.root' 'tests')" \
+      -s "$__at1" \
       -t . \
-      -p "$(@get "$1" '.glob' 'test_*.py')"
+      -p "$__at2"
   }
 
   :<<'FUN'
@@ -53,7 +55,8 @@ FUN
 The resolver-owned discovery strategies unittest opts into.
 FUN
   @strategies() {
-    @arr sibling filename
+    @arr __at_out sibling filename
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -61,15 +64,18 @@ unittest's default suite config: tests under tests/ named test_<stem>.py, run by
 python3, measuring nothing until the suite names its sources.
 FUN
   @suite_defaults() {
-    @obj \
+    @arr __at3
+    @arr __at4 sibling filename
+    @obj __at_out \
       '.runner' "unittest" \
       '.project_dir' "." \
       '.root' "tests" \
       '.glob' "test_*.py" \
       '.interpreter' "python3" \
-      '.source' "$(@arr)" \
+      '.source' "$__at3" \
       '.report_dir' ".ops/cache/coverage/unittest" \
-      '.discovery' "$(@arr sibling filename)"
+      '.discovery' "$__at4"
+    println "$__at_out"
   }
 
   :<<'FUN'

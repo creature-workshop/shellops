@@ -85,17 +85,22 @@ coverage() {
 
 @test "suite_config: the named suite's effective config, with its name under .suite" {
   export PROJ="$TMP"
-  cfg="$(suite_config "$(@wrap unit)" "$(cat "$TMP/testmap.json")")"
+  @wrap at1 unit
+  cfg="$(suite_config "$at1" "$(cat "$TMP/testmap.json")")"
 
-  assert_equal "$(@get "$cfg" '.runner')" "unittest"
-  assert_equal "$(@get "$cfg" '.suite')" "unit"
-  assert_equal "$(@get "$cfg" '.root')" "tests"
+  @get at2 "$cfg" '.runner'
+  assert_equal "$at2" "unittest"
+  @get at3 "$cfg" '.suite'
+  assert_equal "$at3" "unit"
+  @get at4 "$cfg" '.root'
+  assert_equal "$at4" "tests"
   assert_equal "$(printf '%s' "$cfg" | jq -c '.source')" '["pkg"]'
 }
 
 @test "suite_config: a name the config lacks exits naming the suites it has" {
   export PROJ="$TMP"
-  run suite_config "$(@wrap nope)" "$(cat "$TMP/testmap.json")"
+  @wrap at5 nope
+  run suite_config "$at5" "$(cat "$TMP/testmap.json")"
   assert_failure
   assert_output --partial "no suite named 'nope'"
   assert_output --partial "api pane unit"
@@ -105,7 +110,8 @@ coverage() {
   export PROJ="$TMP"
   suites="$(measuring_suites "$(cat "$TMP/testmap.json")")"
 
-  assert_equal "$(@len "$suites")" "2"
+  @len at6 "$suites"
+  assert_equal "$at6" "2"
   assert_equal "$(printf '%s' "$suites" | jq -c '[.[].suite]')" '["unit","api"]'
 }
 
@@ -141,7 +147,8 @@ coverage() {
   coverage
   assert_success
   assert [ -f "$TMP/.ops/cache/coverage/report.json" ]
-  assert_equal "$(@get "$(cat "$TMP/.ops/cache/coverage/report.json")" '.totals.covered')" "7"
+  @get at7 "$(cat "$TMP/.ops/cache/coverage/report.json")" '.totals.covered'
+  assert_equal "$at7" "7"
 }
 
 @test "run: named suites overlay the baseline, so the files they did not measure still count" {

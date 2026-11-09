@@ -12,12 +12,13 @@ DOC
   }
 
   @sites() {
-    @obj
+    @obj __promotion_proving__out
+    println "$__promotion_proving__out"
   }
 
   @targets() {
     case "$1" in
-      dev|alpha|beta|rc|stable) @arr ;;
+      dev|alpha|beta|rc|stable) @arr __promotion_proving__out; println "$__promotion_proving__out" ;;
       *)
         error "The proving ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1
@@ -27,8 +28,8 @@ DOC
 
   @certifies() {
     case "$1" in
-      dev|stable)    @arr ;;
-      alpha|beta|rc) @arr "$1" ;;
+      dev|stable)    @arr __promotion_proving__out; println "$__promotion_proving__out" ;;
+      alpha|beta|rc) @arr __promotion_proving__out "$1"; println "$__promotion_proving__out" ;;
       *)
         error "The proving ladder climbs dev, alpha, beta, rc and stable, not '$1'."
         return 1

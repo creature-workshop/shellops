@@ -209,28 +209,33 @@ report() {
 @test "file_entry: one file's counts, attributed to its suite and runner" {
   entry="$(coverage__file_entry 8 9 unit python)"
 
-  assert_equal "$(@get "$entry" '.covered')" "8"
-  assert_equal "$(@get "$entry" '.total')" "9"
-  assert_equal "$(@get "$entry" '.suite')" "unit"
-  assert_equal "$(@get "$entry" '.runner')" "python"
+  @get at15 "$entry" '.covered'
+  assert_equal "$at15" "8"
+  @get at16 "$entry" '.total'
+  assert_equal "$at16" "9"
+  @get at17 "$entry" '.suite'
+  assert_equal "$at17" "unit"
+  @get at18 "$entry" '.runner'
+  assert_equal "$at18" "python"
 }
 
 @test "report: the metric, the files and the totals, in the shape the gate reads" {
-  files="$(@obj '."src/lib.py"' "$(coverage__file_entry 8 9 unit python)")"
+  @obj files '."src/lib.py"' "$(coverage__file_entry 8 9 unit python)"
   built="$(coverage__report lines "$files" 8 9)"
 
   assert_equal "$(coverage__metric "$built")" "lines"
   assert_equal "$(coverage__percent "$built")" "88.89"
-  assert_equal "$(@get "$built" '.files."src/lib.py".runner')" "python"
+  @get at19 "$built" '.files."src/lib.py".runner'
+  assert_equal "$at19" "python"
 }
 
 # A report of one metric over the files given as path=covered/total pairs, from suite demo.
 report_of() {
   local metric="$1" files covered=0 total=0 pair
   shift
-  files="$(@obj)"
+  @obj files
   for pair in "$@"; do
-    files="$(@set "$files" ".\"${pair%%=*}\"" "$(coverage__file_entry "$(echo "${pair#*=}" | cut -d/ -f1)" "$(echo "${pair#*=}" | cut -d/ -f2)" demo demo)")"
+    @set files "$files" ".\"${pair%%=*}\"" "$(coverage__file_entry "$(echo "${pair#*=}" | cut -d/ -f1)" "$(echo "${pair#*=}" | cut -d/ -f2)" demo demo)"
     covered=$((covered + $(echo "${pair#*=}" | cut -d/ -f1)))
     total=$((total + $(echo "${pair#*=}" | cut -d/ -f2)))
   done
@@ -238,49 +243,75 @@ report_of() {
 }
 
 @test "merge: unions the files of several reports and sums the totals over the union" {
-  merged="$(coverage__merge "$(@arr "$(report_of lines a.py=8/10)" "$(report_of lines b.py=2/2)")")"
+  @arr at20 "$(report_of lines a.py=8/10)" "$(report_of lines b.py=2/2)"
+  merged="$(coverage__merge "$at20")"
 
   assert_equal "$(coverage__metric "$merged")" "lines"
-  assert_equal "$(@get "$merged" '.totals.covered')" "10"
-  assert_equal "$(@get "$merged" '.totals.total')" "12"
-  assert_equal "$(@get "$merged" '.files."b.py".covered')" "2"
+  @get at21 "$merged" '.totals.covered'
+  assert_equal "$at21" "10"
+  @get at22 "$merged" '.totals.total'
+  assert_equal "$at22" "12"
+  @get at23 "$merged" '.files."b.py".covered'
+  assert_equal "$at23" "2"
 }
 
 @test "merge: a file two reports measured counts once, at the entry that covers more" {
-  merged="$(coverage__merge "$(@arr "$(report_of lines a.py=3/10)" "$(report_of lines a.py=8/10)" "$(report_of lines a.py=5/10)")")"
+  @arr at24 "$(report_of lines a.py=3/10)" "$(report_of lines a.py=8/10)" "$(report_of lines a.py=5/10)"
+  merged="$(coverage__merge "$at24")"
 
-  assert_equal "$(@get "$merged" '.files."a.py".covered')" "8"
-  assert_equal "$(@get "$merged" '.totals.total')" "10"
+  @get at25 "$merged" '.files."a.py".covered'
+  assert_equal "$at25" "8"
+  @get at26 "$merged" '.totals.total'
+  assert_equal "$at26" "10"
 }
 
 @test "merge: reports of different metrics are refused, naming both" {
-  run coverage__merge "$(@arr "$(report_of lines a.py=8/10)" "$(report_of regions b.rs=2/2)")"
+  @arr at27 "$(report_of lines a.py=8/10)" "$(report_of regions b.rs=2/2)"
+  run coverage__merge "$at27"
   assert_failure
   assert_output --partial "measures regions where the first measures lines"
 }
 
 @test "merge: nothing to merge is an error" {
-  run coverage__merge "$(@arr)"
+  @arr at28
+  run coverage__merge "$at28"
   assert_failure
   assert_output --partial "no report to merge"
 }
 
 @test "under: cuts a report to the files under the paths, a directory or the file itself" {
   whole="$(report_of lines workshop/plan.py=8/10 workshop/ops.py=1/2 dashboard/api.py=4/4 README.md=0/1)"
-  cut="$(coverage__under "$whole" "$(@arr workshop dashboard/api.py)")"
+  @arr at29 workshop dashboard/api.py
+  cut="$(coverage__under "$whole" "$at29")"
 
-  assert_equal "$(@get "$cut" '.totals.covered')" "13"
-  assert_equal "$(@get "$cut" '.totals.total')" "16"
-  assert_equal "$(@get "$cut" '.files."README.md"' absent)" "absent"
+  @get at30 "$cut" '.totals.covered'
+  assert_equal "$at30" "13"
+  @get at31 "$cut" '.totals.total'
+  assert_equal "$at31" "16"
+  @get at32 "$cut" '.files."README.md"' absent
+  assert_equal "$at32" "absent"
 }
 
 # Areas as areas__compute_areas prints them: workshop at 90, its plan at 97.5, dashboard at 90, docs inert.
 areas() {
-  @obj \
-    '.workshop' "$(@obj '.paths' "$(@arr workshop)" '.inert' false '.coverage' "$(@obj '.min' 90)")" \
-    '."workshop.plan"' "$(@obj '.paths' "$(@arr workshop/plan.py)" '.inert' false '.coverage' "$(@obj '.min' 97.5)")" \
-    '.dashboard' "$(@obj '.paths' "$(@arr dashboard)" '.inert' false '.coverage' "$(@obj '.min' 90)")" \
-    '.docs' "$(@obj '.paths' "$(@arr README.md)" '.inert' true '.coverage' "$(@obj '.min' 90)")"
+  @arr __areas__arr_33 workshop
+  @obj __areas__obj_34 '.min' 90
+  @obj __areas__obj_35 '.paths' "$__areas__arr_33" '.inert' false '.coverage' "$__areas__obj_34"
+  @arr __areas__arr_36 workshop/plan.py
+  @obj __areas__obj_37 '.min' 97.5
+  @obj __areas__obj_38 '.paths' "$__areas__arr_36" '.inert' false '.coverage' "$__areas__obj_37"
+  @arr __areas__arr_39 dashboard
+  @obj __areas__obj_40 '.min' 90
+  @obj __areas__obj_41 '.paths' "$__areas__arr_39" '.inert' false '.coverage' "$__areas__obj_40"
+  @arr __areas__arr_42 README.md
+  @obj __areas__obj_43 '.min' 90
+  @obj __areas__obj_44 '.paths' "$__areas__arr_42" '.inert' true '.coverage' "$__areas__obj_43"
+  @obj __areas__out \
+    '.workshop' "$__areas__obj_35" \
+    '."workshop.plan"' "$__areas__obj_38" \
+    '.dashboard' "$__areas__obj_41" \
+    '.docs' "$__areas__obj_44"
+  println "$__areas__out"
 }
 
 @test "gate_areas: prints each gated area's percent and floor, and passes when all hold" {
@@ -306,7 +337,10 @@ areas() {
 }
 
 @test "gate_areas: an area asking for branch coverage against a lines report is an error" {
-  branchy="$(@obj '.pane' "$(@obj '.paths' "$(@arr desktop)" '.inert' false '.coverage' "$(@obj '.min' 90 '.mode' branch)")")"
+  @arr at45 desktop
+  @obj at46 '.min' 90 '.mode' branch
+  @obj at47 '.paths' "$at45" '.inert' false '.coverage' "$at46"
+  @obj branchy '.pane' "$at47"
   run coverage__gate_areas "$(report_of lines desktop/a.js=1/1)" "$branchy"
   assert_failure
   assert_output --partial "area pane asks for branch coverage and the report measures lines"
@@ -317,11 +351,16 @@ areas() {
   run_report="$(report_of lines a.py=10/10 d.py=1/1)"
   overlaid="$(coverage__overlay "$baseline" "$run_report")"
 
-  assert_equal "$(@get "$overlaid" '.files."a.py".covered')" "10"
-  assert_equal "$(@get "$overlaid" '.files."c.py".covered')" "0"
-  assert_equal "$(@get "$overlaid" '.files."d.py".covered')" "1"
-  assert_equal "$(@get "$overlaid" '.totals.covered')" "13"
-  assert_equal "$(@get "$overlaid" '.totals.total')" "17"
+  @get at48 "$overlaid" '.files."a.py".covered'
+  assert_equal "$at48" "10"
+  @get at49 "$overlaid" '.files."c.py".covered'
+  assert_equal "$at49" "0"
+  @get at50 "$overlaid" '.files."d.py".covered'
+  assert_equal "$at50" "1"
+  @get at51 "$overlaid" '.totals.covered'
+  assert_equal "$at51" "13"
+  @get at52 "$overlaid" '.totals.total'
+  assert_equal "$at52" "17"
 }
 
 @test "overlay: a run of another metric than the baseline is refused" {
