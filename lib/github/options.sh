@@ -15,10 +15,10 @@ __github__repository_options() {
     '.owner' "$(manifest__get org)" \
     '.repo'  "$(manifest__get repo)" \
     '.token' ""
-  println "$__github__repository_options__out"
   @patch __github__repository_options__out "$__github__repository_options__obj_1" \
     '.owner' "${1:-}" \
     '.repo'  "${2:-}"
+  println "$__github__repository_options__out"
 }
 
 :<<'PUB_FUN'

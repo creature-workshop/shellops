@@ -185,8 +185,8 @@ __testing__trace__map__suite() {
   @obj __testing__trace__map__suite__obj_13 \
     '.runner' "$__testing__trace__map__suite__wrap_12" \
     '.files' "$__testing__trace__map__suite__files"
-  println "$__testing__trace__map__suite__out"
   @set __testing__trace__map__suite__out "$1" ".\"$__testing__trace__map__suite__name\"" "$__testing__trace__map__suite__obj_13"
+  println "$__testing__trace__map__suite__out"
 }
 
 : <<'FUN'

@@ -89,6 +89,7 @@ cargo-binstall:
   cargo-audit:
     version: 0.22.2
     args: --disable-strategies compile
+    musl: true
     release: https://github.com/rustsec/rustsec/releases/download/cargo-audit/v{ version }/cargo-audit-{ target }-v{ version }.tgz
   cargo-tarpaulin:
     version: 0.35.4

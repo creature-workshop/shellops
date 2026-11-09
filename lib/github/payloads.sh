@@ -23,9 +23,9 @@ __github__label_body() {
     ".$__github__label_body__name_key" "$__github__label_body__name" \
     '.color'       "$__github__label_body__encode_string_1" \
     '.description' "$__github__label_body__description"
-  println "$__github__label_body__out"
   @dump __github__label_body__out "$__github__label_body__obj_2" 'with_entries(select(.value != "" and .value != null))'
   __github__label_body__status=$?
+  println "$__github__label_body__out"
   @unlet __github__label_body__ name color description
   return "$__github__label_body__status"
 }

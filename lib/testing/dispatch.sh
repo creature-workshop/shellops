@@ -287,9 +287,9 @@ testing__config_edit() {
   @obj __testing__config_edit__obj_26 \
     '.base' "$__testing__config_edit__obj_24" \
     '.head' "$__testing__config_edit__obj_25"
-  println "$__testing__config_edit__out"
   @jq __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
     -L "$__testing__dispatch__JQLIB"
+  println "$__testing__config_edit__out"
 }
 
 :<<'FUN'

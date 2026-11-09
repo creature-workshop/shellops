@@ -62,10 +62,10 @@ testing__metrics__suite_row() {
       '.total' "$(__testing__metrics__count "$4")" \
       '.duration_seconds' "$(__testing__metrics__elapsed "$5")" \
       '.status' "$6"
-  println "$__testing__metrics__suite_row__out"
   @patch __testing__metrics__suite_row__out \
     "$__testing__metrics__suite_row__obj_1" \
     '.tests' "$7"
+  println "$__testing__metrics__suite_row__out"
 }
 
 :<<'FUN'

@@ -494,8 +494,8 @@ cargo__workspace_sync_manifests() {
   @concat __cargo__workspace_sync_manifests__concat_4 \
     "$__cargo__workspace_sync_manifests__arr_3" \
     "$__cargo__SYNC_MANIFESTS_CONSUMERS"
-  println "$__cargo__workspace_sync_manifests__out"
   @unique __cargo__workspace_sync_manifests__out "$__cargo__workspace_sync_manifests__concat_4"
+  println "$__cargo__workspace_sync_manifests__out"
 }
 
 __cargo__sync_workspace_deps_section() {

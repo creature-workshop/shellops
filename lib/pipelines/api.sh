@@ -141,8 +141,8 @@ __pipelines__collect_verdict() {
     '.forge'      "$(git__forge__name "$__pipelines__collect_verdict__repository")" \
     '.state'      "$__pipelines__collect_verdict__state" \
     '.url'        "$__pipelines__collect_verdict__url"
-  println "$__pipelines__collect_verdict__out"
   @push __pipelines__collect_verdict__out "$1" "$__pipelines__collect_verdict__obj_7"
+  println "$__pipelines__collect_verdict__out"
 }
 
 : <<'FUN'
