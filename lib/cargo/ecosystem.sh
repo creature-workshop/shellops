@@ -14,13 +14,15 @@ FRAGMENT
 
 : <<'FUN'
 Writes version $1 into the declared crate and refreshes its lockfile,
-provisioning the toolchain first.
+provisioning the toolchain first. Prints nothing: what the installer
+reports goes to stderr, so a caller that captures this sync, such as the
+record write, reads only its own value.
 FUN
 __cargo__ecosystem__sync_version() {
   __cargo__ecosystem__sync_version__path="$(__cargo__ecosystem__path)"
   __cargo__ecosystem__sync_version__workspace="$(__cargo__ecosystem__workspace)"
 
-  "$SHELLOPS_DIR/cli/install" rustup
+  "$SHELLOPS_DIR/cli/install" rustup >&2
   "$SHELLOPS_DIR/action" cargo sync-version \
     --workspace "$__cargo__ecosystem__sync_version__workspace" \
     --cargo-path "$__cargo__ecosystem__sync_version__path" \

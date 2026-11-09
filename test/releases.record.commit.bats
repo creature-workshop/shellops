@@ -99,6 +99,17 @@ origin_tag_commit() {
   assert_equal "$(git_w branch -a --contains "$RECORD")" ""
 }
 
+@test "releases__record__write: an ecosystem sync that writes to stdout leaves the record struct as the only output" {
+  make_origin_repo
+  ecosystems__sync_version() { echo "1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0"; }
+
+  run --separate-stderr releases__record__write "$CANDIDATE" 1.2.0-1.rc
+  assert_success
+  assert_equal "$(@get "$output" .name)" 1.2.0-1.rc
+  assert_equal "$(@get "$output" .candidate)" "$CANDIDATE"
+  assert_equal "$stderr" "1.95.0-x86_64-unknown-linux-gnu unchanged - rustc 1.95.0"
+}
+
 @test "releases__record__write: a name this clone already holds as a tag is refused, and no worktree is left behind" {
   make_origin_repo
   git_w tag 1.2.0-1.rc "$CANDIDATE"
