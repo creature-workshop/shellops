@@ -17,10 +17,11 @@ git dependency (ADR 000048): a consumer declares no strata. When its lock
 names any, the consumer's trees are made present from its own cache after
 shellops', and a name both locks carry is the consumer's.
 
-A dependency's repository is resolved as .gitmodules resolves one:
-relative to the repository that named it, which is this repository's
-origin for a direct entry and the parent's repository for one reached
-through it. <NAME>_URL in the environment names the repository instead.
+A dependency is fetched from beside the repository that reached it, as
+git resolves "../<name>.git": this repository's origin for a direct entry
+naming no repository, the parent's for one reached through it, whatever
+the parent declared. One lock then serves every host that holds the
+siblings. <NAME>_URL in the environment names the repository instead.
 
 A tree the pins name carries the command <name> when it has an executable
 cli/<name>. The ops dispatcher runs that command when shellops has no
@@ -361,17 +362,17 @@ __self__pins__variable() {
 
 : <<'PUB_FUN'
 Prints the repository the dependency <name> is fetched from: <NAME>_URL
-from the environment when set, else <repository> as it is when it names a
-repository on its own, else <repository> resolved against the repository
-that named it, the parent <via>'s when there is one and the origin of
-<root> otherwise. A dependency that declares no repository is
-"../<name>.git" beside the one that named it. Only a relative repository
-needs <root> to have an origin. The parent must have been remembered with
-self__pins__remember.
+from the environment when set; else, for a dependency reached through the
+parent <via>, the repository beside the parent's, whatever <repository>
+says; else <repository> as it is when it names a repository on its own,
+or resolved against the origin of <root> when it is relative; else, with
+no <repository>, the repository beside the origin of <root>. Only a direct
+entry needs <root> to have an origin. The parent must have been remembered
+with self__pins__remember.
 
-  self__pins__url /p strata '' ''                             ->  https://forge/ksoft/strata.git
-  self__pins__url /p shell-logs ../shell-logs.git strata      ->  https://forge/ksoft/shell-logs.git
-  self__pins__url /p shell-docs https://forge/x/shell-docs.git ''  ->  https://forge/x/shell-docs.git
+  self__pins__url /p strata '' ''                                        ->  https://forge/ksoft/strata.git
+  self__pins__url /p shell-logs https://elsewhere/shell-logs.git strata  ->  https://forge/ksoft/shell-logs.git
+  self__pins__url /p shell-docs https://forge/x/shell-docs.git ''        ->  https://forge/x/shell-docs.git
 
 Usage: self__pins__url <root> <name> <repository> <via>
 PUB_FUN
@@ -381,17 +382,33 @@ self__pins__url() {
     println "$__self__pins__url__override"
     return 0
   fi
-  __self__pins__url__declared="${3:-../$2.git}"
-  if [ "$(git__trees__url_is_absolute "$__self__pins__url__declared")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
-    println "$__self__pins__url__declared"
+  if [ -n "$4" ]; then
+    git__trees__url "../$2.git" "$(__self__pins__url_of "$4")"
     return 0
   fi
-  if [ -n "$4" ]; then
-    __self__pins__url__base="$(__self__pins__url_of "$4")"
-  else
-    __self__pins__url__base="$(git__trees__origin "$1")" || return 1
+  if [ -n "${3:-}" ]; then
+    __self__pins__declared_url "$1" "$3"
+    return
   fi
-  git__trees__url "$__self__pins__url__declared" "$__self__pins__url__base"
+  __self__pins__url__base="$(git__trees__origin "$1")" || return 1
+  git__trees__url "../$2.git" "$__self__pins__url__base"
+}
+
+: <<'FUN'
+Prints the repository a direct entry of <root> declares as <repository>:
+as it is when it names a repository on its own, and resolved against the
+origin of <root> when it is relative. Fails when a relative one meets a
+root with no origin.
+
+Usage: __self__pins__declared_url <root> <repository>
+FUN
+__self__pins__declared_url() {
+  if [ "$(git__trees__url_is_absolute "$2")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    println "$2"
+    return 0
+  fi
+  __self__pins__declared_url__base="$(git__trees__origin "$1")" || return 1
+  git__trees__url "$2" "$__self__pins__declared_url__base"
 }
 
 : <<'FUN'

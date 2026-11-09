@@ -17,7 +17,10 @@ what ops install derives the lock's dependencies.imports from.
 
 A run-time dependency is an entry of imports.yaml. It names the commit it
 is pinned at, and may name the repository it is fetched from, as
-.gitmodules writes one, relative to the repository that declares it. The
+.gitmodules writes one, relative to the repository that declares it. A
+dependency reached through another is fetched from beside its parent
+(lib/self/pins.sh), whatever the parent's own declaration names, so the
+lock records no repository for it. The
 resolver fetches each tree and walks it: a dependency whose lock records
 imports contributes them, reached through it; one whose lock records
 none, or that has no lock, has not declared its run-time dependencies
@@ -35,11 +38,12 @@ An entry on its way through the resolver is one struct:
   {name, commit, repository, via, mount, path}
 
 where path is the chain it was reached by, "strata > shell-logs", for a
-refusal to name. The lock keeps the entry without its name and path.
+refusal to name, and repository is a direct entry's own. The lock keeps
+the entry without its name and path.
 
   self__resolve__imports /repo
     ->  {"strata":{"commit":"73e6..."},
-         "shell-logs":{"commit":"7f3d...","repository":"../shell-logs.git","via":"strata","mount":"shell/.logs"}}
+         "shell-logs":{"commit":"7f3d...","via":"strata","mount":"shell/.logs"}}
 MODULE
 
 # CONST: The entries queued for the next round, as a struct array.
@@ -273,7 +277,6 @@ __self__resolve__queue_lock_entry() {
   __self__resolve__push "$(__self__resolve__child \
     "$__self__resolve__queue_lock_entry__name" \
     "$(@get "$__self__resolve__queue_lock_entry__entry" '.commit' '')" \
-    "$(@get "$__self__resolve__queue_lock_entry__entry" '.repository' '')" \
     "$(@get "$__self__resolve__queue_lock_entry__entry" '.mount' '')"
   )"
 }
@@ -339,32 +342,31 @@ __self__resolve__queue_gitlink() {
   __self__resolve__push "$(__self__resolve__child \
     "$__self__resolve__queue_gitlink__name" \
     "$__self__resolve__queue_gitlink__commit" \
-    "$__self__resolve__queue_gitlink__url" \
     "$__self__resolve__queue_gitlink__path"
   )"
 }
 
 : <<'FUN'
 Prints the entry for a dependency the parent being walked pins:
-<name> at <commit>, fetched from <repository> and mounted at <mount> when
-the parent pins it as a submodule, reached through the parent.
+<name> at <commit>, mounted at <mount> when the parent pins it as a
+submodule, reached through the parent. It names no repository: a
+dependency reached through another is fetched from beside its parent.
 
-  __self__resolve__child shell-logs 7f3d... ../shell-logs.git shell/.logs
-    ->  {"name":"shell-logs","commit":"7f3d...","repository":"../shell-logs.git","via":"strata","mount":"shell/.logs","path":"strata > shell-logs"}
+  __self__resolve__child shell-logs 7f3d... shell/.logs
+    ->  {"name":"shell-logs","commit":"7f3d...","repository":"","via":"strata","mount":"shell/.logs","path":"strata > shell-logs"}
 
 args:
   $1  The name
   $2  The commit
-  $3  The repository, as declared, or the empty string
-  $4  The mount path, or the empty string
+  $3  The mount path, or the empty string
 FUN
 __self__resolve__child() {
   __self__resolve__child__parent="$(@get "$__self__resolve__PARENT" '.name')"
   @obj \
     '.name' "$1" \
     '.commit' "$2" \
-    '.repository' "$3" \
+    '.repository' "" \
     '.via' "$__self__resolve__child__parent" \
-    '.mount' "$4" \
+    '.mount' "$3" \
     '.path' "$(@get "$__self__resolve__PARENT" '.path') > $1"
 }
