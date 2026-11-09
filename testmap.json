@@ -381,6 +381,7 @@
             "unit": [
               "test/labels.api.bats",
               "test/labels-apply.bats",
+              "test/labels-establish.bats",
               "test/sync-labels.bats"
             ]
           }

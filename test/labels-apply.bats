@@ -85,20 +85,20 @@ make_label_page() {
     > "$TEST_PROJ/page-$1.json"
 }
 
-@test "labels__for_areas: maps area names to area/* labels, sorted and unique" {
-  run labels__for_areas '["lib","cli"]'
+@test "labels__from_areas: maps area names to area/* labels, sorted and unique" {
+  run labels__from_areas '["lib","cli"]'
   assert_success
   assert_output '["area/cli","area/lib"]'
 }
 
-@test "labels__for_areas: empty input yields an empty array" {
-  run labels__for_areas '[]'
+@test "labels__from_areas: empty input yields an empty array" {
+  run labels__from_areas '[]'
   assert_success
   assert_output '[]'
 }
 
-@test "labels__for_areas: dedupes repeated area names" {
-  run labels__for_areas '["lib","lib"]'
+@test "labels__from_areas: dedupes repeated area names" {
+  run labels__from_areas '["lib","lib"]'
   assert_success
   assert_output '["area/lib"]'
 }
@@ -325,12 +325,33 @@ JSON
   run sed -n '6p' "$STUB_OUT"; assert_output "area/beta,area/new"
 }
 
-@test "labels__apply: an unestablished touched area falls back to area/new on the MR" {
+@test "labels__apply: an unestablished touched area is created on the project and applied" {
   make_two_area_proj
   set_mr_context "42"
   use_stub_request_log
   # Only beta/new are defined on the project; alpha is brand new.
   __labels__apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
+  __labels__establish__send_create() {
+    printf '%s\n' "$4" > "$TEST_PROJ/created.json"
+  }
+
+  __labels__apply__send_request() {
+    printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"
+  }
+
+  labels__apply '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]'
+
+  run jq -r '.name' "$TEST_PROJ/created.json"; assert_output "area/alpha"
+  run sed -n '1p' "$STUB_OUT"; assert_output "area/alpha"
+  run sed -n '2p' "$STUB_OUT"; assert_output "area/beta,area/new"
+}
+
+@test "labels__apply: an unestablished touched area whose create fails falls back to area/new on the MR" {
+  make_two_area_proj
+  set_mr_context "42"
+  use_stub_request_log
+  __labels__apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
+  __labels__establish__send_create() { return 1; }
 
   __labels__apply__send_request() {
     printf '%s\n%s\n' "$5" "$6" > "$STUB_OUT"

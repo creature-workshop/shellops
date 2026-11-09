@@ -1,35 +1,19 @@
 #!/bin/sh
 
 :<<'MODULE'
-Area-label reconciler -- area/* label management for merge requests.
+Reconciles the area/* labels of a merge request with its diff.
 
-This module turns an MR's changed files into the set of area/* labels that
-belong on the MR, then reconciles those labels onto the merge request through
-the GitLab API.
+The plan maps the review's changed files to the labels of the areas they
+touch, through the resolver (testing__areas_for_paths) and the area model
+(areas__compute_areas); area/* is a closed namespace owned by the diff, so
+the plan adds the touched areas' labels and removes every other area label,
+and leaves labels outside area/* alone. Before the plan is made, the apply
+creates the label of a touched area the project does not define yet
+(lib/labels/_establish.sh). labels__plan documents the area/new fallback.
 
-Layering: the path/area logic is pure and framework-agnostic. It reuses the
-resolver (testing__areas_for_paths) and the filesystem area model (areas/api.sh
-areas__compute_areas), and only the apply step touches the network -- through two seams
-(__labels__apply__send_request for the write, __labels__apply__fetch_established_labels
-for the read) so the planning logic is unit-testable without a live GitLab.
-
-Reconcile semantics: area/* is treated as a closed namespace owned by the diff.
-The plan's "add" set is the labels for the touched areas; the "remove" set is
-every other area label in the repo's area universe. Applying both makes the MR's
-area/* labels match the current diff -- stale labels from earlier pushes are
-dropped and any touched-area label a human removed is re-added. Labels outside
-the area/* universe are never touched.
-
-area/new fallback: a computed area label only sticks if the project already
-defines it (GitLab silently drops add_labels for an undefined label). A touched
-area whose label is not yet established, and an added file under no area, both
-fall back to area/new -- the reserved, always-defined fallback label -- rather
-than silently selecting nothing. area/new is part of the managed namespace, so a
-stale one is reconciled away once it is no longer due.
-
-A changed file under no area is split by git status: only an added file (net-new
-code wanting its own area) earns area/new; an edited or removed file earns no
-label.
+Only the apply touches the network, through two seams a test can stub:
+__labels__apply__fetch_established_labels reads the project's labels and
+__labels__apply__send_request writes the reconcile to the merge request.
 
 Usage:
   import "$SHELLOPS_DIR/lib/labels/apply.sh"
@@ -39,6 +23,8 @@ Usage:
 MODULE
 
 import \
+  "$SHELLOPS_DIR/lib/labels/_names.sh" \
+  "$SHELLOPS_DIR/lib/labels/_establish.sh" \
   "$SHELLOPS_DIR/lib/testing/resolver.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
@@ -59,27 +45,6 @@ __labels__apply__NEW_LABEL="area/new"
 __labels__apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
 
 :<<'PUB_FUN'
-Maps a sorted, unique struct array of area names to the matching area/* label
-names.
-
-  area_names ["lib", "cli", ...]
-
-Usage: labels__for_areas "$area_names"
-PUB_FUN
-labels__for_areas() {
-  @unique "$(@map __labels__apply__to_label "$1")"
-}
-
-:<<'FUN'
-@map callback: one area name (wrapped) to its "area/<name>" label.
-
-  $1 area name (wrapped)
-FUN
-__labels__apply__to_label() {
-  printf 'area/%s' "$(@unwrap "$1")"
-}
-
-:<<'PUB_FUN'
 The full area/* label universe for an areas object: every defined area mapped to
 its label, plus the reserved area/new. This is the set the reconcile is allowed
 to remove from, so area/new is dropped when no longer due.
@@ -89,7 +54,7 @@ to remove from, so area/new is dropped when no longer due.
 Usage: labels__universe "$areas"
 PUB_FUN
 labels__universe() {
-  @unique "$(@push "$(labels__for_areas "$(@keys "$1")")" "$__labels__apply__NEW_LABEL")"
+  @unique "$(@push "$(labels__from_areas "$(@keys "$1")")" "$__labels__apply__NEW_LABEL")"
 }
 
 :<<'PUB_FUN'
@@ -117,7 +82,7 @@ labels__plan() {
 
   __labels__plan__areas="$(areas__compute_areas "$__labels__plan__config")" || return 1
   __labels__plan__names="$(testing__areas_for_paths "$__labels__plan__areas" "$1")"
-  __labels__plan__precise="$(labels__for_areas "$__labels__plan__names")"
+  __labels__plan__precise="$(labels__from_areas "$__labels__plan__names")"
 
   # Only labels the project already defines can be applied; the rest fall back to
   # area/new (GitLab drops add_labels for undefined labels).
@@ -188,6 +153,10 @@ labels__apply() {
   # surfaces whether anything is due (and we error below only if it is).
   if [ -n "$__labels__apply__base" ] && [ -n "$__labels__apply__project" ] && [ -n "$__labels__apply__token" ]; then
     __labels__apply__established="$(__labels__apply__fetch_established_labels \
+      "$__labels__apply__base" "$__labels__apply__project" "$__labels__apply__token")"
+    __labels__apply__established="$(labels__establish \
+      "$1" \
+      "$__labels__apply__established" \
       "$__labels__apply__base" "$__labels__apply__project" "$__labels__apply__token")"
   else
     __labels__apply__established="$(@arr)"
