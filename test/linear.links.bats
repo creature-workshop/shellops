@@ -20,15 +20,15 @@ EOF
 
 @test "linear links: the panel groups the issues the merge closes apart from the ones it mentions, each a titled link saying where and how" {
   run --keep-empty-lines with_links '
-issue="$(@obj \
+@obj issue \
   ".identifier" "OPS-51" \
   ".url" "https://linear.app/example/issue/OPS-51" \
-  ".title" "Auto-close on merge")"
-records="$(@arr \
-  "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
-  "$(@obj ".id" "OPS-84" ".where" "branch" ".how" "mention")" \
-  "$(@obj ".id" "OPS-84" ".where" "thread" ".how" "mention")")"
-issues="$(@push "$(@arr)" "$issue")"
+  ".title" "Auto-close on merge"
+@obj closing ".id" "OPS-51" ".where" "description" ".how" "clause"
+@obj branch_mention ".id" "OPS-84" ".where" "branch" ".how" "mention"
+@obj thread_mention ".id" "OPS-84" ".where" "thread" ".how" "mention"
+@arr records "$closing" "$branch_mention" "$thread_mention"
+@arr issues "$issue"
 
 linear__reference_panel "$records" "$issues"
 '
@@ -44,12 +44,13 @@ linear__reference_panel "$records" "$issues"
 
 @test "linear links: a heading with nothing under it is left out, and a reply in a comment closes" {
   run with_links '
-records="$(@arr \
-  "$(@obj ".id" "OPS-51" ".where" "comment" ".how" "reply")" \
-  "$(@obj ".id" "OPS-13" ".where" "commit" ".how" "list")")"
-issue="$(@obj ".identifier" "OPS-51" ".url" "https://linear.app/example/issue/OPS-51")"
+@obj reply ".id" "OPS-51" ".where" "comment" ".how" "reply"
+@obj listed ".id" "OPS-13" ".where" "commit" ".how" "list"
+@arr records "$reply" "$listed"
+@obj issue ".identifier" "OPS-51" ".url" "https://linear.app/example/issue/OPS-51"
+@arr issues "$issue"
 
-linear__reference_panel "$records" "$(@push "$(@arr)" "$issue")"
+linear__reference_panel "$records" "$issues"
 '
   assert_success
   assert_line "Closes on merge:"
@@ -60,9 +61,11 @@ linear__reference_panel "$records" "$(@push "$(@arr)" "$issue")"
 
 @test "linear links: the panel leaves identifiers bare when nothing resolved" {
   run with_links '
-records="$(@arr "$(@obj ".id" "OPS-51" ".where" "title" ".how" "mention")")"
+@obj mention ".id" "OPS-51" ".where" "title" ".how" "mention"
+@arr records "$mention"
+@arr none
 
-linear__reference_panel "$records" "$(@arr)"
+linear__reference_panel "$records" "$none"
 '
   assert_success
   assert_line "- OPS-51 (named in the title)"
@@ -71,10 +74,10 @@ linear__reference_panel "$records" "$(@arr)"
 
 @test "linear links: an issue link carries its title" {
   run with_links '
-issue="$(@obj \
+@obj issue \
   ".identifier" "OPS-51" \
   ".url" "https://linear.app/example/issue/OPS-51" \
-  ".title" "Auto-close on merge")"
+  ".title" "Auto-close on merge"
 
 linear__issue_link "OPS-51" "$issue" ""
 '
@@ -96,11 +99,11 @@ linear__issue_link "OPS-51" "$issue" ""
 
 @test "linear links: the url prefix comes from the first issue carrying one" {
   run with_links '
-bare="$(@obj ".identifier" "OPS-84")"
-issue="$(@obj \
+@obj bare ".identifier" "OPS-84"
+@obj issue \
   ".identifier" "OPS-51" \
-  ".url" "https://linear.app/example/issue/OPS-51/auto-close-on-merge")"
-issues="$(@push "$(@push "$(@arr)" "$issue")" "$bare")"
+  ".url" "https://linear.app/example/issue/OPS-51/auto-close-on-merge"
+@arr issues "$issue" "$bare"
 
 linear__issues_url_prefix "$issues"
 '
@@ -109,7 +112,7 @@ linear__issues_url_prefix "$issues"
 }
 
 @test "linear links: no issues means no prefix" {
-  run with_links 'linear__issues_url_prefix "$(@arr)"'
+  run with_links '@arr none; linear__issues_url_prefix "$none"'
   assert_success
   assert_output ""
 }

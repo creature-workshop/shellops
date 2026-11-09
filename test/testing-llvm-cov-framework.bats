@@ -183,8 +183,8 @@ nextest_run_args() {
 @test "suite_schema: declares the harness with its two values" {
   schema="$(llvm_cov_suite_schema)"
 
-  @get at2 "$schema" '.properties.harness.enum' | jq -c .
-  assert_equal "$at2" '["cargo","nextest"]'
+  @get at2 "$schema" '.properties.harness.enum'
+  assert_equal "$(json_of "$at2")" '["cargo","nextest"]'
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {

@@ -18,8 +18,14 @@ forge__reconcile_review_labels() {
   printf 'reconcile add=%s remove=%s\n' "$(json_of "$2")" "$(json_of "$3")" >&2
 }
 
-platform_issue="$(@obj '.identifier' 'OPS-1' '.labels' "$(@obj '.nodes' "$(@arr "$(@obj '.name' 'platform' '.parent' "$(@obj '.name' 'hat')")")")")"
-issues="$(@push "$(@arr)" "$platform_issue")"
+@obj hat_group '.name' 'hat'
+@obj platform_label '.name' 'platform' '.parent' "$hat_group"
+@arr labels "$platform_label"
+@obj label_nodes '.nodes' "$labels"
+@obj platform_issue '.identifier' 'OPS-1' '.labels' "$label_nodes"
+@arr issues "$platform_issue"
+@arr no_issues
+@obj options '.review_number' '7' '.token' 't'
 SCRIPT
 }
 
@@ -27,7 +33,7 @@ SCRIPT
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["area/cli","hat/unknown"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
-sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$issues"
+sync_hat_label "\$options" "\$issues"
 EOF
   assert_success
   assert_output --partial 'reconcile add=["hat/platform"] remove=["hat/unknown"]'
@@ -38,7 +44,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["area/cli","role/platform"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
-sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$issues"
+sync_hat_label "\$options" "\$issues"
 EOF
   assert_success
   assert_output --partial 'reconcile add=["hat/platform"] remove=["role/platform"]'
@@ -48,7 +54,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["hat/platform"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
-sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$issues"
+sync_hat_label "\$options" "\$issues"
 EOF
   assert_success
   refute_output --partial 'reconcile'
@@ -59,7 +65,7 @@ EOF
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["hat/platform"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
-sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$(@arr)"
+sync_hat_label "\$options" "\$no_issues"
 EOF
   assert_success
   assert_output --partial 'reconcile add=["hat/unknown"] remove=["hat/platform"]'
@@ -94,7 +100,7 @@ EOF
     bash -euo pipefail <<EOF
 $(hat_step_script)
 forge__reconcile_review_labels() { return 1; }
-sync_hat_label "\$(@obj '.review_number' '7' '.token' 't')" "\$issues"
+sync_hat_label "\$options" "\$issues"
 EOF
   assert_success
   assert_output --partial 'Could not set the hat label to hat/platform.'

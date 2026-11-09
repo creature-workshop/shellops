@@ -645,7 +645,8 @@ Prints the ids in IDS each once, upper-cased and sorted, the order every
 reader of a set of ids expects.
 FUN
 __linear__refs__unique_ids() {
-  @join __linear__refs__unique_ids__sorted "$1" "$__linear__refs__NL" | __linear__refs__canonicalize_ids
+  @join __linear__refs__unique_ids__joined "$1" "$__linear__refs__NL"
+  __linear__refs__unique_ids__sorted="$(println "$__linear__refs__unique_ids__joined" | __linear__refs__canonicalize_ids)"
 
   @split __linear__refs__unique_ids__out "$__linear__refs__unique_ids__sorted"
   println "$__linear__refs__unique_ids__out"

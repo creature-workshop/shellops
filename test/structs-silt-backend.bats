@@ -160,7 +160,7 @@ on_silt() {
 }
 
 @test "unwrap: an empty value prints nothing, as jq prints for no input" {
-  run on_silt '@unwrap ""'
+  run on_silt '@unwrap u ""; println "$u"'
   assert_success
   assert_output ''
 }
@@ -182,7 +182,7 @@ on_silt() {
 }
 
 @test "pluck: a path that is a jq expression reaches jq, so .field[] flattens the inner lists" {
-  run on_silt '@pluck "[{\"claimed\":[\"a\"]},{\"claimed\":[]},{\"claimed\":[\"b\",\"c\"]}]" ".claimed[]"'
+  run on_silt '@pluck p "[{\"claimed\":[\"a\"]},{\"claimed\":[]},{\"claimed\":[\"b\",\"c\"]}]" ".claimed[]"; println "$p"'
   assert_success
   assert_struct '["a","b","c"]'
 }

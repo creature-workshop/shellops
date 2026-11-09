@@ -214,7 +214,7 @@ parsed_bins() {
     . "$SHELLOPS_DIR/actions/rust/build-release"
     xplat__build_triples() { echo "x86_64-unknown-linux-gnu"; }
     __build_release__build_one() {
-      __bin="$(@unwrap "$1")"
+      @unwrap __bin "$1"
       shift 3
       printf "BIN:%s CARGO:%s\n" "$__bin" "$*" >&2
     }

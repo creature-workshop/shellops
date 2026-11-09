@@ -39,8 +39,10 @@ export PROJ="$SHELLOPS_DIR"
 unset FORGE_ADMIN_TOKEN
 source "$SHELLOPS_DIR/actions/testing/collect-records" > /dev/null 2>&1
 testing__metrics__collect() {
-  printf 'COLLECT token=%s since=%s branch=%s\n' "$(@get "$1" '.token')" "$2" "$3" >&2
-  @obj '.reviews' 3 '.records' 1 '.held' 1 '.skipped' 1
+  @get token "$1" '.token'
+  printf 'COLLECT token=%s since=%s branch=%s\n' "$token" "$2" "$3" >&2
+  @obj tally '.reviews' 3 '.records' 1 '.held' 1 '.skipped' 1
+  println "$tally"
 }
 forge__default_branch() { printf 'main\n'; }
 time__utc_timestamp_days_ago() { printf '%s days ago\n' "$1"; }

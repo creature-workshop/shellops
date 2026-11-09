@@ -324,7 +324,7 @@ Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
 }
 
 @test "forge__code_review_description: an unreachable review yields no text" {
-  run on_unreachable_forge gitlab "forge__code_review_description \"\$(@obj '.token' 'x')\" 999"
+  run on_unreachable_forge gitlab "@obj options '.token' 'x'; forge__code_review_description \"\$options\" 999"
 
   assert_success
   assert_output ""
@@ -432,7 +432,9 @@ gitlab_reviews_awaiting_author() {
   printf "%s\n" "[{\"iid\":\"128\",\"url\":\"u\",\"branch\":\"feat/x\",\"draft\":false,\"reviewers\":[\"jerrod\",\"blizz\"]}]"
 }
 gitlab_request_review() {
-  printf "requested %s from %s\n" "$(@get "$1" ".review_number")" "$(@get "$1" ".reviewer")" >&2
+  @get number "$1" ".review_number"
+  @get reviewer "$1" ".reviewer"
+  printf "requested %s from %s\n" "$number" "$reviewer" >&2
   printf "{}\n"
 }
 forge__hand_back_reviews "{\"token\":\"x\"}"

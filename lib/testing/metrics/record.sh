@@ -45,7 +45,7 @@ testing__metrics__emit() {
   __testing__metrics__emit__name="$(__testing__metrics__filename \
     "$__testing__metrics__emit__get_1")"
   __testing__metrics__emit__file="$__testing__metrics__emit__dir/$__testing__metrics__emit__name"
-  if ! @dump "$__testing__metrics__emit__record" > "$__testing__metrics__emit__file" 2>/dev/null; then
+  if ! __testing__metrics__write "$__testing__metrics__emit__record" "$__testing__metrics__emit__file"; then
     warn "testing/metrics: cannot write $__testing__metrics__emit__file; no record written."
     return 0
   fi

@@ -43,7 +43,7 @@ testing__metrics__record_verdict() {
     return 0
   fi
 
-  if ! @dump "$__testing__metrics__record_verdict__judged" > "$1" 2>/dev/null; then
+  if ! __testing__metrics__write "$__testing__metrics__record_verdict__judged" "$1"; then
     warn "testing/metrics: cannot write $1; no verdict written."
     return 0
   fi

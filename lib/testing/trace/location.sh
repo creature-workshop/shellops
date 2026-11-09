@@ -95,7 +95,7 @@ args:
 Usage: testing__trace__read <path>
 PUB_FUN
 testing__trace__read() {
-  @load __testing__trace__read__out "$1" "$__testing__trace__SCHEMA" 2>/dev/null
+  @load __testing__trace__read__out "$1" "$__testing__trace__SCHEMA" 2>/dev/null || return 1
   println "$__testing__trace__read__out"
 }
 

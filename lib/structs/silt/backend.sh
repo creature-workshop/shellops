@@ -1337,7 +1337,7 @@ __structs__silt__pluck() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
     __structs__require_jq "a jq expression as a path" || return 1
-    __structs__jq_form pluck "$@"
+    __structs__RESULT="$(__structs__jq_form pluck "$@")"
     return $?
   fi
   __structs__silt__read "@pluck" "$1" || return 1

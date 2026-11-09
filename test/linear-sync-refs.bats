@@ -73,7 +73,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments.json"
 
-options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
+@obj options '.issue_number' '42' '.token' 'test'
 comments="\$(forge__list_review_comments "\$options")"
 @defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 EOF
@@ -89,7 +89,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/forgejo-pr-comments-empty.json"
 
-options="\$(@set '{}' '.issue_number' '42' '.token' 'test')"
+@obj options '.issue_number' '42' '.token' 'test'
 comments="\$(forge__list_review_comments "\$options")"
 @defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
@@ -107,7 +107,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes.json"
 
-options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
+@obj options '.review_number' '42' '.token' 'test'
 comments="\$(forge__list_review_comments "\$options")"
 @defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")"
 
@@ -131,9 +131,10 @@ http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
 
 unset CI_MERGE_REQUEST_DIFF_BASE_SHA CI_COMMIT_SHA
-options="\$(@obj '.review_number' '42' '.token' 'test')"
-review="\$(@obj '.title' 'feat' '.body' 'Closes OPS-322')"
-records="\$(mention_records "\$options" "\$review" "\$(@arr)" "OPS")"
+@obj options '.review_number' '42' '.token' 'test'
+@obj review '.title' 'feat' '.body' 'Closes OPS-322'
+@arr no_comments
+records="\$(mention_records "\$options" "\$review" "\$no_comments" "OPS")"
 linear__mentioned_ids "\$records" | jq -c .
 jq -r '.[] | select(.where == "thread") | .how' <<<"\$records" | sort -u
 EOF
@@ -156,7 +157,7 @@ source "$TEST_DIR/helpers/http_mock.bash"
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-empty.json"
 
-options="\$(@set '{}' '.review_number' '42' '.token' 'test')"
+@obj options '.review_number' '42' '.token' 'test'
 comments="\$(forge__list_review_comments "\$options")"
 @defined "\$(forge__find_managed_comment "\$comments" "\$__sync_refs__MARKER")" && exit 1 || exit 0
 EOF
@@ -182,10 +183,10 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
-managed="$(@obj '.id' '1001' '.body' "${__sync_refs__MARKER}
-ask")"
-other="$(@obj '.id' '1002' '.body' 'OPS-51')"
-comments="$(@push "$(@push "$(@arr)" "$managed")" "$other")"
+@obj managed '.id' '1001' '.body' "${__sync_refs__MARKER}
+ask"
+@obj other '.id' '1002' '.body' 'OPS-51'
+@arr comments "$managed" "$other"
 
 forge__find_managed_comment "$comments" "$__sync_refs__MARKER" | jq -r '.id'
 EOF
@@ -199,7 +200,8 @@ export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-managed_comment_body "$(@arr)" "$(@arr)" "OPS"
+@arr none
+managed_comment_body "$none" "$none" "OPS"
 EOF
   assert_success
   assert_output --partial "What Linear issue"
@@ -210,12 +212,13 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
-issue="$(@obj \
+@obj issue \
   '.identifier' 'OPS-51' \
   '.url' 'https://linear.app/example/issue/OPS-51' \
-  '.title' 'Auto-close on merge')"
-records="$(@arr "$(@obj '.id' 'OPS-51' '.where' 'description' '.how' 'clause')")"
-issues="$(@push "$(@arr)" "$issue")"
+  '.title' 'Auto-close on merge'
+@obj closing '.id' 'OPS-51' '.where' 'description' '.how' 'clause'
+@arr records "$closing"
+@arr issues "$issue"
 
 managed_comment_body "$records" "$issues" "OPS"
 EOF
@@ -233,14 +236,14 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
-issue="$(@obj \
+@obj issue \
   '.identifier' 'OPS-51' \
   '.url' 'https://linear.app/example/issue/OPS-51' \
-  '.title' 'Auto-close on merge')"
-records="$(@arr \
-  "$(@obj '.id' 'OPS-51' '.where' 'description' '.how' 'clause')" \
-  "$(@obj '.id' 'OPS-84' '.where' 'comment' '.how' 'mention')")"
-issues="$(@push "$(@arr)" "$issue")"
+  '.title' 'Auto-close on merge'
+@obj closing '.id' 'OPS-51' '.where' 'description' '.how' 'clause'
+@obj mention '.id' 'OPS-84' '.where' 'comment' '.how' 'mention'
+@arr records "$closing" "$mention"
+@arr issues "$issue"
 
 managed_comment_body "$records" "$issues" "OPS"
 EOF
@@ -256,8 +259,8 @@ export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
-ops="$(@obj ".key" OPS)"
-kaitos="$(@obj ".key" KAITOS)"
+@obj ops ".key" OPS
+@obj kaitos ".key" KAITOS
 linear__list_teams() { @arr __linear__list_teams__out "$ops" "$kaitos"; println "$__linear__list_teams__out"; }
 manifest__get() { echo "BIZ"; }
 

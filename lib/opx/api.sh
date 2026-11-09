@@ -44,7 +44,7 @@ opx__from_json() {
     -f "$__opx__DIR/from_json.awk" \
     -v root="${1:-}" \
     -v unit="${2:-}" \
-    -v seed="${3:-$(__opx__seed)}"
+    -v seed="${3:-$(__opx__seed)}" || return 1
   println "$__opx__from_json__out"
 }
 
@@ -60,7 +60,7 @@ opx__to_json() {
   @awk __opx__to_json__out "$__opx__DIR/lines.awk" \
     -f "$__opx__DIR/mapping.awk" \
     -f "$__opx__DIR/read_tree.awk" \
-    -f "$__opx__DIR/to_json.awk"
+    -f "$__opx__DIR/to_json.awk" || return 1
   println "$__opx__to_json__out"
 }
 
@@ -94,7 +94,7 @@ opx__from_yaml() {
     -f "$__opx__DIR/from_yaml.awk" \
     -v root="${1:-}" \
     -v unit="${2:-}" \
-    -v seed="${3:-$(__opx__seed)}"
+    -v seed="${3:-$(__opx__seed)}" || return 1
   println "$__opx__from_yaml__out"
 }
 
@@ -113,7 +113,7 @@ opx__to_yaml() {
     -f "$__opx__DIR/read_tree.awk" \
     -f "$__opx__DIR/yaml/scalars.awk" \
     -f "$__opx__DIR/yaml/serialize.awk" \
-    -f "$__opx__DIR/to_yaml.awk"
+    -f "$__opx__DIR/to_yaml.awk" || return 1
   println "$__opx__to_yaml__out"
 }
 

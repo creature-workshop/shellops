@@ -170,19 +170,19 @@ __stub_suite_schema() {
 @test "area_names_from_review: no review in context yields an empty array" {
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 
-  run testing__area_names_from_review
+  run --separate-stderr testing__area_names_from_review
   assert_success
-  assert_line --partial "no code review in context"
-  assert_line '[]'
+  assert_stderr --partial "no code review in context"
+  assert_struct '[]'
 }
 
 @test "area_names_from_review: reads the review's area/* labels via the fetch seam" {
   set_review_context "42"
   __testing__dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
 
-  run testing__area_names_from_review
+  run --separate-stderr testing__area_names_from_review
   assert_success
-  assert_line '["cli","lib"]'
+  assert_struct '["cli","lib"]'
 }
 
 @test "area_names_from_review: errors when a token is missing but a review is in context" {

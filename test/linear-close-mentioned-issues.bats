@@ -181,11 +181,12 @@ export CI_COMMIT_BEFORE_SHA="$(git rev-parse HEAD~1)"
 export CI_COMMIT_SHA="$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="$(@obj '.token' 'test-gitlab')"
-reviews="$(@arr)"
+@obj forge_options '.token' 'test-gitlab'
+@arr reviews
+@arr no_threads
 comments="$(review_comments "$reviews" "$forge_options")"
 declaring="$(declaring_sources "$reviews" "$forge_options")"
-sources="$(mention_sources "$declaring" "$comments" "$(@arr)")"
+sources="$(mention_sources "$declaring" "$comments" "$no_threads")"
 linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
@@ -227,11 +228,12 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export GITHUB_SHA="\$(git rev-parse HEAD)"
 unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 
-forge_options="\$(@obj '.token' 'test-forgejo')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-forgejo'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
-sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+@arr no_threads
+sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
 linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 rm -rf "\$TMPGIT"
 EOF
@@ -271,11 +273,12 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
-sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+@arr no_threads
+sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
 linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 
 http_mock_request_log
@@ -321,8 +324,8 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 threads="\$(review_thread_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
@@ -330,9 +333,12 @@ sources="\$(mention_sources "\$declaring" "\$comments" "\$threads")"
 records="\$(linear__mention_records_in "\$sources" "OPS")"
 closing="\$(linear__closing_ids "\$records")"
 mentioned="\$(linear__mentioned_ids "\$records")"
-@join "\$closing" ","
-@join "\$mentioned" ","
-report_unclaimed "\$(@difference "\$mentioned" "\$closing")"
+@join closing_list "\$closing" ","
+println "\$closing_list"
+@join mentioned_list "\$mentioned" ","
+println "\$mentioned_list"
+@difference unclaimed "\$mentioned" "\$closing"
+report_unclaimed "\$unclaimed"
 rm -rf "\$TMPGIT"
 EOF
   assert_success
@@ -350,7 +356,8 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-declaring="$(linear__sources_at commit "$(@arr 'Closes OPS-1')")"
+@arr texts 'Closes OPS-1'
+declaring="$(linear__sources_at commit "$texts")"
 comments="$(printf '%s' '["OPS-2"]' | jq -c 'map({body: .})')"
 threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})')"
 mention_sources "$declaring" "$comments" "$threads" | jq -c '[.[] | [.where, .text]]'
@@ -566,7 +573,7 @@ one_comment() {
   # The text goes in raw, because stripping code is the library's job now.
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
-    texts=\"\$(@arr 'A description reading \`Closes OPS-1\` declares it.')\"
+    @arr texts 'A description reading \`Closes OPS-1\` declares it.'
     sources=\"\$(linear__sources_at description \"\$texts\")\"
     linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
@@ -581,7 +588,8 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     log_text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence')\"
-    sources=\"\$(linear__sources_at description \"\$(@arr \"\$log_text\")\")\"
+    @arr texts \"\$log_text\"
+    sources=\"\$(linear__sources_at description \"\$texts\")\"
     linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
 
@@ -595,9 +603,11 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     mentioned=\"\$(linear__extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
-    sources=\"\$(linear__sources_at description \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\")\"
+    @arr texts 'Closes OPS-1. Also see OPS-2.'
+    sources=\"\$(linear__sources_at description \"\$texts\")\"
     closing=\"\$(linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\")\"
-    report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
+    @difference unclaimed \"\$mentioned\" \"\$closing\"
+    report_unclaimed \"\$unclaimed\"
   "
 
   assert_success
@@ -643,20 +653,25 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-ops_done="$(@obj ".id" state-ops-done ".name" Done ".type" completed)"
-ops_states="$(@obj ".nodes" "$(@arr "$ops_done")")"
-ops="$(@obj ".key" OPS ".states" "$ops_states")"
-biz_done="$(@obj ".id" state-biz-done ".name" Done ".type" completed)"
-biz_states="$(@obj ".nodes" "$(@arr "$biz_done")")"
-biz="$(@obj ".key" BIZ ".states" "$biz_states")"
-kaitos_states="$(@obj ".nodes" "$(@arr)")"
-kaitos="$(@obj ".key" KAITOS ".states" "$kaitos_states")"
-teams="$(@arr "$ops" "$biz" "$kaitos")"
+@obj ops_done ".id" state-ops-done ".name" Done ".type" completed
+@arr ops_state_list "$ops_done"
+@obj ops_states ".nodes" "$ops_state_list"
+@obj ops ".key" OPS ".states" "$ops_states"
+@obj biz_done ".id" state-biz-done ".name" Done ".type" completed
+@arr biz_state_list "$biz_done"
+@obj biz_states ".nodes" "$biz_state_list"
+@obj biz ".key" BIZ ".states" "$biz_states"
+@arr kaitos_state_list
+@obj kaitos_states ".nodes" "$kaitos_state_list"
+@obj kaitos ".key" KAITOS ".states" "$kaitos_states"
+@arr teams "$ops" "$biz" "$kaitos"
 
 linear__get_issue() { @obj __linear__get_issue__obj_1 ".type" started; @obj __linear__get_issue__out ".id" "uuid-$1" ".state" "$__linear__get_issue__obj_1"; println "$__linear__get_issue__out"; }
 linear__update_issue_state() { echo "moved $1 to $2"; }
 
-close_mentioned_issues "$(@arr OPS-1 BIZ-2 KAITOS-3)" "$teams" "$(@obj ".token" t)"
+@arr identifiers OPS-1 BIZ-2 KAITOS-3
+@obj options ".token" t
+close_mentioned_issues "$identifiers" "$teams" "$options"
 EOF
   assert_success
   assert_output --partial "moved uuid-OPS-1 to state-ops-done"

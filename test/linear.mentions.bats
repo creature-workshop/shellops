@@ -12,11 +12,11 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 export CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feat/ops-99-branch"
 
-review="$(@obj '.title' 'touch OPS-10' '.body' 'See OPS-51')"
-managed="$(@obj '.body' "$(linear__prompt_marker)
-- [OPS-77](https://example/OPS-77)")"
-human="$(@obj '.body' 'OPS-84')"
-comments="$(@push "$(@push "$(@arr)" "$managed")" "$human")"
+@obj review '.title' 'touch OPS-10' '.body' 'See OPS-51'
+@obj managed '.body' "$(linear__prompt_marker)
+- [OPS-77](https://example/OPS-77)"
+@obj human '.body' 'OPS-84'
+@arr comments "$managed" "$human"
 
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
@@ -36,13 +36,14 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 http_mock_reset
 http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-conversation.json"
 
-options="\$(@set '{}' '.review_number' '147' '.token' 'test')"
+@obj options '.review_number' '147' '.token' 'test'
 comments="\$(forge__list_review_comments "\$options")"
-review="\$(@obj '.title' 'Rename prompt-refs' '.body' 'Closes OPS-322')"
+@obj review '.title' 'Rename prompt-refs' '.body' 'Closes OPS-322'
 
 linear__review_mentions "\$review" "\$comments" "OPS" | jq -c .
 find_prompt="\$(forge__find_managed_comment "\$comments" "\$(linear__prompt_marker)")"
-@get "\$find_prompt" '.id'
+@get prompt_id "\$find_prompt" '.id'
+println "\$prompt_id"
 EOF
   assert_success
   # Everything the conversation names, wherever it named it. OPS-777 is the
@@ -61,9 +62,9 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-review="$(@obj '.title' 'feat' '.body' 'Closes OPS-322')"
-prose="$(@obj '.body' 'Filed OPS-342 for the repo-wide move; see also OPS-343.')"
-comments="$(@push "$(@arr)" "$prose")"
+@obj review '.title' 'feat' '.body' 'Closes OPS-322'
+@obj prose '.body' 'Filed OPS-342 for the repo-wide move; see also OPS-343.'
+@arr comments "$prose"
 
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
@@ -78,9 +79,9 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-review="$(@obj '.title' 'feat' '.body' 'no refs here')"
-answer="$(@obj '.body' 'OPS-51, OPS-84')"
-comments="$(@push "$(@arr)" "$answer")"
+@obj review '.title' 'feat' '.body' 'no refs here'
+@obj answer '.body' 'OPS-51, OPS-84'
+@arr comments "$answer"
 
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
@@ -95,9 +96,9 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-review="$(@obj '.title' 'feat' '.body' 'no refs here')"
-declared="$(@obj '.body' 'This also closes OPS-84 as a side effect.')"
-comments="$(@push "$(@arr)" "$declared")"
+@obj review '.title' 'feat' '.body' 'no refs here'
+@obj declared '.body' 'This also closes OPS-84 as a side effect.'
+@arr comments "$declared"
 
 linear__review_mentions "$review" "$comments" "OPS" | jq -c .
 EOF
@@ -114,8 +115,9 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
-review="$(@obj '.title' 'feat' '.body' 'Write `OPS-51` as an example. Refs OPS-10.')"
-linear__review_mentions "$review" "$(@arr)" "OPS" | jq -c .
+@obj review '.title' 'feat' '.body' 'Write `OPS-51` as an example. Refs OPS-10.'
+@arr none
+linear__review_mentions "$review" "$none" "OPS" | jq -c .
 EOF
   assert_success
   assert_struct '["OPS-10"]'
@@ -129,16 +131,17 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 export CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feat/ops-99-branch"
 
-review="$(@obj '.title' 'touch OPS-10' '.body' 'Closes OPS-51. See OPS-84.')"
-managed="$(@obj '.body' "$(linear__prompt_marker)
-- [OPS-77](https://example/OPS-77)")"
-answer="$(@obj '.body' 'OPS-84')"
-comments="$(@arr "$managed" "$answer")"
-threads="$(@arr "$(@obj '.body' 'OPS-412')")"
-commits="$(@arr "fix: it
+@obj review '.title' 'touch OPS-10' '.body' 'Closes OPS-51. See OPS-84.'
+@obj managed '.body' "$(linear__prompt_marker)
+- [OPS-77](https://example/OPS-77)"
+@obj answer '.body' 'OPS-84'
+@arr comments "$managed" "$answer"
+@obj thread '.body' 'OPS-412'
+@arr threads "$thread"
+@arr commits "fix: it
 
 Closes:
-- OPS-13")"
+- OPS-13"
 
 linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS" | jq -r '.[] | [.id, .where, .how] | join(" ")'
 EOF
@@ -158,8 +161,9 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
-review="$(@obj '.title' 'touch OPS-10' '.body' 'Closes OPS-51')"
-linear__review_mention_records "$review" "$(@arr)" "$(@arr)" "$(@arr)" "" | jq -c .
+@obj review '.title' 'touch OPS-10' '.body' 'Closes OPS-51'
+@arr none
+linear__review_mention_records "$review" "$none" "$none" "$none" "" | jq -c .
 EOF
   assert_success
   assert_struct '[]'

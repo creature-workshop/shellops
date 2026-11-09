@@ -481,13 +481,13 @@ The areas line: the names selection started from, or none.
   $1 area names
 FUN
 render_plan_areas() {
-  if @arr __render_plan_areas__arr_16; [ "$1" = "$__render_plan_areas__arr_16" ]; then
+  if @len __render_plan_areas__count "$1"; [ "$__render_plan_areas__count" -eq 0 ]; then
     printf 'areas: (none)\n'
     return
   fi
 
-  @join __render_plan_areas__join_17 "$1" " "
-  printf 'areas: %s\n' "$__render_plan_areas__join_17"
+  @join __render_plan_areas__names "$1" " "
+  printf 'areas: %s\n' "$__render_plan_areas__names"
 }
 
 :<<'FUN'

@@ -1739,7 +1739,7 @@ findi_at_index_two() {
 }
 
 @test "@take: n larger than length returns full array with warning" {
-  run --separate-stderr @take '[1,2]' 10
+  run --separate-stderr printing @take '[1,2]' 10
   assert_success
   assert_struct '[1,2]'
   assert [ "$stderr" = "WARN: @take: requested 10 elements but array only has 2" ]

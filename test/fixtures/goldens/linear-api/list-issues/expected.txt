@@ -1,11 +1,11 @@
-## as names @obj ".in" "$(@arr "In Review" Landing)"
+## as names @arr states "In Review" Landing; @obj names ".in" "$states"; println "$names"
 {
   "in": [
     "In Review",
     "Landing"
   ]
 }
-## as state @obj ".name" "$(golden__register_of names)"
+## as state @obj state ".name" "$(golden__register_of names)"; println "$state"
 {
   "name": {
     "in": [
@@ -14,7 +14,7 @@
     ]
   }
 }
-## as filter @obj ".state" "$(golden__register_of state)"
+## as filter @obj filter ".state" "$(golden__register_of state)"; println "$filter"
 {
   "state": {
     "name": {
@@ -25,7 +25,7 @@
     }
   }
 }
-## as options @obj ".token" test ".filter" "$(golden__register_of filter)"
+## as options @obj options ".token" test ".filter" "$(golden__register_of filter)"; println "$options"
 {
   "token": "test",
   "filter": {

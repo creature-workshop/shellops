@@ -1,4 +1,4 @@
-## as links linear__reviews__links "$(@arr "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/645")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/643")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/495")" "$(@obj ".url" "https://gitlab.example.com/ksoft/shellops/-/merge_requests/999")")"
+## as links linear__reviews__links '[{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/643"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/495"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/999"}]'
 [
   {
     "owner": "ksoft",
@@ -25,6 +25,6 @@
     "ref": "ksoft/shellops!999"
   }
 ]
-## linear__reviews__states "$(golden__register_of links)" "$(@obj ".token" t)" | jq -c .
+## @obj options ".token" t; linear__reviews__states "$(golden__register_of links)" "$options" | jq -c .
 ERROR: GitLab merge request not found
 [{"ref":"ksoft/shellops!495","state":"closed"},{"ref":"ksoft/shellops!643","state":"open"},{"ref":"ksoft/shellops!645","state":"merged"},{"ref":"ksoft/shellops!999","state":"unknown"}]

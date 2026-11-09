@@ -48,7 +48,7 @@ write_playwright_stub() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["playwright"]'
+  assert_struct '["playwright"]'
 }
 
 @test "run_selected: runs the project binary over the given files, from \$PROJ" {
