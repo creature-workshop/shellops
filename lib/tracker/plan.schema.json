@@ -61,6 +61,7 @@
         "priority": {"type": ["integer", "null"]},
         "assignee": {"type": ["string", "null"]},
         "milestone": {"type": ["string", "null"], "description": "The id of the milestone it sits under"},
+        "lane": {"type": ["string", "null"], "description": "The column the ticket stacks in: its initiative, else its project, as the tracker names it; null when the tracker gives none"},
         "url": {"type": ["string", "null"]},
         "description": {"type": "string"},
         "stub": {"type": "boolean", "description": "True for a ticket outside the scope that an edge reaches"},

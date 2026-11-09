@@ -45,12 +45,13 @@ project_answer() {
     {"id":"ms-ship","name":"Ship","targetDate":"2026-11-06","sortOrder":0}]}}]}}}'
 }
 
-# Linear's answer to plan-issues: T-1 blocked by OPS-9 outside the project, T-3 blocked by T-2.
+# Linear's answer to plan-issues: T-1 blocked by OPS-9 outside the project, T-3 blocked by T-2; the project is
+# under one initiative for T-1 and T-2 and under none for T-3.
 issues_answer() {
   http_mock_enqueue '{"data":{"issues":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[
-    {"id":"i-1","identifier":"T-1","title":"Build it","url":"u1","description":null,"estimate":2,"priority":null,"state":{"name":"Todo","type":"unstarted"},"assignee":null,"projectMilestone":{"id":"ms-ship"},"relations":{"nodes":[]},"inverseRelations":{"nodes":[{"id":"rel-9","type":"blocks","issue":{"id":"i-9","identifier":"OPS-9","title":"Fix the runner","url":"u9","state":{"name":"In Progress","type":"started"}}}]}},
-    {"id":"i-2","identifier":"T-2","title":"Review it","url":"u2","description":"","estimate":1,"priority":2,"state":{"name":"In Review","type":"started"},"assignee":{"name":"Jeff"},"projectMilestone":{"id":"ms-ship"},"relations":{"nodes":[{"id":"rel-23","type":"blocks","relatedIssue":{"id":"i-3","identifier":"T-3","title":"Demo it","url":"u3","state":{"name":"Todo","type":"unstarted"}}}]},"inverseRelations":{"nodes":[]}},
-    {"id":"i-3","identifier":"T-3","title":"Demo it","url":"u3","description":"","estimate":null,"priority":null,"state":{"name":"Todo","type":"unstarted"},"assignee":null,"projectMilestone":{"id":"ms-win"},"relations":{"nodes":[]},"inverseRelations":{"nodes":[{"id":"rel-23","type":"blocks","issue":{"id":"i-2","identifier":"T-2","title":"Review it","url":"u2","state":{"name":"In Review","type":"started"}}}]}}]}}}'
+    {"id":"i-1","identifier":"T-1","title":"Build it","url":"u1","description":null,"estimate":2,"priority":null,"state":{"name":"Todo","type":"unstarted"},"assignee":null,"projectMilestone":{"id":"ms-ship"},"project":{"name":"Hackathon","initiatives":{"nodes":[{"name":"Creature Workshop"}]}},"relations":{"nodes":[]},"inverseRelations":{"nodes":[{"id":"rel-9","type":"blocks","issue":{"id":"i-9","identifier":"OPS-9","title":"Fix the runner","url":"u9","state":{"name":"In Progress","type":"started"}}}]}},
+    {"id":"i-2","identifier":"T-2","title":"Review it","url":"u2","description":"","estimate":1,"priority":2,"state":{"name":"In Review","type":"started"},"assignee":{"name":"Jeff"},"projectMilestone":{"id":"ms-ship"},"project":{"name":"Hackathon","initiatives":{"nodes":[{"name":"Creature Workshop"}]}},"relations":{"nodes":[{"id":"rel-23","type":"blocks","relatedIssue":{"id":"i-3","identifier":"T-3","title":"Demo it","url":"u3","state":{"name":"Todo","type":"unstarted"}}}]},"inverseRelations":{"nodes":[]}},
+    {"id":"i-3","identifier":"T-3","title":"Demo it","url":"u3","description":"","estimate":null,"priority":null,"state":{"name":"Todo","type":"unstarted"},"assignee":null,"projectMilestone":{"id":"ms-win"},"project":{"name":"Hackathon","initiatives":{"nodes":[]}},"relations":{"nodes":[]},"inverseRelations":{"nodes":[{"id":"rel-23","type":"blocks","issue":{"id":"i-2","identifier":"T-2","title":"Review it","url":"u2","state":{"name":"In Review","type":"started"}}}]}}]}}}'
 }
 
 @test "tracker__states linear: the team's states by position, each with its type" {
@@ -61,7 +62,7 @@ issues_answer() {
   assert_equal "$(compact "$output")" '[{"name":"Backlog","type":"backlog"},{"name":"Todo","type":"todo"},{"name":"In Progress","type":"in_progress"},{"name":"In Review","type":"in_review"},{"name":"Done","type":"done"},{"name":"Canceled","type":"cancelled"}]'
 }
 
-@test "tracker__plan linear: the team's states, milestones by sort order, each ticket's state typed, edges once, and a stub for the issue outside the scope" {
+@test "tracker__plan linear: the team's states, milestones by sort order, each ticket's state typed and laned, edges once, and a stub for the issue outside the scope" {
   team_answer
   project_answer
   issues_answer
@@ -76,6 +77,7 @@ issues_answer() {
   assert_equal "$(@get "$output" '.tickets[3].key')" OPS-9
   assert_equal "$(compact "$(@get "$output" '.edges')")" '[{"blocker":"OPS-9","blocked":"T-1"},{"blocker":"T-2","blocked":"T-3"}]'
   assert_equal "$(@get "$output" '.tickets[1].assignee')" Jeff
+  assert_equal "$(compact "$(@pluck "$(@get "$output" '.tickets')" '.lane')")" '["Creature Workshop","Creature Workshop","Hackathon",null]'
 }
 
 @test "tracker__update linear: looks the issue up by key, sends the id of the team's state of that name and the milestone, and names the states on a name the team lacks" {
