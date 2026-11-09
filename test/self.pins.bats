@@ -222,7 +222,6 @@ write_host_lock() {
   assert_line "export STRATA_DIR=\"$SHELLOPS_DIR/.ops/cache/strata/$STRATA\""
 }
 
-<<<<<<< HEAD
 @test "self__pins__own: the tree shellops' own lock names for a dependency, whatever the host's lock names under the same name, and nothing for one it does not name" {
   export PROJ="$HOST"
   export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
@@ -242,10 +241,7 @@ write_host_lock() {
   assert_equal "$__self__pins__own__dir" ""
 }
 
-@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a relative one resolves beside the parent's, and a dependency with none is beside the host's origin" {
-=======
 @test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a dependency reached through a parent is beside the parent's whatever it declared, and one with no repository is beside the host's origin" {
->>>>>>> origin/feat/ops-1733-imports-as-siblings
   assert_equal "$(self__pins__url "$HOST" strata '' '')" "$FORGE/strata.git"
   assert_equal "$(STRATA_URL=/elsewhere/strata.git self__pins__url "$HOST" strata '' '')" "/elsewhere/strata.git"
 
