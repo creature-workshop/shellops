@@ -252,20 +252,23 @@ __http__GITHUB_DOWNLOAD_HOSTS="github.com objects.githubusercontent.com raw.gith
 
 :<<'PUB_FUN'
 Prints the URL a download of <url> really fetches. When OPS_DOWNLOAD_MIRROR
-names a base URL, a download from one of GitHub's hosts (github.com,
-objects.githubusercontent.com, raw.githubusercontent.com) goes to the
-mirror instead: the host is replaced by the base URL and the path is kept.
-Every other URL, and every URL while the variable is unset, is printed
-unchanged. http__download applies this to every download, so a recipe
-composes the upstream URL and never reads the variable itself.
+names a base URL, a download from one of GitHub's hosts goes to the mirror
+instead. The mirror's root stands for github.com, so a github.com path is
+kept as it is; raw.githubusercontent.com and objects.githubusercontent.com
+sit under a path named after the host. Every other URL, and every URL
+while the variable is unset, is printed unchanged. http__download applies
+this to every download, so a recipe composes the upstream URL and never
+reads the variable itself.
 
   OPS_DOWNLOAD_MIRROR=http://cache.ci.svc http__download_url https://github.com/o/r/releases/download/v1/a.tgz
     ->  http://cache.ci.svc/o/r/releases/download/v1/a.tgz
+  OPS_DOWNLOAD_MIRROR=http://cache.ci.svc http__download_url https://raw.githubusercontent.com/o/r/main/f.sh
+    ->  http://cache.ci.svc/raw.githubusercontent.com/o/r/main/f.sh
   http__download_url https://go.dev/dl/go1.25.tar.gz  ->  https://go.dev/dl/go1.25.tar.gz
 PUB_FUN
 http__download_url() {
   __http__download_url__mirror="${OPS_DOWNLOAD_MIRROR:-}"
-  __http__download_url__path="$(__http__github_download_path "$1")"
+  __http__download_url__path="$(__http__mirror_path "$1")"
 
   if @defined "$__http__download_url__mirror" && @defined "$__http__download_url__path"; then
     println "${__http__download_url__mirror%/}/$__http__download_url__path"
@@ -291,17 +294,23 @@ http__download_auth() {
 }
 
 : <<'FUN'
-Prints the path of <url> below one of GitHub's download hosts, the part the
-mirror serves it under, and nothing for a URL on any other host.
+Prints the path the mirror serves <url> under: the URL's own path for
+github.com, the host and then the path for GitHub's other download hosts,
+and nothing for a URL on any other host.
 
-  __http__github_download_path https://github.com/o/r/releases/download/v1/a.tgz  ->  o/r/releases/download/v1/a.tgz
-  __http__github_download_path https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
+  __http__mirror_path https://github.com/o/r/releases/download/v1/a.tgz  ->  o/r/releases/download/v1/a.tgz
+  __http__mirror_path https://raw.githubusercontent.com/o/r/main/f.sh    ->  raw.githubusercontent.com/o/r/main/f.sh
+  __http__mirror_path https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
 FUN
-__http__github_download_path() {
-  for __http__github_download_path__host in $__http__GITHUB_DOWNLOAD_HOSTS; do
-    __http__github_download_path__prefix="https://$__http__github_download_path__host/"
-    if [ "${1#"$__http__github_download_path__prefix"}" != "$1" ]; then
-      println "${1#"$__http__github_download_path__prefix"}"
+__http__mirror_path() {
+  if @is_true "$(__http__on_github "$1")"; then
+    println "${1#https://github.com/}"
+    return 0
+  fi
+
+  for __http__mirror_path__host in $__http__GITHUB_DOWNLOAD_HOSTS; do
+    if [ "${1#"https://$__http__mirror_path__host/"}" != "$1" ]; then
+      println "${1#https://}"
       return 0
     fi
   done

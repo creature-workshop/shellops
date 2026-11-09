@@ -116,11 +116,11 @@ setup() {
   [ "$(http__query_decode '%48%65%6C%6c%6F')" = "Hello" ]
 }
 
-@test "http__download_url: a GitHub download goes to the mirror OPS_DOWNLOAD_MIRROR names, host replaced and path kept, from any of GitHub's three download hosts" {
+@test "http__download_url: a github.com download goes to the mirror's root with its path kept, and GitHub's other download hosts go under a path named after the host" {
   export OPS_DOWNLOAD_MIRROR="http://cache.ci.svc/"
   [ "$(http__download_url "https://github.com/o/r/releases/download/v1/a.tgz")" = "http://cache.ci.svc/o/r/releases/download/v1/a.tgz" ]
-  [ "$(http__download_url "https://objects.githubusercontent.com/x/y?token=z")" = "http://cache.ci.svc/x/y?token=z" ]
-  [ "$(http__download_url "https://raw.githubusercontent.com/o/r/main/f.sh")" = "http://cache.ci.svc/o/r/main/f.sh" ]
+  [ "$(http__download_url "https://objects.githubusercontent.com/x/y?token=z")" = "http://cache.ci.svc/objects.githubusercontent.com/x/y?token=z" ]
+  [ "$(http__download_url "https://raw.githubusercontent.com/o/r/main/f.sh")" = "http://cache.ci.svc/raw.githubusercontent.com/o/r/main/f.sh" ]
 }
 
 @test "http__download_url: a download from any other host, and every download while the mirror is unset, keeps its URL" {
