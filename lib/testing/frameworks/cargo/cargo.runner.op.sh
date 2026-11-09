@@ -125,7 +125,8 @@ args:
   $2  Package names (struct array)
 FUN
 __testing__frameworks__cargo__workspace_members_only() {
-  if @arr __testing__frameworks__cargo__workspace_members_only__arr_3; [ -z "$1" ] || [ "$2" = "$__testing__frameworks__cargo__workspace_members_only__arr_3" ]; then
+  @len __testing__frameworks__cargo__workspace_members_only__count "$2"
+  if [ -z "$1" ] || [ "$__testing__frameworks__cargo__workspace_members_only__count" -eq 0 ]; then
     printf '%s' "$2"
     return 0
   fi

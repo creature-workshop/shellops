@@ -231,6 +231,31 @@ true'
   assert_output '2'
 }
 
+@test "jq: an input file, a program file and an --arg value leave stdin alone, so a script read from stdin keeps its remaining lines" {
+  printf '{"z":2}\n' > "$BATS_TEST_TMPDIR/in.json"
+  printf '.z\n' > "$BATS_TEST_TMPDIR/prog.jq"
+  run on_silt "printf 'ignored' | jq -c . '$BATS_TEST_TMPDIR/in.json'"
+  assert_success
+  assert_output '{"z":2}'
+
+  run on_silt "@obj o .z 3; println \"\$o\" | jq -c -f '$BATS_TEST_TMPDIR/prog.jq'"
+  assert_success
+  assert_output '3'
+
+  run on_silt "@obj o .n 1; println \"\$o\" | jq -c --arg k '$BATS_TEST_TMPDIR/in.json' '{k: \$k, n}'"
+  assert_success
+  assert_output "{\"k\":\"$BATS_TEST_TMPDIR/in.json\",\"n\":1}"
+
+  run bash -euo pipefail <<EOT
+STRUCTS_BACKEND=silt . '$SHELLOPS_DIR/.envrc'
+jq -c . '$BATS_TEST_TMPDIR/in.json'
+echo still-here
+EOT
+  assert_success
+  assert_output '{"z":2}
+still-here'
+}
+
 @test "a verb that takes a jq expression refuses by name when no jq is installed" {
   mkdir -p "$BATS_TEST_TMPDIR/nojq"
   for __f in /usr/bin/* /bin/*; do

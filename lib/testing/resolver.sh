@@ -439,7 +439,8 @@ __testing__resolver__runner_derived_suite() {
     "$__testing__resolver__runner_derived_suite__def" \
     "$4"
   )"
-  if @arr __testing__resolver__runner_derived_suite__arr_6; [ "$__testing__resolver__runner_derived_suite__strategies" = "$__testing__resolver__runner_derived_suite__arr_6" ]; then
+  @len __testing__resolver__runner_derived_suite__count "$__testing__resolver__runner_derived_suite__strategies"
+  if [ "$__testing__resolver__runner_derived_suite__count" -eq 0 ]; then
     println "$1"
     return 0
   fi

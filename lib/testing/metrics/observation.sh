@@ -93,11 +93,14 @@ testing__metrics__suite_total() {
     return 0
   fi
 
-  @arr __testing__metrics__suite_total__arr_3 "$__testing__metrics__suite_total__root"
-  @len __testing__metrics__suite_total__out "$(testing__glob_files \
-    "$__testing__metrics__suite_total__arr_3" \
-    "$(testing__suite_patterns "$1" '.glob')" \
-    "$(testing__suite_patterns "$1" '.exclude')"
-  println "$__testing__metrics__suite_total__out"
+  @arr __testing__metrics__suite_total__roots "$__testing__metrics__suite_total__root"
+  __testing__metrics__suite_total__globs="$(testing__suite_patterns "$1" '.glob')"
+  __testing__metrics__suite_total__excludes="$(testing__suite_patterns "$1" '.exclude')"
+  __testing__metrics__suite_total__files="$(testing__glob_files \
+    "$__testing__metrics__suite_total__roots" \
+    "$__testing__metrics__suite_total__globs" \
+    "$__testing__metrics__suite_total__excludes"
   )"
+  @len __testing__metrics__suite_total__out "$__testing__metrics__suite_total__files"
+  println "$__testing__metrics__suite_total__out"
 }

@@ -65,8 +65,8 @@ that runs the installed jq, so a verb whose argument is a jq expression
 keeps its meaning here. A SILT document on stdin, or several with a
 blank line between them, and the value of every --argjson, reach jq as
 JSON through strata's translator; JSON and raw text reach it as written.
-Reads stdin only where jq would: not under -n or -R, and never from a
-terminal. Returns jq's own status, and refuses through __structs__no_jq
+Reads stdin only where jq would: not under -n or -R, not when an input
+file is named, and never from a terminal. Returns jq's own status, and refuses through __structs__no_jq
 when no jq is installed.
 
   println "$(@obj .n 1)" | jq -c '.n'  ->  1
@@ -102,35 +102,49 @@ __structs__silt__jq_adapter() {
 Sets __structs__silt__jq_adapter__arg__text to the jq argument <arg> as
 jq gets it: translated to JSON when it is the value of --argjson, and as
 written otherwise. Keeps the two registers the arguments are read with:
-__structs__silt__JQ_NEXT, what the next argument is to --argjson, its
-name, its value, or nothing, and __structs__silt__JQ_STDIN, false once an
-option says jq reads no input.
+__structs__silt__JQ_NEXT, what the next argument is to the option before
+it (name, value, raw_name or raw_value), or nothing, and
+__structs__silt__JQ_STDIN, false once an option says jq reads no input
+or an argument names an input file.
 FUN
 __structs__silt__jq_adapter__arg() {
   __structs__silt__jq_adapter__arg__text="$1"
-  if [ "$__structs__silt__JQ_NEXT" = value ]; then
-    __structs__silt__as_json "$1"
-    __structs__silt__jq_adapter__arg__text="$__structs__silt__as_json__text"
-    __structs__silt__JQ_NEXT=""
-  elif [ "$__structs__silt__JQ_NEXT" = name ]; then
-    __structs__silt__JQ_NEXT=value
-  else
-    __structs__silt__jq_adapter__classify "$1"
-    __structs__silt__jq_adapter__arg__note
-  fi
+  case "$__structs__silt__JQ_NEXT" in
+    value)
+      __structs__silt__as_json "$1"
+      __structs__silt__jq_adapter__arg__text="$__structs__silt__as_json__text"
+      __structs__silt__JQ_NEXT=""
+      ;;
+    name)
+      __structs__silt__JQ_NEXT=value
+      ;;
+    raw_name)
+      __structs__silt__JQ_NEXT=raw_value
+      ;;
+    raw_value)
+      __structs__silt__JQ_NEXT=""
+      ;;
+    *)
+      __structs__silt__jq_adapter__classify "$1"
+      __structs__silt__jq_adapter__arg__note
+      ;;
+  esac
 }
 
 : <<'FUN'
 Notes what __structs__silt__jq_adapter__classify found in the registers:
---argjson names its value next, and an option under which jq reads no
-input turns stdin off.
+--argjson names its value next, --arg, --slurpfile and --rawfile name a
+value jq gets as written, -f, -L and --indent take one value as written,
+and an option under which jq reads no input or an input file turns stdin
+off.
 FUN
 __structs__silt__jq_adapter__arg__note() {
-  if [ "$__structs__silt__jq_adapter__classify__class" = argjson ]; then
-    __structs__silt__JQ_NEXT=name
-  elif [ "$__structs__silt__jq_adapter__classify__class" = no_stdin ]; then
-    __structs__silt__JQ_STDIN=false
-  fi
+  case "$__structs__silt__jq_adapter__classify__class" in
+    argjson) __structs__silt__JQ_NEXT=name ;;
+    raw_pair) __structs__silt__JQ_NEXT=raw_name ;;
+    raw_one) __structs__silt__JQ_NEXT=raw_value ;;
+    no_stdin | file) __structs__silt__JQ_STDIN=false ;;
+  esac
 }
 
 : <<'FUN'
@@ -150,19 +164,30 @@ __structs__silt__jq_adapter__run() {
 
 : <<'FUN'
 Sets __structs__silt__jq_adapter__classify__class to what the jq argument
-<arg> is to the adapter: argjson for the flag whose value it translates, no_stdin
-for an option under which jq reads no input, --null-input, --raw-input,
---version, --help and a cluster of short options holding n or R, and
-other for anything else, a long option with an n in it included.
+<arg> is to the adapter: argjson for the flag whose value it translates,
+raw_pair for --arg, --slurpfile and --rawfile, whose name and value jq
+gets as written, raw_one for -f, -L and --indent, whose one value jq gets
+as written, no_stdin for an option under which jq reads no input,
+--null-input, --raw-input, --version, --help and a cluster of short
+options holding n or R, file for a path to an existing file, which jq
+reads in place of stdin, and other for anything else, a long option with
+an n in it included.
 
-  __structs__silt__jq_adapter__classify -nr       ->  no_stdin
-  __structs__silt__jq_adapter__classify --indent  ->  other
+  __structs__silt__jq_adapter__classify -nr        ->  no_stdin
+  __structs__silt__jq_adapter__classify --indent   ->  other
+  __structs__silt__jq_adapter__classify out.json   ->  file
 FUN
 __structs__silt__jq_adapter__classify() {
   __structs__silt__jq_adapter__classify__class=other
   case "$1" in
     --argjson)
       __structs__silt__jq_adapter__classify__class=argjson
+      ;;
+    --arg | --slurpfile | --rawfile)
+      __structs__silt__jq_adapter__classify__class=raw_pair
+      ;;
+    -f | --from-file | -L | --indent)
+      __structs__silt__jq_adapter__classify__class=raw_one
       ;;
     --null-input | --raw-input | --version | --help)
       __structs__silt__jq_adapter__classify__class=no_stdin
@@ -171,6 +196,11 @@ __structs__silt__jq_adapter__classify() {
       ;;
     -*n* | -*R* | -h)
       __structs__silt__jq_adapter__classify__class=no_stdin
+      ;;
+    *)
+      if [ -f "$1" ]; then
+        __structs__silt__jq_adapter__classify__class='file'
+      fi
       ;;
   esac
 }

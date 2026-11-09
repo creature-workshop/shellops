@@ -227,12 +227,13 @@ added; false for an empty review or one with any edit, removal, rename, or copy.
   $1 changed files (struct array)   $2 added files (struct array)
 FUN
 __testing__dispatch__pure_net_new() {
-  if @arr __testing__dispatch__pure_net_new__arr_19; [ "$1" = "$__testing__dispatch__pure_net_new__arr_19" ]; then
+  @len __testing__dispatch__pure_net_new__changed "$1"
+  if [ "$__testing__dispatch__pure_net_new__changed" -eq 0 ]; then
     return 1
   fi
-  @difference __testing__dispatch__pure_net_new__difference_20 "$1" "$2"
-  @arr __testing__dispatch__pure_net_new__arr_21
-  [ "$__testing__dispatch__pure_net_new__difference_20" = "$__testing__dispatch__pure_net_new__arr_21" ]
+  @difference __testing__dispatch__pure_net_new__edited "$1" "$2"
+  @len __testing__dispatch__pure_net_new__edited_count "$__testing__dispatch__pure_net_new__edited"
+  [ "$__testing__dispatch__pure_net_new__edited_count" -eq 0 ]
 }
 
 :<<'PUB_FUN'
