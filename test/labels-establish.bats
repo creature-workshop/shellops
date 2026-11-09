@@ -42,7 +42,7 @@ JSON
 # endpoint, the token and the record that went out.
 stub_create_log() {
   __labels__establish__send_create() {
-    printf '%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$4" >> "$TEST_PROJ/created.txt"
+    printf '%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$(json_of "$4")" >> "$TEST_PROJ/created.txt"
   }
 }
 

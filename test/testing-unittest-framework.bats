@@ -70,7 +70,7 @@ STUB
 
   run testing__adapter_ids
   assert_success
-  assert_output '["unittest"]'
+  assert_struct '["unittest"]'
 }
 
 @test "run_selected: runs unittest over the given files, from the project dir, with no coverage by default" {

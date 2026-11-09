@@ -70,7 +70,7 @@ STUB
 
   run testing__adapter_ids
   assert_success
-  assert_output '["pytest"]'
+  assert_struct '["pytest"]'
 }
 
 @test "run_selected: runs pytest over the given files, from the project dir, with no coverage by default" {

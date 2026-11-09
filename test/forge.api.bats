@@ -610,6 +610,5 @@ forge__token_env_for github
 
   run on_forge forgejo 'forge__no_run_push_options'
   assert_success
-  @arr at2
-  assert_output "$at2"
+  assert_struct '[]'
 }

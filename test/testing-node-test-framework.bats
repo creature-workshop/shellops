@@ -48,7 +48,7 @@ write_node_stub() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["node_test"]'
+  assert_struct '["node_test"]'
 }
 
 @test "run_selected: runs node --test over the given files, from \$PROJ" {

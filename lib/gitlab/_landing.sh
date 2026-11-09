@@ -85,7 +85,7 @@ __gitlab__landing__run() {
     '.events' "$__gitlab__landing__run__events" \
     '.label' "$__gitlab__LANDING_LABEL"
 
-  @jq __gitlab__landing__run__out "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR"
+  @jq __gitlab__landing__run__out "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR" || return 1
   println "$__gitlab__landing__run__out"
 }
 

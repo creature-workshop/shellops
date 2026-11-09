@@ -69,8 +69,7 @@ stub_ecosystem() {
 
   run ecosystems__declared
   assert_success
-  @arr at5
-  assert_output "$at5"
+  assert_struct '[]'
 }
 
 @test "ecosystems__sync_version: hands the version to every declared ecosystem" {
@@ -106,8 +105,7 @@ stub_ecosystem() {
 
   run ecosystems__version_files
   assert_success
-  @arr at7
-  assert_output "$at7"
+  assert_struct '[]'
 }
 
 @test "a declared ecosystem that is not registered is refused, before any role runs" {

@@ -101,8 +101,7 @@ declare_tools_git() {
 
   run self__resolve__imports
   assert_success
-  @obj at21
-  assert_output "$at21"
+  assert_struct '{}'
   assert [ ! -d "$HOST/.ops/cache/strata" ]
 }
 
@@ -135,8 +134,7 @@ declare_tools_git() {
   rm "$HOST/.ops/config/imports.yaml"
   run self__resolve__imports
   assert_success
-  @obj at23
-  assert_output "$at23"
+  assert_struct '{}'
 }
 
 @test "self__resolve__imports: walks a dependency's gitlinks for a caller with IFS unset under set -u" {

@@ -89,9 +89,8 @@ teardown() {
 }
 
 @test "input: resolves the team and the template through the tracker, and the key reaches it as the options" {
-  @get at12 "$2" '.token'
   @obj at13 '.id' tpl-1 '.name' 'Docs feedback'
-  function linear__intake__team() { @arr at14 "$at13"; @obj at15 '.nodes' "$at14"; echo "team $1 $at12" >> "$BATS_TEST_TMPDIR/log"; @obj __linear__intake__team__out '.id' team-1 '.key' "$1" '.templates' "$at15"; println "$__linear__intake__team__out"; }
+  function linear__intake__team() { @get at12 "$2" '.token'; @arr at14 "$at13"; @obj at15 '.nodes' "$at14"; echo "team $1 $at12" >> "$BATS_TEST_TMPDIR/log"; @obj __linear__intake__team__out '.id' team-1 '.key' "$1" '.templates' "$at15"; println "$__linear__intake__team__out"; }
   export -f linear__intake__team
 
   @obj at16 ".address" docs@example.com ".team" ASK ".template" "Docs feedback"
