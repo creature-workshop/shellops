@@ -32,7 +32,7 @@ declare_manifest() {
   printf '%s\n' "$1" > "$TMPROOT/.ops/config/manifest.yaml"
 }
 
-# A plan file of two milestones and three tickets, T-3 blocked by T-2.
+# A plan file of two milestones and three tickets, T-3 blocked by T-2, T-2 alone in a lane.
 write_plan() {
   cat > "$TMPROOT/.ops/data/plan.yaml" <<'YAML'
 prefix: T
@@ -52,6 +52,7 @@ tickets:
     title: Review it
     state: in_progress
     milestone: ship
+    lane: Pane
   - key: T-3
     title: Demo it
     state: todo
@@ -153,7 +154,7 @@ linear-team: OPS'
   assert_output --partial "no tracker named jira; the declared ones: file, public"
 }
 
-@test "tracker__plan file: the default states, the milestones in order, every ticket with its state, and the edges by key" {
+@test "tracker__plan file: the default states, the milestones in order, every ticket with its state and lane, and the edges by key" {
   scope="$(file_scope)"
 
   run tracker__plan "$scope"
@@ -173,22 +174,25 @@ linear-team: OPS'
   assert_equal "$(json_of "$(compact "$at10")")" '[{"blocker":"T-2","blocked":"T-3"}]'
   @get at11 "$output" '.tickets[0].estimate'
   assert_equal "$at11" 2
+  @get at12 "$output" '.tickets'
+  @pluck at13 "$at12" '.lane'
+  assert_equal "$(compact "$at13")" '[null,"Pane",null]'
 }
 
 @test "tracker__update file: the state and the milestone change in the file and in the next read" {
   scope="$(file_scope)"
-  @wrap at12 in_review
-  @wrap at13 win
-  @set changes "$(tracker__new_changes)" '.state' "$at12" '.milestone' "$at13"
+  @wrap at14 in_review
+  @wrap at15 win
+  @set changes "$(tracker__new_changes)" '.state' "$at14" '.milestone' "$at15"
 
   run tracker__update "$scope" T-1 "$changes"
   assert_success
-  @get at14 "$output" '.state.name'
-  assert_equal "$at14" in_review
-  @get at15 "$output" '.milestone'
-  assert_equal "$at15" win
-  @get at16 "$(tracker__plan "$scope")" '.tickets[0].state.type'
+  @get at16 "$output" '.state.name'
   assert_equal "$at16" in_review
+  @get at17 "$output" '.milestone'
+  assert_equal "$at17" win
+  @get at18 "$(tracker__plan "$scope")" '.tickets[0].state.type'
+  assert_equal "$at18" in_review
 }
 
 @test "tracker__link and tracker__unlink file: an edge appears once and goes away" {
@@ -198,9 +202,9 @@ linear-team: OPS'
   assert_success
   assert_equal "$(json_of "$(compact "$output")")" '{"blocker":"T-1","blocked":"T-3"}'
   tracker__link "$scope" T-1 T-3 > /dev/null
-  @get at17 "$(tracker__plan "$scope")" '.edges'
-  @len at18 "$at17"
-  assert_equal "$at18" 2
+  @get at19 "$(tracker__plan "$scope")" '.edges'
+  @len at20 "$at19"
+  assert_equal "$at20" 2
 
   tracker__unlink "$scope" T-1 T-3
   @get at19 "$(tracker__plan "$scope")" '.edges'
@@ -209,22 +213,22 @@ linear-team: OPS'
 
 @test "tracker__create file: the next key of the prefix, under the milestone, in the first todo state when none is named, in the next read" {
   scope="$(file_scope)"
-  @wrap at20 "Record the demo"
-  @wrap at21 win
-  @set ticket "$(tracker__new_ticket)" '.title' "$at20" '.milestone' "$at21" '.estimate' 2
+  @wrap at22 "Record the demo"
+  @wrap at23 win
+  @set ticket "$(tracker__new_ticket)" '.title' "$at22" '.milestone' "$at23" '.estimate' 2
 
   run tracker__create "$scope" "$ticket"
   assert_success
-  @get at22 "$output" '.key'
-  assert_equal "$at22" T-4
-  @get at23 "$output" '.state.name'
-  assert_equal "$at23" todo
-  @get at24 "$output" '.estimate'
-  assert_equal "$at24" 2
-  @get at25 "$output" '.tracker'
-  assert_equal "$at25" file
-  @get at26 "$(tracker__plan "$scope")" '.tickets[3].title'
-  assert_equal "$at26" "Record the demo"
+  @get at24 "$output" '.key'
+  assert_equal "$at24" T-4
+  @get at25 "$output" '.state.name'
+  assert_equal "$at25" todo
+  @get at26 "$output" '.estimate'
+  assert_equal "$at26" 2
+  @get at27 "$output" '.tracker'
+  assert_equal "$at27" file
+  @get at28 "$(tracker__plan "$scope")" '.tickets[3].title'
+  assert_equal "$at28" "Record the demo"
 }
 
 @test "tracker__ticket and tracker__delete file: one ticket by key, and after the delete neither it nor the edge to it is in the next read" {
@@ -232,27 +236,27 @@ linear-team: OPS'
 
   run tracker__ticket "$scope" T-2
   assert_success
-  @get at27 "$output" '.title'
-  assert_equal "$at27" "Review it"
-  @get at28 "$output" '.tracker'
-  assert_equal "$at28" file
+  @get at29 "$output" '.title'
+  assert_equal "$at29" "Review it"
+  @get at30 "$output" '.tracker'
+  assert_equal "$at30" file
 
   run tracker__tickets "$scope"
   assert_success
   @pluck at29 "$output" '.tracker'
   assert_equal "$(json_of "$(compact "$at29")")" '["file","file","file"]'
 
-  @wrap at30 todo
-  @wrap at31 win
-  @set at32 "$(tracker__new_filter)" '.type' "$at30" '.milestone' "$at31"
-  run tracker__tickets "$scope" "$at32"
+  @wrap at32 todo
+  @wrap at33 win
+  @set at34 "$(tracker__new_filter)" '.type' "$at32" '.milestone' "$at33"
+  run tracker__tickets "$scope" "$at34"
   assert_success
   @pluck at33 "$output" '.key'
   assert_equal "$(json_of "$(compact "$at33")")" '["T-3"]'
 
-  @wrap at34 in_progress
-  @set at35 "$(tracker__new_filter)" '.state' "$at34"
-  run tracker__tickets "$scope" "$at35"
+  @wrap at36 in_progress
+  @set at37 "$(tracker__new_filter)" '.state' "$at36"
+  run tracker__tickets "$scope" "$at37"
   assert_success
   @pluck at36 "$output" '.key'
   assert_equal "$(json_of "$(compact "$at36")")" '["T-2"]'
@@ -278,9 +282,9 @@ linear-team: OPS'
   assert_failure
   assert_output --partial "no ticket T-9"
 
-  @wrap at40 finished
-  @set at41 "$(tracker__new_changes)" '.state' "$at40"
-  run tracker__update "$scope" T-1 "$at41"
+  @wrap at42 finished
+  @set at43 "$(tracker__new_changes)" '.state' "$at42"
+  run tracker__update "$scope" T-1 "$at43"
   assert_failure
   assert_output --partial "no state named finished; the tracker's states: backlog, todo"
 }
@@ -294,24 +298,24 @@ linear-team: OPS'
 
   run "$SHELLOPS_DIR/cli/plan" update --key T-2 --state "done"
   assert_success
-  @get at42 "$output" '.state.name'
-  assert_equal "$at42" "done"
+  @get at44 "$output" '.state.name'
+  assert_equal "$at44" "done"
 
   run "$SHELLOPS_DIR/cli/plan" read
   assert_success
-  @get at43 "$output" '.tickets[1].state.type'
-  assert_equal "$at43" "done"
+  @get at45 "$output" '.tickets[1].state.type'
+  assert_equal "$at45" "done"
 
   run "$SHELLOPS_DIR/cli/plan" ticket --key T-3
   assert_success
-  @get at44 "$output" '.title'
-  assert_equal "$at44" "Demo it"
+  @get at46 "$output" '.title'
+  assert_equal "$at46" "Demo it"
 
   run "$SHELLOPS_DIR/cli/plan" delete --key T-3
   assert_success
-  @get at45 "$("$SHELLOPS_DIR/cli/plan" read)" '.tickets'
-  @len at46 "$at45"
-  assert_equal "$at46" 2
+  @get at47 "$("$SHELLOPS_DIR/cli/plan" read)" '.tickets'
+  @len at48 "$at47"
+  assert_equal "$at48" 2
 }
 
 @test "ops plan: a verb without its flag, and an unknown verb, each fail naming it" {
@@ -421,8 +425,8 @@ YAML
 
   run tracker__scope_of_ticket P-1
   assert_success
-  @get at61 "$output" '.name'
-  assert_equal "$at61" public
+  @get at63 "$output" '.name'
+  assert_equal "$at63" public
 
   run tracker__scope_of_ticket Q-7
   assert_failure
@@ -432,30 +436,30 @@ YAML
 @test "tracker__update_ticket, tracker__link_tickets and tracker__create_in: by key across the declared trackers, and a link across trackers names the line to write" {
   two_trackers
 
-  @wrap at62 Shipped
-  @set at63 "$(tracker__new_changes)" '.state' "$at62"
-  run tracker__update_ticket P-1 "$at63"
+  @wrap at64 Shipped
+  @set at65 "$(tracker__new_changes)" '.state' "$at64"
+  run tracker__update_ticket P-1 "$at65"
   assert_success
-  @get at64 "$output" '.tracker'
-  assert_equal "$at64" public
-  @get at65 "$output" '.state.type'
-  assert_equal "$at65" "done"
+  @get at66 "$output" '.tracker'
+  assert_equal "$at66" public
+  @get at67 "$output" '.state.type'
+  assert_equal "$at67" "done"
 
   run tracker__link_tickets P-1 T-2
   assert_failure
   assert_output --partial 'write "Blocked by P-1" in T-2'"'"'s description'
 
-  @wrap at66 Plan
-  @set at67 "$(tracker__new_ticket)" '.title' "$at66"
-  run tracker__create_in "" "$at67"
+  @wrap at68 Plan
+  @set at69 "$(tracker__new_ticket)" '.title' "$at68"
+  run tracker__create_in "" "$at69"
   assert_success
-  @get at68 "$output" '.tracker'
-  assert_equal "$at68" file
+  @get at70 "$output" '.tracker'
+  assert_equal "$at70" file
 
   run tracker__find_ticket P-1
   assert_success
-  @get at69 "$output" '.tracker'
-  assert_equal "$at69" public
+  @get at71 "$output" '.tracker'
+  assert_equal "$at71" public
 
   run tracker__delete_ticket P-1
   assert_success
@@ -469,10 +473,10 @@ YAML
 
   run "$SHELLOPS_DIR/cli/plan" create --title Announce --tracker public
   assert_success
-  @get at70 "$output" '.key'
-  assert_equal "$at70" P-2
-  @get at71 "$output" '.tracker'
-  assert_equal "$at71" public
+  @get at72 "$output" '.key'
+  assert_equal "$at72" P-2
+  @get at73 "$output" '.tracker'
+  assert_equal "$at73" public
 
   run "$SHELLOPS_DIR/cli/plan" link --blocker P-1 --blocked T-2
   assert_failure
