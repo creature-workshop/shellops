@@ -1139,3 +1139,57 @@ ENV
   assert_output --partial "jq is still missing"
   [ ! -f "$FAKE_PROJ/installed" ]
 }
+
+@test "cargo_binstall: passes GITHUB_TOKEN to cargo binstall when the variable is set, and no token flag without it" {
+  function cargo() { echo "cargo $*"; }
+
+  GITHUB_TOKEN="t0k" run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  assert_success
+  assert_output --partial "--github-token t0k"
+
+  unset GITHUB_TOKEN
+  run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  assert_success
+  refute_output --partial "--github-token"
+}
+
+@test "cargo_binstall: an entry naming its release archive installs from it, for the musl target, into cargo's bin dir, and never runs cargo" {
+  function cargo() { echo "cargo $*"; }
+  cargo__prebuilt__install() { echo "prebuilt $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+
+  run __cargo__binstall__install cargo-nextest "$(@obj \
+    '.version' '0.9.144' \
+    '.musl'    "$(@true)" \
+    '.release' 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{ version }/cargo-nextest-{ version }-{ target }.tar.gz'
+  )"
+  assert_success
+  assert_output --partial "prebuilt cargo-nextest https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.144/cargo-nextest-0.9.144-$(uname -m)-unknown-linux-musl.tar.gz $BATS_TEST_TMPDIR/cargo/bin"
+  refute_output --partial "cargo binstall"
+}
+
+@test "cargo_binstall: a release entry without musl installs the host's own target, under the bin name it gives" {
+  cargo__prebuilt__install() { echo "prebuilt $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+
+  run __cargo__binstall__install cargo-audit "$(@obj \
+    '.version' '0.22.2' \
+    '.bin'     'audit' \
+    '.release' 'https://github.com/rustsec/rustsec/releases/download/cargo-audit/v{ version }/cargo-audit-{ target }-v{ version }.tgz'
+  )"
+  assert_success
+  assert_output --partial "prebuilt audit https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-$(xplat__host_triple)-v0.22.2.tgz"
+}
+
+@test "cargo_binstall: uninstalling a release entry removes the binary from cargo's bin dir, and nothing else" {
+  function cargo() { echo "cargo $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+  mkdir -p "$CARGO_HOME/bin"
+  touch "$CARGO_HOME/bin/cargo-nextest" "$CARGO_HOME/bin/cargo-audit"
+
+  run __cargo__binstall__uninstall cargo-nextest "$(@obj '.version' '0.9.144' '.release' 'https://github.com/o/r/{ version }-{ target }.tar.gz')"
+  assert_success
+  refute_output --partial "cargo uninstall"
+  [ ! -e "$CARGO_HOME/bin/cargo-nextest" ]
+  [ -e "$CARGO_HOME/bin/cargo-audit" ]
+}

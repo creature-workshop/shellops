@@ -74,6 +74,7 @@
               "test/cargo.api.bats",
               "test/cargo-fixtures.bats",
               "test/cargo.ecosystem.bats",
+              "test/cargo.prebuilt.bats",
               "test/toolchain.channel.bats"
             ]
           }

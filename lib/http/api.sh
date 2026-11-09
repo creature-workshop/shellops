@@ -247,11 +247,87 @@ http__upload() {
   @unlet __http__upload__ auth accept upload_mode method content_type form_field
 }
 
+# CONST: The hosts GitHub serves downloads from, which the download mirror stands in for.
+__http__GITHUB_DOWNLOAD_HOSTS="github.com objects.githubusercontent.com raw.githubusercontent.com"
+
+:<<'PUB_FUN'
+Prints the URL a download of <url> really fetches. When OPS_DOWNLOAD_MIRROR
+names a base URL, a download from one of GitHub's hosts (github.com,
+objects.githubusercontent.com, raw.githubusercontent.com) goes to the
+mirror instead: the host is replaced by the base URL and the path is kept.
+Every other URL, and every URL while the variable is unset, is printed
+unchanged. http__download applies this to every download, so a recipe
+composes the upstream URL and never reads the variable itself.
+
+  OPS_DOWNLOAD_MIRROR=http://cache.ci.svc http__download_url https://github.com/o/r/releases/download/v1/a.tgz
+    ->  http://cache.ci.svc/o/r/releases/download/v1/a.tgz
+  http__download_url https://go.dev/dl/go1.25.tar.gz  ->  https://go.dev/dl/go1.25.tar.gz
+PUB_FUN
+http__download_url() {
+  __http__download_url__mirror="${OPS_DOWNLOAD_MIRROR:-}"
+  __http__download_url__path="$(__http__github_download_path "$1")"
+
+  if @defined "$__http__download_url__mirror" && @defined "$__http__download_url__path"; then
+    println "${__http__download_url__mirror%/}/$__http__download_url__path"
+  else
+    println "$1"
+  fi
+}
+
+:<<'PUB_FUN'
+Prints the Authorization value a download of <url> carries when the caller
+names none: GitHub's token scheme with GITHUB_TOKEN for a download from
+github.com while that variable is set, and nothing otherwise. GitHub
+throttles anonymous downloads and spares authenticated ones. A download the
+mirror serves is not on github.com, so it carries no token.
+
+  GITHUB_TOKEN=t http__download_auth https://github.com/o/r/releases/download/v1/a.tgz  ->  token t
+  GITHUB_TOKEN=t http__download_auth https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
+PUB_FUN
+http__download_auth() {
+  if @is_true "$(__http__on_github "$1")" && @defined "${GITHUB_TOKEN:-}"; then
+    println "token $GITHUB_TOKEN"
+  fi
+}
+
+: <<'FUN'
+Prints the path of <url> below one of GitHub's download hosts, the part the
+mirror serves it under, and nothing for a URL on any other host.
+
+  __http__github_download_path https://github.com/o/r/releases/download/v1/a.tgz  ->  o/r/releases/download/v1/a.tgz
+  __http__github_download_path https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
+FUN
+__http__github_download_path() {
+  for __http__github_download_path__host in $__http__GITHUB_DOWNLOAD_HOSTS; do
+    __http__github_download_path__prefix="https://$__http__github_download_path__host/"
+    if [ "${1#"$__http__github_download_path__prefix"}" != "$1" ]; then
+      println "${1#"$__http__github_download_path__prefix"}"
+      return 0
+    fi
+  done
+}
+
+: <<'FUN'
+Prints true when <url> is on github.com itself, false otherwise.
+FUN
+__http__on_github() {
+  if [ "${1#https://github.com/}" != "$1" ]; then
+    println true
+  else
+    println false
+  fi
+}
+
 :<<'PUB_FUN'
 Downloads a file from a URL to a local path with retry on failure.
 
 Unlike http__get, this writes directly to disk via curl -o, making it
 safe for binary content (tarballs, images, etc.).
+
+The URL fetched is the one http__download_url prints for <url>, so a
+download from GitHub goes through the mirror OPS_DOWNLOAD_MIRROR names when
+it is set. With no auth option, the request carries what http__download_auth
+prints for that URL: GITHUB_TOKEN for a download from github.com.
 
 Parameters:
   url       Full download URL
@@ -266,12 +342,19 @@ Usage:
   http__download "$url" "$dest" '{"retries":5}'
 PUB_FUN
 http__download() {
-  __http__download__url="$1"
+  __http__download__url="$(http__download_url "$1")"
   __http__download__dest="$2"
   __http__download__options="${3:-}"
   [ -n "$__http__download__options" ] || @obj __http__download__options
 
+  if [ "$__http__download__url" != "$1" ]; then
+    log "downloading $1 through the mirror OPS_DOWNLOAD_MIRROR names: $__http__download__url"
+  fi
+
   @get __http__download__auth "$__http__download__options" '.auth' ''
+  if ! @defined "$__http__download__auth"; then
+    __http__download__auth="$(http__download_auth "$__http__download__url")"
+  fi
 
   set -- -fSL -o "$__http__download__dest"
 

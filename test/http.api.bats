@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 # Covers what lib/http keeps of a failed request. curl is a stub that answers
 # with a fixed status and body, the way the real one prints them for -w.
 
@@ -113,4 +114,50 @@ setup() {
 @test "http__query_decode: leaves a string with no escapes alone, and decodes every escape in one" {
   [ "$(http__query_decode 'fields=id,name')" = "fields=id,name" ]
   [ "$(http__query_decode '%48%65%6C%6c%6F')" = "Hello" ]
+}
+
+@test "http__download_url: a GitHub download goes to the mirror OPS_DOWNLOAD_MIRROR names, host replaced and path kept, from any of GitHub's three download hosts" {
+  export OPS_DOWNLOAD_MIRROR="http://cache.ci.svc/"
+  [ "$(http__download_url "https://github.com/o/r/releases/download/v1/a.tgz")" = "http://cache.ci.svc/o/r/releases/download/v1/a.tgz" ]
+  [ "$(http__download_url "https://objects.githubusercontent.com/x/y?token=z")" = "http://cache.ci.svc/x/y?token=z" ]
+  [ "$(http__download_url "https://raw.githubusercontent.com/o/r/main/f.sh")" = "http://cache.ci.svc/o/r/main/f.sh" ]
+}
+
+@test "http__download_url: a download from any other host, and every download while the mirror is unset, keeps its URL" {
+  export OPS_DOWNLOAD_MIRROR="http://cache.ci.svc"
+  [ "$(http__download_url "https://go.dev/dl/go1.25.tar.gz")" = "https://go.dev/dl/go1.25.tar.gz" ]
+  [ "$(http__download_url "https://api.github.com/repos/o/r")" = "https://api.github.com/repos/o/r" ]
+  unset OPS_DOWNLOAD_MIRROR
+  [ "$(http__download_url "https://github.com/o/r/releases/download/v1/a.tgz")" = "https://github.com/o/r/releases/download/v1/a.tgz" ]
+}
+
+@test "http__download_auth: a github.com download carries GITHUB_TOKEN in GitHub's token scheme, and nothing without the variable or off github.com" {
+  export GITHUB_TOKEN="t0k"
+  [ "$(http__download_auth "https://github.com/o/r/releases/download/v1/a.tgz")" = "token t0k" ]
+  [ -z "$(http__download_auth "https://go.dev/dl/go1.25.tar.gz")" ]
+  [ -z "$(http__download_auth "http://cache.ci.svc/o/r/releases/download/v1/a.tgz")" ]
+  unset GITHUB_TOKEN
+  [ -z "$(http__download_auth "https://github.com/o/r/releases/download/v1/a.tgz")" ]
+}
+
+@test "http__download: curl fetches the mirrored URL and carries no token, so a mirrored job never reaches github.com" {
+  curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; }
+  export OPS_DOWNLOAD_MIRROR="http://cache.ci.svc"
+  export GITHUB_TOKEN="t0k"
+  http__download "https://github.com/o/r/releases/download/v1/a.tgz" "$BATS_TEST_TMPDIR/a.tgz" 2>/dev/null
+  grep -q -- 'http://cache.ci.svc/o/r/releases/download/v1/a.tgz' "$BATS_TEST_TMPDIR/argv"
+  run ! grep -q -- 'github.com' "$BATS_TEST_TMPDIR/argv"
+  run ! grep -q -- 'Authorization' "$BATS_TEST_TMPDIR/argv"
+}
+
+@test "http__download: with no mirror a github.com download carries GITHUB_TOKEN, and an auth option the caller names wins over it" {
+  curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; }
+  unset OPS_DOWNLOAD_MIRROR
+  export GITHUB_TOKEN="t0k"
+  http__download "https://github.com/o/r/releases/download/v1/a.tgz" "$BATS_TEST_TMPDIR/a.tgz"
+  http__download "https://github.com/o/r/releases/download/v1/b.tgz" "$BATS_TEST_TMPDIR/b.tgz" "$(@obj '.auth' 'Bearer mine')"
+  http__download "https://go.dev/dl/go1.25.tar.gz" "$BATS_TEST_TMPDIR/go.tar.gz"
+  assert_equal "$(grep -c -- '-H Authorization: token t0k' "$BATS_TEST_TMPDIR/argv")" "1"
+  assert_equal "$(grep -c -- '-H Authorization: Bearer mine' "$BATS_TEST_TMPDIR/argv")" "1"
+  assert_equal "$(grep -c -- 'Authorization' "$BATS_TEST_TMPDIR/argv")" "2"
 }
