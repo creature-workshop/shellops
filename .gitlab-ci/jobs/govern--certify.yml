@@ -1,16 +1,19 @@
 # Certify a landing. A dev tag's pipeline is the attempt the landing starts
 # (ADR.3@global, ADR 000044): the tag's commit is the candidate, and the
 # attempt earns every tier auto-promote-until lets it, each proved at its
-# sites and recorded off the trunk, the top one carrying certified. It runs
-# as its own pipeline, so the trunk's job after a landing stays short. A tag
-# above dev is a record's, and the action says so and does nothing.
+# sites and recorded off the trunk, the top one carrying certified. The
+# attempt promotes each tier's tag before it starts the next tier, and a
+# promotion that fails stops it. It runs as its own
+# pipeline, so the trunk's job after a landing stays short. A tag above dev
+# is a record's, and the action says so and does nothing.
 #
 # One attempt at a time per project, and never yanked mid-tier: the tags are
 # the fence between two runs, and a killed run resumes at the tier it had
-# not earned. Needs the full history for the stamp check, the bot token to
-# push the records and certified to origin, and the token variables the
-# ladder names for the forges with a host. A protected variable reaches a
-# tag pipeline only when the tag is protected.
+# not earned. Needs the full history for the stamp check and the provenance
+# check, cargo to read the version files, the bot token to push the records
+# and certified to origin, and the token variables the ladder names for the
+# forges with a host. A protected variable reaches a tag pipeline only when
+# the tag is protected.
 "shellops/govern/certify":
   extends:
     - .shellops
@@ -26,4 +29,5 @@
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    - ./cli/install rustup
     - ./action certify "$CI_COMMIT_TAG"

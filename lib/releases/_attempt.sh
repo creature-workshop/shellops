@@ -7,51 +7,46 @@ import \
   "$SHELLOPS_DIR/lib/git/tags.sh" \
   "$SHELLOPS_DIR/lib/releases/_certified.sh" \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
+  "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/releases/record/commit.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
-An attempt: one certification of one fixed candidate (ADR.2@global,
-ADR.4@global, ADR.44@shellops). It runs the tiers above dev, in order, up
-to the tier auto-promote-until names. For each tier it proves the
-candidate at the tier's sites (lib/releases/candidate.sh) and, on green,
-earns the tier with a record off the candidate, published with its tag
-(lib/releases/record/commit.sh). What lands on the trunk during the attempt does
-not change it: the candidate is fixed when the attempt starts.
+A certification attempt (ADR.44@shellops). It takes one commit, the
+candidate, through alpha, beta and rc in order, up to the tier
+auto-promote-until names.
 
-The attempt is stateless. A tier is earned exactly when origin holds a tag
-of that tier on a record of the candidate, so a run reads the tags and
-resumes at the first tier without one, and a run killed at beta picks up at
-beta. The tag is the fence between two runs: a publish origin refuses means
-another run took the name, and the attempt goes on only when that run
-earned the tier on this candidate.
+For each tier the attempt:
 
-The top tier's push carries certified too (lib/releases/_certified.sh), so
-the attempt's last record is what every site should show, in the same push
-that earns it.
+  1. runs the tier's certifications on the candidate,
+  2. writes the release commit for the tier and pushes it to origin with
+     its tag,
+  3. promotes that tag to the tier's sites.
 
-A red tier stops the attempt. The tiers before it stand, the trunk keeps
-the candidate, and the outcome says where it stopped; what follows a red
-attempt is OPS-1104's decision, and until then a person reverts.
+A step that fails stops the attempt. No later tier is cut.
+
+A second run on the same candidate cuts no second tag for a tier that
+already has one. It promotes the existing tag and goes on from there.
 
   releases__attempt__run 9a02...
     ->  {"candidate": "9a02...", "version": "0.67.0",
          "earned": ["0.67.0-1.alpha", "0.67.0-1.beta", "0.67.0-1.rc"], "stopped": null}
 MODULE
 
-# CONST: The remote an attempt reads its tags from and publishes its records to.
+# CONST: The remote an attempt reads tags from and pushes release commits to.
 __releases__attempt__REMOTE="origin"
 
 : <<'PUB_FUN'
-Runs an attempt against <candidate>: every tier the repository certifies on
-its own, in order, each skipped when origin already holds its record and
-otherwise proved and earned. Prints the outcome, {candidate, version,
-earned, stopped}: the names earned, in order, and the tier the attempt
-stopped at, null when it ran through. Fails, with the outcome printed, when
-a tier is red or another attempt earned the name on a different candidate;
-fails before any tier when the candidate resolves to no commit or carries
-no version.
+Runs an attempt on <candidate> and prints the outcome:
+
+  candidate  The commit.
+  version    Its version.
+  earned     The tags cut and promoted, in order.
+  stopped    The tier that failed, or null.
+
+Fails when a tier failed, or when <candidate> is not a commit or has no
+version.
 
   releases__attempt__run 9a02...
     ->  {"candidate": "9a02...", "version": "0.67.0", "earned": [...], "stopped": null}
@@ -84,7 +79,7 @@ releases__attempt__run() {
 }
 
 : <<'FUN'
-Logs the attempt that starts: on <candidate>, at <version>, over <tiers>.
+Logs the candidate, the version and the tiers of the attempt that starts.
 FUN
 __releases__attempt__announce() {
   @join __releases__attempt__announce__tiers "$3" ' '
@@ -92,8 +87,7 @@ __releases__attempt__announce() {
 }
 
 : <<'FUN'
-Prints the outcome an attempt on <candidate> at <version> starts from:
-nothing earned, not stopped.
+Prints the outcome of an attempt that has not run a tier yet.
 FUN
 __releases__attempt__outcome() {
   @arr __releases__attempt__outcome__arr_1
@@ -107,10 +101,9 @@ __releases__attempt__outcome() {
 }
 
 : <<'FUN'
-@reduce callback: the <outcome> with the wrapped <tier> earned, its name
-appended to the earned; or stopped at the tier when earning it fails; or as
-it was when the attempt stopped at an earlier tier. <top> is the attempt's
-last tier, whose record carries certified.
+@reduce callback. Runs <tier> and prints the outcome with the tier's tag
+added to earned, or with stopped set to the tier when it fails. Runs
+nothing once the outcome has stopped. <top> is the attempt's last tier.
   $1 outcome   $2 tier   $3 top
 FUN
 __releases__attempt__earn() {
@@ -146,18 +139,15 @@ __releases__attempt__running() {
 }
 
 : <<'FUN'
-Succeeds when the <outcome> ran through every tier, and fails when it
-stopped at one: the attempt's exit status.
+Succeeds when the <outcome> has not stopped, and fails when it has.
 FUN
 __releases__attempt__ran_through() {
   @is_true "$(__releases__attempt__running "$1")"
 }
 
 : <<'PUB_FUN'
-Prints the version the candidate <candidate> is on: the version of the
-name its lock records as latest, which on the trunk is the version and dev
-alone (ADR.44@shellops). Fails when the candidate holds no lock or the lock
-names no version.
+Prints the version of <candidate>, read from the latest release in its
+.ops/lock. Fails when the commit has no lock or the lock has no version.
 
   releases__attempt__version 9a02...  ->  0.67.0   (lock: 0.67.0-dev)
 
@@ -177,9 +167,8 @@ releases__attempt__version() {
 }
 
 : <<'PUB_FUN'
-Prints the tiers an attempt earns, a struct array in certification order:
-every tier above dev that auto-promote-until lets the pipeline earn on its
-own (ADR 000033). Stable is never among them; a person grants it.
+Prints the tiers an attempt runs, in order: every tier above dev, up to
+the one auto-promote-until names (ADR 000033). Stable is never one of them.
 
   <auto-promote-until: rc>    releases__attempt__tiers  ->  ["alpha", "beta", "rc"]
   <auto-promote-until: beta>  releases__attempt__tiers  ->  ["alpha", "beta"]
@@ -196,8 +185,8 @@ releases__attempt__tiers() {
 }
 
 : <<'FUN'
-@reduce callback: <acc> with the wrapped <tier> appended when the pipeline
-earns it on its own, and as it was for dev or a tier a person grants.
+@reduce callback. Prints <acc> with <tier> added when an attempt runs that
+tier, and unchanged for dev or a tier above auto-promote-until.
   $1 acc   $2 tier
 FUN
 __releases__attempt__keep_automatic() {
@@ -215,15 +204,9 @@ __releases__attempt__keep_automatic() {
 }
 
 : <<'PUB_FUN'
-Earns <tier> for the candidate <candidate> on <version>, and prints the
-name of the record that carries it. A tier origin already holds a record
-of the candidate for is earned already, and its name is printed with
-nothing run. Otherwise the candidate is proved at the tier's sites under
-the next name the format gives, the record written and published with its
-tag, and with certified when <top> is true, the tier being the attempt's
-last. Fails when the proof is red, when the record cannot be written or
-fails the stamp check, or when the publish is refused and the name went to
-a record of another candidate.
+Runs one tier for <candidate>: cuts the tier's tag, promotes it to the
+tier's sites, and prints the tag. Fails when the tag cannot be cut or a
+site refuses it. <top> is true for the attempt's last tier.
 
   releases__attempt__tier 9a02... 0.67.0 rc true  ->  0.67.0-1.rc
 
@@ -237,35 +220,51 @@ releases__attempt__tier() {
 
   git__remotes__fetch_tags "$__releases__attempt__REMOTE" || return 1
 
-  __releases__attempt__tier__earned="$(releases__attempt__earned \
+  __releases__attempt__tier__name="$(__releases__attempt__record \
     "$__releases__attempt__tier__candidate" \
-    "$__releases__attempt__tier__tier"
-  )" || return 1
-  if @defined "$__releases__attempt__tier__earned"; then
-    __releases__attempt__already "$__releases__attempt__tier__tier" "$__releases__attempt__tier__earned"
-    return 0
-  fi
-
-  __releases__attempt__tier__name="$(versions__format__tag_name \
     "$__releases__attempt__tier__version" \
-    "$__releases__attempt__tier__tier"
-  )" || return 1
-  __releases__attempt__prove \
-    "$__releases__attempt__tier__candidate" \
     "$__releases__attempt__tier__tier" \
-    "$__releases__attempt__tier__name" \
-    || return 1
-
-  __releases__attempt__land \
-    "$__releases__attempt__tier__candidate" \
-    "$__releases__attempt__tier__tier" \
-    "$__releases__attempt__tier__name" \
     "$__releases__attempt__tier__top"
+  )" || return 1
+  __releases__attempt__promote "$__releases__attempt__tier__tier" "$__releases__attempt__tier__name" || return 1
+
+  println "$__releases__attempt__tier__name"
 }
 
 : <<'FUN'
-Prints the <name> of the record that already earns <tier>, and logs that
-nothing ran for it.
+Prints the tag of <tier> for <candidate>. Origin's existing tag is used
+when there is one. Otherwise the tier's certifications run, and the release
+commit is written and pushed with a new tag. Fails when a certification
+fails or the push does.
+
+Usage: __releases__attempt__record <candidate> <version> <tier> <top>
+FUN
+__releases__attempt__record() {
+  __releases__attempt__record__earned="$(releases__attempt__earned "$1" "$3")" || return 1
+  if @defined "$__releases__attempt__record__earned"; then
+    __releases__attempt__already "$3" "$__releases__attempt__record__earned"
+    return 0
+  fi
+
+  __releases__attempt__record__name="$(versions__format__tag_name "$2" "$3")" || return 1
+  __releases__attempt__prove "$1" "$3" "$__releases__attempt__record__name" || return 1
+
+  __releases__attempt__land "$1" "$3" "$__releases__attempt__record__name" "$4"
+}
+
+: <<'FUN'
+Promotes the tag <name> to every site of <tier>. Prints nothing. Fails
+when a site refuses the tag.
+FUN
+__releases__attempt__promote() {
+  releases__release_promote "$2" >&2 || {
+    error "attempt: ${2} could not be promoted to the ${1} sites, so the attempt stops here."
+    return 1
+  }
+}
+
+: <<'FUN'
+Prints <name>, the tag origin already has for <tier>, and logs it.
 FUN
 __releases__attempt__already() {
   log "Attempt: ${1} is earned already, by ${2}."
@@ -273,8 +272,8 @@ __releases__attempt__already() {
 }
 
 : <<'FUN'
-Proves <candidate> at <tier>'s sites as <name>. Fails, with the reason
-logged, when the proof is red.
+Runs the certifications of <tier> on <candidate>, for the tag <name>.
+Fails when one of them fails.
 FUN
 __releases__attempt__prove() {
   releases__release_candidate "$1" "$3" || {
@@ -284,11 +283,10 @@ __releases__attempt__prove() {
 }
 
 : <<'FUN'
-Writes the record of <candidate> named <name> and publishes it with its tag,
-which earns <tier>, and with certified's advance when <top> is true, the
-tier being the attempt's last: prints the name when origin takes the push,
-and settles the loss when origin refuses it. Fails when the record cannot
-be written or fails the stamp check, or when the push cannot be made.
+Writes the release commit of <candidate> for <tier> and pushes it to
+origin with the tag <name>. When <top> is true, the same push moves the
+certified branch. Prints the tag. When origin rejects the push,
+__releases__attempt__lost decides the result.
 FUN
 __releases__attempt__land() {
   __releases__attempt__land__record="$(releases__record__write "$1" "$3")" || return 1
@@ -307,9 +305,8 @@ __releases__attempt__land() {
 }
 
 : <<'FUN'
-Prints the writes that land with the <record>'s tag: certified's advance
-when <top> is true, nothing otherwise. Fails when the record fails the
-stamp check.
+Prints the extra ref updates to push with <record>'s tag: the move of the
+certified branch when <top> is true, and none otherwise.
 FUN
 __releases__attempt__writes() {
   if @is_true "$2"; then
@@ -323,11 +320,9 @@ __releases__attempt__writes() {
 }
 
 : <<'FUN'
-Settles a publish of <name> that origin refused, for <candidate> on <tier>:
-the local tag is dropped, origin's tags read again, and the tier counts as
-earned when the name went to a record of this candidate after all, printing
-that name; otherwise another attempt earned it on another candidate, and
-this one fails saying so.
+Handles a push of the tag <name> that origin rejected because the tag
+exists. Deletes the local tag and fetches origin's. Prints origin's tag
+when it is for <candidate>, and fails when it is for another commit.
 FUN
 __releases__attempt__lost() {
   git__tag_delete "$3"
@@ -343,11 +338,8 @@ __releases__attempt__lost() {
 }
 
 : <<'PUB_FUN'
-Prints the name of the record of <candidate> that carries <tier>: the tag
-this clone holds whose commit's parent is the candidate, whose message
-carries the record trailer, and whose name sits on the tier. Prints
-nothing when no tag does. Read after a fetch of origin's tags, this is the
-tier's state on the forge.
+Prints the local tag of <tier> for <candidate>, or nothing when there is
+none. Fetch origin's tags first to read origin's state.
 
   releases__attempt__earned 9a02... rc  ->  0.67.0-1.rc
   releases__attempt__earned 9a02... rc  ->  (nothing)
@@ -367,8 +359,8 @@ releases__attempt__earned() {
 }
 
 : <<'FUN'
-@reduce callback: <acc> with the wrapped tag <tag> appended when it names a
-record of <candidate> on <tier>, and as it was otherwise.
+@reduce callback. Prints <acc> with <tag> added when it is the tag of
+<tier> for <candidate>, and unchanged otherwise.
   $1 acc   $2 tag   $3 candidate   $4 tier
 FUN
 __releases__attempt__pick_record() {
@@ -382,10 +374,9 @@ __releases__attempt__pick_record() {
 }
 
 : <<'FUN'
-Prints true when the tag <tag> names a record of <candidate> on <tier>:
-its name parses to the tier, the commit it points at carries the record
-trailer, and that commit's parent is the candidate. False otherwise, a tag
-that names no version included.
+Prints true when <tag> is the tag of <tier> for <candidate>: its name is a
+version on that tier, it points at a release commit, and that commit's
+parent is the candidate. Prints false otherwise.
 FUN
 __releases__attempt__is_record_of() {
   __releases__attempt__is_record_of__parsed="$(versions__parse_version "$1" 2>/dev/null)" || {
