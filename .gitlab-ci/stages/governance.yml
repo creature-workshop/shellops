@@ -6,3 +6,4 @@ include:
   - local: /.gitlab-ci/jobs/govern--code-review-hygiene.yml
   - local: /.gitlab-ci/jobs/govern--plan-version.yml
   - local: /.gitlab-ci/jobs/linear--sync-refs.yml
+  - local: /.gitlab-ci/jobs/shell--lints-added.yml

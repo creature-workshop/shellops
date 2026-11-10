@@ -23,9 +23,9 @@ DOC
 
   @hint() {
     printf '%s\n' \
-      "Use the @-sigil verbs (@get, @set, @map, ...) or @jq for arbitrary" \
-      "filters. If a call genuinely cannot be expressed via the API, mark it" \
-      "with '# structs-lint: allow' and explain why."
+      "Use the @-sigil verbs (@get, @set, @map, ...). If a call genuinely" \
+      "cannot be expressed via the API, mark it with '# structs-lint: allow'" \
+      "and explain why."
   }
 
   @run() {

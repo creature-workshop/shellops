@@ -737,6 +737,7 @@
               "test/structs-lint-boolean-tests.bats",
               "test/structs-lint-booleans.bats",
               "test/structs-lint-enums.bats",
+              "test/structs-lint-jq-program.bats",
               "test/structs-lint-spelling-tests.bats",
               "test/structs-lint-string-tests.bats",
               "test/structs-lint.bats",
