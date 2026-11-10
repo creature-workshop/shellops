@@ -2,8 +2,10 @@
 # Covers lib/releases/_attempt.sh: an attempt against a fixed candidate in a
 # clone of a bare origin, earning alpha, beta and rc on records off the
 # candidate while landings move the trunk under it; a red tier stopping it
-# and a second run resuming at that tier; and a name another attempt took on
-# another candidate stopping it. The candidate proof is recorded, not run.
+# and a second run resuming at that tier; a failed promotion stopping it
+# before the next tier, and a second run promoting that tag; and a name
+# another attempt took on another candidate stopping it. The candidate proof
+# and the promotion are stubs that record their calls.
 # shellcheck disable=SC2317,SC2030,SC2031
 
 setup() {
@@ -32,6 +34,19 @@ setup() {
     printf '%s %s\n' "$1" "$2" >> "$PROVED"
     case "$2" in
       *".$RED") return 1 ;;
+    esac
+    return 0
+  }
+
+  # The promotion, as a stub: it records each tag and fails for the tier
+  # REFUSED names.
+  PUT="$BATS_TEST_TMPDIR/put"
+  : > "$PUT"
+  REFUSED=""
+  releases__release_promote() {
+    printf '%s\n' "$1" >> "$PUT"
+    case "$1" in
+      *".$REFUSED") return 1 ;;
     esac
     return 0
   }
@@ -95,6 +110,7 @@ origin_tag_commit() {
     assert_equal "$(releases__record__at "$tag")" "$tag"
   done
   assert_equal "$(cat "$PROVED")" "$(printf '%s 0.67.0-1.alpha\n%s 0.67.0-1.beta\n%s 0.67.0-1.rc' "$CANDIDATE" "$CANDIDATE" "$CANDIDATE")"
+  assert_equal "$(cat "$PUT")" "$(printf '0.67.0-1.alpha\n0.67.0-1.beta\n0.67.0-1.rc')"
   assert_equal "$(git -C "$ORIGIN" log -1 --format=%s main)" "merge: two"
 
   CERTIFIED="$(git -C "$WORK" ls-remote origin refs/heads/certified | cut -f1)"
@@ -127,6 +143,35 @@ origin_tag_commit() {
   assert_equal "$(origin_tag_commit 0.67.0-1.alpha)" "$ALPHA"
   assert_equal "$(cat "$PROVED")" "$(printf '%s 0.67.0-1.beta\n%s 0.67.0-1.rc' "$CANDIDATE" "$CANDIDATE")"
   assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "1"
+}
+
+@test "releases__attempt__run: a failed beta promotion stops the attempt with no rc tag, and the next run promotes the same beta and cuts rc" {
+  REFUSED=beta
+  run --separate-stderr releases__attempt__run "$CANDIDATE"
+  assert_failure
+  [[ "$stderr" == *"0.67.0-1.beta could not be promoted to the beta sites"* ]]
+  @get at13 "$output" '.stopped'
+  assert_equal "$at13" "beta"
+  @get at14 "$output" '.earned'
+  @join at15 "$at14" ' '
+  assert_equal "$at15" "0.67.0-1.alpha"
+  assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta"
+  assert_equal "$(cat "$PUT")" "$(printf '0.67.0-1.alpha\n0.67.0-1.beta')"
+  assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "0"
+  BETA="$(origin_tag_commit 0.67.0-1.beta)"
+
+  REFUSED=""
+  : > "$PROVED"
+  : > "$PUT"
+  run --separate-stderr releases__attempt__run "$CANDIDATE"
+  assert_success
+  @get at16 "$output" '.earned'
+  @join at17 "$at16" ' '
+  assert_equal "$at17" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
+  assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
+  assert_equal "$(origin_tag_commit 0.67.0-1.beta)" "$BETA"
+  assert_equal "$(cat "$PROVED")" "$CANDIDATE 0.67.0-1.rc"
+  assert_equal "$(cat "$PUT")" "$(printf '0.67.0-1.alpha\n0.67.0-1.beta\n0.67.0-1.rc')"
 }
 
 @test "releases__attempt__run: a name another attempt took on another candidate stops this one" {
