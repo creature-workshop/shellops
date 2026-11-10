@@ -88,26 +88,29 @@ __ecosystems__sync_one() {
 
 : <<'PUB_FUN'
 Prints the files every declared ecosystem's sync writes, as one array, the
-ecosystems sorted by id; empty for a manifest declaring none. Non-zero when a
-declared ecosystem is not registered.
+ecosystems sorted by id; empty for a manifest declaring none. Non-zero, and
+prints nothing, when a declared ecosystem is not registered or its role
+fails, so a caller never reads a list with an ecosystem's files missing.
 
   ecosystems__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
 PUB_FUN
 ecosystems__version_files() {
   __ecosystems__require_registered || return 1
-  @arr __ecosystems__version_files__arr_2
-  @reduce __ecosystems__version_files__out __ecosystems__append_files "$(ecosystems__declared)" "$__ecosystems__version_files__arr_2"
-  println "$__ecosystems__version_files__out"
+  @arr __ecosystems__append_files__files  # private-name-check: allow -- the list the callback gathers across the walk, started empty here
+  @foreach __ecosystems__append_files "$(ecosystems__declared)" || return 1
+  println "$__ecosystems__append_files__files"
 }
 
 : <<'FUN'
-@reduce callback: the files of the wrapped ecosystem $2 appended to the
-accumulator $1.
+@foreach callback: appends the files of the wrapped ecosystem $1 to the
+list in __ecosystems__append_files__files, which ecosystems__version_files
+starts empty and prints after the walk. Fails when the role does, and the
+walk stops there.
 FUN
 __ecosystems__append_files() {
-  @unwrap __ecosystems__append_files__unwrap_3 "$2"
-  @concat __ecosystems__append_files__out "$1" "$(kinds__call ecosystem "$__ecosystems__append_files__unwrap_3" version_files)"
-  println "$__ecosystems__append_files__out"
+  @unwrap __ecosystems__append_files__id "$1"
+  __ecosystems__append_files__role="$(kinds__call ecosystem "$__ecosystems__append_files__id" version_files)" || return 1
+  @concat __ecosystems__append_files__files "$__ecosystems__append_files__files" "$__ecosystems__append_files__role"
 }
 
 : <<'FUN'

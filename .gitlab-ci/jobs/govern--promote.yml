@@ -25,4 +25,7 @@
   script:
     - ./action git config "Blizz" "blizz@kernelle-soft.com"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
+    # The provenance check masks the release files, and the cargo ecosystem
+    # names its files through cargo; the action fails before any push without it.
+    - ./cli/install rustup
     - ./action release promote "$CI_COMMIT_TAG"

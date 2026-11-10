@@ -3,6 +3,7 @@
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/sites/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
@@ -24,6 +25,9 @@ order. A refused site stops the ones after it. A project that declares no
 ladder puts it nowhere, and says so. Non-zero when the ladder does not
 climb the rung, or a site is refused (releases__release_reach says how).
 
+Fails before any site is reached when the release files cannot be named
+(__releases__reach__require_release_files says why).
+
 Usage: releases__release_promote <version>
 PUB_FUN
 releases__release_promote() {
@@ -41,11 +45,23 @@ releases__release_promote() {
     return 0
   fi
 
+  __releases__reach__require_release_files || return 1
   @join __releases__release_promote__join_1 "$__releases__release_promote__sites" ", "
   log "A ${__releases__release_promote__rung} tag reaches $__releases__release_promote__join_1."
   @any __releases__release_promote__refused __releases__reach__site_refused "$__releases__release_promote__sites" "$1"
 
   @is_false "$__releases__release_promote__refused"
+}
+
+: <<'FUN'
+Fails when the release files cannot be named, before a promotion pushes
+anything. Moving a branch masks those files in the provenance check, and
+naming them needs the tools the declared ecosystems read their manifests
+with, cargo for a workspace among them. A job missing one finds out here,
+with the tag still unpushed, not at the first branch after the tag went up.
+FUN
+__releases__reach__require_release_files() {
+  releases__release_files >/dev/null
 }
 
 : <<'FUN'

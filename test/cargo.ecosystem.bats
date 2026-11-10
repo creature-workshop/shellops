@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Covers the cargo ecosystem, cargo.ecosystem.op.sh over ecosystem.sh: the
-# files its version sync writes for a single crate and for a workspace, and
-# the sync handing the manifest's path and workspace flag to cargo
+# files its version sync writes for a single crate and for a workspace, the
+# workspace case refusing when cargo is not on PATH rather than installing
+# it, and the sync handing the manifest's path and workspace flag to cargo
 # sync-version after provisioning rustup. The roles are reached the way the
 # ecosystems library reaches them, through the ecosystem kind.
 # shellcheck disable=SC2317
@@ -48,6 +49,10 @@ make_fake_tooling() {
   stub_manifest_crate engine/Cargo.toml true
   CARGO_PREPARED=
   rustup__prepare_cargo() { CARGO_PREPARED=1; }
+  __cargo__ecosystem__cargo_present() {
+    @true present
+    println "$present"
+  }
   cargo__workspace_sync_manifests() {
     [ "$CARGO_PREPARED" = 1 ] || return 1
     @arr at_out "$1" engine/member/Cargo.toml
@@ -58,6 +63,22 @@ make_fake_tooling() {
   assert_success
   @arr at3 engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml
   assert_output "$at3"
+}
+
+@test "cargo version_files: a workspace without cargo on PATH fails naming ops install, installs nothing and reads nothing" {
+  stub_manifest_crate engine/Cargo.toml true
+  make_fake_tooling
+  rustup__prepare_cargo() { :; }
+  __cargo__ecosystem__cargo_present() {
+    @false present
+    println "$present"
+  }
+  cargo__workspace_sync_manifests() { echo "the workspace should not have been read" >&2; exit 1; }
+
+  SHELLOPS_DIR="$FAKE" run kinds__call ecosystem cargo version_files
+  assert_failure
+  assert_output --partial "run 'ops install rustup' before this step"
+  [ ! -e "$FAKE/calls" ]
 }
 
 @test "cargo sync_version: provisions rustup, then hands the manifest's path and workspace to cargo sync-version" {

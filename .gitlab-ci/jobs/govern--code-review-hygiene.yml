@@ -6,6 +6,9 @@
 # runs if that job failed). GIT_DEPTH 0 gives the check_area_new_mapped gate the
 # MR diff base commit, so it can tell whether an area/new PR also updates the
 # testing config.
+#
+# The version-bump check names the version files, and the cargo ecosystem
+# names its files through cargo, so the job installs rustup first.
 
 "shellops/govern/code-review-hygiene":
   extends:
@@ -18,4 +21,5 @@
   variables:
     GIT_DEPTH: "0"
   script:
+    - ./cli/install rustup
     - cli/pr-hygiene

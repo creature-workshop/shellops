@@ -3,7 +3,8 @@
 # manifest declares, the tag pushed to the site's repository and its branch
 # moved to the commit, a site the rung does not name taking nothing, a site
 # naming no kind taking nothing, a project with no ladder putting nothing;
-# and a promotion walking every site the rung names, in the ladder's order.
+# a promotion walking every site the rung names, in the ladder's order; and
+# release files that cannot be named stopping a promotion before any site.
 # The ladders are shellops' own and two fixtures. The git primitives are
 # recorded rather than run.
 # shellcheck disable=SC2317
@@ -26,6 +27,12 @@ setup() {
   git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; }
   git__remote_set() { :; }
   git__authorize_host() { :; }
+  # The release files the provenance check masks; the fixture repository
+  # declares no ecosystem, so there are none to name.
+  releases__release_files() {
+    @arr no_files
+    println "$no_files"
+  }
   promotion__load_ladders "$SHELLOPS_DIR/.scripts"
   load_fixture_ladders
   LADDER=short
@@ -208,6 +215,18 @@ staging-github main $(head_sha)"
   run releases__release_promote 1.2.0-beta.1
   assert_failure
   assert_equal "$(cat "$MOVES")" "origin staging $(head_sha)"
+}
+
+@test "releases__release_promote: release files that cannot be named stop the promotion before any site" {
+  LADDER=shellops
+  tag_head 1.2.0-beta.1
+  releases__release_files() { error "cargo ecosystem: cargo is not on PATH"; return 1; }
+
+  run releases__release_promote 1.2.0-beta.1
+  assert_failure
+  assert_output --partial "cargo is not on PATH"
+  assert_equal "$(cat "$PUSHES")" ""
+  assert_equal "$(cat "$MOVES")" ""
 }
 
 @test "releases__release_promote: a dev tag reaches no site" {

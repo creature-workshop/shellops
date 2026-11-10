@@ -2,8 +2,9 @@
 # Covers lib/ecosystems/api.sh and declaration.sh: the ecosystem kind, the
 # ids the repository declares in .ops/config/ecosystems.yaml or the
 # manifest, their settings, the version sync reaching every declared ecosystem by id, their
-# version files gathered with the ecosystems sorted by id, and a declared
-# ecosystem that is not registered refused before any role runs.
+# version files gathered with the ecosystems sorted by id, a role that fails
+# failing the list, and a declared ecosystem that is not registered refused
+# before any role runs.
 # shellcheck disable=SC2317
 
 setup() {
@@ -106,6 +107,17 @@ stub_ecosystem() {
   run ecosystems__version_files
   assert_success
   assert_struct '[]'
+}
+
+@test "ecosystems__version_files: a role that fails fails the list, so no file goes missing quietly" {
+  declare_ecosystems '{"cargo": {}}'
+  stub_ecosystem cargo
+  eval "$(kinds__fn cargo version_files)() { error 'cargo ecosystem: cargo is not on PATH'; return 1; }"
+
+  run ecosystems__version_files
+  assert_failure
+  assert_output --partial "cargo is not on PATH"
+  refute_output --partial "cargo.lock"
 }
 
 @test "a declared ecosystem that is not registered is refused, before any role runs" {
