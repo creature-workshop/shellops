@@ -189,8 +189,7 @@ testing__metrics__collect_review() {
   fi
 
   __testing__metrics__collect_review__dir="$(mktemp -d)"
-  if ! @all __testing__metrics__collect_review__unpacked __testing__metrics__collect__unpack "$__testing__metrics__collect_review__jobs" "$1" "$__testing__metrics__collect_review__dir"; @is_false "$__testing__metrics__collect_review__unpacked"; then
-    warn "testing/metrics: no record read from review $2: an archive of its $__testing__metrics__collect__RUN_JOB or $__testing__metrics__collect__VERDICT_JOB job cannot be read."
+  if ! @all __testing__metrics__collect_review__unpacked __testing__metrics__collect__unpack "$__testing__metrics__collect_review__jobs" "$1" "$__testing__metrics__collect_review__dir" "$2"; @is_false "$__testing__metrics__collect_review__unpacked"; then
     rm -rf "$__testing__metrics__collect_review__dir"
     return 1
   fi
@@ -201,7 +200,7 @@ testing__metrics__collect_review() {
   rm -rf "$__testing__metrics__collect_review__dir"
 
   if [ "$__testing__metrics__collect_review__copied" -eq 0 ]; then
-    warn "testing/metrics: no record read from review $2: the archives of its $__testing__metrics__collect__RUN_JOB or $__testing__metrics__collect__VERDICT_JOB job hold no record."
+    warn "testing/metrics: no record read from review $2: $(__testing__metrics__collect__archives_of "$__testing__metrics__collect_review__jobs") no record."
     return 1
   fi
   println "$__testing__metrics__collect_review__copied"
@@ -209,13 +208,33 @@ testing__metrics__collect_review() {
 
 :<<'FUN'
 @all callback: unpacks one job's archive into the directory every archive
-of the review is read from. A job's id is wrapped, as @all hands a member.
+of the review is read from, and warns, naming the job, when the archive
+cannot be read. A job's id is wrapped, as @all hands a member.
 
-  $1 job id (wrapped)   $2 forge options   $3 the directory
+  $1 job id (wrapped)   $2 forge options   $3 the directory   $4 review number
 FUN
 __testing__metrics__collect__unpack() {
   @unwrap __testing__metrics__collect__unpack__id "$1"
-  forge__unpack_job_artifacts "$2" "$__testing__metrics__collect__unpack__id" "$3"
+  if ! forge__unpack_job_artifacts "$2" "$__testing__metrics__collect__unpack__id" "$3"; then
+    warn "testing/metrics: no record read from review $4: the archive of job $__testing__metrics__collect__unpack__id cannot be read."
+    return 1
+  fi
+}
+
+:<<'FUN'
+Prints the jobs' archives as the subject of a warning: "the archive of job
+201 holds" for one job, "the archives of jobs 201, 202 hold" for several.
+
+  $1 job ids (struct array)
+FUN
+__testing__metrics__collect__archives_of() {
+  @len __testing__metrics__collect__archives_of__count "$1"
+  @join __testing__metrics__collect__archives_of__ids "$1" ", "
+  if [ "$__testing__metrics__collect__archives_of__count" -eq 1 ]; then
+    println "the archive of job $__testing__metrics__collect__archives_of__ids holds"
+    return 0
+  fi
+  println "the archives of jobs $__testing__metrics__collect__archives_of__ids hold"
 }
 
 :<<'FUN'

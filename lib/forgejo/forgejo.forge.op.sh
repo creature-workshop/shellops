@@ -300,13 +300,12 @@ FUN
         "$__forgejo_list_review_thread_comments__http_opts"
     )" || return 1
     @arr __at10
-    __forgejo_list_review_thread_comments__comments="$(
-      @reduce __forgejo__add_review_comments \
-        "$__forgejo_list_review_thread_comments__reviews" \
-        "$__at10" \
-        "$__forgejo_list_review_thread_comments__options" \
-        "$__forgejo_list_review_thread_comments__http_opts"
-    )" || return 1
+    @reduce __forgejo_list_review_thread_comments__comments __forgejo__add_review_comments \
+      "$__forgejo_list_review_thread_comments__reviews" \
+      "$__at10" \
+      "$__forgejo_list_review_thread_comments__options" \
+      "$__forgejo_list_review_thread_comments__http_opts" \
+      || return 1
 
     @jq __at_out "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
     println "$__at_out"

@@ -605,11 +605,11 @@ __scheduler__landing__row_problem() {
   __scheduler__landing__row_problem__acc="$1"
   @get __scheduler__landing__row_problem__event "$2" '.event' ''
   @get __scheduler__landing__row_problem__to "$2" '.to' ''
-  if ! @enum_check scheduler__landing__EVENT "$__scheduler__landing__row_problem__event" >/dev/null 2>&1; then
+  if ! @enum_check __scheduler__landing__row_problem__event_checked scheduler__landing__EVENT "$__scheduler__landing__row_problem__event" >/dev/null 2>&1; then
     @wrap __scheduler__landing__row_problem__wrap_59 "a row names an event the queue does not judge: $__scheduler__landing__row_problem__event"
     @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_59"
   fi
-  if ! @enum_check scheduler__landing__STATE "$__scheduler__landing__row_problem__to" >/dev/null 2>&1; then
+  if ! @enum_check __scheduler__landing__row_problem__to_checked scheduler__landing__STATE "$__scheduler__landing__row_problem__to" >/dev/null 2>&1; then
     @wrap __scheduler__landing__row_problem__wrap_60 "a row goes to a state the queue does not have: $__scheduler__landing__row_problem__to"
     @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_60"
   fi
@@ -626,7 +626,7 @@ __scheduler__landing__row_problem() {
 FUN
 __scheduler__landing__action_problem() {
   @unwrap __scheduler__landing__action_problem__name "$2"
-  if @enum_check scheduler__landing__ACTION "$__scheduler__landing__action_problem__name" >/dev/null 2>&1; then
+  if @enum_check __scheduler__landing__action_problem__name_checked scheduler__landing__ACTION "$__scheduler__landing__action_problem__name" >/dev/null 2>&1; then
     println "$1"
     return 0
   fi
@@ -646,7 +646,7 @@ __scheduler__landing__status_problem() {
     println "$1"
     return 0
   fi
-  if @enum_check scheduler__landing__STATUS "$__scheduler__landing__status_problem__status" >/dev/null 2>&1; then
+  if @enum_check __scheduler__landing__status_problem__status_checked scheduler__landing__STATUS "$__scheduler__landing__status_problem__status" >/dev/null 2>&1; then
     println "$1"
     return 0
   fi

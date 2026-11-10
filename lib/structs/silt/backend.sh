@@ -788,6 +788,9 @@ __structs__silt__place() {
   __structs__silt__value "$2"
   __structs__silt__place__null_parent "$__structs__silt__place__path"
   if ! silt__set __structs__silt__set__doc "$__structs__silt__set__doc" "$__structs__silt__place__path" "$__structs__silt__value__doc" 2>/dev/null; then
+    # A place SILT refuses can leave the spill file a value too large for
+    # an argument went through; SILT removes it only on its own way out.
+    __silt__unspill
     fatal "put: cannot set field at '$__structs__silt__place__path'"
     return 1
   fi
