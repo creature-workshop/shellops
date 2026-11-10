@@ -282,8 +282,7 @@ stage_review_record() {
 stage_shard() {
   stage_record "$1" selected impacted_areas "$5" 10 40 "${7:-passed}"
   jq --arg pipeline "$2" --argjson index "$3" --argjson total "$4" --argjson selected "$5" --arg tests "$6" --arg status "${7:-passed}" \
-    '.run.review = "42" | .run.pipeline = $pipeline | .run.shard = {index: $index, total: $total}
-     | .suites = [{suite: "unit", runner: "bats", selected: $selected, total: 10, duration_seconds: 40, status: $status, escape_key: "file-path", tests: ($tests | split(","))}]' \
+    '.run.review = "42" | .run.pipeline = $pipeline | .run.shard = {index: $index, total: $total} | .suites = [{suite: "unit", runner: "bats", selected: $selected, total: 10, duration_seconds: 40, status: $status, escape_key: "file-path", tests: ($tests | split(","))}]' \
     "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" > "$TEST_TMP/shard.json"
   mv "$TEST_TMP/shard.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
 }

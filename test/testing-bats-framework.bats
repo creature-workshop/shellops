@@ -48,6 +48,7 @@ write_fixture() {
 # test/lib/bats-*/, which run_all's find already skips.
 stub_bats() {
   mkdir -p "$TEST_PROJ/test/lib/bats-core/bin"
+  # shellcheck disable=SC2016  # the stub body must keep ${BATS_TEST_TIMEOUT:-} for the fake bats to expand
   printf '#!/bin/sh\nprintf "ARGV: %%s\\n" "$*"\nprintf "TIMEOUT: %%s\\n" "${BATS_TEST_TIMEOUT:-}"\n' \
     > "$TEST_PROJ/test/lib/bats-core/bin/bats"
   chmod +x "$TEST_PROJ/test/lib/bats-core/bin/bats"

@@ -50,11 +50,11 @@ fingerprint__secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 Co-located filter that unions two suite-keyed selection maps, resolved under
 $SHELLOPS_DIR.
 CONST
+__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
+
 # CONST: The newline a struct array of files is joined with to deal it.
 __testing__dispatch__NL='
 '
-
-__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
 
 # CONST: The review label that forces a full run, bypassing impacted-test selection.
 __testing__dispatch__FULL_SUITE_LABEL="testing/full-suite"
@@ -1412,7 +1412,7 @@ __testing__dispatch__run_suite_in_full_shard() {
     return
   fi
 
-  __testing__dispatch__run_suite_in_full_shard__all="$(testing__suite_files "$2")"
+  __testing__dispatch__run_suite_in_full_shard__all="$(testing__metrics__suite_files "$2")"
   @len __testing__dispatch__run_suite_in_full_shard__total "$__testing__dispatch__run_suite_in_full_shard__all"
   __testing__dispatch__run_suite_in_full_shard__files="$(__testing__dispatch__dealt_files \
     "$__testing__dispatch__run_suite_in_full_shard__all"
