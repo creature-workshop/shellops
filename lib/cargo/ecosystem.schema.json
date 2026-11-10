@@ -3,12 +3,12 @@
   "description": "Cargo ecosystem: a Rust crate or workspace whose version follows the release.",
   "properties": {
     "path": {
-      "type": "string",
+      "type": ["string", "null"],
       "default": "Cargo.toml",
       "description": "The Cargo.toml the release syncs, relative to the repository root."
     },
     "workspace": {
-      "type": "boolean",
+      "type": ["boolean", "null"],
       "default": true,
       "description": "Whether [workspace.package] carries the version; false for a single crate."
     }

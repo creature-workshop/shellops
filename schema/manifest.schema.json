@@ -68,7 +68,7 @@
       "$ref": "manifest.optional.schema.json#/properties/build-targets"
     },
     "naming": {
-      "type": "object",
+      "type": ["object", "null"],
       "description": "Optional names for the version lines, which a release's title carries after the version: the current major's and the current minor's. A repository that names none titles a release by its version alone.",
       "required": [
         "major",
@@ -92,7 +92,7 @@
       "additionalProperties": false
     },
     "ecosystems": {
-      "type": "object",
+      "type": ["object", "null"],
       "description": "The ecosystems this repository is written in, declared once (ADR 000006), keyed by ecosystem id. Each id's block is described by the ecosystem's own fragment beside its module (lib/<id>/ecosystem.schema.json); this block mirrors that composition, so an id with no fragment is rejected. Registries that select by ecosystem read this, and a release syncs every version file the declared ecosystems name.",
       "properties": {
         "cargo": {
