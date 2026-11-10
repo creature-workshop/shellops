@@ -48,18 +48,47 @@ __cargo__ecosystem__version_files() {
 : <<'FUN'
 The Cargo manifests the version sync writes: the workspace manifest plus every
 member that pins an internal dep in workspace mode, the one Cargo.toml
-otherwise.
+otherwise. Reading a workspace needs cargo, so that branch fails when the
+job has not provisioned it.
 FUN
 __cargo__ecosystem__manifests() {
   __cargo__ecosystem__manifests__path="$(__cargo__ecosystem__path)"
   if @is_true "$(__cargo__ecosystem__workspace)"; then
-    rustup__prepare_cargo
+    __cargo__ecosystem__require_cargo || return 1
     cargo__workspace_sync_manifests "$__cargo__ecosystem__manifests__path"
     return
   fi
 
   @arr __cargo__ecosystem__manifests__out "$__cargo__ecosystem__manifests__path"
   println "$__cargo__ecosystem__manifests__out"
+}
+
+: <<'FUN'
+Puts the provisioned toolchain on this process's PATH and fails, naming
+what to run, when cargo is still not there. A role never installs a tool:
+the job provisions cargo with `ops install rustup` before it calls a step
+that reads the workspace, and this check is where a job that did not finds
+out.
+FUN
+__cargo__ecosystem__require_cargo() {
+  rustup__prepare_cargo
+  if @is_true "$(__cargo__ecosystem__cargo_present)"; then
+    return 0
+  fi
+  error "cargo ecosystem: cargo is not on PATH, and reading the workspace needs it; run 'ops install rustup' before this step."
+  return 1
+}
+
+: <<'FUN'
+Prints true when cargo is on PATH, false otherwise.
+FUN
+__cargo__ecosystem__cargo_present() {
+  if command -v cargo >/dev/null 2>&1; then
+    @true __cargo__ecosystem__cargo_present__out
+  else
+    @false __cargo__ecosystem__cargo_present__out
+  fi
+  println "$__cargo__ecosystem__cargo_present__out"
 }
 
 : <<'FUN'
