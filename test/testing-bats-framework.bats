@@ -43,13 +43,33 @@ write_fixture() {
 }
 
 # Writes an executable stand-in for bats at the path __testing__frameworks__bats__binary prefers, so
-# a test can assert on the argv the runner builds rather than on what bats does
-# with it. Lives under test/lib/bats-*/, which run_all's find already skips.
+# a test can assert on the argv the runner builds, and the per-test timeout it
+# hands bats, rather than on what bats does with them. Lives under
+# test/lib/bats-*/, which run_all's find already skips.
 stub_bats() {
   mkdir -p "$TEST_PROJ/test/lib/bats-core/bin"
-  printf '#!/bin/sh\nprintf "ARGV: %%s\\n" "$*"\n' \
+  printf '#!/bin/sh\nprintf "ARGV: %%s\\n" "$*"\nprintf "TIMEOUT: %%s\\n" "${BATS_TEST_TIMEOUT:-}"\n' \
     > "$TEST_PROJ/test/lib/bats-core/bin/bats"
   chmod +x "$TEST_PROJ/test/lib/bats-core/bin/bats"
+}
+
+# Writes a one-test bats fixture at $TEST_PROJ/$1 whose test sleeps for $2
+# seconds and then passes, then echoes the fixture's absolute path. The
+# timeout tests run it under a shorter per-test timeout.
+write_slow_fixture() {
+  local rel="$1" seconds="$2"
+
+  mkdir -p "$TEST_PROJ/$(dirname "$rel")"
+  printf '@test "%s" {\n  sleep %s\n}\n' "$rel" "$seconds" > "$TEST_PROJ/$rel"
+  printf '%s' "$TEST_PROJ/$rel"
+}
+
+# Runs the runner's role $1 with the remaining arguments as shard $2 of $3,
+# the way GitLab's parallel jobs are told their place.
+as_shard() {
+  local role="$1" index="$2" total="$3"
+  shift 3
+  CI_NODE_INDEX="$index" CI_NODE_TOTAL="$total" "$role" "$@"
 }
 
 @test "register: the bats adapter self-registers on import" {
@@ -200,6 +220,69 @@ stub_bats() {
   assert_output --partial "no test directory"
 }
 
+@test "run_selected: hands bats the per-test timeout the suite names, and 600 seconds when it names none" {
+  setup_proj
+  stub_bats
+
+  run bats_run_selected '{"test_timeout_secs":30}' one.bats
+  assert_success
+  assert_output --partial "TIMEOUT: 30"
+
+  run bats_run_selected "{}" one.bats
+  assert_success
+  assert_output --partial "TIMEOUT: 600"
+}
+
+@test "run_selected: a test that outruns the suite's timeout fails, naming the timeout" {
+  setup_proj
+
+  run bats_run_selected '{"test_timeout_secs":1}' "$(write_slow_fixture slow.bats 5)"
+  assert_failure
+  assert_output --partial "timeout after 1s"
+}
+
+@test "run_selected: one of several shards runs its share of the files, sorted" {
+  setup_proj
+  stub_bats
+
+  run as_shard bats_run_selected 1 2 "{}" c.bats a.bats b.bats
+  assert_success
+  assert_output --partial "ARGV: --jobs 1 a.bats c.bats"
+
+  run as_shard bats_run_selected 2 2 "{}" c.bats a.bats b.bats
+  assert_success
+  assert_output --partial "ARGV: --jobs 1 b.bats"
+}
+
+@test "run_selected: a shard with no file runs nothing and passes" {
+  setup_proj
+  stub_bats
+
+  run as_shard bats_run_selected 3 3 "{}" a.bats b.bats
+  assert_success
+  refute_output --partial "ARGV:"
+  assert_output --partial "has no test files"
+}
+
+@test "run_all: one of several shards runs its share of the suite" {
+  setup_proj
+  stub_bats
+  write_fixture test/one.bats pass >/dev/null
+  write_fixture test/two.bats pass >/dev/null
+  write_fixture test/three.bats pass >/dev/null
+
+  run as_shard bats_run_all 1 2 "{}"
+  assert_success
+  assert_output --partial "test/one.bats"
+  assert_output --partial "test/two.bats"
+  refute_output --partial "test/three.bats"
+
+  run as_shard bats_run_all 2 2 "{}"
+  assert_success
+  assert_output --partial "test/three.bats"
+  refute_output --partial "test/one.bats"
+}
+
 @test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {
   local frag
   frag="$(bats_suite_schema)"
@@ -217,6 +300,9 @@ stub_bats() {
   assert_equal "$at4" "integer"
   @get at5 "$frag" '.properties.jobs.minimum'
   assert_equal "$at5" "1"
+  # test_timeout_secs bounds one test; a hung test then fails by name.
+  @get at7 "$frag" '.properties.test_timeout_secs.type'
+  assert_equal "$at7" "integer"
   # bats names no discovery in its bare fragment: the composer generates the
   # discovery property (default plus bats's opted-in sibling/filename) into the
   # runner's enum, so the fragment itself carries none.
