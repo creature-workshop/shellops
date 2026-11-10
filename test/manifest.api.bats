@@ -289,3 +289,119 @@ JSON
   run manifest__get version_format
   assert_failure
 }
+
+@test "manifest__get: a null in an optional key leaves the other keys readable" {
+  jq '."command-name" = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get org
+  assert_success
+  assert_output "test-org"
+}
+
+@test "manifest__get: a key with no value in .ops/config/manifest.yaml is null, and the other keys read" {
+  rm "$TEST_PROJ/manifest.json"
+  mkdir -p "$TEST_PROJ/.ops/config"
+  printf '%s\n' \
+    'name: Test Project' \
+    'description: A test manifest for bats' \
+    'command-name:' \
+    'org: test-org' \
+    'repo: test-repo' \
+    > "$TEST_PROJ/.ops/config/manifest.yaml"
+
+  run manifest__get org
+  assert_success
+  assert_output "test-org"
+  run manifest__get command_name
+  assert_success
+  assert_output ""
+}
+
+@test "manifest__get: a key that is null reads its default, as a key the manifest leaves out does" {
+  jq '."default-channel" = null | ."auto-promote-until" = null | ."version-format" = null' \
+    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get bump__default_channel
+  assert_success
+  assert_output "dev"
+  run manifest__get bump__auto_promote_until
+  assert_success
+  assert_output "stable"
+  run manifest__get version_format
+  assert_success
+  assert_output "increment"
+}
+
+@test "manifest__get: a key with no default of its own reads empty when it is null and when it is left out" {
+  jq '."command-name" = null | .promotion = null | .naming = null | del(."linear-team")' \
+    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  for key in command_name promotion major_name linear_team; do
+    run manifest__get "$key"
+    assert_success
+    assert_output ""
+  done
+}
+
+@test "manifest__get: null cargo settings read their defaults, and an explicit false stays false" {
+  jq '.ecosystems = {cargo: {path: null, workspace: null}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get cargo_path
+  assert_output "Cargo.toml"
+  run manifest__get cargo_workspace
+  assert_output "true"
+
+  jq '.ecosystems.cargo.workspace = false' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get cargo_workspace
+  assert_success
+  assert_output "false"
+}
+
+@test "manifest__get: null maps read as empty maps, and a null ecosystems declares no cargo" {
+  jq '.ecosystems = null | .agents = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get ecosystems
+  assert_success
+  assert_output "{}"
+  run manifest__get agents_providers
+  assert_success
+  assert_output "{}"
+  run manifest__get cargo_declared
+  assert_success
+  assert_output "false"
+}
+
+@test "manifest__get: null labels, testing, build-targets and blizz pass the schema" {
+  jq '.labels = null | .testing = null | ."build-targets" = null | .blizz = null' \
+    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get org
+  assert_success
+  assert_output "test-org"
+}
+
+@test "manifest__get: a null in a required key fails the schema" {
+  jq '.repo = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get org
+  assert_failure
+  assert_output --partial "expected string, got null"
+}
+
+@test "manifest__get: latest fails when the manifest has no release record" {
+  jq 'del(.latest)' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
+
+  run manifest__get latest
+  assert_failure
+  assert_output --partial "manifest key 'latest' is unset, and it has no default"
+}
