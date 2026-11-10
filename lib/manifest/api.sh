@@ -17,13 +17,15 @@ import \
 
 __manifest__api_schema_file="$SHELLOPS_DIR/schema/manifest.schema.json"
 
+@obj __manifest__api_cache
+
 : <<'CONST'
 Memoization keyed by logical schema key. A single struct object stands in for
 the bash associative array we can't use in POSIX sh; cached values are always
 defined (the read path only caches after the null/missing guard), so a missing
 key is indistinguishable from an uncached one.
 CONST
-__manifest__API_CACHE="$(@obj)"
+__manifest__API_CACHE="$__manifest__api_cache"
 
 : <<'FUN'
 Resolves a logical manifest key to its schema entry: either a jq path or the
@@ -72,7 +74,7 @@ __manifest__get__read_jq_path() {
     return 1
   fi
 
-  if ! __manifest__GET_VALUE="$(@get "$__manifest__get__read_jq_path__manifest_get__manifest" "$__manifest__get__path")"; then
+  if @get __manifest__get__read_jq_path__get_1 "$__manifest__get__read_jq_path__manifest_get__manifest" "$__manifest__get__path"; ! __manifest__GET_VALUE="$__manifest__get__read_jq_path__get_1"; then
     log "Failed to read manifest.json key '$__manifest__get__key'"
     return 1
   elif [ "$__manifest__GET_VALUE" = "null" ]; then
@@ -132,7 +134,7 @@ manifest__get() {
     return 1
   fi
 
-  __manifest__get__cached="$(@get "$__manifest__API_CACHE" "$__manifest__get__key" '')"
+  @get __manifest__get__cached "$__manifest__API_CACHE" "$__manifest__get__key" ''
   if @defined "$__manifest__get__cached"; then
     echo "$__manifest__get__cached"
     return 0
@@ -147,7 +149,7 @@ manifest__get() {
       ;;
   esac
 
-  __manifest__API_CACHE="$(@set "$__manifest__API_CACHE" "$__manifest__get__key" "$__manifest__GET_VALUE")"
+  @set __manifest__API_CACHE "$__manifest__API_CACHE" "$__manifest__get__key" "$__manifest__GET_VALUE"
 
   echo "$__manifest__GET_VALUE"
 }

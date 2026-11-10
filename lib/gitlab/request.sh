@@ -5,7 +5,7 @@ How a GitLab request is authorised and sent: the token check, the headers, the G
 FRAGMENT
 
 __gitlab__validate_token() {
-  __gitlab__validate_token__token="$(@get "$1" '.token')"
+  @get __gitlab__validate_token__token "$1" '.token'
   if ! @defined "$__gitlab__validate_token__token"; then
     error "No authorization token set"
     return 1
@@ -19,7 +19,8 @@ GitLab accepts personal access tokens, deploy tokens, and OAuth tokens
 via the "Bearer" Authorization header. Project access tokens work too.
 FUN
 __gitlab__http_opts() {
-  @obj '.auth' "Bearer $1"
+  @obj __gitlab__http_opts__out '.auth' "Bearer $1"
+  println "$__gitlab__http_opts__out"
 }
 
 :<<'FUN'
@@ -33,7 +34,8 @@ quoted JSON string forces @set to keep it a string.
 Usage: @set '{}' '.iid' "$(__gitlab__iid_var "$iid")"
 FUN
 __gitlab__iid_var() {
-  @encode_string "$1"
+  @encode_string __gitlab__iid_var__out "$1"
+  println "$__gitlab__iid_var__out"
 }
 
 :<<'FUN'
@@ -78,12 +80,12 @@ __gitlab__rest_paginate() {
   ! @defined "$__gitlab__rest_paginate__query" \
     || __gitlab__rest_paginate__query="&${__gitlab__rest_paginate__query}"
   __gitlab__rest_paginate__page=1
-  __gitlab__rest_paginate__all="$(@arr)"
+  @arr __gitlab__rest_paginate__all
 
   while true; do
     __gitlab__rest_paginate__result="$(http__get "${__gitlab__rest_paginate__endpoint}?page=${__gitlab__rest_paginate__page}&per_page=${__gitlab__rest_paginate__limit}${__gitlab__rest_paginate__query}" "$__gitlab__rest_paginate__http_opts")" || return 1
-    __gitlab__rest_paginate__count="$(@len "$__gitlab__rest_paginate__result")"
-    __gitlab__rest_paginate__all="$(@concat "$__gitlab__rest_paginate__all" "$__gitlab__rest_paginate__result")"
+    @len __gitlab__rest_paginate__count "$__gitlab__rest_paginate__result"
+    @concat __gitlab__rest_paginate__all "$__gitlab__rest_paginate__all" "$__gitlab__rest_paginate__result"
 
     [ "$__gitlab__rest_paginate__count" -lt "$__gitlab__rest_paginate__limit" ] && break
     __gitlab__rest_paginate__page=$((__gitlab__rest_paginate__page + 1))
@@ -98,11 +100,13 @@ payload (separate from the top-level GraphQL .errors that graphql__request
 already handles). Surface them with the operation name for debugging.
 FUN
 __gitlab__check_mutation_errors() {
-  __gitlab__check_mutation_errors__errors="$(@get "$1" ".${2}.errors" "$(@arr)")"
-  __gitlab__check_mutation_errors__count="$(@len "$__gitlab__check_mutation_errors__errors")"
+  @arr __gitlab__check_mutation_errors__arr_1
+  @get __gitlab__check_mutation_errors__errors "$1" ".${2}.errors" "$__gitlab__check_mutation_errors__arr_1"
+  @len __gitlab__check_mutation_errors__count "$__gitlab__check_mutation_errors__errors"
 
   if [ "$__gitlab__check_mutation_errors__count" -gt 0 ]; then
-    error "GitLab ${2} mutation failed: $(@join "$__gitlab__check_mutation_errors__errors" "; ")"
+    @join __gitlab__check_mutation_errors__join_2 "$__gitlab__check_mutation_errors__errors" "; "
+    error "GitLab ${2} mutation failed: $__gitlab__check_mutation_errors__join_2"
     return 1
   fi
 }

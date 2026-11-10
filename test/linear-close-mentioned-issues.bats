@@ -104,7 +104,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output '["123"]'
+  assert_struct '["123"]'
 }
 
 @test "close-mentioned-issues (forgejo): collect_review_numbers reads (#N) merge subjects" {
@@ -133,7 +133,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output '["42"]'
+  assert_struct '["42"]'
 }
 
 @test "close-mentioned-issues: collect_review_numbers is empty when range has no references" {
@@ -160,7 +160,7 @@ collect_review_numbers
 rm -rf "$TMPGIT"
 EOF
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "close-mentioned-issues: a declaration in a direct push commit closes, without a PR number" {
@@ -181,11 +181,12 @@ export CI_COMMIT_BEFORE_SHA="$(git rev-parse HEAD~1)"
 export CI_COMMIT_SHA="$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="$(@obj '.token' 'test-gitlab')"
-reviews="$(@arr)"
+@obj forge_options '.token' 'test-gitlab'
+@arr reviews
+@arr no_threads
 comments="$(review_comments "$reviews" "$forge_options")"
 declaring="$(declaring_sources "$reviews" "$forge_options")"
-sources="$(mention_sources "$declaring" "$comments" "$(@arr)")"
+sources="$(mention_sources "$declaring" "$comments" "$no_threads")"
 linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -r '.[]'
 rm -rf "$TMPGIT"
 EOF
@@ -227,11 +228,12 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export GITHUB_SHA="\$(git rev-parse HEAD)"
 unset CI_COMMIT_BEFORE_SHA CI_COMMIT_SHA
 
-forge_options="\$(@obj '.token' 'test-forgejo')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-forgejo'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
-sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+@arr no_threads
+sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
 linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 rm -rf "\$TMPGIT"
 EOF
@@ -271,11 +273,12 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
-sources="\$(mention_sources "\$declaring" "\$comments" "\$(@arr)")"
+@arr no_threads
+sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
 linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
 
 http_mock_request_log
@@ -321,8 +324,8 @@ git commit --allow-empty -m "chore: a push that declares nothing" -q
 export CI_COMMIT_SHA="\$(git rev-parse HEAD)"
 unset GITHUB_EVENT_BEFORE GITHUB_SHA
 
-forge_options="\$(@obj '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops')"
-reviews="\$(@arr 42)"
+@obj forge_options '.token' 'test-gitlab' '.owner' 'creature-workshop' '.repo' 'shellops'
+@arr reviews 42
 comments="\$(review_comments "\$reviews" "\$forge_options")"
 threads="\$(review_thread_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
@@ -330,9 +333,12 @@ sources="\$(mention_sources "\$declaring" "\$comments" "\$threads")"
 records="\$(linear__mention_records_in "\$sources" "OPS")"
 closing="\$(linear__closing_ids "\$records")"
 mentioned="\$(linear__mentioned_ids "\$records")"
-@join "\$closing" ","
-@join "\$mentioned" ","
-report_unclaimed "\$(@difference "\$mentioned" "\$closing")"
+@join closing_list "\$closing" ","
+println "\$closing_list"
+@join mentioned_list "\$mentioned" ","
+println "\$mentioned_list"
+@difference unclaimed "\$mentioned" "\$closing"
+report_unclaimed "\$unclaimed"
 rm -rf "\$TMPGIT"
 EOF
   assert_success
@@ -350,13 +356,14 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-declaring="$(linear__sources_at commit "$(@arr 'Closes OPS-1')")"
+@arr texts 'Closes OPS-1'
+declaring="$(linear__sources_at commit "$texts")"
 comments="$(printf '%s' '["OPS-2"]' | jq -c 'map({body: .})')"
 threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})')"
 mention_sources "$declaring" "$comments" "$threads" | jq -c '[.[] | [.where, .text]]'
 EOF
   assert_success
-  assert_output '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
+  assert_struct '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
 }
 
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
@@ -371,8 +378,10 @@ EOF
 # it is covered where that is the subject: test/forge.api.bats.
 declared() {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$(@arr "$1")")"
-  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$(@arr)")"
+  @arr __declared__arr_1 "$1"
+  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$__declared__arr_1")"
+  @arr __declared__arr_2
+  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$__declared__arr_2")"
   linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 }
 
@@ -384,14 +393,14 @@ as_comments() {
   run declared "Closes OPS-1"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "closes on merge: a bare mention in the prose closes nothing" {
   run declared "This is unrelated to OPS-319."
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment that is only a reference closes it" {
@@ -400,14 +409,14 @@ as_comments() {
   run declared "no declarations here" '["OPS-320"]'
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge: a comment with prose around a reference closes nothing" {
   run declared "no declarations here" '["we should revisit OPS-1 later"]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment needs no keyword, but prose still does" {
@@ -416,21 +425,21 @@ as_comments() {
   run declared "OPS-1" '["OPS-2"]'
 
   assert_success
-  assert_output '["OPS-2"]'
+  assert_struct '["OPS-2"]'
 }
 
 @test "closes on merge: both forms union, without duplicates" {
   run declared "Closes OPS-1" '["OPS-1","OPS-2"]'
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "closes on merge: one refs-only comment among several still counts" {
   run declared "" '["looks good to me","OPS-5","thanks!"]'
 
   assert_success
-  assert_output '["OPS-5"]'
+  assert_struct '["OPS-5"]'
 }
 
 @test "closes on merge: a keyword a comment writes into a sentence closes nothing" {
@@ -439,21 +448,21 @@ as_comments() {
   run declared "" '["Nice — this also closes OPS-84 as a side effect."]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a keyword a comment quotes from the description closes nothing" {
   run declared "" '["> Closes OPS-84","","Did that land?"]'
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment that is nothing but a closing clause or list closes, as a bare reference does" {
   run declared "" '["Closes OPS-7.","Closes:\n- OPS-8\n- OPS-9"]'
 
   assert_success
-  assert_output '["OPS-7","OPS-8","OPS-9"]'
+  assert_struct '["OPS-7","OPS-8","OPS-9"]'
 }
 
 @test "conversation_sources: a comment is still read for mentions" {
@@ -468,7 +477,7 @@ sources="$(conversation_sources "$comments")"
 linear__mentioned_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
 EOF
   assert_success
-  assert_output '["OPS-342"]'
+  assert_struct '["OPS-342"]'
 }
 
 # As declared(), but with a backend selected and comments given whole. The
@@ -495,7 +504,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge (forgejo): a quote-reply that says something else closes nothing" {
@@ -503,7 +512,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'not sure, maybe OPS-320')"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge (gitlab): a threaded reply of one reference closes it" {
@@ -511,7 +520,7 @@ one_comment() {
     "$(jq -cn '[{type: "DiscussionNote", body: "OPS-320"}]')"
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "closes on merge (gitlab): a quotation outside a thread is prose, not a reply" {
@@ -522,7 +531,7 @@ one_comment() {
     "$(one_comment '> **What Linear issue(s) does this PR address?**' '' 'OPS-320')"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a comment too long to have been written is not read" {
@@ -564,13 +573,13 @@ one_comment() {
   # The text goes in raw, because stripping code is the library's job now.
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
-    texts=\"\$(@arr 'A description reading \`Closes OPS-1\` declares it.')\"
+    @arr texts 'A description reading \`Closes OPS-1\` declares it.'
     sources=\"\$(linear__sources_at description \"\$texts\")\"
     linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "closes on merge: a quoted job log declares nothing" {
@@ -579,12 +588,13 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     log_text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence')\"
-    sources=\"\$(linear__sources_at description \"\$(@arr \"\$log_text\")\")\"
+    @arr texts \"\$log_text\"
+    sources=\"\$(linear__sources_at description \"\$texts\")\"
     linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
   "
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "report_unclaimed: names the issues left open" {
@@ -593,9 +603,11 @@ one_comment() {
   run bash -c "
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     mentioned=\"\$(linear__extract_mentioned_ids 'Closes OPS-1. Also see OPS-2.' OPS)\"
-    sources=\"\$(linear__sources_at description \"\$(@arr 'Closes OPS-1. Also see OPS-2.')\")\"
+    @arr texts 'Closes OPS-1. Also see OPS-2.'
+    sources=\"\$(linear__sources_at description \"\$texts\")\"
     closing=\"\$(linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\")\"
-    report_unclaimed \"\$(@difference \"\$mentioned\" \"\$closing\")\"
+    @difference unclaimed \"\$mentioned\" \"\$closing\"
+    report_unclaimed \"\$unclaimed\"
   "
 
   assert_success
@@ -627,12 +639,13 @@ EOF
 
 @test "closes on merge: a declaration of another team's ticket is read when that team is among the keys" {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  sources="$(linear__sources_at description "$(@arr "Closes BIZ-7 and OPS-1")")"
+  @arr at3 "Closes BIZ-7 and OPS-1"
+  sources="$(linear__sources_at description "$at3")"
 
   run linear__closing_ids "$(linear__mention_records_in "$sources" "(OPS|BIZ)")"
 
   assert_success
-  assert_output '["BIZ-7","OPS-1"]'
+  assert_struct '["BIZ-7","OPS-1"]'
 }
 
 @test "close_mentioned_issues: moves each issue to the Done state of its own team, and says which team has none" {
@@ -640,20 +653,25 @@ EOF
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-ops_done="$(@obj ".id" state-ops-done ".name" Done ".type" completed)"
-ops_states="$(@obj ".nodes" "$(@arr "$ops_done")")"
-ops="$(@obj ".key" OPS ".states" "$ops_states")"
-biz_done="$(@obj ".id" state-biz-done ".name" Done ".type" completed)"
-biz_states="$(@obj ".nodes" "$(@arr "$biz_done")")"
-biz="$(@obj ".key" BIZ ".states" "$biz_states")"
-kaitos_states="$(@obj ".nodes" "$(@arr)")"
-kaitos="$(@obj ".key" KAITOS ".states" "$kaitos_states")"
-teams="$(@arr "$ops" "$biz" "$kaitos")"
+@obj ops_done ".id" state-ops-done ".name" Done ".type" completed
+@arr ops_state_list "$ops_done"
+@obj ops_states ".nodes" "$ops_state_list"
+@obj ops ".key" OPS ".states" "$ops_states"
+@obj biz_done ".id" state-biz-done ".name" Done ".type" completed
+@arr biz_state_list "$biz_done"
+@obj biz_states ".nodes" "$biz_state_list"
+@obj biz ".key" BIZ ".states" "$biz_states"
+@arr kaitos_state_list
+@obj kaitos_states ".nodes" "$kaitos_state_list"
+@obj kaitos ".key" KAITOS ".states" "$kaitos_states"
+@arr teams "$ops" "$biz" "$kaitos"
 
-linear__get_issue() { @obj ".id" "uuid-$1" ".state" "$(@obj ".type" started)"; }
+linear__get_issue() { @obj __linear__get_issue__obj_1 ".type" started; @obj __linear__get_issue__out ".id" "uuid-$1" ".state" "$__linear__get_issue__obj_1"; println "$__linear__get_issue__out"; }
 linear__update_issue_state() { echo "moved $1 to $2"; }
 
-close_mentioned_issues "$(@arr OPS-1 BIZ-2 KAITOS-3)" "$teams" "$(@obj ".token" t)"
+@arr identifiers OPS-1 BIZ-2 KAITOS-3
+@obj options ".token" t
+close_mentioned_issues "$identifiers" "$teams" "$options"
 EOF
   assert_success
   assert_output --partial "moved uuid-OPS-1 to state-ops-done"
@@ -669,8 +687,8 @@ export FORGE_ADMIN_TOKEN="test-token"
 export LINEAR_API_KEY="test-linear"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-collect_review_numbers() { @arr; }
-linear__list_teams() { @arr; }
+collect_review_numbers() { @arr __collect_review_numbers__out; println "$__collect_review_numbers__out"; }
+linear__list_teams() { @arr __linear__list_teams__out; println "$__linear__list_teams__out"; }
 main
 EOF
   assert_success

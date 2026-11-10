@@ -11,13 +11,14 @@ and repo unless $1 and $2 name another, and an empty token.
 Usage: __github__repository_options [owner] [repo]
 FUN
 __github__repository_options() {
-  @patch "$(@obj \
+  @obj __github__repository_options__obj_1 \
     '.owner' "$(manifest__get org)" \
     '.repo'  "$(manifest__get repo)" \
     '.token' ""
-  )" \
+  @patch __github__repository_options__out "$__github__repository_options__obj_1" \
     '.owner' "${1:-}" \
     '.repo'  "${2:-}"
+  println "$__github__repository_options__out"
 }
 
 :<<'PUB_FUN'
@@ -26,11 +27,12 @@ Prints the options for creating a release on $1/$2.
 Usage: github__new_github_release_options [owner] [repo]
 PUB_FUN
 github__new_github_release_options() {
-  @set "$(__github__repository_options "${1:-}" "${2:-}")" \
+  @set __github__new_github_release_options__out "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.tag_name'   "" \
     '.name'       "" \
     '.body'       "" \
     '.prerelease' false
+  println "$__github__new_github_release_options__out"
 }
 
 :<<'PUB_FUN'
@@ -39,10 +41,11 @@ Prints the options for uploading a release asset on $1/$2.
 Usage: github__new_github_upload_options [owner] [repo]
 PUB_FUN
 github__new_github_upload_options() {
-  @set "$(__github__repository_options "${1:-}" "${2:-}")" \
+  @set __github__new_github_upload_options__out "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.release_id' "" \
     '.filename'   "" \
     '.filepath'   ""
+  println "$__github__new_github_upload_options__out"
 }
 
 :<<'PUB_FUN'
@@ -51,9 +54,10 @@ Prints the options for dispatching a workflow on $1/$2.
 Usage: github__new_github_dispatch_options [owner] [repo]
 PUB_FUN
 github__new_github_dispatch_options() {
-  @set "$(__github__repository_options "${1:-}" "${2:-}")" \
+  @set __github__new_github_dispatch_options__out "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.workflow' "" \
     '.ref'      ""
+  println "$__github__new_github_dispatch_options__out"
 }
 
 :<<'PUB_FUN'
@@ -62,8 +66,9 @@ Prints the options for reading a workflow run on $1/$2.
 Usage: github__new_github_run_options [owner] [repo]
 PUB_FUN
 github__new_github_run_options() {
-  @set "$(__github__repository_options "${1:-}" "${2:-}")" \
+  @set __github__new_github_run_options__out "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.run_id' ""
+  println "$__github__new_github_run_options__out"
 }
 
 :<<'PUB_FUN'
@@ -72,8 +77,9 @@ Prints the options for a tag on $1/$2.
 Usage: github__new_github_repo_options [owner] [repo]
 PUB_FUN
 github__new_github_repo_options() {
-  @set "$(__github__repository_options "${1:-}" "${2:-}")" \
+  @set __github__new_github_repo_options__out "$(__github__repository_options "${1:-}" "${2:-}")" \
     '.tag' ""
+  println "$__github__new_github_repo_options__out"
 }
 
 :<<'FUN'
@@ -95,11 +101,12 @@ __github__normalize_review_options() {
     __github__normalize_review_options__number="$__github__normalize_review_options__issue_number"
   fi
 
-  @set "$1" \
+  @set __github__normalize_review_options__out "$1" \
     '.review_number' "$__github__normalize_review_options__number" \
     '.issue_number'  "$__github__normalize_review_options__number" \
     '.owner'         "$__github__normalize_review_options__owner" \
     '.repo'          "$__github__normalize_review_options__repo"
+  println "$__github__normalize_review_options__out"
   __github__normalize_review_options__status=$?
   @unlet __github__normalize_review_options__ review_number issue_number owner repo
   return "$__github__normalize_review_options__status"

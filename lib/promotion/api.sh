@@ -108,7 +108,8 @@ promotion__certifies() {
   if @is_true "$(kinds__answers promotion "$1" certifies)"; then
     kinds__call promotion "$1" certifies "$2"
   else
-    @arr
+    @arr __promotion__certifies__out
+    println "$__promotion__certifies__out"
   fi
 }
 
@@ -128,7 +129,8 @@ promotion__sites() {
   if @is_true "$__promotion__sites__answers"; then
     kinds__call promotion "$1" sites
   else
-    @obj
+    @obj __promotion__sites__out
+    println "$__promotion__sites__out"
   fi
 }
 
@@ -145,7 +147,9 @@ PUB_FUN
 promotion__site() {
   __promotion__site__sites="$(promotion__sites "$1")" || return 1
 
-  @get "$__promotion__site__sites" ".\"$2\"" "$(@null)"
+  @null __promotion__site__null_1
+  @get __promotion__site__out "$__promotion__site__sites" ".\"$2\"" "$__promotion__site__null_1"
+  println "$__promotion__site__out"
 }
 
 : <<'PUB_FUN'
@@ -170,7 +174,7 @@ Usage: promotion__rung_of_version <version>
 PUB_FUN
 promotion__rung_of_version() {
   __promotion__rung_of_version__parsed="$(versions__parse_version "$1")" || return 1
-  __promotion__rung_of_version__rung="$(@get "$__promotion__rung_of_version__parsed" '.pre_type' '')"
+  @get __promotion__rung_of_version__rung "$__promotion__rung_of_version__parsed" '.pre_type' ''
 
   if @defined "$__promotion__rung_of_version__rung"; then
     println "$__promotion__rung_of_version__rung"
@@ -219,7 +223,7 @@ promotion__describe() {
 @foreach callback: prints the listing line for the wrapped ladder <name>.
 FUN
 __promotion__describe() {
-  __promotion__describe__name="$(@unwrap "$1")"
+  @unwrap __promotion__describe__name "$1"
   printf '%-12s %s\n' \
     "$__promotion__describe__name" \
     "$(promotion__summary "$__promotion__describe__name")"

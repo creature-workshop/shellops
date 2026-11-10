@@ -19,5 +19,6 @@ Prints <entries> ordered by the highest .priority first, then the earliest
   -> [{"iid":2,"priority":2,"ready_at":9},{"iid":1,"priority":0,"ready_at":5}]
 PUB_FUN
 queue__priority__order() {
-  @jq "$SHELLOPS_DIR/lib/queue/priority.jq" "$1" -c
+  @jq __queue__priority__order__out "$SHELLOPS_DIR/lib/queue/priority.jq" "$1" -c
+  println "$__queue__priority__order__out"
 }

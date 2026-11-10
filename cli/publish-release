@@ -27,13 +27,13 @@ HELP
 )"
 
 # CONST: Struct array of artifact paths (POSIX sh has no arrays).
-ARG_ARTIFACTS="$(@arr)"
+@arr ARG_ARTIFACTS
 
 # CONST: Whether --dry-run was given: the release is described and not created.
-FLAG_DRY_RUN="$(@false)"
+@false FLAG_DRY_RUN
 
 # CONST: Whether --github was given: the release is created on GitHub.
-FLAG_GITHUB="$(@false)"
+@false FLAG_GITHUB
 
 # CONST: The JSON file --artifacts names, which lists the artifacts to attach.
 FLAG_ARTIFACTS_FILE=""
@@ -58,11 +58,11 @@ main() {
   __main__tag="$(releases__release_recorded_tag)" || exit 1
   __main__version="$(versions__parse_version "$__main__tag")"
 
-  __main__pre_type="$(@get "$__main__version" '.pre_type' '')"
+  @get __main__pre_type "$__main__version" '.pre_type' ''
 
-  __main__prerelease="$(@false)"
+  @false __main__prerelease
   if @defined "$__main__pre_type"; then
-    __main__prerelease="$(@true)"
+    @true __main__prerelease
   fi
 
   __main__title="$(build_title "$__main__tag")"
@@ -95,11 +95,11 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --artifacts) FLAG_ARTIFACTS_FILE="$2"; shift ;;
-      -d|--dry-run) FLAG_DRY_RUN="$(@true)" ;;
-      -g|--github) FLAG_GITHUB="$(@true)" ;;
+      -d|--dry-run) @true __parse_args__true_1; FLAG_DRY_RUN="$__parse_args__true_1" ;;
+      -g|--github) @true __parse_args__true_2; FLAG_GITHUB="$__parse_args__true_2" ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*) log "Unknown option: $1" && log "$USAGE" && exit 1 ;;
-      *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
+      *) @wrap __parse_args__wrap_3 "$1"; @push __parse_args__push_4 "$ARG_ARTIFACTS" "$__parse_args__wrap_3"; ARG_ARTIFACTS="$__parse_args__push_4" ;;
     esac
     shift
   done
@@ -112,7 +112,8 @@ parse_args() {
 load_artifacts_from_json() {
   __load_artifacts_from_json__paths="$(tarball__load_artifacts "$1")" || exit 1
 
-  ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_artifacts_from_json__paths")")"
+  @split __load_artifacts_from_json__split_5 "$__load_artifacts_from_json__paths"
+  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_artifacts_from_json__split_5"
 }
 
 require_token() {
@@ -186,29 +187,29 @@ build_github_body() {
 }
 
 publish_github() {
-  releases__release_publish_github "$(@patch "$(releases__release_github_options)" \
+  @patch __publish_github__patch_6 "$(releases__release_github_options)" \
     '.tag'       "$1" \
     '.body'      "$2" \
     '.artifacts' "$ARG_ARTIFACTS" \
     '.token'     "$GITHUB_TOKEN"
-  )"
+  releases__release_publish_github "$__publish_github__patch_6"
 }
 
 publish() {
-  __publish__release_args="$(@set "$(forge__new_release_options)" \
+  @set __publish__release_args "$(forge__new_release_options)" \
     '.tag_name' "$1" \
     '.name'     "$2" \
     '.body'     "$3" \
     '.prerelease' "$4" \
     '.token'    "$FORGE_ADMIN_TOKEN"
-  )"
 
   __publish__release_result="$(forge__create_release "$__publish__release_args")"
-  __publish__release_id="$(@get "$__publish__release_result" '.id')"
+  @get __publish__release_id "$__publish__release_result" '.id'
 
   if ! @defined "$__publish__release_id"; then
     error "Failed to create release. Response:"
-    error "$(@dump "$__publish__release_result")"
+    @dump __publish__dump_7 "$__publish__release_result"
+    error "$__publish__dump_7"
     exit 1
   fi
 
@@ -221,14 +222,13 @@ upload_artifacts() {
 }
 
 __upload_one_artifact() {
-  __upload_one_artifact__artifact="$(@unwrap "$1")"
+  @unwrap __upload_one_artifact__artifact "$1"
   __upload_one_artifact__filename="${__upload_one_artifact__artifact##*/}"
-  __upload_one_artifact__upload_args="$(@set "$(forge__new_upload_options)" \
+  @set __upload_one_artifact__upload_args "$(forge__new_upload_options)" \
     '.release_id' "$2" \
     '.filename'   "$__upload_one_artifact__filename" \
     '.filepath'   "$__upload_one_artifact__artifact" \
     '.token'      "$FORGE_ADMIN_TOKEN"
-  )"
 
   log "Uploading $__upload_one_artifact__filename..."
   forge__upload_artifact "$__upload_one_artifact__upload_args"
@@ -238,20 +238,20 @@ publish_gitlab() {
   # GitLab does not natively support "prerelease". We still pass it
   # through forge__new_release_options for shape parity, but the GitLab API
   # client silently drops it. See lib/gitlab/api.sh gitlab_create_release.
-  __publish_gitlab__release_args="$(@set "$(forge__new_release_options)" \
+  @set __publish_gitlab__release_args "$(forge__new_release_options)" \
     '.tag_name'   "$1" \
     '.name'       "$2" \
     '.body'       "$3" \
     '.prerelease' "$4" \
     '.token'      "$FORGE_ADMIN_TOKEN"
-  )"
 
   __publish_gitlab__release_result="$(forge__create_release "$__publish_gitlab__release_args")"
-  __publish_gitlab__release_id="$(@get "$__publish_gitlab__release_result" '.id')"
+  @get __publish_gitlab__release_id "$__publish_gitlab__release_result" '.id'
 
   if ! @defined "$__publish_gitlab__release_id"; then
     error "Failed to create GitLab release. Response:"
-    error "$(@dump "$__publish_gitlab__release_result")"
+    @dump __publish_gitlab__dump_8 "$__publish_gitlab__release_result"
+    error "$__publish_gitlab__dump_8"
     exit 1
   fi
 
@@ -264,14 +264,13 @@ upload_artifacts_gitlab() {
 }
 
 __upload_one_gitlab_artifact() {
-  __upload_one_gitlab_artifact__artifact="$(@unwrap "$1")"
+  @unwrap __upload_one_gitlab_artifact__artifact "$1"
   __upload_one_gitlab_artifact__filename="${__upload_one_gitlab_artifact__artifact##*/}"
-  __upload_one_gitlab_artifact__upload_args="$(@set "$(forge__new_upload_options)" \
+  @set __upload_one_gitlab_artifact__upload_args "$(forge__new_upload_options)" \
     '.tag_name' "$2" \
     '.filename' "$__upload_one_gitlab_artifact__filename" \
     '.filepath' "$__upload_one_gitlab_artifact__artifact" \
     '.token'    "$FORGE_ADMIN_TOKEN"
-  )"
 
   log "Uploading $__upload_one_gitlab_artifact__filename to GitLab..."
   forge__upload_artifact "$__upload_one_gitlab_artifact__upload_args"
@@ -291,14 +290,15 @@ print_dry_run() {
   log "--- End Notes ---"
   log ""
 
-  if [ "$(@len "$ARG_ARTIFACTS")" -gt 0 ]; then
+  if @len __print_dry_run__len_9 "$ARG_ARTIFACTS"; [ "$__print_dry_run__len_9" -gt 0 ]; then
     log "Artifacts:"
     @foreach __print_dry_run_artifact "$ARG_ARTIFACTS"
   fi
 }
 
 __print_dry_run_artifact() {
-  log "  $(@unwrap "$1")"
+  @unwrap __print_dry_run_artifact__unwrap_10 "$1"
+  log "  $__print_dry_run_artifact__unwrap_10"
 }
 
 : <<'DOC'

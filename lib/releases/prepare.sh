@@ -46,11 +46,13 @@ answers one of these and releases__cut_release dispatches on it.
 CONST
 @enum __releases__TIP TAGGED RECORDED UNRELEASED
 
+@false __releases__prepared
+
 : <<'CONST'
 True once releases__release_prepare has pushed a release, so a caller running both
 phases knows whether there is anything to publish.
 CONST
-__releases__PREPARED="$(@false)"
+__releases__PREPARED="$__releases__prepared"
 
 : <<'PUB_FUN'
 Prepares the release on the default branch: syncs the forge labels, then
@@ -91,7 +93,7 @@ releases__release_prepare() {
 
   if @is_true "$(versions__format__has_trunk_name)"; then
     releases__release_land || exit 1
-    __releases__PREPARED="$(@true)"
+    @true __releases__PREPARED
     return 0
   fi
 
@@ -155,13 +157,15 @@ so meta/release is the only label that plans it.
 PUB_FUN
 releases__stable_is_promoted() {
   if ! versions__is_release_version "$1"; then
-    @false
+    @false __releases__stable_is_promoted__out
+    println "$__releases__stable_is_promoted__out"
     return
   fi
 
   __releases__stable_is_promoted__channel="$(bump__default_channel)" || return 1
 
-  @succeeds [ "$__releases__stable_is_promoted__channel" != stable ]
+  @succeeds __releases__stable_is_promoted__out [ "$__releases__stable_is_promoted__channel" != stable ]
+  println "$__releases__stable_is_promoted__out"
 }
 
 : <<'PUB_FUN'
@@ -278,7 +282,7 @@ releases__cut_release() {
     esac
 
     if releases__push_release "$__releases__cut_release__version"; then
-      __releases__PREPARED="$(@true)"
+      @true __releases__PREPARED
       return 0
     fi
 
@@ -446,14 +450,16 @@ releases__release_refs() {
   __releases__release_refs__since="$(versions__nearest_tag_date)"
   __releases__release_refs__branch="$(forge__default_branch)"
   __releases__release_refs__reviews="$(forge__merged_reviews_since "$__releases__release_refs__since" "$__releases__release_refs__branch")"
-  __releases__release_refs__numbers="$(@pluck "$__releases__release_refs__reviews" '.iid')"
-  __releases__release_refs__refs="$(@map __releases__review_ref "$__releases__release_refs__numbers")"
+  @pluck __releases__release_refs__numbers "$__releases__release_refs__reviews" '.iid'
+  @map __releases__release_refs__refs __releases__review_ref "$__releases__release_refs__numbers"
 
-  @join "$__releases__release_refs__refs" ", "
+  @join __releases__release_refs__out "$__releases__release_refs__refs" ", "
+  println "$__releases__release_refs__out"
 }
 
 __releases__review_ref() {
-  forge__review_ref "$(@unwrap "$1")"
+  @unwrap __releases__review_ref__unwrap_1 "$1"
+  forge__review_ref "$__releases__review_ref__unwrap_1"
 }
 
 : <<'PUB_FUN'
@@ -502,7 +508,8 @@ PUB_FUN
 releases__release_files_changed() {
   __releases__release_files_changed__files="$(releases__release_files)"
 
-  @fails @apply git diff --quiet HEAD -- "$__releases__release_files_changed__files"
+  @fails __releases__release_files_changed__out @apply git diff --quiet HEAD -- "$__releases__release_files_changed__files"
+  println "$__releases__release_files_changed__out"
 }
 
 : <<'PUB_FUN'
@@ -572,7 +579,7 @@ Non-zero when the push is rejected.
 PUB_FUN
 releases__push_release_commit() {
   __releases__push_release_commit__options="$(forge__no_run_push_options)"
-  __releases__push_release_commit__flags="$(@map __releases__push_option_flag "$__releases__push_release_commit__options")"
+  @map __releases__push_release_commit__flags __releases__push_option_flag "$__releases__push_release_commit__options"
 
   @apply git push origin "HEAD:$(releases__release_line)" "$__releases__push_release_commit__flags"
 }
@@ -583,7 +590,8 @@ releases__push_release_commit() {
   __releases__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
 FUN
 __releases__push_option_flag() {
-  printf -- '--push-option=%s\n' "$(@unwrap "$1")"
+  @unwrap __releases__push_option_flag__unwrap_2 "$1"
+  printf -- '--push-option=%s\n' "$__releases__push_option_flag__unwrap_2"
 }
 
 : <<'PUB_FUN'

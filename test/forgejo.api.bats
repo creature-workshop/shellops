@@ -35,7 +35,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"body":"rewritten"}'
+  assert_struct '{"body":"rewritten"}'
 }
 
 @test "forgejo_update_review_comment: needs no review_number" {
@@ -89,7 +89,7 @@ setup() {
 
   run --separate-stderr forgejo_list_review_thread_comments '{"owner":"a","repo":"b","review_number":"7","token":"x"}'
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "forgejo_list_review_thread_comments: refuses a missing review_number" {
@@ -116,7 +116,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"body":"new"}'
+  assert_struct '{"body":"new"}'
 }
 
 @test "forgejo_update_review: an empty title is left out, not cleared" {
@@ -128,7 +128,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"body":"d"}'
+  assert_struct '{"body":"d"}'
 }
 
 @test "forgejo_update_review: sends title and body together" {
@@ -138,7 +138,7 @@ setup() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"title":"t","body":"d"}'
+  assert_struct '{"title":"t","body":"d"}'
 }
 
 @test "forgejo_update_review: refuses an update with no fields" {
@@ -285,7 +285,7 @@ forgejo_run() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"state":"failure","context":"github/site","target_url":"https://gh/runs/1","description":"github failed."}'
+  assert_struct '{"state":"failure","context":"github/site","target_url":"https://gh/runs/1","description":"github failed."}'
 }
 
 @test "forgejo_create_commit_status: records a commit Forgejo ran nothing on as a warning" {
@@ -295,7 +295,7 @@ forgejo_run() {
   assert_success
 
   run http_mock_body_log
-  assert_output '{"state":"warning","context":"github/site","description":"github has no run."}'
+  assert_struct '{"state":"warning","context":"github/site","description":"github has no run."}'
 }
 
 @test "forgejo_create_commit_status: requires a sha" {

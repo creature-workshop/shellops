@@ -26,11 +26,12 @@ absolute.
 Usage: path__is_under <path> <folder>
 PUB_FUN
 path__is_under() {
-  @succeeds awk \
+  @succeeds __path__is_under__out awk \
     -f "$__path__AWK_DIR/paths.awk" \
     -f "$__path__AWK_DIR/is_under.awk" \
     -v path="$1" \
     -v folder="$2"
+  println "$__path__is_under__out"
 }
 
 : <<'PUB_FUN'

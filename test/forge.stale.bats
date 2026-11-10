@@ -155,7 +155,7 @@ setup() {
 }
 
 @test "forge__stale__REASON: the reasons, in the order they are judged" {
-  run @enum_values forge__stale__REASON
+  run printing @enum_values forge__stale__REASON
   assert_success
   assert_equal "$(jq -c . <<< "$output")" '["closed","superseded","base-moved","duplicate"]'
 }

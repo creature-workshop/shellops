@@ -41,7 +41,7 @@ usage: deploy_production <target> <project-dir>, the target wrapped as
 @foreach hands it over
 FUN
 deploy_production() {
-  __deploy_production__target="$(@unwrap "$1")"
+  @unwrap __deploy_production__target "$1"
   deployment__assert_needs "$__deploy_production__target" || return 1
   deployment__production "$__deploy_production__target" "$2"
 }

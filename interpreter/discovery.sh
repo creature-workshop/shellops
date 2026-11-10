@@ -299,21 +299,19 @@ PUB_FUN
 interpreter__load_forge() {
   __shellops_interpreter__load_forge__id="$1"
 
+  @join __interpreter__load_forge__join_1 "$__shellops_interpreter__FORGE_ROLES" ' '
   __shellops_interpreter__load_contract \
     "forge:$1" "forge:$1" "$2" \
-    "$(@join "$__shellops_interpreter__FORGE_ROLES" ' ')" \
+    "$__interpreter__load_forge__join_1" \
     __shellops_interpreter__bind_forge
 
+  @join __interpreter__load_forge__join_2 "$__shellops_interpreter__FORGE_REQUIRED" ' '
   __shellops_interpreter__require_roles \
     "interpreter__load_forge: forge $1" \
-    "$1" "$(@join "$__shellops_interpreter__FORGE_REQUIRED" ' ')"
+    "$1" "$__interpreter__load_forge__join_2"
 }
 
-: <<'CONST'
-The roles a forge may declare, the facade's dispatch surface, and the two it
-must.
-CONST
-__shellops_interpreter__FORGE_ROLES="$(@arr \
+@arr __interpreter__forge_roles \
   api_base token_env run_status create_release upload_artifact \
   get_review create_review update_review \
   list_comments create_comment \
@@ -327,9 +325,14 @@ __shellops_interpreter__FORGE_ROLES="$(@arr \
   create_commit_status \
   current_run branch_head running_runs cancel_run landing_at \
   open_reviews review_approval landing_run start_landing_run merge_review \
-  current_user \
-)"
-__shellops_interpreter__FORGE_REQUIRED="$(@arr api_base run_status)"
+  current_user
+
+: <<'CONST'
+The roles a forge may declare, the facade's dispatch surface, and the two it
+must.
+CONST
+__shellops_interpreter__FORGE_ROLES="$__interpreter__forge_roles"  # private-name-check: allow -- every name in this file carries the shellops_ prefix
+@arr __shellops_interpreter__FORGE_REQUIRED api_base run_status
 
 :<<'FUN'
 Re-homes @<role> to <id>_<role> for the forge interpreter__load_forge staged.

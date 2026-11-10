@@ -15,7 +15,8 @@ args:
   $1  Package name (wrapped)
 FUN
 __testing__frameworks__nextest__package_term() {
-  printf 'package(%s)' "$(@unwrap "$1")"
+  @unwrap __testing__frameworks__nextest__package_term__unwrap_1 "$1"
+  printf 'package(%s)' "$__testing__frameworks__nextest__package_term__unwrap_1"
 }
 
 :<<'FUN'
@@ -28,7 +29,9 @@ args:
   $1  Package names (struct array)
 FUN
 __testing__frameworks__nextest__filterset() {
-  @join "$(@map __testing__frameworks__nextest__package_term "$1")" ' | '
+  @map __testing__frameworks__nextest__filterset__map_2 __testing__frameworks__nextest__package_term "$1"
+  @join __testing__frameworks__nextest__filterset__out "$__testing__frameworks__nextest__filterset__map_2" ' | '
+  println "$__testing__frameworks__nextest__filterset__out"
 }
 
 :<<'PUB_FUN'

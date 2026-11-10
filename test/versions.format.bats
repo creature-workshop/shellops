@@ -35,7 +35,7 @@ make_tagged_commit() {
 # A manifest declaring the format $1, or none for an empty $1.
 declare_format() {
   DECLARED="$1"
-  manifest__present() { @true; }
+  manifest__present() { @true __manifest__present__out; println "$__manifest__present__out"; }
   manifest__get() {
     case "$1" in
       version_format) echo "${DECLARED:-increment}" ;;
@@ -47,7 +47,8 @@ declare_format() {
 @test "versions__format__names: both formats load, each saying how it spells a name" {
   run versions__format__names
   assert_success
-  assert_equal "$(@join "$output" ' ')" "counter increment"
+  @join at1 "$output" ' '
+  assert_equal "$at1" "counter increment"
 
   run versions__format__call increment summary
   assert_output --partial "count of its own"
@@ -68,7 +69,7 @@ declare_format() {
 }
 
 @test "versions__format: increment with no manifest, the declared format with one, and a refusal for a format no plugin spells" {
-  manifest__present() { @false; }
+  manifest__present() { @false __manifest__present__out; println "$__manifest__present__out"; }
   assert_equal "$(versions__format)" increment
 
   declare_format counter

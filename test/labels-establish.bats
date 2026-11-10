@@ -42,7 +42,7 @@ JSON
 # endpoint, the token and the record that went out.
 stub_create_log() {
   __labels__establish__send_create() {
-    printf '%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$4" >> "$TEST_PROJ/created.txt"
+    printf '%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$(json_of "$4")" >> "$TEST_PROJ/created.txt"
   }
 }
 
@@ -52,7 +52,7 @@ stub_create_log() {
 
   run labels__establish '["lib/alpha/one.sh"]' '["area/alpha","area/beta","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_output '["area/alpha","area/beta","area/new"]'
+  assert_struct '["area/alpha","area/beta","area/new"]'
   [ ! -e "$TEST_PROJ/created.txt" ]
 }
 
@@ -60,10 +60,10 @@ stub_create_log() {
   make_two_area_proj
   stub_create_log
 
-  run labels__establish '["lib/alpha/one.sh"]' '["area/beta","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
+  run --separate-stderr labels__establish '["lib/alpha/one.sh"]' '["area/beta","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_line '["area/beta","area/new","area/alpha"]'
-  assert_line --partial "created area/alpha"
+  assert_struct '["area/beta","area/new","area/alpha"]'
+  assert_stderr --partial "created area/alpha"
 
   run sed -n '1p' "$TEST_PROJ/created.txt"; assert_output "https://gitlab.example.com/api/v4"
   run sed -n '2p' "$TEST_PROJ/created.txt"; assert_output "3"
@@ -79,7 +79,7 @@ stub_create_log() {
 
   run labels__establish '["lib/alpha/one.sh"]' '["area/alpha","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_output '["area/alpha","area/new"]'
+  assert_struct '["area/alpha","area/new"]'
   [ ! -e "$TEST_PROJ/created.txt" ]
 }
 
@@ -87,10 +87,10 @@ stub_create_log() {
   make_two_area_proj
   __labels__establish__send_create() { return 1; }
 
-  run labels__establish '["lib/alpha/one.sh"]' '["area/beta","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
+  run --separate-stderr labels__establish '["lib/alpha/one.sh"]' '["area/beta","area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_line '["area/beta","area/new"]'
-  assert_line --partial "could not create area/alpha"
+  assert_struct '["area/beta","area/new"]'
+  assert_stderr --partial "could not create area/alpha"
 }
 
 @test "labels__establish: no areas config -> the set is unchanged" {
@@ -100,5 +100,5 @@ stub_create_log() {
 
   run labels__establish '["README.md"]' '["area/new"]' "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_output '["area/new"]'
+  assert_struct '["area/new"]'
 }

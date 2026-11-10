@@ -7,13 +7,13 @@ adaptor with no provider behind it.
 DOC
 @agent.kinded() {
   @token_env_name() { printf 'KINDED_KEY\n'; }
-  @run() { @obj '.agent_id' k1 '.run_id' r1 '.url' ''; }
-  @followup() { @obj '.run_id' r2; }
-  @get_run() { @obj '.status' FINISHED '.result' 'done' '.reviews' "$(@arr)"; }
-  @list_agents() { @arr; }
-  @list_runs() { @arr; }
-  @cancel() { @obj '.id' "$3"; }
-  @archive() { @obj '.id' "$2"; }
-  @artifacts() { @arr; }
-  @list_models() { @arr; }
+  @run() { @obj __run__out '.agent_id' k1 '.run_id' r1 '.url' ''; println "$__run__out"; }
+  @followup() { @obj __followup__out '.run_id' r2; println "$__followup__out"; }
+  @get_run() { @arr __agent_kinded__arr_1; @obj __get_run__out '.status' FINISHED '.result' 'done' '.reviews' "$__agent_kinded__arr_1"; println "$__get_run__out"; }
+  @list_agents() { @arr __list_agents__out; println "$__list_agents__out"; }
+  @list_runs() { @arr __list_runs__out; println "$__list_runs__out"; }
+  @cancel() { @obj __cancel__out '.id' "$3"; println "$__cancel__out"; }
+  @archive() { @obj __archive__out '.id' "$2"; println "$__archive__out"; }
+  @artifacts() { @arr __artifacts__out; println "$__artifacts__out"; }
+  @list_models() { @arr __list_models__out; println "$__list_models__out"; }
 }

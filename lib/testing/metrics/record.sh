@@ -41,10 +41,11 @@ testing__metrics__emit() {
     return 0
   fi
 
+  @get __testing__metrics__emit__get_1 "$__testing__metrics__emit__run" '.started_at'
   __testing__metrics__emit__name="$(__testing__metrics__filename \
-    "$(@get "$__testing__metrics__emit__run" '.started_at')")"
+    "$__testing__metrics__emit__get_1")"
   __testing__metrics__emit__file="$__testing__metrics__emit__dir/$__testing__metrics__emit__name"
-  if ! printf '%s\n' "$__testing__metrics__emit__record" > "$__testing__metrics__emit__file" 2>/dev/null; then
+  if ! __testing__metrics__write "$__testing__metrics__emit__record" "$__testing__metrics__emit__file"; then
     warn "testing/metrics: cannot write $__testing__metrics__emit__file; no record written."
     return 0
   fi
@@ -62,10 +63,11 @@ __testing__metrics__record() {
   __testing__metrics__record__run="$(__testing__metrics__run_block "$1" "$2")"
   __testing__metrics__record__selection="$(__testing__metrics__selection_block "$2" "$3")"
 
-  @obj \
+  @obj __testing__metrics__record__out \
     '.run' "$__testing__metrics__record__run" \
     '.selection' "$__testing__metrics__record__selection" \
     '.suites' "$3"
+  println "$__testing__metrics__record__out"
 }
 
 :<<'FUN'
@@ -80,8 +82,9 @@ __testing__metrics__run_block() {
   @let "$1" __testing__metrics__run_block__ started started_at
   @let "$2" __testing__metrics__run_block__ status dispatch
 
-  @obj \
-    '.id' "$(@wrap "$__testing__metrics__run_block__id")" \
+  @wrap __testing__metrics__run_block__wrap_2 "$__testing__metrics__run_block__id"
+  @obj __testing__metrics__run_block__out \
+    '.id' "$__testing__metrics__run_block__wrap_2" \
     '.started_at' "$__testing__metrics__run_block__started_at" \
     '.duration_seconds' "$(__testing__metrics__elapsed "$__testing__metrics__run_block__started")" \
     '.status' "$__testing__metrics__run_block__status" \
@@ -89,6 +92,7 @@ __testing__metrics__run_block() {
     '.review' "$(__testing__metrics__context_value "$__testing__metrics__run_block__review")" \
     '.commit' "$(__testing__metrics__context_value "${CI_COMMIT_SHA:-}")" \
     '.pipeline' "$(__testing__metrics__context_value "${CI_PIPELINE_ID:-}")"
+  println "$__testing__metrics__run_block__out"
   __testing__metrics__run_block__code=$?
   @unlet __testing__metrics__run_block__ started started_at
   @unlet __testing__metrics__run_block__ status dispatch
@@ -104,10 +108,12 @@ context. Absent is recorded as null rather than "" so a reader cannot mistake
 FUN
 __testing__metrics__context_value() {
   if ! @defined "$1"; then
-    @null
+    @null __testing__metrics__context_value__out
+    println "$__testing__metrics__context_value__out"
     return 0
   fi
-  @wrap "$1"
+  @wrap __testing__metrics__context_value__out "$1"
+  println "$__testing__metrics__context_value__out"
 }
 
 :<<'FUN'
@@ -121,44 +127,39 @@ FUN
 __testing__metrics__selection_block() {
   @let "$1" __testing__metrics__selection_block__ mode reason areas widened_by config_edit remapped selectors
 
-  __testing__metrics__selection_block__block="$(@obj \
+  @obj __testing__metrics__selection_block__block \
     '.mode' "$__testing__metrics__selection_block__mode" \
     '.reason' "$__testing__metrics__selection_block__reason" \
     '.areas' "$__testing__metrics__selection_block__areas" \
     '.selected' "$(__testing__metrics__sum_counts "$2" '.selected')" \
     '.total' "$(__testing__metrics__sum_counts "$2" '.total')"
-  )"
   __testing__metrics__selection_block__status=$?
   if @defined "$__testing__metrics__selection_block__widened_by"; then
-    __testing__metrics__selection_block__block="$(@set \
+    @set __testing__metrics__selection_block__block \
       "$__testing__metrics__selection_block__block" \
       '.widened_by' \
       "$__testing__metrics__selection_block__widened_by"
-    )"
     __testing__metrics__selection_block__status=$?
   fi
   if @defined "$__testing__metrics__selection_block__config_edit"; then
-    __testing__metrics__selection_block__block="$(@set \
+    @set __testing__metrics__selection_block__block \
       "$__testing__metrics__selection_block__block" \
       '.config_edit' \
       "$__testing__metrics__selection_block__config_edit"
-    )"
     __testing__metrics__selection_block__status=$?
   fi
   if @defined "$__testing__metrics__selection_block__remapped"; then
-    __testing__metrics__selection_block__block="$(@set \
+    @set __testing__metrics__selection_block__block \
       "$__testing__metrics__selection_block__block" \
       '.remapped' \
       "$__testing__metrics__selection_block__remapped"
-    )"
     __testing__metrics__selection_block__status=$?
   fi
   if @defined "$__testing__metrics__selection_block__selectors"; then
-    __testing__metrics__selection_block__block="$(@set \
+    @set __testing__metrics__selection_block__block \
       "$__testing__metrics__selection_block__block" \
       '.selectors' \
       "$__testing__metrics__selection_block__selectors"
-    )"
     __testing__metrics__selection_block__status=$?
   fi
   @unlet __testing__metrics__selection_block__ mode reason areas widened_by config_edit remapped selectors
@@ -174,10 +175,13 @@ count, and reporting 0 would read as "ran nothing".
   $1 suite rows   $2 field path
 FUN
 __testing__metrics__sum_counts() {
-  __testing__metrics__sum_counts__counted="$(@filter "$(@pluck "$1" "$2")" '. != null')"
-  if [ "$(@len "$__testing__metrics__sum_counts__counted")" -eq 0 ]; then
-    @null
+  @pluck __testing__metrics__sum_counts__pluck_3 "$1" "$2"
+  @filter __testing__metrics__sum_counts__counted "$__testing__metrics__sum_counts__pluck_3" '. != null'
+  if @len __testing__metrics__sum_counts__len_4 "$__testing__metrics__sum_counts__counted"; [ "$__testing__metrics__sum_counts__len_4" -eq 0 ]; then
+    @null __testing__metrics__sum_counts__out
+    println "$__testing__metrics__sum_counts__out"
     return 0
   fi
-  @sum "$__testing__metrics__sum_counts__counted"
+  @sum __testing__metrics__sum_counts__out "$__testing__metrics__sum_counts__counted"
+  println "$__testing__metrics__sum_counts__out"
 }

@@ -97,7 +97,8 @@ struct array of $PROJ-relative paths. Outside a work tree the tree itself
 stands in, so a fixture project still resolves.
 FUN
 __testing__resolver__tracked_files() {
-  @split "$(git__tracked_files "$PROJ")"
+  @split __testing__resolver__tracked_files__out "$(git__tracked_files "$PROJ")"
+  println "$__testing__resolver__tracked_files__out"
 }
 
 :<<'PUB_FUN'
@@ -114,10 +115,11 @@ Usage: testing__areas_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__areas_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq "$(__testing__resolver__filter areas_for_paths)" \
+  @jq __testing__areas_for_paths__out "$(__testing__resolver__filter areas_for_paths)" \
     "$1" \
     -L "$__testing__resolver__JQLIB" \
     --argjson changed "$2"
+  println "$__testing__areas_for_paths__out"
 }
 
 :<<'PUB_FUN'
@@ -137,11 +139,12 @@ Usage: testing__widened_by "$areas" "$picked" "$changed_files"
 PUB_FUN
 testing__widened_by() {
   testing__resolver__fits_argv "the changed-file list" "$3" || return 1
-  @jq "$(__testing__resolver__filter widened_by)" \
+  @jq __testing__widened_by__out "$(__testing__resolver__filter widened_by)" \
     "$1" \
     -L "$__testing__resolver__JQLIB" \
     --argjson picked "$2" \
     --argjson changed "$3"
+  println "$__testing__widened_by__out"
 }
 
 :<<'PUB_FUN'
@@ -156,10 +159,11 @@ Usage: testing__unmapped_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__unmapped_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq "$(__testing__resolver__filter unmapped_for_paths)" \
+  @jq __testing__unmapped_for_paths__out "$(__testing__resolver__filter unmapped_for_paths)" \
     "$1" \
     -L "$__testing__resolver__JQLIB" \
     --argjson changed "$2"
+  println "$__testing__unmapped_for_paths__out"
 }
 
 :<<'PUB_FUN'
@@ -174,7 +178,8 @@ no area's paths is dropped.
 Usage: testing__files_by_area "$files" "$paths_by_area"
 PUB_FUN
 testing__files_by_area() {
-  @jq "$(__testing__resolver__filter files_by_area)"     "$1"     -L "$__testing__resolver__JQLIB"     --argjson areas "$2"
+  @jq __testing__files_by_area__out "$(__testing__resolver__filter files_by_area)"     "$1"     -L "$__testing__resolver__JQLIB"     --argjson areas "$2"
+  println "$__testing__files_by_area__out"
 }
 
 :<<'PUB_FUN'
@@ -189,7 +194,8 @@ Per suite, the result is the de-duplicated union of the named areas'
 Usage: testing__tests_for_areas "$areas" "$area_names"
 PUB_FUN
 testing__tests_for_areas() {
-  @jq "$(__testing__resolver__filter tests_for_areas)" "$1" --argjson names "$2"
+  @jq __testing__tests_for_areas__out "$(__testing__resolver__filter tests_for_areas)" "$1" --argjson names "$2"
+  println "$__testing__tests_for_areas__out"
 }
 
 :<<'PUB_FUN'
@@ -206,13 +212,14 @@ union of what they derive, "{}" when no strategy matches any of the files.
 Usage: testing__derive_for_files "$files" "$suites"
 PUB_FUN
 testing__derive_for_files() {
-  __testing__derive_for_files__area="$(@obj \
-    ".\"$__testing__resolver__ADHOC_AREA\".paths" "$1")"
+  @obj __testing__derive_for_files__area \
+    ".\"$__testing__resolver__ADHOC_AREA\".paths" "$1"
   __testing__derive_for_files__attached="$(testing__attach_tests \
     "$__testing__derive_for_files__area" "$2")"
+  @arr __testing__derive_for_files__arr_1 "$__testing__resolver__ADHOC_AREA"
   testing__tests_for_areas \
     "$__testing__derive_for_files__attached" \
-    "$(@arr "$__testing__resolver__ADHOC_AREA")"
+    "$__testing__derive_for_files__arr_1"
 }
 
 :<<'PUB_FUN'
@@ -227,7 +234,8 @@ it for all areas and selecting afterwards.
 Usage: testing__pick_areas "$areas" "$area_names"
 PUB_FUN
 testing__pick_areas() {
-  @jq "$(__testing__resolver__filter pick_areas)" "$1" --argjson names "$2"
+  @jq __testing__pick_areas__out "$(__testing__resolver__filter pick_areas)" "$1" --argjson names "$2"
+  println "$__testing__pick_areas__out"
 }
 
 :<<'PUB_FUN'
@@ -279,8 +287,9 @@ testing__attach_own_tests() {
   __testing__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
   testing__resolver__fits_argv "the derived test map" \
     "$__testing__attach_own_tests__derived" || return 1
-  @jq "$(__testing__resolver__filter attach_merge)" "$1" \
+  @jq __testing__attach_own_tests__out "$(__testing__resolver__filter attach_merge)" "$1" \
     --argjson derived "$__testing__attach_own_tests__derived"
+  println "$__testing__attach_own_tests__out"
 }
 
 :<<'PUB_FUN'
@@ -310,9 +319,10 @@ FUN
 __testing__resolver__attach_importers() {
   __testing__resolver__attach_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
-  @jq "$(__testing__resolver__filter attach_importers)" "$1" \
+  @jq __testing__resolver__attach_importers__out "$(__testing__resolver__filter attach_importers)" "$1" \
     -L "$__testing__resolver__JQLIB" \
     --argjson edges "$__testing__resolver__attach_importers__edges"
+  println "$__testing__resolver__attach_importers__out"
 }
 
 :<<'FUN'
@@ -347,10 +357,11 @@ PUB_FUN
 testing__with_importers() {
   __testing__with_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
-  @jq "$(__testing__resolver__filter importers_of)" "$1" \
+  @jq __testing__with_importers__out "$(__testing__resolver__filter importers_of)" "$1" \
     -L "$__testing__resolver__JQLIB" \
     --argjson edges "$__testing__with_importers__edges" \
     --argjson names "$2"
+  println "$__testing__with_importers__out"
 }
 
 :<<'FUN'
@@ -369,12 +380,13 @@ __testing__resolver__derive_all() {
   testing__resolver__fits_argv "the runner-derived test map" \
     "$__testing__resolver__derive_all__runner" || return 1
 
-  @jq "$(__testing__resolver__filter derive_all)" \
+  @jq __testing__resolver__derive_all__out "$(__testing__resolver__filter derive_all)" \
     "$(__testing__resolver__tracked_files)" \
     -L "$__testing__resolver__JQLIB" \
     --argjson areas "$1" \
     --argjson suites "$__testing__resolver__derive_all__resolved" \
     --argjson runner "$__testing__resolver__derive_all__runner"
+  println "$__testing__resolver__derive_all__out"
 }
 
 :<<'FUN'
@@ -382,7 +394,8 @@ The discovery strategies this module derives itself, in the one batched pass
 over the tracked files -- and so the ones no runner is ever asked for.
 FUN
 __testing__resolver__resolver_owned() {
-  @arr sibling filename
+  @arr __testing__resolver__resolver_owned__out sibling filename
+  println "$__testing__resolver__resolver_owned__out"
 }
 
 :<<'FUN'
@@ -395,11 +408,16 @@ calls <runner>_discover_all once per strategy when the runner defines it, and
   $1 areas   $2 resolved suites
 FUN
 __testing__resolver__runner_derived() {
-  @reduce __testing__resolver__runner_derived_suite \
-    "$(@entries "$2")" "$(@obj)" \
-    "$(@entries "$1")" \
+  @entries __testing__resolver__runner_derived__entries_2 "$2"
+  @obj __testing__resolver__runner_derived__obj_3
+  @entries __testing__resolver__runner_derived__entries_4 "$1"
+  @jq __testing__resolver__runner_derived__jq_5 "$(__testing__resolver__filter paths_by_area)" "$1"
+  @reduce __testing__resolver__runner_derived__out __testing__resolver__runner_derived_suite \
+    "$__testing__resolver__runner_derived__entries_2" "$__testing__resolver__runner_derived__obj_3" \
+    "$__testing__resolver__runner_derived__entries_4" \
     "$(__testing__resolver__resolver_owned)" \
-    "$(@jq "$(__testing__resolver__filter paths_by_area)" "$1")"
+    "$__testing__resolver__runner_derived__jq_5"
+  println "$__testing__resolver__runner_derived__out"
 }
 
 :<<'FUN'
@@ -415,22 +433,22 @@ nothing.
   $5 paths by area
 FUN
 __testing__resolver__runner_derived_suite() {
-  __testing__resolver__runner_derived_suite__def="$(@get "$2" '.value')"
+  @get __testing__resolver__runner_derived_suite__def "$2" '.value'
 
   __testing__resolver__runner_derived_suite__strategies="$(__testing__resolver__runner_strategies \
     "$__testing__resolver__runner_derived_suite__def" \
     "$4"
   )"
-  if [ "$__testing__resolver__runner_derived_suite__strategies" = "$(@arr)" ]; then
+  @len __testing__resolver__runner_derived_suite__count "$__testing__resolver__runner_derived_suite__strategies"
+  if [ "$__testing__resolver__runner_derived_suite__count" -eq 0 ]; then
     println "$1"
     return 0
   fi
 
-  __testing__resolver__runner_derived_suite__runner="$(@get \
+  @get __testing__resolver__runner_derived_suite__runner \
     "$__testing__resolver__runner_derived_suite__def" \
     '.runner' \
     ''
-  )"
   if command -v "${__testing__resolver__runner_derived_suite__runner}_discover_all" >/dev/null 2>&1; then
     __testing__resolver__batch_derived \
       "$1" \
@@ -455,9 +473,11 @@ declares beyond what the resolver resolves itself.
   $2 resolver-owned strategies
 FUN
 __testing__resolver__runner_strategies() {
-  __testing__resolver__runner_strategies__declared="$(@get "$1" '.discovery' "$(@arr)")"
+  @arr __testing__resolver__runner_strategies__arr_7
+  @get __testing__resolver__runner_strategies__declared "$1" '.discovery' "$__testing__resolver__runner_strategies__arr_7"
 
-  @difference "$__testing__resolver__runner_strategies__declared" "$2"
+  @difference __testing__resolver__runner_strategies__out "$__testing__resolver__runner_strategies__declared" "$2"
+  println "$__testing__resolver__runner_strategies__out"
 }
 
 :<<'FUN'
@@ -483,22 +503,22 @@ __testing__resolver__batch_derived() {
 
   @let "$__testing__resolver__batch_derived__def" __testing__resolver__batch_derived__ runner globs excludes
   @defined "$__testing__resolver__batch_derived__globs" \
-    || __testing__resolver__batch_derived__globs="$(@arr)"
-  @defined "$__testing__resolver__batch_derived__excludes" \
-    || __testing__resolver__batch_derived__excludes="$(@arr)"
+    || @arr __testing__resolver__batch_derived__globs
+    @defined "$__testing__resolver__batch_derived__excludes" \
+    || @arr __testing__resolver__batch_derived__excludes
 
-  __testing__resolver__batch_derived__context="$(@obj \
+  @obj __testing__resolver__batch_derived__context \
     '.suite' "$__testing__resolver__batch_derived__suite" \
     '.runner' "$__testing__resolver__batch_derived__runner" \
     '.areas' "$__testing__resolver__batch_derived__areas" \
     '.globs' "$__testing__resolver__batch_derived__globs" \
     '.excludes' "$__testing__resolver__batch_derived__excludes"
-  )"
 
-  @reduce __testing__resolver__runner_batch_strategy \
+  @reduce __testing__resolver__batch_derived__out __testing__resolver__runner_batch_strategy \
     "$__testing__resolver__batch_derived__strategies" \
     "$__testing__resolver__batch_derived__acc" \
     "$__testing__resolver__batch_derived__context"
+  println "$__testing__resolver__batch_derived__out"
   __testing__resolver__batch_derived__status=$?
   @unlet __testing__resolver__batch_derived__ runner globs excludes
   return "$__testing__resolver__batch_derived__status"
@@ -526,11 +546,11 @@ __testing__resolver__area_derived() {
 
   @let "$__testing__resolver__area_derived__def" __testing__resolver__area_derived__ runner globs excludes
   @defined "$__testing__resolver__area_derived__globs" \
-    || __testing__resolver__area_derived__globs="$(@arr)"
-  @defined "$__testing__resolver__area_derived__excludes" \
-    || __testing__resolver__area_derived__excludes="$(@arr)"
+    || @arr __testing__resolver__area_derived__globs
+    @defined "$__testing__resolver__area_derived__excludes" \
+    || @arr __testing__resolver__area_derived__excludes
 
-  @reduce __testing__resolver__runner_derived_area \
+  @reduce __testing__resolver__area_derived__out __testing__resolver__runner_derived_area \
     "$__testing__resolver__area_derived__area_entries" \
     "$__testing__resolver__area_derived__acc" \
     "$__testing__resolver__area_derived__suite" \
@@ -538,6 +558,7 @@ __testing__resolver__area_derived() {
     "$__testing__resolver__area_derived__strategies" \
     "$__testing__resolver__area_derived__globs" \
     "$__testing__resolver__area_derived__excludes"
+  println "$__testing__resolver__area_derived__out"
   __testing__resolver__area_derived__status=$?
   @unlet __testing__resolver__area_derived__ runner globs excludes
   return "$__testing__resolver__area_derived__status"
@@ -555,7 +576,7 @@ under the context's suite.
 FUN
 __testing__resolver__runner_batch_strategy() {
   __testing__resolver__runner_batch_strategy__acc="$1"
-  __testing__resolver__runner_batch_strategy__strategy="$(@unwrap "$2")"
+  @unwrap __testing__resolver__runner_batch_strategy__strategy "$2"
   __testing__resolver__runner_batch_strategy__context="$3"
 
   @let "$__testing__resolver__runner_batch_strategy__context" __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
@@ -570,10 +591,11 @@ __testing__resolver__runner_batch_strategy() {
   testing__resolver__fits_argv "the batch-derived test map" \
     "$__testing__resolver__runner_batch_strategy__derived" || return 1
 
-  @jq "$(__testing__resolver__filter runner_fold)" \
+  @jq __testing__resolver__runner_batch_strategy__out "$(__testing__resolver__filter runner_fold)" \
     "$__testing__resolver__runner_batch_strategy__acc" \
     --arg suite "$__testing__resolver__runner_batch_strategy__suite" \
     --argjson derived "$__testing__resolver__runner_batch_strategy__derived"
+  println "$__testing__resolver__runner_batch_strategy__out"
   __testing__resolver__runner_batch_strategy__status=$?
   @unlet __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
   return "$__testing__resolver__runner_batch_strategy__status"
@@ -586,10 +608,14 @@ __testing__resolver__runner_batch_strategy() {
   $7 excludes
 FUN
 __testing__resolver__runner_derived_area() {
+  @arr __testing__resolver__runner_derived_area__arr_8
+  @get __testing__resolver__runner_derived_area__get_9 "$2" '.value.paths' "$__testing__resolver__runner_derived_area__arr_8"
   __testing__resolver__runner_derived_area__files="$(__testing__resolver__derive_suite_tests \
-    "$4" "$5" "$(@get "$2" '.value.paths' "$(@arr)")" "$6" "$7")"
-  @set "$1" ".\"$(@get "$2" '.key')\".\"$3\"" \
+    "$4" "$5" "$__testing__resolver__runner_derived_area__get_9" "$6" "$7")"
+  @get __testing__resolver__runner_derived_area__get_10 "$2" '.key'
+  @set __testing__resolver__runner_derived_area__out "$1" ".\"$__testing__resolver__runner_derived_area__get_10\".\"$3\"" \
     "$__testing__resolver__runner_derived_area__files"
+  println "$__testing__resolver__runner_derived_area__out"
 }
 
 :<<'FUN'
@@ -600,7 +626,10 @@ keyed by suite name, so the per-area derivation reuses it.
   $1 suites
 FUN
 __testing__resolver__resolve_suites() {
-  @reduce __testing__resolver__resolve_suite "$(@entries "$1")" "$(@obj)"
+  @entries __testing__resolver__resolve_suites__entries_11 "$1"
+  @obj __testing__resolver__resolve_suites__obj_12
+  @reduce __testing__resolver__resolve_suites__out __testing__resolver__resolve_suite "$__testing__resolver__resolve_suites__entries_11" "$__testing__resolver__resolve_suites__obj_12"
+  println "$__testing__resolver__resolve_suites__out"
 }
 
 :<<'FUN'
@@ -614,15 +643,16 @@ __testing__resolver__resolve_suite() {
   __testing__resolver__resolve_suite__def="$__testing__resolver__resolve_suite__value"
   @let "$__testing__resolver__resolve_suite__def" __testing__resolver__resolve_suite__ root runner discovery
   @defined "$__testing__resolver__resolve_suite__discovery" \
-    || __testing__resolver__resolve_suite__discovery="$(@arr)"
+    || @arr __testing__resolver__resolve_suite__discovery
   __testing__resolver__resolve_suite__discovery="$(__testing__resolver__expand_discovery "$__testing__resolver__resolve_suite__discovery" "$__testing__resolver__resolve_suite__runner")"
-  __testing__resolver__resolve_suite__resolved="$(@obj \
+  @obj __testing__resolver__resolve_suite__resolved \
     '.root' "$__testing__resolver__resolve_suite__root" \
     '.globs' "$(testing__suite_patterns "$__testing__resolver__resolve_suite__def" '.glob')" \
     '.excludes' "$(testing__suite_patterns "$__testing__resolver__resolve_suite__def" '.exclude')" \
     '.runner' "$__testing__resolver__resolve_suite__runner" \
-    '.discovery' "$__testing__resolver__resolve_suite__discovery")"
-  @set "$1" ".\"$__testing__resolver__resolve_suite__key\"" "$__testing__resolver__resolve_suite__resolved"
+    '.discovery' "$__testing__resolver__resolve_suite__discovery"
+  @set __testing__resolver__resolve_suite__out "$1" ".\"$__testing__resolver__resolve_suite__key\"" "$__testing__resolver__resolve_suite__resolved"
+  println "$__testing__resolver__resolve_suite__out"
   __testing__resolver__resolve_suite__status=$?
   @unlet __testing__resolver__resolve_suite__ key value
   @unlet __testing__resolver__resolve_suite__ root runner discovery
@@ -636,7 +666,9 @@ struct array, unioning every strategy the runner answers.
   $1 runner   $2 strategies   $3 paths   $4 globs   $5 excludes
 FUN
 __testing__resolver__derive_suite_tests() {
-  @reduce __testing__resolver__union_strategy "$2" "$(@arr)" "$1" "$3" "$4" "$5"
+  @arr __testing__resolver__derive_suite_tests__arr_13
+  @reduce __testing__resolver__derive_suite_tests__out __testing__resolver__union_strategy "$2" "$__testing__resolver__derive_suite_tests__arr_13" "$1" "$3" "$4" "$5"
+  println "$__testing__resolver__derive_suite_tests__out"
 }
 
 :<<'FUN'
@@ -648,7 +680,10 @@ does not run it twice.
   $1 discovery (struct array)   $2 runner
 FUN
 __testing__resolver__expand_discovery() {
-  @unique "$(@reduce __testing__resolver__expand_strategy "$1" "$(@arr)" "$2")"
+  @arr __testing__resolver__expand_discovery__arr_14
+  @reduce __testing__resolver__expand_discovery__reduce_15 __testing__resolver__expand_strategy "$1" "$__testing__resolver__expand_discovery__arr_14" "$2"
+  @unique __testing__resolver__expand_discovery__out "$__testing__resolver__expand_discovery__reduce_15"
+  println "$__testing__resolver__expand_discovery__out"
 }
 
 :<<'FUN'
@@ -658,10 +693,14 @@ runner's default discovery list.
   $1 acc   $2 strategy (wrapped)   $3 runner
 FUN
 __testing__resolver__expand_strategy() {
-  if [ "$(@unwrap "$2")" = "default" ]; then
-    @concat "$1" "$(@get "$(testing__suite_defaults "$3")" '.discovery' "$(@arr)")"
+  if @unwrap __testing__resolver__expand_strategy__unwrap_16 "$2"; [ "$__testing__resolver__expand_strategy__unwrap_16" = "default" ]; then
+    @arr __testing__resolver__expand_strategy__arr_17
+    @get __testing__resolver__expand_strategy__get_18 "$(testing__suite_defaults "$3")" '.discovery' "$__testing__resolver__expand_strategy__arr_17"
+    @concat __testing__resolver__expand_strategy__out "$1" "$__testing__resolver__expand_strategy__get_18"
+    println "$__testing__resolver__expand_strategy__out"
   else
-    @push "$1" "$2"
+    @push __testing__resolver__expand_strategy__out "$1" "$2"
+    println "$__testing__resolver__expand_strategy__out"
   fi
 }
 
@@ -671,9 +710,12 @@ __testing__resolver__expand_strategy() {
   $1 acc   $2 strategy (wrapped)   $3 runner   $4 paths   $5 globs   $6 excludes
 FUN
 __testing__resolver__union_strategy() {
+  @unwrap __testing__resolver__union_strategy__unwrap_19 "$2"
   __testing__resolver__union_strategy__files="$(__testing__resolver__runner_discover \
-    "$3" "$(@unwrap "$2")" "$4" "$5" "$6")"
-  @unique "$(@concat "$1" "$__testing__resolver__union_strategy__files")"
+    "$3" "$__testing__resolver__union_strategy__unwrap_19" "$4" "$5" "$6")"
+  @concat __testing__resolver__union_strategy__concat_20 "$1" "$__testing__resolver__union_strategy__files"
+  @unique __testing__resolver__union_strategy__out "$__testing__resolver__union_strategy__concat_20"
+  println "$__testing__resolver__union_strategy__out"
 }
 
 :<<'FUN'
@@ -686,7 +728,8 @@ __testing__resolver__runner_discover() {
   if command -v "${1}_discover" >/dev/null 2>&1; then
     "${1}_discover" "$2" "$3" "$4" "$5"
   else
-    @arr
+    @arr __testing__resolver__runner_discover__out
+    println "$__testing__resolver__runner_discover__out"
   fi
 }
 
@@ -700,12 +743,13 @@ native package walk) so multi-glob/exclude semantics live in one place.
 PUB_FUN
 testing__glob_files() {
   testing__resolver__fits_argv "the path list" "$1" || return 1
-  @jq "$(__testing__resolver__filter glob_files)" \
+  @jq __testing__glob_files__out "$(__testing__resolver__filter glob_files)" \
     "$(__testing__resolver__tracked_files)" \
     -L "$__testing__resolver__JQLIB" \
     --argjson paths "$1" \
     --argjson globs "$2" \
     --argjson excludes "$3"
+  println "$__testing__glob_files__out"
 }
 
 :<<'PUB_FUN'
@@ -722,12 +766,13 @@ PUB_FUN
 testing__glob_files_by_area() {
   testing__resolver__fits_argv "the by-area path map" "$1" || return 1
 
-  @jq "$(__testing__resolver__filter glob_files_by_area)" \
+  @jq __testing__glob_files_by_area__out "$(__testing__resolver__filter glob_files_by_area)" \
     "$(__testing__resolver__tracked_files)" \
     -L "$__testing__resolver__JQLIB" \
     --argjson areas "$1" \
     --argjson globs "$2" \
     --argjson excludes "$3"
+  println "$__testing__glob_files_by_area__out"
 }
 
 :<<'PUB_FUN'
@@ -742,5 +787,6 @@ declaration.
   $1 attached areas (from testing__attach_tests)
 PUB_FUN
 testing__untested_areas() {
-  @jq "$(__testing__resolver__filter untested_areas)" "$1"
+  @jq __testing__untested_areas__out "$(__testing__resolver__filter untested_areas)" "$1"
+  println "$__testing__untested_areas__out"
 }

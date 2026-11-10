@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # a verb assigns the variable named first, which shellcheck reads as a change local to the test
 
 setup() {
   load helpers/json_setup.bash
@@ -74,414 +75,429 @@ setup() {
 }
 
 @test "@get: reads a simple field" {
-  run @get '{"name":"alice"}' '.name'
+  run printing @get '{"name":"alice"}' '.name'
   assert_output "alice"
 }
 
 @test "@get: reads a nested field" {
-  run @get '{"user":{"id":42}}' '.user.id'
+  run printing @get '{"user":{"id":42}}' '.user.id'
   assert_output "42"
 }
 
 @test "@get: returns default when field is missing" {
-  run @get '{}' '.name' "fallback"
+  run printing @get '{}' '.name' "fallback"
   assert_output "fallback"
 }
 
 @test "@get: returns default when field is null" {
-  run @get '{"name":null}' '.name' "fallback"
+  run printing @get '{"name":null}' '.name' "fallback"
   assert_output "fallback"
 }
 
 @test "@get: returns default when the document is empty" {
-  run @get '' '.name' "fallback"
+  run printing @get '' '.name' "fallback"
   assert_output "fallback"
 }
 
 @test "@get: returns null string when field is missing and no default" {
-  run @get '{}' '.name'
+  run printing @get '{}' '.name'
   assert_output "null"
 }
 
 @test "@get: dynamic bare key" {
-  run @get '{"My Header":"value"}' "My Header"
+  run printing @get '{"My Header":"value"}' "My Header"
   assert_output "value"
 }
 
 @test "@get: array index" {
-  run @get '["a","b","c"]' '.[1]'
+  run printing @get '["a","b","c"]' '.[1]'
   assert_output "b"
 }
 
 @test "@get: default with special characters" {
-  run @get '{}' '.x' 'hello "world"'
+  run printing @get '{}' '.x' 'hello "world"'
   assert_output 'hello "world"'
 }
 
 @test "@get: variadic tries first path" {
   local json='{"nodes":[1,2],"edges":[3,4]}'
   local result
-  result="$(@get "$json" '.nodes' '.edges' '[]')"
+  @get result "$json" '.nodes' '.edges' '[]'
   assert_equal "$(jq -c '.' <<< "$result")" '[1,2]'
 }
 
 @test "@get: variadic falls through to second path" {
   local json='{"edges":[3,4]}'
   local result
-  result="$(@get "$json" '.nodes' '.edges' '[]')"
+  @get result "$json" '.nodes' '.edges' '[]'
   assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
 }
 
 @test "@get: variadic falls through null to second path" {
   local json='{"nodes":null,"edges":[3,4]}'
   local result
-  result="$(@get "$json" '.nodes' '.edges' '[]')"
+  @get result "$json" '.nodes' '.edges' '[]'
   assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
 }
 
 @test "@get: variadic falls through to default when all paths miss" {
-  run @get '{}' '.nodes' '.edges' '[]'
-  assert_output '[]'
+  run printing @get '{}' '.nodes' '.edges' '[]'
+  assert_struct '[]'
 }
 
 @test "@get: variadic with string values" {
   local json='{"alias":"bob"}'
-  run @get "$json" '.preferred_name' '.alias' '.id' 'unknown'
+  run printing @get "$json" '.preferred_name' '.alias' '.id' 'unknown'
   assert_output 'bob'
 }
 
 @test "@get: variadic returns default when all paths are null" {
   local json='{"a":null,"b":null}'
-  run @get "$json" '.a' '.b' 'fallback'
+  run printing @get "$json" '.a' '.b' 'fallback'
   assert_output 'fallback'
 }
 
 @test "@get: variadic with two args is unchanged (no default)" {
-  run @get '{"x":42}' '.x'
+  run printing @get '{"x":42}' '.x'
   assert_output '42'
 }
 
 @test "@get: variadic keeps false at the first path, since false is a value" {
-  run @get '{"a":false,"b":1}' '.a' '.b' 'd'
+  run printing @get '{"a":false,"b":1}' '.a' '.b' 'd'
   assert_output 'false'
 }
 
 @test "@get: variadic keeps zero at the first path" {
-  run @get '{"a":0,"b":1}' '.a' '.b' 'd'
+  run printing @get '{"a":0,"b":1}' '.a' '.b' 'd'
   assert_output '0'
 }
 
 @test "@get: variadic falls through an empty string" {
-  run @get '{"a":"","b":"x"}' '.a' '.b' 'd'
+  run printing @get '{"a":"","b":"x"}' '.a' '.b' 'd'
   assert_output 'x'
 }
 
 @test "@get: variadic falls through a path that does not apply to the value" {
-  run @get '{"a":"str","b":2}' '.a.b' '.b' 'd'
+  run printing @get '{"a":"str","b":2}' '.a.b' '.b' 'd'
   assert_output '2'
 }
 
 @test "@get: variadic with bare keys and a quoted default" {
-  run @get '{"My Header":"v"}' 'nope' 'My Header' 'hello "world"'
+  run printing @get '{"My Header":"v"}' 'nope' 'My Header' 'hello "world"'
   assert_output 'v'
 }
 
 @test "@get: variadic with three args is backwards compatible" {
-  run @get '{}' '.name' 'default_name'
+  run printing @get '{}' '.name' 'default_name'
   assert_output 'default_name'
 }
 
 @test "@unwrap: decodes JSON string to raw text" {
-  run @unwrap '"my-repo"'
+  run printing @unwrap '"my-repo"'
   assert_output 'my-repo'
 }
 
 @test "@unwrap: decodes number" {
-  run @unwrap '42'
+  run printing @unwrap '42'
   assert_output '42'
 }
 
 @test "@unwrap: matches @get root" {
   local s='quotes "inside"'
-  wrapped="$(@wrap "$s")"
-  run @unwrap "$wrapped"
+  @wrap wrapped "$s"
+  run printing @unwrap "$wrapped"
   assert_output "$s"
 }
 
-@test "@unwrap: default pretty-prints a structured value" {
-  run @unwrap '{"k":1}'
+@test "@unwrap: default prints a structured value as a struct" {
+  run printing @unwrap '{"k":1}'
   assert_success
-  assert_line --index 0 '{'
-  assert_line --index 1 '  "k": 1'
-  assert_line --index 2 '}'
+  assert_struct '{"k":1}'
 }
 
 @test "@unwrap: compact option emits single-line JSON for objects" {
-  run @unwrap '{ "k": 1 }' "$(@obj '.compact' true)"
+  @obj at1 '.compact' true
+  run printing @unwrap '{ "k": 1 }' "$at1"
   assert_success
-  assert_output '{"k":1}'
+  assert_struct '{"k":1}'
 }
 
 @test "@unwrap: compact option emits single-line JSON for arrays" {
-  run @unwrap '[1, 2, 3]' "$(@obj '.compact' true)"
+  @obj at2 '.compact' true
+  run printing @unwrap '[1, 2, 3]' "$at2"
   assert_success
-  assert_output '[1,2,3]'
+  assert_struct '[1,2,3]'
 }
 
 @test "@unwrap: compact option still emits strings verbatim" {
-  run @unwrap '"hello world"' "$(@obj '.compact' true)"
+  @obj at3 '.compact' true
+  run printing @unwrap '"hello world"' "$at3"
   assert_success
   assert_output 'hello world'
 }
 
 @test "@unwrap: compact option leaves scalars unchanged" {
-  run @unwrap 'null' "$(@obj '.compact' true)"
+  @obj at4 '.compact' true
+  run printing @unwrap 'null' "$at4"
   assert_success
   assert_output 'null'
 }
 
 @test "@wrap: matches @encode_string output" {
   local raw=$'line\nsecond "q"'
-  assert_equal "$(@wrap "$raw")" "$(@encode_string "$raw")"
+  @wrap at5 "$raw"
+  @encode_string at6 "$raw"
+  assert_equal "$at5" "$at6"
 }
 
 @test "@compact: minifies JSON object" {
-  run @compact $'{\n  "a": 1\n}'
+  run printing @compact $'{\n  "a": 1\n}'
   assert_success
-  assert_output '{"a":1}'
+  assert_struct '{"a":1}'
 }
 
 @test "@set: single key-value pair" {
-  run @set '{}' '.name' "alice"
+  run printing @set '{}' '.name' "alice"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "alice"
+  @get at7 "$output" '.name'
+  assert_equal "$at7" "alice"
 }
 
 @test "@set: multiple key-value pairs (variadic)" {
-  run @set '{}' '.name' "alice" '.age' '25'
+  run printing @set '{}' '.name' "alice" '.age' '25'
   assert_success
-  assert_equal "$(@get "$output" '.name')" "alice"
-  assert_equal "$(@get "$output" '.age')" "25"
+  @get at8 "$output" '.name'
+  assert_equal "$at8" "alice"
+  @get at9 "$output" '.age'
+  assert_equal "$at9" "25"
 }
 
 @test "@set: overwrites existing scalar field" {
-  run @set '{"name":"alice"}' '.name' "bob"
+  run printing @set '{"name":"alice"}' '.name' "bob"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "bob"
+  @get at10 "$output" '.name'
+  assert_equal "$at10" "bob"
 }
 
 @test "@set: overwrites null field" {
-  run @set '{"name":null}' '.name' "bob"
+  run printing @set '{"name":null}' '.name' "bob"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "bob"
+  @get at11 "$output" '.name'
+  assert_equal "$at11" "bob"
 }
 
 @test "@set: sets JSON object as value" {
-  run @set '{}' '.meta' '{"version":1}'
+  run printing @set '{}' '.meta' '{"version":1}'
   assert_success
-  assert_equal "$(@get "$output" '.meta.version')" "1"
+  @get at12 "$output" '.meta.version'
+  assert_equal "$at12" "1"
 }
 
 @test "@set: sets JSON array as value" {
-  run @set '{}' '.tags' '["a","b"]'
+  run printing @set '{}' '.tags' '["a","b"]'
   assert_success
   assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
 }
 
 @test "@set: dynamic bare key" {
-  run @set '{}' "Impact" '[]'
+  run printing @set '{}' "Impact" '[]'
   assert_success
   assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
 }
 
 @test "@set: multiple dynamic bare keys (variadic)" {
-  run @set '{}' "Impact" '[]' "Quality" '[]'
+  run printing @set '{}' "Impact" '[]' "Quality" '[]'
   assert_success
   assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
   assert_equal "$(jq -c '.Quality' <<< "$output")" '[]'
 }
 
 @test "@set: type guard rejects setting field on string" {
-  run @set '"hello"' '.name' "fail"
+  run printing @set '"hello"' '.name' "fail"
   assert_failure
 }
 
 @test "@set: type guard rejects setting field on number" {
-  run @set '42' '.name' "fail"
+  run printing @set '42' '.name' "fail"
   assert_failure
 }
 
 @test "@set: type guard rejects nested field on string parent" {
-  run @set '{"foo":"hello"}' '.foo.bar' "fail"
+  run printing @set '{"foo":"hello"}' '.foo.bar' "fail"
   assert_failure
 }
 
 @test "@set: type guard rejects nested field on number parent" {
-  run @set '{"foo":42}' '.foo.bar' "fail"
+  run printing @set '{"foo":42}' '.foo.bar' "fail"
   assert_failure
 }
 
 @test "@set: nested field on object parent" {
-  run @set '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
+  run printing @set '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
   assert_success
-  assert_equal "$(@get "$output" '.foo.bar')" "baz"
-  assert_equal "$(@get "$output" '.foo.existing')" "value"
+  @get at13 "$output" '.foo.bar'
+  assert_equal "$at13" "baz"
+  @get at14 "$output" '.foo.existing'
+  assert_equal "$at14" "value"
 }
 
 @test "@set: nested field on null parent" {
-  run @set '{"foo":null}' '.foo.bar' "baz"
+  run printing @set '{"foo":null}' '.foo.bar' "baz"
   assert_success
-  assert_equal "$(@get "$output" '.foo.bar')" "baz"
+  @get at15 "$output" '.foo.bar'
+  assert_equal "$at15" "baz"
 }
 
 @test "@set: sets on null json (creates object)" {
-  run @set 'null' '.name' "alice"
+  run printing @set 'null' '.name' "alice"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "alice"
+  @get at16 "$output" '.name'
+  assert_equal "$at16" "alice"
 }
 
 @test "@patch: a supplied value is written" {
-  run @patch '{}' '.name' "alice"
+  run printing @patch '{}' '.name' "alice"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "alice"
+  @get at17 "$output" '.name'
+  assert_equal "$at17" "alice"
 }
 
 @test "@patch: an omitted value is not written as empty" {
-  run @patch '{}' '.name' ""
+  run printing @patch '{}' '.name' ""
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{}'
 }
 
 @test "@patch: an omitted value leaves the field as it was" {
-  run @patch '{"name":"alice"}' '.name' ""
+  run printing @patch '{"name":"alice"}' '.name' ""
   assert_success
-  assert_equal "$(@get "$output" '.name')" "alice"
+  @get at18 "$output" '.name'
+  assert_equal "$at18" "alice"
 }
 
 @test "@patch: each pair is judged on its own" {
-  run @patch '{}' '.name' "alice" '.nick' "" '.age' '25'
+  run printing @patch '{}' '.name' "alice" '.nick' "" '.age' '25'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice","age":25}'
 }
 
 @test "@patch: no pairs at all is the struct unchanged" {
-  run @patch '{"name":"alice"}'
+  run printing @patch '{"name":"alice"}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice"}'
 }
 
 @test "@patch: a JSON value is set as JSON, not as a string" {
-  run @patch '{}' '.tags' '["a","b"]'
+  run printing @patch '{}' '.tags' '["a","b"]'
   assert_success
   assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
 }
 
 @test "@patch: it inherits @set's type guard" {
-  run @patch '"hello"' '.name' "fail"
+  run printing @patch '"hello"' '.name' "fail"
   assert_failure
 }
 
 @test "@push: 2-arg appends to root array" {
-  run @push '[]' '"item"'
+  run printing @push '[]' '"item"'
   assert_success
-  assert_output '["item"]'
+  assert_struct '["item"]'
 }
 
 @test "@push: 3-arg variadic appends multiple to root with explicit path" {
-  run @push '[]' '.' '"a"' '"b"' '"c"'
+  run printing @push '[]' '.' '"a"' '"b"' '"c"'
   assert_success
-  assert_output '["a","b","c"]'
+  assert_struct '["a","b","c"]'
 }
 
 @test "@push: 3-arg appends at specified path" {
   local json='{"items":[]}'
-  run @push "$json" '.items' '"x"'
+  run printing @push "$json" '.items' '"x"'
   assert_success
-  assert_output '{"items":["x"]}'
+  assert_struct '{"items":["x"]}'
 }
 
 @test "@push: 3-arg variadic appends multiple at path" {
   local json='{"items":[]}'
-  run @push "$json" '.items' '"x"' '"y"'
+  run printing @push "$json" '.items' '"x"' '"y"'
   assert_success
-  assert_output '{"items":["x","y"]}'
+  assert_struct '{"items":["x","y"]}'
 }
 
 @test "@push: appends JSON objects via explicit root path" {
-  run @push '[]' '.' '{"id":1}' '{"id":2}'
+  run printing @push '[]' '.' '{"id":1}' '{"id":2}'
   assert_success
-  assert_output '[{"id":1},{"id":2}]'
+  assert_struct '[{"id":1},{"id":2}]'
 }
 
 @test "@push: preserves existing elements" {
-  run @push '["existing"]' '"new"'
+  run printing @push '["existing"]' '"new"'
   assert_success
-  assert_output '["existing","new"]'
+  assert_struct '["existing","new"]'
 }
 
-@test "@push: output is compact, one line" {
-  run @push '{"items":[]}' '.items' '{"id":1}'
+@test "@push: prints the whole document with the element in place" {
+  run printing @push '{"items":[]}' '.items' '{"id":1}'
   assert_success
-  assert_output '{"items":[{"id":1}]}'
-  assert_equal "${#lines[@]}" 1
+  assert_struct '{"items":[{"id":1}]}'
 }
 
 @test "@push: type guard rejects push on object" {
-  run @push '{}' '"item"'
+  run printing @push '{}' '"item"'
   assert_failure
 }
 
 @test "@push: type guard rejects push on string" {
-  run @push '"hello"' '"item"'
+  run printing @push '"hello"' '"item"'
   assert_failure
 }
 
 @test "@push: 3-arg type guard rejects push on non-array path" {
-  run @push '{"x":"string"}' '.x' '"item"'
+  run printing @push '{"x":"string"}' '.x' '"item"'
   assert_failure
 }
 
 @test "@push: dynamic bare key path" {
   local json='{"My List":[]}'
-  run @push "$json" "My List" '"val"'
+  run printing @push "$json" "My List" '"val"'
   assert_success
-  assert_output '{"My List":["val"]}'
+  assert_struct '{"My List":["val"]}'
 }
 
 @test "@obj: no args yields an empty object" {
-  run @obj
+  run printing @obj
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{}'
 }
 
 @test "@obj: single key/value pair" {
-  run @obj '.runner' "bats"
+  run printing @obj '.runner' "bats"
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"runner":"bats"}'
 }
 
 @test "@arr: no args yields an empty array" {
-  run @arr
+  run printing @arr
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '[]'
 }
 
 @test "@set: no pairs returns the input unchanged" {
-  run @set '{"a":1}'
+  run printing @set '{"a":1}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
 }
 
 @test "@arr: single element" {
-  run @arr "alpha"
+  run printing @arr "alpha"
   assert_success
-  assert_output '["alpha"]'
+  assert_struct '["alpha"]'
 }
 
 @test "@arr: multiple elements preserve order" {
-  run @arr "alpha" "beta" "gamma"
+  run printing @arr "alpha" "beta" "gamma"
   assert_success
-  assert_output '["alpha","beta","gamma"]'
+  assert_struct '["alpha","beta","gamma"]'
 }
 
 @test "@defined: null string is not defined" {
@@ -550,44 +566,44 @@ setup() {
 }
 
 @test "@len: array length" {
-  run @len '[1,2,3]'
+  run printing @len '[1,2,3]'
   assert_output "3"
 }
 
 @test "@len: empty array" {
-  run @len '[]'
+  run printing @len '[]'
   assert_output "0"
 }
 
 @test "@len: object key count" {
-  run @len '{"a":1,"b":2}'
+  run printing @len '{"a":1,"b":2}'
   assert_output "2"
 }
 
 @test "@len: empty object" {
-  run @len '{}'
+  run printing @len '{}'
   assert_output "0"
 }
 
 @test "@len: string length" {
-  run @len '"hello"'
+  run printing @len '"hello"'
   assert_output "5"
 }
 
 @test "@dump: outputs formatted json" {
   local result
-  result="$(@dump '{"a":1}')"
+  @dump result '{"a":1}'
   assert_equal "$(jq -c '.' <<< "$result")" '{"a":1}'
 }
 
 @test "@dump: applies filter" {
-  run @dump '{"a":1,"b":2}' '{a}'
+  run printing @dump '{"a":1,"b":2}' '{a}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
 }
 
 @test "@dump: default filter is identity" {
-  run @dump '{"a":1,"b":2}'
+  run printing @dump '{"a":1,"b":2}'
   assert_success
   assert_equal "$(jq -c '.' <<< "$output")" '{"a":1,"b":2}'
 }
@@ -603,31 +619,32 @@ add_offset() {
 }
 
 extract_name() {
-  @get "$1" '.name'
+  @get __extract_name__out "$1" '.name'
+  println "$__extract_name__out"
 }
 
 @test "@map: transforms each element" {
-  run @map double_value '[1,2,3]'
+  run printing @map double_value '[1,2,3]'
   assert_success
-  assert_output '[2,4,6]'
+  assert_struct '[2,4,6]'
 }
 
 @test "@map: forwards extra_args to callback" {
-  run @map add_offset '[10,20,30]' "5"
+  run printing @map add_offset '[10,20,30]' "5"
   assert_success
-  assert_output '[15,25,35]'
+  assert_struct '[15,25,35]'
 }
 
 @test "@map: empty array returns empty array" {
-  run @map double_value '[]'
+  run printing @map double_value '[]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@map: works with object elements" {
-  run @map extract_name '[{"name":"alice"},{"name":"bob"}]'
+  run printing @map extract_name '[{"name":"alice"},{"name":"bob"}]'
   assert_success
-  assert_output '["alice","bob"]'
+  assert_struct '["alice","bob"]'
 }
 
 element_with_index() {
@@ -636,50 +653,54 @@ element_with_index() {
 }
 
 @test "@mapi: passes index to callback" {
-  run @mapi element_with_index '[10,20,30]'
+  run printing @mapi element_with_index '[10,20,30]'
   assert_success
-  assert_output '[10,21,32]'
+  assert_struct '[10,21,32]'
 }
 
 tag_with_position() {
   local elem="$1" idx="$2"
-  @set "$elem" '.position' "$idx"
+  @set __tag_with_position__out "$elem" '.position' "$idx"
+  println "$__tag_with_position__out"
 }
 
 @test "@mapi: index and extra_args both forwarded" {
-  run @mapi element_with_index '[100,200]'
+  run printing @mapi element_with_index '[100,200]'
   assert_success
-  assert_output '[100,201]'
+  assert_struct '[100,201]'
 }
 
 tag_here() {
-  printf '%s here\n' "$(@unwrap "$1")"
+  @unwrap __tag_here__unwrap_19 "$1"
+  printf '%s here\n' "$__tag_here__unwrap_19"
 }
 
 @test "@map: a callback's bare string joins the array as a string" {
-  run @map tag_here '["ab","c"]'
+  run printing @map tag_here '["ab","c"]'
   assert_success
-  assert_output '["ab here","c here"]'
+  assert_struct '["ab here","c here"]'
 }
 
 pair_with_self() {
-  @arr "$1" "$1"
+  @arr __pair_with_self__out "$1" "$1"
+  println "$__pair_with_self__out"
 }
 
 @test "@map: a callback's nested array joins whole" {
-  run @map pair_with_self '[1,2]'
+  run printing @map pair_with_self '[1,2]'
   assert_success
-  assert_output '[[1,1],[2,2]]'
+  assert_struct '[[1,1],[2,2]]'
 }
 
 inner_object() {
-  @get "$1" '.o'
+  @get __inner_object__out "$1" '.o'
+  println "$__inner_object__out"
 }
 
 @test "@map: a pretty-printed object from the callback joins as one element" {
-  run @map inner_object '[{"o":{"a":1,"b":2}},{"o":{"c":[3]}}]'
+  run printing @map inner_object '[{"o":{"a":1,"b":2}},{"o":{"c":[3]}}]'
   assert_success
-  assert_output '[{"a":1,"b":2},{"c":[3]}]'
+  assert_struct '[{"a":1,"b":2},{"c":[3]}]'
 }
 
 empty_string() {
@@ -687,9 +708,9 @@ empty_string() {
 }
 
 @test "@map: a callback's empty output joins as the empty string" {
-  run @map empty_string '[1,2]'
+  run printing @map empty_string '[1,2]'
   assert_success
-  assert_output '["",""]'
+  assert_struct '["",""]'
 }
 
 sum_reducer() {
@@ -703,19 +724,19 @@ sum_with_multiplier() {
 }
 
 @test "@reduce: accumulates values" {
-  run @reduce sum_reducer '[1,2,3,4]' "0"
+  run printing @reduce sum_reducer '[1,2,3,4]' "0"
   assert_success
   assert_output "10"
 }
 
 @test "@reduce: forwards extra_args" {
-  run @reduce sum_with_multiplier '[1,2,3]' "0" "10"
+  run printing @reduce sum_with_multiplier '[1,2,3]' "0" "10"
   assert_success
   assert_output "60"
 }
 
 @test "@reduce: empty array returns initial accumulator" {
-  run @reduce sum_reducer '[]' "99"
+  run printing @reduce sum_reducer '[]' "99"
   assert_success
   assert_output "99"
 }
@@ -723,20 +744,21 @@ sum_with_multiplier() {
 collect_keys() {
   local acc="$1" elem="$2"
   local key
-  key="$(@get "$elem" '.k')"
-  @push "$acc" "\"$key\""
+  @get key "$elem" '.k'
+  @push __collect_keys__out "$acc" "\"$key\""
+  println "$__collect_keys__out"
 }
 
 @test "@reduce: builds up a JSON array accumulator" {
-  run @reduce collect_keys '[{"k":"a"},{"k":"b"}]' '[]'
+  run printing @reduce collect_keys '[{"k":"a"},{"k":"b"}]' '[]'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@reduce: omitted accumulator seeds an empty array" {
-  run @reduce collect_keys '[{"k":"a"},{"k":"b"}]'
+  run printing @reduce collect_keys '[{"k":"a"},{"k":"b"}]'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 indexed_sum() {
@@ -745,7 +767,7 @@ indexed_sum() {
 }
 
 @test "@reducei: passes index to callback" {
-  run @reducei indexed_sum '[10,10,10]' "0"
+  run printing @reducei indexed_sum '[10,10,10]' "0"
   assert_success
   # 10*0 + 10*1 + 10*2 = 0 + 10 + 20 = 30
   assert_output "30"
@@ -754,14 +776,15 @@ indexed_sum() {
 collect_indexed_keys() {
   local acc="$1" elem="$2" idx="$3"
   local key
-  key="$(@get "$elem" '.k')"
-  @push "$acc" "\"$idx:$key\""
+  @get key "$elem" '.k'
+  @push __collect_indexed_keys__out "$acc" "\"$idx:$key\""
+  println "$__collect_indexed_keys__out"
 }
 
 @test "@reducei: omitted accumulator seeds an empty array" {
-  run @reducei collect_indexed_keys '[{"k":"a"},{"k":"b"}]'
+  run printing @reducei collect_indexed_keys '[{"k":"a"},{"k":"b"}]'
   assert_success
-  assert_output '["0:a","1:b"]'
+  assert_struct '["0:a","1:b"]'
 }
 
 print_argv() {
@@ -815,6 +838,11 @@ print_argv() {
 echo_element() {
   local elem="$1"
   echo "visited:$elem"
+}
+
+# The callback above, printing a structured element as its JSON.
+echo_json_element() {
+  echo "visited:$(json_of "$1")"
 }
 
 @test "@foreach: calls callback for each element" {
@@ -885,7 +913,7 @@ return_one() {
 }
 
 @test "@foreach: delivers non-string JSON elements to callback" {
-  run @foreach echo_element '[null,0,false,{"k":1}]'
+  run @foreach echo_json_element '[null,0,false,{"k":1}]'
   assert_success
   assert_line --index 0 'visited:null'
   assert_line --index 1 'visited:0'
@@ -926,57 +954,68 @@ is_even() {
 is_named() {
   local elem="$1" target="$2"
   local name
-  name="$(@get "$elem" '.name')"
+  @get name "$elem" '.name'
   [[ "$name" == "$target" ]]
 }
 
 @test "@find: returns first matching element" {
-  run @find is_even '[1,3,4,6]'
+  run printing @find is_even '[1,3,4,6]'
   assert_success
   assert_output "4"
 }
 
 @test "@find: returns null when nothing matches" {
-  run @find is_even '[1,3,5]'
+  run printing @find is_even '[1,3,5]'
   assert_success
   assert_output "null"
 }
 
 @test "@find: forwards extra_args" {
   local arr='[{"name":"alice"},{"name":"bob"},{"name":"carol"}]'
-  run @find is_named "$arr" "bob"
+  run printing @find is_named "$arr" "bob"
   assert_success
-  assert_equal "$(@get "$output" '.name')" "bob"
+  @get at20 "$output" '.name'
+  assert_equal "$at20" "bob"
 }
 
 @test "@find: empty array returns null" {
-  run @find is_even '[]'
+  run printing @find is_even '[]'
   assert_success
   assert_output "null"
 }
 
 @test "@any: true when one element matches, false when none does" {
-  assert_equal "$(@any is_even '[1,3,4]')" true
-  assert_equal "$(@any is_even '[1,3,5]')" false
+  @any at21 is_even '[1,3,4]'
+  assert_equal "$at21" true
+  @any at22 is_even '[1,3,5]'
+  assert_equal "$at22" false
 }
 
 @test "@any: forwards extra_args, and an empty array answers false" {
   local arr='[{"name":"alice"},{"name":"bob"}]'
-  assert_equal "$(@any is_named "$arr" "bob")" true
-  assert_equal "$(@any is_named "$arr" "carol")" false
-  assert_equal "$(@any is_even '[]')" false
+  @any at23 is_named "$arr" "bob"
+  assert_equal "$at23" true
+  @any at24 is_named "$arr" "carol"
+  assert_equal "$at24" false
+  @any at25 is_even '[]'
+  assert_equal "$at25" false
 }
 
 @test "@all: true only when every element matches" {
-  assert_equal "$(@all is_even '[2,4,6]')" true
-  assert_equal "$(@all is_even '[2,3,6]')" false
+  @all at26 is_even '[2,4,6]'
+  assert_equal "$at26" true
+  @all at27 is_even '[2,3,6]'
+  assert_equal "$at27" false
 }
 
 @test "@all: forwards extra_args, and an empty array answers true" {
   local arr='[{"name":"bob"},{"name":"bob"}]'
-  assert_equal "$(@all is_named "$arr" "bob")" true
-  assert_equal "$(@all is_named "$arr" "alice")" false
-  assert_equal "$(@all is_even '[]')" true
+  @all at28 is_named "$arr" "bob"
+  assert_equal "$at28" true
+  @all at29 is_named "$arr" "alice"
+  assert_equal "$at29" false
+  @all at30 is_even '[]'
+  assert_equal "$at30" true
 }
 
 is_at_even_index() {
@@ -985,7 +1024,7 @@ is_at_even_index() {
 }
 
 @test "@findi: passes index to callback" {
-  run @findi is_at_even_index '["a","b","c"]'
+  run printing @findi is_at_even_index '["a","b","c"]'
   assert_success
   # index 0 is even, so "a" is returned
   assert_output '"a"'
@@ -1033,458 +1072,458 @@ foreachi_outer() {
 # its own candidate across the call.
 find_even_after_searching() {
   local elem="$1"
-  @find is_even '[7,9]' >/dev/null
+  @find __find_even_after_searching__out is_even '[7,9]'
   is_even "$elem"
 }
 
 @test "@find: a callback that searches in turn still returns the outer match" {
-  run @find find_even_after_searching '[1,3,4,6]'
+  run printing @find find_even_after_searching '[1,3,4,6]'
   assert_success
   assert_output "4"
 }
 
 @test "@find: a callback that searches in turn still returns null when nothing matches" {
-  run @find find_even_after_searching '[1,3,5]'
+  run printing @find find_even_after_searching '[1,3,5]'
   assert_success
   assert_output "null"
 }
 
 findi_at_index_two() {
   local _elem="$1" idx="$2"
-  @findi is_at_even_index '["x","y"]' >/dev/null
+  @findi __findi_at_index_two__out is_at_even_index '["x","y"]'
   (( idx == 2 ))
 }
 
 @test "@findi: a callback that searches in turn still returns the outer match" {
-  run @findi findi_at_index_two '["a","b","c"]'
+  run printing @findi findi_at_index_two '["a","b","c"]'
   assert_success
   assert_output '"c"'
 }
 
 @test "@findi: a callback that searches in turn still returns null when nothing matches" {
-  run @findi findi_at_index_two '["a","b"]'
+  run printing @findi findi_at_index_two '["a","b"]'
   assert_success
   assert_output "null"
 }
 
 @test "@pluck: extracts simple field" {
   local arr='[{"name":"alice","age":30},{"name":"bob","age":25}]'
-  run @pluck "$arr" '.name'
+  run printing @pluck "$arr" '.name'
   assert_success
-  assert_output '["alice","bob"]'
+  assert_struct '["alice","bob"]'
 }
 
 @test "@pluck: extracts nested field" {
   local arr='[{"user":{"id":1}},{"user":{"id":2}}]'
-  run @pluck "$arr" '.user.id'
+  run printing @pluck "$arr" '.user.id'
   assert_success
-  assert_output '[1,2]'
+  assert_struct '[1,2]'
 }
 
 @test "@pluck: dynamic bare key" {
   local arr='[{"My Key":"x"},{"My Key":"y"}]'
-  run @pluck "$arr" "My Key"
+  run printing @pluck "$arr" "My Key"
   assert_success
-  assert_output '["x","y"]'
+  assert_struct '["x","y"]'
 }
 
 @test "@pluck: extracts object values" {
   local arr='[{"meta":{"a":1}},{"meta":{"b":2}}]'
-  run @pluck "$arr" '.meta'
+  run printing @pluck "$arr" '.meta'
   assert_success
-  assert_output '[{"a":1},{"b":2}]'
+  assert_struct '[{"a":1},{"b":2}]'
 }
 
 @test "@pluck: extracts array values" {
   local arr='[{"tags":["x","y"]},{"tags":["z"]}]'
-  run @pluck "$arr" '.tags'
+  run printing @pluck "$arr" '.tags'
   assert_success
-  assert_output '[["x","y"],["z"]]'
+  assert_struct '[["x","y"],["z"]]'
 }
 
 @test "@pluck: yields null for elements missing the path" {
   local arr='[{"name":"alice"},{"age":30},{"name":"bob"}]'
-  run @pluck "$arr" '.name'
+  run printing @pluck "$arr" '.name'
   assert_success
-  assert_output '["alice",null,"bob"]'
+  assert_struct '["alice",null,"bob"]'
 }
 
 @test "@pluck: empty array returns empty" {
-  run @pluck '[]' '.name'
+  run printing @pluck '[]' '.name'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@project: picks named fields from each element" {
   local input='[{"name":"a","color":"red","extra":1},{"name":"b","color":"blue","extra":2}]'
-  run @project "$input" '{name, color}'
+  run printing @project "$input" '{name, color}'
   assert_success
-  assert_output '[{"name":"a","color":"red"},{"name":"b","color":"blue"}]'
+  assert_struct '[{"name":"a","color":"red"},{"name":"b","color":"blue"}]'
 }
 
 @test "@project: supports field renaming" {
   local input='[{"name":"a","color":"red"}]'
-  run @project "$input" '{label: .name, hex: .color}'
+  run printing @project "$input" '{label: .name, hex: .color}'
   assert_success
-  assert_output '[{"label":"a","hex":"red"}]'
+  assert_struct '[{"label":"a","hex":"red"}]'
 }
 
 @test "@project: empty array returns empty array" {
-  run @project '[]' '{name, color}'
+  run printing @project '[]' '{name, color}'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@project: rejects bare path" {
-  run @project '[{"name":"a"}]' '.name'
+  run printing @project '[{"name":"a"}]' '.name'
   assert_failure
 }
 
 @test "@project: rejects empty constructor" {
-  run @project '[{"name":"a"}]' '{}'
+  run printing @project '[{"name":"a"}]' '{}'
   assert_failure
 }
 
 @test "@project: rejects raw jq filter" {
-  run @project '[{"name":"a","score":1}]' 'map(.score)'
+  run printing @project '[{"name":"a","score":1}]' 'map(.score)'
   assert_failure
 }
 
 @test "@project: type guard rejects object" {
-  run @project '{"a":1}' '{a}'
+  run printing @project '{"a":1}' '{a}'
   assert_failure
 }
 
 @test "@project: type guard rejects string" {
-  run @project '"hello"' '{name}'
+  run printing @project '"hello"' '{name}'
   assert_failure
 }
 
 @test "@sum: sums numeric array" {
-  run @sum '[1,2,3,4]'
+  run printing @sum '[1,2,3,4]'
   assert_success
   assert_output "10"
 }
 
 @test "@sum: empty array returns 0" {
-  run @sum '[]'
+  run printing @sum '[]'
   assert_success
   assert_output "0"
 }
 
 @test "@sum: single element" {
-  run @sum '[42]'
+  run printing @sum '[42]'
   assert_success
   assert_output "42"
 }
 
 @test "@sum: handles floats" {
-  run @sum '[1.5,2.5]'
+  run printing @sum '[1.5,2.5]'
   assert_success
   assert_output "4"
 }
 
 @test "@sum: non-integral totals keep full precision" {
-  run @sum '[10000000.5,1]'
+  run printing @sum '[10000000.5,1]'
   assert_success
   assert_output "10000001.5"
 }
 
 @test "@sum: array with nulls" {
-  run @sum '[1,null,3]'
+  run printing @sum '[1,null,3]'
   assert_success
   assert_output "4"
 }
 
 @test "@sum: type guard rejects object" {
-  run @sum '{"a":1}'
+  run printing @sum '{"a":1}'
   assert_failure
 }
 
 @test "@sum: type guard rejects string" {
-  run @sum '"hello"'
+  run printing @sum '"hello"'
   assert_failure
 }
 
 @test "@sum: type guard rejects number" {
-  run @sum '42'
+  run printing @sum '42'
   assert_failure
 }
 
 @test "@filter: keeps matching elements" {
-  run @filter '[1,2,3,4,5]' '. > 3'
+  run printing @filter '[1,2,3,4,5]' '. > 3'
   assert_success
-  assert_output '[4,5]'
+  assert_struct '[4,5]'
 }
 
 @test "@filter: no matches returns empty" {
-  run @filter '[1,2,3]' '. > 10'
+  run printing @filter '[1,2,3]' '. > 10'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@filter: filters objects by field" {
   local arr='[{"active":true,"n":"a"},{"active":false,"n":"b"},{"active":true,"n":"c"}]'
-  run @filter "$arr" '.active'
+  run printing @filter "$arr" '.active'
   assert_success
   local names
-  names="$(@pluck "$output" '.n')"
-  assert_equal "$names" '["a","c"]'
+  @pluck names "$output" '.n'
+  assert_equal "$(json_of "$names")" '["a","c"]'
 }
 
 @test "@filter: empty array returns empty" {
-  run @filter '[]' '. > 0'
+  run printing @filter '[]' '. > 0'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@intersect: returns common elements" {
   local a='["a","b","c"]'
   local b='["b","c","d"]'
-  run @intersect "$a" "$b"
+  run printing @intersect "$a" "$b"
   assert_success
-  assert_output '["b","c"]'
+  assert_struct '["b","c"]'
 }
 
 @test "@intersect: no overlap returns empty" {
   local a='["a","b"]'
   local b='["c","d"]'
-  run @intersect "$a" "$b"
+  run printing @intersect "$a" "$b"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@intersect: empty first array returns empty" {
   local b='["a","b"]'
-  run @intersect '[]' "$b"
+  run printing @intersect '[]' "$b"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@intersect: empty second array returns empty" {
   local a='["a","b"]'
-  run @intersect "$a" '[]'
+  run printing @intersect "$a" '[]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@intersect: identical arrays return all" {
   local a='["x","y"]'
   local b='["x","y"]'
-  run @intersect "$a" "$b"
+  run printing @intersect "$a" "$b"
   assert_success
-  assert_output '["x","y"]'
+  assert_struct '["x","y"]'
 }
 
 @test "@difference: returns elements only in first" {
-  run @difference '["a","b","c"]' '["b"]'
+  run printing @difference '["a","b","c"]' '["b"]'
   assert_success
-  assert_output '["a","c"]'
+  assert_struct '["a","c"]'
 }
 
 @test "@difference: disjoint arrays returns all of first" {
-  run @difference '["a","b"]' '["c","d"]'
+  run printing @difference '["a","b"]' '["c","d"]'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@difference: identical arrays returns empty" {
-  run @difference '["a","b"]' '["a","b"]'
+  run printing @difference '["a","b"]' '["a","b"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@difference: empty first returns empty" {
-  run @difference '[]' '["a"]'
+  run printing @difference '[]' '["a"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@difference: empty second returns all of first" {
-  run @difference '["a","b"]' '[]'
+  run printing @difference '["a","b"]' '[]'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@concat: merges two arrays" {
-  run @concat '["a","b"]' '["c","d"]'
+  run printing @concat '["a","b"]' '["c","d"]'
   assert_success
-  assert_output '["a","b","c","d"]'
+  assert_struct '["a","b","c","d"]'
 }
 
 @test "@concat: empty first array" {
-  run @concat '[]' '["c","d"]'
+  run printing @concat '[]' '["c","d"]'
   assert_success
-  assert_output '["c","d"]'
+  assert_struct '["c","d"]'
 }
 
 @test "@concat: empty second array" {
-  run @concat '["a","b"]' '[]'
+  run printing @concat '["a","b"]' '[]'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@concat: both empty" {
-  run @concat '[]' '[]'
+  run printing @concat '[]' '[]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@join: joins with separator" {
-  run @join '["a","b","c"]' ", "
+  run printing @join '["a","b","c"]' ", "
   assert_success
   assert_output "a, b, c"
 }
 
 @test "@join: joins with empty separator" {
-  run @join '["x","y","z"]' ""
+  run printing @join '["x","y","z"]' ""
   assert_success
   assert_output "xyz"
 }
 
 @test "@join: applies template before joining" {
-  run @join '["a","b"]' " " '"\(.)-tag"'
+  run printing @join '["a","b"]' " " '"\(.)-tag"'
   assert_success
   assert_output "a-tag b-tag"
 }
 
 @test "@join: backtick template" {
   # shellcheck disable=SC2016
-  run @join '["godot","parser"]' " " '"`\(.)`"'
+  run printing @join '["godot","parser"]' " " '"`\(.)`"'
   assert_success
   # shellcheck disable=SC2016
   assert_output '`godot` `parser`'
 }
 
 @test "@join: empty array returns empty string" {
-  run @join '[]' ", "
+  run printing @join '[]' ", "
   assert_success
   assert_output ""
 }
 
 @test "@join: single element has no separator" {
-  run @join '["only"]' ", "
+  run printing @join '["only"]' ", "
   assert_success
   assert_output "only"
 }
 
 @test "@split: converts newline-delimited text to JSON array" {
   local input=$'alpha\nbeta\ngamma'
-  run @split "$input"
+  run printing @split "$input"
   assert_success
-  assert_output '["alpha","beta","gamma"]'
+  assert_struct '["alpha","beta","gamma"]'
 }
 
 @test "@split: single line" {
-  run @split "only"
+  run printing @split "only"
   assert_success
-  assert_output '["only"]'
+  assert_struct '["only"]'
 }
 
 @test "@split: empty string returns empty array" {
-  run @split ""
+  run printing @split ""
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@split: strips trailing newline" {
   local input=$'a\nb\n'
-  run @split "$input"
+  run printing @split "$input"
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@split: skips blank lines" {
   local input=$'first\n\nsecond\n\nthird'
-  run @split "$input"
+  run printing @split "$input"
   assert_success
-  assert_output '["first","second","third"]'
+  assert_struct '["first","second","third"]'
 }
 
 @test "@split: preserves spaces within lines" {
   local input=$'hello world\nfoo bar'
-  run @split "$input"
+  run printing @split "$input"
   assert_success
-  assert_output '["hello world","foo bar"]'
+  assert_struct '["hello world","foo bar"]'
 }
 
 @test "@split: round-trips with @join" {
   local input=$'v1.0.0\nv1.1.0\nv2.0.0'
   local array
-  array="$(@split "$input")"
-  run @join "$array" $'\n'
+  @split array "$input"
+  run printing @join "$array" $'\n'
   assert_success
   assert_output "$input"
 }
 
 @test "@split: splits on comma delimiter" {
-  run @split "a,b,c" ","
+  run printing @split "a,b,c" ","
   assert_success
-  assert_output '["a","b","c"]'
+  assert_struct '["a","b","c"]'
 }
 
 @test "@split: splits on colon delimiter" {
-  run @split "usr:bin:local" ":"
+  run printing @split "usr:bin:local" ":"
   assert_success
-  assert_output '["usr","bin","local"]'
+  assert_struct '["usr","bin","local"]'
 }
 
 @test "@split: splits on multi-char delimiter" {
-  run @split "one::two::three" "::"
+  run printing @split "one::two::three" "::"
   assert_success
-  assert_output '["one","two","three"]'
+  assert_struct '["one","two","three"]'
 }
 
 @test "@split: custom delimiter with single element" {
-  run @split "only" ","
+  run printing @split "only" ","
   assert_success
-  assert_output '["only"]'
+  assert_struct '["only"]'
 }
 
 @test "@typeof: returns object for object" {
-  run @typeof '{"a":1}'
+  run printing @typeof '{"a":1}'
   assert_success
   assert_output "object"
 }
 
 @test "@typeof: returns array for array" {
-  run @typeof '[1,2,3]'
+  run printing @typeof '[1,2,3]'
   assert_success
   assert_output "array"
 }
 
 @test "@typeof: returns string for string" {
-  run @typeof '"hello"'
+  run printing @typeof '"hello"'
   assert_success
   assert_output "string"
 }
 
 @test "@typeof: returns number for number" {
-  run @typeof '42'
+  run printing @typeof '42'
   assert_success
   assert_output "number"
 }
 
 @test "@typeof: returns null for null" {
-  run @typeof 'null'
+  run printing @typeof 'null'
   assert_success
   assert_output "null"
 }
 
 @test "@typeof: returns boolean for boolean" {
-  run @typeof 'true'
+  run printing @typeof 'true'
   assert_success
   assert_output "boolean"
 }
 
 @test "@typeof: returns type at nested path" {
-  run @typeof '{"a":{"b":[1,2]}}' '.a.b'
+  run printing @typeof '{"a":{"b":[1,2]}}' '.a.b'
   assert_success
   assert_output "array"
 }
 
 @test "@typeof: returns null for missing path" {
-  run @typeof '{"a":1}' '.b'
+  run printing @typeof '{"a":1}' '.b'
   assert_success
   assert_output "null"
 }
@@ -1512,127 +1551,132 @@ findi_at_index_two() {
 }
 
 @test "@encode_string: escapes bash text for JSON" {
-  run @encode_string $'a\n"b'
+  run printing @encode_string $'a\n"b'
   assert_success
   assert_output '"a\n\"b"'
 }
 
 @test "@merge: combines two objects" {
-  run @merge '{"a":1}' '{"b":2}'
+  run printing @merge '{"a":1}' '{"b":2}'
   assert_success
-  assert_output '{"a":1,"b":2}'
+  assert_struct '{"a":1,"b":2}'
 }
 
 @test "@merge: right side wins on conflict" {
-  run @merge '{"a":1,"b":2}' '{"b":99}'
+  run printing @merge '{"a":1,"b":2}' '{"b":99}'
   assert_success
-  assert_output '{"a":1,"b":99}'
+  assert_struct '{"a":1,"b":99}'
 }
 
 @test "@merge: empty left returns right" {
-  run @merge '{}' '{"a":1}'
+  run printing @merge '{}' '{"a":1}'
   assert_success
-  assert_output '{"a":1}'
+  assert_struct '{"a":1}'
 }
 
 @test "@merge: empty right returns left" {
-  run @merge '{"a":1}' '{}'
+  run printing @merge '{"a":1}' '{}'
   assert_success
-  assert_output '{"a":1}'
+  assert_struct '{"a":1}'
 }
 
 @test "@merge: both empty returns empty" {
-  run @merge '{}' '{}'
+  run printing @merge '{}' '{}'
   assert_success
-  assert_output '{}'
+  assert_struct '{}'
 }
 
 @test "@merge: arrays replace by default" {
-  run @merge '{"t":["a"]}' '{"t":["c"]}'
+  run printing @merge '{"t":["a"]}' '{"t":["c"]}'
   assert_success
-  assert_output '{"t":["c"]}'
+  assert_struct '{"t":["c"]}'
 }
 
 @test "@merge: arrays union de-dupes and sorts on conflict" {
-  run @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$(@obj '.arrays' union)"
+  @obj at31 '.arrays' union
+  run printing @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$at31"
   assert_success
-  assert_output '{"t":["a","b","c"]}'
+  assert_struct '{"t":["a","b","c"]}'
 }
 
 @test "@merge: arrays concat keeps duplicates and order" {
-  run @merge '{"t":["a"]}' '{"t":["a","b"]}' "$(@obj '.arrays' concat)"
+  @obj at32 '.arrays' concat
+  run printing @merge '{"t":["a"]}' '{"t":["a","b"]}' "$at32"
   assert_success
-  assert_output '{"t":["a","a","b"]}'
+  assert_struct '{"t":["a","a","b"]}'
 }
 
 @test "@merge: explicit replace strategy matches the default" {
-  run @merge '{"t":["a"]}' '{"t":["c"]}' "$(@obj '.arrays' replace)"
+  @obj at33 '.arrays' replace
+  run printing @merge '{"t":["a"]}' '{"t":["c"]}' "$at33"
   assert_success
-  assert_output '{"t":["c"]}'
+  assert_struct '{"t":["c"]}'
 }
 
 @test "@merge: union only unions matching keys, others pass through" {
-  run @merge '{"t":["a"],"keep":1}' '{"t":["b"],"add":2}' "$(@obj '.arrays' union)"
+  @obj at34 '.arrays' union
+  run printing @merge '{"t":["a"],"keep":1}' '{"t":["b"],"add":2}' "$at34"
   assert_success
-  assert_output '{"t":["a","b"],"keep":1,"add":2}'
+  assert_struct '{"t":["a","b"],"keep":1,"add":2}'
 }
 
 @test "@merge: nounset-safe when called without an options object" {
-  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @merge '{\"a\":1}' '{\"b\":2}'"
+  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @merge merged '{\"a\":1}' '{\"b\":2}'; println \"\$merged\""
   assert_success
-  assert_output '{"a":1,"b":2}'
+  assert_struct '{"a":1,"b":2}'
 }
 
 @test "@deepmerge: recursively merges nested objects" {
-  run @deepmerge '{"a":{"x":1}}' '{"a":{"y":2}}'
+  run printing @deepmerge '{"a":{"x":1}}' '{"a":{"y":2}}'
   assert_success
-  assert_output '{"a":{"x":1,"y":2}}'
+  assert_struct '{"a":{"x":1,"y":2}}'
 }
 
 @test "@deepmerge: right side wins on scalar conflict" {
-  run @deepmerge '{"a":{"x":1}}' '{"a":{"x":9}}'
+  run printing @deepmerge '{"a":{"x":1}}' '{"a":{"x":9}}'
   assert_success
-  assert_output '{"a":{"x":9}}'
+  assert_struct '{"a":{"x":9}}'
 }
 
 @test "@deepmerge: shallow merge differs from @merge on nesting" {
-  run @merge '{"a":{"x":1}}' '{"a":{"y":2}}'
+  run printing @merge '{"a":{"x":1}}' '{"a":{"y":2}}'
   assert_success
-  assert_output '{"a":{"y":2}}'
+  assert_struct '{"a":{"y":2}}'
 }
 
 @test "@deepmerge: nested arrays replace by default" {
-  run @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y"]}}'
+  run printing @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y"]}}'
   assert_success
-  assert_output '{"a":{"t":["y"]}}'
+  assert_struct '{"a":{"t":["y"]}}'
 }
 
 @test "@deepmerge: union applies to nested arrays at any depth" {
-  run @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y","x"]}}' "$(@obj '.arrays' union)"
+  @obj at35 '.arrays' union
+  run printing @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y","x"]}}' "$at35"
   assert_success
-  assert_output '{"a":{"t":["x","y"]}}'
+  assert_struct '{"a":{"t":["x","y"]}}'
 }
 
 @test "@deepmerge: nounset-safe when called without an options object" {
-  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @deepmerge '{\"a\":{\"x\":1}}' '{\"a\":{\"y\":2}}'"
+  run bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/structs/api.sh\"; set -u; @deepmerge merged '{\"a\":{\"x\":1}}' '{\"a\":{\"y\":2}}'; println \"\$merged\""
   assert_success
-  assert_output '{"a":{"x":1,"y":2}}'
+  assert_struct '{"a":{"x":1,"y":2}}'
 }
 
 @test "@option: returns a present value" {
-  run @option '{"arrays":"union"}' arrays replace
+  run printing @option '{"arrays":"union"}' arrays replace
   assert_success
   assert_output 'union'
 }
 
 @test "@option: falls back to default when absent" {
-  run @option '{}' arrays replace
+  run printing @option '{}' arrays replace
   assert_success
   assert_output 'replace'
 }
 
 @test "@option: falls back to default when null" {
-  run @option '{"arrays":null}' arrays replace
+  run printing @option '{"arrays":null}' arrays replace
   assert_success
   assert_output 'replace'
 }
@@ -1653,95 +1697,95 @@ findi_at_index_two() {
 }
 
 @test "@keys: returns object keys sorted" {
-  run @keys '{"b":2,"a":1}'
+  run printing @keys '{"b":2,"a":1}'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
 }
 
 @test "@keys: empty object returns empty array" {
-  run @keys '{}'
+  run printing @keys '{}'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@scalar: string passes through" {
-  run @scalar '{"name":"alice"}' '.name'
+  run printing @scalar '{"name":"alice"}' '.name'
   assert_success
   assert_output 'alice'
 }
 
 @test "@scalar: array yields first element" {
-  run @scalar '{"tags":["x","y"]}' '.tags'
+  run printing @scalar '{"tags":["x","y"]}' '.tags'
   assert_success
   assert_output 'x'
 }
 
 @test "@scalar: null/missing yields empty string" {
-  run @scalar '{"a":1}' '.missing'
+  run printing @scalar '{"a":1}' '.missing'
   assert_success
   assert_output ''
 }
 
 @test "@scalar: number is stringified" {
-  run @scalar '{"n":42}' '.n'
+  run printing @scalar '{"n":42}' '.n'
   assert_success
   assert_output '42'
 }
 
 @test "@take: first two of three elements" {
-  run @take '[1,2,3]' 2
+  run printing @take '[1,2,3]' 2
   assert_success
-  assert_output '[1,2]'
+  assert_struct '[1,2]'
 }
 
 @test "@take: n larger than length returns full array with warning" {
-  run --separate-stderr @take '[1,2]' 10
+  run --separate-stderr printing @take '[1,2]' 10
   assert_success
-  assert_output '[1,2]'
+  assert_struct '[1,2]'
   assert [ "$stderr" = "WARN: @take: requested 10 elements but array only has 2" ]
 }
 
 @test "@take: n zero returns empty array" {
-  run @take '[1,2,3]' 0
+  run printing @take '[1,2,3]' 0
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@take: rejects non-array" {
-  run @take '{}' 1
+  run printing @take '{}' 1
   assert_failure
 }
 
 @test "@take: rejects non-integer n" {
-  run @take '[1]' x
+  run printing @take '[1]' x
   assert_failure
 }
 
 @test "@entries: converts object to key-value array" {
-  run @entries '{"a":1,"b":2}'
+  run printing @entries '{"a":1,"b":2}'
   assert_success
-  assert_output '[{"key":"a","value":1},{"key":"b","value":2}]'
+  assert_struct '[{"key":"a","value":1},{"key":"b","value":2}]'
 }
 
 @test "@entries: empty object returns empty array" {
-  run @entries '{}'
+  run printing @entries '{}'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "@entries: nested values are preserved" {
-  run @entries '{"x":{"nested":true}}'
+  run printing @entries '{"x":{"nested":true}}'
   assert_success
-  assert_output '[{"key":"x","value":{"nested":true}}]'
+  assert_struct '[{"key":"x","value":{"nested":true}}]'
 }
 
 @test "@entries: type guard rejects array" {
-  run @entries '[1,2,3]'
+  run printing @entries '[1,2,3]'
   assert_failure
 }
 
 @test "@entries: type guard rejects string" {
-  run @entries '"hello"'
+  run printing @entries '"hello"'
   assert_failure
 }
 
@@ -1983,9 +2027,9 @@ JSON
 {"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
 SCHEMA
 
-  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  run printing @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
   assert_success
-  assert_output '{"name":"alice","age":30}'
+  assert_struct '{"name":"alice","age":30}'
   __load_teardown
 }
 
@@ -1998,14 +2042,14 @@ JSON
 {"type":"object","required":["name","age"],"properties":{"name":{"type":"string"},"age":{"type":"number"}}}
 SCHEMA
 
-  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  run printing @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
   assert_failure
   assert_output --partial "missing required field 'age'"
   __load_teardown
 }
 
 @test "@load: data file not found fails" {
-  run @load "/nonexistent/data.json" "/nonexistent/schema.json"
+  run printing @load "/nonexistent/data.json" "/nonexistent/schema.json"
   assert_failure
   assert_output --partial "data file not found"
 }
@@ -2017,62 +2061,63 @@ SCHEMA
 {"type":"object"}
 SCHEMA
 
-  run @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
+  run printing @load "$LOAD_DIR/data.json" "$LOAD_DIR/s.json"
   assert_failure
   assert_output --partial "invalid JSON"
   __load_teardown
 }
 
 @test "@from_yaml: an object reads as a compact struct" {
-  run @from_yaml $'a: 1\nb:\n  c: two\n'
+  run printing @from_yaml $'a: 1\nb:\n  c: two\n'
   assert_success
-  assert_output '{"a":1,"b":{"c":"two"}}'
+  assert_struct '{"a":1,"b":{"c":"two"}}'
 }
 
 @test "@to_yaml: a struct writes as YAML that @from_yaml reads back" {
-  run @to_yaml '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
+  run printing @to_yaml '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
   assert_success
   assert_line "prefix: T"
   assert_line "  - key: T-1"
-  assert_equal "$(@from_yaml "$output")" '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
+  @from_yaml at36 "$output"
+  assert_equal "$(json_of "$at36")" '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
 }
 
 @test "@from_yaml: a list reads as a struct array" {
-  run @from_yaml $'- x\n- y\n'
+  run printing @from_yaml $'- x\n- y\n'
   assert_success
-  assert_output '["x","y"]'
+  assert_struct '["x","y"]'
 }
 
 @test "@from_yaml: a quoted value keeps its punctuation" {
-  run @from_yaml $'k: \'a: b, c\'\n'
+  run printing @from_yaml $'k: \'a: b, c\'\n'
   assert_success
-  assert_output '{"k":"a: b, c"}'
+  assert_struct '{"k":"a: b, c"}'
 }
 
 @test "@from_yaml: text that is not yaml fails" {
-  run @from_yaml $'a: [\n'
+  run printing @from_yaml $'a: [\n'
   assert_failure
 }
 
 @test "@from_codeblock: bare JSON compacts" {
-  run @from_codeblock $'{\n  "a": 1\n}\n'
+  run printing @from_codeblock $'{\n  "a": 1\n}\n'
   assert_success
-  assert_output '{"a":1}'
+  assert_struct '{"a":1}'
 }
 
 @test "@from_codeblock: strips markdown json fence" {
-  run @from_codeblock "$(printf '%s\n' '```json' '{"x":2}' '```')"
+  run printing @from_codeblock "$(printf '%s\n' '```json' '{"x":2}' '```')"
   assert_success
-  assert_output '{"x":2}'
+  assert_struct '{"x":2}'
 }
 
 @test "@from_codeblock: invalid payload fails" {
-  run @from_codeblock 'not json'
+  run printing @from_codeblock 'not json'
   assert_failure
 }
 
 @test "@to_codeblock: default lang json" {
-  run @to_codeblock '{"a":1}'
+  run printing @to_codeblock '{"a":1}'
   assert_success
   assert_output "$(cat <<'EOF'
 ```json
@@ -2085,7 +2130,7 @@ EOF
 }
 
 @test "@to_codeblock: empty lang omits info string" {
-  run @to_codeblock '{"b":2}' ""
+  run printing @to_codeblock '{"b":2}' ""
   assert_success
   assert_output "$(cat <<'EOF'
 ```
@@ -2099,9 +2144,9 @@ EOF
 
 @test "@from_codeblock round-trips @to_codeblock" {
   local wrapped out
-  wrapped="$(@to_codeblock '{"k":true}')"
-  out="$(@from_codeblock "$wrapped")"
-  assert_equal "$out" '{"k":true}'
+  @to_codeblock wrapped '{"k":true}'
+  @from_codeblock out "$wrapped"
+  assert_equal "$(json_of "$out")" '{"k":true}'
 }
 
 @test "@validate: minimum passes when value is at boundary" {
@@ -3080,9 +3125,9 @@ SCHEMA
   script_file="$(mktemp --suffix=.jq)"
   echo '[.items[] | .name]' > "$script_file"
 
-  run @jq "$script_file" '{"items":[{"name":"a"},{"name":"b"}]}'
+  run printing @jq "$script_file" '{"items":[{"name":"a"},{"name":"b"}]}'
   assert_success
-  assert_output '["a","b"]'
+  assert_struct '["a","b"]'
   rm -f "$script_file"
 }
 
@@ -3092,29 +3137,29 @@ SCHEMA
   # shellcheck disable=SC2016
   echo '{result: .value, label: $lbl}' > "$script_file"
 
-  run @jq "$script_file" '{"value":42}' --arg lbl "hello"
+  run printing @jq "$script_file" '{"value":42}' --arg lbl "hello"
   assert_success
-  assert_output '{"result":42,"label":"hello"}'
+  assert_struct '{"result":42,"label":"hello"}'
   rm -f "$script_file"
 }
 
 @test "@jq: a filter that succeeds prints its result" {
   printf '.a\n' > "$BATS_TEST_TMPDIR/ok.jq"
-  run @jq "$BATS_TEST_TMPDIR/ok.jq" '{"a":1}'
+  run printing @jq "$BATS_TEST_TMPDIR/ok.jq" '{"a":1}'
   assert_success
   assert_output "1"
 }
 
 @test "@jq: a filter that exits non-zero fails instead of printing nothing" {
   printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
-  run @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
+  run printing @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
   assert_failure
 }
 
 @test "@awk: runs an awk program over stdin with the structs JSON runtime ahead of it" {
   # shellcheck disable=SC2016
   printf '{ print json_encode_string($0) }\n' > "$BATS_TEST_TMPDIR/quote.awk"
-  run @awk "$BATS_TEST_TMPDIR/quote.awk" <<< 'a "b" c'
+  run printing @awk "$BATS_TEST_TMPDIR/quote.awk" <<< 'a "b" c'
   assert_success
   assert_output '"a \"b\" c"'
 }
@@ -3122,14 +3167,14 @@ SCHEMA
 @test "@awk: extra arguments reach awk, so a -v assignment does" {
   # shellcheck disable=SC2016
   printf '{ print name ":" $0 }\n' > "$BATS_TEST_TMPDIR/name.awk"
-  run @awk "$BATS_TEST_TMPDIR/name.awk" -v name=row <<< 'x'
+  run printing @awk "$BATS_TEST_TMPDIR/name.awk" -v name=row <<< 'x'
   assert_success
   assert_output 'row:x'
 }
 
 @test "@jq: a failing filter is named, so the failure is not silent" {
   printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
-  run @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
+  run printing @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
   assert_output --partial "fail.jq"
   assert_output --partial "produced no result"
 }
@@ -3154,15 +3199,16 @@ SCHEMA
 
 # shellcheck disable=SC2016  # the literal $HOME is the point: it must not expand
 @test "@let: a value with every shell-special character binds as written" {
-  json="$(@obj '.v' "$(printf 'it'"'"'s $HOME `x` "q" \\ *\nline2')")"
+  @obj json '.v' "$(printf 'it'"'"'s $HOME `x` "q" \\ *\nline2')"
   @let "$json" __t__ v
   assert_equal "$__t__v" "$(printf 'it'"'"'s $HOME `x` "q" \\ *\nline2')"
 }
 
 @test "@let: a nested object binds as compact JSON a verb can read" {
   @let '{"o":{"a":1,"b":[1,2]}}' __t__ o
-  assert_equal "$(@get "$__t__o" '.b[1]')" 2
-  assert_equal "$__t__o" '{"a":1,"b":[1,2]}'
+  @get at37 "$__t__o" '.b[1]'
+  assert_equal "$at37" 2
+  assert_equal "$(json_of "$__t__o")" '{"a":1,"b":[1,2]}'
 }
 
 @test "@let: numbers and booleans bind as their text" {
@@ -3204,7 +3250,8 @@ SCHEMA
 
 @test "@let: a path to an object binds compact JSON a verb can read" {
   @let '{"a":{"b":{"c":[1,2]}}}' __t__ a.b
-  assert_equal "$(@get "$__t__a_b" '.c[1]')" 2
+  @get at38 "$__t__a_b" '.c[1]'
+  assert_equal "$at38" 2
 }
 
 @test "@let: refuses a dotted key with an empty segment" {
@@ -3241,7 +3288,7 @@ SCHEMA
 }
 
 @test "lib/structs/api.sh: a shell that sources it alone, under set -u, builds a value and reads it" {
-  run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; @get "$(@obj ".a" 1)" ".a"'
+  run bash -uc 'source "$SHELLOPS_DIR/lib/structs/api.sh"; @obj doc ".a" 1; @get value "$doc" ".a"; println "$value"'
   assert_success
   assert_output "1"
 }
@@ -3249,7 +3296,7 @@ SCHEMA
 @test "api: loads in a fresh shell with a binary named import first on PATH, as ImageMagick puts one there" {
   exec_stub_reset
   stub_exec_forbidden import
-  run env PATH="$EXEC_STUBS:$PATH" bash -c ". '$SHELLOPS_DIR/lib/structs/api.sh'; @true"
+  run env PATH="$EXEC_STUBS:$PATH" bash -c ". '$SHELLOPS_DIR/lib/structs/api.sh'; @true t; println \"\$t\""
   assert_success
   assert_output 'true'
 }

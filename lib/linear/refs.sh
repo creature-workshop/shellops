@@ -40,11 +40,11 @@ name an issue.
 Usage: linear__keys_pattern "$keys"
 PUB_FUN
 linear__keys_pattern() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __linear__keys_pattern__len_1 "$1"; [ "$__linear__keys_pattern__len_1" -eq 0 ]; then
     return 0
   fi
 
-  __linear__keys_pattern__joined="$(@join "$1" "|")"
+  @join __linear__keys_pattern__joined "$1" "|"
 
   println "($__linear__keys_pattern__joined)"
 }
@@ -172,7 +172,8 @@ __linear__refs__clause_ids() {
       | __linear__refs__canonicalize_ids || true
   )"
 
-  @split "$__linear__refs__clause_ids__declared"
+  @split __linear__refs__clause_ids__out "$__linear__refs__clause_ids__declared"
+  println "$__linear__refs__clause_ids__out"
 }
 
 :<<'PUB_FUN'
@@ -190,7 +191,8 @@ linear__extract_mentioned_ids() {
       | __linear__refs__canonicalize_ids || true
   )"
 
-  @split "$__linear__extract_mentioned_ids__found"
+  @split __linear__extract_mentioned_ids__out "$__linear__extract_mentioned_ids__found"
+  println "$__linear__extract_mentioned_ids__out"
 }
 
 :<<'PUB_FUN'
@@ -204,15 +206,15 @@ and an ID named in several of them is one ID.
 Usage: linear__mentions_in_texts "$texts" "$keys"
 PUB_FUN
 linear__mentions_in_texts() {
-  __linear__mentions_in_texts__found="$(
-    @reduce __linear__refs__add_text_ids \
+  @arr __linear__mentions_in_texts__arr_2
+  @reduce __linear__mentions_in_texts__found __linear__refs__add_text_ids \
       "$1" \
-      "$(@arr)" \
+      "$__linear__mentions_in_texts__arr_2" \
       "$2" \
       linear__extract_mentioned_ids
-  )"
 
-  @unique "$__linear__mentions_in_texts__found"
+  @unique __linear__mentions_in_texts__out "$__linear__mentions_in_texts__found"
+  println "$__linear__mentions_in_texts__out"
 }
 
 :<<'PUB_FUN'
@@ -227,15 +229,15 @@ the bullets that open the next one's.
 Usage: linear__closings_in_texts "$texts" "$keys"
 PUB_FUN
 linear__closings_in_texts() {
-  __linear__closings_in_texts__found="$(
-    @reduce __linear__refs__add_text_ids \
+  @arr __linear__closings_in_texts__arr_3
+  @reduce __linear__closings_in_texts__found __linear__refs__add_text_ids \
       "$1" \
-      "$(@arr)" \
+      "$__linear__closings_in_texts__arr_3" \
       "$2" \
       linear__extract_closing_ids
-  )"
 
-  @unique "$__linear__closings_in_texts__found"
+  @unique __linear__closings_in_texts__out "$__linear__closings_in_texts__found"
+  println "$__linear__closings_in_texts__out"
 }
 
 :<<'FUN'
@@ -246,7 +248,7 @@ an example is an example either way.
 Usage: __linear__refs__add_text_ids "$ids" "$text" "$keys" linear__extract_closing_ids
 FUN
 __linear__refs__add_text_ids() {
-  __linear__refs__add_text_ids__text="$(@unwrap "$2")"
+  @unwrap __linear__refs__add_text_ids__text "$2"
   __linear__refs__add_text_ids__prose="$(
     println "$__linear__refs__add_text_ids__text" | markdown__strip_code
   )"
@@ -254,7 +256,8 @@ __linear__refs__add_text_ids() {
     "$4" "$__linear__refs__add_text_ids__prose" "$3"
   )"
 
-  @concat "$1" "$__linear__refs__add_text_ids__ids"
+  @concat __linear__refs__add_text_ids__out "$1" "$__linear__refs__add_text_ids__ids"
+  println "$__linear__refs__add_text_ids__out"
 }
 
 :<<'FUN'
@@ -277,8 +280,8 @@ __linear__refs__is_refs_only() {
       | tr -d '[:space:],'
   )"
 
-  # structs-lint: allow -- the word null left in the text is still residue
-  @succeeds [ -z "$__linear__refs__is_refs_only__residue" ]
+  @succeeds __linear__refs__is_refs_only__out [ -z "$__linear__refs__is_refs_only__residue" ]  # structs-lint: allow -- the word null left in the text is still residue
+  println "$__linear__refs__is_refs_only__out"
 }
 
 :<<'PUB_FUN'
@@ -294,13 +297,15 @@ Usage: linear__extract_refs_only_ids "$text" "$keys"
 PUB_FUN
 linear__extract_refs_only_ids() {
   __linear__extract_refs_only_ids__ids="$(linear__extract_mentioned_ids "$1" "$2")"
-  if [ "$(@len "$__linear__extract_refs_only_ids__ids")" -eq 0 ]; then
-    @split ""
+  if @len __linear__extract_refs_only_ids__len_4 "$__linear__extract_refs_only_ids__ids"; [ "$__linear__extract_refs_only_ids__len_4" -eq 0 ]; then
+    @split __linear__extract_refs_only_ids__out ""
+    println "$__linear__extract_refs_only_ids__out"
     return 0
   fi
 
   if [ "$(__linear__refs__is_refs_only "$1" "$2")" != true ]; then
-    @split ""
+    @split __linear__extract_refs_only_ids__out ""
+    println "$__linear__extract_refs_only_ids__out"
     return 0
   fi
 
@@ -378,22 +383,23 @@ linear__mention_records() {
   __linear__mention_records__prose="$(println "$1" | markdown__strip_code)"
   __linear__mention_records__reply="$(__linear__refs__reply_ids "$__linear__mention_records__prose" "$2" "$3")"
   __linear__mention_records__clause="$(__linear__refs__clause_ids "$__linear__mention_records__prose" "$3")"
-  __linear__mention_records__clause="$(@difference "$__linear__mention_records__clause" "$__linear__mention_records__reply")"
+  @difference __linear__mention_records__clause "$__linear__mention_records__clause" "$__linear__mention_records__reply"
   __linear__mention_records__closing="$(linear__extract_closing_ids "$__linear__mention_records__prose" "$3")"
-  __linear__mention_records__closing="$(@difference "$__linear__mention_records__closing" "$__linear__mention_records__reply")"
-  __linear__mention_records__list="$(@difference "$__linear__mention_records__closing" "$__linear__mention_records__clause")"
+  @difference __linear__mention_records__closing "$__linear__mention_records__closing" "$__linear__mention_records__reply"
+  @difference __linear__mention_records__list "$__linear__mention_records__closing" "$__linear__mention_records__clause"
   __linear__mention_records__named="$(linear__extract_mentioned_ids "$__linear__mention_records__prose" "$3")"
-  __linear__mention_records__named="$(@difference "$__linear__mention_records__named" "$__linear__mention_records__closing")"
-  __linear__mention_records__named="$(@difference "$__linear__mention_records__named" "$__linear__mention_records__reply")"
+  @difference __linear__mention_records__named "$__linear__mention_records__named" "$__linear__mention_records__closing"
+  @difference __linear__mention_records__named "$__linear__mention_records__named" "$__linear__mention_records__reply"
 
   __linear__mention_records__clauses="$(__linear__refs__records_of "$__linear__mention_records__clause" "$2" "$linear__refs__HOW_CLAUSE")"
   __linear__mention_records__lists="$(__linear__refs__records_of "$__linear__mention_records__list" "$2" "$linear__refs__HOW_LIST")"
   __linear__mention_records__replies="$(__linear__refs__records_of "$__linear__mention_records__reply" "$2" "$linear__refs__HOW_REPLY")"
   __linear__mention_records__mentions="$(__linear__refs__records_of "$__linear__mention_records__named" "$2" "$linear__refs__HOW_MENTION")"
-  __linear__mention_records__records="$(@concat "$__linear__mention_records__clauses" "$__linear__mention_records__lists")"
-  __linear__mention_records__records="$(@concat "$__linear__mention_records__records" "$__linear__mention_records__replies")"
+  @concat __linear__mention_records__records "$__linear__mention_records__clauses" "$__linear__mention_records__lists"
+  @concat __linear__mention_records__records "$__linear__mention_records__records" "$__linear__mention_records__replies"
 
-  @concat "$__linear__mention_records__records" "$__linear__mention_records__mentions"
+  @concat __linear__mention_records__out "$__linear__mention_records__records" "$__linear__mention_records__mentions"
+  println "$__linear__mention_records__out"
 }
 
 :<<'FUN'
@@ -406,7 +412,8 @@ Usage: __linear__refs__reply_ids "$prose" "$where" "$keys"
 FUN
 __linear__refs__reply_ids() {
   if [ "$2" != "$linear__refs__WHERE_COMMENT" ]; then
-    @arr
+    @arr __linear__refs__reply_ids__out
+    println "$__linear__refs__reply_ids__out"
     return 0
   fi
   if @is_true "$(__linear__refs__is_declaration_only "$1" "$3")"; then
@@ -437,7 +444,8 @@ __linear__refs__is_declaration_only() {
       | grep -oiE "$__linear__refs__is_declaration_only__pattern" || true
   )"
   if ! @defined "$__linear__refs__is_declaration_only__clauses"; then
-    @false
+    @false __linear__refs__is_declaration_only__out
+    println "$__linear__refs__is_declaration_only__out"
     return 0
   fi
   __linear__refs__is_declaration_only__said="$(
@@ -447,8 +455,9 @@ __linear__refs__is_declaration_only() {
     printf '%s' "$__linear__refs__is_declaration_only__clauses" | tr -d '[:space:].'
   )"
 
+  @succeeds __linear__refs__is_declaration_only__out [ "$__linear__refs__is_declaration_only__said" = "$__linear__refs__is_declaration_only__declared" ]
   # structs-lint: allow -- two texts compared, neither a boolean
-  @succeeds [ "$__linear__refs__is_declaration_only__said" = "$__linear__refs__is_declaration_only__declared" ]
+  println "$__linear__refs__is_declaration_only__out"
 }
 
 :<<'FUN'
@@ -457,19 +466,21 @@ Prints one record per id in IDS, each with the same WHERE and HOW.
 Usage: __linear__refs__records_of "$ids" description clause
 FUN
 __linear__refs__records_of() {
-  @map __linear__refs__record_of "$1" "$2" "$3"
+  @map __linear__refs__records_of__out __linear__refs__record_of "$1" "$2" "$3"
+  println "$__linear__refs__records_of__out"
 }
 
 :<<'FUN'
 @map callback: the record for the wrapped id $1, from $2, named as $3.
 FUN
 __linear__refs__record_of() {
-  __linear__refs__record_of__id="$(@unwrap "$1")"
+  @unwrap __linear__refs__record_of__id "$1"
 
-  @obj \
+  @obj __linear__refs__record_of__out \
     '.id' "$__linear__refs__record_of__id" \
     '.where' "$2" \
     '.how' "$3"
+  println "$__linear__refs__record_of__out"
 }
 
 :<<'PUB_FUN'
@@ -482,9 +493,10 @@ linear__refs__WHERE word.
 Usage: linear__source "$where" "$text"
 PUB_FUN
 linear__source() {
-  @obj \
+  @obj __linear__source__out \
     '.where' "$1" \
     '.text' "$2"
+  println "$__linear__source__out"
 }
 
 :<<'PUB_FUN'
@@ -497,14 +509,16 @@ written at WHERE.
 Usage: linear__sources_at "$where" "$texts"
 PUB_FUN
 linear__sources_at() {
-  @map __linear__refs__source_at "$2" "$1"
+  @map __linear__sources_at__out __linear__refs__source_at "$2" "$1"
+  println "$__linear__sources_at__out"
 }
 
 :<<'FUN'
 @map callback: the source for the wrapped text $1, written at $2.
 FUN
 __linear__refs__source_at() {
-  linear__source "$2" "$(@unwrap "$1")"
+  @unwrap __linear__refs__source_at__unwrap_5 "$1"
+  linear__source "$2" "$__linear__refs__source_at__unwrap_5"
 }
 
 :<<'PUB_FUN'
@@ -520,7 +534,9 @@ all here in one call.
 Usage: linear__mention_records_in "$sources" "OPS"
 PUB_FUN
 linear__mention_records_in() {
-  @reduce __linear__refs__add_source_records "$1" "$(@arr)" "$2"
+  @arr __linear__mention_records_in__arr_6
+  @reduce __linear__mention_records_in__out __linear__refs__add_source_records "$1" "$__linear__mention_records_in__arr_6" "$2"
+  println "$__linear__mention_records_in__out"
 }
 
 :<<'FUN'
@@ -534,7 +550,8 @@ __linear__refs__add_source_records() {
   )"
   @unlet __linear__refs__add_source_records__ where text
 
-  @concat "$1" "$__linear__refs__add_source_records__records"
+  @concat __linear__refs__add_source_records__out "$1" "$__linear__refs__add_source_records__records"
+  println "$__linear__refs__add_source_records__out"
 }
 
 :<<'PUB_FUN'
@@ -560,7 +577,7 @@ linear__mention_closes() {
   case "$__linear__mention_closes__form" in
     "$linear__refs__HOW_CLAUSE"|"$linear__refs__HOW_LIST") __linear__refs__declares_at "$__linear__mention_closes__place" ;;
     "$linear__refs__HOW_REPLY") __linear__refs__answers_at "$__linear__mention_closes__place" ;;
-    *) @false ;;
+    *) @false __linear__mention_closes__out; println "$__linear__mention_closes__out" ;;
   esac
 }
 
@@ -570,8 +587,8 @@ the description or a commit message.
 FUN
 __linear__refs__declares_at() {
   case "$1" in
-    "$linear__refs__WHERE_DESCRIPTION"|"$linear__refs__WHERE_COMMIT") @true ;;
-    *) @false ;;
+    "$linear__refs__WHERE_DESCRIPTION"|"$linear__refs__WHERE_COMMIT") @true __linear__refs__declares_at__out; println "$__linear__refs__declares_at__out" ;;
+    *) @false __linear__refs__declares_at__out; println "$__linear__refs__declares_at__out" ;;
   esac
 }
 
@@ -581,8 +598,8 @@ change closes: on the conversation.
 FUN
 __linear__refs__answers_at() {
   case "$1" in
-    "$linear__refs__WHERE_COMMENT") @true ;;
-    *) @false ;;
+    "$linear__refs__WHERE_COMMENT") @true __linear__refs__answers_at__out; println "$__linear__refs__answers_at__out" ;;
+    *) @false __linear__refs__answers_at__out; println "$__linear__refs__answers_at__out" ;;
   esac
 }
 
@@ -593,7 +610,8 @@ as a struct array.
 Usage: linear__closing_ids "$records"
 PUB_FUN
 linear__closing_ids() {
-  __linear__closing_ids__closing="$(@reduce __linear__refs__add_closing_id "$1" "$(@arr)")"
+  @arr __linear__closing_ids__arr_7
+  @reduce __linear__closing_ids__closing __linear__refs__add_closing_id "$1" "$__linear__closing_ids__arr_7"
 
   __linear__refs__unique_ids "$__linear__closing_ids__closing"
 }
@@ -603,8 +621,9 @@ linear__closing_ids() {
 FUN
 __linear__refs__add_closing_id() {
   if @is_true "$(linear__mention_closes "$2")"; then
-    __linear__refs__add_closing_id__id="$(@get "$2" '.id')"
-    @push "$1" "$__linear__refs__add_closing_id__id"
+    @get __linear__refs__add_closing_id__id "$2" '.id'
+    @push __linear__refs__add_closing_id__out "$1" "$__linear__refs__add_closing_id__id"
+    println "$__linear__refs__add_closing_id__out"
     return 0
   fi
 
@@ -617,7 +636,8 @@ Prints the ids of every record, canonical and each once, as a struct array.
 Usage: linear__mentioned_ids "$records"
 PUB_FUN
 linear__mentioned_ids() {
-  __linear__refs__unique_ids "$(@pluck "$1" '.id')"
+  @pluck __linear__mentioned_ids__pluck_8 "$1" '.id'
+  __linear__refs__unique_ids "$__linear__mentioned_ids__pluck_8"
 }
 
 :<<'FUN'
@@ -625,9 +645,9 @@ Prints the ids in IDS each once, upper-cased and sorted, the order every
 reader of a set of ids expects.
 FUN
 __linear__refs__unique_ids() {
-  __linear__refs__unique_ids__sorted="$(
-    @join "$1" "$__linear__refs__NL" | __linear__refs__canonicalize_ids
-  )"
+  @join __linear__refs__unique_ids__joined "$1" "$__linear__refs__NL"
+  __linear__refs__unique_ids__sorted="$(println "$__linear__refs__unique_ids__joined" | __linear__refs__canonicalize_ids)"
 
-  @split "$__linear__refs__unique_ids__sorted"
+  @split __linear__refs__unique_ids__out "$__linear__refs__unique_ids__sorted"
+  println "$__linear__refs__unique_ids__out"
 }

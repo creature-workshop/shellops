@@ -12,7 +12,8 @@ DOC
   }
 
   @needs() {
-    @arr strace
+    @arr __profile_forks__out strace
+    println "$__profile_forks__out"
   }
 
   @run() {

@@ -28,11 +28,12 @@ empty rather than at a number this adaptor made up.
        "effort":"","max_budget_usd":""}
 FUN
 __agents__claude_cli__new_options() {
+  @arr __agents__claude_cli__new_options__arr_1
   agents__headless__new_options claude \
     '.mcp_config'      '' \
     '.permission_mode' bypassPermissions \
     '.bare'            true \
-    '.allowed_tools'   "$(@arr)" \
+    '.allowed_tools'   "$__agents__claude_cli__new_options__arr_1" \
     '.effort'          '' \
     '.max_budget_usd'  ''
 }

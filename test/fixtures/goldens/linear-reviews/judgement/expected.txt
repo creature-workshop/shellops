@@ -1,8 +1,26 @@
 ## as attachments attachments_of page-1/page-1.json 0
 [{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"}]
-## linear__reviews__judgement "$(golden__register_of attachments)" "$(@obj ".token" t)" | jq -c .
-{"status":"merged","merged":["ksoft/shellops!645","ksoft/shellops!650"],"unmerged":[]}
+## @obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+{
+  "status": "merged",
+  "merged": [
+    "ksoft/shellops!645",
+    "ksoft/shellops!650"
+  ],
+  "unmerged": []
+}
 ## as attachments attachments_of page-1/page-1.json 1
 [{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/495"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/507"},{"url":"https://app.notion.com/p/3f964bb41da681318a49c92bc9faf238"}]
-## linear__reviews__judgement "$(golden__register_of attachments)" "$(@obj ".token" t)" | jq -c .
-{"status":"closed","merged":["ksoft/shellops!507"],"unmerged":[{"ref":"ksoft/shellops!495","state":"closed"}]}
+## @obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+{
+  "status": "closed",
+  "merged": [
+    "ksoft/shellops!507"
+  ],
+  "unmerged": [
+    {
+      "ref": "ksoft/shellops!495",
+      "state": "closed"
+    }
+  ]
+}

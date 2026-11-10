@@ -26,11 +26,11 @@ HELP
 
 ARG_PROVIDER=""
 ARG_LIMIT=100
-ARG_JSON="$(@false)"
+@false ARG_JSON
 
 main() {
   parse_args "$@"
-  __main__options="$(@set "$(agents__new_run_options "$ARG_PROVIDER")" '.list_limit' "$ARG_LIMIT")"
+  @set __main__options "$(agents__new_run_options "$ARG_PROVIDER")" '.list_limit' "$ARG_LIMIT"
   __main__options="$(agents__with_key "$__main__options")" || exit 1
   __main__agents="$(agents__list_agents "$__main__options")" || exit 1
   if @is_true "$ARG_JSON"; then
@@ -44,11 +44,15 @@ main() {
 Prints one line for the agent record $1: id, status, latest run id, name.
 FUN
 print_agent() {
+  @get __print_agent__get_1 "$1" '.id' ''
+  @get __print_agent__get_2 "$1" '.status' ''
+  @get __print_agent__get_3 "$1" '.latestRunId' ''
+  @get __print_agent__get_4 "$1" '.name' ''
   printf '%s\t%s\t%s\t%s\n' \
-    "$(@get "$1" '.id' '')" \
-    "$(@get "$1" '.status' '')" \
-    "$(@get "$1" '.latestRunId' '')" \
-    "$(@get "$1" '.name' '')"
+    "$__print_agent__get_1" \
+    "$__print_agent__get_2" \
+    "$__print_agent__get_3" \
+    "$__print_agent__get_4"
 }
 
 parse_args() {
@@ -57,7 +61,7 @@ parse_args() {
       -h|--help) log "$USAGE"; exit 0 ;;
       --provider) ARG_PROVIDER="$2"; shift ;;
       --limit) ARG_LIMIT="$2"; shift ;;
-      --json) ARG_JSON="$(@true)" ;;
+      --json) @true __parse_args__true_5; ARG_JSON="$__parse_args__true_5" ;;
       *)
         error "Unknown option: $1"
         log "$USAGE"

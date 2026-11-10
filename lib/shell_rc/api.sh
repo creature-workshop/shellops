@@ -22,14 +22,17 @@ __shell_rc__has_line() {
   __shell_rc__has_line__line="$2"
 
   if [ ! -f "$__shell_rc__has_line__file" ]; then
-    @false
+    @false __shell_rc__has_line__out
+    println "$__shell_rc__has_line__out"
     return
   fi
-  @succeeds grep -Fqx "$__shell_rc__has_line__line" "$__shell_rc__has_line__file"
+  @succeeds __shell_rc__has_line__out grep -Fqx "$__shell_rc__has_line__line" "$__shell_rc__has_line__file"
+  println "$__shell_rc__has_line__out"
 }
 
 __shell_rc__is_interactive() {
-  @succeeds [ -t 0 ]
+  @succeeds __shell_rc__is_interactive__out [ -t 0 ]
+  println "$__shell_rc__is_interactive__out"
 }
 
 __shell_rc__append_line_to_file() {

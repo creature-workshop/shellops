@@ -44,13 +44,15 @@ FUN
   @run() {
     agents__headless__check_options "$__agents__cursor_cli__CONTEXT" "$1" || return 1
     __cursor_cli_run__key="$(agents__headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
-    __cursor_cli_run__agent="$(__agents__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$(@get "$1" '.name' '')")" || return 1
+    @get __at1 "$1" '.name' ''
+    __cursor_cli_run__agent="$(__agents__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$__at1")" || return 1
     __cursor_cli_run__run="$(agents__headless__next_run "$__agents__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent")"
     __agents__cursor_cli__start "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run" "$2" "$__cursor_cli_run__key"
-    @obj \
+    @obj __at_out \
       '.agent_id' "$__cursor_cli_run__agent" \
       '.run_id'   "$__cursor_cli_run__run" \
       '.url'      "$(agents__headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run")/out"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -64,7 +66,8 @@ FUN
     __cursor_cli_followup__key="$(agents__headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
     __cursor_cli_followup__run="$(agents__headless__next_run "$__agents__cursor_cli__CONTEXT" "$1" "$2")"
     __agents__cursor_cli__start "$1" "$2" "$__cursor_cli_followup__run" "$3" "$__cursor_cli_followup__key"
-    @obj '.run_id' "$__cursor_cli_followup__run"
+    @obj __at_out '.run_id' "$__cursor_cli_followup__run"
+    println "$__at_out"
   }
 
   :<<'FUN'

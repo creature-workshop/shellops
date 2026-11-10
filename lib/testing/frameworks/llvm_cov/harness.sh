@@ -19,7 +19,8 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__llvm_cov__harness() {
-  @get "$1" '.harness' 'cargo'
+  @get __testing__frameworks__llvm_cov__harness__out "$1" '.harness' 'cargo'
+  println "$__testing__frameworks__llvm_cov__harness__out"
 }
 
 :<<'FUN'
@@ -30,7 +31,8 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__llvm_cov__under_nextest() {
-  @succeeds [ "$(__testing__frameworks__llvm_cov__harness "$1")" = nextest ]
+  @succeeds __testing__frameworks__llvm_cov__under_nextest__out [ "$(__testing__frameworks__llvm_cov__harness "$1")" = nextest ]
+  println "$__testing__frameworks__llvm_cov__under_nextest__out"
 }
 
 :<<'FUN'

@@ -190,9 +190,11 @@ Usage: kinds__registered <kind> <name>
 PUB_FUN
 kinds__registered() {
   if __kinds__is_registered "$1" "$2"; then
-    @true
+    @true __kinds__registered__out
+    println "$__kinds__registered__out"
   else
-    @false
+    @false __kinds__registered__out
+    println "$__kinds__registered__out"
   fi
 }
 
@@ -226,9 +228,11 @@ PUB_FUN
 kinds__known() {
   __kinds__words "$1"
   if [ -n "$__kinds__words__words" ]; then
-    @true
+    @true __kinds__known__out
+    println "$__kinds__known__out"
   else
-    @false
+    @false __kinds__known__out
+    println "$__kinds__known__out"
   fi
 }
 
@@ -241,7 +245,8 @@ kinds__names() {
   # A name holds no whitespace and no glob character, so splitting is exact.
   # shellcheck disable=SC2086
   set -- $__kinds__words__words
-  @arr "$@"
+  @arr __kinds__names__out "$@"
+  println "$__kinds__names__out"
 }
 
 : <<'PUB_FUN'
@@ -280,7 +285,8 @@ PUB_FUN
 kinds__answers() {
   kinds__require_known "$1" "$2" || return 1
   __kinds__fn "$2" "$3"
-  @succeeds __kinds__is_defined "$__kinds__fn__name"
+  @succeeds __kinds__answers__out __kinds__is_defined "$__kinds__fn__name"
+  println "$__kinds__answers__out"
 }
 
 : <<'FUN'
@@ -309,7 +315,8 @@ kinds__require_known() {
   fi
 
   error "Unknown $1: $2"
-  hint "Expected one of: $(@join "$(kinds__names "$1")" ' ')"
+  @join __kinds__require_known__join_1 "$(kinds__names "$1")" ' '
+  hint "Expected one of: $__kinds__require_known__join_1"
   return 1
 }
 
@@ -324,11 +331,11 @@ Usage: kinds__assert_needs <kind> <name> || exit 1
 PUB_FUN
 kinds__assert_needs() {
   __kinds__assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
-  if [ "$(@len "$__kinds__assert_needs__missing")" -eq 0 ]; then
+  if @len __kinds__assert_needs__len_2 "$__kinds__assert_needs__missing"; [ "$__kinds__assert_needs__len_2" -eq 0 ]; then
     return 0
   fi
 
-  __kinds__assert_needs__names="$(@join "$__kinds__assert_needs__missing" ' ')"
+  @join __kinds__assert_needs__names "$__kinds__assert_needs__missing" ' '
   error "$2 needs $__kinds__assert_needs__names; install with ops install $__kinds__assert_needs__names"
   return 1
 }
@@ -339,7 +346,9 @@ are not on the PATH, as a struct array. Empty when the plugin can run, and
 for a plugin that declares no needs.
 FUN
 __kinds__needs_missing() {
-  @reduce __kinds__collect_missing "$(__kinds__needs "$1" "$2")" "$(@arr)"
+  @arr __kinds__needs_missing__arr_3
+  @reduce __kinds__needs_missing__out __kinds__collect_missing "$(__kinds__needs "$1" "$2")" "$__kinds__needs_missing__arr_3"
+  println "$__kinds__needs_missing__out"
 }
 
 : <<'FUN'
@@ -352,7 +361,8 @@ __kinds__needs() {
   if command -v "$__kinds__needs__fn" >/dev/null 2>&1; then
     "$__kinds__needs__fn"
   else
-    @arr
+    @arr __kinds__needs__out
+    println "$__kinds__needs__out"
   fi
 }
 
@@ -362,12 +372,13 @@ __kinds__needs() {
 on the PATH.
 FUN
 __kinds__collect_missing() {
-  __kinds__collect_missing__program="$(@unwrap "$2")"
+  @unwrap __kinds__collect_missing__program "$2"
 
   if command -v "$__kinds__collect_missing__program" >/dev/null 2>&1; then
     println "$1"
   else
-    @push "$1" "$__kinds__collect_missing__program"
+    @push __kinds__collect_missing__out "$1" "$__kinds__collect_missing__program"
+    println "$__kinds__collect_missing__out"
   fi
 }
 

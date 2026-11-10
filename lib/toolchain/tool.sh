@@ -75,14 +75,15 @@ plugin rather than a script pair.
     toolchain__tool__installers  ->  ["cursor-agent","claude-code"]
 PUB_FUN
 toolchain__tool__installers() {
-  __toolchain__tool__installers__acc="$(@arr)"
+  @arr __toolchain__tool__installers__acc
 
-  for __toolchain__tool__installers__name in $(@join "$(kinds__names tool)" ' '); do
+  @join __toolchain__tool__installers__join_1 "$(kinds__names tool)" ' '
+  for __toolchain__tool__installers__name in $__toolchain__tool__installers__join_1; do
     if @is_true "$(kinds__answers tool "$__toolchain__tool__installers__name" install)"; then
-      __toolchain__tool__installers__acc="$(@push \
+      @wrap __toolchain__tool__installers__wrap_2 "$__toolchain__tool__installers__name"
+      @push __toolchain__tool__installers__acc \
         "$__toolchain__tool__installers__acc" \
-        "$(@wrap "$__toolchain__tool__installers__name")"
-      )"
+        "$__toolchain__tool__installers__wrap_2"
     fi
   done
 
@@ -108,7 +109,8 @@ toolchain__tool__answers() {
   if @is_true "$(kinds__registered tool "$1")"; then
     kinds__answers tool "$1" "$2"
   else
-    @false
+    @false __toolchain__tool__answers__out
+    println "$__toolchain__tool__answers__out"
   fi
 }
 
@@ -158,7 +160,8 @@ FUN
 __toolchain__tool__assert_installers() {
   __toolchain__tool__assert_installers__status=0
 
-  for __toolchain__tool__assert_installers__name in $(@join "$(kinds__names tool)" ' '); do
+  @join __toolchain__tool__assert_installers__join_3 "$(kinds__names tool)" ' '
+  for __toolchain__tool__assert_installers__name in $__toolchain__tool__assert_installers__join_3; do
     __toolchain__tool__assert_installer "$__toolchain__tool__assert_installers__name" \
       || __toolchain__tool__assert_installers__status=1
   done

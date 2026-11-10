@@ -31,11 +31,11 @@ setup() {
   STATE="$BATS_TEST_TMPDIR/state"
   WORKSPACE="$BATS_TEST_TMPDIR/workspace"
   mkdir -p "$WORKSPACE"
-  OPTS="$(@set "$(agents__new_run_options)" \
+  @set OPTS "$(agents__new_run_options)" \
     '.provider' claude-cli \
     '.api_key' 'cli-key' \
     '."claude-cli".state_dir' "$STATE" \
-    '."claude-cli".workspace' "$WORKSPACE")"
+    '."claude-cli".workspace' "$WORKSPACE"
 }
 
 teardown() {
@@ -55,7 +55,8 @@ settled() {
   local record
   for _ in $(seq 1 60); do
     record="$(claude_cli_get_run "$OPTS" "$1" "$2")"
-    case "$(@get "$record" '.status')" in
+    @get __settled__get_1 "$record" '.status'
+    case "$__settled__get_1" in
       RUNNING|CREATING) sleep 0.1 ;;
       *) printf '%s\n' "$record"; return 0 ;;
     esac
@@ -72,7 +73,7 @@ last_command() {
 # the agent id it was given.
 started() {
   local agent
-  agent="$(@get "$(claude_cli_run "$1" "$2")" '.agent_id')"
+  @get agent "$(claude_cli_run "$1" "$2")" '.agent_id'
   settled "$agent" run-1 >/dev/null
   printf '%s\n' "$agent"
 }
@@ -103,34 +104,36 @@ started() {
 }
 
 @test "claude_cli_run: the MCP config, bare off, the allowed tools, the model, the effort and the budget reach the command line" {
-  opts="$(@set "$OPTS" \
+  @arr at2 Bash 'Edit(src/**)'
+  @set opts "$OPTS" \
     '."claude-cli".mcp_config' '/etc/mcp.json' \
     '."claude-cli".bare' false \
-    '."claude-cli".allowed_tools' "$(@arr Bash 'Edit(src/**)')" \
+    '."claude-cli".allowed_tools' "$at2" \
     '."claude-cli".effort' high \
     '."claude-cli".max_budget_usd' 5 \
-    '.model' 'opus')"
+    '.model' 'opus'
   agent="$(started "$opts" "x")"
   assert_equal "$(last_command)" "-p --output-format text --permission-mode bypassPermissions --strict-mcp-config --mcp-config /etc/mcp.json --allowedTools Bash Edit(src/**) --model opus --effort high --max-budget-usd 5 --session-id $agent x"
 }
 
 @test "claude_cli_run: the allowed tools go over as one argument, however many there are" {
-  opts="$(@set "$OPTS" '."claude-cli".allowed_tools' "$(@arr Bash Read)")"
+  @arr at3 Bash Read
+  @set opts "$OPTS" '."claude-cli".allowed_tools' "$at3"
   started "$opts" "x" >/dev/null
   assert_equal "$(grep -A1 -x -- '--allowedTools' "$CLAUDE_STUB_LOG.argv" | tail -n 1)" "Bash Read"
 }
 
 @test "claude_cli_run: the permission mode the options name reaches the command line" {
-  opts="$(@set "$OPTS" '."claude-cli".permission_mode' 'plan')"
+  @set opts "$OPTS" '."claude-cli".permission_mode' 'plan'
   agent="$(started "$opts" "x")"
   assert_equal "$(last_command)" "-p --output-format text --permission-mode plan --bare --session-id $agent x"
 }
 
 @test "claude_cli_run: the workspace falls back to the repo when it is a directory, else to the working directory" {
-  opts="$(@set "$OPTS" '."claude-cli".workspace' '' '.repo' "$WORKSPACE")"
+  @set opts "$OPTS" '."claude-cli".workspace' '' '.repo' "$WORKSPACE"
   started "$opts" "x" >/dev/null
   assert_equal "$(cat "$CLAUDE_STUB_LOG.cwd")" "$WORKSPACE"
-  opts="$(@set "$OPTS" '."claude-cli".workspace' '' '.repo' 'https://gitlab.example/o/r')"
+  @set opts "$OPTS" '."claude-cli".workspace' '' '.repo' 'https://gitlab.example/o/r'
   started "$opts" "x" >/dev/null
   assert_equal "$(cat "$CLAUDE_STUB_LOG.cwd")" "$PWD"
 }
@@ -138,7 +141,7 @@ started() {
 @test "claude_cli_get_run: RUNNING while the process lives, then FINISHED with the output as the result and the reviews it names" {
   export CLAUDE_STUB_RELEASE="$BATS_TEST_TMPDIR/release"
   export CLAUDE_STUB_REPLY="Landed https://gitlab.example/o/r/-/merge_requests/41 and https://github.com/o/r/pull/7; https://gitlab.example/o/r/-/merge_requests/41 twice."
-  agent="$(@get "$(claude_cli_run "$OPTS" "x")" '.agent_id')"
+  @get agent "$(claude_cli_run "$OPTS" "x")" '.agent_id'
   sleep 0.2
   run claude_cli_get_run "$OPTS" "$agent" run-1
   assert_success
@@ -154,7 +157,7 @@ started() {
 
 @test "claude_cli_get_run: a non-zero exit is ERROR, the output still the result; an unknown run is refused" {
   export CLAUDE_STUB_EXIT=3 CLAUDE_STUB_REPLY="it broke"
-  agent="$(@get "$(claude_cli_run "$OPTS" "x")" '.agent_id')"
+  @get agent "$(claude_cli_run "$OPTS" "x")" '.agent_id'
   record="$(settled "$agent" run-1)"
   assert_equal "$(jq -r .status <<< "$record")" "ERROR"
   assert_equal "$(jq -r .result <<< "$record")" "it broke"
@@ -166,7 +169,7 @@ started() {
 
 @test "claude_cli_cancel: ends the process and the record says CANCELLED, never ERROR" {
   export CLAUDE_STUB_RELEASE="$BATS_TEST_TMPDIR/release"
-  agent="$(@get "$(claude_cli_run "$OPTS" "x")" '.agent_id')"
+  @get agent "$(claude_cli_run "$OPTS" "x")" '.agent_id'
   sleep 0.2
   run claude_cli_cancel "$OPTS" "$agent" run-1
   assert_success
@@ -189,11 +192,13 @@ started() {
 }
 
 @test "claude_cli_list_agents and claude_cli_list_runs: newest first, with the latest run's status and id" {
-  first="$(started "$(@set "$OPTS" '.name' 'first agent')" "a")"
+  @set at4 "$OPTS" '.name' 'first agent'
+  first="$(started "$at4" "a")"
   claude_cli_followup "$OPTS" "$first" "b" >/dev/null
   settled "$first" run-2 >/dev/null
   sleep 1.1
-  second="$(started "$(@set "$OPTS" '.name' 'second agent')" "c")"
+  @set at5 "$OPTS" '.name' 'second agent'
+  second="$(started "$at5" "c")"
   run claude_cli_list_agents "$OPTS"
   assert_success
   assert_equal "$(jq -r '.[0].id' <<< "$output")" "$second"
@@ -201,7 +206,8 @@ started() {
   assert_equal "$(jq -r '.[1].latestRunId' <<< "$output")" "run-2"
   assert_equal "$(jq -r '.[1].status' <<< "$output")" "FINISHED"
   assert_equal "$(jq -r '.[1].name' <<< "$output")" "first agent"
-  run claude_cli_list_agents "$(@set "$OPTS" '.list_limit' 1)"
+  @set at6 "$OPTS" '.list_limit' 1
+  run claude_cli_list_agents "$at6"
   assert_equal "$(jq 'length' <<< "$output")" "1"
   run claude_cli_list_runs "$OPTS" "$first"
   assert_success
@@ -219,7 +225,7 @@ started() {
   assert_equal "$(jq -r .id <<< "$output")" "$agent"
   [ ! -e "$STATE/$agent" ]
   run claude_cli_list_agents "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "claude_cli_list_models: the ids Anthropic lists for the account, in the order it lists them" {
@@ -236,25 +242,28 @@ started() {
   http_mock_enqueue '{"data":[],"has_more":false}'
   run claude_cli_list_models "$OPTS"
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "claude_cli_list_models: without a key it refuses, naming the variable, and asks nobody" {
-  run claude_cli_list_models "$(@set "$OPTS" '.api_key' '')"
+  @set at7 "$OPTS" '.api_key' ''
+  run claude_cli_list_models "$at7"
   assert_failure
   assert_output --partial "ANTHROPIC_API_KEY"
   assert_equal "$(http_mock_request_log | wc -l | tr -d ' ')" "0"
 }
 
 @test "claude_cli_run: a key claude-cli does not understand is refused before anything runs" {
-  run claude_cli_run "$(@set "$OPTS" '."claude-cli".pool' 'gpu')" "x"
+  @set at8 "$OPTS" '."claude-cli".pool' 'gpu'
+  run claude_cli_run "$at8" "x"
   assert_failure
   assert_output --partial "options.schema.json"
   assert_equal "$(wc -l < "$CLAUDE_STUB_LOG" | tr -d ' ')" "0"
 }
 
 @test "claude_cli_run: without a key it refuses, naming the variable, and runs nothing" {
-  run claude_cli_run "$(@set "$OPTS" '.api_key' '')" "x"
+  @set at9 "$OPTS" '.api_key' ''
+  run claude_cli_run "$at9" "x"
   assert_failure
   assert_output --partial "ANTHROPIC_API_KEY"
   assert_equal "$(wc -l < "$CLAUDE_STUB_LOG" | tr -d ' ')" "0"
@@ -265,7 +274,8 @@ started() {
   assert_output "true"
   run agents__token_env_name "$OPTS"
   assert_output "ANTHROPIC_API_KEY"
-  run agents__with_key "$(@set "$OPTS" '.api_key' '')"
+  @set at10 "$OPTS" '.api_key' ''
+  run agents__with_key "$at10"
   assert_failure
   assert_output --partial "ANTHROPIC_API_KEY"
 }

@@ -59,16 +59,19 @@ counts distinct meta labels.
 Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
 PUB_FUN
 bump__aggregate_code_review_labels() {
-  __bump__aggregate_code_review_labels__label_lists="$(@pluck "$1" '.labels')"
-  __bump__aggregate_code_review_labels__union="$(@reduce __bump__concat_labels "$__bump__aggregate_code_review_labels__label_lists" "$(@arr)")"
-  @unique "$__bump__aggregate_code_review_labels__union"
+  @pluck __bump__aggregate_code_review_labels__label_lists "$1" '.labels'
+  @arr __bump__aggregate_code_review_labels__arr_1
+  @reduce __bump__aggregate_code_review_labels__union __bump__concat_labels "$__bump__aggregate_code_review_labels__label_lists" "$__bump__aggregate_code_review_labels__arr_1"
+  @unique __bump__aggregate_code_review_labels__out "$__bump__aggregate_code_review_labels__union"
+  println "$__bump__aggregate_code_review_labels__out"
 }
 
 : <<'FUN'
 @reduce callback: appends one code review's label array onto the running union.
 FUN
 __bump__concat_labels() {
-  @concat "$1" "$2"
+  @concat __bump__concat_labels__out "$1" "$2"
+  println "$__bump__concat_labels__out"
 }
 
 :<<'FUN'
@@ -78,7 +81,9 @@ JSON label array $1.
 Usage: if @is_true "$(__bump__has_label "$labels" "meta/release")"; then ... fi
 FUN
 __bump__has_label() {
-  @succeeds @defined "$(@find __bump__label_eq "$1" "$2")"
+  @find __bump__has_label__find_2 __bump__label_eq "$1" "$2"
+  @succeeds __bump__has_label__out @defined "$__bump__has_label__find_2"
+  println "$__bump__has_label__out"
 }
 
 :<<'FUN'
@@ -87,7 +92,8 @@ __bump__has_label() {
   $1 element (wrapped)   $2 target label
 FUN
 __bump__label_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __bump__label_eq__unwrap_3 "$1"
+  [ "$__bump__label_eq__unwrap_3" = "$2" ]
 }
 
 :<<'FUN'
@@ -101,9 +107,11 @@ __bump__has_any_label() {
   shift
   for __bump__has_any_label__label in "$@"; do
     if @is_true "$(__bump__has_label "$__bump__has_any_label__labels" "$__bump__has_any_label__label")"; then
-      @true
+      @true __bump__has_any_label__out
+      println "$__bump__has_any_label__out"
       return
     fi
   done
-  @false
+  @false __bump__has_any_label__out
+  println "$__bump__has_any_label__out"
 }

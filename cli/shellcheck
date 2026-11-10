@@ -215,7 +215,10 @@ discover_is_shell() {
 }
 
 read_config_array() {
-  @join "$(@get "$(cat "$CONFIG")" "$1" "$(@arr)")" "$__cli__NL"
+  @arr __read_config_array__arr_1
+  @get __read_config_array__get_2 "$(cat "$CONFIG")" "$1" "$__read_config_array__arr_1"
+  @join __read_config_array__out "$__read_config_array__get_2" "$__cli__NL"
+  println "$__read_config_array__out"
 }
 
 # Run only when executed directly; sourcing (e.g. from bats) skips main.

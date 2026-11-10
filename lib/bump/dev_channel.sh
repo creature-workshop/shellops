@@ -60,21 +60,25 @@ __bump__opens_dev_series() {
   __bump__opens_dev_series__channel="$2"
 
   if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "meta/experimental")"; then
-    @true
+    @true __bump__opens_dev_series__out
+    println "$__bump__opens_dev_series__out"
     return
   fi
 
   if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "meta/release")"; then
-    @false
+    @false __bump__opens_dev_series__out
+    println "$__bump__opens_dev_series__out"
     return
   fi
 
   if [ "$__bump__opens_dev_series__channel" = "dev" ]; then
-    @true
+    @true __bump__opens_dev_series__out
+    println "$__bump__opens_dev_series__out"
     return
   fi
 
-  @false
+  @false __bump__opens_dev_series__out
+  println "$__bump__opens_dev_series__out"
 }
 
 : <<'FUN'

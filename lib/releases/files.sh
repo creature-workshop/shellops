@@ -29,7 +29,9 @@ PUB_FUN
 releases__release_files() {
   __releases__release_files__ecosystems="$(ecosystems__version_files)" || return 1
 
-  @concat "$(@arr "$__releases__files__LOCK")" "$__releases__release_files__ecosystems"
+  @arr __releases__release_files__arr_1 "$__releases__files__LOCK"
+  @concat __releases__release_files__out "$__releases__release_files__arr_1" "$__releases__release_files__ecosystems"
+  println "$__releases__release_files__out"
 }
 
 : <<'PUB_FUN'
@@ -48,10 +50,12 @@ Usage: releases__commits_mixing_version_files <base> <head>
 PUB_FUN
 releases__commits_mixing_version_files() {
   __releases__commits_mixing_version_files__files="$(releases__release_files)" || return 1
-  __releases__commits_mixing_version_files__relative="$(@map __releases__files__relative "$__releases__commits_mixing_version_files__files")"
+  @map __releases__commits_mixing_version_files__relative __releases__files__relative "$__releases__commits_mixing_version_files__files"
   __releases__commits_mixing_version_files__commits="$(git__side_commits "$2" "$1")" || return 1
 
-  @reduce __releases__files__mixing "$__releases__commits_mixing_version_files__commits" "$(@arr)" "$__releases__commits_mixing_version_files__relative"
+  @arr __releases__commits_mixing_version_files__arr_2
+  @reduce __releases__commits_mixing_version_files__out __releases__files__mixing "$__releases__commits_mixing_version_files__commits" "$__releases__commits_mixing_version_files__arr_2" "$__releases__commits_mixing_version_files__relative"
+  println "$__releases__commits_mixing_version_files__out"
 }
 
 : <<'FUN'
@@ -62,7 +66,7 @@ from the filesystem's.
   __releases__files__relative '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (PROJ=/p)
 FUN
 __releases__files__relative() {
-  __releases__files__relative__path="$(@unwrap "$1")"
+  @unwrap __releases__files__relative__path "$1"
   println "${__releases__files__relative__path#"$PROJ"/}"
 }
 
@@ -73,14 +77,16 @@ with a file outside them, the files being those outside; <acc> unchanged
 otherwise.
 FUN
 __releases__files__mixing() {
-  __releases__files__mixing__commit="$(@unwrap "$2")"
+  @unwrap __releases__files__mixing__commit "$2"
   __releases__files__mixing__touched="$(git__commit_files "$__releases__files__mixing__commit")" || return 1
-  __releases__files__mixing__outside="$(@difference "$__releases__files__mixing__touched" "$3")"
+  @difference __releases__files__mixing__outside "$__releases__files__mixing__touched" "$3"
 
-  if @empty "$(@intersect "$__releases__files__mixing__touched" "$3")" || @empty "$__releases__files__mixing__outside"; then
+  if @intersect __releases__files__mixing__intersect_3 "$__releases__files__mixing__touched" "$3"; @empty "$__releases__files__mixing__intersect_3" || @empty "$__releases__files__mixing__outside"; then
     println "$1"
     return 0
   fi
 
-  @push "$1" "$(@obj '.commit' "$__releases__files__mixing__commit" '.files' "$__releases__files__mixing__outside")"
+  @obj __releases__files__mixing__obj_4 '.commit' "$__releases__files__mixing__commit" '.files' "$__releases__files__mixing__outside"
+  @push __releases__files__mixing__out "$1" "$__releases__files__mixing__obj_4"
+  println "$__releases__files__mixing__out"
 }

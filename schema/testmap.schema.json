@@ -49,8 +49,9 @@
         "areas": {
           "type": "object",
           "description": "Nested sub-areas; each inherits this area's full_suite/coverage as defaults. Keys are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" reserved).",
+          "properties": { "new": false },
           "patternProperties": {
-            "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
+            "^[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
           },
           "additionalProperties": false
         }
@@ -85,8 +86,9 @@
     "areas": {
       "type": "object",
       "description": "The repo's testing areas, keyed by area name. Each declares its own source path; the diff->area map picks the deepest source prefix. Areas may nest (sub-areas inherit full_suite/coverage). Area names are single segments matching ^[a-z0-9][a-z0-9-]*$ (no \"/\" or \".\"; \"new\" is reserved for the area/new label for added-unmapped files).",
+      "properties": { "new": false },
       "patternProperties": {
-        "^(?!new$)[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
+        "^[a-z0-9][a-z0-9-]*$": { "$ref": "#/$defs/areaEntry" }
       },
       "additionalProperties": false
     },
@@ -98,7 +100,7 @@
         "required": ["runner"],
         "properties": {
           "runner": {
-            "enum": ["bats", "cargo", "llvm_cov", "nextest", "rust_doctest", "tarpaulin", "vitest"],
+            "enum": ["bats", "cargo", "llvm_cov", "nextest", "node_test", "playwright", "pytest", "rust_doctest", "tarpaulin", "unittest", "vitest"],
             "description": "Framework runner id that executes this suite. Must be one of the registered runners."
           }
         },
@@ -301,6 +303,197 @@
           },
           {
             "type": "object",
+            "description": "node:test suite: Node's own test runner over the files named. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "node_test"
+              },
+              "project_dir": {
+                "type": "string",
+                "description": "The directory the tests resolve their imports from, relative to the repository root. Defaults to \".\"."
+              },
+              "root": {
+                "type": "string",
+                "description": "Directory under which the \"filename\" strategy looks for centralized tests, and the whole suite is found. Defaults to \".\"."
+              },
+              "glob": {
+                "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.test.js\".",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "exclude": {
+                "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns.",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "sibling", "filename"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Playwright suite: browser or component tests run by file through the project's own playwright. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file; the whole suite runs as the playwright config defines it.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "playwright"
+              },
+              "project_dir": {
+                "type": "string",
+                "description": "$PROJ-relative directory holding package.json and node_modules, for repos whose app lives below the repo root. The runner resolves its binary and runs from here. Defaults to \".\"."
+              },
+              "config": {
+                "type": "string",
+                "description": "The playwright config file, relative to project_dir, passed as --config. Empty by default, so playwright finds its own."
+              },
+              "root": {
+                "type": "string",
+                "description": "Directory under which the \"filename\" strategy looks for centralized tests. Defaults to \"tests\"."
+              },
+              "glob": {
+                "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"*.spec.ts\"; a component suite names \"*.ct.jsx\" or \"*.ct.tsx\".",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "exclude": {
+                "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns.",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "sibling", "filename"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "pytest suite: pytest by file, under coverage.py when the suite names the packages it measures; a unittest suite runs under it unchanged. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file; the whole suite is what pytest collects under the root.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "pytest"
+              },
+              "project_dir": {
+                "type": "string",
+                "description": "The directory the tests import from and run in, relative to the repository root; \".\" by default."
+              },
+              "root": {
+                "type": "string",
+                "description": "Directory under which the \"filename\" strategy looks for centralized tests, and the whole suite is collected from. Defaults to \"tests\"."
+              },
+              "glob": {
+                "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"test_*.py\".",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "exclude": {
+                "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns.",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "interpreter": {
+                "type": "string",
+                "description": "The command that runs Python, one or several words: \"python3\" by default, or \"uv run python\" for a project whose environment uv keeps."
+              },
+              "source": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The packages or directories coverage.py measures, as its --source takes them. Empty by default, which runs the tests with no coverage and leaves coverage_summary with nothing to report."
+              },
+              "report_dir": {
+                "type": "string",
+                "description": "Where coverage.py's JSON report is written, relative to the repository root. Defaults to \".ops/cache/coverage/pytest\"."
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "sibling", "filename"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
             "description": "Doctest suite. Runs the workspace's doctests with cargo test --doc, always in full: a doctest cannot be selected or filtered on stable Rust, so a narrowed run still runs every doctest and the record lists the Rust sources the selection touched, found by cargo's package walk. The run's report is translated from libtest's text into a JUnit report at target/rust_doctest/junit.xml under the workspace, each doctest keyed by the repo-relative file it lives in, so the escape join reads it under file-path.",
             "required": ["runner"],
             "properties": {
@@ -373,6 +566,77 @@
                 "items": {
                   "type": "string",
                   "enum": ["default", "native"]
+                },
+                "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
+              },
+              "reach": {
+                "enum": ["in_tree", "out_of_tree"],
+                "description": "Whether the suite's tests stay inside their own process tree. in_tree, the default: the trace map records what a test reads, and the trace selector may select by it. out_of_tree: the tests reach a service, a daemon or a container the trace cannot follow, so the trace selector never claims a file for the suite, and the suite runs whole on a change under any of its depends_on areas, or on every change that is not inert when it declares none."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The dotted area names an out_of_tree suite depends on: a change under any of them, or under a nested area of one, selects the whole suite. A declared edge, for a dependency nothing can observe."
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "unittest suite: the standard library's runner by file, under coverage.py when the suite names the packages it measures. Tests are discovered by filename glob, either as siblings under the area's own paths or under a central root whose filename stem matches a changed source file.",
+            "required": ["runner"],
+            "properties": {
+              "runner": {
+                "const": "unittest"
+              },
+              "project_dir": {
+                "type": "string",
+                "description": "The directory the tests import from and run in, relative to the repository root; \".\" by default."
+              },
+              "root": {
+                "type": "string",
+                "description": "Directory under which the \"filename\" strategy looks for centralized tests, and the whole suite is collected from. Defaults to \"tests\"."
+              },
+              "glob": {
+                "description": "Filename glob(s) identifying this suite's test files: a single pattern or an array of patterns whose matches are unioned. Defaults to \"test_*.py\".",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "exclude": {
+                "description": "Filename glob(s) to drop from the matched test files: a single pattern or an array of patterns.",
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "interpreter": {
+                "type": "string",
+                "description": "The command that runs Python, one or several words: \"python3\" by default, or \"uv run python\" for a project whose environment uv keeps."
+              },
+              "source": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "description": "The packages or directories coverage.py measures, as its --source takes them. Empty by default, which runs the tests with no coverage and leaves coverage_summary with nothing to report."
+              },
+              "report_dir": {
+                "type": "string",
+                "description": "Where coverage.py's JSON report is written, relative to the repository root. Defaults to \".ops/cache/coverage/unittest\"."
+              },
+              "discovery": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["default", "sibling", "filename"]
                 },
                 "description": "Test-discovery strategies to union. \"default\" expands to the runner's own suite_defaults.discovery; the rest are the strategies this runner supports (resolver-owned \"sibling\"/\"filename\", or runner-specific)."
               },

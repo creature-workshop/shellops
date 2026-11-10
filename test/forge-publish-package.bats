@@ -19,8 +19,14 @@ setup() {
   export HELD="$BATS_TEST_TMPDIR/held"
   : > "$HELD"
   forgejo__upload_package_file() {
-    printf '%s %s %s %s %s %s\n' "$(@get "$1" '.owner')" "$(@get "$1" '.package')" "$(@get "$1" '.version')" "$(@get "$1" '.filename')" "$(@get "$1" '.filepath')" "$(@get "$1" '.token')" >> "$UPLOAD_LOG"
-    if grep -qx "$(@get "$1" '.filename')" "$HELD"; then @false; else @true; fi
+    @get __setup__get_1 "$1" '.owner'
+    @get __setup__get_2 "$1" '.package'
+    @get __setup__get_3 "$1" '.version'
+    @get __setup__get_4 "$1" '.filename'
+    @get __setup__get_5 "$1" '.filepath'
+    @get __setup__get_6 "$1" '.token'
+    printf '%s %s %s %s %s %s\n' "$__setup__get_1" "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" "$__setup__get_6" >> "$UPLOAD_LOG"
+    if @get __setup__get_7 "$1" '.filename'; grep -qx "$__setup__get_7" "$HELD"; then @false __setup__out; println "$__setup__out"; else @true __setup__out; println "$__setup__out"; fi
   }
 
   DIST="$BATS_TEST_TMPDIR/dist"

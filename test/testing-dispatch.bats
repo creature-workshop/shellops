@@ -108,13 +108,13 @@ __stub_suite_schema() {
 @test "areas_from_labels: keeps area/* labels, strips prefix, sorts, dedupes" {
   run testing__areas_from_labels '["area/lib","type/feature","area/cli","area/lib"]'
   assert_success
-  assert_output '["cli","lib"]'
+  assert_struct '["cli","lib"]'
 }
 
 @test "areas_from_labels: no area labels yields an empty array" {
   run testing__areas_from_labels '["type/feature","quality/test"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "dispatch_selected: routes each suite to its declared runner with its files" {
@@ -170,19 +170,19 @@ __stub_suite_schema() {
 @test "area_names_from_review: no review in context yields an empty array" {
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID
 
-  run testing__area_names_from_review
+  run --separate-stderr testing__area_names_from_review
   assert_success
-  assert_line --partial "no code review in context"
-  assert_line '[]'
+  assert_stderr --partial "no code review in context"
+  assert_struct '[]'
 }
 
 @test "area_names_from_review: reads the review's area/* labels via the fetch seam" {
   set_review_context "42"
   __testing__dispatch__fetch_labels() { echo '["area/lib","type/feature","area/cli"]'; }
 
-  run testing__area_names_from_review
+  run --separate-stderr testing__area_names_from_review
   assert_success
-  assert_line '["cli","lib"]'
+  assert_struct '["cli","lib"]'
 }
 
 @test "area_names_from_review: errors when a token is missing but a review is in context" {
@@ -347,7 +347,7 @@ JSON
 
   run record_field '{reason: .selection.reason, widened_by: .selection.widened_by}'
   assert_success
-  assert_output '{"reason":"full_suite_area","widened_by":[{"area":"lib","files":["lib/log/api.sh"]}]}'
+  assert_struct '{"reason":"full_suite_area","widened_by":[{"area":"lib","files":["lib/log/api.sh"]}]}'
 }
 
 @test "run_impacted: a full_suite area picked by its label alone is named with no files" {
@@ -366,7 +366,7 @@ JSON
 
   run record_field '.selection.widened_by'
   assert_success
-  assert_output '[{"area":"lib","files":[]}]'
+  assert_struct '[{"area":"lib","files":[]}]'
 }
 
 @test "run_impacted: a non-full_suite area selects per-area, never run_all" {
@@ -629,7 +629,7 @@ JSON
   assert_output --partial "testing config (manifest.json) remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"config_changed","config_edit":"remapping"}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"config_changed","config_edit":"remapping"}'
   assert_equal "$(record_field '.selection.remapped[0]')" "\"the config at the review's base is unknown\""
 }
 
@@ -673,7 +673,8 @@ BASE_CONFIG='{ "dispatch": false,
   "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } }'
 
 base_config_options() {
-  @obj '.base_config' "$BASE_CONFIG"
+  @obj __base_config_options__out '.base_config' "$BASE_CONFIG"
+  println "$__base_config_options__out"
 }
 
 write_head_config() {
@@ -692,7 +693,7 @@ write_head_config() {
   assert_success
   assert_output --partial "changed additively, adding area(s) beta"
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
-  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"impacted_areas","config_edit":"additive"}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"impacted_areas","config_edit":"additive"}'
 }
 
 @test "run_impacted: a config edit that remaps an area selects that area with the labels, and the record names the remapping" {
@@ -705,7 +706,7 @@ write_head_config() {
   assert_success
   assert_output --partial "remapped: area alpha remapped -- selecting the remapped areas"
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
-  assert_equal "$(record_field '.selection | {reason, config_edit, remapped}')" '{"reason":"impacted_areas","config_edit":"remapping","remapped":["area alpha remapped"]}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit, remapped}')")" '{"reason":"impacted_areas","config_edit":"remapping","remapped":["area alpha remapped"]}'
 }
 
 @test "run_impacted: a removed area's paths select the area that claims them at head" {
@@ -718,7 +719,7 @@ write_head_config() {
   assert_success
   assert_output --partial "remapped: area alpha removed -- selecting the remapped areas"
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
-  assert_equal "$(record_field '.selection | {config_edit, remapped}')" '{"config_edit":"remapping","remapped":["area alpha removed"]}'
+  assert_equal "$(json_of "$(record_field '.selection | {config_edit, remapped}')")" '{"config_edit":"remapping","remapped":["area alpha removed"]}'
 }
 
 @test "run_impacted: a config edit that changes a suite keeps the full suite, and the record names the edit" {
@@ -731,7 +732,7 @@ write_head_config() {
   assert_success
   assert_output --partial "remapped: suite unit changed -- running the full suite"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection | {reason, config_edit, remapped}')" '{"reason":"config_changed","config_edit":"remapping","remapped":["suite unit changed"]}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit, remapped}')")" '{"reason":"config_changed","config_edit":"remapping","remapped":["suite unit changed"]}'
 }
 
 @test "run_impacted: an added area still gains the tests of the existing areas that load it" {
@@ -766,7 +767,7 @@ JSON
   run testing__run_impacted '["beta"]' '["lib/beta/two.sh"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
-  assert_equal "$(record_field '.selection | {reason, areas}')" '{"reason":"impacted_areas","areas":["beta"]}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, areas}')")" '{"reason":"impacted_areas","areas":["beta"]}'
 }
 
 @test "run_impacted: an untested importer does not widen the run; only the impacted area's own gap does" {
@@ -837,7 +838,7 @@ JSON
   assert_success
   assert_output --partial "remapped: area alpha remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"untested_area","config_edit":"remapping"}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"untested_area","config_edit":"remapping"}'
 }
 
 @test "run_impacted: a config edit with no base to compare against runs every suite in full" {
@@ -864,7 +865,7 @@ JSON
   run testing__run_impacted '[]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection | {reason, config_edit}')" '{"reason":"no_labels","config_edit":"additive"}'
+  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"no_labels","config_edit":"additive"}'
 }
 
 # jq over the record the run under test wrote.
@@ -895,7 +896,7 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, areas: .selection.areas, selected: .selection.selected, total: .selection.total, tests: .suites[0].tests}'
   assert_success
-  assert_output '{"mode":"selected","reason":"impacted_areas","areas":["alpha"],"selected":1,"total":1,"tests":["test/one.bats"]}'
+  assert_struct '{"mode":"selected","reason":"impacted_areas","areas":["alpha"],"selected":1,"total":1,"tests":["test/one.bats"]}'
 }
 
 @test "run_impacted: a run widened by missing labels records why" {
@@ -912,7 +913,7 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason}'
   assert_success
-  assert_output '{"mode":"full_suite","reason":"no_labels"}'
+  assert_struct '{"mode":"full_suite","reason":"no_labels"}'
 }
 
 @test "run_impacted: a repo with no testing config still records its run" {
@@ -924,7 +925,7 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, dispatch: .run.dispatch}'
   assert_success
-  assert_output '{"mode":"full_suite","reason":"no_config","dispatch":false}'
+  assert_struct '{"mode":"full_suite","reason":"no_config","dispatch":false}'
 }
 
 @test "run_impacted: a run that found nothing to run records that, with a row per suite saying it ran nothing" {
@@ -941,7 +942,7 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, suites: [.suites[] | {suite, selected, tests, escape_key}]}'
   assert_success
-  assert_output '{"mode":"none","reason":"no_impacted_tests","selected":0,"suites":[{"suite":"unit","selected":0,"tests":[],"escape_key":"file-path"}]}'
+  assert_struct '{"mode":"none","reason":"no_impacted_tests","selected":0,"suites":[{"suite":"unit","selected":0,"tests":[],"escape_key":"file-path"}]}'
 }
 
 # The record exists to prove selection was measured before it was trusted, so
@@ -980,7 +981,7 @@ JSON
 
   run record_field '{run: .run.status, suite: .suites[0].status}'
   assert_success
-  assert_output '{"run":"failed","suite":"failed"}'
+  assert_struct '{"run":"failed","suite":"failed"}'
 }
 
 @test "run_impacted: a second call in the same shell writes its own record" {
@@ -998,7 +999,7 @@ JSON
 
   run records_field 'map({mode: .selection.mode, suites: (.suites | length)})'
   assert_success
-  assert_output '[{"mode":"selected","suites":1},{"mode":"full_suite","suites":1}]'
+  assert_struct '[{"mode":"selected","suites":1},{"mode":"full_suite","suites":1}]'
 }
 
 @test "run_impacted: a config it could not validate is not recorded as a run" {
@@ -1020,7 +1021,10 @@ JSON
 @test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing__attach_tests() { printf '\n'; }
 
-  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  @obj at1
+  @obj at2
+  @false at3
+  run __testing__dispatch__attach_reached "$at1" '["actions"]' "$at2" "$at3"
   assert_failure
   assert_output --partial "produced no selection"
 }
@@ -1028,14 +1032,20 @@ JSON
 @test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing__attach_tests() { printf 'jq: error: not json\n'; }
 
-  run __testing__dispatch__attach_reached "$(@obj)" '["actions"]' "$(@obj)" "$(@false)"
+  @obj at4
+  @obj at5
+  @false at6
+  run __testing__dispatch__attach_reached "$at4" '["actions"]' "$at5" "$at6"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
   skip "quarantined by OPS-1309 until OPS-1266: flakes under load in the full suite"
-  run __testing__dispatch__plan_scoped "$(@obj)" "$(@obj)" "$(@obj)" '["actions"]'
+  @obj at7
+  @obj at8
+  @obj at9
+  run __testing__dispatch__plan_scoped "$at7" "$at8" "$at9" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }
@@ -1066,7 +1076,7 @@ JSON
 
   run record_field '.suites[0] | {escape_key, packages}'
   assert_success
-  assert_output '{"escape_key":"file-path","packages":null}'
+  assert_struct '{"escape_key":"file-path","packages":null}'
 }
 
 @test "run_impacted: a package-keyed row carries the packages the files narrowed to" {
@@ -1085,7 +1095,7 @@ JSON
 
   run record_field '.suites[0] | {suite, escape_key, packages, tests}'
   assert_success
-  assert_output '{"suite":"engine","escape_key":"package","packages":["pkg_one"],"tests":["crates/one.rs"]}'
+  assert_struct '{"suite":"engine","escape_key":"package","packages":["pkg_one"],"tests":["crates/one.rs"]}'
 }
 
 @test "run_impacted: a suite selection skipped records that it ran nothing" {
@@ -1108,7 +1118,7 @@ JSON
 
   run record_field '.suites | map({suite, selected, status, tests, escape_key})'
   assert_success
-  assert_output '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
+  assert_struct '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
 }
 
 @test "run_impacted: a row counts the flaky tests the run's report marked" {
@@ -1137,7 +1147,7 @@ JSON
 
   run record_field '.suites[0] | {flaky, status}'
   assert_success
-  assert_output '{"flaky":2,"status":"passed"}'
+  assert_struct '{"flaky":2,"status":"passed"}'
 }
 
 @test "run_impacted: a row whose run left no report carries no flaky count" {
@@ -1163,7 +1173,7 @@ JSON
 load_claiming_selector() {
   @selector.ggg() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@difference "$1" "$(@arr stray.sh)")"; }
+    @select() { @arr __load_claiming_selector__arr_10 test/z.bats; @obj __load_claiming_selector__obj_11 '.unit' "$__load_claiming_selector__arr_10"; @arr __load_claiming_selector__arr_12 stray.sh; @arr __load_claiming_selector__arr_13 stray.sh; @difference __load_claiming_selector__difference_14 "$1" "$__load_claiming_selector__arr_13"; @obj __select__out '.tests' "$__load_claiming_selector__obj_11" '.claimed' "$__load_claiming_selector__arr_12" '.unclaimed' "$__load_claiming_selector__difference_14"; println "$__select__out"; }
   }
   testing__selectors__load ggg
 }
@@ -1172,7 +1182,7 @@ load_claiming_selector() {
 load_advisory_selector() {
   @selector.jjj() {
     @confidence() { printf 'advisory\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/adv.bats)")" '.claimed' "$(@arr stray.sh)" '.unclaimed' "$(@arr)"; }
+    @select() { @arr __load_advisory_selector__arr_15 test/adv.bats; @obj __load_advisory_selector__obj_16 '.unit' "$__load_advisory_selector__arr_15"; @arr __load_advisory_selector__arr_17 stray.sh; @arr __load_advisory_selector__arr_18; @obj __select__out '.tests' "$__load_advisory_selector__obj_16" '.claimed' "$__load_advisory_selector__arr_17" '.unclaimed' "$__load_advisory_selector__arr_18"; println "$__select__out"; }
   }
   testing__selectors__load jjj
 }
@@ -1260,7 +1270,7 @@ JSON
   # is left out, and only what the ground truth selects runs.
   @selector.hhh() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @obj '.tests' "$(@obj '.unit' "$(@arr test/z.bats)")" '.claimed' "$1" '.unclaimed' "$(@arr)"; }
+    @select() { @arr at19 test/z.bats; @obj at20 '.unit' "$at19"; @arr at21; @obj __select__out '.tests' "$at20" '.claimed' "$1" '.unclaimed' "$at21"; println "$__select__out"; }
   }
   testing__selectors__load hhh
 
@@ -1368,7 +1378,7 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason}'
   assert_success
-  assert_output '{"mode":"full_suite","reason":"untested_area"}'
+  assert_struct '{"mode":"full_suite","reason":"untested_area"}'
 }
 
 @test "run_impacted: an impacted area declared inert beside a tested one narrows as usual" {
@@ -1387,5 +1397,5 @@ JSON
 
   run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected}'
   assert_success
-  assert_output '{"mode":"selected","reason":"impacted_areas","selected":1}'
+  assert_struct '{"mode":"selected","reason":"impacted_areas","selected":1}'
 }

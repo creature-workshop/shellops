@@ -52,18 +52,21 @@ PUB_FUN
 bump__rung_is_automatic() {
   __bump__rung_is_automatic__rank="$(__bump__rung_order "$1")"
   if ! @defined "$__bump__rung_is_automatic__rank"; then
-    @false
+    @false __bump__rung_is_automatic__out
+    println "$__bump__rung_is_automatic__out"
     return
   fi
 
   __bump__rung_is_automatic__until="$(bump__auto_promote_until)" || return 1
   __bump__rung_is_automatic__ceiling="$(__bump__rung_order "$__bump__rung_is_automatic__until")"
   if ! @defined "$__bump__rung_is_automatic__ceiling"; then
-    @false
+    @false __bump__rung_is_automatic__out
+    println "$__bump__rung_is_automatic__out"
     return
   fi
 
-  @succeeds [ "$__bump__rung_is_automatic__rank" -le "$__bump__rung_is_automatic__ceiling" ]
+  @succeeds __bump__rung_is_automatic__out [ "$__bump__rung_is_automatic__rank" -le "$__bump__rung_is_automatic__ceiling" ]
+  println "$__bump__rung_is_automatic__out"
 }
 
 : <<'FUN'

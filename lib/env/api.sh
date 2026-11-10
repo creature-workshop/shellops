@@ -17,13 +17,13 @@ missing one before failing.
 usage: env__require VERCEL_TOKEN VERCEL_ORG_ID
 PUB_FUN
 env__require() {
-  __env__require__missing="$(
-    @reduce __env__collect_missing \
-      "$(@arr "$@")" \
-      "$(@arr)"
-  )"
+  @arr __env__require__arr_1 "$@"
+  @arr __env__require__arr_2
+  @reduce __env__require__missing __env__collect_missing \
+      "$__env__require__arr_1" \
+      "$__env__require__arr_2"
 
-  if [ "$(@len "$__env__require__missing")" -eq 0 ]; then
+  if @len __env__require__len_3 "$__env__require__missing"; [ "$__env__require__len_3" -eq 0 ]; then
     return 0
   fi
 
@@ -40,16 +40,18 @@ args:
   $2  The variable name (wrapped)
 FUN
 __env__collect_missing() {
-  __env__collect_missing__name="$(@unwrap "$2")"
+  @unwrap __env__collect_missing__name "$2"
 
   if @defined "$(printenv "$__env__collect_missing__name" || true)"; then
     println "$1"
     return
   fi
 
-  @push "$1" "$2"
+  @push __env__collect_missing__out "$1" "$2"
+  println "$__env__collect_missing__out"
 }
 
 __env__report_missing() {
-  error "$(@unwrap "$1") is not set"
+  @unwrap __env__report_missing__unwrap_4 "$1"
+  error "$__env__report_missing__unwrap_4 is not set"
 }

@@ -7,12 +7,11 @@ setup() {
   source "$SHELLOPS_DIR/cli/install"
   import "$SHELLOPS_DIR/lib/toolchain/fixtures.sh"
 
-  resolver="$(@obj \
+  @obj resolver \
     '.registry' '{}' \
     '.order'    '[]' \
     '.channels' '{}' \
     '.tools'    '[]'
-  )"
   __tools_api__load_channels
 
   FAKE_SHELLOPS="$(mktemp -d)"
@@ -28,10 +27,10 @@ reset_state() {
   export PROJ="$FAKE_PROJ"
   __tools_api__lockfile="$FAKE_PROJ/ops.lock"
   __tools_api__scripts_dir="$FAKE_PROJ/plugins/tools"
-  resolver=$(@set "$resolver" \
+  @set resolver "$resolver" \
     '.registry' '{}' \
     '.order'    '[]' \
-    '.tools'    '[]')
+    '.tools'    '[]'
 }
 
 write_lockfile() {
@@ -59,8 +58,8 @@ stub_go() {
   __tools_api__parse_manifest
 
   local channel version
-  channel=$(@get "$resolver" '.registry."mytool".channel')
-  version=$(@get "$resolver" '.registry."mytool".version')
+  @get channel "$resolver" '.registry."mytool".channel'
+  @get version "$resolver" '.registry."mytool".version'
   assert_equal "$channel" "cargo-install"
   assert_equal "$version" "1.0.0"
 }
@@ -77,8 +76,8 @@ stub_go() {
   __tools_api__parse_manifest
 
   local channel version
-  channel=$(@get "$resolver" '.registry."shared-tool".channel')
-  version=$(@get "$resolver" '.registry."shared-tool".version')
+  @get channel "$resolver" '.registry."shared-tool".channel'
+  @get version "$resolver" '.registry."shared-tool".version'
   assert_equal "$channel" "cargo-install"
   assert_equal "$version" "2.0.0"
 }
@@ -99,8 +98,10 @@ stub_go() {
 
   __tools_api__parse_manifest
 
-  assert_equal "$(@get "$resolver" '.registry."shared-tool".channel')" "cargo-install"
-  assert_equal "$(@get "$resolver" '.registry."proj-tool".channel')" "go-install"
+  @get at1 "$resolver" '.registry."shared-tool".channel'
+  assert_equal "$at1" "cargo-install"
+  @get at2 "$resolver" '.registry."proj-tool".channel'
+  assert_equal "$at2" "go-install"
 }
 
 @test "parse_manifest: consumer lockfile overrides shellops entry" {
@@ -119,7 +120,8 @@ stub_go() {
 
   __tools_api__parse_manifest
 
-  assert_equal "$(@get "$resolver" '.registry."mytool".version')" "2.5.0"
+  @get at3 "$resolver" '.registry."mytool".version'
+  assert_equal "$at3" "2.5.0"
 }
 
 @test "parse_manifest: consumer can override channel for the same tool" {
@@ -138,7 +140,8 @@ stub_go() {
 
   __tools_api__parse_manifest
 
-  assert_equal "$(@get "$resolver" '.registry."mytool".channel')" "cargo-install"
+  @get at4 "$resolver" '.registry."mytool".channel'
+  assert_equal "$at4" "cargo-install"
 }
 
 @test "parse_manifest: errors when no tools declaration exists anywhere" {
@@ -162,9 +165,10 @@ stub_go() {
   __tools_api__parse_manifest
 
   local count
-  count=$(@get "$resolver" '.registry|length')
+  @get count "$resolver" '.registry|length'
   assert_equal "$count" "1"
-  assert_equal "$(@get "$resolver" '.registry."self-tool".version')" "1.0.0"
+  @get at5 "$resolver" '.registry."self-tool".version'
+  assert_equal "$at5" "1.0.0"
 }
 
 @test "parse_manifest: empty shellops lockfile is tolerated" {
@@ -179,7 +183,8 @@ stub_go() {
 
   __tools_api__parse_manifest
 
-  assert_equal "$(@get "$resolver" '.registry."proj-tool".version')" "1.0.0"
+  @get at6 "$resolver" '.registry."proj-tool".version'
+  assert_equal "$at6" "1.0.0"
 }
 
 @test "parse_manifest: multiple tools across channels merge correctly" {
@@ -201,12 +206,15 @@ stub_go() {
 
   __tools_api__parse_manifest
 
-  assert_equal "$(@get "$resolver" '.registry."linter".channel')" "local"
-  assert_equal "$(@get "$resolver" '.registry."formatter".channel')" "cargo-install"
-  assert_equal "$(@get "$resolver" '.registry."absorber".channel')" "cargo-install"
+  @get at7 "$resolver" '.registry."linter".channel'
+  assert_equal "$at7" "local"
+  @get at8 "$resolver" '.registry."formatter".channel'
+  assert_equal "$at8" "cargo-install"
+  @get at9 "$resolver" '.registry."absorber".channel'
+  assert_equal "$at9" "cargo-install"
 
   local count
-  count=$(@get "$resolver" '.registry|length')
+  @get count "$resolver" '.registry|length'
   assert_equal "$count" "3"
 }
 
@@ -223,7 +231,7 @@ stub_go() {
   export SHELLOPS_DEPLOY_TARGET=vercel
 
   __tools_api__add_needs deployment
-  assert_equal "$(jq -c '.tools' <<< "$resolver")" "$(@arr vercel)"
+  assert_equal "$(jq -c '.tools' <<< "$resolver")" '["vercel"]'
 
   reset_state
   write_lockfile "$FAKE_SHELLOPS" '{}'
@@ -253,8 +261,10 @@ stub_go() {
   __tools_api__parse_manifest
   __tools_api__inject_channel_dependencies
 
-  assert_equal "$(@get "$resolver" '.registry."rustup".channel')" "script"
-  assert_equal "$(@get "$resolver" '.registry."rustup".version')" "1.28.2"
+  @get at10 "$resolver" '.registry."rustup".channel'
+  assert_equal "$at10" "script"
+  @get at11 "$resolver" '.registry."rustup".version'
+  assert_equal "$at11" "1.28.2"
   assert_equal "$(jq -c '.registry."rustup".needs' <<< "$resolver")" '["build-essential"]'
   assert_equal "$(jq -c '.registry."mytool".needs' <<< "$resolver")" '["rustup"]'
 }
@@ -277,17 +287,24 @@ stub_go() {
   __tools_api__inject_channel_dependencies
 
   local order
-  order=$(__tools_api__resolve_order "$(@get "$resolver" '.registry')")
-  resolver=$(@set "$resolver" '.order' "$order")
+  @get at12 "$resolver" '.registry'
+  order=$(__tools_api__resolve_order "$at12")
+  @set resolver "$resolver" '.order' "$order"
 
-  assert_equal "$(@get "$resolver" '.registry."cargo-binstall".channel')" "cargo-install"
-  assert_equal "$(@get "$resolver" '.registry."cargo-binstall".version')" "1.18.0"
+  @get at13 "$resolver" '.registry."cargo-binstall".channel'
+  assert_equal "$at13" "cargo-install"
+  @get at14 "$resolver" '.registry."cargo-binstall".version'
+  assert_equal "$at14" "1.18.0"
   assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
   assert_equal "$(jq -c '.registry."eza".needs' <<< "$resolver")" '["cargo-binstall"]'
-  assert_equal "$(@get "$resolver" '.order[0]')" "build-essential"
-  assert_equal "$(@get "$resolver" '.order[1]')" "rustup"
-  assert_equal "$(@get "$resolver" '.order[2]')" "cargo-binstall"
-  assert_equal "$(@get "$resolver" '.order[3]')" "eza"
+  @get at15 "$resolver" '.order[0]'
+  assert_equal "$at15" "build-essential"
+  @get at16 "$resolver" '.order[1]'
+  assert_equal "$at16" "rustup"
+  @get at17 "$resolver" '.order[2]'
+  assert_equal "$at17" "cargo-binstall"
+  @get at18 "$resolver" '.order[3]'
+  assert_equal "$at18" "eza"
 }
 
 @test "inject_channel_dependencies: go-install injects go dependency" {
@@ -302,8 +319,10 @@ stub_go() {
   __tools_api__parse_manifest
   __tools_api__inject_channel_dependencies
 
-  assert_equal "$(@get "$resolver" '.registry."go".channel')" "script"
-  assert_equal "$(@get "$resolver" '.registry."go".version')" "1.25.5"
+  @get at19 "$resolver" '.registry."go".channel'
+  assert_equal "$at19" "script"
+  @get at20 "$resolver" '.registry."go".version'
+  assert_equal "$at20" "1.25.5"
   assert_equal "$(jq -c '.registry."lefthook".needs' <<< "$resolver")" '["go"]'
 }
 
@@ -327,7 +346,8 @@ stub_go() {
   __tools_api__parse_manifest
   __tools_api__inject_channel_dependencies
 
-  assert_equal "$(@get "$resolver" '.registry."cargo-binstall".version')" "9.9.9"
+  @get at21 "$resolver" '.registry."cargo-binstall".version'
+  assert_equal "$at21" "9.9.9"
   assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
 }
 
@@ -351,11 +371,13 @@ write_tool_script() {
 
   __tools_api__register_script_paths
 
+  @get at22 "$resolver" '.registry."mytool".installer_path'
   assert_equal \
-    "$(@get "$resolver" '.registry."mytool".installer_path')" \
+    "$at22" \
     "$FAKE_PROJ/plugins/tools/mytool.installer.sh"
+  @get at23 "$resolver" '.registry."mytool".uninstaller_path'
   assert_equal \
-    "$(@get "$resolver" '.registry."mytool".uninstaller_path')" \
+    "$at23" \
     "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh"
 }
 
@@ -378,7 +400,8 @@ load_demo_plugin() {
   run __tools_api__register_script_paths
   assert_success
   __tools_api__register_script_paths
-  assert_equal "$(@get "$resolver" '.registry."demo".installer_path')" null
+  @get at24 "$resolver" '.registry."demo".installer_path'
+  assert_equal "$at24" null
 }
 
 @test "register_script_paths: a project's tool plugin answering no install still needs the script pair" {
@@ -445,7 +468,8 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.installer.sh 0
 
-  run __toolchain__script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  @obj at25 '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh"
+  run __toolchain__script_channel__install mytool "$at25"
   assert_success
   assert_output "ran mytool.installer.sh"
 }
@@ -454,7 +478,8 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.installer.sh 3
 
-  run __toolchain__script_channel__install mytool "$(@obj '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh")"
+  @obj at26 '.installer_path' "$FAKE_PROJ/plugins/tools/mytool.installer.sh"
+  run __toolchain__script_channel__install mytool "$at26"
   assert_failure 3
   assert_output "ran mytool.installer.sh"
 }
@@ -463,7 +488,8 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.uninstaller.sh 0
 
-  run __toolchain__script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  @obj at27 '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh"
+  run __toolchain__script_channel__uninstall mytool "$at27"
   assert_success
   assert_output "ran mytool.uninstaller.sh"
 }
@@ -472,14 +498,15 @@ load_demo_plugin() {
   reset_state
   write_tool_script mytool.uninstaller.sh 1
 
-  run __toolchain__script_channel__uninstall mytool "$(@obj '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh")"
+  @obj at28 '.uninstaller_path' "$FAKE_PROJ/plugins/tools/mytool.uninstaller.sh"
+  run __toolchain__script_channel__uninstall mytool "$at28"
   assert_failure
 }
 
 @test "script channel: a tool with a plugin is provisioned by the plugin, not a script" {
   reset_state
   load_demo_plugin
-  requirements="$(@obj '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker")"
+  @obj requirements '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker"
 
   run __toolchain__script_channel__install demo "$requirements"
   assert_success
@@ -493,7 +520,7 @@ load_demo_plugin() {
 @test "script channel probe: a plugin answering installed judges its tool" {
   reset_state
   load_demo_plugin
-  requirements="$(@obj '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker")"
+  @obj requirements '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker"
 
   run __toolchain__script_channel__installed demo "$requirements"
   assert_output false
@@ -504,9 +531,11 @@ load_demo_plugin() {
 
 @test "script channel probe: a tool without a plugin is installed when a command of its name is on PATH" {
   reset_state
-  run __toolchain__script_channel__installed sh "$(@obj)"
+  @obj at29
+  run __toolchain__script_channel__installed sh "$at29"
   assert_output true
-  run __toolchain__script_channel__installed no-such-tool-anywhere "$(@obj)"
+  @obj at30
+  run __toolchain__script_channel__installed no-such-tool-anywhere "$at30"
   assert_output false
 }
 
@@ -520,7 +549,8 @@ API
   chmod +x "$decoy/faketool"
   PATH="$decoy:$PATH"
 
-  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  @obj at31 '.version' 1.0.0
+  run __toolchain__script_channel__installed faketool "$at31"
   assert_success
   assert_output "false"
   rm -rf "$decoy"
@@ -532,23 +562,27 @@ API
 faketool__installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
 API
 
-  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0)"
+  @obj at32 '.version' 1.0.0
+  run __toolchain__script_channel__installed faketool "$at32"
   assert_output "true"
 
-  run __toolchain__script_channel__installed faketool "$(@obj '.version' 2.0.0)"
+  @obj at33 '.version' 2.0.0
+  run __toolchain__script_channel__installed faketool "$at33"
   assert_output "false"
 }
 
 @test "script channel: the library's predicate reads what else the tool pins from the requirements" {
   reset_state
   toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { [ "$(@get "$2" '.toolchain' '')" = 1.95.0 ] && printf 'true\n' || printf 'false\n'; }
+faketool__installed() { @get __faketool__installed__get_1 "$2" '.toolchain' ''; [ "$__faketool__installed__get_1" = 1.95.0 ] && printf 'true\n' || printf 'false\n'; }
 API
 
-  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0 '.toolchain' 1.95.0)"
+  @obj at34 '.version' 1.0.0 '.toolchain' 1.95.0
+  run __toolchain__script_channel__installed faketool "$at34"
   assert_output "true"
 
-  run __toolchain__script_channel__installed faketool "$(@obj '.version' 1.0.0 '.toolchain' nightly)"
+  @obj at35 '.version' 1.0.0 '.toolchain' nightly
+  run __toolchain__script_channel__installed faketool "$at35"
   assert_output "false"
 }
 
@@ -559,10 +593,12 @@ API
   chmod +x "$decoy/libless"
   PATH="$decoy:$PATH"
 
-  run __toolchain__script_channel__installed libless "$(@obj '.version' 1.0.0)"
+  @obj at36 '.version' 1.0.0
+  run __toolchain__script_channel__installed libless "$at36"
   assert_output "true"
 
-  run __toolchain__script_channel__installed absent-everywhere "$(@obj '.version' 1.0.0)"
+  @obj at37 '.version' 1.0.0
+  run __toolchain__script_channel__installed absent-everywhere "$at37"
   assert_output "false"
   rm -rf "$decoy"
 }
@@ -572,10 +608,10 @@ API
   export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
   mkdir -p "$FAKE_PROJ/plugins/tools"
   toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { @true; }
+faketool__installed() { @true __faketool__installed__out; println "$__faketool__installed__out"; }
 API
   printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
-  requirements="$(@obj '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh")"
+  @obj requirements '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
 
   __toolchain__script_channel__activate libless "$requirements"
   [[ ! -e "$INSTALLED_MARK" ]]
@@ -598,16 +634,21 @@ load_demo_channel() {
   __tools_api__load_channels
 
   assert_equal "$(toolchain__channel__known demo-alias)" true
-  assert_equal "$(@get "$resolver" '.channels.demo.dependency')" demo-dep
-  assert_equal "$(@get "$resolver" '.channels."cargo-install".dependency')" rustup
-  assert_equal "$(@get "$resolver" '.channels."cargo-install".dependency_default.version')" 1.28.2
+  @get at38 "$resolver" '.channels.demo.dependency'
+  assert_equal "$at38" demo-dep
+  @get at39 "$resolver" '.channels."cargo-install".dependency'
+  assert_equal "$at39" rustup
+  @get at40 "$resolver" '.channels."cargo-install".dependency_default.version'
+  assert_equal "$at40" 1.28.2
 }
 
 @test "tool_installed: asks the channel's probe, handing it the tool and its entry, by name or alias" {
   reset_state
   load_demo_channel
-  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool")")
-  resolver=$(@set "$resolver" '.registry."other-tool"' "$(@obj '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/other-tool")")
+  @obj at41 '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool"
+  @set resolver "$resolver" '.registry."lib-tool"' "$at41"
+  @obj at42 '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/other-tool"
+  @set resolver "$resolver" '.registry."other-tool"' "$at42"
 
   assert_equal "$(__tools_api__tool_installed lib-tool)" false
   touch "$FAKE_PROJ/lib-tool"
@@ -619,7 +660,8 @@ load_demo_channel() {
   reset_state
   load_demo_channel
   touch "$FAKE_PROJ/lib-tool"
-  resolver=$(@set "$resolver" '.registry."lib-tool"' "$(@obj '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool")")
+  @obj at43 '.channel' demo-alias '.version' 1.0.0 '.marker' "$FAKE_PROJ/lib-tool"
+  @set resolver "$resolver" '.registry."lib-tool"' "$at43"
 
   run __tools_api__skip_installed lib-tool
   assert_success
@@ -629,9 +671,11 @@ load_demo_channel() {
 
 @test "dispatch_tool: a tool whose channel no plugin carries is refused by that name" {
   reset_state
-  resolver=$(@set "$resolver" '.registry."odd"' "$(@obj '.channel' nowhere '.version' 1.0.0)")
+  @obj at44 '.channel' nowhere '.version' 1.0.0
+  @set resolver "$resolver" '.registry."odd"' "$at44"
 
-  run __tools_api__dispatch_tool "$(@wrap odd)" toolchain__channel__install_tool install __tools_api__skip_installed
+  @wrap at45 odd
+  run __tools_api__dispatch_tool "$at45" toolchain__channel__install_tool install __tools_api__skip_installed
   assert_failure
   assert_output --partial "No channel registered as 'nowhere' for odd"
 }
@@ -639,9 +683,11 @@ load_demo_channel() {
 @test "dispatch_tool: an install through a channel whose own tool is missing is refused with the install to run" {
   reset_state
   load_demo_channel
-  resolver=$(@set "$resolver" '.registry."mytool"' "$(@obj '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/mytool")")
+  @obj at46 '.channel' demo '.version' 1.0.0 '.marker' "$FAKE_PROJ/mytool"
+  @set resolver "$resolver" '.registry."mytool"' "$at46"
 
-  run __tools_api__dispatch_tool "$(@wrap mytool)" toolchain__channel__install_tool install __tools_api__skip_installed
+  @wrap at47 mytool
+  run __tools_api__dispatch_tool "$at47" toolchain__channel__install_tool install __tools_api__skip_installed
   assert_failure
   assert_output --partial "channel demo needs demo-dep; install with ops install demo-dep"
   [ ! -f "$FAKE_PROJ/mytool" ]
@@ -649,8 +695,10 @@ load_demo_channel() {
 
 @test "tool_installed: a channel without a probe looks for the tool on PATH" {
   reset_state
-  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
-  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  @obj at48 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."sh"' "$at48"
+  @obj at49 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."no-such-tool-here"' "$at49"
 
   assert_equal "$(__tools_api__tool_installed sh)" true
   assert_equal "$(__tools_api__tool_installed no-such-tool-here)" false
@@ -658,8 +706,10 @@ load_demo_channel() {
 
 @test "skip_installed: an installed tool is skipped, a missing one is not" {
   reset_state
-  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
-  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  @obj at50 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."sh"' "$at50"
+  @obj at51 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."no-such-tool-here"' "$at51"
 
   assert_equal "$(__tools_api__skip_installed sh)" true
   assert_equal "$(__tools_api__skip_installed no-such-tool-here)" false
@@ -667,18 +717,22 @@ load_demo_channel() {
 
 @test "skip_installed: --force and a variant override never skip" {
   reset_state
-  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0 '.override' nightly)")
+  @obj at52 '.channel' cargo-install '.version' 1.0.0 '.override' nightly
+  @set resolver "$resolver" '.registry."sh"' "$at52"
   assert_equal "$(__tools_api__skip_installed sh)" false
 
-  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  @obj at53 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."sh"' "$at53"
   __tools_api__FLAG_FORCE=true
   assert_equal "$(__tools_api__skip_installed sh)" false
 }
 
 @test "skip_not_installed: a missing tool is skipped, an installed one is not" {
   reset_state
-  resolver=$(@set "$resolver" '.registry."sh"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
-  resolver=$(@set "$resolver" '.registry."no-such-tool-here"' "$(@obj '.channel' cargo-install '.version' 1.0.0)")
+  @obj at54 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."sh"' "$at54"
+  @obj at55 '.channel' cargo-install '.version' 1.0.0
+  @set resolver "$resolver" '.registry."no-such-tool-here"' "$at55"
 
   assert_equal "$(__tools_api__skip_not_installed no-such-tool-here)" true
   assert_equal "$(__tools_api__skip_not_installed sh)" false
@@ -701,8 +755,11 @@ load_demo_channel() {
   __tools_api__parse_manifest
   __tools_api__inject_channel_dependencies
 
-  assert_equal "$(@get "$resolver" '.registry."node".version')" "24.20.0"
-  assert_equal "$(@join "$(@get "$resolver" '.registry."puppeteer-core".needs')" ",")" "node"
+  @get at56 "$resolver" '.registry."node".version'
+  assert_equal "$at56" "24.20.0"
+  @get at57 "$resolver" '.registry."puppeteer-core".needs'
+  @join at58 "$at57" ","
+  assert_equal "$at58" "node"
 }
 
 @test "inject_channel_dependencies: an npm tool with no node in any lock is refused by name" {
@@ -718,7 +775,8 @@ load_demo_channel() {
   # Names the missing node and fails; the need it recorded is what matters here.
   __tools_api__inject_channel_dependencies 2>/dev/null || true
 
-  run __tools_api__resolve_order "$(@get "$resolver" '.registry')"
+  @get at59 "$resolver" '.registry'
+  run __tools_api__resolve_order "$at59"
   assert_failure
   assert_output --partial "'puppeteer-core' needs 'node'"
 }
@@ -731,7 +789,8 @@ load_demo_channel() {
 #   $3  The version
 npm_fixture() {
   mkdir -p "$NODE_PACKAGES_HOME/$1/node_modules/$2"
-  @obj '.name' "$2" '.version' "$3" > "$NODE_PACKAGES_HOME/$1/node_modules/$2/package.json"
+  @obj __npm_fixture__out '.name' "$2" '.version' "$3"
+  println "$__npm_fixture__out" > "$NODE_PACKAGES_HOME/$1/node_modules/$2/package.json"
 }
 
 stub_npm() {
@@ -744,7 +803,8 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  run __node__npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+  @obj at60 '.version' 25.9.0
+  run __node__npm_channel__install puppeteer-core "$at60"
   assert_success
   assert_output --partial "ran npm install --prefix $NODE_PACKAGES_HOME/puppeteer-core"
   assert_output --partial "puppeteer-core@25.9.0"
@@ -754,7 +814,8 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  run __node__npm_channel__install tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)"
+  @obj at61 '.version' 5.9.2 '.pkg' typescript
+  run __node__npm_channel__install tsc "$at61"
   assert_success
   assert_output --partial "--prefix $NODE_PACKAGES_HOME/tsc"
   assert_output --partial "typescript@5.9.2"
@@ -766,7 +827,8 @@ stub_npm() {
   mkdir -p "$PROJ"
   stub_npm
 
-  __node__npm_channel__install vercel "$(@obj '.version' 59.10.0 '.bin' dist/vc.js)"
+  @obj at62 '.version' 59.10.0 '.bin' dist/vc.js
+  __node__npm_channel__install vercel "$at62"
 
   [ -x "$NODE_PACKAGES_HOME/vercel/bin/vercel" ]
   grep -qF "node_modules/vercel/dist/vc.js" "$NODE_PACKAGES_HOME/vercel/bin/vercel"
@@ -778,14 +840,15 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   stub_npm
 
-  __node__npm_channel__install puppeteer-core "$(@obj '.version' 25.9.0)"
+  @obj at63 '.version' 25.9.0
+  __node__npm_channel__install puppeteer-core "$at63"
 
   [ ! -e "$NODE_PACKAGES_HOME/puppeteer-core/bin" ]
 }
 
 @test "npm channel: the probe is true for the pinned version and false otherwise" {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
-  entry="$(@obj '.version' 25.9.0)"
+  @obj entry '.version' 25.9.0
 
   assert_equal "$(__node__npm_channel__installed puppeteer-core "$entry")" false
   npm_fixture puppeteer-core puppeteer-core 24.0.0
@@ -798,14 +861,16 @@ stub_npm() {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   npm_fixture tsc typescript 5.9.2
 
-  assert_equal "$(__node__npm_channel__installed tsc "$(@obj '.version' 5.9.2 '.pkg' typescript)")" true
+  @obj at64 '.version' 5.9.2 '.pkg' typescript
+  assert_equal "$(__node__npm_channel__installed tsc "$at64")" true
 }
 
 @test "npm channel: uninstall removes the tool's home" {
   export NODE_PACKAGES_HOME="$BATS_TEST_TMPDIR/packages"
   npm_fixture puppeteer-core puppeteer-core 25.9.0
 
-  run __node__npm_channel__uninstall puppeteer-core "$(@obj '.version' 25.9.0)"
+  @obj at65 '.version' 25.9.0
+  run __node__npm_channel__uninstall puppeteer-core "$at65"
   assert_success
   [ ! -d "$NODE_PACKAGES_HOME/puppeteer-core" ]
 }
@@ -820,12 +885,14 @@ stub_npm() {
   }'
   __tools_api__parse_manifest
 
-  run tools_check "$(@arr puppeteer-core)"
+  @arr at66 puppeteer-core
+  run tools_check "$at66"
   assert_success
   assert_line --partial "✗"
 
   npm_fixture puppeteer-core puppeteer-core 25.9.0
-  run tools_check "$(@arr puppeteer-core)"
+  @arr at67 puppeteer-core
+  run tools_check "$at67"
   assert_success
   assert_line --partial "✓"
   assert_line --partial "puppeteer-core"
@@ -843,7 +910,8 @@ stub_npm() {
   npm_fixture puppeteer-core puppeteer-core 25.9.0
   stub_npm
 
-  run __tools_api__install_tool "$(@wrap puppeteer-core)"
+  @wrap at68 puppeteer-core
+  run __tools_api__install_tool "$at68"
   assert_success
   assert_output --partial "already installed, skipping"
   refute_output --partial "ran npm"
@@ -852,7 +920,8 @@ stub_npm() {
 @test "cargo_binstall: installs the pinned version of the crate" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install cargo-tarpaulin "$(@obj '.version' '0.35.4')"
+  @obj at69 '.version' '0.35.4'
+  run __cargo__binstall__install cargo-tarpaulin "$at69"
   assert_success
   assert_output --partial "cargo-tarpaulin@0.35.4"
 }
@@ -860,10 +929,11 @@ stub_npm() {
 @test "cargo_binstall: targets musl when the entry asks for it" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install cargo-tarpaulin "$(@obj \
+  @true at70
+  @obj at71 \
     '.version' '0.35.4' \
-    '.musl'    "$(@true)"
-  )"
+    '.musl'    "$at70"
+  run __cargo__binstall__install cargo-tarpaulin "$at71"
   assert_success
   assert_output --partial "--target $(uname -m)-unknown-linux-musl"
 }
@@ -871,7 +941,8 @@ stub_npm() {
 @test "cargo_binstall: leaves the target alone by default" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install cargo-audit "$(@obj '.version' '0.22.2')"
+  @obj at72 '.version' '0.22.2'
+  run __cargo__binstall__install cargo-audit "$at72"
   assert_success
   refute_output --partial "--target"
 }
@@ -879,10 +950,11 @@ stub_npm() {
 @test "cargo_binstall: leaves the target alone when musl is false" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install cargo-audit "$(@obj \
+  @false at73
+  @obj at74 \
     '.version' '0.22.2' \
-    '.musl'    "$(@false)"
-  )"
+    '.musl'    "$at73"
+  run __cargo__binstall__install cargo-audit "$at74"
   assert_success
   refute_output --partial "--target"
 }
@@ -890,11 +962,12 @@ stub_npm() {
 @test "cargo_binstall: keeps explicit args alongside the musl target" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install cargo-fuzz "$(@obj \
+  @true at75
+  @obj at76 \
     '.version' '0.13.2' \
     '.args'    '--disable-strategies compile' \
-    '.musl'    "$(@true)"
-  )"
+    '.musl'    "$at75"
+  run __cargo__binstall__install cargo-fuzz "$at76"
   assert_success
   assert_output --partial "--disable-strategies compile"
   assert_output --partial "--target $(uname -m)-unknown-linux-musl"
@@ -903,10 +976,10 @@ stub_npm() {
 @test "cargo_binstall: honours a crate name override" {
   function cargo() { echo "cargo $*"; }
 
-  run __cargo__binstall__install some-binary "$(@obj \
+  @obj at77 \
     '.version' '1.2.3' \
     '.crate'   'some-crate'
-  )"
+  run __cargo__binstall__install some-binary "$at77"
   assert_success
   assert_output --partial "some-crate@1.2.3"
 }
@@ -919,7 +992,7 @@ stub_npm() {
   export SHELL="/bin/bash"
   mkdir -p "$HOME"
 
-  function __shell_rc__is_interactive() { @true; }
+  function __shell_rc__is_interactive() { @true __shell_rc__is_interactive__out; println "$__shell_rc__is_interactive__out"; }
 
   shell_rc__offer_line \
     "Go to your PATH" \
@@ -936,7 +1009,7 @@ stub_npm() {
   export SHELL="/bin/bash"
   mkdir -p "$HOME"
 
-  function __shell_rc__is_interactive() { @false; }
+  function __shell_rc__is_interactive() { @false __shell_rc__is_interactive__out; println "$__shell_rc__is_interactive__out"; }
 
   run shell_rc__offer_line \
     "Go to your PATH" \
@@ -956,7 +1029,7 @@ stub_npm() {
   mkdir -p "$HOME"
   printf '%s\n' 'export PATH="/usr/local/go/bin:$PATH"' > "$HOME/.bashrc"
 
-  function __shell_rc__is_interactive() { @true; }
+  function __shell_rc__is_interactive() { @true __shell_rc__is_interactive__out; println "$__shell_rc__is_interactive__out"; }
 
   shell_rc__offer_line \
     "Go to your PATH" \
@@ -973,7 +1046,8 @@ stub_npm() {
 
   register_channel() { :; }
   source "$SHELLOPS_DIR/lib/golang/go-install.channel.op.sh"
-  __golang__install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
+  @obj at78 '.version' 1.0.0 '.pkg' example.com/sometool
+  __golang__install__install sometool "$at78"
 
   grep -qF "$BATS_TEST_TMPDIR/gopath/bin" "$PROJ/.ops/cache/env.sh"
 }
@@ -987,7 +1061,8 @@ stub_npm() {
 
   register_channel() { :; }
   source "$SHELLOPS_DIR/lib/golang/go-install.channel.op.sh"
-  __golang__install__install sometool "$(@obj '.version' 1.0.0 '.pkg' example.com/sometool)"
+  @obj at79 '.version' 1.0.0 '.pkg' example.com/sometool
+  __golang__install__install sometool "$at79"
 
   grep -qF "$BATS_TEST_TMPDIR/tools/go/bin" "$PROJ/.ops/cache/env.sh"
 }
@@ -1034,9 +1109,10 @@ ENV
   system_packages__install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
   __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
 
-  __structs__BACKEND="awk"
+  # The shell loads one backend, so a run without jq is a backend that
+  # answers it has none, not a switch to a backend that is not loaded.
+  __structs__backend_has_jq() { println false; }
   run __tools_api__bootstrap_jq --check
-  __structs__BACKEND="jq"
   assert_success
   assert_equal "$(cat "$FAKE_PROJ/installed")" "jq 1.7.1"
   assert_equal "$(cat "$FAKE_PROJ/restarted")" "--check"
@@ -1056,11 +1132,68 @@ ENV
   system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
 
   export SHELLOPS_INSTALL_BOOTSTRAPPED=1
-  __structs__BACKEND="awk"
+  __structs__backend_has_jq() { __structs__RESULT=false; }
   run __tools_api__bootstrap_jq --check
-  __structs__BACKEND="jq"
   unset SHELLOPS_INSTALL_BOOTSTRAPPED
   assert_failure
   assert_output --partial "jq is still missing"
   [ ! -f "$FAKE_PROJ/installed" ]
+}
+
+@test "cargo_binstall: passes GITHUB_TOKEN to cargo binstall when the variable is set, and no token flag without it" {
+  function cargo() { echo "cargo $*"; }
+
+  @obj at81 '.version' '0.22.2'
+  GITHUB_TOKEN="t0k" run __cargo__binstall__install cargo-audit "$at81"
+  assert_success
+  assert_output --partial "--github-token t0k"
+
+  unset GITHUB_TOKEN
+  @obj at82 '.version' '0.22.2'
+  run __cargo__binstall__install cargo-audit "$at82"
+  assert_success
+  refute_output --partial "--github-token"
+}
+
+@test "cargo_binstall: an entry naming its release archive installs from it, for the musl target, into cargo's bin dir, and never runs cargo" {
+  function cargo() { echo "cargo $*"; }
+  cargo__prebuilt__install() { echo "prebuilt $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+
+  @true at83
+  @obj at84 \
+    '.version' '0.9.144' \
+    '.musl'    "$at83" \
+    '.release' 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{ version }/cargo-nextest-{ version }-{ target }.tar.gz'
+  run __cargo__binstall__install cargo-nextest "$at84"
+  assert_success
+  assert_output --partial "prebuilt cargo-nextest https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.144/cargo-nextest-0.9.144-$(uname -m)-unknown-linux-musl.tar.gz $BATS_TEST_TMPDIR/cargo/bin"
+  refute_output --partial "cargo binstall"
+}
+
+@test "cargo_binstall: a release entry without musl installs the host's own target, under the bin name it gives" {
+  cargo__prebuilt__install() { echo "prebuilt $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+
+  @obj at85 \
+    '.version' '0.22.2' \
+    '.bin'     'audit' \
+    '.release' 'https://github.com/rustsec/rustsec/releases/download/cargo-audit/v{ version }/cargo-audit-{ target }-v{ version }.tgz'
+  run __cargo__binstall__install cargo-audit "$at85"
+  assert_success
+  assert_output --partial "prebuilt audit https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/cargo-audit-$(xplat__host_triple)-v0.22.2.tgz"
+}
+
+@test "cargo_binstall: uninstalling a release entry removes the binary from cargo's bin dir, and nothing else" {
+  function cargo() { echo "cargo $*"; }
+  export CARGO_HOME="$BATS_TEST_TMPDIR/cargo"
+  mkdir -p "$CARGO_HOME/bin"
+  touch "$CARGO_HOME/bin/cargo-nextest" "$CARGO_HOME/bin/cargo-audit"
+
+  @obj at86 '.version' '0.9.144' '.release' 'https://github.com/o/r/{ version }-{ target }.tar.gz'
+  run __cargo__binstall__uninstall cargo-nextest "$at86"
+  assert_success
+  refute_output --partial "cargo uninstall"
+  [ ! -e "$CARGO_HOME/bin/cargo-nextest" ]
+  [ -e "$CARGO_HOME/bin/cargo-audit" ]
 }

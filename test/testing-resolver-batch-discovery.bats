@@ -125,7 +125,7 @@ teardown() {
 
   run testing__glob_files_by_area '{"la":["lib"],"pk":["pkg"]}' '["*.rs"]' '[]'
   assert_success
-  assert_output '{"la":["lib/a.rs","lib/b.rs"],"pk":["pkg/c.rs"]}'
+  assert_struct '{"la":["lib/a.rs","lib/b.rs"],"pk":["pkg/c.rs"]}'
 }
 
 @test "glob_files_by_area: a file under two overlapping areas is returned for both" {
@@ -144,5 +144,5 @@ teardown() {
 
   run testing__glob_files_by_area '{"la":["lib"],"dx":["docs"]}' '["*.rs"]' '["generated.rs"]'
   assert_success
-  assert_output '{"la":["lib/keep.rs"]}'
+  assert_struct '{"la":["lib/keep.rs"]}'
 }

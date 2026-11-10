@@ -37,7 +37,7 @@ ARG_WORKFLOW=""
 ARG_TAG=""
 FLAG_ATTEMPTS=30
 FLAG_INTERVAL=10
-FLAG_WAIT="$(@false)"
+@false FLAG_WAIT
 
 main() {
   parse_args "$@"
@@ -54,7 +54,7 @@ parse_args() {
     case "$1" in
       -a|--attempts) FLAG_ATTEMPTS="${2:?--attempts requires a value}"; shift ;;
       -i|--interval) FLAG_INTERVAL="${2:?--interval requires a value}"; shift ;;
-      -w|--wait)     FLAG_WAIT="$(@true)" ;;
+      -w|--wait)     @true __parse_args__true_1; FLAG_WAIT="$__parse_args__true_1" ;;
       -h|--help)     log "$USAGE"; exit 0 ;;
       -*)            error "Unknown option: $1"; log "$USAGE"; exit 1 ;;
       *)
@@ -88,20 +88,18 @@ require_token() {
 }
 
 poll_and_dispatch() {
-  __poll_and_dispatch__tag_opts="$(@set "$(github__new_github_repo_options)" \
+  @set __poll_and_dispatch__tag_opts "$(github__new_github_repo_options)" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.tag'   "$ARG_TAG" \
     '.token' "$GITHUB_TOKEN"
-  )"
 
-  __poll_and_dispatch__dispatch_opts="$(@set "$(github__new_github_dispatch_options)" \
+  @set __poll_and_dispatch__dispatch_opts "$(github__new_github_dispatch_options)" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
     '.workflow' "$ARG_WORKFLOW" \
     '.ref'      "$ARG_TAG" \
     '.token'    "$GITHUB_TOKEN"
-  )"
 
   if ! wait_for_tag "$__poll_and_dispatch__tag_opts"; then
     log "Tag ${ARG_TAG} did not appear on GitHub within timeout. Skipping."
@@ -141,12 +139,11 @@ track_run() {
     return 0
   fi
 
-  __track_run__run_opts="$(@set "$(github__new_github_run_options)" \
+  @set __track_run__run_opts "$(github__new_github_run_options)" \
     '.owner'  "$ARG_OWNER" \
     '.repo'   "$ARG_REPO" \
     '.run_id' "$__track_run__id" \
     '.token'  "$GITHUB_TOKEN"
-  )"
   @unlet __track_run__ html_url id
 
   log "Waiting for run to complete..."
@@ -160,7 +157,7 @@ track_run() {
     exit 1
   }
 
-  __track_run__conclusion="$(@get "$__track_run__final_json" '.conclusion')"
+  @get __track_run__conclusion "$__track_run__final_json" '.conclusion'
   log "Run completed: ${__track_run__conclusion}"
 
   [ "$__track_run__conclusion" = "success" ]

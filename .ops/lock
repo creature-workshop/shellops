@@ -10,13 +10,11 @@
       },
       "shell-goldens": {
         "commit": "5cbd5bcfdd1e9c3b08ae51ae0e36ffc6ac5debe7",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git",
         "via": "strata",
         "mount": "shell/.golden"
       },
       "shell-logs": {
         "commit": "7f3dd9d59cd09d237c70e50bb68e795ebf56dc57",
-        "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-logs.git",
         "via": "strata",
         "mount": "shell/.logs"
       }
@@ -60,6 +58,9 @@
           "version": "latest"
         },
         "unzip": {
+          "version": "latest"
+        },
+        "xz-utils": {
           "version": "latest"
         },
         "pandoc": {
@@ -145,6 +146,8 @@
         "cargo-audit": {
           "version": "0.22.2",
           "args": "--disable-strategies compile",
+          "musl": true,
+          "release": "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v{ version }/cargo-audit-{ target }-v{ version }.tgz",
           "needs": [
             "cargo-binstall"
           ]
@@ -153,6 +156,7 @@
           "version": "0.35.4",
           "args": "--disable-strategies compile",
           "musl": true,
+          "release": "https://github.com/xd009642/tarpaulin/releases/download/{ version }/cargo-tarpaulin-{ target }.tar.gz",
           "needs": [
             "cargo-binstall"
           ]
@@ -161,6 +165,7 @@
           "version": "0.9.1",
           "args": "--disable-strategies compile",
           "musl": true,
+          "release": "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v{ version }/cargo-llvm-cov-{ target }.tar.gz",
           "needs": [
             "cargo-binstall"
           ]
@@ -169,6 +174,7 @@
           "version": "0.9.144",
           "args": "--disable-strategies compile",
           "musl": true,
+          "release": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{ version }/cargo-nextest-{ version }-{ target }.tar.gz",
           "needs": [
             "cargo-binstall"
           ]
@@ -177,6 +183,7 @@
           "version": "0.13.2",
           "args": "--disable-strategies compile",
           "musl": true,
+          "release": "https://github.com/rust-fuzz/cargo-fuzz/releases/download/{ version }/cargo-fuzz-{ version }-{ target }.tar.gz",
           "needs": [
             "cargo-binstall"
           ]
@@ -185,7 +192,9 @@
           "version": "0.22.1",
           "args": "--disable-strategies compile",
           "musl": true,
+          "release": "https://github.com/rust-cross/cargo-zigbuild/releases/download/v{ version }/cargo-zigbuild-{ target }.tar.xz",
           "needs": [
+            "xz-utils",
             "cargo-binstall"
           ]
         }
@@ -202,35 +211,30 @@
       "git": {
         "shell-scan": {
           "version": "da3ddd31b8dd705898931470d675ca4c35aaf730",
-          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-scan.git",
           "needs": [
             "git"
           ]
         },
         "shell-tree": {
           "version": "0d2e619720c88827da18005539225a6bf3b0b16d",
-          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-tree.git",
           "needs": [
             "git"
           ]
         },
         "shell-docs": {
           "version": "f8e0ce7198a580971b0933fa20680d39a80ea1ae",
-          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-docs.git",
           "needs": [
             "git"
           ]
         },
         "shell-goldens": {
           "version": "0bed61d8fa953740366e1418591d355e05f6e87a",
-          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-goldens.git",
           "needs": [
             "git"
           ]
         },
         "shell-lint": {
-          "version": "6bb8baf3915fd940dea47627c1387af0b9511a35",
-          "repository": "https://gitlab.creature-workshop.com/ksoft/libraries/shell-lint.git",
+          "version": "92fcff3e8675e2476a066b986e4d3afbb2907378",
           "needs": [
             "git"
           ]

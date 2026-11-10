@@ -14,6 +14,7 @@ DOC
   }
 
   @certify() {
-    __pipelines_certification__verdicts "$(@arr origin mirror)" "$1"
+    @arr __certification_alpha__arr_1 origin mirror
+    __pipelines_certification__verdicts "$__certification_alpha__arr_1" "$1"
   }
 }

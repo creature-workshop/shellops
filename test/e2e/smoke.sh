@@ -26,13 +26,26 @@ build_consumer_project() {
   git add -A && git commit -q -m "add shellops submodule"
 }
 
-# The consumer's shellops is cloned from a local path, so no strata sits
-# beside its origin. Names the strata beside the checkout's own origin, which
-# is where a consumer on the forge finds it.
-name_strata() {
-  local origin
+# The consumer's shellops is cloned from a local path, so none of the trees
+# the lock pins sits beside its origin. Names each one beside the checkout's
+# own origin, which is where a consumer on the forge finds them.
+name_siblings() {
+  local origin name
   origin="$(git -C "$1" remote get-url origin)"
-  export STRATA_URL="${origin%/*}/strata.git"
+  for name in $(sibling_names "$1"); do
+    export "$(sibling_variable "$name")=${origin%/*}/$name.git"
+  done
+}
+
+# The names of the git trees the checkout's lock pins, one per line, read the
+# way the boot reads them.
+sibling_names() {
+  awk -f "$1/lib/self/lock/lines.awk" -f "$1/lib/self/pins.awk" "$1/.ops/lock" | cut -d '|' -f 1 | sort -u
+}
+
+# The variable that names a tree's repository: SHELL_LOGS_URL for shell-logs.
+sibling_variable() {
+  printf '%s_URL\n' "$1" | tr 'a-z-' 'A-Z_'
 }
 
 # Run init, skipping tool installation -- CI validates the dispatcher only.
@@ -90,7 +103,7 @@ main() {
   cd "$workdir"
 
   build_consumer_project "$shellops_checkout"
-  name_strata "$shellops_checkout"
+  name_siblings "$shellops_checkout"
   run_init
   verify_artifacts
   verify_dispatcher

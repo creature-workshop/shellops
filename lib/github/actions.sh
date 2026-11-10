@@ -12,9 +12,9 @@ PUB_FUN
 github__dispatch_workflow() {
   __github__dispatch_workflow__token="$(__github__validate_token "$1")" || return 1
   __github__dispatch_workflow__http_opts="$(__github__http_opts "$__github__dispatch_workflow__token")"
-  __github__dispatch_workflow__ref="$(@get "$1" '.ref')"
+  @get __github__dispatch_workflow__ref "$1" '.ref'
   __github__dispatch_workflow__endpoint="$(__github__dispatch_endpoint "$1")"
-  __github__dispatch_workflow__body="$(@obj '.ref' "$__github__dispatch_workflow__ref")"
+  @obj __github__dispatch_workflow__body '.ref' "$__github__dispatch_workflow__ref"
 
   http__post "$__github__dispatch_workflow__endpoint" "$__github__dispatch_workflow__body" "$__github__dispatch_workflow__http_opts"
 }
@@ -34,7 +34,7 @@ github__list_workflow_runs() {
   __github__list_workflow_runs__endpoint="$(__github__fill "$__github__list_workflow_runs__endpoint" repo "$1")"
   __github__list_workflow_runs__endpoint="$(__github__fill "$__github__list_workflow_runs__endpoint" workflow "$1")"
 
-  __github__list_workflow_runs__ref="$(@get "$1" '.ref')"
+  @get __github__list_workflow_runs__ref "$1" '.ref'
   if @defined "$__github__list_workflow_runs__ref"; then
     __github__list_workflow_runs__endpoint="${__github__list_workflow_runs__endpoint}?branch=${__github__list_workflow_runs__ref}&per_page=10"
   else
@@ -62,10 +62,11 @@ github__wait_for_run_start() {
   __github__wait_for_run_start__attempt=1
   while [ "$__github__wait_for_run_start__attempt" -le "$__github__wait_for_run_start__max_attempts" ]; do
     __github__wait_for_run_start__runs_json="$(github__list_workflow_runs "$__github__wait_for_run_start__options")"
-    __github__wait_for_run_start__run_id="$(@get "$__github__wait_for_run_start__runs_json" '.workflow_runs[0].id' "")"
+    @get __github__wait_for_run_start__run_id "$__github__wait_for_run_start__runs_json" '.workflow_runs[0].id' ""
 
     if @defined "$__github__wait_for_run_start__run_id"; then
-      @get "$__github__wait_for_run_start__runs_json" '.workflow_runs[0]'
+      @get __github__wait_for_run_start__out "$__github__wait_for_run_start__runs_json" '.workflow_runs[0]'
+      println "$__github__wait_for_run_start__out"
       return 0
     fi
 
@@ -132,7 +133,7 @@ github__wait_for_run_result() {
   __github__wait_for_run_result__attempt=1
   while [ "$__github__wait_for_run_result__attempt" -le "$__github__wait_for_run_result__max_attempts" ]; do
     __github__wait_for_run_result__run_json="$(github__get_run "$__github__wait_for_run_result__options")"
-    __github__wait_for_run_result__status="$(@get "$__github__wait_for_run_result__run_json" '.status')"
+    @get __github__wait_for_run_result__status "$__github__wait_for_run_result__run_json" '.status'
 
     if [ "$__github__wait_for_run_result__status" = "completed" ]; then
       echo "$__github__wait_for_run_result__run_json"
@@ -143,6 +144,7 @@ github__wait_for_run_result() {
     __github__wait_for_run_result__attempt=$((__github__wait_for_run_result__attempt + 1))
   done
 
-  error "Timed out waiting for run $(@get "$__github__wait_for_run_result__options" '.run_id') to complete"
+  @get __github__wait_for_run_result__get_1 "$__github__wait_for_run_result__options" '.run_id'
+  error "Timed out waiting for run $__github__wait_for_run_result__get_1 to complete"
   return 1
 }

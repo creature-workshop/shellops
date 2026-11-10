@@ -27,7 +27,7 @@ Environment:
 HELP
 )"
 
-FLAG_DRY_RUN="$(@false)"
+@false FLAG_DRY_RUN
 
 main() {
   parse_args "$@"
@@ -37,7 +37,7 @@ main() {
     exit 1
   fi
 
-  __main__options="$(@set "$(forge__new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  @set __main__options "$(forge__new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}"
   __main__desired="$(load_desired)"
   __main__actual="$(forge__list_labels "$__main__options")"
   __main__diff="$(labels__diff_labels "$__main__desired" "$__main__actual")"
@@ -64,9 +64,12 @@ load_desired() {
 
 is_in_sync() {
   @let "$1" __is_in_sync__ create update archive
-  __is_in_sync__total=$(( $(@len "$__is_in_sync__create") \
-          + $(@len "$__is_in_sync__update") \
-          + $(@len "$__is_in_sync__archive") ))
+  @len __is_in_sync__len_1 "$__is_in_sync__create"
+  @len __is_in_sync__len_2 "$__is_in_sync__update"
+  @len __is_in_sync__len_3 "$__is_in_sync__archive"
+  __is_in_sync__total=$(( __is_in_sync__len_1 \
+          + __is_in_sync__len_2 \
+          + __is_in_sync__len_3 ))
   @unlet __is_in_sync__ create update archive
 
   [ "$__is_in_sync__total" -eq 0 ]
@@ -81,7 +84,7 @@ print_summary() {
 }
 
 print_section() {
-  __print_section__count="$(@len "$2")"
+  @len __print_section__count "$2"
   if [ "$__print_section__count" -eq 0 ]; then
     return
   fi
@@ -92,7 +95,8 @@ print_section() {
 }
 
 __sync_labels__print_item() {
-  log "  $(@get "$1" "$2")"
+  @get __sync_labels__print_item__get_4 "$1" "$2"
+  log "  $__sync_labels__print_item__get_4"
 }
 
 apply_changes() {
@@ -104,13 +108,14 @@ apply_changes() {
 }
 
 __sync_labels__apply_create() {
-  log "  Creating $(@get "$1" '.name')"
+  @get __sync_labels__apply_create__get_5 "$1" '.name'
+  log "  Creating $__sync_labels__apply_create__get_5"
   forge__create_label "$2" "$1" > /dev/null
 }
 
 __sync_labels__apply_update() {
   @let "$1" __sync_labels__apply_update__ id name
-  __sync_labels__apply_update__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_update__id")"
+  @set __sync_labels__apply_update__edit_options "$2" '.label_id' "$__sync_labels__apply_update__id"
 
   log "  Updating $__sync_labels__apply_update__name"
   @unlet __sync_labels__apply_update__ id name
@@ -119,7 +124,7 @@ __sync_labels__apply_update() {
 
 __sync_labels__apply_archive() {
   @let "$1" __sync_labels__apply_archive__ id name
-  __sync_labels__apply_archive__edit_options="$(@set "$2" '.label_id' "$__sync_labels__apply_archive__id")"
+  @set __sync_labels__apply_archive__edit_options "$2" '.label_id' "$__sync_labels__apply_archive__id"
 
   log "  Removing $__sync_labels__apply_archive__name"
   @unlet __sync_labels__apply_archive__ id name
@@ -130,7 +135,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -n|--dry-run) FLAG_DRY_RUN="$(@true)" ;;
+      -n|--dry-run) @true __parse_args__true_6; FLAG_DRY_RUN="$__parse_args__true_6" ;;
       -*)
         log "Unknown option: $1"
         log "$USAGE"

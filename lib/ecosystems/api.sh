@@ -65,7 +65,8 @@ for a manifest declaring none.
 PUB_FUN
 ecosystems__declared() {
   __ecosystems__declared__declaration="$(ecosystems__declaration)" || return 1
-  @keys "$__ecosystems__declared__declaration"
+  @keys __ecosystems__declared__out "$__ecosystems__declared__declaration"
+  println "$__ecosystems__declared__out"
 }
 
 : <<'PUB_FUN'
@@ -81,7 +82,8 @@ ecosystems__sync_version() {
 @foreach callback: writes version $2 through the wrapped ecosystem $1.
 FUN
 __ecosystems__sync_one() {
-  kinds__call ecosystem "$(@unwrap "$1")" sync_version "$2"
+  @unwrap __ecosystems__sync_one__unwrap_1 "$1"
+  kinds__call ecosystem "$__ecosystems__sync_one__unwrap_1" sync_version "$2"
 }
 
 : <<'PUB_FUN'
@@ -93,7 +95,9 @@ declared ecosystem is not registered.
 PUB_FUN
 ecosystems__version_files() {
   __ecosystems__require_registered || return 1
-  @reduce __ecosystems__append_files "$(ecosystems__declared)" "$(@arr)"
+  @arr __ecosystems__version_files__arr_2
+  @reduce __ecosystems__version_files__out __ecosystems__append_files "$(ecosystems__declared)" "$__ecosystems__version_files__arr_2"
+  println "$__ecosystems__version_files__out"
 }
 
 : <<'FUN'
@@ -101,7 +105,9 @@ ecosystems__version_files() {
 accumulator $1.
 FUN
 __ecosystems__append_files() {
-  @concat "$1" "$(kinds__call ecosystem "$(@unwrap "$2")" version_files)"
+  @unwrap __ecosystems__append_files__unwrap_3 "$2"
+  @concat __ecosystems__append_files__out "$1" "$(kinds__call ecosystem "$__ecosystems__append_files__unwrap_3" version_files)"
+  println "$__ecosystems__append_files__out"
 }
 
 : <<'FUN'
@@ -118,7 +124,8 @@ __ecosystems__require_registered() {
 See kinds__require_known.
 FUN
 __ecosystems__require_one() {
-  kinds__require_known ecosystem "$(@unwrap "$1")"
+  @unwrap __ecosystems__require_one__unwrap_4 "$1"
+  kinds__require_known ecosystem "$__ecosystems__require_one__unwrap_4"
 }
 
 ecosystems__load_ecosystems "$SHELLOPS_DIR/lib"

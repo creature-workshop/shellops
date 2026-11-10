@@ -58,7 +58,8 @@ git__rebase__clean() {
   __git__rebase__clean__status=0
   git__rebase__onto "$1" "$2" > /dev/null || __git__rebase__clean__status=$?
 
-  @succeeds [ "$__git__rebase__clean__status" -eq 0 ]
+  @succeeds __git__rebase__clean__out [ "$__git__rebase__clean__status" -eq 0 ]
+  println "$__git__rebase__clean__out"
 }
 
 : <<'FUN'
@@ -113,7 +114,8 @@ __git__rebase__replays() {
     2>&1 \
     || __git__rebase__replays__status=$?
 
-  @succeeds [ "$__git__rebase__replays__status" -eq 0 ]
+  @succeeds __git__rebase__replays__out [ "$__git__rebase__replays__status" -eq 0 ]
+  println "$__git__rebase__replays__out"
 }
 
 : <<'FUN'

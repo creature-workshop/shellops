@@ -68,7 +68,7 @@ run_options() {
     __run_options__forge="$(forge__selected)"
   fi
 
-  @patch "$(forge__new_run_options)" \
+  @patch __run_options__out "$(forge__new_run_options)" \
     '.forge'    "$__run_options__forge" \
     '.owner'    "$ARG_OWNER" \
     '.repo'     "$ARG_REPO" \
@@ -78,6 +78,7 @@ run_options() {
     '.interval_seconds' "$ARG_INTERVAL" \
     '.grace_seconds'    "$ARG_GRACE" \
     '.token'    "$(forge__token_for "$__run_options__forge" "$ARG_TOKEN_ENV")"
+  println "$__run_options__out"
 }
 
 validate_args() {

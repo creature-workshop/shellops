@@ -52,13 +52,14 @@ args:
   $3  The tick taking it
 PUB_FUN
 lock__mutex__options() {
-  @obj \
+  @obj __lock__mutex__options__out \
     '.queue' "$1" \
     '.dispatcher' "$2" \
     '.tick' "$3" \
     '.remote' origin \
     '.stale_after' "$__lock__mutex__STALE_AFTER" \
     '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  println "$__lock__mutex__options__out"
 }
 
 : <<'PUB_FUN'
@@ -93,8 +94,9 @@ args:
 PUB_FUN
 lock__mutex__acquire() {
   __lock__mutex__acquire__options="$1"
-  __lock__mutex__acquire__remote="$(@get "$__lock__mutex__acquire__options" '.remote' origin)"
-  __lock__mutex__acquire__ref="$(lock__mutex__ref "$(@get "$__lock__mutex__acquire__options" '.queue')")"
+  @get __lock__mutex__acquire__remote "$__lock__mutex__acquire__options" '.remote' origin
+  @get __lock__mutex__acquire__get_1 "$__lock__mutex__acquire__options" '.queue'
+  __lock__mutex__acquire__ref="$(lock__mutex__ref "$__lock__mutex__acquire__get_1")"
 
   __lock__mutex__limit_is_shorter "$__lock__mutex__acquire__options" || return 1
 
@@ -104,7 +106,7 @@ lock__mutex__acquire() {
     return 0
   fi
 
-  __lock__mutex__acquire__expected="$(@get "$__lock__mutex__acquire__holder" '.sha' '')"
+  @get __lock__mutex__acquire__expected "$__lock__mutex__acquire__holder" '.sha' ''
   __lock__mutex__acquire__commit="$(__lock__mutex__commit "$__lock__mutex__acquire__options" "$__lock__mutex__acquire__expected")" || return 1
   __lock__mutex__acquire__pushed="$(git__remotes__push_expecting \
     "$__lock__mutex__acquire__remote" \
@@ -139,10 +141,13 @@ PUB_FUN
 lock__mutex__fence() {
   __lock__mutex__fence__lease="$1"
   shift
+  @get __lock__mutex__fence__get_2 "$__lock__mutex__fence__lease" '.remote' origin
+  @get __lock__mutex__fence__get_3 "$__lock__mutex__fence__lease" '.ref'
+  @get __lock__mutex__fence__get_4 "$__lock__mutex__fence__lease" '.sha'
   git__remotes__push_atomic_expecting \
-    "$(@get "$__lock__mutex__fence__lease" '.remote' origin)" \
-    "$(@get "$__lock__mutex__fence__lease" '.ref')" \
-    "$(@get "$__lock__mutex__fence__lease" '.sha')" \
+    "$__lock__mutex__fence__get_2" \
+    "$__lock__mutex__fence__get_3" \
+    "$__lock__mutex__fence__get_4" \
     "$@"
 }
 
@@ -157,7 +162,9 @@ args:
   $2  The staleness in seconds
 PUB_FUN
 lock__mutex__stale() {
-  @succeeds [ "$(__lock__mutex__age "$(@get "$1" '.taken_at' 0)")" -gt "$2" ]
+  @get __lock__mutex__stale__get_5 "$1" '.taken_at' 0
+  @succeeds __lock__mutex__stale__out [ "$(__lock__mutex__age "$__lock__mutex__stale__get_5")" -gt "$2" ]
+  println "$__lock__mutex__stale__out"
 }
 
 : <<'PUB_FUN'
@@ -169,8 +176,11 @@ tick is within it.
   lock__mutex__expired "$lease"  ->  false
 PUB_FUN
 lock__mutex__expired() {
-  __lock__mutex__expired__age="$(__lock__mutex__age "$(@get "$1" '.taken_at' 0)")"
-  @succeeds [ "$__lock__mutex__expired__age" -gt "$(@get "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT")" ]
+  @get __lock__mutex__expired__get_6 "$1" '.taken_at' 0
+  __lock__mutex__expired__age="$(__lock__mutex__age "$__lock__mutex__expired__get_6")"
+  @get __lock__mutex__expired__get_7 "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  @succeeds __lock__mutex__expired__out [ "$__lock__mutex__expired__age" -gt "$__lock__mutex__expired__get_7" ]
+  println "$__lock__mutex__expired__out"
 }
 
 : <<'FUN'
@@ -178,8 +188,8 @@ Returns 0 when <options>' time limit is shorter than its staleness, and
 fails naming both otherwise.
 FUN
 __lock__mutex__limit_is_shorter() {
-  __lock__mutex__limit_is_shorter__limit="$(@get "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT")"
-  __lock__mutex__limit_is_shorter__stale="$(@get "$1" '.stale_after' "$__lock__mutex__STALE_AFTER")"
+  @get __lock__mutex__limit_is_shorter__limit "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  @get __lock__mutex__limit_is_shorter__stale "$1" '.stale_after' "$__lock__mutex__STALE_AFTER"
   if [ "$__lock__mutex__limit_is_shorter__limit" -lt "$__lock__mutex__limit_is_shorter__stale" ]; then
     return 0
   fi
@@ -194,18 +204,29 @@ remote and the two durations from <options>, the holder's facts from
 <facts>, and <held>, whether this tick is that holder.
 FUN
 __lock__mutex__lease() {
-  @obj \
+  @get __lock__mutex__lease__get_8 "$1" '.queue'
+  @get __lock__mutex__lease__get_9 "$1" '.queue'
+  @get __lock__mutex__lease__get_10 "$1" '.remote' origin
+  @get __lock__mutex__lease__get_11 "$2" '.sha' ''
+  @get __lock__mutex__lease__get_12 "$2" '.dispatcher' ''
+  @get __lock__mutex__lease__get_13 "$2" '.tick' ''
+  @get __lock__mutex__lease__get_14 "$2" '.taken_at' 0
+  @get __lock__mutex__lease__get_15 "$2" '.age' 0
+  @get __lock__mutex__lease__get_16 "$1" '.stale_after' "$__lock__mutex__STALE_AFTER"
+  @get __lock__mutex__lease__get_17 "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  @obj __lock__mutex__lease__out \
     '.held' "$3" \
-    '.queue' "$(@get "$1" '.queue')" \
-    '.ref' "$(lock__mutex__ref "$(@get "$1" '.queue')")" \
-    '.remote' "$(@get "$1" '.remote' origin)" \
-    '.sha' "$(@get "$2" '.sha' '')" \
-    '.dispatcher' "$(@get "$2" '.dispatcher' '')" \
-    '.tick' "$(@get "$2" '.tick' '')" \
-    '.taken_at' "$(@get "$2" '.taken_at' 0)" \
-    '.age' "$(@get "$2" '.age' 0)" \
-    '.stale_after' "$(@get "$1" '.stale_after' "$__lock__mutex__STALE_AFTER")" \
-    '.time_limit' "$(@get "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT")"
+    '.queue' "$__lock__mutex__lease__get_8" \
+    '.ref' "$(lock__mutex__ref "$__lock__mutex__lease__get_9")" \
+    '.remote' "$__lock__mutex__lease__get_10" \
+    '.sha' "$__lock__mutex__lease__get_11" \
+    '.dispatcher' "$__lock__mutex__lease__get_12" \
+    '.tick' "$__lock__mutex__lease__get_13" \
+    '.taken_at' "$__lock__mutex__lease__get_14" \
+    '.age' "$__lock__mutex__lease__get_15" \
+    '.stale_after' "$__lock__mutex__lease__get_16" \
+    '.time_limit' "$__lock__mutex__lease__get_17"
+  println "$__lock__mutex__lease__out"
 }
 
 : <<'FUN'
@@ -217,7 +238,8 @@ FUN
 __lock__mutex__holder() {
   __lock__mutex__holder__has="$(git__remotes__has_ref "$1" "$2")" || return 1
   if ! @is_true "$__lock__mutex__holder__has"; then
-    @obj
+    @obj __lock__mutex__holder__out
+    println "$__lock__mutex__holder__out"
     return 0
   fi
 
@@ -233,12 +255,13 @@ __lock__mutex__facts() {
   __lock__mutex__facts__sha="$(git__commit_of "$1")" || return 1
   __lock__mutex__facts__taken_at="$(git__commits__committed_at "$__lock__mutex__facts__sha")" || return 1
 
-  @obj \
+  @obj __lock__mutex__facts__out \
     '.sha' "$__lock__mutex__facts__sha" \
     '.dispatcher' "$(git__commits__trailer "$__lock__mutex__facts__sha" Dispatcher)" \
     '.tick' "$(git__commits__trailer "$__lock__mutex__facts__sha" Tick)" \
     '.taken_at' "$__lock__mutex__facts__taken_at" \
     '.age' "$(__lock__mutex__age "$__lock__mutex__facts__taken_at")"
+  println "$__lock__mutex__facts__out"
 }
 
 : <<'FUN'
@@ -246,12 +269,14 @@ Prints true when the lease at <holder> may be taken: the forge holds none,
 or the one it holds is older than <options>' staleness.
 FUN
 __lock__mutex__free() {
-  if ! @defined "$(@get "$1" '.sha' '')"; then
-    @true
+  if @get __lock__mutex__free__get_18 "$1" '.sha' ''; ! @defined "$__lock__mutex__free__get_18"; then
+    @true __lock__mutex__free__out
+    println "$__lock__mutex__free__out"
     return 0
   fi
 
-  lock__mutex__stale "$1" "$(@get "$2" '.stale_after' "$__lock__mutex__STALE_AFTER")"
+  @get __lock__mutex__free__get_19 "$2" '.stale_after' "$__lock__mutex__STALE_AFTER"
+  lock__mutex__stale "$1" "$__lock__mutex__free__get_19"
 }
 
 : <<'FUN'
@@ -261,9 +286,9 @@ the dispatcher and the tick from <options>, the three as trailers a reader
 finds again. Its committer date is when the lease was taken.
 FUN
 __lock__mutex__commit() {
-  __lock__mutex__commit__queue="$(@get "$1" '.queue')"
-  __lock__mutex__commit__dispatcher="$(@get "$1" '.dispatcher')"
-  __lock__mutex__commit__tick="$(@get "$1" '.tick')"
+  @get __lock__mutex__commit__queue "$1" '.queue'
+  @get __lock__mutex__commit__dispatcher "$1" '.dispatcher'
+  @get __lock__mutex__commit__tick "$1" '.tick'
   __lock__mutex__commit__message="$(printf 'lease %s: %s tick %s\n\nQueue: %s\nDispatcher: %s\nTick: %s\n' \
     "$__lock__mutex__commit__queue" \
     "$__lock__mutex__commit__dispatcher" \

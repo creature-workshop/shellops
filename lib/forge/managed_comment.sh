@@ -31,7 +31,7 @@ decide, so the test can afford to be exact.
 Usage: forge__is_managed_comment "$comment" "<!-- shellops:linear-prompt -->"
 PUB_FUN
 forge__is_managed_comment() {
-  __forge__is_managed_comment__body="$(@get "$1" '.body' '')"
+  @get __forge__is_managed_comment__body "$1" '.body' ''
   __forge__is_managed_comment__first_line="${__forge__is_managed_comment__body%%"$__forge__managed_comment__NL"*}"
 
   [ "$__forge__is_managed_comment__first_line" = "$2" ]
@@ -50,7 +50,8 @@ the first match is the earliest.
 Usage: forge__find_managed_comment "$comments" "$marker"
 PUB_FUN
 forge__find_managed_comment() {
-  @find forge__is_managed_comment "$1" "$2"
+  @find __forge__find_managed_comment__out forge__is_managed_comment "$1" "$2"
+  println "$__forge__find_managed_comment__out"
 }
 
 :<<'PUB_FUN'
@@ -76,23 +77,18 @@ forge__sync_managed_comment() {
       forge__create_review_comment "$1" "$__forge__sync_managed_comment__body"
     )" || return 1
 
-    @get "$__forge__sync_managed_comment__posted" '.id'
+    @get __forge__sync_managed_comment__out "$__forge__sync_managed_comment__posted" '.id'
+    println "$__forge__sync_managed_comment__out"
     return 0
   fi
 
-  __forge__sync_managed_comment__current="$(
-    @get "$__forge__sync_managed_comment__existing" '.body' ''
-  )"
+  @get __forge__sync_managed_comment__current "$__forge__sync_managed_comment__existing" '.body' ''
   if [ "$__forge__sync_managed_comment__current" = "$__forge__sync_managed_comment__body" ]; then
     return 0
   fi
 
-  __forge__sync_managed_comment__id="$(
-    @get "$__forge__sync_managed_comment__existing" '.id'
-  )"
-  __forge__sync_managed_comment__options="$(
-    @set "$1" '.comment_id' "$__forge__sync_managed_comment__id"
-  )"
+  @get __forge__sync_managed_comment__id "$__forge__sync_managed_comment__existing" '.id'
+  @set __forge__sync_managed_comment__options "$1" '.comment_id' "$__forge__sync_managed_comment__id"
 
   # The rewritten comment is the one we just found, so the response says nothing
   # the caller does not have; a failed write is reported by the adaptor.
@@ -116,12 +112,8 @@ forge__delete_managed_comment() {
   __forge__delete_managed_comment__existing="$(forge__find_managed_comment "$2" "$3")"
   @defined "$__forge__delete_managed_comment__existing" || return 0
 
-  __forge__delete_managed_comment__id="$(
-    @get "$__forge__delete_managed_comment__existing" '.id'
-  )"
-  __forge__delete_managed_comment__options="$(
-    @set "$1" '.comment_id' "$__forge__delete_managed_comment__id"
-  )"
+  @get __forge__delete_managed_comment__id "$__forge__delete_managed_comment__existing" '.id'
+  @set __forge__delete_managed_comment__options "$1" '.comment_id' "$__forge__delete_managed_comment__id"
 
   # Both forges answer a delete with an empty body; a refusal is reported by the
   # adaptor rather than carried in what is printed here.

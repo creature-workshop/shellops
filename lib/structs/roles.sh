@@ -13,16 +13,20 @@ __structs__roles__DECLARED="is from default values new"
 __structs__roles__REQUIRED="is from"
 
 :<<'PUB_FUN'
-Prints the space-separated roles the type kind declares, what ops compile
-holds a plugin to.
+Writes the space-separated roles the type kind declares, what ops compile
+holds a plugin to, into the variable named first. Assigns in plain shell,
+since the compile calls it before the structs library loads.
+
+  @type_roles x  ->  x="is from default values new"
 PUB_FUN
 @type_roles() {
-  println "$__structs__roles__DECLARED"
+  eval "$1=\$__structs__roles__DECLARED"
 }
 
 :<<'PUB_FUN'
-Prints the space-separated roles every type must define.
+Writes the space-separated roles every type must define into the variable
+named first.
 PUB_FUN
 @type_required() {
-  println "$__structs__roles__REQUIRED"
+  eval "$1=\$__structs__roles__REQUIRED"
 }

@@ -72,7 +72,8 @@ Prints true when Tectonic version $1 is installed in the tools home, false
 otherwise.
 PUB_FUN
 tectonic__installed() {
-  @succeeds [ -x "$(tectonic__install_dir "$1")/tectonic" ]
+  @succeeds __tectonic__installed__out [ -x "$(tectonic__install_dir "$1")/tectonic" ]
+  println "$__tectonic__installed__out"
 }
 
 : <<'FUN'

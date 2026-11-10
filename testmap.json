@@ -74,6 +74,7 @@
               "test/cargo.api.bats",
               "test/cargo-fixtures.bats",
               "test/cargo.ecosystem.bats",
+              "test/cargo.prebuilt.bats",
               "test/toolchain.channel.bats"
             ]
           }
@@ -168,7 +169,8 @@
               "test/kinds.api.bats",
               "test/profile-cli.bats",
               "test/profile-report.bats",
-              "test/profile.api.bats"
+              "test/profile.api.bats",
+              "test/profile.measure.bats"
             ]
           }
         },
@@ -214,6 +216,7 @@
               "test/linear-close-mentioned-issues.bats",
               "test/deployment-preview.bats",
               "test/profile-report.bats",
+              "test/profile.comment.bats",
               "test/testing-record-escapes.bats",
               "test/testing-report-scorecard.bats",
               "test/attach-artifacts.bats",
@@ -583,7 +586,12 @@
             "unit": [
               "test/profile-report.bats",
               "test/profile.api.bats",
-              "test/profile.declaration.bats"
+              "test/profile.columns.bats",
+              "test/profile.comment.bats",
+              "test/profile.declaration.bats",
+              "test/profile.gate.bats",
+              "test/profile.measure.bats",
+              "test/profile.tables.bats"
             ]
           }
         },
@@ -677,7 +685,10 @@
               "test/install.bats",
               "test/self.config.bats",
               "test/self.lock.bats",
-              "test/self.dependencies.bats"
+              "test/self.dependencies.bats",
+              "test/self.structs.bats",
+              "test/self.cache.bats",
+              "test/self.shellops.bats"
             ]
           }
         },
@@ -721,9 +732,7 @@
               "test/manifest-schema.bats",
               "test/os.api.bats",
               "test/structs-argv-ceiling.bats",
-              "test/structs-awk-backend.bats",
               "test/structs-booleans.bats",
-              "test/structs-differential.bats",
               "test/structs-enums.bats",
               "test/structs-lint-boolean-tests.bats",
               "test/structs-lint-booleans.bats",
@@ -732,6 +741,7 @@
               "test/structs-lint-string-tests.bats",
               "test/structs-lint.bats",
               "test/structs-numbers.bats",
+              "test/structs-silt-backend.bats",
               "test/structs-types.bats",
               "test/structs.api.bats"
             ]
@@ -833,7 +843,11 @@
               "test/testing-selectors-trace-select.bats",
               "test/testing-selectors-trace.bats",
               "test/testing-vitest-framework.bats",
-              "test/testmap-full-suite.bats"
+              "test/testmap-full-suite.bats",
+              "test/testing-node-test-framework.bats",
+              "test/testing-playwright-framework.bats",
+              "test/testing-pytest-framework.bats",
+            "test/testing-unittest-framework.bats"
             ]
           }
         },
@@ -846,6 +860,7 @@
               "test/profile-cli.bats",
               "test/profile-report.bats",
               "test/profile.api.bats",
+              "test/profile.tables.bats",
               "test/tui.api.bats"
             ]
           }
@@ -1213,7 +1228,8 @@
           "test/testing-collect-records.bats",
           "test/testing-record-escapes.bats",
           "test/testing-report-scorecard.bats",
-          "test/linear-close-merged-issues.bats"
+          "test/linear-close-merged-issues.bats",
+          "test/testing-coverage-action.bats"
         ]
       }
     },
@@ -1276,7 +1292,8 @@
               "test/promotion.api.bats",
               "test/releases.candidate.bats",
               "test/releases.reach.bats",
-              "test/review-run.bats"
+              "test/review-run.bats",
+              "test/ci-staging-siblings.bats"
             ]
           }
         },

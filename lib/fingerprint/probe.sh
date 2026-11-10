@@ -24,7 +24,8 @@ __fingerprint__VALUE_WINDOW=32
 Prints whether <name> is set, an empty value included.
 PUB_FUN
 fingerprint__var_is_set() {
-  @succeeds __fingerprint__var_is_exported "$1"
+  @succeeds __fingerprint__var_is_set__out __fingerprint__var_is_exported "$1"
+  println "$__fingerprint__var_is_set__out"
 }
 
 __fingerprint__var_is_exported() {
@@ -107,20 +108,21 @@ Prints the name in <chain> holding the value its reader resolves to -- the first
 one that is set and not empty -- or nothing when none of them is.
 FUN
 __fingerprint__winner() {
-  __fingerprint__winner__match="$(@find __fingerprint__name_has_value "$1")"
+  @find __fingerprint__winner__match __fingerprint__name_has_value "$1"
 
   if ! @defined "$__fingerprint__winner__match"; then
     return 0
   fi
 
-  @unwrap "$__fingerprint__winner__match"
+  @unwrap __fingerprint__winner__out "$__fingerprint__winner__match"
+  println "$__fingerprint__winner__out"
 }
 
 :<<'FUN'
 @find predicate: succeeds when <name> (wrapped) holds a non-empty value.
 FUN
 __fingerprint__name_has_value() {
-  __fingerprint__name_has_value__name="$(@unwrap "$1")"
+  @unwrap __fingerprint__name_has_value__name "$1"
 
   @defined "$(fingerprint__var_value "$__fingerprint__name_has_value__name")"
 }

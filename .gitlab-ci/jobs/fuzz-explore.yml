@@ -31,16 +31,12 @@ include:
         prefix: fuzz-tools
       paths:
         - .ops/cache/
-        - .cargo/bin
-        - .rustup
     - key:
         files:
           - engine/parser/fuzz/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
         prefix: rust-fuzz-parser
       paths:
-        - .cargo/registry
-        - .cargo/git
         - engine/parser/fuzz/target
     - key: "rust-fuzz-corpus-lexer-$CI_PIPELINE_ID"
       paths:
@@ -57,16 +53,12 @@ include:
         prefix: fuzz-tools
       paths:
         - .ops/cache/
-        - .cargo/bin
-        - .rustup
     - key:
         files:
           - engine/parser/fuzz/Cargo.lock
           - engine/parser/fuzz/Cargo.toml
         prefix: rust-fuzz-parser
       paths:
-        - .cargo/registry
-        - .cargo/git
         - engine/parser/fuzz/target
     - key: "rust-fuzz-corpus-parser-$CI_PIPELINE_ID"
       paths:
@@ -84,15 +76,11 @@ include:
         prefix: fuzz-tools
       paths:
         - .ops/cache/
-        - .cargo/bin
-        - .rustup
     - key:
         files:
           - engine/lowering/fuzz/Cargo.toml
         prefix: rust-fuzz-lowering
       paths:
-        - .cargo/registry
-        - .cargo/git
         - engine/lowering/fuzz/target
     - key: "rust-fuzz-corpus-lowering-$CI_PIPELINE_ID"
       paths:

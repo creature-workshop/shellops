@@ -29,13 +29,14 @@ Default options for releases__release_publish_tap.
 Usage: releases__release_tap_options
 PUB_FUN
 releases__release_tap_options() {
-  @obj \
+  @obj __releases__release_tap_options__out \
     '.tag'       "" \
     '.gate'      "stable" \
     '.tap'       "" \
     '.asset_url' "" \
     '.artifact'  "" \
     '.outdir'    "./dist"
+  println "$__releases__release_tap_options__out"
 }
 
 : <<'PUB_FUN'
@@ -49,9 +50,10 @@ PUB_FUN
 releases__release_tap_pipeline_options() {
   __releases__release_tap_pipeline_options__tag="$(releases__release_recorded_tag)" || return 1
 
-  @patch "$(releases__release_tap_options)" \
+  @patch __releases__release_tap_pipeline_options__out "$(releases__release_tap_options)" \
     '.tag'    "$__releases__release_tap_pipeline_options__tag" \
     '.outdir' "$(tarball__artifacts_dir "$1")"
+  println "$__releases__release_tap_pipeline_options__out"
 }
 
 : <<'PUB_FUN'
@@ -62,9 +64,9 @@ missing, or the tap refuses the commit.
 Usage: releases__release_publish_tap "$(releases__release_tap_options)"
 PUB_FUN
 releases__release_publish_tap() {
-  __releases__release_publish_tap__tag="$(@get "$1" '.tag' '')"
-  __releases__release_publish_tap__gate="$(@get "$1" '.gate' 'rc')"
-  __releases__release_publish_tap__tap="$(@get "$1" '.tap' '')"
+  @get __releases__release_publish_tap__tag "$1" '.tag' ''
+  @get __releases__release_publish_tap__gate "$1" '.gate' 'rc'
+  @get __releases__release_publish_tap__tap "$1" '.tap' ''
   if ! @defined "$__releases__release_publish_tap__tag"; then
     error "releases__release_publish_tap: no tag to publish"
     return 1
@@ -79,7 +81,7 @@ releases__release_publish_tap() {
   fi
 
   __releases__release_publish_tap__commit="$(git rev-parse --verify --quiet "${__releases__release_publish_tap__tag}^{commit}")"
-  __releases__release_publish_tap__version="$(@obj '.tag' "$__releases__release_publish_tap__tag" '.commit' "$__releases__release_publish_tap__commit")"
+  @obj __releases__release_publish_tap__version '.tag' "$__releases__release_publish_tap__tag" '.commit' "$__releases__release_publish_tap__commit"
   sites__put tap "$(__releases__tap__site "$1")" "$__releases__release_publish_tap__version"
 }
 
@@ -93,10 +95,12 @@ FUN
 __releases__tap__site() {
   @let "$1" __releases__tap__site__ tap asset_url artifact outdir
 
-  @patch "$(@obj '.kind' homebrew-tap '.tap' "$__releases__tap__site__tap")" \
+  @obj __releases__tap__site__obj_1 '.kind' homebrew-tap '.tap' "$__releases__tap__site__tap"
+  @patch __releases__tap__site__out "$__releases__tap__site__obj_1" \
     '.asset_url' "$__releases__tap__site__asset_url" \
     '.artifact'  "$__releases__tap__site__artifact" \
     '.outdir'    "$__releases__tap__site__outdir"
+  println "$__releases__tap__site__out"
   __releases__tap__site__status=$?
   @unlet __releases__tap__site__ tap asset_url artifact outdir
   return "$__releases__tap__site__status"

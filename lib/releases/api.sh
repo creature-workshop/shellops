@@ -32,7 +32,8 @@ Usage: releases__fetch_review_metadata "\$review_numbers" "\$token"
   Returns a JSON array of {review_number, title, author, labels} objects.
 PUB_FUN
 releases__fetch_review_metadata() {
-  @map releases__fetch_review "$1" "$2"
+  @map __releases__fetch_review_metadata__out releases__fetch_review "$1" "$2"
+  println "$__releases__fetch_review_metadata__out"
 }
 
 :<<'PUB_FUN'
@@ -43,7 +44,7 @@ as a struct array's element, still JSON-quoted, or as bare text.
 Usage: releases__fetch_review <review_number> <token>
 PUB_FUN
 releases__fetch_review() {
-  __releases__fetch_review__review_number="$(@unwrap "$1")"
+  @unwrap __releases__fetch_review__review_number "$1"
   __releases__fetch_review__token="$2"
 
   if ! @defined "$__releases__fetch_review__review_number"; then
@@ -51,20 +52,21 @@ releases__fetch_review() {
     return
   fi
 
-  __releases__fetch_review__review="$(forge__get_review "$(@obj \
+  @obj __releases__fetch_review__obj_1 \
     '.review_number' "$__releases__fetch_review__review_number" \
     '.token' "$__releases__fetch_review__token"
-  )")"
+  __releases__fetch_review__review="$(forge__get_review "$__releases__fetch_review__obj_1")"
 
   @let "$__releases__fetch_review__review" __releases__fetch_review__ title labels
-  __releases__fetch_review__author="$(@get "$__releases__fetch_review__review" '.user.login')"
-  __releases__fetch_review__labels="$(@pluck "$__releases__fetch_review__labels" '.name')"
+  @get __releases__fetch_review__author "$__releases__fetch_review__review" '.user.login'
+  @pluck __releases__fetch_review__labels "$__releases__fetch_review__labels" '.name'
 
-  @obj \
+  @obj __releases__fetch_review__out \
     '.review_number' "$__releases__fetch_review__review_number" \
     '.title' "$__releases__fetch_review__title" \
     '.author' "$__releases__fetch_review__author" \
     '.labels' "$__releases__fetch_review__labels"
+  println "$__releases__fetch_review__out"
   __releases__fetch_review__status=$?
   @unlet __releases__fetch_review__ title labels
   return "$__releases__fetch_review__status"
@@ -91,10 +93,11 @@ releases__group_prs() {
   @let "$__releases__group_prs__config" __releases__group_prs__ groups skip default_group
 
   __releases__group_prs__grouped="$(releases__create_empty_groups "$__releases__group_prs__groups" "$__releases__group_prs__default_group")"
-  @reduce __releases__classify_pr \
+  @reduce __releases__group_prs__out __releases__classify_pr \
     "$1" \
     "$__releases__group_prs__grouped" \
     "$__releases__group_prs__groups" "$__releases__group_prs__skip" "$__releases__group_prs__default_group"
+  println "$__releases__group_prs__out"
   __releases__group_prs__status=$?
   @unlet __releases__group_prs__ groups skip default_group
   return "$__releases__group_prs__status"
@@ -107,7 +110,7 @@ __releases__classify_pr() {
   __releases__classify_pr__skip_labels="$4"
   __releases__classify_pr__default_group="$5"
 
-  __releases__classify_pr__pr_labels="$(@get "$__releases__classify_pr__pr" '.labels')"
+  @get __releases__classify_pr__pr_labels "$__releases__classify_pr__pr" '.labels'
 
   if @is_true "$(releases__should_skip_pr "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__skip_labels")"; then
     echo "$__releases__classify_pr__grouped"
@@ -122,35 +125,44 @@ __releases__classify_pr() {
 
   if ! @defined "$__releases__classify_pr__matched_header"; then
     __releases__classify_pr__matched_header="$__releases__classify_pr__default_group"
-    __releases__classify_pr__matched_labels="$(@arr)"
+    @arr __releases__classify_pr__matched_labels
   fi
 
   __releases__classify_pr__inline_labels="$(
     releases__get_inline_labels "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__matched_labels" "$__releases__classify_pr__skip_labels"
   )"
 
-  __releases__classify_pr__pr="$(@set "$__releases__classify_pr__pr" '.inline_labels' "$__releases__classify_pr__inline_labels")"
+  @set __releases__classify_pr__pr "$__releases__classify_pr__pr" '.inline_labels' "$__releases__classify_pr__inline_labels"
 
-  @push "$__releases__classify_pr__grouped" "$__releases__classify_pr__matched_header" "$__releases__classify_pr__pr"
+  @push __releases__classify_pr__out "$__releases__classify_pr__grouped" "$__releases__classify_pr__matched_header" "$__releases__classify_pr__pr"
+  println "$__releases__classify_pr__out"
 }
 
 releases__create_empty_groups() {
-  __releases__create_empty_groups__buckets="$(@reduce __releases__add_empty_bucket "$1" "$(@obj)")"
-  @set "$__releases__create_empty_groups__buckets" "$2" "$(@arr)"
+  @obj __releases__create_empty_groups__obj_2
+  @reduce __releases__create_empty_groups__buckets __releases__add_empty_bucket "$1" "$__releases__create_empty_groups__obj_2"
+  @arr __releases__create_empty_groups__arr_3
+  @set __releases__create_empty_groups__out "$__releases__create_empty_groups__buckets" "$2" "$__releases__create_empty_groups__arr_3"
+  println "$__releases__create_empty_groups__out"
 }
 
 __releases__add_empty_bucket() {
-  __releases__add_empty_bucket__header="$(@get "$2" '.header')"
-  @set "$1" "$__releases__add_empty_bucket__header" "$(@arr)"
+  @get __releases__add_empty_bucket__header "$2" '.header'
+  @arr __releases__add_empty_bucket__arr_4
+  @set __releases__add_empty_bucket__out "$1" "$__releases__add_empty_bucket__header" "$__releases__add_empty_bucket__arr_4"
+  println "$__releases__add_empty_bucket__out"
 }
 
 releases__find_matching_group() {
-  @find __releases__has_matching_labels "$2" "$1"
+  @find __releases__find_matching_group__out __releases__has_matching_labels "$2" "$1"
+  println "$__releases__find_matching_group__out"
 }
 
 __releases__has_matching_labels() {
-  __releases__has_matching_labels__group_labels="$(@get "$1" '.labels')"
-  [ "$(@len "$(@intersect "$2" "$__releases__has_matching_labels__group_labels")")" -gt 0 ]
+  @get __releases__has_matching_labels__group_labels "$1" '.labels'
+  @intersect __releases__has_matching_labels__intersect_5 "$2" "$__releases__has_matching_labels__group_labels"
+  @len __releases__has_matching_labels__len_6 "$__releases__has_matching_labels__intersect_5"
+  [ "$__releases__has_matching_labels__len_6" -gt 0 ]
 }
 
 :<<'PUB_FUN'
@@ -164,8 +176,9 @@ Usage: releases__get_inline_labels "\$pr_labels" "\$matched_labels" "\$skip_labe
   Returns: ["godot"]
 PUB_FUN
 releases__get_inline_labels() {
-  __releases__get_inline_labels__exclude="$(@concat "$2" "$3")"
-  @difference "$1" "$__releases__get_inline_labels__exclude"
+  @concat __releases__get_inline_labels__exclude "$2" "$3"
+  @difference __releases__get_inline_labels__out "$1" "$__releases__get_inline_labels__exclude"
+  println "$__releases__get_inline_labels__out"
 }
 
 :<<'PUB_FUN'
@@ -175,7 +188,10 @@ element with <skip_labels>.
 Usage: if @is_true "$(releases__should_skip_pr "$pr_labels" "$skip_labels")"; then ... fi
 PUB_FUN
 releases__should_skip_pr() {
-  @succeeds [ "$(@len "$(@intersect "$1" "$2")")" -gt 0 ]
+  @intersect __releases__should_skip_pr__intersect_7 "$1" "$2"
+  @len __releases__should_skip_pr__len_8 "$__releases__should_skip_pr__intersect_7"
+  @succeeds __releases__should_skip_pr__out [ "$__releases__should_skip_pr__len_8" -gt 0 ]
+  println "$__releases__should_skip_pr__out"
 }
 
 :<<'PUB_FUN'
@@ -193,13 +209,14 @@ releases__build_release_doc() {
   __releases__build_release_doc__date_string="$2"
 
   __releases__build_release_doc__config="$(releases__load_release_config)"
-  __releases__build_release_doc__groups="$(@get "$__releases__build_release_doc__config" '.groups')"
+  @get __releases__build_release_doc__groups "$__releases__build_release_doc__config" '.groups'
 
-  __releases__build_release_doc__doc="$(@arr)"
+  @arr __releases__build_release_doc__doc
   __releases__build_release_doc__doc="$(markdown__line "$__releases__build_release_doc__doc" "Released on $__releases__build_release_doc__date_string")"
   __releases__build_release_doc__doc="$(markdown__nl "$__releases__build_release_doc__doc")"
 
-  @reduce __releases__render_group "$__releases__build_release_doc__groups" "$__releases__build_release_doc__doc" "$__releases__build_release_doc__grouped"
+  @reduce __releases__build_release_doc__out __releases__render_group "$__releases__build_release_doc__groups" "$__releases__build_release_doc__doc" "$__releases__build_release_doc__grouped"
+  println "$__releases__build_release_doc__out"
 }
 
 __releases__render_group() {
@@ -207,16 +224,16 @@ __releases__render_group() {
   __releases__render_group__group="$2"
   __releases__render_group__grouped="$3"
 
-  __releases__render_group__header="$(@get "$__releases__render_group__group" '.header')"
-  __releases__render_group__entries="$(@get "$__releases__render_group__grouped" "$__releases__render_group__header")"
+  @get __releases__render_group__header "$__releases__render_group__group" '.header'
+  @get __releases__render_group__entries "$__releases__render_group__grouped" "$__releases__render_group__header"
 
-  if [ "$(@len "$__releases__render_group__entries")" -eq 0 ]; then
+  if @len __releases__render_group__len_9 "$__releases__render_group__entries"; [ "$__releases__render_group__len_9" -eq 0 ]; then
     echo "$__releases__render_group__doc"
     return
   fi
 
   __releases__render_group__doc="$(markdown__h2 "$__releases__render_group__doc" "$__releases__render_group__header")"
-  __releases__render_group__doc="$(@reduce __releases__render_bullet "$__releases__render_group__entries" "$__releases__render_group__doc")"
+  @reduce __releases__render_group__doc __releases__render_bullet "$__releases__render_group__entries" "$__releases__render_group__doc"
   markdown__nl "$__releases__render_group__doc"
 }
 
@@ -242,7 +259,7 @@ releases__format_bullet() {
 
   @let "$__releases__format_bullet__entry" __releases__format_bullet__ title review_number author inline_labels
 
-  __releases__format_bullet__prefix="$(@join "$__releases__format_bullet__inline_labels" " " "$__releases__format_bullet__label_template")"
+  @join __releases__format_bullet__prefix "$__releases__format_bullet__inline_labels" " " "$__releases__format_bullet__label_template"
   __releases__format_bullet__ref="$(forge__review_ref "$__releases__format_bullet__review_number")"
   echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (${__releases__format_bullet__ref}) @${__releases__format_bullet__author}"
   @unlet __releases__format_bullet__ title review_number author inline_labels

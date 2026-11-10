@@ -56,7 +56,8 @@ Prints true when the go on PATH is version $1, false otherwise -- when no
 go is on PATH, or another version is.
 PUB_FUN
 golang__installed() {
-  @succeeds __golang__on_path_at "$1"
+  @succeeds __golang__installed__out __golang__on_path_at "$1"
+  println "$__golang__installed__out"
 }
 
 : <<'FUN'

@@ -27,20 +27,22 @@ PUB_FUN
 areas__config_at_ref() {
   __areas__config_at_ref__path="$(areas__config_path)"
   if ! @defined "$__areas__config_at_ref__path"; then
-    @null
+    @null __areas__config_at_ref__out
+    println "$__areas__config_at_ref__out"
     return 0
   fi
 
   __areas__config_at_ref__content="$(git__show_file "$1" "$__areas__config_at_ref__path")"
   if ! @defined "$__areas__config_at_ref__content" \
     || ! @is_valid "$__areas__config_at_ref__content"; then
-    @null
+    @null __areas__config_at_ref__out
+    println "$__areas__config_at_ref__out"
     return 0
   fi
 
   case "$__areas__config_at_ref__path" in
     manifest.json) __areas__at_ref__inline "$__areas__config_at_ref__content" ;;
-    *) @compact "$__areas__config_at_ref__content" ;;
+    *) @compact __areas__config_at_ref__out "$__areas__config_at_ref__content"; println "$__areas__config_at_ref__out" ;;
   esac
 }
 
@@ -54,6 +56,6 @@ FUN
 __areas__at_ref__inline() {
   case "$(__areas__testing_kind "$1")" in
     object) __areas__inline_config "$1" ;;
-    *) @null ;;
+    *) @null __areas__at_ref__inline__out; println "$__areas__at_ref__inline__out" ;;
   esac
 }

@@ -11,6 +11,8 @@ DOC
   }
 
   @certify() {
-    @arr "$(@obj '.check' checks '.state' success '.url' "https://checks/$1")"
+    @obj __certification_checks__obj_1 '.check' checks '.state' success '.url' "https://checks/$1"
+    @arr __certification_checks__out "$__certification_checks__obj_1"
+    println "$__certification_checks__out"
   }
 }

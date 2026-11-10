@@ -22,27 +22,30 @@ EOF
 
 @test "linear__get_issues: fetches one issue per identifier" {
   run with_stubbed_linear '
-linear__get_issue() { @obj ".identifier" "$1" ".title" "Issue $1"; }
+linear__get_issue() { @obj __linear__get_issue__out ".identifier" "$1" ".title" "Issue $1"; println "$__linear__get_issue__out"; }
 
-ids="$(@split "OPS-51
-OPS-84")"
-linear__get_issues "$ids" "$(@obj ".token" "test")" | jq -c "[.[] | .identifier]"
+@split ids "OPS-51
+OPS-84"
+@obj options ".token" "test"
+linear__get_issues "$ids" "$options" | jq -c "[.[] | .identifier]"
 '
   assert_success
-  assert_output '["OPS-51","OPS-84"]'
+  assert_struct '["OPS-51","OPS-84"]'
 }
 
 @test "linear__get_issues: an identifier Linear will not answer for is left out" {
   run with_stubbed_linear '
 linear__get_issue() {
   [ "$1" = "OPS-84" ] && return 1
-  @obj ".identifier" "$1" ".title" "Issue $1"
+  @obj issue ".identifier" "$1" ".title" "Issue $1"
+  println "$issue"
 }
 
-ids="$(@split "OPS-51
+@split ids "OPS-51
 OPS-84
-OPS-99")"
-linear__get_issues "$ids" "$(@obj ".token" "test")" | jq -c "[.[] | .identifier]"
+OPS-99"
+@obj options ".token" "test"
+linear__get_issues "$ids" "$options" | jq -c "[.[] | .identifier]"
 '
   assert_success
   assert_output --partial '["OPS-51","OPS-99"]'
@@ -52,30 +55,34 @@ linear__get_issues "$ids" "$(@obj ".token" "test")" | jq -c "[.[] | .identifier]
   run with_stubbed_linear '
 linear__get_issue() { echo "should not be called" >&2; return 1; }
 
-linear__get_issues "$(@arr)" "$(@obj ".token" "test")" | jq -c .
+@arr none
+@obj options ".token" "test"
+linear__get_issues "$none" "$options" | jq -c .
 '
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 # Each case stubs graphql__request to print the variables it was handed, so
 # what is under test is what linear__create_issue sends.
 @test "linear__create_issue: sends the team, the title and the description, and no project when the options name none" {
   run with_stubbed_linear '
-graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
-linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test")" > /dev/null
+@obj options ".token" "test"
+linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
 jq -c "." "$BATS_TEST_TMPDIR/variables"
 '
   assert_success
-  assert_output '{"teamId":"team-1","title":"a title","description":"a description"}'
+  assert_struct '{"teamId":"team-1","title":"a title","description":"a description"}'
 }
 
 @test "linear__create_issue: sends the project when the options name one" {
   run with_stubbed_linear '
-graphql__request() { printf "%s" "$4" > "$BATS_TEST_TMPDIR/variables"; @obj ".issueCreate" "$(@obj ".success" true ".issue" "$(@obj ".id" "i1")")"; }
+graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
-linear__create_issue "team-1" "a title" "a description" "$(@obj ".token" "test" ".project" "project-9")" > /dev/null
+@obj options ".token" "test" ".project" "project-9"
+linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
 jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
 '
   assert_success
@@ -86,20 +93,23 @@ jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
 # handed, so what is under test is what linear__list_untriaged_issues asks for.
 @test "linear__list_untriaged_issues: asks for the issues of the given teams, one page after another" {
   run with_stubbed_linear '
-graphql__paginate() { @obj ".variables" "$4" ".path" "$5" | jq -c .; }
+graphql__paginate() { @obj page ".variables" "$4" ".path" "$5"; println "$page"; }
 
-linear__list_untriaged_issues "$(@obj ".token" "test")" "$(@arr "team-1" "team-2")"
+@obj options ".token" "test"
+@arr teams "team-1" "team-2"
+linear__list_untriaged_issues "$options" "$teams"
 '
   assert_success
-  assert_output '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
+  assert_struct '{"variables":{"teamIds":["team-1","team-2"]},"path":".issues"}'
 }
 
 @test "linear__team_keys: the key of every team Linear lists, in Linear's order" {
   run with_stubbed_linear '
-ops="$(@obj ".key" OPS ".name" Operations)"
-kaitos="$(@obj ".key" KAITOS ".name" "Kaitos Toolchain")"
-linear__team_keys "$(@arr "$ops" "$kaitos")" | jq -c .
+@obj ops ".key" OPS ".name" Operations
+@obj kaitos ".key" KAITOS ".name" "Kaitos Toolchain"
+@arr teams "$ops" "$kaitos"
+linear__team_keys "$teams" | jq -c .
 '
   assert_success
-  assert_output '["OPS","KAITOS"]'
+  assert_struct '["OPS","KAITOS"]'
 }

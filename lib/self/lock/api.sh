@@ -84,9 +84,11 @@ args:
 PUB_FUN
 self__lock__present() {
   if [ -f "$(self__lock__path "${1:-}")" ]; then
-    @true
+    @true __self__lock__present__out
+    println "$__self__lock__present__out"
   else
-    @false
+    @false __self__lock__present__out
+    println "$__self__lock__present__out"
   fi
 }
 
@@ -114,7 +116,8 @@ module that derives one writes it.
   self__lock__empty   ->  {}
 PUB_FUN
 self__lock__empty() {
-  @obj
+  @obj __self__lock__empty__out
+  println "$__self__lock__empty__out"
 }
 
 : <<'PUB_FUN'
@@ -133,7 +136,8 @@ self__lock__write() {
   __self__lock__write__file="$(self__lock__path "${2:-}")"
   __self__lock__write__fresh="$__self__lock__write__file.$$"
   mkdir -p "$(dirname "$__self__lock__write__file")"
-  @dump "$(__self__lock__canonical "$1")" > "$__self__lock__write__fresh"
+  @dump __self__lock__write__out "$(__self__lock__canonical "$1")"
+  println "$__self__lock__write__out" > "$__self__lock__write__fresh"
   if [ -f "$__self__lock__write__file" ] && cmp -s "$__self__lock__write__fresh" "$__self__lock__write__file"; then
     rm -f "$__self__lock__write__fresh"
     return 0
@@ -175,7 +179,8 @@ args:
   $3  The repository's root; $PROJ when omitted
 PUB_FUN
 self__lock__set_seeds() {
-  self__lock__set_section "$__self__lock__SEEDS" "$(@obj '.doc' "$1" '.line' "$2")" "${3:-}"
+  @obj __self__lock__set_seeds__obj_1 '.doc' "$1" '.line' "$2"
+  self__lock__set_section "$__self__lock__SEEDS" "$__self__lock__set_seeds__obj_1" "${3:-}"
 }
 
 : <<'PUB_FUN'
@@ -194,7 +199,9 @@ args:
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
 self__lock__get_section() {
-  @get "$(self__lock__read "${2:-}")" ".$1" "$(@obj)"
+  @obj __self__lock__get_section__obj_2
+  @get __self__lock__get_section__out "$(self__lock__read "${2:-}")" ".$1" "$__self__lock__get_section__obj_2"
+  println "$__self__lock__get_section__out"
 }
 
 : <<'PUB_FUN'
@@ -208,7 +215,7 @@ args:
 PUB_FUN
 self__lock__set_section() {
   __self__lock__set_section__lock="$(self__lock__read "${3:-}")"
-  __self__lock__set_section__lock="$(@set "$__self__lock__set_section__lock" ".$1" "$2")"
+  @set __self__lock__set_section__lock "$__self__lock__set_section__lock" ".$1" "$2"
   self__lock__write "$__self__lock__set_section__lock" "${3:-}"
 }
 
@@ -224,10 +231,12 @@ FUN
 __self__lock__canonical() {
   __self__lock__canonical__source="$1"
   __self__lock__canonical__lock="$(__self__lock__seeds_first "$__self__lock__canonical__source")"
-  @reduce __self__lock__copy_section \
-    "$(@keys "$__self__lock__canonical__source")" \
+  @keys __self__lock__canonical__keys_3 "$__self__lock__canonical__source"
+  @reduce __self__lock__canonical__out __self__lock__copy_section \
+    "$__self__lock__canonical__keys_3" \
     "$__self__lock__canonical__lock" \
     "$__self__lock__canonical__source"
+  println "$__self__lock__canonical__out"
 }
 
 : <<'FUN'
@@ -242,11 +251,13 @@ args:
   $1  The lock, as a struct
 FUN
 __self__lock__seeds_first() {
-  __self__lock__seeds_first__seeds="$(@get "$1" ".$__self__lock__SEEDS" '')"
+  @get __self__lock__seeds_first__seeds "$1" ".$__self__lock__SEEDS" ''
   if @defined "$__self__lock__seeds_first__seeds"; then
-    @obj ".$__self__lock__SEEDS" "$__self__lock__seeds_first__seeds"
+    @obj __self__lock__seeds_first__out ".$__self__lock__SEEDS" "$__self__lock__seeds_first__seeds"
+    println "$__self__lock__seeds_first__out"
   else
-    @obj
+    @obj __self__lock__seeds_first__out
+    println "$__self__lock__seeds_first__out"
   fi
 }
 
@@ -261,10 +272,12 @@ args:
   $3  The lock the section is read from, as a struct
 FUN
 __self__lock__copy_section() {
-  __self__lock__copy_section__key="$(@unwrap "$2")"
+  @unwrap __self__lock__copy_section__key "$2"
   if [ "$__self__lock__copy_section__key" = "$__self__lock__SEEDS" ]; then
     println "$1"
   else
-    @set "$1" ".$__self__lock__copy_section__key" "$(@get "$3" ".$__self__lock__copy_section__key")"
+    @get __self__lock__copy_section__get_4 "$3" ".$__self__lock__copy_section__key"
+    @set __self__lock__copy_section__out "$1" ".$__self__lock__copy_section__key" "$__self__lock__copy_section__get_4"
+    println "$__self__lock__copy_section__out"
   fi
 }

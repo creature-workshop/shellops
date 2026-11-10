@@ -140,7 +140,7 @@ wide_tree() {
 
   run __testing__scorecard__dead_tests "$areas" "$files"
   assert_success
-  assert_output '[{"area":"lib","suite":"unit","entry":"test/gone.bats"}]'
+  assert_struct '[{"area":"lib","suite":"unit","entry":"test/gone.bats"}]'
 }
 
 @test "scorecard: a tracked tree wider than a jq argument still finds the orphans" {

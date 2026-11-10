@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2030,SC2031  # a verb assigns in the test's own shell, and bats runs each test in a subshell
 
 setup() {
   load helpers/setup.bash
@@ -69,7 +70,7 @@ run_args_prefix() {
   testing__load_runner nextest
 
   run testing__adapter_ids
-  assert_output '["cargo","nextest"]'
+  assert_struct '["cargo","nextest"]'
 }
 
 @test "nextest: measures no coverage, so it defines no coverage_summary role" {
@@ -93,7 +94,7 @@ run_args_prefix() {
 }
 
 @test "run_all: targets the workspace named by the suite manifest" {
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
 
   run nextest_run_all "$cfg"
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml"
@@ -105,14 +106,15 @@ run_args_prefix() {
 }
 
 @test "run_all: cargo_args reach the build and run" {
-  cfg="$(@set "$(defaults)" '.cargo_args' "$(@arr --no-default-features --locked)")"
+  @arr at1 --no-default-features --locked
+  @set cfg "$(defaults)" '.cargo_args' "$at1"
 
   run nextest_run_all "$cfg"
   assert_output "$(run_args_prefix) --no-default-features --locked"
 }
 
 @test "run_all: profile names the nextest profile the run uses" {
-  cfg="$(@set "$(defaults)" '.profile' 'ci')"
+  @set cfg "$(defaults)" '.profile' 'ci'
 
   run nextest_run_all "$cfg"
   assert_output "cargo nextest run --workspace --profile ci --tool-config-file shellops:$(tool_config) --no-tests=warn"
@@ -150,8 +152,8 @@ run_args_prefix() {
 
 @test "run_selected: targets the suite manifest while selecting packages" {
   make_crate engine/opcache opcache
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo__workspace_member_names() { @arr opcache; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache; println "$__cargo__workspace_member_names__out"; }
 
   run nextest_run_selected "$cfg" engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml -E package(opcache)"
@@ -159,8 +161,8 @@ run_args_prefix() {
 
 @test "run_selected: a non-member package falls back to the whole workspace, manifest kept" {
   make_crate tools/gen gen
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo__workspace_member_names() { @arr opcache; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache; println "$__cargo__workspace_member_names__out"; }
 
   run nextest_run_selected "$cfg" tools/gen/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml"
@@ -169,8 +171,9 @@ run_args_prefix() {
 @test "run_selected: manifest, cargo_args and the filterset compose in one argv" {
   make_crate engine/opcache opcache
   make_crate engine/parser parser
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$(@arr --locked)")"
-  cargo__workspace_member_names() { @arr opcache parser; }
+  @arr at2 --locked
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$at2"
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache parser; println "$__cargo__workspace_member_names__out"; }
 
   run nextest_run_selected "$cfg" engine/parser/src/lib.rs engine/opcache/src/lib.rs
   assert_output "$(run_args_prefix) --manifest-path $TEST_PROJ/engine/Cargo.toml --locked -E package(opcache) | package(parser)"
@@ -207,7 +210,7 @@ run_args_prefix() {
 }
 
 @test "junit_path: follows the suite manifest's workspace and the profile" {
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml' '.profile' 'ci')"
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.profile' 'ci'
 
   run testing__frameworks__nextest__junit_path "$cfg"
   assert_output "$TEST_PROJ/engine/target/nextest/ci/junit.xml"
@@ -221,21 +224,32 @@ run_args_prefix() {
 @test "suite_defaults: cargo's defaults under the nextest id, run under the tia profile" {
   cfg="$(defaults)"
 
-  assert_equal "$(@get "$cfg" '.runner')" "nextest"
-  assert_equal "$(@get "$cfg" '.profile')" "tia"
-  assert_equal "$(@get "$cfg" '.glob')" "*.rs"
-  assert_equal "$(@join "$(@get "$cfg" '.discovery')" ',')" "native"
+  @get at3 "$cfg" '.runner'
+  assert_equal "$at3" "nextest"
+  @get at4 "$cfg" '.profile'
+  assert_equal "$at4" "tia"
+  @get at5 "$cfg" '.glob'
+  assert_equal "$at5" "*.rs"
+  @get at6 "$cfg" '.discovery'
+  @join at7 "$at6" ','
+  assert_equal "$at7" "native"
 }
 
 @test "suite_schema: pins the runner const and declares manifest, profile and cargo_args" {
   schema="$(nextest_suite_schema)"
 
-  assert_equal "$(@get "$schema" '.properties.runner.const')" "nextest"
-  assert_equal "$(@get "$schema" '.properties | has("manifest")')" "true"
-  assert_equal "$(@get "$schema" '.properties | has("profile")')" "true"
-  assert_equal "$(@get "$schema" '.properties | has("cargo_args")')" "true"
-  assert_equal "$(@get "$schema" '.properties | has("report_dir")')" "false"
-  assert_equal "$(@get "$schema" '.additionalProperties')" "false"
+  @get at8 "$schema" '.properties.runner.const'
+  assert_equal "$at8" "nextest"
+  @get at9 "$schema" '.properties | has("manifest")'
+  assert_equal "$at9" "true"
+  @get at10 "$schema" '.properties | has("profile")'
+  assert_equal "$at10" "true"
+  @get at11 "$schema" '.properties | has("cargo_args")'
+  assert_equal "$at11" "true"
+  @get at12 "$schema" '.properties | has("report_dir")'
+  assert_equal "$at12" "false"
+  @get at13 "$schema" '.additionalProperties'
+  assert_equal "$at13" "false"
 }
 
 @test "escape_key: a nextest classname joins as a package" {
@@ -247,22 +261,22 @@ run_args_prefix() {
   make_crate engine/zeta zeta
   make_crate engine/alpha alpha
   make_crate tools/gen gen
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
-  cargo__workspace_member_names() { @arr alpha zeta; }
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out alpha zeta; println "$__cargo__workspace_member_names__out"; }
 
   run nextest_selected_packages "$cfg" engine/zeta/src/lib.rs engine/alpha/src/lib.rs tools/gen/src/lib.rs
   assert_success
-  assert_output '["alpha","zeta"]'
+  assert_struct '["alpha","zeta"]'
 }
 
 @test "selected_packages: empty when no file maps to a package, as run_selected runs everything" {
   run nextest_selected_packages "$(defaults)" README.md
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "junit_path: the role names the report the run leaves" {
-  cfg="$(@set "$(defaults)" '.manifest' 'engine/Cargo.toml')"
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
 
   run nextest_junit_path "$cfg"
   assert_output "$TEST_PROJ/engine/target/nextest/tia/junit.xml"

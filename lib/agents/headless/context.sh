@@ -16,8 +16,9 @@ schema beside the adaptor's plugin, which the id names.
   ->  {"id":"claude-cli","token_env":"ANTHROPIC_API_KEY","schema":"<lib>/agents/claude-cli/options.schema.json"}
 PUB_FUN
 agents__headless__context() {
-  @obj \
+  @obj __agents__headless__context__out \
     '.id'        "$1" \
     '.token_env' "$2" \
     '.schema'    "$SHELLOPS_DIR/lib/agents/$1/options.schema.json"
+  println "$__agents__headless__context__out"
 }

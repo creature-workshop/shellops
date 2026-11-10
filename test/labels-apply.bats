@@ -88,19 +88,19 @@ make_label_page() {
 @test "labels__from_areas: maps area names to area/* labels, sorted and unique" {
   run labels__from_areas '["lib","cli"]'
   assert_success
-  assert_output '["area/cli","area/lib"]'
+  assert_struct '["area/cli","area/lib"]'
 }
 
 @test "labels__from_areas: empty input yields an empty array" {
   run labels__from_areas '[]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "labels__from_areas: dedupes repeated area names" {
   run labels__from_areas '["lib","lib"]'
   assert_success
-  assert_output '["area/lib"]'
+  assert_struct '["area/lib"]'
 }
 
 @test "fetch_established_labels: reads every page until one comes back short" {
@@ -153,7 +153,7 @@ make_label_page() {
 
   run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_output '["area/alpha","area/beta"]'
+  assert_struct '["area/alpha","area/beta"]'
 }
 
 @test "fetch_established_labels: a refused page yields an empty array, never a partial list" {
@@ -170,7 +170,7 @@ make_label_page() {
 
   run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
   run wc -l < "$STUB_OUT"; assert_output "2"
 }
 

@@ -42,7 +42,8 @@ zigbuild__install_zig() {
 }
 
 __zigbuild__zig_already_installed() {
-  @succeeds [ -x "$(__zigbuild__zig_install_dir "$1")/zig" ]
+  @succeeds __zigbuild__zig_already_installed__out [ -x "$(__zigbuild__zig_install_dir "$1")/zig" ]
+  println "$__zigbuild__zig_already_installed__out"
 }
 
 __zigbuild__zig_home() {
@@ -123,7 +124,7 @@ zigbuild__add_targets() {
 }
 
 __zigbuild__add_one_target() {
-  __zigbuild__add_one_target__triple="$(@unwrap "$1")"
+  @unwrap __zigbuild__add_one_target__triple "$1"
   log "adding rustup target: ${__zigbuild__add_one_target__triple}"
   rustup target add "$__zigbuild__add_one_target__triple"
 }
@@ -161,7 +162,7 @@ zigbuild__build_all() {
 }
 
 __zigbuild__build_one() {
-  __zigbuild__build_one__triple="$(@unwrap "$1")"
+  @unwrap __zigbuild__build_one__triple "$1"
   shift
   zigbuild__build "$__zigbuild__build_one__triple" "$@"
 }
@@ -231,6 +232,6 @@ zigbuild__strip_all() {
 }
 
 __zigbuild__strip_one() {
-  __zigbuild__strip_one__triple="$(@unwrap "$1")"
+  @unwrap __zigbuild__strip_one__triple "$1"
   zigbuild__strip "target/${__zigbuild__strip_one__triple}/release/${2}" "$__zigbuild__strip_one__triple"
 }

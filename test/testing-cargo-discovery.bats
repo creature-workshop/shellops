@@ -35,7 +35,7 @@ make_crate() {
 
   run cargo_discover_all "native" '{"a":["crates"],"b":["vendor"]}' '["*.rs"]' '[]'
   assert_success
-  assert_output '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
+  assert_struct '{"a":["crates/foo/src/lib.rs"],"b":["vendor/bar/src/lib.rs"]}'
 }
 
 @test "discover_all: drops files that belong to no cargo package" {
@@ -69,7 +69,7 @@ make_crate() {
 
   run cargo_discover_all "filename" '{"a":["crates"]}' '["*.rs"]' '[]'
   assert_success
-  assert_output '{}'
+  assert_struct '{}'
 }
 
 @test "discover_all: ignores a Cargo.toml git does not track" {
@@ -91,7 +91,7 @@ make_crate() {
 
   run cargo_discover "native" '["crates"]' '["*.rs"]' '[]'
   assert_success
-  assert_output '["crates/bar/src/lib.rs","crates/foo/src/lib.rs"]'
+  assert_struct '["crates/bar/src/lib.rs","crates/foo/src/lib.rs"]'
 }
 
 @test "discover: drops files that belong to no cargo package" {
@@ -100,7 +100,7 @@ make_crate() {
 
   run cargo_discover "native" '["crates","docs"]' '["*.rs"]' '[]'
   assert_success
-  assert_output '["crates/foo/src/lib.rs"]'
+  assert_struct '["crates/foo/src/lib.rs"]'
 }
 
 @test "discover: applies the exclude patterns" {
@@ -109,7 +109,7 @@ make_crate() {
 
   run cargo_discover "native" '["crates"]' '["*.rs"]' '["generated.rs"]'
   assert_success
-  assert_output '["crates/foo/src/lib.rs"]'
+  assert_struct '["crates/foo/src/lib.rs"]'
 }
 
 @test "discover: returns [] for any strategy other than native" {
@@ -119,7 +119,7 @@ make_crate() {
   # contributes nothing for it.
   run cargo_discover "filename" '["crates"]' '["*.rs"]' '[]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "attach_tests: attaches native-discovered files to the area's cargo suite" {

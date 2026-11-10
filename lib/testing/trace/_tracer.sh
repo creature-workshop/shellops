@@ -51,7 +51,8 @@ Usage: if @is_true "$(__testing__trace__permitted)"; then ... fi
 FUN
 __testing__trace__permitted() {
   __testing__trace__probe
-  @fails [ "$__testing__trace__FLAGS" = none ]
+  @fails __testing__trace__permitted__out [ "$__testing__trace__FLAGS" = none ]
+  println "$__testing__trace__permitted__out"
 }
 
 : <<'FUN'

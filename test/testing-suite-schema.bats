@@ -33,11 +33,14 @@ setup() {
   schema="$(testing__suites_schema)"
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
-  assert_equal "$(@get "$schema" '.type')" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","rust_doctest","tarpaulin","vitest"]'
+  @get at1 "$schema" '.type'
+  assert_equal "$at1" "object"
+  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
 
   # One oneOf branch per registered runner.
-  assert_equal "$(@len "$(@get "$schema" '.additionalProperties.oneOf')")" "7"
+  @get at2 "$schema" '.additionalProperties.oneOf'
+  @len at3 "$at2"
+  assert_equal "$at3" "11"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
@@ -70,9 +73,9 @@ setup() {
     | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
   vitest_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
     | select(.properties.runner.const == "vitest") | .properties.discovery.items.enum')"
-  assert_equal "$bats_enum" '["default","sibling","filename"]'
-  assert_equal "$cargo_enum" '["default","native"]'
-  assert_equal "$vitest_enum" '["default","native"]'
+  assert_equal "$(json_of "$bats_enum")" '["default","sibling","filename"]'
+  assert_equal "$(json_of "$cargo_enum")" '["default","native"]'
+  assert_equal "$(json_of "$vitest_enum")" '["default","native"]'
 }
 
 @test "validate_suites: accepts a valid bats suite and a valid cargo suite" {
@@ -106,7 +109,7 @@ setup() {
 }
 
 @test "validate_suites: an unknown runner is rejected" {
-  run testing__validate_suites '{"unit":{"runner":"pytest"}}'
+  run testing__validate_suites '{"unit":{"runner":"mocha"}}'
   assert_failure
 }
 
@@ -213,6 +216,6 @@ setup() {
   schema="$(testing__suites_schema)"
   tarpaulin_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "tarpaulin") | .properties.discovery.items.enum')"
   llvm_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "llvm_cov") | .properties.discovery.items.enum')"
-  assert_equal "$tarpaulin_enum" '["default","native"]'
-  assert_equal "$llvm_enum" '["default","native"]'
+  assert_equal "$(json_of "$tarpaulin_enum")" '["default","native"]'
+  assert_equal "$(json_of "$llvm_enum")" '["default","native"]'
 }

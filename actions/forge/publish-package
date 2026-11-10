@@ -39,7 +39,7 @@ HELP
 )"
 
 ARG_VERSION=""
-ARG_ARTIFACTS="$(@arr)"
+@arr ARG_ARTIFACTS
 ARG_ARTIFACTS_FILE=""
 ARG_PACKAGE=""
 ARG_OWNER=""
@@ -52,7 +52,11 @@ main() {
   __main__files="$(tarball__with_checksums "$(tarball__artifacts_dir "$ARG_ARTIFACTS_FILE")" "$ARG_ARTIFACTS")"
   __main__counts="$(forgejo__publish_package_files "$__main__options" "$__main__files")" || exit 1
 
-  log "Published $(@get "$__main__options" '.owner')/$(@get "$__main__options" '.package') $ARG_VERSION on Forgejo: $(@get "$__main__counts" '.uploaded') uploaded, $(@get "$__main__counts" '.present') already there"
+  @get __main__get_1 "$__main__options" '.owner'
+  @get __main__get_2 "$__main__options" '.package'
+  @get __main__get_3 "$__main__counts" '.uploaded'
+  @get __main__get_4 "$__main__counts" '.present'
+  log "Published $__main__get_1/$__main__get_2 $ARG_VERSION on Forgejo: $__main__get_3 uploaded, $__main__get_4 already there"
 }
 
 validate_args() {
@@ -65,7 +69,7 @@ validate_args() {
     error "FORGEJO_PACKAGE_TOKEN is not set"
     exit 1
   fi
-  if [ "$(@len "$ARG_ARTIFACTS")" -eq 0 ]; then
+  if @len __validate_args__len_5 "$ARG_ARTIFACTS"; [ "$__validate_args__len_5" -eq 0 ]; then
     error "nothing to publish: give --artifacts <file> or artifact paths"
     log "$USAGE"
     exit 1
@@ -79,8 +83,9 @@ packaging is the build's job (lib/tarball) and this action ships only what a
 build produced.
 FUN
 refuse_directory() {
-  if [ -d "$(@unwrap "$1")" ]; then
-    error "publish-package: $(@unwrap "$1") is a directory; package it in the build (tarball_package) and publish the archive"
+  if @unwrap __refuse_directory__unwrap_6 "$1"; [ -d "$__refuse_directory__unwrap_6" ]; then
+    @unwrap __refuse_directory__unwrap_7 "$1"
+    error "publish-package: $__refuse_directory__unwrap_7 is a directory; package it in the build (tarball_package) and publish the archive"
     exit 1
   fi
 }
@@ -90,11 +95,12 @@ Prints the package options every upload shares: the owner and package the
 flags name or the manifest supplies, the version, and the token.
 FUN
 package_options() {
-  @patch "$(forgejo__new_package_options)" \
+  @patch __package_options__out "$(forgejo__new_package_options)" \
     '.owner'   "$ARG_OWNER" \
     '.package' "${ARG_PACKAGE:-$(manifest__get repo)}" \
     '.version' "$ARG_VERSION" \
     '.token'   "$FORGEJO_PACKAGE_TOKEN"
+  println "$__package_options__out"
 }
 
 : <<'FUN'
@@ -109,7 +115,7 @@ load_manifest() {
   fi
   ARG_ARTIFACTS_FILE="$1"
   __load_manifest__paths="$(tarball__artifacts_from "$1")" || exit 1
-  ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$__load_manifest__paths")"
+  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_manifest__paths"
 }
 
 parse_args() {
@@ -125,7 +131,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
+      *) @wrap __parse_args__wrap_8 "$1"; @push __parse_args__push_9 "$ARG_ARTIFACTS" "$__parse_args__wrap_8"; ARG_ARTIFACTS="$__parse_args__push_9" ;;
     esac
     shift
   done

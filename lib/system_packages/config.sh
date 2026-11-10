@@ -44,8 +44,7 @@ __system_packages__MANAGERS="apt brew dnf pacman"
 # one nothing here calls. DEBIAN_FRONTEND travels through env because
 # sudo clears the environment it inherits, and without it a package whose
 # configure step asks a question waits for an answer that never comes.
-__system_packages__CONFIG="$(@obj \
-  '.apt' "$(@obj \
+@obj __at1 \
     '.detect'         "apt" \
     '.exists'         "apt-cache show" \
     '.missing_status' "100" \
@@ -55,16 +54,16 @@ __system_packages__CONFIG="$(@obj \
     '.update'         "sudo apt update" \
     '.version_check'  "apt-cache madison" \
     '.version_format' "{package}={version}*" \
-    '.add_repo'       "__system_packages__add_repo_apt")" \
-  '.brew' "$(@obj \
+    '.add_repo'       "__system_packages__add_repo_apt"
+@obj __at2 \
     '.detect'         "brew" \
     '.exists'         "brew info" \
     '.installed'      "brew list --versions" \
     '.install'        "brew install" \
     '.remove'         "brew uninstall" \
     '.update'         "brew update" \
-    '.add_repo'       "__system_packages__add_repo_brew")" \
-  '.dnf' "$(@obj \
+    '.add_repo'       "__system_packages__add_repo_brew"
+@obj __at3 \
     '.detect'         "dnf" \
     '.exists'         "dnf info" \
     '.installed'      "rpm -q" \
@@ -73,19 +72,23 @@ __system_packages__CONFIG="$(@obj \
     '.update'         "sudo dnf check-update || true" \
     '.version_check'  "dnf list available" \
     '.version_format' "{package}-{version}*" \
-    '.add_repo'       "__system_packages__add_repo_dnf")" \
-  '.pacman' "$(@obj \
+    '.add_repo'       "__system_packages__add_repo_dnf"
+@obj __at4 \
     '.detect'         "pacman" \
     '.exists'         "pacman -Si" \
     '.installed'      "pacman -Q" \
     '.install'        "sudo pacman -S --noconfirm" \
     '.remove'         "sudo pacman -R --noconfirm" \
     '.update'         "sudo pacman -Sy" \
-    '.add_repo'       "__system_packages__add_repo_pacman")"
-)"
+    '.add_repo'       "__system_packages__add_repo_pacman"
+@obj __system_packages__CONFIG \
+  '.apt' "$__at1" \
+  '.brew' "$__at2" \
+  '.dnf' "$__at3" \
+  '.pacman' "$__at4"
 
 # CONST: Each distro's row is a space-separated list: POSIX sh has no arrays.
-__system_packages__DISTROS="$(@obj \
+@obj __system_packages__DISTROS \
   '.ubuntu'    "apt brew" \
   '.debian'    "apt brew" \
   '.linuxmint' "apt brew" \
@@ -96,8 +99,8 @@ __system_packages__DISTROS="$(@obj \
   '.arch'      "pacman brew" \
   '.manjaro'   "pacman brew" \
   '.macos'     "brew"
-)"
 
 __system_packages__cfg() {
-  @get "$__system_packages__CONFIG" ".\"$1\".\"$2\"" ''
+  @get __system_packages__cfg__out "$__system_packages__CONFIG" ".\"$1\".\"$2\"" ''
+  println "$__system_packages__cfg__out"
 }

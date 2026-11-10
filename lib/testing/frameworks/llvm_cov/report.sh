@@ -16,5 +16,6 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__llvm_cov__report_path() {
-  printf '%s/%s/llvm-cov.json' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/llvm-cov')"
+  @get __testing__frameworks__llvm_cov__report_path__get_1 "$1" '.report_dir' 'target/coverage/llvm-cov'
+  printf '%s/%s/llvm-cov.json' "$PROJ" "$__testing__frameworks__llvm_cov__report_path__get_1"
 }

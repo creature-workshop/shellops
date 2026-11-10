@@ -74,7 +74,7 @@ Finds and loads every format under <root>. See kinds__scan.
 PUB_FUN
 versions__format__load_formats() {
   kinds__scan version_format "$1" "$__versions__format__ROLES" "$__versions__format__REQUIRED" || return 1
-  __versions__format__NAMES="$(@join "$(kinds__names version_format)" ' ')"
+  @join __versions__format__NAMES "$(kinds__names version_format)" ' '
 }
 
 : <<'PUB_FUN'

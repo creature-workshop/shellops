@@ -81,22 +81,28 @@ make_unconfigured_proj() {
 #   $1 name  $2 mode  $3 reason  $4 selected  $5 total  $6 run seconds
 stage_record() {
   mkdir -p "$TESTING_METRICS_DIR"
-  @obj \
-    '.run' "$(@obj \
-      '.id' "$(@wrap "$1")" \
-      '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
+  @wrap __stage_record__wrap_1 "$1"
+  @wrap __stage_record__wrap_2 2026-08-16T12:00:00Z
+  @false __stage_record__false_3
+  @obj __stage_record__obj_4 \
+      '.id' "$__stage_record__wrap_1" \
+      '.started_at' "$__stage_record__wrap_2" \
       '.duration_seconds' "$6" \
       '.status' passed \
-      '.dispatch' "$(@false)"
-    )" \
-    '.selection' "$(@obj \
+      '.dispatch' "$__stage_record__false_3"
+  println "$__stage_record__out"
+  @arr __stage_record__arr_5 lib
+  @obj __stage_record__obj_6 \
       '.mode' "$2" \
       '.reason' "$3" \
-      '.areas' "$(@arr lib)" \
+      '.areas' "$__stage_record__arr_5" \
       '.selected' "$4" \
       '.total' "$5"
-    )" \
-    '.suites' "$(@arr)" \
+  @arr __stage_record__arr_7
+  @obj __stage_record__out \
+    '.run' "$__stage_record__obj_4" \
+    '.selection' "$__stage_record__obj_6" \
+    '.suites' "$__stage_record__arr_7" \
     > "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
 }
 
@@ -142,9 +148,11 @@ summary() {
   make_mapped_proj
   stage_record a-open selected impacted_areas 4 40 30
   stage_record b-escaped selected impacted_areas 4 40 30
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$(@arr test/x.bats)"
+  @arr at8 test/x.bats
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$at8"
   stage_record c-clean selected impacted_areas 4 40 30
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" c-clean "$(@arr)"
+  @arr at9
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" c-clean "$at9"
 
   run summary
   assert_success

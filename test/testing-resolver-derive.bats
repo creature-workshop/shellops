@@ -62,7 +62,7 @@ teardown() {
 
   run testing__derive_for_files '["docs/guide.md"]' "$suites"
   assert_success
-  assert_output '{}'
+  assert_struct '{}'
 }
 
 @test "derive_for_files: unions the derived tests across several files" {

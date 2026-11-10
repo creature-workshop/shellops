@@ -106,7 +106,7 @@ Environment:
 HELP
 )"
 
-PUBLISH_GITHUB="$(@false)"
+@false PUBLISH_GITHUB
 PUBLISH_TAP=""
 PUBLISH_ARTIFACTS=""
 PUBLISH_OWNER=""
@@ -151,7 +151,7 @@ parse_publish_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) print_usage ;;
-      --github) PUBLISH_GITHUB="$(@true)" ;;
+      --github) @true __parse_publish_args__true_1; PUBLISH_GITHUB="$__parse_publish_args__true_1" ;;
       --tap) PUBLISH_TAP="${2:?--tap requires a value}"; shift ;;
       --artifacts) PUBLISH_ARTIFACTS="${2:?--artifacts requires a value}"; shift ;;
       --asset-url) PUBLISH_ASSET_URL="${2:?--asset-url requires a value}"; shift ;;
@@ -290,11 +290,12 @@ FUN
 publish_github_options() {
   __publish_github_options__pipeline="$(releases__release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
-  @patch "$__publish_github_options__pipeline" \
+  @patch __publish_github_options__out "$__publish_github_options__pipeline" \
     '.owner'   "$PUBLISH_OWNER" \
     '.repo'    "$PUBLISH_REPO" \
     '.gate'    "$PUBLISH_GATE" \
     '.timeout' "$PUBLISH_TIMEOUT"
+  println "$__publish_github_options__out"
 }
 
 : <<'FUN'
@@ -304,11 +305,12 @@ FUN
 publish_tap_options() {
   __publish_tap_options__pipeline="$(releases__release_tap_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
 
-  @patch "$__publish_tap_options__pipeline" \
+  @patch __publish_tap_options__out "$__publish_tap_options__pipeline" \
     '.tap'       "$PUBLISH_TAP" \
     '.gate'      "$PUBLISH_GATE" \
     '.asset_url' "$PUBLISH_ASSET_URL" \
     '.artifact'  "$PUBLISH_ARTIFACT_NAME"
+  println "$__publish_tap_options__out"
 }
 
 : <<'FUN'
@@ -335,9 +337,10 @@ branch as a branch site in the worktree repository on the remote.
 FUN
 run_move_branch() {
   parse_move_branch_args "$@"
-  run_move_branch__repository="$(@obj '.kind' worktree '.remote' "$1")"
-  run_move_branch__site="$(@obj '.kind' branch '.branch' "$2" '.repository' "$run_move_branch__repository")"
-  sites__put "$2" "$run_move_branch__site" "$(@obj '.commit' "$3")"
+  @obj run_move_branch__repository '.kind' worktree '.remote' "$1"
+  @obj run_move_branch__site '.kind' branch '.branch' "$2" '.repository' "$run_move_branch__repository"
+  @obj __run_move_branch__obj_2 '.commit' "$3"
+  sites__put "$2" "$run_move_branch__site" "$__run_move_branch__obj_2"
 }
 
 : <<'FUN'

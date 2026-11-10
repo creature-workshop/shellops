@@ -27,7 +27,8 @@ Usage: testing__escapes_failed_tests ".ops/test-reports/unit"
 PUB_FUN
 testing__escapes_failed_tests() {
   if [ ! -d "$1" ]; then
-    @arr
+    @arr __testing__escapes_failed_tests__out
+    println "$__testing__escapes_failed_tests__out"
     return 0
   fi
 
@@ -36,7 +37,8 @@ testing__escapes_failed_tests() {
     | awk -f "$__testing__escapes__DIR/junit_failures.awk" \
     || true
   )"
-  @split "$__testing__escapes_failed_tests__testing_escapes__failed_tests__lines"
+  @split __testing__escapes_failed_tests__out "$__testing__escapes_failed_tests__testing_escapes__failed_tests__lines"
+  println "$__testing__escapes_failed_tests__out"
 }
 
 :<<'PUB_FUN'
@@ -50,7 +52,8 @@ Usage: testing__escapes_flaky_tests "engine/target/nextest/tia"
 PUB_FUN
 testing__escapes_flaky_tests() {
   if [ ! -d "$1" ]; then
-    @arr
+    @arr __testing__escapes_flaky_tests__out
+    println "$__testing__escapes_flaky_tests__out"
     return 0
   fi
 
@@ -59,7 +62,8 @@ testing__escapes_flaky_tests() {
     | awk -f "$__testing__escapes__DIR/junit_flaky.awk" \
     || true
   )"
-  @split "$__testing__escapes_flaky_tests__testing_escapes__flaky_tests__lines"
+  @split __testing__escapes_flaky_tests__out "$__testing__escapes_flaky_tests__testing_escapes__flaky_tests__lines"
+  println "$__testing__escapes_flaky_tests__out"
 }
 
 :<<'PUB_FUN'
@@ -72,9 +76,10 @@ half under package.
   $1 reports directory   $2 escape key (file-path or package)
 PUB_FUN
 testing__escapes_failed_keys() {
-  @jq "$__testing__escapes__DIR/escape_keys.jq" \
+  @jq __testing__escapes_failed_keys__out "$__testing__escapes__DIR/escape_keys.jq" \
     "$(testing__escapes_failed_tests "$1")" \
     --arg key "$2"
+  println "$__testing__escapes_failed_keys__out"
 }
 
 :<<'PUB_FUN'
@@ -89,13 +94,14 @@ failures.
   $1 reports directory   $2 record
 PUB_FUN
 testing__escapes_failed_by_suite() {
-  __testing__escapes_failed_by_suite__testing_escapes__by_suite__rows="$(@get "$2" '.suites' "$(@arr)")"
-  __testing__escapes_failed_by_suite__testing_escapes__by_suite__count="$(@len "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__rows")"
+  @arr __testing__escapes_failed_by_suite__arr_1
+  @get __testing__escapes_failed_by_suite__testing_escapes__by_suite__rows "$2" '.suites' "$__testing__escapes_failed_by_suite__arr_1"
+  @len __testing__escapes_failed_by_suite__testing_escapes__by_suite__count "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__rows"
   __testing__escapes_failed_by_suite__testing_escapes__by_suite__i=0
-  __testing__escapes_failed_by_suite__testing_escapes__by_suite__acc="$(@obj)"
+  @obj __testing__escapes_failed_by_suite__testing_escapes__by_suite__acc
 
   while [ "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__i" -lt "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__count" ]; do
-    __testing__escapes_failed_by_suite__testing_escapes__by_suite__row="$(@get "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__rows" ".[$__testing__escapes_failed_by_suite__testing_escapes__by_suite__i]")"
+    @get __testing__escapes_failed_by_suite__testing_escapes__by_suite__row "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__rows" ".[$__testing__escapes_failed_by_suite__testing_escapes__by_suite__i]"
     __testing__escapes_failed_by_suite__testing_escapes__by_suite__i=$((__testing__escapes_failed_by_suite__testing_escapes__by_suite__i + 1))
     __testing__escapes_failed_by_suite__testing_escapes__by_suite__acc="$(__testing__escapes__absorb_suite \
       "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__acc" \
@@ -104,7 +110,8 @@ testing__escapes_failed_by_suite() {
     )"
   done
 
-  @compact "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__acc"
+  @compact __testing__escapes_failed_by_suite__out "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__acc"
+  println "$__testing__escapes_failed_by_suite__out"
 }
 
 :<<'FUN'
@@ -122,7 +129,8 @@ __testing__escapes__absorb_suite() {
     "$2/$__testing__escapes__absorb_suite__suite" \
     "$__testing__escapes__absorb_suite__escape_key"
   )"
-  @set "$1" ".\"$__testing__escapes__absorb_suite__suite\"" "$__testing__escapes__absorb_suite__failed"
+  @set __testing__escapes__absorb_suite__out "$1" ".\"$__testing__escapes__absorb_suite__suite\"" "$__testing__escapes__absorb_suite__failed"
+  println "$__testing__escapes__absorb_suite__out"
   __testing__escapes__absorb_suite__status=$?
   @unlet __testing__escapes__absorb_suite__ suite escape_key
   return "$__testing__escapes__absorb_suite__status"
@@ -141,25 +149,29 @@ empty.
   $1 reports directory   $2 record
 PUB_FUN
 testing__escapes_missing_reports() {
-  if [ "$(@get "$2" '.selection.mode' '')" = full_suite ]; then
-    @arr
+  if @get __testing__escapes_missing_reports__get_2 "$2" '.selection.mode' ''; [ "$__testing__escapes_missing_reports__get_2" = full_suite ]; then
+    @arr __testing__escapes_missing_reports__out
+    println "$__testing__escapes_missing_reports__out"
     return 0
   fi
 
-  __testing__escapes_missing_reports__testing_escapes__missing__rows="$(@get "$2" '.suites' "$(@arr)")"
-  __testing__escapes_missing_reports__testing_escapes__missing__count="$(@len "$__testing__escapes_missing_reports__testing_escapes__missing__rows")"
+  @arr __testing__escapes_missing_reports__arr_3
+  @get __testing__escapes_missing_reports__testing_escapes__missing__rows "$2" '.suites' "$__testing__escapes_missing_reports__arr_3"
+  @len __testing__escapes_missing_reports__testing_escapes__missing__count "$__testing__escapes_missing_reports__testing_escapes__missing__rows"
   __testing__escapes_missing_reports__testing_escapes__missing__i=0
-  __testing__escapes_missing_reports__testing_escapes__missing__acc="$(@arr)"
+  @arr __testing__escapes_missing_reports__testing_escapes__missing__acc
 
   while [ "$__testing__escapes_missing_reports__testing_escapes__missing__i" -lt "$__testing__escapes_missing_reports__testing_escapes__missing__count" ]; do
-    __testing__escapes_missing_reports__testing_escapes__missing__suite="$(@get "$__testing__escapes_missing_reports__testing_escapes__missing__rows" ".[$__testing__escapes_missing_reports__testing_escapes__missing__i].suite")"
+    @get __testing__escapes_missing_reports__testing_escapes__missing__suite "$__testing__escapes_missing_reports__testing_escapes__missing__rows" ".[$__testing__escapes_missing_reports__testing_escapes__missing__i].suite"
     __testing__escapes_missing_reports__testing_escapes__missing__i=$((__testing__escapes_missing_reports__testing_escapes__missing__i + 1))
     if [ "$(__testing__escapes__has_report "$1/$__testing__escapes_missing_reports__testing_escapes__missing__suite")" = false ]; then
-      __testing__escapes_missing_reports__testing_escapes__missing__acc="$(@push "$__testing__escapes_missing_reports__testing_escapes__missing__acc" "$(@wrap "$__testing__escapes_missing_reports__testing_escapes__missing__suite")")"
+      @wrap __testing__escapes_missing_reports__wrap_4 "$__testing__escapes_missing_reports__testing_escapes__missing__suite"
+      @push __testing__escapes_missing_reports__testing_escapes__missing__acc "$__testing__escapes_missing_reports__testing_escapes__missing__acc" "$__testing__escapes_missing_reports__wrap_4"
     fi
   done
 
-  @compact "$__testing__escapes_missing_reports__testing_escapes__missing__acc"
+  @compact __testing__escapes_missing_reports__out "$__testing__escapes_missing_reports__testing_escapes__missing__acc"
+  println "$__testing__escapes_missing_reports__out"
 }
 
 :<<'FUN'
@@ -173,7 +185,8 @@ __testing__escapes__has_report() {
     find "$1" -maxdepth 1 -name '*.xml' 2>/dev/null \
     | head -n 1
   )"
-  @succeeds @defined "$__testing__escapes__has_report__first"
+  @succeeds __testing__escapes__has_report__out @defined "$__testing__escapes__has_report__first"
+  println "$__testing__escapes__has_report__out"
 }
 
 :<<'PUB_FUN'
@@ -186,7 +199,8 @@ not narrow has none.
 Usage: testing__escapes "$record" "$failed"
 PUB_FUN
 testing__escapes() {
-  @jq "$__testing__escapes__DIR/escapes.jq" "$1" --argjson failed "$2"
+  @jq __testing__escapes__out "$__testing__escapes__DIR/escapes.jq" "$1" --argjson failed "$2"
+  println "$__testing__escapes__out"
 }
 
 :<<'PUB_FUN'
@@ -204,7 +218,8 @@ door by it. A record naming no selectors has none to judge.
 Usage: testing__escapes_by_selector "$record" "$failed"
 PUB_FUN
 testing__escapes_by_selector() {
-  @jq "$__testing__escapes__DIR/selector_escapes.jq" "$1" --argjson failed "$2"
+  @jq __testing__escapes_by_selector__out "$__testing__escapes__DIR/selector_escapes.jq" "$1" --argjson failed "$2"
+  println "$__testing__escapes_by_selector__out"
 }
 
 :<<'PUB_FUN'
@@ -219,5 +234,6 @@ they belong to that branch's own review, not this one.
   $1 failed keys by suite   $2 the target branch's failed keys by suite
 PUB_FUN
 testing__escapes_own_failures() {
-  @jq "$__testing__escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
+  @jq __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
+  println "$__testing__escapes_own_failures__out"
 }

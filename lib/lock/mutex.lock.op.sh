@@ -13,7 +13,8 @@ DOC
   }
 
   @needs() {
-    @arr git
+    @arr __lock_mutex__out git
+    println "$__lock_mutex__out"
   }
 
   @acquire() {

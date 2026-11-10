@@ -19,9 +19,10 @@ seconds durations are measured against and as the timestamp the record carries.
 Usage: run="$(testing__metrics__begin)"
 PUB_FUN
 testing__metrics__begin() {
-  @obj \
+  @obj __testing__metrics__begin__out \
     '.started' "$(time__epoch_seconds)" \
     '.started_at' "$(time__utc_timestamp)"
+  println "$__testing__metrics__begin__out"
 }
 
 :<<'FUN'
@@ -54,16 +55,17 @@ suite has finished, so its duration and status are known.
 Usage: testing__metrics__suite_row unit bats 3 41 "$started" passed "$files"
 PUB_FUN
 testing__metrics__suite_row() {
-  @patch \
-    "$(@obj \
+  @obj __testing__metrics__suite_row__obj_1 \
       '.suite' "$1" \
       '.runner' "$2" \
       '.selected' "$(__testing__metrics__count "$3")" \
       '.total' "$(__testing__metrics__count "$4")" \
       '.duration_seconds' "$(__testing__metrics__elapsed "$5")" \
       '.status' "$6"
-    )" \
+  @patch __testing__metrics__suite_row__out \
+    "$__testing__metrics__suite_row__obj_1" \
     '.tests' "$7"
+  println "$__testing__metrics__suite_row__out"
 }
 
 :<<'FUN'
@@ -72,7 +74,8 @@ A count as a struct number, or null when the caller had nothing to count.
   $1 count or ""
 FUN
 __testing__metrics__count() {
-  println "${1:-$(@null)}"
+  @null __testing__metrics__count__null_2
+  println "${1:-$__testing__metrics__count__null_2}"
 }
 
 :<<'PUB_FUN'
@@ -85,14 +88,19 @@ something other than files.
 Usage: testing__metrics__suite_total "$suite_cfg"
 PUB_FUN
 testing__metrics__suite_total() {
-  __testing__metrics__suite_total__root="$(@get "$1" '.root')"
+  @get __testing__metrics__suite_total__root "$1" '.root'
   if ! @defined "$__testing__metrics__suite_total__root"; then
     return 0
   fi
 
-  @len "$(testing__glob_files \
-    "$(@arr "$__testing__metrics__suite_total__root")" \
-    "$(testing__suite_patterns "$1" '.glob')" \
-    "$(testing__suite_patterns "$1" '.exclude')"
+  @arr __testing__metrics__suite_total__roots "$__testing__metrics__suite_total__root"
+  __testing__metrics__suite_total__globs="$(testing__suite_patterns "$1" '.glob')"
+  __testing__metrics__suite_total__excludes="$(testing__suite_patterns "$1" '.exclude')"
+  __testing__metrics__suite_total__files="$(testing__glob_files \
+    "$__testing__metrics__suite_total__roots" \
+    "$__testing__metrics__suite_total__globs" \
+    "$__testing__metrics__suite_total__excludes"
   )"
+  @len __testing__metrics__suite_total__out "$__testing__metrics__suite_total__files"
+  println "$__testing__metrics__suite_total__out"
 }

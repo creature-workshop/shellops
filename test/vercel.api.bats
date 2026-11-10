@@ -22,8 +22,7 @@ setup() {
 }
 
 @test "assert_cli: fails with an ops.lock hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vercel__assert_cli
   assert_failure
@@ -133,7 +132,7 @@ setup() {
 
 @test "install_cli: fails with a node hint when npm is missing" {
   export VERCEL_CLI_HOME="$BATS_TEST_TMPDIR/cli"
-  function command() { return 1; }
+  no_tools_installed
   function npm() { echo "ran npm $*"; }
   export -f command npm
 

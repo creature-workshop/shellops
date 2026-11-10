@@ -1,12 +1,12 @@
 # Every review merged is merged
-linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" merged)")"
+linear__reviews__status '[{"ref":"a","state":"merged"},{"ref":"b","state":"merged"}]'
 
 # A review still open is open, whatever the others are
-linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" open)" "$(@obj ".ref" c ".state" closed)")"
+linear__reviews__status '[{"ref":"a","state":"merged"},{"ref":"b","state":"open"},{"ref":"c","state":"closed"}]'
 
 # No review on this forge is open too
-linear__reviews__status "$(@arr)"
+linear__reviews__status '[]'
 
 # None open and one closed without merging, or one unknown, is closed
-linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" merged)" "$(@obj ".ref" b ".state" closed)")"
-linear__reviews__status "$(@arr "$(@obj ".ref" a ".state" unknown)")"
+linear__reviews__status '[{"ref":"a","state":"merged"},{"ref":"b","state":"closed"}]'
+linear__reviews__status '[{"ref":"a","state":"unknown"}]'

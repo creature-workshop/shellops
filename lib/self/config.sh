@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/self/structs.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 : <<'MODULE'
 A repository's declarations under .ops/config/: manifest, ecosystems, tools,
@@ -29,12 +31,11 @@ MODULE
 __self__config__DIR='.ops/config'
 
 # CONST: The root file each declaration replaces, read while a repository has not converted.
-__self__config__FALLBACKS="$(@obj \
+@obj __self__config__FALLBACKS \
   '.manifest' 'manifest.json' \
   '.ecosystems' 'manifest.json' \
   '.tools' 'ops.lock' \
   '.lint' 'lint.json'
-)"
 
 : <<'PUB_FUN'
 Prints the path of the declaration <name> under the repository <root>,
@@ -69,11 +70,14 @@ self__config__present() {
   __self__config__present__fallback="$(__self__config__fallback "$1" "${2:-}")"
 
   if [ -f "$__self__config__present__file" ]; then
-    @true
+    @true __self__config__present__out
+    println "$__self__config__present__out"
   elif @defined "$__self__config__present__fallback" && [ -f "$__self__config__present__fallback" ]; then
-    @true
+    @true __self__config__present__out
+    println "$__self__config__present__out"
   else
-    @false
+    @false __self__config__present__out
+    println "$__self__config__present__out"
   fi
 }
 
@@ -126,7 +130,8 @@ self__config__get() {
     return 0
   fi
   __self__config__get__declaration="$(self__config__load "$1" "${4:-}")" || return 1
-  @get "$__self__config__get__declaration" "$2" "$3"
+  @get __self__config__get__out "$__self__config__get__declaration" "$2" "$3"
+  println "$__self__config__get__out"
 }
 
 : <<'FUN'
@@ -158,7 +163,7 @@ args:
   $2  The repository's root; $PROJ when omitted
 FUN
 __self__config__fallback() {
-  __self__config__fallback__file="$(@get "$__self__config__FALLBACKS" ".$1" '')"
+  @get __self__config__fallback__file "$__self__config__FALLBACKS" ".$1" ''
   if @defined "$__self__config__fallback__file"; then
     printf '%s/%s\n' "${2:-$PROJ}" "$__self__config__fallback__file"
   fi
@@ -173,7 +178,7 @@ args:
   $1  The YAML file
 FUN
 __self__config__read_yaml() {
-  __self__config__silt || return 1
+  self__structs__silt || return 1
 
   if ! silt__from_yaml __self__config__read_yaml__doc < "$1"; then
     error "$1 does not read as YAML"
@@ -196,24 +201,10 @@ args:
 FUN
 __self__config__read_legacy() {
   if [ "$1" = ecosystems ]; then
-    @get "$(cat "$2")" '.ecosystems' "$(@obj)"
+    @obj __self__config__read_legacy__obj_1
+    @get __self__config__read_legacy__out "$(cat "$2")" '.ecosystems' "$__self__config__read_legacy__obj_1"
+    println "$__self__config__read_legacy__out"
   else
     cat "$2"
   fi
-}
-
-: <<'FUN'
-Makes SILT's verbs present in this shell, sourcing the library from the
-strata tree SILT_DIR names when they are not yet. Fails, saying so, when
-SILT_DIR is unset or names no library.
-FUN
-__self__config__silt() {
-  if command -v silt__from_yaml >/dev/null 2>&1; then
-    return 0
-  fi
-  if [ -z "${SILT_DIR:-}" ] || [ ! -f "$SILT_DIR/api.sh" ]; then
-    error "SILT_DIR does not name the SILT library; boot fetches strata before the shell loads (ADR 000048)"
-    return 1
-  fi
-  . "$SILT_DIR/api.sh"
 }

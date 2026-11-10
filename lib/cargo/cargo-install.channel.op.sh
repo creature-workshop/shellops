@@ -14,9 +14,9 @@ function __cargo__install__install() {
   local requirements="$2"
 
   local version crate args
-  version=$(@get "$requirements" '.version')
-  crate=$(@get "$requirements" '.crate' "$tool")
-  args=$(@get "$requirements" '.args')
+  @get version "$requirements" '.version'
+  @get crate "$requirements" '.crate' "$tool"
+  @get args "$requirements" '.args'
 
   if ! @defined "$args"; then
     args=""
@@ -30,7 +30,7 @@ function __cargo__install__uninstall() {
   local tool="$1"
   local requirements="$2"
   local crate
-  crate=$(@get "$requirements" '.crate' "$tool")
+  @get crate "$requirements" '.crate' "$tool"
 
   cargo uninstall -v "$crate"
 }
@@ -57,9 +57,11 @@ DOC
   }
 
   @dependency_default() {
-    @obj \
+    @arr __at1 build-essential
+    @obj __at_out \
       '.channel' 'script' \
       '.version' '1.28.2' \
-      '.needs' "$(@arr build-essential)"
+      '.needs' "$__at1"
+    println "$__at_out"
   }
 }

@@ -11,34 +11,41 @@ through every one of these to the auto bump.
 FRAGMENT
 
 __bump__is_release_bump() {
-  @succeeds @defined "$(__bump__release_type "$1")"
+  @succeeds __bump__is_release_bump__out @defined "$(__bump__release_type "$1")"
+  println "$__bump__is_release_bump__out"
 }
 
 __bump__is_prerelease_bump() {
-  @succeeds @defined "$(__bump__prerelease_type "$1")"
+  @succeeds __bump__is_prerelease_bump__out @defined "$(__bump__prerelease_type "$1")"
+  println "$__bump__is_prerelease_bump__out"
 }
 
 __bump__is_releasing_prerelease() {
   __bump__is_releasing_prerelease__version="$1"
   __bump__is_releasing_prerelease__options="$2"
 
-  __bump__is_releasing_prerelease__pre_type="$(@get "$__bump__is_releasing_prerelease__version" '.pre_type' '')"
+  @get __bump__is_releasing_prerelease__pre_type "$__bump__is_releasing_prerelease__version" '.pre_type' ''
   __bump__is_releasing_prerelease__release_requested="$(__bump__release_requested "$__bump__is_releasing_prerelease__options")"
   if @defined "$__bump__is_releasing_prerelease__pre_type" && @is_true "$__bump__is_releasing_prerelease__release_requested"; then
-    @true
+    @true __bump__is_releasing_prerelease__out
+    println "$__bump__is_releasing_prerelease__out"
   else
-    @false
+    @false __bump__is_releasing_prerelease__out
+    println "$__bump__is_releasing_prerelease__out"
   fi
 }
 
 __bump__release_type() {
-  @get "$1" '.release_type' ''
+  @get __bump__release_type__out "$1" '.release_type' ''
+  println "$__bump__release_type__out"
 }
 
 __bump__prerelease_type() {
-  @get "$1" '.prerelease_type' ''
+  @get __bump__prerelease_type__out "$1" '.prerelease_type' ''
+  println "$__bump__prerelease_type__out"
 }
 
 __bump__release_requested() {
-  @get "$1" '.release' 'false'
+  @get __bump__release_requested__out "$1" '.release' 'false'
+  println "$__bump__release_requested__out"
 }

@@ -96,7 +96,7 @@ setup() {
   [[ -f "$outdir/mybin-1.0.0-aarch64-unknown-linux-gnu.tar.gz" ]]
 
   local count
-  count="$(@len "$result")"
+  @len count "$result"
   assert_equal "$count" "2"
 
   rm -rf "$build_dir" "$outdir"
@@ -160,7 +160,7 @@ setup() {
   local result
   result="$(tarball__create_all "$build_dir" "mybin" "1.0.0" "$outdir")"
 
-  assert_equal "$result" "[]"
+  assert_equal "$(json_of "$result")" "[]"
 
   rm -rf "$build_dir" "$outdir"
 }
@@ -499,7 +499,8 @@ setup() {
   echo one > "$outdir/a/one.tar.gz"
   echo two > "$outdir/b/two.tar.gz"
 
-  run tarball__write_checksums "$outdir" "$(@arr "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz")"
+  @arr at1 "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz"
+  run tarball__write_checksums "$outdir" "$at1"
   assert_success
   assert_output "$outdir/SHA256SUMS"
   assert_equal "$(cat "$outdir/SHA256SUMS")" "$(sha256sum "$outdir/a/one.tar.gz" | cut -d' ' -f1)  one.tar.gz
@@ -514,7 +515,8 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   echo one > "$outdir/one.tar.gz"
   echo stale > "$outdir/SHA256SUMS"
 
-  run tarball__write_checksums "$outdir" "$(@arr "$outdir/one.tar.gz" "$outdir/SHA256SUMS")"
+  @arr at2 "$outdir/one.tar.gz" "$outdir/SHA256SUMS"
+  run tarball__write_checksums "$outdir" "$at2"
   assert_success
   [ "$(wc -l < "$outdir/SHA256SUMS")" -eq 1 ]
   grep -q '  one.tar.gz$' "$outdir/SHA256SUMS"
@@ -527,12 +529,14 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   outdir="$(mktemp -d)"
   echo one > "$outdir/one.tar.gz"
 
-  run tarball__with_checksums "$outdir" "$(@arr "$outdir/one.tar.gz")"
+  @arr at3 "$outdir/one.tar.gz"
+  run tarball__with_checksums "$outdir" "$at3"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
   [ -f "$outdir/SHA256SUMS" ]
 
-  run tarball__with_checksums "$outdir/none" "$(@arr)"
+  @arr at4
+  run tarball__with_checksums "$outdir/none" "$at4"
   assert_success
   assert_equal "$(jq -c . <<< "$output")" "[]"
   [ ! -e "$outdir/none" ]

@@ -23,7 +23,8 @@ Maps a prerelease channel to its order rank (dev<alpha<beta<rc). Unknown
 channels rank 0. Backed by a struct literal read through @get.
 FUN
 __bump__channel_order() {
-  @get '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
+  @get __bump__channel_order__out '{"dev":0,"alpha":1,"beta":2,"rc":3}' "$1" 0
+  println "$__bump__channel_order__out"
 }
 
 : <<'FUN'
@@ -60,7 +61,7 @@ __bump__plan_flag_prerelease() {
 
   if ! @defined "$__bump__plan_flag_prerelease__pre_type" \
     && @is_false "$(__bump__is_release_bump "$__bump__plan_flag_prerelease__options")"; then
-    __bump__plan_flag_prerelease__version="$(@set "$__bump__plan_flag_prerelease__version" '.patch' "$((__bump__plan_flag_prerelease__patch + 1))")"
+    @set __bump__plan_flag_prerelease__version "$__bump__plan_flag_prerelease__version" '.patch' "$((__bump__plan_flag_prerelease__patch + 1))"
   fi
 
   if @is_true "$(__bump__is_release_bump "$__bump__plan_flag_prerelease__options")"; then
@@ -113,7 +114,7 @@ rc.
 FUN
 __bump__promote_channel() {
   __bump__promote_channel__version="$1"
-  __bump__promote_channel__channel="$(@get "$__bump__promote_channel__version" '.pre_type' '')"
+  @get __bump__promote_channel__channel "$__bump__promote_channel__version" '.pre_type' ''
   __bump__promote_channel__order="$(__bump__channel_order "$__bump__promote_channel__channel")"
   __bump__promote_channel__next_order=$((__bump__promote_channel__order + 1))
 
@@ -165,16 +166,19 @@ __bump__reset_to_base() {
 
   case "$__bump__reset_to_base__level" in
     patch)
-      __bump__reset_to_base__patch="$(@get "$__bump__reset_to_base__version" '.patch' 0)"
-      @set "$__bump__reset_to_base__version" '.patch' "$((__bump__reset_to_base__patch - 1))"
+      @get __bump__reset_to_base__patch "$__bump__reset_to_base__version" '.patch' 0
+      @set __bump__reset_to_base__out "$__bump__reset_to_base__version" '.patch' "$((__bump__reset_to_base__patch - 1))"
+      println "$__bump__reset_to_base__out"
       ;;
     minor)
-      __bump__reset_to_base__minor="$(@get "$__bump__reset_to_base__version" '.minor' 0)"
-      @set "$__bump__reset_to_base__version" '.minor' "$((__bump__reset_to_base__minor - 1))" '.patch' 0
+      @get __bump__reset_to_base__minor "$__bump__reset_to_base__version" '.minor' 0
+      @set __bump__reset_to_base__out "$__bump__reset_to_base__version" '.minor' "$((__bump__reset_to_base__minor - 1))" '.patch' 0
+      println "$__bump__reset_to_base__out"
       ;;
     major)
-      __bump__reset_to_base__major="$(@get "$__bump__reset_to_base__version" '.major' 0)"
-      @set "$__bump__reset_to_base__version" '.major' "$((__bump__reset_to_base__major - 1))" '.minor' 0 '.patch' 0
+      @get __bump__reset_to_base__major "$__bump__reset_to_base__version" '.major' 0
+      @set __bump__reset_to_base__out "$__bump__reset_to_base__version" '.major' "$((__bump__reset_to_base__major - 1))" '.minor' 0 '.patch' 0
+      println "$__bump__reset_to_base__out"
       ;;
     *)
       println "$__bump__reset_to_base__version"

@@ -70,25 +70,26 @@ bound once main has asked the forge which branch that is.
 CONST
 __promote__LINE=""
 
+@obj __at1 \
+    '.label' meta/promote \
+    '.verb'  promote \
+    '.check' check_climb_up \
+    '.body'  climb_body
+@obj __at2 \
+    '.label' meta/release \
+    '.verb'  release \
+    '.check' check_climb_to_stable \
+    '.body'  release_body
+@obj __at3 \
+  '.up' "$__at1" \
+  '.release' "$__at2"
+
 : <<'CONST'
 What each mode asks for: the label its merge carries, the word its title and
 commit message open with, the check that refuses a plan which is not a
 climb, and the body its merge request says.
 CONST
-__promote__MODES="$(@obj \
-  '.up' "$(@obj \
-    '.label' meta/promote \
-    '.verb'  promote \
-    '.check' check_climb_up \
-    '.body'  climb_body
-  )" \
-  '.release' "$(@obj \
-    '.label' meta/release \
-    '.verb'  release \
-    '.check' check_climb_to_stable \
-    '.body'  release_body
-  )"
-)"
+__promote__MODES="$__at3"
 
 : <<'CONST'
 The forge token every call in this CLI authenticates with, bound once main
@@ -142,7 +143,8 @@ plan_promotion() {
   log "Plan: $__plan_promotion__latest -> $__plan_promotion__planned, carrying $(mode_field label)."
   check_promotion "$__plan_promotion__latest" "$__plan_promotion__planned" || return 1
 
-  @obj '.latest' "$__plan_promotion__latest" '.planned' "$__plan_promotion__planned"
+  @obj __plan_promotion__out '.latest' "$__plan_promotion__latest" '.planned' "$__plan_promotion__planned"
+  println "$__plan_promotion__out"
 }
 
 : <<'FUN'
@@ -273,8 +275,9 @@ record_on_line() {
   git__fetch_prune "$__promote__REMOTE" || return 1
 
   __record_on_line__lock="$(git__file_at "$(line_ref)" .ops/lock 2>/dev/null)" || __record_on_line__lock=""
-  if @defined "$__record_on_line__lock" && @defined "$(@get "$__record_on_line__lock" '.release.latest' '')"; then
-    @get "$__record_on_line__lock" '.release'
+  if @get __record_on_line__get_3 "$__record_on_line__lock" '.release.latest' ''; @defined "$__record_on_line__lock" && @defined "$__record_on_line__get_3"; then
+    @get __record_on_line__out "$__record_on_line__lock" '.release'
+    println "$__record_on_line__out"
     return 0
   fi
 
@@ -288,7 +291,8 @@ from. Every record carries it.
 Usage: version_on_line   # -> 0.66.0-dev.44
 FUN
 version_on_line() {
-  @get "$__promote__RECORD" '.latest'
+  @get __version_on_line__out "$__promote__RECORD" '.latest'
+  println "$__version_on_line__out"
 }
 
 : <<'FUN'
@@ -298,7 +302,8 @@ stable promotion start after. Every record carries it.
 Usage: stable_on_line   # -> 0.65.0
 FUN
 stable_on_line() {
-  @get "$__promote__RECORD" '.stable'
+  @get __stable_on_line__out "$__promote__RECORD" '.stable'
+  println "$__stable_on_line__out"
 }
 
 : <<'FUN'
@@ -311,7 +316,8 @@ planned_version() {
   __planned_version__label="$(mode_field label)"
   __planned_version__channel="$(bump__default_channel)" || return 1
 
-  bump__compute_next_version "$1" "$(@arr "$__planned_version__label")" "$__planned_version__channel"
+  @arr __planned_version__arr_4 "$__planned_version__label"
+  bump__compute_next_version "$1" "$__planned_version__arr_4" "$__planned_version__channel"
 }
 
 
@@ -334,10 +340,10 @@ is the one this command opens one for.
 Usage: open_promotion "promote/0.66.0-alpha.1"
 FUN
 open_promotion() {
-  __open_promotion__options="$(@set "$(review_options)" '.branch' "$1")"
+  @set __open_promotion__options "$(review_options)" '.branch' "$1"
   __open_promotion__review="$(forge__review_for_branch "$__open_promotion__options" 2>/dev/null)" || return 0
 
-  __open_promotion__iid="$(@get "$__open_promotion__review" '.iid' '')"
+  @get __open_promotion__iid "$__open_promotion__review" '.iid' ''
   @defined "$__open_promotion__iid" || return 0
 
   review_url "$__open_promotion__iid"
@@ -349,7 +355,7 @@ The page a reader opens merge request $1 at.
 Usage: review_url 214
 FUN
 review_url() {
-  __review_url__options="$(@set "$(review_options)" '.review_number' "$1")"
+  @set __review_url__options "$(review_options)" '.review_number' "$1"
   __review_url__review="$(forge__get_review "$__review_url__options")" || return 1
 
   forge__review_url "$__review_url__review"
@@ -377,7 +383,7 @@ FUN
 open_review() {
   __open_review__options="$(create_options "$1" "$2" "$3")" || return 1
   __open_review__review="$(forge__create_review "$__open_review__options")" || return 1
-  __open_review__iid="$(@get "$__open_review__review" '.iid' '.number' '')"
+  @get __open_review__iid "$__open_review__review" '.iid' '.number' ''
 
   request_review "$__open_review__iid" || return 1
 
@@ -395,11 +401,11 @@ FUN
 create_options() {
   __create_options__title="$(promotion_line "$3")"
   __create_options__body="$(review_body "$2" "$3")" || return 1
-  __create_options__labels="$(@arr "$(mode_field label)")"
+  @arr __create_options__labels "$(mode_field label)"
   __create_options__assignees="$(assignees)"
   __create_options__shape="$(forge__new_create_review_options)"
 
-  @set "$__create_options__shape" \
+  @set __create_options__out "$__create_options__shape" \
     '.title'     "$__create_options__title" \
     '.head'      "$1" \
     '.base'      "$__promote__LINE" \
@@ -407,6 +413,7 @@ create_options() {
     '.labels'    "$__create_options__labels" \
     '.assignees' "$__create_options__assignees" \
     '.token'     "$__promote__TOKEN"
+  println "$__create_options__out"
 }
 
 : <<'FUN'
@@ -475,17 +482,20 @@ Usage: assignees   # -> ["blizz"]
 FUN
 assignees() {
   if @defined "$ARG_ASSIGNEE"; then
-    @arr "$ARG_ASSIGNEE"
+    @arr __assignees__out "$ARG_ASSIGNEE"
+    println "$__assignees__out"
     return
   fi
 
   if ! __assignees__user="$(forge__current_user "$(review_options)")"; then
     warn "The forge could not say who the token is, so the merge request is assigned to nobody."
-    @arr
+    @arr __assignees__out
+    println "$__assignees__out"
     return
   fi
 
-  @arr "$__assignees__user"
+  @arr __assignees__out "$__assignees__user"
+  println "$__assignees__out"
 }
 
 : <<'FUN'
@@ -497,10 +507,9 @@ FUN
 request_review() {
   @defined "$ARG_REVIEWER" || return 0
 
-  __request_review__options="$(@set "$(review_options)" \
+  @set __request_review__options "$(review_options)" \
     '.review_number' "$1" \
     '.reviewer'      "$ARG_REVIEWER"
-  )"
 
   forge__request_review "$__request_review__options" > /dev/null
 }
@@ -512,7 +521,8 @@ is asked with.
 Usage: review_options
 FUN
 review_options() {
-  @set "$(forge__new_review_options)" '.token' "$__promote__TOKEN"
+  @set __review_options__out "$(forge__new_review_options)" '.token' "$__promote__TOKEN"
+  println "$__review_options__out"
 }
 
 : <<'FUN'
@@ -521,7 +531,8 @@ What this run's mode asks for, read by field name.
   mode_field label  # --up  ->  meta/promote
 FUN
 mode_field() {
-  @get "$__promote__MODES" ".$ARG_MODE.$1"
+  @get __mode_field__out "$__promote__MODES" ".$ARG_MODE.$1"
+  println "$__mode_field__out"
 }
 
 : <<'FUN'

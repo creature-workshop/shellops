@@ -27,7 +27,8 @@ FUN
 Plain shell's loading words, and `import`.
 FUN
   @loaders() {
-    @push "$(shell_loaders)" import
+    @push __at_out "$(shell_loaders)" import
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -38,7 +39,8 @@ itself, shell/.ops when it is a consumer. A consumer's edges into shell/.ops
 then name files no area covers, and the scorecard drops them.
 FUN
   @roots() {
-    @obj '.SHELLOPS_DIR' "$SHELLOPS_DIR"
+    @obj __at_out '.SHELLOPS_DIR' "$SHELLOPS_DIR"
+    println "$__at_out"
   }
 
   :<<'FUN'

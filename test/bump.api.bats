@@ -17,7 +17,7 @@ stub_manifest() {
   STUB_LATEST="$1"
   STUB_CHANNEL="${2:-dev}"
   STUB_UNTIL="${3:-stable}"
-  manifest__present() { @true; }
+  manifest__present() { @true __manifest__present__out; println "$__manifest__present__out"; }
   releases__record__get_latest() { echo "$STUB_LATEST"; }
   manifest__get() {
     case "$1" in
@@ -403,7 +403,7 @@ declare_format() {
 @test "bump__plan_bump: uses manifest version when it is ahead of git" {
   versions__latest_version() { echo "1.0.0"; }
   stub_manifest "1.1.0"
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   run bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -413,7 +413,7 @@ declare_format() {
 @test "bump__plan_bump: auto bump on a clean version opens the next patch dev series on the dev channel" {
   versions__latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0"
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   run bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -423,7 +423,7 @@ declare_format() {
 @test "bump__plan_bump: auto bump on a clean version cuts the next patch on the stable channel" {
   versions__latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0" stable
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   run bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_success
@@ -433,7 +433,7 @@ declare_format() {
 @test "bump__plan_bump: auto bump fails on a channel the manifest may not declare" {
   versions__latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0" rc
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   run bump__plan_bump '{"release_type":"","prerelease_type":"","release":false}'
   assert_failure
@@ -446,7 +446,7 @@ declare_format() {
   assert_success
   assert_output "dev"
 
-  manifest__present() { @false; }
+  manifest__present() { @false __manifest__present__out; println "$__manifest__present__out"; }
   manifest__get() { echo "manifest__get should not be called without a manifest" >&2; return 1; }
   run bump__default_channel
   assert_success
@@ -464,7 +464,7 @@ declare_format() {
   assert_success
   assert_output "stable"
 
-  manifest__present() { @false; }
+  manifest__present() { @false __manifest__present__out; println "$__manifest__present__out"; }
   manifest__get() { echo "manifest__get should not be called without a manifest" >&2; return 1; }
   run bump__auto_promote_until
   assert_success
@@ -528,7 +528,7 @@ declare_format() {
 @test "bump__plan_bump: starts prerelease from requested channel" {
   versions__latest_version() { echo "1.0.0"; }
   stub_manifest "1.0.0"
-  __bump__tag_exists() { @false; }
+  __bump__tag_exists() { @false __bump__tag_exists__out; println "$__bump__tag_exists__out"; }
 
   run bump__plan_bump '{"release_type":"","prerelease_type":"dev","release":false}'
   assert_success
@@ -846,7 +846,7 @@ declare_format() {
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
-  assert_equal "$labels" '["meta/promote"]'
+  assert_equal "$(json_of "$labels")" '["meta/promote"]'
 
   run bump__validate_meta_labels "$labels"
   assert_success
@@ -867,7 +867,7 @@ declare_format() {
 @test "bump__aggregate_code_review_labels: no merged code reviews yields empty labels" {
   run bump__aggregate_code_review_labels '[]'
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 # A throwaway repository for the helpers that read real tags.
@@ -896,7 +896,8 @@ tagged_repo() {
   cd "$BATS_TEST_TMPDIR/attempt" || return
 
   assert_equal "$(__bump__tag_exists "1.2.0-rc.1")" true
-  run --separate-stderr __bump__ensure_tag_available "1.2.0-rc.1" "$(@obj)"
+  @obj at1
+  run --separate-stderr __bump__ensure_tag_available "1.2.0-rc.1" "$at1"
   assert_output "1.2.0-rc.2"
 }
 
@@ -904,7 +905,8 @@ tagged_repo() {
   tagged_repo "1.2.0-dev"
   declare_format counter
 
-  run --separate-stderr __bump__ensure_tag_available "1.2.0-dev" "$(@obj)"
+  @obj at2
+  run --separate-stderr __bump__ensure_tag_available "1.2.0-dev" "$at2"
   assert_failure
   assert_equal "$stderr" "$(printf '%s\n' "Tag 1.2.0-dev already exists, advancing..." "ERROR: no name past 1.2.0-dev to advance to: the tags hand out the next")"
   rm -rf "$TAG_REPO"

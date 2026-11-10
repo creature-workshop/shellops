@@ -35,11 +35,12 @@ Usage: testing__imports__shell__edges <loaders> <roots> <files>
 PUB_FUN
 testing__imports__shell__edges() {
   __testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS="$(testing__imports__shell__scan_targets "$PROJ" "$1" "$3")" || return 1
-  __testing__imports__shell__IMPORTS_SHELL_EDGES_LINES="$(@split "$__testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS")" || return 1
+  @split __testing__imports__shell__IMPORTS_SHELL_EDGES_LINES "$__testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS" || return 1
 
-  @jq "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__IMPORTS_SHELL_EDGES_LINES" \
+  @jq __testing__imports__shell__edges__out "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__IMPORTS_SHELL_EDGES_LINES" \
     --argjson roots "$2" \
     --arg proj "$PROJ"
+  println "$__testing__imports__shell__edges__out"
 }
 
 : <<'PUB_FUN'
@@ -56,7 +57,7 @@ of loading words and <files> the files to read, one per line, relative to
 Usage: testing__imports__shell__scan_targets <root> <loaders> <files>
 PUB_FUN
 testing__imports__shell__scan_targets() {
-  __testing__imports__shell__IMPORTS_SCAN_TARGETS_LOADERS="$(@join "$2" ' ')"
+  @join __testing__imports__shell__IMPORTS_SCAN_TARGETS_LOADERS "$2" ' '
   (
     cd "$1" || exit 1
     args__call_with_lines __testing__imports__shell__scan__awk "$3" "$__testing__imports__shell__IMPORTS_SCAN_TARGETS_LOADERS"

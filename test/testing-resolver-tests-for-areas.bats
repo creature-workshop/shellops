@@ -32,7 +32,7 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_output '{"bats":["test/parser.bats"]}'
+  assert_struct '{"bats":["test/parser.bats"]}'
 }
 
 @test "tests_for_areas: groups files by suite" {
@@ -60,7 +60,7 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_output '{"bats":["test/a.bats"]}'
+  assert_struct '{"bats":["test/a.bats"]}'
 }
 
 @test "tests_for_areas: omits suites whose union is empty" {
@@ -69,5 +69,5 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_output '{"bats":["test/a.bats"]}'
+  assert_struct '{"bats":["test/a.bats"]}'
 }

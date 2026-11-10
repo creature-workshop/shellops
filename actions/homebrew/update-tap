@@ -68,23 +68,27 @@ main() {
 apply_manifest_defaults() {
   __apply_manifest_defaults__args="$1"
 
-  @defined "$(@get "$__apply_manifest_defaults__args" '.name')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.name' "$(manifest__get command_name 2>/dev/null || true)")"
+  @get __apply_manifest_defaults__get_1 "$__apply_manifest_defaults__args" '.name'
+  @defined "$__apply_manifest_defaults__get_1" || \
+    @set __apply_manifest_defaults__args "$__apply_manifest_defaults__args" '.name' "$(manifest__get command_name 2>/dev/null || true)"
 
-  @defined "$(@get "$__apply_manifest_defaults__args" '.version')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.version' "$(releases__record__get_stable 2>/dev/null || true)")"
+  @get __apply_manifest_defaults__get_2 "$__apply_manifest_defaults__args" '.version'
+  @defined "$__apply_manifest_defaults__get_2" || \
+    @set __apply_manifest_defaults__args "$__apply_manifest_defaults__args" '.version' "$(releases__record__get_stable 2>/dev/null || true)"
 
-  @defined "$(@get "$__apply_manifest_defaults__args" '.description')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.description' "$(manifest__get description 2>/dev/null || true)")"
+  @get __apply_manifest_defaults__get_3 "$__apply_manifest_defaults__args" '.description'
+  @defined "$__apply_manifest_defaults__get_3" || \
+    @set __apply_manifest_defaults__args "$__apply_manifest_defaults__args" '.description' "$(manifest__get description 2>/dev/null || true)"
 
-  @defined "$(@get "$__apply_manifest_defaults__args" '.bin')" || \
-    __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.bin' "$(manifest__get command_name 2>/dev/null || true)")"
+  @get __apply_manifest_defaults__get_4 "$__apply_manifest_defaults__args" '.bin'
+  @defined "$__apply_manifest_defaults__get_4" || \
+    @set __apply_manifest_defaults__args "$__apply_manifest_defaults__args" '.bin' "$(manifest__get command_name 2>/dev/null || true)"
 
-  if ! @defined "$(@get "$__apply_manifest_defaults__args" '.homepage')"; then
+  if @get __apply_manifest_defaults__get_5 "$__apply_manifest_defaults__args" '.homepage'; ! @defined "$__apply_manifest_defaults__get_5"; then
     __apply_manifest_defaults__org="$(manifest__get org 2>/dev/null || true)"
     __apply_manifest_defaults__repo="$(manifest__get repo 2>/dev/null || true)"
     if @defined "$__apply_manifest_defaults__org" && @defined "$__apply_manifest_defaults__repo"; then
-      __apply_manifest_defaults__args="$(@set "$__apply_manifest_defaults__args" '.homepage' "https://github.com/${__apply_manifest_defaults__org}/${__apply_manifest_defaults__repo}")"
+      @set __apply_manifest_defaults__args "$__apply_manifest_defaults__args" '.homepage' "https://github.com/${__apply_manifest_defaults__org}/${__apply_manifest_defaults__repo}"
     fi
   fi
 
@@ -117,22 +121,22 @@ validate_args() {
 }
 
 parse_args() {
-  __parse_args__args="$(@obj '.license' 'MIT')"
+  @obj __parse_args__args '.license' 'MIT'
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help)      log "$USAGE"; exit 0 ;;
-      --tap-repo)     __parse_args__args="$(@set "$__parse_args__args" '.tap_repo' "$2")"; shift ;;
-      --dir)          __parse_args__args="$(@set "$__parse_args__args" '.dir' "$2")"; shift ;;
-      --name)         __parse_args__args="$(@set "$__parse_args__args" '.name' "$2")"; shift ;;
-      --version)      __parse_args__args="$(@set "$__parse_args__args" '.version' "$2")"; shift ;;
-      --asset-url)    __parse_args__args="$(@set "$__parse_args__args" '.asset_url' "$2")"; shift ;;
-      --asset-dir)    __parse_args__args="$(@set "$__parse_args__args" '.asset_dir' "$2")"; shift ;;
-      --description)  __parse_args__args="$(@set "$__parse_args__args" '.description' "$2")"; shift ;;
-      --homepage)     __parse_args__args="$(@set "$__parse_args__args" '.homepage' "$2")"; shift ;;
-      --license)      __parse_args__args="$(@set "$__parse_args__args" '.license' "$2")"; shift ;;
-      --bin)          __parse_args__args="$(@set "$__parse_args__args" '.bin' "$2")"; shift ;;
-      --artifact-name) __parse_args__args="$(@set "$__parse_args__args" '.artifact' "$2")"; shift ;;
+      --tap-repo)     @set __parse_args__set_6 "$__parse_args__args" '.tap_repo' "$2"; __parse_args__args="$__parse_args__set_6"; shift ;;
+      --dir)          @set __parse_args__set_7 "$__parse_args__args" '.dir' "$2"; __parse_args__args="$__parse_args__set_7"; shift ;;
+      --name)         @set __parse_args__set_8 "$__parse_args__args" '.name' "$2"; __parse_args__args="$__parse_args__set_8"; shift ;;
+      --version)      @set __parse_args__set_9 "$__parse_args__args" '.version' "$2"; __parse_args__args="$__parse_args__set_9"; shift ;;
+      --asset-url)    @set __parse_args__set_10 "$__parse_args__args" '.asset_url' "$2"; __parse_args__args="$__parse_args__set_10"; shift ;;
+      --asset-dir)    @set __parse_args__set_11 "$__parse_args__args" '.asset_dir' "$2"; __parse_args__args="$__parse_args__set_11"; shift ;;
+      --description)  @set __parse_args__set_12 "$__parse_args__args" '.description' "$2"; __parse_args__args="$__parse_args__set_12"; shift ;;
+      --homepage)     @set __parse_args__set_13 "$__parse_args__args" '.homepage' "$2"; __parse_args__args="$__parse_args__set_13"; shift ;;
+      --license)      @set __parse_args__set_14 "$__parse_args__args" '.license' "$2"; __parse_args__args="$__parse_args__set_14"; shift ;;
+      --bin)          @set __parse_args__set_15 "$__parse_args__args" '.bin' "$2"; __parse_args__args="$__parse_args__set_15"; shift ;;
+      --artifact-name) @set __parse_args__set_16 "$__parse_args__args" '.artifact' "$2"; __parse_args__args="$__parse_args__set_16"; shift ;;
       -*)
         error "Unknown option: $1"
         exit 1

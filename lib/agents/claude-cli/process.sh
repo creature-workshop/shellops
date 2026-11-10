@@ -61,10 +61,11 @@ args:
   $3  The run id
 FUN
 __agents__claude_cli__started() {
-  @obj \
+  @obj __agents__claude_cli__started__out \
     '.agent_id' "$2" \
     '.run_id'   "$3" \
     '.url'      "$(agents__headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$2" "$3")/out"
+  println "$__agents__claude_cli__started__out"
 }
 
 :<<'FUN'
@@ -85,12 +86,13 @@ args:
   $5  The flag the command line names the session with
 FUN
 __agents__claude_cli__new_start() {
-  @obj \
+  @obj __agents__claude_cli__new_start__out \
     '.agent'        "$1" \
     '.run'          "$2" \
     '.prompt'       "$3" \
     '.key'          "$4" \
     '.session_flag' "$5"
+  println "$__agents__claude_cli__new_start__out"
 }
 
 :<<'FUN'
@@ -102,14 +104,16 @@ args:
   $2  The start ({agent, run, prompt, key, session_flag})
 FUN
 __agents__claude_cli__start() {
-  __agents__claude_cli__start__agent="$(@get "$2" '.agent')"
-  __agents__claude_cli__start__id="$(@get "$2" '.run')"
+  @get __agents__claude_cli__start__agent "$2" '.agent'
+  @get __agents__claude_cli__start__id "$2" '.run'
   __agents__claude_cli__start__dir="$(agents__headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__start__agent" "$__agents__claude_cli__start__id")"
-  __agents__claude_cli__start__run="$(@obj \
+  @get __agents__claude_cli__start__get_1 "$2" '.prompt'
+  @get __agents__claude_cli__start__get_2 "$2" '.key'
+  @obj __agents__claude_cli__start__run \
     '.dir'    "$__agents__claude_cli__start__dir" \
-    '.prompt' "$(@get "$2" '.prompt')" \
+    '.prompt' "$__agents__claude_cli__start__get_1" \
     '.cwd'    "$(agents__headless__workspace "$__agents__claude_cli__CONTEXT" "$1")" \
-    '.key'    "$(@get "$2" '.key')")"
+    '.key'    "$__agents__claude_cli__start__get_2"
   __agents__claude_cli__start__argv="$(__agents__claude_cli__argv "$1" "$2")"
   agents__headless__start "$__agents__claude_cli__CONTEXT" "$__agents__claude_cli__start__run" "$__agents__claude_cli__start__argv"
 }
@@ -132,7 +136,8 @@ args:
   $2  The start ({agent, run, prompt, key, session_flag})
 FUN
 __agents__claude_cli__argv() {
-  @jq "$__agents__claude_cli__ARGV" "$1" \
+  @jq __agents__claude_cli__argv__out "$__agents__claude_cli__ARGV" "$1" \
     --argjson defaults "$(__agents__claude_cli__new_options)" \
     --argjson start "$2"
+  println "$__agents__claude_cli__argv__out"
 }

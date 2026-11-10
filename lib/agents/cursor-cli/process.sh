@@ -132,11 +132,11 @@ args:
   $5  The key
 FUN
 __agents__cursor_cli__start() {
-  __agents__cursor_cli__start__run="$(@obj \
+  @obj __agents__cursor_cli__start__run \
     '.dir'    "$(agents__headless__run_dir "$__agents__cursor_cli__CONTEXT" "$1" "$2" "$3")" \
     '.prompt' "$4" \
     '.cwd'    "$__agents__cursor_cli__HERE" \
-    '.key'    "$5")"
+    '.key'    "$5"
   agents__headless__start \
     "$__agents__cursor_cli__CONTEXT" \
     "$__agents__cursor_cli__start__run" \
@@ -159,14 +159,19 @@ FUN
 __agents__cursor_cli__argv() {
   __agents__cursor_cli__argv__command="$(__agents__cursor_cli__command "$1")"
   __agents__cursor_cli__argv__workspace="$(agents__headless__workspace "$__agents__cursor_cli__CONTEXT" "$1")"
-  __agents__cursor_cli__argv__args="$(@arr \
-    "$(@wrap "$__agents__cursor_cli__argv__command")" \
+  @wrap __agents__cursor_cli__argv__wrap_1 "$__agents__cursor_cli__argv__command"
+  @wrap __agents__cursor_cli__argv__wrap_2 "$__agents__cursor_cli__argv__workspace"
+  @wrap __agents__cursor_cli__argv__wrap_3 "$2"
+  @arr __agents__cursor_cli__argv__args \
+    "$__agents__cursor_cli__argv__wrap_1" \
     -p --trust --output-format text \
-    --workspace "$(@wrap "$__agents__cursor_cli__argv__workspace")" \
-    --resume "$(@wrap "$2")")"
+    --workspace "$__agents__cursor_cli__argv__wrap_2" \
+    --resume "$__agents__cursor_cli__argv__wrap_3"
   __agents__cursor_cli__argv__args="$(__agents__cursor_cli__with_force "$__agents__cursor_cli__argv__args" "$1")"
   __agents__cursor_cli__argv__args="$(agents__headless__with_model "$__agents__cursor_cli__argv__args" "$1")"
-  @push "$__agents__cursor_cli__argv__args" '.' "$(@wrap "$3")"
+  @wrap __agents__cursor_cli__argv__wrap_4 "$3"
+  @push __agents__cursor_cli__argv__out "$__agents__cursor_cli__argv__args" '.' "$__agents__cursor_cli__argv__wrap_4"
+  println "$__agents__cursor_cli__argv__out"
 }
 
 :<<'FUN'
@@ -192,13 +197,14 @@ args:
   $2  The key
 FUN
 __agents__cursor_cli__models() {
-  __agents__cursor_cli__models__ids="$(@arr)"
+  @arr __agents__cursor_cli__models__ids
   __agents__cursor_cli__models__lines="$(CURSOR_API_KEY="$2" "$(__agents__cursor_cli__command "$1")" models)" || return 1
   for __agents__cursor_cli__models__line in $__agents__cursor_cli__models__lines; do
-    __agents__cursor_cli__models__ids="$(@push "$__agents__cursor_cli__models__ids" "$(@obj '.id' "$__agents__cursor_cli__models__line")")"
+    @obj __agents__cursor_cli__models__obj_5 '.id' "$__agents__cursor_cli__models__line"
+    @push __agents__cursor_cli__models__ids "$__agents__cursor_cli__models__ids" "$__agents__cursor_cli__models__obj_5"
   done
   case "$__agents__cursor_cli__models__lines" in
-    "$__agents__cursor_cli__NO_MODELS"*) @arr ;;
+    "$__agents__cursor_cli__NO_MODELS"*) @arr __agents__cursor_cli__models__out; println "$__agents__cursor_cli__models__out" ;;
     *) printf '%s\n' "$__agents__cursor_cli__models__ids" ;;
   esac
 }

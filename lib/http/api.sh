@@ -84,7 +84,8 @@ carries: every value percent-encoded, the pairs joined with &.
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 PUB_FUN
 http__query_string() {
-  @jq "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
+  @jq __http__query_string__out "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
+  println "$__http__query_string__out"
 }
 
 :<<'PUB_FUN'
@@ -94,8 +95,9 @@ path segment or a parameter value.
   http__encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
 PUB_FUN
 http__encode() {
-  __http__encode__string="$(@wrap "$1")"
-  @jq "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
+  @wrap __http__encode__string "$1"
+  @jq __http__encode__out "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
+  println "$__http__encode__out"
 }
 
 :<<'PUB_FUN'
@@ -118,7 +120,7 @@ Usage:
 PUB_FUN
 http__get() {
   __http__get__options="${2:-}"
-  [ -n "$__http__get__options" ] || __http__get__options="$(@obj)"
+  [ -n "$__http__get__options" ] || @obj __http__get__options
   http__request "GET" "$1" "" "$__http__get__options"
 }
 
@@ -133,10 +135,10 @@ PUB_FUN
 http__post() {
   __http__post__body="${2:-}"
   __http__post__options="${3:-}"
-  [ -n "$__http__post__options" ] || __http__post__options="$(@obj)"
+  [ -n "$__http__post__options" ] || @obj __http__post__options
 
-  __http__post__content_type="$(@get "$__http__post__options" '.content_type' 'application/json')"
-  __http__post__options="$(@set "$__http__post__options" '.content_type' "$__http__post__content_type")"
+  @get __http__post__content_type "$__http__post__options" '.content_type' 'application/json'
+  @set __http__post__options "$__http__post__options" '.content_type' "$__http__post__content_type"
 
   http__request "POST" "$1" "$__http__post__body" "$__http__post__options"
 }
@@ -151,10 +153,10 @@ PUB_FUN
 http__put() {
   __http__put__body="${2:-}"
   __http__put__options="${3:-}"
-  [ -n "$__http__put__options" ] || __http__put__options="$(@obj)"
+  [ -n "$__http__put__options" ] || @obj __http__put__options
 
-  __http__put__content_type="$(@get "$__http__put__options" '.content_type' 'application/json')"
-  __http__put__options="$(@set "$__http__put__options" '.content_type' "$__http__put__content_type")"
+  @get __http__put__content_type "$__http__put__options" '.content_type' 'application/json'
+  @set __http__put__options "$__http__put__options" '.content_type' "$__http__put__content_type"
 
   http__request "PUT" "$1" "$__http__put__body" "$__http__put__options"
 }
@@ -169,10 +171,10 @@ PUB_FUN
 http__patch() {
   __http__patch__body="${2:-}"
   __http__patch__options="${3:-}"
-  [ -n "$__http__patch__options" ] || __http__patch__options="$(@obj)"
+  [ -n "$__http__patch__options" ] || @obj __http__patch__options
 
-  __http__patch__content_type="$(@get "$__http__patch__options" '.content_type' 'application/json')"
-  __http__patch__options="$(@set "$__http__patch__options" '.content_type' "$__http__patch__content_type")"
+  @get __http__patch__content_type "$__http__patch__options" '.content_type' 'application/json'
+  @set __http__patch__options "$__http__patch__options" '.content_type' "$__http__patch__content_type"
 
   http__request "PATCH" "$1" "$__http__patch__body" "$__http__patch__options"
 }
@@ -185,7 +187,7 @@ Usage:
 PUB_FUN
 http__delete() {
   __http__delete__options="${2:-}"
-  [ -n "$__http__delete__options" ] || __http__delete__options="$(@obj)"
+  [ -n "$__http__delete__options" ] || @obj __http__delete__options
   http__request "DELETE" "$1" "" "$__http__delete__options"
 }
 
@@ -206,7 +208,7 @@ http__upload() {
   __http__upload__url="$1"
   __http__upload__filepath="$2"
   __http__upload__options="${3:-}"
-  [ -n "$__http__upload__options" ] || __http__upload__options="$(@obj)"
+  [ -n "$__http__upload__options" ] || @obj __http__upload__options
 
   __http__reset_failure_detail
 
@@ -245,11 +247,96 @@ http__upload() {
   @unlet __http__upload__ auth accept upload_mode method content_type form_field
 }
 
+# CONST: The hosts GitHub serves downloads from, which the download mirror stands in for.
+__http__GITHUB_DOWNLOAD_HOSTS="github.com objects.githubusercontent.com raw.githubusercontent.com"
+
+:<<'PUB_FUN'
+Prints the URL a download of <url> really fetches. When OPS_DOWNLOAD_MIRROR
+names a base URL, a download from one of GitHub's hosts goes to the mirror
+instead. The mirror's root stands for github.com, so a github.com path is
+kept as it is; raw.githubusercontent.com and objects.githubusercontent.com
+sit under a path named after the host. Every other URL, and every URL
+while the variable is unset, is printed unchanged. http__download applies
+this to every download, so a recipe composes the upstream URL and never
+reads the variable itself.
+
+  OPS_DOWNLOAD_MIRROR=http://cache.ci.svc http__download_url https://github.com/o/r/releases/download/v1/a.tgz
+    ->  http://cache.ci.svc/o/r/releases/download/v1/a.tgz
+  OPS_DOWNLOAD_MIRROR=http://cache.ci.svc http__download_url https://raw.githubusercontent.com/o/r/main/f.sh
+    ->  http://cache.ci.svc/raw.githubusercontent.com/o/r/main/f.sh
+  http__download_url https://go.dev/dl/go1.25.tar.gz  ->  https://go.dev/dl/go1.25.tar.gz
+PUB_FUN
+http__download_url() {
+  __http__download_url__mirror="${OPS_DOWNLOAD_MIRROR:-}"
+  __http__download_url__path="$(__http__mirror_path "$1")"
+
+  if @defined "$__http__download_url__mirror" && @defined "$__http__download_url__path"; then
+    println "${__http__download_url__mirror%/}/$__http__download_url__path"
+  else
+    println "$1"
+  fi
+}
+
+:<<'PUB_FUN'
+Prints the Authorization value a download of <url> carries when the caller
+names none: GitHub's token scheme with GITHUB_TOKEN for a download from
+github.com while that variable is set, and nothing otherwise. GitHub
+throttles anonymous downloads and spares authenticated ones. A download the
+mirror serves is not on github.com, so it carries no token.
+
+  GITHUB_TOKEN=t http__download_auth https://github.com/o/r/releases/download/v1/a.tgz  ->  token t
+  GITHUB_TOKEN=t http__download_auth https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
+PUB_FUN
+http__download_auth() {
+  if @is_true "$(__http__on_github "$1")" && @defined "${GITHUB_TOKEN:-}"; then
+    println "token $GITHUB_TOKEN"
+  fi
+}
+
+: <<'FUN'
+Prints the path the mirror serves <url> under: the URL's own path for
+github.com, the host and then the path for GitHub's other download hosts,
+and nothing for a URL on any other host.
+
+  __http__mirror_path https://github.com/o/r/releases/download/v1/a.tgz  ->  o/r/releases/download/v1/a.tgz
+  __http__mirror_path https://raw.githubusercontent.com/o/r/main/f.sh    ->  raw.githubusercontent.com/o/r/main/f.sh
+  __http__mirror_path https://go.dev/dl/go1.25.tar.gz                   ->  (nothing)
+FUN
+__http__mirror_path() {
+  if @is_true "$(__http__on_github "$1")"; then
+    println "${1#https://github.com/}"
+    return 0
+  fi
+
+  for __http__mirror_path__host in $__http__GITHUB_DOWNLOAD_HOSTS; do
+    if [ "${1#"https://$__http__mirror_path__host/"}" != "$1" ]; then
+      println "${1#https://}"
+      return 0
+    fi
+  done
+}
+
+: <<'FUN'
+Prints true when <url> is on github.com itself, false otherwise.
+FUN
+__http__on_github() {
+  if [ "${1#https://github.com/}" != "$1" ]; then
+    println true
+  else
+    println false
+  fi
+}
+
 :<<'PUB_FUN'
 Downloads a file from a URL to a local path with retry on failure.
 
 Unlike http__get, this writes directly to disk via curl -o, making it
 safe for binary content (tarballs, images, etc.).
+
+The URL fetched is the one http__download_url prints for <url>, so a
+download from GitHub goes through the mirror OPS_DOWNLOAD_MIRROR names when
+it is set. With no auth option, the request carries what http__download_auth
+prints for that URL: GITHUB_TOKEN for a download from github.com.
 
 Parameters:
   url       Full download URL
@@ -264,12 +351,19 @@ Usage:
   http__download "$url" "$dest" '{"retries":5}'
 PUB_FUN
 http__download() {
-  __http__download__url="$1"
+  __http__download__url="$(http__download_url "$1")"
   __http__download__dest="$2"
   __http__download__options="${3:-}"
-  [ -n "$__http__download__options" ] || __http__download__options="$(@obj)"
+  [ -n "$__http__download__options" ] || @obj __http__download__options
 
-  __http__download__auth="$(@get "$__http__download__options" '.auth' '')"
+  if [ "$__http__download__url" != "$1" ]; then
+    log "downloading $1 through the mirror OPS_DOWNLOAD_MIRROR names: $__http__download__url"
+  fi
+
+  @get __http__download__auth "$__http__download__options" '.auth' ''
+  if ! @defined "$__http__download__auth"; then
+    __http__download__auth="$(http__download_auth "$__http__download__url")"
+  fi
 
   set -- -fSL -o "$__http__download__dest"
 
@@ -306,6 +400,22 @@ __http__download_attempt() {
   return 1
 }
 
+:<<'FUN'
+Prints the request body <body> as it goes on the wire: a struct as JSON,
+whatever form the structs backend holds it in, since JSON is what a server
+reads; any other text as written.
+
+  __http__body_on_the_wire "$(@obj .a 1)"  ->  {"a": 1}, over lines
+  __http__body_on_the_wire 'grant_type=x'  ->  grant_type=x
+FUN
+__http__body_on_the_wire() {
+  if @dump __http__body_on_the_wire__json "$1" 2>/dev/null; then
+    println "$__http__body_on_the_wire__json"
+  else
+    println "$1"
+  fi
+}
+
 :<<'PUB_FUN'
 Low-level HTTP request with automatic retry on server errors.
 
@@ -332,7 +442,7 @@ http__request() {
   __http__request__url="$2"
   __http__request__body="${3:-}"
   __http__request__options="${4:-}"
-  [ -n "$__http__request__options" ] || __http__request__options="$(@obj)"
+  [ -n "$__http__request__options" ] || @obj __http__request__options
 
   __http__reset_failure_detail
 
@@ -350,6 +460,7 @@ http__request() {
   fi
 
   if [ -n "$__http__request__body" ]; then
+    __http__request__body="$(__http__body_on_the_wire "$__http__request__body")"
     set -- "$@" --data "$__http__request__body"
   fi
 
@@ -370,7 +481,8 @@ array; empty when the options name none.
   __http__header_flags '{"headers":{"x-api-key":"k"}}'  ->  ["-H","x-api-key: k"]
 FUN
 __http__header_flags() {
-  @jq "$__http__DIR/header_flags.jq" "$1"
+  @jq __http__header_flags__out "$__http__DIR/header_flags.jq" "$1"
+  println "$__http__header_flags__out"
 }
 
 :<<'FUN'

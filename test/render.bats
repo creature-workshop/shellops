@@ -24,19 +24,22 @@ setup() {
 
 @test "collect_sources: a directory contributes its .tex and .md files in name order and nothing else" {
   touch "$SRC/notes.txt"
-  run collect_sources "$(@arr "$SRC")"
+  @arr at1 "$SRC"
+  run collect_sources "$at1"
   assert_success
-  assert_output "[\"$MD\",\"$TEX\"]"
+  assert_struct "[\"$MD\",\"$TEX\"]"
 }
 
 @test "collect_sources: a file is taken as it is and paths accumulate in order" {
-  run collect_sources "$(@arr "$TEX" "$MD")"
+  @arr at2 "$TEX" "$MD"
+  run collect_sources "$at2"
   assert_success
-  assert_output "[\"$TEX\",\"$MD\"]"
+  assert_struct "[\"$TEX\",\"$MD\"]"
 }
 
 @test "collect_sources: a path that is neither a file nor a directory fails" {
-  run collect_sources "$(@arr "$SRC/missing.tex")"
+  @arr at3 "$SRC/missing.tex"
+  run collect_sources "$at3"
   assert_failure
   assert_output --partial "source not found"
 }
@@ -49,19 +52,21 @@ setup() {
 }
 
 @test "render_all: renders every source, markdown through pandoc and the template, and writes a valid artifacts.json" {
-  run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$(@arr "$SRC")")"
+  @arr at4 "$SRC"
+  run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$at4")"
   assert_success
-  assert_output "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
+  assert_equal "$(printf '%s\n' "$output" | jq -c .)" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   [ -f "$OUT/one-pager.pdf" ]
   [ -f "$OUT/report.pdf" ]
   [ -f "$OUT/.tex/one-pager.tex" ]
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   tarball__validate_artifacts "$(cat "$OUT/artifacts.json")"
   grep -q -- "--template $TEMPLATE" "$TOOL_STUB_LOG"
 }
 
 @test "render_all: an empty source list fails before touching the outdir" {
-  run render_all "$OUT" "" "$(@arr)"
+  @arr at5
+  run render_all "$OUT" "" "$at5"
   assert_failure
   assert_output --partial "no sources to render"
   [ ! -d "$OUT" ]
@@ -72,13 +77,13 @@ setup() {
   assert_success
   [ -f "$OUT/one-pager.pdf" ]
   [ -f "$OUT/report.pdf" ]
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
 }
 
 @test "render: sources repeat, and a single file renders alone" {
   run main --outdir "$OUT" "$TEX"
   assert_success
-  [ "$(cat "$OUT/artifacts.json")" = "[\"$OUT/report.pdf\"]" ]
+  assert_equal "$(jq -c . "$OUT/artifacts.json")" "[\"$OUT/report.pdf\"]"
 }
 
 @test "render: without a source it prints the usage and fails" {

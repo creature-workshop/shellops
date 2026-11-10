@@ -37,7 +37,8 @@ and when git refuses the repository because another user owns its files.
 Usage: git__repository_readable
 PUB_FUN
 git__repository_readable() {
-  @succeeds __git__read_git_dir
+  @succeeds __git__repository_readable__out __git__read_git_dir
+  println "$__git__repository_readable__out"
 }
 
 : <<'FUN'
@@ -96,7 +97,8 @@ git__trees_match() {
   __git__trees_match__left="$(git__tree_of "$1")" || return 1
   __git__trees_match__right="$(git__tree_of "$2")" || return 1
 
-  @succeeds [ "$__git__trees_match__left" = "$__git__trees_match__right" ]
+  @succeeds __git__trees_match__out [ "$__git__trees_match__left" = "$__git__trees_match__right" ]
+  println "$__git__trees_match__out"
 }
 
 :<<'PUB_FUN'
@@ -111,11 +113,13 @@ PUB_FUN
 git__differing_files() {
   __git__differing_files__listed="$(git -C "$(__git__repo)" diff --name-only "$1" "$2")" || return 1
   if ! @defined "$__git__differing_files__listed"; then
-    @arr
+    @arr __git__differing_files__out
+    println "$__git__differing_files__out"
     return 0
   fi
 
-  @split "$__git__differing_files__listed"
+  @split __git__differing_files__out "$__git__differing_files__listed"
+  println "$__git__differing_files__out"
 }
 
 :<<'PUB_FUN'
@@ -130,9 +134,10 @@ Usage: git__trees_match_outside <ref_a> <ref_b> <masked>
 PUB_FUN
 git__trees_match_outside() {
   __git__trees_match_outside__differing="$(git__differing_files "$1" "$2")" || return 1
-  __git__trees_match_outside__masked="$(@map __git__path_from_root "$3")"
+  @map __git__trees_match_outside__masked __git__path_from_root "$3"
 
-  @all __git__path_masked "$__git__trees_match_outside__differing" "$__git__trees_match_outside__masked"
+  @all __git__trees_match_outside__out __git__path_masked "$__git__trees_match_outside__differing" "$__git__trees_match_outside__masked"
+  println "$__git__trees_match_outside__out"
 }
 
 :<<'FUN'
@@ -142,7 +147,7 @@ root's own prefix dropped from an absolute one.
   __git__path_from_root '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (repository at /p)
 FUN
 __git__path_from_root() {
-  __git__path_from_root__path="$(@unwrap "$1")"
+  @unwrap __git__path_from_root__path "$1"
   __git__path_from_root__root="$(__git__repo)"
 
   printf '%s\n' "${__git__path_from_root__path#"$__git__path_from_root__root"/}"
@@ -152,16 +157,18 @@ __git__path_from_root() {
 @all predicate: succeeds when the wrapped path $1 is among the masked paths $2.
 FUN
 __git__path_masked() {
-  __git__path_masked__path="$(@unwrap "$1")"
+  @unwrap __git__path_masked__path "$1"
 
-  @is_true "$(@any __git__path_eq "$2" "$__git__path_masked__path")"
+  @any __git__path_masked__any_1 __git__path_eq "$2" "$__git__path_masked__path"
+  @is_true "$__git__path_masked__any_1"
 }
 
 :<<'FUN'
 @any predicate: succeeds when the wrapped path $1 equals $2.
 FUN
 __git__path_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __git__path_eq__unwrap_2 "$1"
+  [ "$__git__path_eq__unwrap_2" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -186,11 +193,13 @@ PUB_FUN
 git__files_at() {
   __git__files_at__listed="$(git -C "$(__git__repo)" ls-tree -r --name-only "$1")" || return 1
   if ! @defined "$__git__files_at__listed"; then
-    @arr
+    @arr __git__files_at__out
+    println "$__git__files_at__out"
     return 0
   fi
 
-  @split "$__git__files_at__listed"
+  @split __git__files_at__out "$__git__files_at__listed"
+  println "$__git__files_at__out"
 }
 
 :<<'PUB_FUN'
@@ -235,7 +244,8 @@ Usage: git__is_shallow
 PUB_FUN
 git__is_shallow() {
   __git__is_shallow__common="$(git -C "$(__git__repo)" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
-  @succeeds [ -f "$__git__is_shallow__common/shallow" ]
+  @succeeds __git__is_shallow__out [ -f "$__git__is_shallow__common/shallow" ]
+  println "$__git__is_shallow__out"
 }
 
 :<<'PUB_FUN'
@@ -252,12 +262,14 @@ Usage: git__history_reaches <since>
 PUB_FUN
 git__history_reaches() {
   if @is_false "$(git__is_shallow)"; then
-    @true
+    @true __git__history_reaches__out
+    println "$__git__history_reaches__out"
     return 0
   fi
   __git__history_reaches__since="$(time__epoch_of "$1")" || return 1
   __git__history_reaches__boundary="$(git -C "$(__git__repo)" rev-list --max-parents=0 --format=%ct HEAD 2>/dev/null | grep -v '^commit ' | sort -n | tail -n 1)"
-  @succeeds [ "${__git__history_reaches__boundary:-0}" -le "$__git__history_reaches__since" ]
+  @succeeds __git__history_reaches__out [ "${__git__history_reaches__boundary:-0}" -le "$__git__history_reaches__since" ]
+  println "$__git__history_reaches__out"
 }
 
 :<<'PUB_FUN'
@@ -493,7 +505,8 @@ and for a path outside any repository.
 Usage: git__is_main_worktree "$dir"
 PUB_FUN
 git__is_main_worktree() {
-  @succeeds @defined "$(git__main_worktree_root "$1")"
+  @succeeds __git__is_main_worktree__out @defined "$(git__main_worktree_root "$1")"
+  println "$__git__is_main_worktree__out"
 }
 
 :<<'PUB_FUN'
@@ -514,7 +527,8 @@ Prints true when <branch> is a local branch of the repository, false otherwise.
 Usage: git__branch_exists feat/some-slug
 PUB_FUN
 git__branch_exists() {
-  @succeeds git -C "$(__git__repo)" show-ref --verify --quiet "refs/heads/$1"
+  @succeeds __git__branch_exists__out git -C "$(__git__repo)" show-ref --verify --quiet "refs/heads/$1"
+  println "$__git__branch_exists__out"
 }
 
 :<<'PUB_FUN'
@@ -527,9 +541,11 @@ PUB_FUN
 git__worktree_clean() {
   __git__worktree_clean__status="$(git -C "$1" status --porcelain --ignore-submodules=all)"
   if @defined "$__git__worktree_clean__status"; then
-    @false
+    @false __git__worktree_clean__out
+    println "$__git__worktree_clean__out"
   else
-    @true
+    @true __git__worktree_clean__out
+    println "$__git__worktree_clean__out"
   fi
 }
 
@@ -545,10 +561,12 @@ git__remote_branch_gone() {
   __git__remote_branch_gone__upstream="$(git -C "$(__git__repo)" for-each-ref --format='%(upstream)' "refs/heads/$1")"
   __git__remote_branch_gone__track="$(git -C "$(__git__repo)" for-each-ref --format='%(upstream:track)' "refs/heads/$1")"
   if ! @defined "$__git__remote_branch_gone__upstream"; then
-    @false
+    @false __git__remote_branch_gone__out
+    println "$__git__remote_branch_gone__out"
     return 0
   fi
-  @succeeds [ "$__git__remote_branch_gone__track" = "[gone]" ]
+  @succeeds __git__remote_branch_gone__out [ "$__git__remote_branch_gone__track" = "[gone]" ]
+  println "$__git__remote_branch_gone__out"
 }
 
 :<<'PUB_FUN'
@@ -609,7 +627,8 @@ PUB_FUN
 git__branch_merged() {
   __git__branch_merged__target="${2:-${GIT_REMOTE:-origin}/$(git__default_branch)}"
   if git -C "$(__git__repo)" merge-base --is-ancestor "$1" "$__git__branch_merged__target" 2>/dev/null; then
-    @true
+    @true __git__branch_merged__out
+    println "$__git__branch_merged__out"
     return 0
   fi
   git__remote_branch_gone "$1"
@@ -742,10 +761,10 @@ the accumulator itself rather than handing it back to a caller in another
 shell.
 FUN
 __git__collect_invocations() {
-  __git__collect_invocations__list="$(@arr)"
+  @arr __git__collect_invocations__list
   while IFS= read -r __git__collect_invocations__line; do
     __git__collect_invocations__one="$(__git__invocation "$__git__collect_invocations__line")"
-    __git__collect_invocations__list="$(@push "$__git__collect_invocations__list" "$__git__collect_invocations__one")"
+    @push __git__collect_invocations__list "$__git__collect_invocations__list" "$__git__collect_invocations__one"
   done
   println "$__git__collect_invocations__list"
 }
@@ -761,8 +780,10 @@ __git__invocation() {
   __git__invocation__rest="${1#*"$__git__TAB"}"
   __git__invocation__verb="${__git__invocation__rest%%"$__git__TAB"*}"
   __git__invocation__args="${__git__invocation__rest#*"$__git__TAB"}"
-  @obj \
+  @split __git__invocation__split_3 "$__git__invocation__args" "$__git__WORD_SEPARATOR"
+  @obj __git__invocation__out \
     '.dir' "$__git__invocation__dir" \
     '.verb' "$__git__invocation__verb" \
-    '.args' "$(@split "$__git__invocation__args" "$__git__WORD_SEPARATOR")"
+    '.args' "$__git__invocation__split_3"
+  println "$__git__invocation__out"
 }

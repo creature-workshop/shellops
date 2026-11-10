@@ -22,7 +22,8 @@ Prints true when terraform is on PATH, false when it is not.
 Usage: terraform__available
 PUB_FUN
 terraform__available() {
-  @succeeds __terraform__on_path
+  @succeeds __terraform__available__out __terraform__on_path
+  println "$__terraform__available__out"
 }
 
 : <<'FUN'

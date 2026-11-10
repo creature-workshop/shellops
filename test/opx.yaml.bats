@@ -33,29 +33,29 @@ awkward_at() {
 
 @test "from_yaml: a plain scalar is a null, a boolean or a number only when it is written as one" {
   run awkward_at '.variables | [.GIT_DEPTH, (.ratio == -1500), .nothing, .tilde, .clean, ."plain version"]'
-  assert_output '[1,true,null,null,true,"1.2.3"]'
+  assert_struct '[1,true,null,null,true,"1.2.3"]'
 }
 
 @test "from_yaml: a quoted scalar is a string, its escapes read, and a '#' inside a value is no comment" {
   run awkward_at '.variables | [.version, ."single '"'"'quoted'"'"' key", .url, .escaped]'
-  assert_output '["1.0","it'"'"'s plain","http://example.com/a#b","a \"quote\",\ta tab\nand a line"]'
+  assert_struct '["1.0","it'"'"'s plain","http://example.com/a#b","a \"quote\",\ta tab\nand a line"]'
 }
 
 @test "from_yaml: a flow collection on one line, nested, a member with no value null" {
   run awkward_at '[.stages, .variables.flow, .variables."empty map", .variables."empty list"]'
-  assert_output '[["build","test"],{"a":1,"b":["x","y, z"],"c":null},{},[]]'
+  assert_struct '[["build","test"],{"a":1,"b":["x","y, z"],"c":null},{},[]]'
 }
 
 @test "from_yaml: a literal block keeps its lines, a folded one joins them, and the mark says how it ends" {
   run awkward_at '.jobs[0].script[1:] + [.jobs[1].keep, .jobs[1].strip]'
-  assert_output '["one\n  two # not a comment\n\nthree\n","folded onto one line\nand a second","kept\n\n","stripped"]'
+  assert_struct '["one\n  two # not a comment\n\nthree\n","folded onto one line\nand a second","kept\n\n","stripped"]'
 }
 
 @test "from_yaml: a sequence at its key's own indentation, one nested on a dash, and a mapping under a bare dash" {
   run awkward_at '[(.jobs | map(.name)), .jobs[1].rules]'
   # The fixture's rule names a CI variable, which stays as written.
   # shellcheck disable=SC2016
-  assert_output '[["test","deploy"],[["nested","sequence"],{"if":"$CI_COMMIT_TAG"}]]'
+  assert_struct '[["test","deploy"],[["nested","sequence"],{"if":"$CI_COMMIT_TAG"}]]'
 }
 
 @test "from_yaml: a document that holds nothing is null, and a scalar document is the scalar" {
@@ -141,5 +141,5 @@ awkward_at() {
   assert_output 'x'
 
   run opx__to_yaml < <(opx__from_json <<< '[]')
-  assert_output '[]'
+  assert_struct '[]'
 }

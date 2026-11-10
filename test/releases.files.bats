@@ -40,7 +40,7 @@ make_repo() {
 # version files are the lockfile and the workspace manifest, the latter
 # named from the filesystem's root as the ecosystem names it.
 stub_ecosystem() {
-  ecosystems__version_files() { @arr engine/Cargo.lock "$WORK/engine/Cargo.toml"; }
+  ecosystems__version_files() { @arr __ecosystems__version_files__out engine/Cargo.lock "$WORK/engine/Cargo.toml"; println "$__ecosystems__version_files__out"; }
 }
 
 # Commits the files given, each written to, as one commit under <message>.
@@ -61,7 +61,7 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__commits_mixing_version_files: a commit mixing a version file with another is named with the files outside the set" {
@@ -73,9 +73,13 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_equal "$(@len "$output")" 1
-  assert_equal "$(@get "$output" '.[0].commit')" "$mixing"
-  assert_equal "$(@join "$(@get "$output" '.[0].files')" ",")" "README.md"
+  @len at1 "$output"
+  assert_equal "$at1" 1
+  @get at2 "$output" '.[0].commit'
+  assert_equal "$at2" "$mixing"
+  @get at3 "$output" '.[0].files'
+  @join at4 "$at3" ","
+  assert_equal "$at4" "README.md"
 }
 
 @test "releases__commits_mixing_version_files: a version file the ecosystem named from the filesystem's root is still one of the set" {
@@ -84,24 +88,25 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__commits_mixing_version_files: nothing after the base is nothing to name" {
   stub_ecosystem
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "releases__release_files: on shellops, the lock, the workspace lockfile and every Cargo manifest the version sync writes" {
   command -v cargo >/dev/null 2>&1 || skip "cargo is not installed"
   export PROJ="$SHELLOPS_DIR"
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
 
   run releases__release_files
   assert_success
-  assert_equal "$(@map __releases__files__relative "$output")" "$(@arr \
+  @map at5 __releases__files__relative "$output"
+  @arr at6 \
     .ops/lock \
     engine/Cargo.lock \
     engine/Cargo.toml \
@@ -109,5 +114,5 @@ commit_touching() {
     engine/lowering/Cargo.toml \
     engine/parser/Cargo.toml \
     engine/resolver/Cargo.toml
-  )"
+  assert_equal "$at5" "$at6"
 }

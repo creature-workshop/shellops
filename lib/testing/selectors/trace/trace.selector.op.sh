@@ -50,14 +50,18 @@ FUN
       return 0
     fi
 
-    __trace_select__commit="$(@get "$__trace_select__map" '.commit')"
+    @get __trace_select__commit "$__trace_select__map" '.commit'
     __trace_select__diff="$(git__diff_name_status "$__trace_select__commit" HEAD)" || return 1
     log "testing/selectors: trace: selecting against the map recorded at $(printf '%s' "$__trace_select__commit" | cut -c1-8)."
-    @jq "$__testing__selectors__trace__SELECT" "$__trace_select__map" \
+    @split __at1 "$__trace_select__diff"
+    @obj __at2
+    @get __at3 "$2" '.suites' "$__at2"
+    @jq __at_out "$__testing__selectors__trace__SELECT" "$__trace_select__map" \
       -L "$SHELLOPS_DIR/lib/testing/jq" \
-      --argjson diff "$(@split "$__trace_select__diff")" \
+      --argjson diff "$__at1" \
       --argjson changed "$1" \
-      --argjson suites "$(@get "$2" '.suites' "$(@obj)")"
+      --argjson suites "$__at3"
+    println "$__at_out"
   }
 }
 
@@ -69,7 +73,11 @@ args:
   $1  The changed files (struct array)
 FUN
 __testing__selectors__trace__nothing() {
-  @obj '.tests' "$(@obj)" '.claimed' "$(@arr)" '.unclaimed' "$1" '.known' "$(@obj)"
+  @obj __testing__selectors__trace__nothing__obj_4
+  @arr __testing__selectors__trace__nothing__arr_5
+  @obj __testing__selectors__trace__nothing__obj_6
+  @obj __testing__selectors__trace__nothing__out '.tests' "$__testing__selectors__trace__nothing__obj_4" '.claimed' "$__testing__selectors__trace__nothing__arr_5" '.unclaimed' "$1" '.known' "$__testing__selectors__trace__nothing__obj_6"
+  println "$__testing__selectors__trace__nothing__out"
 }
 
 :<<'FUN'
@@ -140,21 +148,25 @@ args:
   $2  The cutoff timestamp (time__utc_timestamp form)
 FUN
 __testing__selectors__trace__usable() {
-  __testing__selectors__trace__usable__commit="$(@get "$1" '.commit' '')"
+  @get __testing__selectors__trace__usable__commit "$1" '.commit' ''
   if ! @defined "$__testing__selectors__trace__usable__commit"; then
     log "testing/selectors: trace: a map recorded outside CI names no commit; not selecting by it."
-    @false
+    @false __testing__selectors__trace__usable__out
+    println "$__testing__selectors__trace__usable__out"
     return 0
   fi
-  if [ "$(@get "$1" '.recorded_at')" \< "$2" ]; then
+  if @get __testing__selectors__trace__usable__get_7 "$1" '.recorded_at'; [ "$__testing__selectors__trace__usable__get_7" \< "$2" ]; then
     log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is older than $(testing__trace__map_age_days) days; not selecting by it."
-    @false
+    @false __testing__selectors__trace__usable__out
+    println "$__testing__selectors__trace__usable__out"
     return 0
   fi
   if @is_false "$(git__is_ancestor "$__testing__selectors__trace__usable__commit" HEAD)"; then
     log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is not in the head's history; not selecting by it."
-    @false
+    @false __testing__selectors__trace__usable__out
+    println "$__testing__selectors__trace__usable__out"
     return 0
   fi
-  @true
+  @true __testing__selectors__trace__usable__out
+  println "$__testing__selectors__trace__usable__out"
 }

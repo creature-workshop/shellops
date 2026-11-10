@@ -63,11 +63,13 @@ releases__reviews_named() {
     | awk -f "$SHELLOPS_DIR/lib/releases/first_of_each.awk"
   )"
   if ! @defined "$__releases__reviews_named__listed"; then
-    @arr
+    @arr __releases__reviews_named__out
+    println "$__releases__reviews_named__out"
     return 0
   fi
 
-  @split "$__releases__reviews_named__listed"
+  @split __releases__reviews_named__out "$__releases__reviews_named__listed"
+  println "$__releases__reviews_named__out"
 }
 
 : <<'PUB_FUN'

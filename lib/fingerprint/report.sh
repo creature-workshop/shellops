@@ -32,11 +32,10 @@ fingerprint__report() {
 
   __fingerprint__report__empty="$(__fingerprint__empty_report)"
   __fingerprint__report__marked="$(__fingerprint__marked "$__fingerprint__report__chains")"
-  __fingerprint__report__report="$(@reduce __fingerprint__fold_chain \
+  @reduce __fingerprint__report__report __fingerprint__fold_chain \
     "$__fingerprint__report__chains" \
     "$__fingerprint__report__empty" \
     "$__fingerprint__report__marked"
-  )"
 
   @let "$__fingerprint__report__report" __fingerprint__report__ reported lines
   __fingerprint__REPORTED="$__fingerprint__report__reported"
@@ -74,7 +73,8 @@ __fingerprint__pending() {
     return 0
   fi
 
-  @arr
+  @arr __fingerprint__pending__out
+  println "$__fingerprint__pending__out"
 }
 
 :<<'FUN'
@@ -86,7 +86,8 @@ __fingerprint__reported() {
     return 0
   fi
 
-  @obj
+  @obj __fingerprint__reported__out
+  println "$__fingerprint__reported__out"
 }
 
 :<<'FUN'
@@ -96,9 +97,11 @@ FUN
 __fingerprint__empty_report() {
   __fingerprint__empty_report__reported="$(__fingerprint__reported)"
 
-  @obj \
-    '.lines' "$(@arr)" \
+  @arr __fingerprint__empty_report__arr_1
+  @obj __fingerprint__empty_report__out \
+    '.lines' "$__fingerprint__empty_report__arr_1" \
     '.reported' "$__fingerprint__empty_report__reported"
+  println "$__fingerprint__empty_report__out"
 }
 
 :<<'FUN'
@@ -112,7 +115,9 @@ reader that falls back through one of them, so a marker settled per chain would
 be lost to the order modules happen to be sourced in.
 FUN
 __fingerprint__marked() {
-  @reduce __fingerprint__fold_marked "$1" "$(@obj)"
+  @obj __fingerprint__marked__obj_2
+  @reduce __fingerprint__marked__out __fingerprint__fold_marked "$1" "$__fingerprint__marked__obj_2"
+  println "$__fingerprint__marked__out"
 }
 
 :<<'FUN'
@@ -134,7 +139,8 @@ __fingerprint__fold_marked() {
     return 0
   fi
 
-  @set "$1" ".\"$__fingerprint__fold_marked__winner\"" true
+  @set __fingerprint__fold_marked__out "$1" ".\"$__fingerprint__fold_marked__winner\"" true
+  println "$__fingerprint__fold_marked__out"
   __fingerprint__fold_marked__status=$?
   @unlet __fingerprint__fold_marked__ names winner
   return "$__fingerprint__fold_marked__status"
@@ -150,9 +156,10 @@ order its reader falls back through them.
 FUN
 __fingerprint__fold_chain() {
   @let "$2" __fingerprint__fold_chain__ names seen
-  @reduce __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$1" \
+  @reduce __fingerprint__fold_chain__out __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$1" \
     "$3" \
     "$__fingerprint__fold_chain__seen"
+  println "$__fingerprint__fold_chain__out"
   __fingerprint__fold_chain__status=$?
   @unlet __fingerprint__fold_chain__ names seen
   return "$__fingerprint__fold_chain__status"
@@ -168,7 +175,7 @@ already carries that name.
   $4 the states taken when the name was declared
 FUN
 __fingerprint__fold_name() {
-  __fingerprint__fold_name__name="$(@unwrap "$2")"
+  @unwrap __fingerprint__fold_name__name "$2"
   __fingerprint__fold_name__marker="$(__fingerprint__marker \
     "$3" \
     "$__fingerprint__fold_name__name"
@@ -182,9 +189,10 @@ __fingerprint__fold_name() {
     return 0
   fi
 
+  @get __fingerprint__fold_name__get_3 "$4" ".\"$__fingerprint__fold_name__name\""
   __fingerprint__fold_name__line="$(__fingerprint__compose \
     "$__fingerprint__fold_name__name" \
-    "$(@get "$4" ".\"$__fingerprint__fold_name__name\"")" \
+    "$__fingerprint__fold_name__get_3" \
     "$__fingerprint__fold_name__marker"
   )"
 
@@ -199,12 +207,13 @@ __fingerprint__fold_name() {
 Prints <report> with <line> appended and <name> reported as saying <marker>.
 FUN
 __fingerprint__record() {
-  __fingerprint__record__grown="$(@push "$1" '.lines' "$3")"
+  @push __fingerprint__record__grown "$1" '.lines' "$3"
   __fingerprint__record__said="$(__fingerprint__said "$4")"
 
-  @set "$__fingerprint__record__grown" \
+  @set __fingerprint__record__out "$__fingerprint__record__grown" \
     ".reported.\"$2\"" \
     "$__fingerprint__record__said"
+  println "$__fingerprint__record__out"
 }
 
 :<<'FUN'
@@ -231,26 +240,31 @@ may only be declared by a module sourced later. Its marker is news then, and
 earns the name a second line, since the first one is already in the job log.
 FUN
 __fingerprint__name_says() {
-  __fingerprint__name_says__said="$(@get "$1" ".reported.\"$2\"")"
+  @get __fingerprint__name_says__said "$1" ".reported.\"$2\""
 
   if ! @defined "$__fingerprint__name_says__said"; then
-    @false
+    @false __fingerprint__name_says__out
+    println "$__fingerprint__name_says__out"
     return 0
   fi
 
   if ! @defined "$3"; then
-    @true
+    @true __fingerprint__name_says__out
+    println "$__fingerprint__name_says__out"
     return 0
   fi
 
-  @succeeds [ "$__fingerprint__name_says__said" = "$3" ]
+  @succeeds __fingerprint__name_says__out [ "$__fingerprint__name_says__said" = "$3" ]
+  println "$__fingerprint__name_says__out"
 }
 
 :<<'FUN'
 Prints whether <chain> names a variable to fall back to.
 FUN
 __fingerprint__chain_falls_back() {
-  @succeeds [ "$(@len "$1")" -gt 1 ]
+  @len __fingerprint__chain_falls_back__len_4 "$1"
+  @succeeds __fingerprint__chain_falls_back__out [ "$__fingerprint__chain_falls_back__len_4" -gt 1 ]
+  println "$__fingerprint__chain_falls_back__out"
 }
 
 :<<'FUN'
@@ -270,5 +284,7 @@ __fingerprint__marker() {
 Prints whether some chain resolved to <name>, given the names <marked> holds.
 FUN
 __fingerprint__name_marked() {
-  @succeeds @defined "$(@get "$1" ".\"$2\"")"
+  @get __fingerprint__name_marked__get_5 "$1" ".\"$2\""
+  @succeeds __fingerprint__name_marked__out @defined "$__fingerprint__name_marked__get_5"
+  println "$__fingerprint__name_marked__out"
 }

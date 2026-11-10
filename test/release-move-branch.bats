@@ -12,7 +12,7 @@ setup() {
 
   MOVES="$BATS_TEST_TMPDIR/moves"
   : > "$MOVES"
-  sites__put() { printf '%s %s %s %s\n' "$(@get "$2" '.kind')" "$(@get "$2" '.repository.remote')" "$(@get "$2" '.branch')" "$(@get "$3" '.commit')" >> "$MOVES"; }
+  sites__put() { @get __setup__get_1 "$2" '.kind'; @get __setup__get_2 "$2" '.repository.remote'; @get __setup__get_3 "$2" '.branch'; @get __setup__get_4 "$3" '.commit'; printf '%s %s %s %s\n' "$__setup__get_1" "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" >> "$MOVES"; }
 }
 
 @test "move-branch: puts the commit at the branch site in the worktree repository on the remote" {

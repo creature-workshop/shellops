@@ -50,7 +50,8 @@ setup() {
 
   run kinds__registered widget demo-load
   assert_output true
-  assert_equal "$(@len "$(kinds__names widget)")" 1
+  @len at1 "$(kinds__names widget)"
+  assert_equal "$at1" 1
   run demo_load_run a b
   assert_output "ran 2"
 }
@@ -86,7 +87,7 @@ setup() {
 
 @test "kinds__names / kinds__known: a kind nothing loaded is empty and unknown" {
   run kinds__names nothing
-  assert_output '[]'
+  assert_struct '[]'
   run kinds__known nothing
   assert_output false
 }
@@ -121,14 +122,14 @@ setup() {
 @test "kinds__assert_needs: quiet when the needs are present or none are declared, else names the install" {
   @widget.needy() {
     @run() { :; }
-    @needs() { @arr sh no-such-program-here; }
+    @needs() { @arr __needs__out sh no-such-program-here; println "$__needs__out"; }
   }
   @widget.needless() {
     @run() { :; }
   }
   @widget.fed() {
     @run() { :; }
-    @needs() { @arr sh; }
+    @needs() { @arr __needs__out sh; println "$__needs__out"; }
   }
   kinds__load widget needy "run" "run"
   kinds__load widget needless "run" "run"
@@ -187,7 +188,8 @@ setup() {
 
   run kinds__registered gadget flat
   assert_output true
-  assert_equal "$(@len "$(kinds__names gadget)")" 1
+  @len at2 "$(kinds__names gadget)"
+  assert_equal "$at2" 1
   run kinds__call gadget flat run a b
   assert_output "ran 2"
   run kinds__answers gadget flat report
@@ -215,7 +217,7 @@ setup() {
   kinds__register gadget declared "run"
   kinds__register gadget declared "run"
 
-  assert_equal "$(kinds__names gadget)" '["declared"]'
+  assert_equal "$(json_of "$(kinds__names gadget)")" '["declared"]'
   run kinds__call gadget declared run
   assert_output "declared"
 }
@@ -234,7 +236,7 @@ setup() {
 @test "kinds__scan_flat: finds and loads every plain-function plugin of the kind under a root" {
   kinds__scan_flat gadget "$TEST_DIR/fixtures/kinds/flat" "summary run"
 
-  assert_equal "$(kinds__names gadget)" '["plain"]'
+  assert_equal "$(json_of "$(kinds__names gadget)")" '["plain"]'
   run kinds__call gadget plain summary
   assert_output "A plain gadget."
 }

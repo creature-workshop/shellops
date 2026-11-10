@@ -63,17 +63,18 @@ FUN
 __linear__links__panel_context() {
   __linear__links__panel_context__prefix="$(linear__issues_url_prefix "$2")"
 
-  @obj \
+  @obj __linear__links__panel_context__out \
     '.records' "$1" \
     '.issues' "$2" \
     '.prefix' "$__linear__links__panel_context__prefix"
+  println "$__linear__links__panel_context__out"
 }
 
 :<<'FUN'
 Prints the panel's document with only its heading in it.
 FUN
 __linear__links__panel_heading() {
-  __linear__links__panel_heading__doc="$(@arr)"
+  @arr __linear__links__panel_heading__doc
 
   markdown__line "$__linear__links__panel_heading__doc" "**Linear issues referenced**"
 }
@@ -86,7 +87,7 @@ it is when none does. CONTEXT is the panel's {records, issues, prefix}.
 Usage: __linear__links__closes_on_merge_section "$doc" "$context"
 FUN
 __linear__links__closes_on_merge_section() {
-  __linear__links__closes_on_merge_section__records="$(@get "$2" '.records')"
+  @get __linear__links__closes_on_merge_section__records "$2" '.records'
   __linear__links__closes_on_merge_section__ids="$(linear__closing_ids "$__linear__links__closes_on_merge_section__records")"
 
   __linear__links__append_group "$1" "Closes on merge:" "$__linear__links__closes_on_merge_section__ids" "$2"
@@ -100,10 +101,10 @@ is none. CONTEXT is the panel's {records, issues, prefix}.
 Usage: __linear__links__mentioned_section "$doc" "$context"
 FUN
 __linear__links__mentioned_section() {
-  __linear__links__mentioned_section__records="$(@get "$2" '.records')"
+  @get __linear__links__mentioned_section__records "$2" '.records'
   __linear__links__mentioned_section__closing="$(linear__closing_ids "$__linear__links__mentioned_section__records")"
   __linear__links__mentioned_section__named="$(linear__mentioned_ids "$__linear__links__mentioned_section__records")"
-  __linear__links__mentioned_section__ids="$(@difference "$__linear__links__mentioned_section__named" "$__linear__links__mentioned_section__closing")"
+  @difference __linear__links__mentioned_section__ids "$__linear__links__mentioned_section__named" "$__linear__links__mentioned_section__closing"
 
   __linear__links__append_group "$1" "Mentioned:" "$__linear__links__mentioned_section__ids" "$2"
 }
@@ -124,7 +125,8 @@ __linear__links__append_group() {
   __linear__links__append_group__doc="$(markdown__nl "$1")"
   __linear__links__append_group__doc="$(markdown__line "$__linear__links__append_group__doc" "$2")"
 
-  @reduce __linear__links__append_issue_line "$3" "$__linear__links__append_group__doc" "$4"
+  @reduce __linear__links__append_group__out __linear__links__append_issue_line "$3" "$__linear__links__append_group__doc" "$4"
+  println "$__linear__links__append_group__out"
 }
 
 :<<'FUN'
@@ -133,10 +135,10 @@ the id as a link titled by its issue, then where and how it was named, read
 from the panel's context $3.
 FUN
 __linear__links__append_issue_line() {
-  __linear__links__append_issue_line__ref="$(@unwrap "$2")"
-  __linear__links__append_issue_line__issues="$(@get "$3" '.issues')"
-  __linear__links__append_issue_line__records="$(@get "$3" '.records')"
-  __linear__links__append_issue_line__prefix="$(@get "$3" '.prefix' '')"
+  @unwrap __linear__links__append_issue_line__ref "$2"
+  @get __linear__links__append_issue_line__issues "$3" '.issues'
+  @get __linear__links__append_issue_line__records "$3" '.records'
+  @get __linear__links__append_issue_line__prefix "$3" '.prefix' ''
   __linear__links__append_issue_line__issue="$(
     __linear__links__issue_by_identifier "$__linear__links__append_issue_line__issues" "$__linear__links__append_issue_line__ref"
   )"
@@ -162,10 +164,11 @@ joined by a semicolon.
 Usage: __linear__links__mention_phrases "$records" "OPS-51"
 FUN
 __linear__links__mention_phrases() {
-  __linear__links__mention_phrases__mine="$(@filter "$1" ".id == \"$2\"")"
-  __linear__links__mention_phrases__phrases="$(@map __linear__links__phrase "$__linear__links__mention_phrases__mine")"
+  @filter __linear__links__mention_phrases__mine "$1" ".id == \"$2\""
+  @map __linear__links__mention_phrases__phrases __linear__links__phrase "$__linear__links__mention_phrases__mine"
 
-  @join "$__linear__links__mention_phrases__phrases" "; "
+  @join __linear__links__mention_phrases__out "$__linear__links__mention_phrases__phrases" "; "
+  println "$__linear__links__mention_phrases__out"
 }
 
 :<<'FUN'
@@ -175,10 +178,13 @@ wrapped for the array it joins.
   __linear__links__phrase '{"id": "OPS-1", "where": "thread", "how": "mention"}'  ->  "named in a thread on the diff"
 FUN
 __linear__links__phrase() {
-  __linear__links__phrase__how="$(__linear__links__how_phrase "$(@get "$1" '.how')")"
-  __linear__links__phrase__where="$(__linear__links__where_phrase "$(@get "$1" '.where')")"
+  @get __linear__links__phrase__get_1 "$1" '.how'
+  __linear__links__phrase__how="$(__linear__links__how_phrase "$__linear__links__phrase__get_1")"
+  @get __linear__links__phrase__get_2 "$1" '.where'
+  __linear__links__phrase__where="$(__linear__links__where_phrase "$__linear__links__phrase__get_2")"
 
-  @wrap "$__linear__links__phrase__how $__linear__links__phrase__where"
+  @wrap __linear__links__phrase__out "$__linear__links__phrase__how $__linear__links__phrase__where"
+  println "$__linear__links__phrase__out"
 }
 
 :<<'FUN'
@@ -216,8 +222,8 @@ carrying a URL. Nothing when none of them do.
 Usage: linear__issues_url_prefix "$issues"
 PUB_FUN
 linear__issues_url_prefix() {
-  __linear__issues_url_prefix__issue="$(@first "$1")"
-  __linear__issues_url_prefix__url="$(@get "$__linear__issues_url_prefix__issue" '.url')"
+  @first __linear__issues_url_prefix__issue "$1"
+  @get __linear__issues_url_prefix__url "$__linear__issues_url_prefix__issue" '.url'
   @defined "$__linear__issues_url_prefix__url" || return 0
 
   linear__issue_url_prefix "$__linear__issues_url_prefix__url"
@@ -237,7 +243,7 @@ linear__issue_link() {
   fi
 
   __linear__issue_link__link="$(markdown__link "$__linear__issue_link__url" "$1")"
-  __linear__issue_link__title="$(@get "$2" '.title')"
+  @get __linear__issue_link__title "$2" '.title'
   if ! @defined "$__linear__issue_link__title"; then
     println "$__linear__issue_link__link"
     return 0
@@ -252,7 +258,7 @@ PREFIX/IDENTIFIER when nothing resolved it. Nothing at all when there is no
 prefix either, which is what leaves an identifier bare.
 FUN
 __linear__links__issue_url() {
-  __linear__links__issue_url__url="$(@get "$2" '.url')"
+  @get __linear__links__issue_url__url "$2" '.url'
   if @defined "$__linear__links__issue_url__url"; then
     println "$__linear__links__issue_url__url"
     return 0
@@ -266,12 +272,11 @@ __linear__links__issue_url() {
 The issue among ISSUES that IDENTIFIER names, or nothing.
 FUN
 __linear__links__issue_by_identifier() {
-  __linear__links__issue_by_identifier__matching="$(
-    @filter "$1" ".identifier == \"$2\""
-  )"
-  if [ "$(@len "$__linear__links__issue_by_identifier__matching")" -eq 0 ]; then
+  @filter __linear__links__issue_by_identifier__matching "$1" ".identifier == \"$2\""
+  if @len __linear__links__issue_by_identifier__len_3 "$__linear__links__issue_by_identifier__matching"; [ "$__linear__links__issue_by_identifier__len_3" -eq 0 ]; then
     return 0
   fi
 
-  @first "$__linear__links__issue_by_identifier__matching"
+  @first __linear__links__issue_by_identifier__out "$__linear__links__issue_by_identifier__matching"
+  println "$__linear__links__issue_by_identifier__out"
 }

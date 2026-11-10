@@ -47,7 +47,7 @@ HELP
 # CONST: The section of the lock the intakes are recorded under, which is the declaration's name.
 SECTION="intake"
 
-ARG_APPLY="$(@false)"
+@false ARG_APPLY
 
 main() {
   parse_args "$@"
@@ -72,7 +72,8 @@ args:
   $1  The tracker's name, wrapped
 FUN
 require_ready() {
-  intake__ready "$(@unwrap "$1")"
+  @unwrap __require_ready__unwrap_1 "$1"
+  intake__ready "$__require_ready__unwrap_1"
 }
 
 : <<'FUN'
@@ -100,15 +101,14 @@ FUN
 context() {
   __context__declared="$(intake__declared)"
   __context__recorded="$(self__lock__get_section "$SECTION" "$PROJ")"
-  __context__callbacks="$(@obj \
+  @obj __context__callbacks \
     '.input' intake__input \
     '.read' intake__read \
     '.drift' intake__drift \
     '.create' intake__create \
     '.update' intake__update \
     '.entry' intake__entry
-  )"
-  @obj \
+  @obj __context__out \
     '.section' "$SECTION" \
     '.key' address \
     '.declared' "$__context__declared" \
@@ -117,13 +117,14 @@ context() {
     '.with' "$1" \
     '.with_field' system \
     '.callbacks' "$__context__callbacks"
+  println "$__context__out"
 }
 
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --apply) ARG_APPLY="$(@true)" ;;
+      --apply) @true __parse_args__true_2; ARG_APPLY="$__parse_args__true_2" ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"

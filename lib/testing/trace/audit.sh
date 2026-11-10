@@ -22,7 +22,8 @@ falls under and the tests that read it and that a change to it would not
 select. Empty when the static selection answers for every read.
 
 The attached areas grow with the repository, past what one jq argument may
-hold, so they follow the map on the filter's stdin as a second document.
+hold, so they follow the map on the filter's stdin as a second document, a
+blank line between them.
 
   testing__trace__audit "$map" "$attached"
   ->  [{"file": ".envrc", "area": "repo.envrc", "tests": ["test/a.bats"]}]
@@ -32,8 +33,9 @@ args:
   $2  The attached areas (from testing__attach_tests)
 PUB_FUN
 testing__trace__audit() {
-  @jq "$__testing__trace__AUDIT" "$1$__testing__trace__NL$2" \
+  @jq __testing__trace__audit__out "$__testing__trace__AUDIT" "$1$__testing__trace__NL$__testing__trace__NL$2" \
     -L "$SHELLOPS_DIR/lib/testing/jq"
+  println "$__testing__trace__audit__out"
 }
 
 : <<'PUB_FUN'
@@ -50,5 +52,6 @@ args:
   $2  The effective suites (from testing__effective_suites)
 PUB_FUN
 testing__trace__reach() {
-  @jq "$__testing__trace__REACH" "$1" --argjson suites "$2"
+  @jq __testing__trace__reach__out "$__testing__trace__REACH" "$1" --argjson suites "$2"
+  println "$__testing__trace__reach__out"
 }

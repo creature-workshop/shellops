@@ -16,8 +16,7 @@ setup() {
 }
 
 @test "assert_cargo_tool: fails with an ops.lock hint when missing" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run rust__assert_cargo_tool cargo-tarpaulin
   assert_failure
@@ -27,8 +26,7 @@ setup() {
 }
 
 @test "assert_cargo_tool: names the crate it was asked about" {
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run rust__assert_cargo_tool cargo-fuzz
   assert_failure
@@ -211,10 +209,18 @@ setup() {
 }
 
 @test "rustup__installed: false when no rustup is on PATH" {
-  function command() { return 1; }
+  # Hides rustup alone: the structs dispatch resolves its verbs with
+  # command -v as well, so a command that answers nothing hides them too.
+  function command() {
+    if [ "$1 $2" = "-v rustup" ]; then
+      return 1
+    fi
+    builtin command "$@"
+  }
   export -f command
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  @obj at1 '.toolchain' 1.95.0
+  run rustup__installed 1.28.2 "$at1"
   assert_success
   assert_output "false"
 }
@@ -226,7 +232,8 @@ setup() {
   function rustup() { [ "$1" = run ] && return 1; echo "rustup $*"; }
   export -f command rustup
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0)"
+  @obj at2 '.toolchain' 1.95.0
+  run rustup__installed 1.28.2 "$at2"
   assert_success
   assert_output "false"
 }
@@ -243,11 +250,15 @@ setup() {
   }
   export -f command rustup
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy llvm-tools)")"
+  @arr at3 rustfmt clippy llvm-tools
+  @obj at4 '.toolchain' 1.95.0 '.components' "$at3"
+  run rustup__installed 1.28.2 "$at4"
   assert_success
   assert_output "false"
 
-  run rustup__installed 1.28.2 "$(@obj '.toolchain' 1.95.0 '.components' "$(@arr rustfmt clippy)")"
+  @arr at5 rustfmt clippy
+  @obj at6 '.toolchain' 1.95.0 '.components' "$at5"
+  run rustup__installed 1.28.2 "$at6"
   assert_success
   assert_output "true"
 }

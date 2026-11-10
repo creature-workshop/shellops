@@ -17,10 +17,11 @@ git dependency (ADR 000048): a consumer declares no strata. When its lock
 names any, the consumer's trees are made present from its own cache after
 shellops', and a name both locks carry is the consumer's.
 
-A dependency's repository is resolved as .gitmodules resolves one:
-relative to the repository that named it, which is this repository's
-origin for a direct entry and the parent's repository for one reached
-through it. <NAME>_URL in the environment names the repository instead.
+A dependency is fetched from beside the repository that reached it, as
+git resolves "../<name>.git": this repository's origin for a direct entry
+naming no repository, the parent's for one reached through it, whatever
+the parent declared. One lock then serves every host that holds the
+siblings. <NAME>_URL in the environment names the repository instead.
 
 A tree the pins name carries the command <name> when it has an executable
 cli/<name>. The ops dispatcher runs that command when shellops has no
@@ -85,6 +86,34 @@ self__pins__root() {
   if [ -f "${PROJ:-}/$__self__pins__LOCK" ] && [ -n "$(self__pins__entries "$PROJ/$__self__pins__LOCK")" ]; then  # structs-lint: allow -- plain shell, loaded before structs
     __self__pins__root__dir="$PROJ"
   fi
+}
+
+: <<'PUB_FUN'
+Sets __self__pins__own__dir to the tree shellops' own lock names for the
+dependency <name>, read from shellops' pins file as self__pins__ensure
+left it, whatever PROJ's lock names under the same name: what shellops
+itself runs on, the SILT library among it (ADR 000048), is pinned by
+shellops and not by the host. Empty when shellops' lock names no such
+dependency. Sets a variable rather than printing, so the boot forks once,
+for the variable's name, and not again.
+
+  self__pins__own strata  ->  __self__pins__own__dir=/s/.ops/cache/strata/47a6...
+
+Usage: self__pins__own <name>
+PUB_FUN
+self__pins__own() {
+  __self__pins__own__dir=""
+  __self__pins__own__file="$SHELLOPS_DIR/$__self__pins__FILE"
+  [ -f "$__self__pins__own__file" ] || return 0  # structs-lint: allow -- plain shell, loaded before structs
+  __self__pins__own__prefix="export $(__self__pins__variable "$1")=\""
+  while IFS= read -r __self__pins__own__line; do
+    case "$__self__pins__own__line" in
+      "$__self__pins__own__prefix"*)
+        __self__pins__own__dir="${__self__pins__own__line#"$__self__pins__own__prefix"}"
+        __self__pins__own__dir="${__self__pins__own__dir%\"}"
+        ;;
+    esac
+  done < "$__self__pins__own__file"
 }
 
 : <<'PUB_FUN'
@@ -220,7 +249,7 @@ __self__pins__prune_each() {
     esac
     __self__pins__prune_each__done="$__self__pins__prune_each__done $__self__pins__prune_each__name"
     # shellcheck disable=SC2046  # one commit per word, on purpose
-    git__trees__prune "$__self__pins__prune_each__cache" "$__self__pins__prune_each__name" $(__self__pins__commit_of "$__self__pins__prune_each__name")
+    self__cache__prune "$__self__pins__prune_each__cache" "$__self__pins__prune_each__name" $(__self__pins__commit_of "$__self__pins__prune_each__name")
   done
 }
 
@@ -270,13 +299,13 @@ __self__pins__pin() {
   __self__pins__pin__shadowed="$(__self__pins__shadowed "$__self__pins__pin__name" "$__self__pins__pin__via")"
 
   __self__pins__pin__url="$(self__pins__url "$__self__pins__pin__root" "$__self__pins__pin__name" "$__self__pins__pin__repository" "$__self__pins__pin__via")" || return 1
-  git__trees__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1
-  __self__pins__pin__dir="$(git__trees__dir "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__commit")"
+  self__cache__ensure "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit" || return 1
+  __self__pins__pin__dir="$(self__cache__dir "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__name" "$__self__pins__pin__commit")"
   self__pins__remember "$__self__pins__pin__name" "$__self__pins__pin__url" "$__self__pins__pin__commit"
 
   if [ -n "$__self__pins__pin__via" ] && [ -n "$__self__pins__pin__mount" ]; then
     __self__pins__pin__parent_commit="$(__self__pins__commit_of "$__self__pins__pin__via")"
-    git__trees__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
+    self__cache__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
   fi
 
   __self__pins__line "$__self__pins__pin__name" "$__self__pins__pin__dir" "$__self__pins__pin__shadowed"
@@ -315,23 +344,35 @@ __self__pins__line() {
   if [ "$3" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
     printf '# mounted: %s\n' "$2"
   else
-    printf 'export %s="%s"\n' "$(git__trees__variable "$1")" "$2"
+    printf 'export %s="%s"\n' "$(__self__pins__variable "$1")" "$2"
   fi
+}
+
+: <<'FUN'
+Prints the name of the variable that names the dependency <name>'s tree:
+the name in upper case, with each dash a low line, and _DIR after it.
+
+  __self__pins__variable shell-logs   ->  SHELL_LOGS_DIR
+
+Usage: __self__pins__variable <name>
+FUN
+__self__pins__variable() {
+  printf '%s_DIR\n' "$1" | tr 'a-z-' 'A-Z_'
 }
 
 : <<'PUB_FUN'
 Prints the repository the dependency <name> is fetched from: <NAME>_URL
-from the environment when set, else <repository> as it is when it names a
-repository on its own, else <repository> resolved against the repository
-that named it, the parent <via>'s when there is one and the origin of
-<root> otherwise. A dependency that declares no repository is
-"../<name>.git" beside the one that named it. Only a relative repository
-needs <root> to have an origin. The parent must have been remembered with
-self__pins__remember.
+from the environment when set; else, for a dependency reached through the
+parent <via>, the repository beside the parent's, whatever <repository>
+says; else <repository> as it is when it names a repository on its own,
+or resolved against the origin of <root> when it is relative; else, with
+no <repository>, the repository beside the origin of <root>. Only a direct
+entry needs <root> to have an origin. The parent must have been remembered
+with self__pins__remember.
 
-  self__pins__url /p strata '' ''                             ->  https://forge/ksoft/strata.git
-  self__pins__url /p shell-logs ../shell-logs.git strata      ->  https://forge/ksoft/shell-logs.git
-  self__pins__url /p shell-docs https://forge/x/shell-docs.git ''  ->  https://forge/x/shell-docs.git
+  self__pins__url /p strata '' ''                                        ->  https://forge/ksoft/strata.git
+  self__pins__url /p shell-logs https://elsewhere/shell-logs.git strata  ->  https://forge/ksoft/shell-logs.git
+  self__pins__url /p shell-docs https://forge/x/shell-docs.git ''        ->  https://forge/x/shell-docs.git
 
 Usage: self__pins__url <root> <name> <repository> <via>
 PUB_FUN
@@ -341,17 +382,33 @@ self__pins__url() {
     println "$__self__pins__url__override"
     return 0
   fi
-  __self__pins__url__declared="${3:-../$2.git}"
-  if [ "$(git__trees__url_is_absolute "$__self__pins__url__declared")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
-    println "$__self__pins__url__declared"
+  if [ -n "$4" ]; then
+    git__trees__url "../$2.git" "$(__self__pins__url_of "$4")"
     return 0
   fi
-  if [ -n "$4" ]; then
-    __self__pins__url__base="$(__self__pins__url_of "$4")"
-  else
-    __self__pins__url__base="$(git__trees__origin "$1")" || return 1
+  if [ -n "${3:-}" ]; then
+    __self__pins__declared_url "$1" "$3"
+    return
   fi
-  git__trees__url "$__self__pins__url__declared" "$__self__pins__url__base"
+  __self__pins__url__base="$(git__trees__origin "$1")" || return 1
+  git__trees__url "../$2.git" "$__self__pins__url__base"
+}
+
+: <<'FUN'
+Prints the repository a direct entry of <root> declares as <repository>:
+as it is when it names a repository on its own, and resolved against the
+origin of <root> when it is relative. Fails when a relative one meets a
+root with no origin.
+
+Usage: __self__pins__declared_url <root> <repository>
+FUN
+__self__pins__declared_url() {
+  if [ "$(git__trees__url_is_absolute "$2")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    println "$2"
+    return 0
+  fi
+  __self__pins__declared_url__base="$(git__trees__origin "$1")" || return 1
+  git__trees__url "$2" "$__self__pins__declared_url__base"
 }
 
 : <<'FUN'
@@ -361,7 +418,7 @@ Prints the value of <NAME>_URL in the environment for the dependency
 Usage: __self__pins__override <name>
 FUN
 __self__pins__override() {
-  __self__pins__override__variable="$(git__trees__variable "$1")"
+  __self__pins__override__variable="$(__self__pins__variable "$1")"
   __self__pins__override__variable="${__self__pins__override__variable%_DIR}_URL"
   eval "printf '%s\n' \"\${$__self__pins__override__variable:-}\""
 }
@@ -524,7 +581,7 @@ __self__pins__all_trees() {
 Prints the commands the tree <dir> carries, one per line as
 "<name> <dependency>": its executables under cli/, and nothing when it has
 none. The dependency is the name of the tree's parent directory, since the
-cache keys a tree by dependency and then by commit (git__trees__dir).
+cache keys a tree by dependency and then by commit (self__cache__dir).
 
   __self__pins__commands_of /p/.ops/cache/shell-lint/6bb8...  ->  lint shell-lint
 

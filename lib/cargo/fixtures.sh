@@ -52,9 +52,10 @@ cargo__fixture_crate_repo() {
     "$__cargo__fixture_crate_repo__origin"
   git -C "$__cargo__fixture_crate_repo__work" push -q -u origin main
 
-  @obj \
+  @obj __cargo__fixture_crate_repo__out \
     '.origin' "$__cargo__fixture_crate_repo__origin" \
     '.work' "$__cargo__fixture_crate_repo__work"
+  println "$__cargo__fixture_crate_repo__out"
 }
 
 : <<'PUB_FUN'

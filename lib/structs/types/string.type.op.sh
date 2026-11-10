@@ -21,7 +21,8 @@ DOC
   }
 
   @from() {
-    @wrap "$1"
+    @wrap __type_string__out "$1"
+    println "$__type_string__out"
   }
 
   @default() {

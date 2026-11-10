@@ -46,23 +46,6 @@
   timeout: 2h
   variables:
     GIT_DEPTH: "0"
-  cache:
-    - key:
-        files: [engine/Cargo.lock]
-        prefix: rust-engine
-      paths:
-        - .cargo/registry
-        - .cargo/git
-        - .cargo/bin
-        - .rustup
-        - engine/target
-    - key:
-        files:
-          - .ops/config/tools.yaml
-          - .ops/config/imports.yaml
-        prefix: ops-tools
-      paths:
-        - .ops/cache/
   script:
     - ./cli/install cargo-nextest
     # The terraform install tests unpack a real release zip.

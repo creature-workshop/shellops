@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 import \
-  "$SHELLOPS_DIR/lib/git/trees/api.sh" \
+  "$SHELLOPS_DIR/lib/self/cache.sh" \
   "$SHELLOPS_DIR/lib/self/pins.sh"
 
 : <<'DOC'
@@ -26,8 +26,10 @@ the project's cache, from the repository they name or the one beside this
 project's origin.
 FUN
 __toolchain__git_channel__install() {
-  __toolchain__git_channel__install__url="$(self__pins__url "$PROJ" "$1" "$(@get "$2" '.repository' '')" '')" || return 1
-  git__trees__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$(@get "$2" '.version')"
+  @get __toolchain__git_channel__install__get_1 "$2" '.repository' ''
+  __toolchain__git_channel__install__url="$(self__pins__url "$PROJ" "$1" "$__toolchain__git_channel__install__get_1" '')" || return 1
+  @get __toolchain__git_channel__install__get_2 "$2" '.version'
+  self__cache__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$__toolchain__git_channel__install__get_2"
 }
 
 : <<'FUN'
@@ -35,7 +37,8 @@ Removes the tree of the tool $1 at the commit its requirements $2 pin from
 the project's cache.
 FUN
 __toolchain__git_channel__uninstall() {
-  __toolchain__git_channel__uninstall__dir="$(git__trees__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")"
+  @get __toolchain__git_channel__uninstall__get_3 "$2" '.version'
+  __toolchain__git_channel__uninstall__dir="$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__uninstall__get_3")"
   rm -rf "$__toolchain__git_channel__uninstall__dir" "$__toolchain__git_channel__uninstall__dir.gitlinks"
 }
 
@@ -46,10 +49,12 @@ pin is in the project's cache.
   __toolchain__git_channel__installed shell-scan '{"version":"da3ddd31..."}'  ->  true
 FUN
 __toolchain__git_channel__installed() {
-  if [ -d "$(git__trees__dir "$(self__pins__cache "$PROJ")" "$1" "$(@get "$2" '.version')")" ]; then
-    @true
+  if @get __toolchain__git_channel__installed__get_4 "$2" '.version'; [ -d "$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__installed__get_4")" ]; then
+    @true __toolchain__git_channel__installed__out
+    println "$__toolchain__git_channel__installed__out"
   else
-    @false
+    @false __toolchain__git_channel__installed__out
+    println "$__toolchain__git_channel__installed__out"
   fi
 }
 
@@ -79,6 +84,7 @@ DOC
   }
 
   @dependency_default() {
-    @obj '.channel' 'system' '.version' 'latest'
+    @obj __channel_git__out '.channel' 'system' '.version' 'latest'
+    println "$__channel_git__out"
   }
 }

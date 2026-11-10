@@ -26,7 +26,7 @@ HELP
 )"
 
 main() {
-  __main__dry_run="$(@false)"
+  @false __main__dry_run
 
   parse_args "$@"
 
@@ -39,7 +39,7 @@ main() {
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --dry-run) __main__dry_run="$(@true)" ;;
+      --dry-run) @true __parse_args__true_1; __main__dry_run="$__parse_args__true_1" ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
         error "Unknown option: $1"
@@ -56,7 +56,7 @@ parse_args() {
 it.
 FUN
 prune_if_orphan() {
-  __prune_if_orphan__tag="$(@unwrap "$1")"
+  @unwrap __prune_if_orphan__tag "$1"
 
   if @is_true "$(releases__tag_is_orphan "$__prune_if_orphan__tag")"; then
     prune_tag "$__prune_if_orphan__tag"

@@ -17,7 +17,8 @@ matches() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at1
+  run __structs__lint__no_boolean_literals "$at1" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
   assert_output --partial "$__f:4:"
@@ -37,7 +38,8 @@ answers() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at2
+  run __structs__lint__no_boolean_literals "$at2" "$__f"
   assert_failure
   for __line in 2 3 4 5 6 7 8; do
     assert_output --partial "$__f:$__line:"
@@ -52,7 +54,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at3
+  run __structs__lint__no_boolean_literals "$at3" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -69,7 +72,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at4
+  run __structs__lint__no_boolean_literals "$at4" "$__f"
   assert_failure
   assert_line --index 0 "$__f:2:  if [ \"\$1\" = y ]; then"
   refute_output --partial "$__f:3:"
@@ -84,7 +88,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at5
+  run __structs__lint__no_boolean_literals "$at5" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -101,7 +106,8 @@ has_value() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at6
+  run __structs__lint__no_boolean_literals "$at6" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   refute_output --partial "$__f:3:"
@@ -118,7 +124,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at7
+  run __structs__lint__no_boolean_literals "$at7" "$__f"
   assert_failure
   assert_output --partial "$__f:2:  if [ \"\$1\" = y ]"
 }
@@ -137,7 +144,8 @@ both() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at8
+  run __structs__lint__no_boolean_literals "$at8" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
   refute_output --partial "$__f:2:"
@@ -158,7 +166,8 @@ also_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at9
+  run __structs__lint__no_boolean_literals "$at9" "$__f"
   assert_success
   assert_output ""
 }
@@ -176,7 +185,8 @@ report() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at10
+  run __structs__lint__no_boolean_literals "$at10" "$__f"
   assert_success
   assert_output ""
 }
@@ -197,7 +207,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at11
+  run __structs__lint__no_boolean_literals "$at11" "$__f"
   assert_success
   assert_output ""
 }
@@ -210,7 +221,8 @@ write_flag() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at12
+  run __structs__lint__no_boolean_literals "$at12" "$__f"
   assert_success
   assert_output ""
 }
@@ -228,7 +240,8 @@ is_y() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at13
+  run __structs__lint__no_boolean_literals "$at13" "$__f"
   assert_success
   assert_output ""
 }
@@ -241,7 +254,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at14
+  run __structs__lint__no_boolean_literals "$at14" "$__f"
   assert_success
   assert_output ""
 }
@@ -254,7 +268,8 @@ is_set() {
 FIX
 )"
 
-  run __structs__lint__no_boolean_literals "$(@obj)" "$__f"
+  @obj at15
+  run __structs__lint__no_boolean_literals "$at15" "$__f"
   assert_success
   assert_output ""
 }
@@ -268,7 +283,8 @@ FIX
   echo true
 }'
 
-  run __structs__lint__no_boolean_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at16 '.added_only' true
+  run __structs__lint__no_boolean_literals "$at16" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:3:  echo true'
 }
@@ -288,7 +304,8 @@ has_tmp() {
   fi
 }'
 
-  run __structs__lint__no_boolean_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at17 '.added_only' true
+  run __structs__lint__no_boolean_literals "$at17" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:5:  if test -d /tmp; then'
 }
@@ -312,7 +329,8 @@ build() {
   printf x
 }'
 
-  run __structs__lint__no_boolean_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at18 '.added_only' true
+  run __structs__lint__no_boolean_literals "$at18" "$STAGED_FILE"
   assert_success
   assert_output ""
 }

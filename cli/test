@@ -149,7 +149,8 @@ cmd_context() {
   # Without a testing config there are no area/* labels to resolve, so skip the
   # forge read and hand the dispatcher an empty area set.
   if @is_false "$(areas__has_areas_config)"; then
-    testing__run_impacted "$(@arr)"
+    @arr __cmd_context__arr_1
+    testing__run_impacted "$__cmd_context__arr_1"
     return
   fi
 
@@ -178,11 +179,16 @@ cmd_all() {
     exit 1
   fi
 
+  @arr __cmd_all__arr_2
+  @arr __cmd_all__arr_3
+  @arr __cmd_all__arr_4
+  @true __cmd_all__true_5
+  @obj __cmd_all__obj_6 '.force_full' "$__cmd_all__true_5"
   testing__run_impacted \
-    "$(@arr)" \
-    "$(@arr)" \
-    "$(@arr)" \
-    "$(@obj '.force_full' "$(@true)")"
+    "$__cmd_all__arr_2" \
+    "$__cmd_all__arr_3" \
+    "$__cmd_all__arr_4" \
+    "$__cmd_all__obj_6"
 }
 
 :<<'FUN'
@@ -191,10 +197,10 @@ labels; with --own, the areas' own tests and none of their importers'. Names
 are bare area names from the manifest (e.g. "lib" "cli").
 FUN
 cmd_area() {
-  __cmd_area__options="$(@obj)"
+  @obj __cmd_area__options
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --own) __cmd_area__options="$(@obj '.own' "$(@true)")"; shift ;;
+      --own) @true __cmd_area__true_7; @obj __cmd_area__obj_8 '.own' "$__cmd_area__true_7"; __cmd_area__options="$__cmd_area__obj_8"; shift ;;
       *) break ;;
     esac
   done
@@ -205,11 +211,14 @@ cmd_area() {
     exit 1
   fi
 
-  __cmd_area__names="$(@arr "$@")"
+  @arr __cmd_area__names "$@"
+  @unique __cmd_area__unique_9 "$__cmd_area__names"
+  @arr __cmd_area__arr_10
+  @arr __cmd_area__arr_11
   testing__run_impacted \
-    "$(@unique "$__cmd_area__names")" \
-    "$(@arr)" \
-    "$(@arr)" \
+    "$__cmd_area__unique_9" \
+    "$__cmd_area__arr_10" \
+    "$__cmd_area__arr_11" \
     "$__cmd_area__options"
 }
 
@@ -235,10 +244,10 @@ is lives here and not in each forge's pipeline file, and the area is the
 job's to name, so nothing here knows how a repository lays its areas out.
 FUN
 cmd_site() {
-  __cmd_site__floor="$(@false)"
+  @false __cmd_site__floor
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --floor) __cmd_site__floor="$(@true)"; shift ;;
+      --floor) @true __cmd_site__true_12; __cmd_site__floor="$__cmd_site__true_12"; shift ;;
       *) break ;;
     esac
   done
@@ -265,7 +274,8 @@ run is on a tag. Prints false when the run is the whole unit suite.
 FUN
 site_runs_floor() {
   if @is_true "$1"; then
-    @true
+    @true __site_runs_floor__out
+    println "$__site_runs_floor__out"
     return 0
   fi
   site_run_is_tag
@@ -278,12 +288,13 @@ names the tag under refs/tags/.
 FUN
 site_run_is_tag() {
   if [ -n "${CI_COMMIT_TAG:-}" ]; then
-    @true
+    @true __site_run_is_tag__out
+    println "$__site_run_is_tag__out"
     return 0
   fi
   case "${GITHUB_REF:-}" in
-    refs/tags/*) @true ;;
-    *)           @false ;;
+    refs/tags/*) @true __site_run_is_tag__out; println "$__site_run_is_tag__out" ;;
+    *)           @false __site_run_is_tag__out; println "$__site_run_is_tag__out" ;;
   esac
 }
 
@@ -300,7 +311,7 @@ cmd_files() {
     exit 1
   fi
 
-  __cmd_files__paths="$(@arr "$@")"
+  @arr __cmd_files__paths "$@"
   __cmd_files__names="$(names_for_paths "$__cmd_files__paths")" || return 1
   log "ops test: impacted areas for the given paths: $__cmd_files__names"
 
@@ -325,7 +336,7 @@ cmd_plan() {
 The plan as if the given paths had changed, rendered.
 FUN
 plan_for_paths() {
-  __plan_for_paths__paths="$(@arr "$@")"
+  @arr __plan_for_paths__paths "$@"
   __plan_for_paths__names="$(names_for_paths "$__plan_for_paths__paths")" || return 1
 
   __plan_for_paths__plan="$(testing__plan \
@@ -343,8 +354,10 @@ notes and history first, as the run does, so it selects by the same map.
 FUN
 plan_for_context() {
   if @is_false "$(areas__has_areas_config)"; then
-    __plan_for_context__plan="$(testing__plan "$(@arr)")" || return 1
-    render_plan "$__plan_for_context__plan" "$(@arr)"
+    @arr __plan_for_context__arr_13
+    __plan_for_context__plan="$(testing__plan "$__plan_for_context__arr_13")" || return 1
+    @arr __plan_for_context__arr_14
+    render_plan "$__plan_for_context__plan" "$__plan_for_context__arr_14"
     return
   fi
 
@@ -386,7 +399,8 @@ options_for_review() {
     printf '%s\n' "$__options_for_review__options"
     return 0
   fi
-  @set "$__options_for_review__options" '.base_config' "$__options_for_review__config"
+  @set __options_for_review__out "$__options_for_review__options" '.base_config' "$__options_for_review__config"
+  println "$__options_for_review__out"
 }
 
 :<<'FUN'
@@ -398,11 +412,14 @@ FUN
 options_from_labels() {
   if @is_true "$(testing__labels_force_full "$1")"; then
     log "ops test: testing/full-suite label present -- forcing the full suite."
-    @obj '.force_full' "$(@true)"
+    @true __options_from_labels__true_15
+    @obj __options_from_labels__out '.force_full' "$__options_from_labels__true_15"
+    println "$__options_from_labels__out"
     return 0
   fi
 
-  @obj
+  @obj __options_from_labels__out
+  println "$__options_from_labels__out"
 }
 
 :<<'FUN'
@@ -413,7 +430,8 @@ mapped, and when the repo has no testing config.
 FUN
 names_for_paths() {
   if @is_false "$(areas__has_areas_config)"; then
-    @arr
+    @arr __names_for_paths__out
+    println "$__names_for_paths__out"
     return 0
   fi
 
@@ -463,12 +481,13 @@ The areas line: the names selection started from, or none.
   $1 area names
 FUN
 render_plan_areas() {
-  if [ "$1" = "$(@arr)" ]; then
+  if @len __render_plan_areas__count "$1"; [ "$__render_plan_areas__count" -eq 0 ]; then
     printf 'areas: (none)\n'
     return
   fi
 
-  printf 'areas: %s\n' "$(@join "$1" " ")"
+  @join __render_plan_areas__names "$1" " "
+  printf 'areas: %s\n' "$__render_plan_areas__names"
 }
 
 :<<'FUN'
@@ -478,7 +497,7 @@ changed files that reached it. Nothing for a plan that was not.
   $1 plan
 FUN
 render_plan_widened() {
-  __render_plan_widened__by="$(@get "$1" '.widened_by')"
+  @get __render_plan_widened__by "$1" '.widened_by'
   @defined "$__render_plan_widened__by" || return 0
   @foreach render_plan_widened_area "$__render_plan_widened__by"
 }
@@ -490,9 +509,10 @@ render_plan_widened() {
 FUN
 render_plan_widened_area() {
   @let "$1" __render_plan_widened_area__ area files
+  @join __render_plan_widened_area__join_18 "$__render_plan_widened_area__files" " "
   printf 'widened by: %s (%s)\n' \
     "$__render_plan_widened_area__area" \
-    "$(@join "$__render_plan_widened_area__files" " ")"
+    "$__render_plan_widened_area__join_18"
   @unlet __render_plan_widened_area__ area files
 }
 
@@ -509,7 +529,8 @@ FUN
 render_plan_frameworks() {
   __render_plan_frameworks__ids="$(testing__adapter_ids)"
 
-  printf 'frameworks (in full): %s\n' "$(@join "$__render_plan_frameworks__ids" " ")"
+  @join __render_plan_frameworks__join_19 "$__render_plan_frameworks__ids" " "
+  printf 'frameworks (in full): %s\n' "$__render_plan_frameworks__join_19"
 }
 
 :<<'FUN'
@@ -518,10 +539,11 @@ A full-suite plan: every suite in the testing config, in full.
   $1 plan
 FUN
 render_plan_full_suites() {
-  __render_plan_full_suites__suites="$(@get "$1" '.suites')"
-  __render_plan_full_suites__names="$(@keys "$__render_plan_full_suites__suites")"
+  @get __render_plan_full_suites__suites "$1" '.suites'
+  @keys __render_plan_full_suites__names "$__render_plan_full_suites__suites"
 
-  printf 'suites (in full): %s\n' "$(@join "$__render_plan_full_suites__names" " ")"
+  @join __render_plan_full_suites__join_20 "$__render_plan_full_suites__names" " "
+  printf 'suites (in full): %s\n' "$__render_plan_full_suites__join_20"
 }
 
 :<<'FUN'
@@ -530,9 +552,10 @@ A narrowed plan: each selected suite with the test files it would run.
   $1 plan
 FUN
 render_plan_selected() {
-  __render_plan_selected__selected="$(@get "$1" '.selected')"
+  @get __render_plan_selected__selected "$1" '.selected'
 
-  @foreach render_plan_suite "$(@entries "$__render_plan_selected__selected")"
+  @entries __render_plan_selected__entries_21 "$__render_plan_selected__selected"
+  @foreach render_plan_suite "$__render_plan_selected__entries_21"
 }
 
 :<<'FUN'
@@ -545,9 +568,10 @@ render_plan_suite() {
   @let "$1" __render_plan_suite__ key value
   __render_plan_suite__files="$__render_plan_suite__value"
 
+  @len __render_plan_suite__len_22 "$__render_plan_suite__files"
   printf 'suite %s (%s file(s)):\n' \
     "$__render_plan_suite__key" \
-    "$(@len "$__render_plan_suite__files")"
+    "$__render_plan_suite__len_22"
   @unlet __render_plan_suite__ key value
   render_plan_files "$__render_plan_suite__files"
 }
@@ -602,7 +626,8 @@ cmd_trace() {
     exit 1
   fi
 
-  __cmd_trace__suites="$(@get "$__cmd_trace__config" '.suites' "$(@obj)")"
+  @obj __cmd_trace__obj_23
+  @get __cmd_trace__suites "$__cmd_trace__config" '.suites' "$__cmd_trace__obj_23"
   if ! testing__validate_suites "$__cmd_trace__suites"; then
     error "ops test trace: invalid testing.suites config (see schema errors above)."
     exit 1
@@ -639,7 +664,7 @@ is left as the file alone, and said so.
   $1  The map
 DOC
 note_map() {
-  if ! @defined "$(@get "$1" '.commit' '')"; then
+  if @get __note_map__get_24 "$1" '.commit' ''; ! @defined "$__note_map__get_24"; then
     log "ops test trace: the map names no commit, so it is not noted in git; the file stands."
     return 0
   fi
@@ -670,15 +695,15 @@ fetch_trace_in_ci() {
 cmd_scorecard() {
   fetch_trace_in_ci
   __cmd_scorecard__mode=""
-  __cmd_scorecard__findings="$(@false)"
-  __cmd_scorecard__options="$(@obj)"
+  @false __cmd_scorecard__findings
+  @obj __cmd_scorecard__options
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --json|--check|--markdown)
         __cmd_scorecard__mode="$(cmd_scorecard_mode "$__cmd_scorecard__mode" "$1")" || exit 1
         ;;
-      --findings) __cmd_scorecard__findings="$(@true)" ;;
+      --findings) @true __cmd_scorecard__true_25; __cmd_scorecard__findings="$__cmd_scorecard__true_25" ;;
       --clean-streak-goal)
         __cmd_scorecard__options="$(cmd_scorecard_with_goal "$__cmd_scorecard__options" "${2:-}")" || exit 1
         shift
@@ -688,14 +713,15 @@ cmd_scorecard() {
     shift
   done
   __cmd_scorecard__mode="$(cmd_scorecard_mode_for_findings "$__cmd_scorecard__mode" "$__cmd_scorecard__findings")" || exit 1
-  __cmd_scorecard__json="$(@equals "$__cmd_scorecard__mode" --json)"
-  __cmd_scorecard__check="$(@equals "$__cmd_scorecard__mode" --check)"
-  __cmd_scorecard__markdown="$(@equals "$__cmd_scorecard__mode" --markdown)"
+  @equals __cmd_scorecard__json "$__cmd_scorecard__mode" --json
+  @equals __cmd_scorecard__check "$__cmd_scorecard__mode" --check
+  @equals __cmd_scorecard__markdown "$__cmd_scorecard__mode" --markdown
 
   __cmd_scorecard__report="$(testing__scorecard__scorecard "$__cmd_scorecard__options")" || exit 1
 
   if @is_true "$__cmd_scorecard__json"; then
-    printf '%s\n' "$__cmd_scorecard__report"
+    @dump __cmd_scorecard__out "$__cmd_scorecard__report"
+    println "$__cmd_scorecard__out"
     return 0
   fi
 
@@ -737,7 +763,8 @@ cmd_scorecard_with_goal() {
   case "$2" in
     ''|*[!0-9]*) cmd_scorecard_refuse "--clean-streak-goal takes a whole number of runs" ;;
   esac
-  @set "$1" '.clean_streak_goal' "$2"
+  @set __cmd_scorecard_with_goal__out "$1" '.clean_streak_goal' "$2"
+  println "$__cmd_scorecard_with_goal__out"
 }
 
 :<<'FUN'
@@ -802,7 +829,8 @@ FUN
 changed_paths_from_diff() {
   __changed_paths_from_diff__base="$(review_diff_base)"
   if ! @defined "$__changed_paths_from_diff__base"; then
-    @arr
+    @arr __changed_paths_from_diff__out
+    println "$__changed_paths_from_diff__out"
     return 0
   fi
 
@@ -814,7 +842,8 @@ changed_paths_from_diff() {
     || true
   )"
 
-  @split "$__changed_paths_from_diff__names"
+  @split __changed_paths_from_diff__out "$__changed_paths_from_diff__names"
+  println "$__changed_paths_from_diff__out"
 }
 
 :<<'FUN'
@@ -826,7 +855,8 @@ FUN
 added_paths_from_diff() {
   __added_paths_from_diff__base="$(review_diff_base)"
   if ! @defined "$__added_paths_from_diff__base"; then
-    @arr
+    @arr __added_paths_from_diff__out
+    println "$__added_paths_from_diff__out"
     return 0
   fi
 
@@ -838,7 +868,8 @@ added_paths_from_diff() {
     || true
   )"
 
-  @split "$__added_paths_from_diff__names"
+  @split __added_paths_from_diff__out "$__added_paths_from_diff__names"
+  println "$__added_paths_from_diff__out"
 }
 
 main "$@"

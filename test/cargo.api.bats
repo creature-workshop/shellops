@@ -290,7 +290,7 @@ TOML
 
   run cargo__workspace_get_internal_deps
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "internal_deps: ignores external deps" {
@@ -351,7 +351,7 @@ TOML
 
   run cargo__workspace_get_publishable_members
   assert_success
-  assert_output '["myapp"]'
+  assert_struct '["myapp"]'
 }
 
 @test "publishable_members: skips publish=false members" {
@@ -359,7 +359,7 @@ TOML
 
   run cargo__workspace_get_publishable_members
   assert_success
-  assert_output '["app"]'
+  assert_struct '["app"]'
   refute_output --partial "app-fuzz"
 }
 
@@ -368,7 +368,7 @@ TOML
 
   run cargo__workspace_member_names
   assert_success
-  assert_output '["blizz","blizz-derive"]'
+  assert_struct '["blizz","blizz-derive"]'
 }
 
 @test "member_names: keeps members that opt out of publishing" {
@@ -377,7 +377,7 @@ TOML
 
   run cargo__workspace_member_names
   assert_success
-  assert_output '["app","app-fuzz"]'
+  assert_struct '["app","app-fuzz"]'
 }
 
 @test "sync_versions: updates version in workspace.dependencies section" {
@@ -1206,5 +1206,6 @@ given_job_homes_under_root() {
 
   run __cargo__tar_argv_without_job_homes "$TEST_TMPDIR"
   assert_success
-  assert_output "$(@arr -C "$TEST_TMPDIR" --exclude=target --exclude=.git --exclude=./.cargo --exclude=./.rustup --exclude=./.ops/cache -cf - .)"
+  @arr at1 -C "$TEST_TMPDIR" --exclude=target --exclude=.git --exclude=./.cargo --exclude=./.rustup --exclude=./.ops/cache -cf - .
+  assert_output "$at1"
 }

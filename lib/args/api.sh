@@ -22,8 +22,8 @@ Usage: args__is_flag "$1"
 PUB_FUN
 args__is_flag() {
   case "${1:-}" in
-    -*) @true ;;
-    *) @false ;;
+    -*) @true __args__is_flag__out; println "$__args__is_flag__out" ;;
+    *) @false __args__is_flag__out; println "$__args__is_flag__out" ;;
   esac
 }
 
@@ -38,9 +38,11 @@ Usage: args__is_positional "${2:-}"
 PUB_FUN
 args__is_positional() {
   if @defined "${1:-}"; then
-    @not "$(args__is_flag "$1")"
+    @not __args__is_positional__out "$(args__is_flag "$1")"
+    println "$__args__is_positional__out"
   else
-    @false
+    @false __args__is_positional__out
+    println "$__args__is_positional__out"
   fi
 }
 
@@ -54,7 +56,8 @@ can answer for itself before reading a positional that may not be there.
 Usage: args__has_value "$@"
 PUB_FUN
 args__has_value() {
-  @succeeds [ "$#" -ge 2 ]
+  @succeeds __args__has_value__out [ "$#" -ge 2 ]
+  println "$__args__has_value__out"
 }
 
 : <<'PUB_FUN'
@@ -68,7 +71,8 @@ caller's question, asked of the token with @defined.
 Usage: args__empty "$@"
 PUB_FUN
 args__empty() {
-  @succeeds [ "$#" -eq 0 ]
+  @succeeds __args__empty__out [ "$#" -eq 0 ]
+  println "$__args__empty__out"
 }
 
 : <<'PUB_FUN'
@@ -117,7 +121,9 @@ args__problem_unless() {
   if @is_true "$2"; then
     println "$1"
   else
-    @push "$1" "$(@wrap "$3")"
+    @wrap __args__problem_unless__wrap_1 "$3"
+    @push __args__problem_unless__out "$1" "$__args__problem_unless__wrap_1"
+    println "$__args__problem_unless__out"
   fi
 }
 
@@ -128,7 +134,7 @@ An empty array prints nothing and returns 0.
 Usage: args__refuse "$problems" || exit 1
 PUB_FUN
 args__refuse() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __args__refuse__len_2 "$1"; [ "$__args__refuse__len_2" -eq 0 ]; then
     return 0
   fi
 
@@ -137,7 +143,8 @@ args__refuse() {
 }
 
 __args__report_problem() {
-  error "$(@unwrap "$1")"
+  @unwrap __args__report_problem__unwrap_3 "$1"
+  error "$__args__report_problem__unwrap_3"
 }
 
 : <<'PUB_FUN'
@@ -160,8 +167,11 @@ args__flag_with_value() {
     return
   fi
 
-  __args__flag_with_value__flags="$(@push "$1" "$(@wrap "$2")")"
-  @push "$__args__flag_with_value__flags" "$(@wrap "$3")"
+  @wrap __args__flag_with_value__wrap_4 "$2"
+  @push __args__flag_with_value__flags "$1" "$__args__flag_with_value__wrap_4"
+  @wrap __args__flag_with_value__wrap_5 "$3"
+  @push __args__flag_with_value__out "$__args__flag_with_value__flags" "$__args__flag_with_value__wrap_5"
+  println "$__args__flag_with_value__out"
 }
 
 : <<'PUB_FUN'
@@ -182,5 +192,7 @@ args__flag_when_set() {
     return
   fi
 
-  @push "$1" "$(@wrap "$2")"
+  @wrap __args__flag_when_set__wrap_6 "$2"
+  @push __args__flag_when_set__out "$1" "$__args__flag_when_set__wrap_6"
+  println "$__args__flag_when_set__out"
 }

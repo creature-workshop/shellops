@@ -284,10 +284,12 @@ remote_tag() {
   git_w commit -q --allow-empty --amend -m rebased
   rebased="$(git_w rev-parse feat)"
 
-  run git__remotes__push_leased origin "$(@arr \
-    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
-    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$rebased")"
-  )"
+  @obj at1 '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease"
+  @obj at2 '.ref' refs/heads/feat '.expected' "$head" '.commit' "$rebased"
+  @arr at3 \
+    "$at1" \
+    "$at2"
+  run git__remotes__push_leased origin "$at3"
   assert_success
   assert_output true
   assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$rebased"
@@ -307,10 +309,12 @@ remote_tag() {
   git_w push -q origin feat
   git_w commit -q --allow-empty -m "the tick rebased"
 
-  run git__remotes__push_leased origin "$(@arr \
-    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
-    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)")"
-  )"
+  @obj at4 '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease"
+  @obj at5 '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)"
+  @arr at6 \
+    "$at4" \
+    "$at5"
+  run git__remotes__push_leased origin "$at6"
   assert_success
   assert_output false
   assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$(git_w rev-parse feat~1)"
@@ -329,10 +333,12 @@ remote_tag() {
   git__remotes__push_expecting origin refs/scheduler/lease/landing '' "$taken" >/dev/null
   git_w commit -q --allow-empty --amend -m rebased
 
-  run git__remotes__push_leased origin "$(@arr \
-    "$(@obj '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease")" \
-    "$(@obj '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)")"
-  )"
+  @obj at7 '.ref' refs/scheduler/lease/landing '.expected' "$lease" '.commit' "$lease"
+  @obj at8 '.ref' refs/heads/feat '.expected' "$head" '.commit' "$(git_w rev-parse feat)"
+  @arr at9 \
+    "$at7" \
+    "$at8"
+  run git__remotes__push_leased origin "$at9"
   assert_success
   assert_output false
   assert_equal "$(git -C "$REMOTE" rev-parse refs/heads/feat)" "$head"
@@ -342,9 +348,10 @@ remote_tag() {
 @test "git__remotes__push_leased: fails for a remote that cannot be asked" {
   git_w remote add gone "$TMPROOT/nowhere.git"
 
-  run git__remotes__push_leased gone "$(@arr \
-    "$(@obj '.ref' refs/heads/feat '.expected' '' '.commit' "$(git_w rev-parse HEAD)")"
-  )"
+  @obj at10 '.ref' refs/heads/feat '.expected' '' '.commit' "$(git_w rev-parse HEAD)"
+  @arr at11 \
+    "$at10"
+  run git__remotes__push_leased gone "$at11"
   assert_failure
 }
 

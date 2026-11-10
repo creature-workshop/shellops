@@ -1,0 +1,11 @@
+"shellops/profile/forks-silt":
+  extends:
+    - .shellops
+    - .rules--landing
+  stage: profile
+  needs: []
+  variables:
+    PROFILE_VARIANT: STRUCTS_BACKEND=silt
+  script:
+    - ./cli/install strace
+    - ./action profile report

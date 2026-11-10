@@ -40,7 +40,9 @@ __cargo__ecosystem__version_files() {
   __cargo__ecosystem__version_files__lockfile="$(dirname "$__cargo__ecosystem__version_files__crate")/Cargo.lock"
   __cargo__ecosystem__version_files__manifests="$(__cargo__ecosystem__manifests)" || return 1
 
-  @concat "$(@arr "$__cargo__ecosystem__version_files__lockfile")" "$__cargo__ecosystem__version_files__manifests"
+  @arr __cargo__ecosystem__version_files__arr_1 "$__cargo__ecosystem__version_files__lockfile"
+  @concat __cargo__ecosystem__version_files__out "$__cargo__ecosystem__version_files__arr_1" "$__cargo__ecosystem__version_files__manifests"
+  println "$__cargo__ecosystem__version_files__out"
 }
 
 : <<'FUN'
@@ -56,7 +58,8 @@ __cargo__ecosystem__manifests() {
     return
   fi
 
-  @arr "$__cargo__ecosystem__manifests__path"
+  @arr __cargo__ecosystem__manifests__out "$__cargo__ecosystem__manifests__path"
+  println "$__cargo__ecosystem__manifests__out"
 }
 
 : <<'FUN'
@@ -72,5 +75,6 @@ Prints true when the declared crate is a workspace, which it is unless the
 declaration says otherwise.
 FUN
 __cargo__ecosystem__workspace() {
-  ecosystems__setting cargo workspace "$(@true)"
+  @true __cargo__ecosystem__workspace__true_2
+  ecosystems__setting cargo workspace "$__cargo__ecosystem__workspace__true_2"
 }

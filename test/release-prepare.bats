@@ -15,7 +15,7 @@ setup() {
   : > "$CALLS"
   releases__release_prepare() { echo prepare >> "$CALLS"; }
   releases__release_publish() { printf 'publish%s\n' "${1:+ $1}" >> "$CALLS"; }
-  releases__release_prepared() { @false; }
+  releases__release_prepared() { @false __releases__release_prepared__out; println "$__releases__release_prepared__out"; }
 
   # The options the GitHub pass was handed, for the publish --github cases.
   OPTS="$BATS_TEST_TMPDIR/github-options.json"
@@ -29,7 +29,8 @@ setup() {
 
 # Reads field $1 of the options the GitHub pass was handed.
 github_option() {
-  @get "$(cat "$OPTS")" "$1" ''
+  @get __github_option__out "$(cat "$OPTS")" "$1" ''
+  println "$__github_option__out"
 }
 
 @test "prepare: hands off to releases__release_prepare and nothing else" {
@@ -80,7 +81,7 @@ github_option() {
   assert_equal "$(github_option .token)" tok
   assert_equal "$(github_option .gate)" beta
   assert_equal "$(github_option .timeout)" 420
-  assert_equal "$(github_option .artifacts)" "[]"
+  assert_equal "$(json_of "$(github_option .artifacts)")" "[]"
   assert_equal "$(github_option .body)" ""
 }
 
@@ -115,7 +116,7 @@ github_option() {
   assert_equal "$(cat "$CALLS")" "prepare"
 
   : > "$CALLS"
-  releases__release_prepared() { @true; }
+  releases__release_prepared() { @true __releases__release_prepared__out; println "$__releases__release_prepared__out"; }
   run main
   assert_success
   assert_equal "$(cat "$CALLS")" "prepare

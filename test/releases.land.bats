@@ -43,7 +43,7 @@ git_w() {
 # ecosystem: the manifest fixture with the format added.
 write_manifest() {
   jq '."version-format" = "counter"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
 }
 
 # The lock recording <latest>, with the stable at 0.65.0.
@@ -97,7 +97,7 @@ origin_tags() {
 @test "releases__land__manifest_version: a repository writing the increment format has no trunk name to hold" {
   jq 'del(."version-format")' "$WORK/manifest.json" > "$WORK/m.json"
   mv "$WORK/m.json" "$WORK/manifest.json"
-  __manifest__API_CACHE="$(@obj)"
+  @obj __manifest__API_CACHE
 
   run releases__land__manifest_version
   assert_failure

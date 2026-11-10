@@ -48,10 +48,9 @@ main() {
     return 0
   fi
 
-  __main__forge_options="$(@obj \
+  @obj __main__forge_options \
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
-  )"
   __main__team_key="$(team_key)"
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
@@ -80,7 +79,8 @@ mentions out of.
 FUN
 read_review() {
   forge__get_review "$1" || {
-    error "Could not read code review #$(@get "$1" '.review_number')."
+    @get __read_review__get_1 "$1" '.review_number'
+    error "Could not read code review #$__read_review__get_1."
     return 1
   }
 }
@@ -93,18 +93,20 @@ is as much as the review says about its owner.
 Usage: sync_hat_label "$forge_options" "$issues"
 FUN
 sync_hat_label() {
-  __sync_hat_label__wanted="$(@arr "$(hats__hat_label "$2")")"
+  @arr __sync_hat_label__wanted "$(hats__hat_label "$2")"
   __sync_hat_label__current="$(current_hat_labels)" || return 0
-  __sync_hat_label__add="$(@difference "$__sync_hat_label__wanted" "$__sync_hat_label__current")"
-  __sync_hat_label__remove="$(@difference "$__sync_hat_label__current" "$__sync_hat_label__wanted")"
+  @difference __sync_hat_label__add "$__sync_hat_label__wanted" "$__sync_hat_label__current"
+  @difference __sync_hat_label__remove "$__sync_hat_label__current" "$__sync_hat_label__wanted"
 
-  if [ "$(@len "$__sync_hat_label__add")" -eq 0 ] && [ "$(@len "$__sync_hat_label__remove")" -eq 0 ]; then
-    log "Hat label already $(@join "$__sync_hat_label__wanted" "")."
+  if @len __sync_hat_label__len_2 "$__sync_hat_label__add"; @len __sync_hat_label__len_3 "$__sync_hat_label__remove"; [ "$__sync_hat_label__len_2" -eq 0 ] && [ "$__sync_hat_label__len_3" -eq 0 ]; then
+    @join __sync_hat_label__join_4 "$__sync_hat_label__wanted" ""
+    log "Hat label already $__sync_hat_label__join_4."
     return 0
   fi
 
   if ! forge__reconcile_review_labels "$1" "$__sync_hat_label__add" "$__sync_hat_label__remove" > /dev/null; then
-    log "Could not set the hat label to $(@join "$__sync_hat_label__wanted" "")."
+    @join __sync_hat_label__join_5 "$__sync_hat_label__wanted" ""
+    log "Could not set the hat label to $__sync_hat_label__join_5."
     return 0
   fi
 
@@ -132,13 +134,13 @@ off when there were any.
     ->  Set the hat label to hat/ktlo, taking off role/ktlo.
 FUN
 hat_label_change_said() {
-  __hat_label_change_said__set="$(@join "$1" "")"
-  if [ "$(@len "$2")" -eq 0 ]; then
+  @join __hat_label_change_said__set "$1" ""
+  if @len __hat_label_change_said__len_6 "$2"; [ "$__hat_label_change_said__len_6" -eq 0 ]; then
     printf 'Set the hat label to %s.\n' "$__hat_label_change_said__set"
     return 0
   fi
 
-  __hat_label_change_said__removed="$(@join "$2" ", ")"
+  @join __hat_label_change_said__removed "$2" ", "
 
   printf 'Set the hat label to %s, taking off %s.\n' \
     "$__hat_label_change_said__set" \

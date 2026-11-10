@@ -23,26 +23,27 @@ so no case depends on wall-clock timing.
 PUB_FUN
 testing__metrics__fixture_record() {
   __testing__metrics__fixture_record__testing_metrics_fixture__record__run="$(testing__metrics__begin)"
-  __testing__metrics__fixture_record__testing_metrics_fixture__record__row="$(@set \
+  @set __testing__metrics__fixture_record__testing_metrics_fixture__record__row \
     "$(testing__metrics__suite_row unit bats "$4" "$5" "$(time__epoch_seconds)" "$7" "")" \
     '.duration_seconds' \
     "$6"
-  )"
-  __testing__metrics__fixture_record__testing_metrics_fixture__record__decision="$(@obj \
+  @arr __testing__metrics__fixture_record__arr_1 lib
+  @false __testing__metrics__fixture_record__false_2
+  @obj __testing__metrics__fixture_record__testing_metrics_fixture__record__decision \
     '.mode' "$2" \
     '.reason' "$3" \
-    '.areas' "$(@arr lib)" \
-    '.dispatch' "$(@false)" \
+    '.areas' "$__testing__metrics__fixture_record__arr_1" \
+    '.dispatch' "$__testing__metrics__fixture_record__false_2" \
     '.status' "$7"
-  )"
   # A subshell keeps the directory override out of the caller's environment.
   (
     TESTING_METRICS_DIR="$1"
     export TESTING_METRICS_DIR
+    @arr __testing__metrics__fixture_record__arr_3 "$__testing__metrics__fixture_record__testing_metrics_fixture__record__row"
     testing__metrics__emit \
       "$__testing__metrics__fixture_record__testing_metrics_fixture__record__run" \
       "$__testing__metrics__fixture_record__testing_metrics_fixture__record__decision" \
-      "$(@arr "$__testing__metrics__fixture_record__testing_metrics_fixture__record__row")" \
+      "$__testing__metrics__fixture_record__arr_3" \
       > /dev/null
   )
 }
@@ -57,23 +58,29 @@ measures against, and only a hand-written record can state one.
 PUB_FUN
 testing__metrics__fixture_staged_record() {
   mkdir -p "$1"
-  @obj \
-    '.run' "$(@obj \
-      '.id' "$(@wrap "$2")" \
-      '.started_at' "$(@wrap 2026-08-16T12:00:00Z)" \
+  @wrap __testing__metrics__fixture_staged_record__wrap_4 "$2"
+  @wrap __testing__metrics__fixture_staged_record__wrap_5 2026-08-16T12:00:00Z
+  @false __testing__metrics__fixture_staged_record__false_6
+  @obj __testing__metrics__fixture_staged_record__obj_7 \
+      '.id' "$__testing__metrics__fixture_staged_record__wrap_4" \
+      '.started_at' "$__testing__metrics__fixture_staged_record__wrap_5" \
       '.duration_seconds' "$7" \
       '.status' "${8:-passed}" \
-      '.dispatch' "$(@false)"
-    )" \
-    '.selection' "$(@obj \
+      '.dispatch' "$__testing__metrics__fixture_staged_record__false_6"
+  @arr __testing__metrics__fixture_staged_record__arr_8 lib
+  @obj __testing__metrics__fixture_staged_record__obj_9 \
       '.mode' "$3" \
       '.reason' "$4" \
-      '.areas' "$(@arr lib)" \
+      '.areas' "$__testing__metrics__fixture_staged_record__arr_8" \
       '.selected' "$5" \
       '.total' "$6"
-    )" \
-    '.suites' "$(@arr)" \
-    > "$1/20260816T120000Z-$2.json"
+  @arr __testing__metrics__fixture_staged_record__arr_10
+  @obj __testing__metrics__fixture_staged_record__record \
+    '.run' "$__testing__metrics__fixture_staged_record__obj_7" \
+    '.selection' "$__testing__metrics__fixture_staged_record__obj_9" \
+    '.suites' "$__testing__metrics__fixture_staged_record__arr_10"
+  @dump __testing__metrics__fixture_staged_record__out "$__testing__metrics__fixture_staged_record__record"
+  println "$__testing__metrics__fixture_staged_record__out" > "$1/20260816T120000Z-$2.json"
 }
 
 :<<'PUB_FUN'

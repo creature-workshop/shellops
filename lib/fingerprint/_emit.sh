@@ -14,7 +14,7 @@ Prints the lines of <lines> and appends them to FINGERPRINT_OUT. A report of
 nothing says nothing and leaves the file alone.
 FUN
 __fingerprint__emit() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __fingerprint__emit__len_1 "$1"; [ "$__fingerprint__emit__len_1" -eq 0 ]; then
     return 0
   fi
 
@@ -26,7 +26,8 @@ __fingerprint__emit() {
 @foreach callback: prints <line> (wrapped).
 FUN
 __fingerprint__print_line() {
-  @unwrap "$1"
+  @unwrap __fingerprint__print_line__out "$1"
+  println "$__fingerprint__print_line__out"
 }
 
 :<<'FUN'
@@ -51,7 +52,7 @@ __fingerprint__append_out() {
 already there.
 FUN
 __fingerprint__append_line() {
-  __fingerprint__append_line__line="$(@unwrap "$1")"
+  @unwrap __fingerprint__append_line__line "$1"
 
   if grep -qxF "$__fingerprint__append_line__line" "$FINGERPRINT_OUT"; then
     return 0

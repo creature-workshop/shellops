@@ -74,10 +74,10 @@ FUN
 suite_config() {
   __suite_config__cfg="$(testing__suite_defaults "$1")"
   if @defined "$2"; then
-    __suite_config__cfg="$(@set "$__suite_config__cfg" '.ignore' "$2")"
+    @set __suite_config__cfg "$__suite_config__cfg" '.ignore' "$2"
   fi
   if @defined "${3:-}"; then
-    __suite_config__cfg="$(@set "$__suite_config__cfg" '.harness' "$3")"
+    @set __suite_config__cfg "$__suite_config__cfg" '.harness' "$3"
   fi
   println "$__suite_config__cfg"
 }
@@ -86,7 +86,8 @@ suite_config() {
 Prints a thresholds struct gating the report's own metric at the given percent.
 FUN
 thresholds_for() {
-  @obj ".\"$(coverage__metric "$1")\"" "$2"
+  @obj __thresholds_for__out ".\"$(coverage__metric "$1")\"" "$2"
+  println "$__thresholds_for__out"
 }
 
 parse_args() {

@@ -25,29 +25,29 @@ REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer"
 @test "reach: a test that connected past loopback or started a reaching program names its suite; loopback and a plain program do not" {
   run testing__trace__reach "$REACHING_MAP" '{"unit":{"runner":"bats"}}'
   assert_success
-  assert_output '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]},{"test":"test/gamma.bats","connects":[],"execs":["docker"]}]}]'
+  assert_struct '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]},{"test":"test/gamma.bats","connects":[],"execs":["docker"]}]}]'
 }
 
 @test "reach: a suite marked out_of_tree is what it says and is not reported" {
   run testing__trace__reach "$REACHING_MAP" '{"unit":{"runner":"bats","reach":"out_of_tree"}}'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "audit: a read the file's area selects the test for is answered" {
   # lib/alpha/a.sh is read by test/alpha.bats, which lib.alpha lists.
   run finding_for lib/alpha/a.sh
-  assert_output '{"file":"lib/alpha/a.sh","area":"lib.alpha","tests":["test/beta.bats"]}'
+  assert_struct '{"file":"lib/alpha/a.sh","area":"lib.alpha","tests":["test/beta.bats"]}'
 }
 
 @test "audit: a read by a test the file's area does not list is a finding naming the area" {
   run finding_for .envrc
-  assert_output '{"file":".envrc","area":"repo.envrc","tests":["test/alpha.bats"]}'
+  assert_struct '{"file":".envrc","area":"repo.envrc","tests":["test/alpha.bats"]}'
 }
 
 @test "audit: a read of a file under an inert area is a finding, since the area selects nothing" {
   run finding_for docs/guide.md
-  assert_output '{"file":"docs/guide.md","area":"docs","tests":["test/beta.bats"]}'
+  assert_struct '{"file":"docs/guide.md","area":"docs","tests":["test/beta.bats"]}'
 }
 
 @test "audit: a full-suite area answers for every read under it" {
@@ -67,7 +67,7 @@ REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer"
 
 @test "audit: a test file read by another test resolves through the areas that list it" {
   run finding_for test/beta.bats
-  assert_output '{"file":"test/beta.bats","area":"lib.beta","tests":["test/alpha.bats"]}'
+  assert_struct '{"file":"test/beta.bats","area":"lib.beta","tests":["test/alpha.bats"]}'
 }
 
 @test "audit: findings are grouped by file and sorted" {
@@ -78,5 +78,5 @@ REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer"
 
 @test "audit: a map with no suites has no findings" {
   run testing__trace__audit '{"commit":null,"recorded_at":"2026-09-18T20:00:00Z","tracer":"strace","suites":{}}' "$AREAS"
-  assert_output '[]'
+  assert_struct '[]'
 }

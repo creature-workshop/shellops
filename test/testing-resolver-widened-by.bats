@@ -15,7 +15,7 @@ AREAS='{"lib": {"paths": ["lib"], "full_suite": true}, "lib.alpha": {"paths": ["
     '{"lib": {"paths": ["lib"], "full_suite": true}, "lib.alpha": {"paths": ["lib/alpha"], "full_suite": false}}' \
     '["lib/alpha/one.sh", "lib/log/api.sh", "lib/bare.sh"]'
   assert_success
-  assert_output '[{"area":"lib","files":["lib/bare.sh","lib/log/api.sh"]}]'
+  assert_struct '[{"area":"lib","files":["lib/bare.sh","lib/log/api.sh"]}]'
 }
 
 @test "widened_by: a picked area no changed file reaches is named with no files" {
@@ -24,7 +24,7 @@ AREAS='{"lib": {"paths": ["lib"], "full_suite": true}, "lib.alpha": {"paths": ["
     '{"lib": {"paths": ["lib"], "full_suite": true}}' \
     '["cli/run"]'
   assert_success
-  assert_output '[{"area":"lib","files":[]}]'
+  assert_struct '[{"area":"lib","files":[]}]'
 }
 
 @test "widened_by: picked areas without the tag contribute nothing" {
@@ -33,7 +33,7 @@ AREAS='{"lib": {"paths": ["lib"], "full_suite": true}, "lib.alpha": {"paths": ["
     '{"lib.alpha": {"paths": ["lib/alpha"], "full_suite": false}, "cli": {"paths": ["cli"], "full_suite": false}}' \
     '["lib/alpha/one.sh", "cli/run"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "widened_by: a file resolves to its most specific area even when the parent is the one tagged" {
@@ -42,5 +42,5 @@ AREAS='{"lib": {"paths": ["lib"], "full_suite": true}, "lib.alpha": {"paths": ["
     '{"lib": {"paths": ["lib"], "full_suite": true}}' \
     '["lib/alpha/one.sh"]'
   assert_success
-  assert_output '[{"area":"lib","files":[]}]'
+  assert_struct '[{"area":"lib","files":[]}]'
 }

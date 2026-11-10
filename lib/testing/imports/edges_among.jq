@@ -2,7 +2,7 @@
 # edge whose target git does not track, or a file's load of itself, joins
 # nothing. Sorted and unique.
 #
-# Input: two documents, one per line:
+# Input: two documents, a blank line between them:
 #        [{from, to}, ...]                 the providers' edges, concatenated
 #        [<file>, ...]                     the tracked tree, project-relative
 

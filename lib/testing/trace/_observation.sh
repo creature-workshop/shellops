@@ -75,6 +75,8 @@ __testing__trace__observation() {
   rm -f "$__testing__trace__observation__tracked"
   [ "$__testing__trace__observation__status" -eq 0 ] || return 1
 
-  @jq "$__testing__trace__DIR/observation.jq" \
-    "$(@split "$__testing__trace__observation__facts")"
+  @split __testing__trace__observation__split_1 "$__testing__trace__observation__facts"
+  @jq __testing__trace__observation__out "$__testing__trace__DIR/observation.jq" \
+    "$__testing__trace__observation__split_1"
+  println "$__testing__trace__observation__out"
 }

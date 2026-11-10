@@ -50,7 +50,7 @@ FUN
   @run() {
     agents__headless__check_options "$__agents__claude_cli__CONTEXT" "$1" || return 1
     __claude_cli_run__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
-    __claude_cli_run__name="$(@get "$1" '.name' '')"
+    @get __claude_cli_run__name "$1" '.name' ''
     __claude_cli_run__agent="$(__agents__claude_cli__open_session "$1" "$__claude_cli_run__name")" || return 1
     __claude_cli_run__run="$(agents__headless__next_run "$__agents__claude_cli__CONTEXT" "$1" "$__claude_cli_run__agent")"
     __claude_cli_run__start="$(__agents__claude_cli__new_start \
@@ -82,7 +82,8 @@ FUN
       --resume
     )"
     __agents__claude_cli__start "$1" "$__claude_cli_followup__start"
-    @obj '.run_id' "$__claude_cli_followup__run"
+    @obj __at_out '.run_id' "$__claude_cli_followup__run"
+    println "$__at_out"
   }
 
   :<<'FUN'

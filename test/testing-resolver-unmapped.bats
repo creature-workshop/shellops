@@ -22,7 +22,7 @@ teardown() {
 
   run testing__unmapped_for_paths "$areas" '["lib/foo.sh"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "unmapped_for_paths: a test file an area lists is mapped" {
@@ -30,7 +30,7 @@ teardown() {
 
   run testing__unmapped_for_paths "$areas" '["test/dispatch.bats"]'
   assert_success
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "unmapped_for_paths: a file matching no path and no test is unmapped" {
@@ -38,5 +38,5 @@ teardown() {
 
   run testing__unmapped_for_paths "$areas" '["test/orphan.bats","docs/x.md"]'
   assert_success
-  assert_output '["test/orphan.bats","docs/x.md"]'
+  assert_struct '["test/orphan.bats","docs/x.md"]'
 }

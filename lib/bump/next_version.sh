@@ -57,7 +57,7 @@ bump__compute_next_version() {
 
   __bump__compute_next_version__level="$(__bump__infer_bump_level "$__bump__compute_next_version__labels" "$__bump__compute_next_version__version")"
 
-  __bump__compute_next_version__pre_type="$(@get "$__bump__compute_next_version__version" '.pre_type' '')"
+  @get __bump__compute_next_version__pre_type "$__bump__compute_next_version__version" '.pre_type' ''
 
   if @defined "$__bump__compute_next_version__pre_type"; then
     __bump__compute_next_version__version="$(__bump__plan_prerelease "$__bump__compute_next_version__version" "$__bump__compute_next_version__labels" "$__bump__compute_next_version__level")" || return 1

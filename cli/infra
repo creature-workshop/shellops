@@ -35,7 +35,7 @@ Environment:
 HELP
 )"
 
-ARG_APPLY="$(@false)"
+@false ARG_APPLY
 
 main() {
   parse_args "$@"
@@ -118,18 +118,18 @@ the host.
 Usage: token_owner gitlab.example.com   # -> blizz
 FUN
 token_owner() {
-  forge__current_user "$(@obj \
+  @obj __token_owner__obj_1 \
     '.forge' gitlab \
     '.host' "https://$1" \
     '.token' "$GITLAB_TOKEN"
-  )"
+  forge__current_user "$__token_owner__obj_1"
 }
 
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --apply) ARG_APPLY="$(@true)" ;;
+      --apply) @true __parse_args__true_2; ARG_APPLY="$__parse_args__true_2" ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"

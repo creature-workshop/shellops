@@ -30,13 +30,15 @@ setup() {
 }
 
 @test "@is_regex: a wrapped expression that compiles is one; a bare expression and an unclosed group are not" {
-  run @is_regex "$(@wrap 'a|b')"
+  @wrap at1 'a|b'
+  run @is_regex "$at1"
   assert_success
 
   run @is_regex 'a|b'
   assert_failure
 
-  run @is_regex "$(@wrap '(')"
+  @wrap at2 '('
+  run @is_regex "$at2"
   assert_failure
 }
 
@@ -53,11 +55,13 @@ setup() {
 @test "regex__literal: every metacharacter is escaped, so the text matches itself and nothing else" {
   run regex__literal 'a.b*(c)[d]{1}+?|^$'
   assert_success
-  assert_output "$(@wrap 'a\.b\*\(c\)\[d\]\{1\}\+\?\|\^\$')"
+  @wrap at3 'a\.b\*\(c\)\[d\]\{1\}\+\?\|\^\$'
+  assert_output "$at3"
 
   run regex__literal 'x\y'
   assert_success
-  assert_output "$(@wrap 'x\\y')"
+  @wrap at4 'x\\y'
+  assert_output "$at4"
 
   literal="$(regex__literal 'a.b')"
   run regex__matches "$literal" 'a.b'
@@ -67,18 +71,19 @@ setup() {
 }
 
 @test "regex__any: one of several parts, as a grouped alternation, and an error with no part" {
-  parts="$(@arr "$(regex__literal OPS)" "$(regex__literal BIZ)")"
+  @arr parts "$(regex__literal OPS)" "$(regex__literal BIZ)"
   run regex__any "$parts"
   assert_success
   assert_output '"(OPS|BIZ)"'
 
-  run regex__any "$(@arr)"
+  @arr at5
+  run regex__any "$at5"
   assert_failure
   assert_output --partial "at least one part"
 }
 
 @test "regex__seq: each part in turn, nothing between them" {
-  parts="$(@arr "$(regex__literal OPS-)" "$(@regex '[0-9]+')")"
+  @arr parts "$(regex__literal OPS-)" "$(@regex '[0-9]+')"
   run regex__seq "$parts"
 
   assert_success
@@ -115,7 +120,8 @@ setup() {
 }
 
 @test "regex__matches: true when the text matches anywhere, false when it does not, and a failure for an expression that does not compile" {
-  pattern="$(regex__seq "$(@arr "$(regex__literal OPS-)" "$(@regex '[0-9]+')")")"
+  @arr at6 "$(regex__literal OPS-)" "$(@regex '[0-9]+')"
+  pattern="$(regex__seq "$at6")"
   run regex__matches "$pattern" 'see OPS-12'
   assert_success
   assert_output true
@@ -124,7 +130,8 @@ setup() {
   assert_success
   assert_output false
 
-  run regex__matches "$(@wrap '(')" 'anything'
+  @wrap at7 '('
+  run regex__matches "$at7" 'anything'
   assert_failure
   assert_output --partial "does not compile"
 }
@@ -137,7 +144,7 @@ setup() {
 }
 
 @test "@types: regex is loaded beside the scalars once the library is imported" {
-  run @types
+  run printing @types
 
   assert_success
   assert_output --partial '"regex"'

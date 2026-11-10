@@ -32,14 +32,15 @@ HELP
 )"
 
 ARG_TAG=""
-ARG_ARTIFACTS="$(@arr)"
+@arr ARG_ARTIFACTS
 
 main() {
   parse_args "$@"
   validate_args
 
   @foreach attach_one "$ARG_ARTIFACTS" "$ARG_TAG"
-  log "Attached $(@len "$ARG_ARTIFACTS") artifact(s) to release $ARG_TAG"
+  @len __main__len_1 "$ARG_ARTIFACTS"
+  log "Attached $__main__len_1 artifact(s) to release $ARG_TAG"
 }
 
 : <<'FUN'
@@ -48,18 +49,17 @@ tag $2, named after its base name. A directory is refused: packaging is the
 build's job (lib/tarball), and this action ships only what a build produced.
 FUN
 attach_one() {
-  __attach_one__path="$(@unwrap "$1")"
+  @unwrap __attach_one__path "$1"
   if [ -d "$__attach_one__path" ]; then
     error "attach-artifacts: $__attach_one__path is a directory; package it in the build (tarball_package) and attach the archive"
     exit 1
   fi
   __attach_one__filename="${__attach_one__path##*/}"
-  __attach_one__options="$(@set "$(forge__new_upload_options)" \
+  @set __attach_one__options "$(forge__new_upload_options)" \
     '.tag_name' "$2" \
     '.filename' "$__attach_one__filename" \
     '.filepath' "$__attach_one__path" \
     '.token'    "$FORGE_ADMIN_TOKEN"
-  )"
 
   log "Uploading $__attach_one__filename..."
   forge__upload_artifact "$__attach_one__options" > /dev/null
@@ -77,7 +77,8 @@ load_manifest() {
     exit 0
   fi
   __load_manifest__paths="$(tarball__load_artifacts "$1")" || exit 1
-  ARG_ARTIFACTS="$(@concat "$ARG_ARTIFACTS" "$(@split "$__load_manifest__paths")")"
+  @split __load_manifest__split_2 "$__load_manifest__paths"
+  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_manifest__split_2"
 }
 
 validate_args() {
@@ -94,7 +95,7 @@ validate_args() {
     error "attach-artifacts: only the gitlab forge keys a release by its tag (SHELLOPS_FORGE=$(forge__selected))"
     exit 1
   fi
-  if [ "$(@len "$ARG_ARTIFACTS")" -eq 0 ]; then
+  if @len __validate_args__len_3 "$ARG_ARTIFACTS"; [ "$__validate_args__len_3" -eq 0 ]; then
     error "nothing to attach: give --artifacts <file> or artifact paths"
     log "$USAGE"
     exit 1
@@ -112,7 +113,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) ARG_ARTIFACTS="$(@push "$ARG_ARTIFACTS" "$(@wrap "$1")")" ;;
+      *) @wrap __parse_args__wrap_4 "$1"; @push __parse_args__push_5 "$ARG_ARTIFACTS" "$__parse_args__wrap_4"; ARG_ARTIFACTS="$__parse_args__push_5" ;;
     esac
     shift
   done

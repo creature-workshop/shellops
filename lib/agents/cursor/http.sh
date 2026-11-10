@@ -49,7 +49,7 @@ __agents__cursor__http__models_url() {
 Prints the key the options $1 carry, failing when they carry none.
 FUN
 __agents__cursor__http__key() {
-  __agents__cursor__http__key__key="$(@option "$1" 'api_key' '')"
+  @option __agents__cursor__http__key__key "$1" 'api_key' ''
   if ! @defined "$__agents__cursor__http__key__key"; then
     error "cursor: no API key in the options; set $(cursor_token_env_name) or .api_key"
     return 1
@@ -62,7 +62,8 @@ Prints the request options for a read: the bearer key from the run options $1.
 FUN
 __agents__cursor__http__read_opts() {
   __agents__cursor__http__read_opts__key="$(__agents__cursor__http__key "$1")" || return 1
-  @obj '.auth' "Bearer $__agents__cursor__http__read_opts__key"
+  @obj __agents__cursor__http__read_opts__out '.auth' "Bearer $__agents__cursor__http__read_opts__key"
+  println "$__agents__cursor__http__read_opts__out"
 }
 
 :<<'FUN'
@@ -71,7 +72,8 @@ duplicate: the bearer key, a short deadline, one attempt.
 FUN
 __agents__cursor__http__write_opts() {
   __agents__cursor__http__write_opts__key="$(__agents__cursor__http__key "$1")" || return 1
-  @obj '.auth' "Bearer $__agents__cursor__http__write_opts__key" '.max_time' 30 '.retries' 1
+  @obj __agents__cursor__http__write_opts__out '.auth' "Bearer $__agents__cursor__http__write_opts__key" '.max_time' 30 '.retries' 1
+  println "$__agents__cursor__http__write_opts__out"
 }
 
 :<<'FUN'

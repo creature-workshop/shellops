@@ -30,8 +30,8 @@ a name as a flag, not a target.
 PUB_FUN
 cargo__bin_name_is_valid() {
   case "$1" in
-    '' | -* | *[!A-Za-z0-9_-]*) @false ;;
-    *) @true ;;
+    '' | -* | *[!A-Za-z0-9_-]*) @false __cargo__bin_name_is_valid__out; println "$__cargo__bin_name_is_valid__out" ;;
+    *) @true __cargo__bin_name_is_valid__out; println "$__cargo__bin_name_is_valid__out" ;;
   esac
 }
 
@@ -122,7 +122,7 @@ Returns the workspace root directory.
 PUB_FUN
 cargo__workspace_root() {
   __cargo__WS_ROOT_METADATA="$(cargo__metadata "$@")" || return 1
-  __cargo__WS_ROOT_ROOT="$(@get "$__cargo__WS_ROOT_METADATA" '.workspace_root')"
+  @get __cargo__WS_ROOT_ROOT "$__cargo__WS_ROOT_METADATA" '.workspace_root'
 
   if ! @defined "$__cargo__WS_ROOT_ROOT"; then
     error "cargo metadata did not return workspace_root"
@@ -155,8 +155,9 @@ cargo__workspace_member_names() {
   __cargo__MEMBER_NAMES_MANIFEST_PATH="${1:-}"
 
   __cargo__MEMBER_NAMES_METADATA="$(cargo__metadata "$__cargo__MEMBER_NAMES_MANIFEST_PATH")" || return 1
-  __cargo__MEMBER_NAMES_PACKAGES="$(@get "$__cargo__MEMBER_NAMES_METADATA" '.packages')"
-  @pluck "$__cargo__MEMBER_NAMES_PACKAGES" '.name'
+  @get __cargo__MEMBER_NAMES_PACKAGES "$__cargo__MEMBER_NAMES_METADATA" '.packages'
+  @pluck __cargo__workspace_member_names__out "$__cargo__MEMBER_NAMES_PACKAGES" '.name'
+  println "$__cargo__workspace_member_names__out"
 }
 
 : <<'PUB_FUN'
@@ -170,21 +171,23 @@ cargo__find_crate() {
   __cargo__find_crate__manifest_path="${2:-}"
 
   __cargo__find_crate__metadata="$(cargo__metadata "$__cargo__find_crate__manifest_path")"
-  __cargo__find_crate__packages="$(@get "$__cargo__find_crate__metadata" '.packages')"
-  __cargo__find_crate__pkg="$(@find __cargo__match_crate_name "$__cargo__find_crate__packages" "$__cargo__find_crate__name")"
+  @get __cargo__find_crate__packages "$__cargo__find_crate__metadata" '.packages'
+  @find __cargo__find_crate__pkg __cargo__match_crate_name "$__cargo__find_crate__packages" "$__cargo__find_crate__name"
 
   if ! @defined "$__cargo__find_crate__pkg"; then
     error "crate '$__cargo__find_crate__name' not found in workspace"
     return 1
   fi
 
-  dirname "$(@get "$__cargo__find_crate__pkg" '.manifest_path')"
+  @get __cargo__find_crate__get_1 "$__cargo__find_crate__pkg" '.manifest_path'
+  dirname "$__cargo__find_crate__get_1"
 }
 
 __cargo__match_crate_name() {
   __cargo__match_crate_name__element="$1"
   __cargo__match_crate_name__target="$2"
-  [ "$(@get "$__cargo__match_crate_name__element" '.name')" = "$__cargo__match_crate_name__target" ]
+  @get __cargo__match_crate_name__get_2 "$__cargo__match_crate_name__element" '.name'
+  [ "$__cargo__match_crate_name__get_2" = "$__cargo__match_crate_name__target" ]
 }
 
 : <<'PUB_FUN'
@@ -231,21 +234,23 @@ cargo__get_crate_version() {
   __cargo__GET_VER_MANIFEST_PATH="${2:-}"
 
   __cargo__GET_VER_METADATA="$(cargo__metadata "$__cargo__GET_VER_MANIFEST_PATH")"
-  __cargo__GET_VER_PACKAGES="$(@get "$__cargo__GET_VER_METADATA" '.packages')"
+  @get __cargo__GET_VER_PACKAGES "$__cargo__GET_VER_METADATA" '.packages'
 
   if [ -z "$__cargo__GET_VER_NAME" ]; then
-    @get "$__cargo__GET_VER_METADATA" '.packages[0].version'
+    @get __cargo__get_crate_version__out "$__cargo__GET_VER_METADATA" '.packages[0].version'
+    println "$__cargo__get_crate_version__out"
     return
   fi
 
-  __cargo__GET_VER_PKG="$(@find __cargo__match_crate_name "$__cargo__GET_VER_PACKAGES" "$__cargo__GET_VER_NAME")"
+  @find __cargo__GET_VER_PKG __cargo__match_crate_name "$__cargo__GET_VER_PACKAGES" "$__cargo__GET_VER_NAME"
 
   if ! @defined "$__cargo__GET_VER_PKG"; then
     error "crate '$__cargo__GET_VER_NAME' not found in workspace"
     return 1
   fi
 
-  @get "$__cargo__GET_VER_PKG" '.version'
+  @get __cargo__get_crate_version__out "$__cargo__GET_VER_PKG" '.version'
+  println "$__cargo__get_crate_version__out"
 }
 
 : <<'PUB_FUN'
@@ -329,7 +334,8 @@ Prints the struct boolean for whether <dep_name> appears as a key under any
   if @is_true "$(cargo__has_dep "Cargo.toml" "serde")"; then ... fi
 PUB_FUN
 cargo__has_dep() {
-  @succeeds awk -f "$SHELLOPS_DIR/lib/cargo/has_dep.awk" -v dep="$2" "$1"
+  @succeeds __cargo__has_dep__out awk -f "$SHELLOPS_DIR/lib/cargo/has_dep.awk" -v dep="$2" "$1"
+  println "$__cargo__has_dep__out"
 }
 
 : <<'PUB_FUN'
@@ -437,7 +443,8 @@ cargo__workspace_get_internal_deps() {
   __cargo__GET_INT_DEPS_MANIFEST_PATH="${1:-}"
 
   __cargo__GET_INT_DEPS_METADATA="$(cargo__metadata "$__cargo__GET_INT_DEPS_MANIFEST_PATH")"
-  @jq "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$__cargo__GET_INT_DEPS_METADATA"
+  @jq __cargo__workspace_get_internal_deps__out "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$__cargo__GET_INT_DEPS_METADATA"
+  println "$__cargo__workspace_get_internal_deps__out"
 }
 
 : <<'PUB_FUN'
@@ -481,12 +488,14 @@ PUB_FUN
 cargo__workspace_sync_manifests() {
   __cargo__SYNC_MANIFESTS_WORKSPACE_TOML="$(cargo__workspace_toml "${1:-}")" || return 1
   __cargo__SYNC_MANIFESTS_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "${1:-}")" || return 1
-  __cargo__SYNC_MANIFESTS_CONSUMERS="$(@pluck "$__cargo__SYNC_MANIFESTS_INTERNAL_DEPS" '.consumer')"
+  @pluck __cargo__SYNC_MANIFESTS_CONSUMERS "$__cargo__SYNC_MANIFESTS_INTERNAL_DEPS" '.consumer'
 
-  @unique "$(@concat \
-    "$(@arr "$__cargo__SYNC_MANIFESTS_WORKSPACE_TOML")" \
+  @arr __cargo__workspace_sync_manifests__arr_3 "$__cargo__SYNC_MANIFESTS_WORKSPACE_TOML"
+  @concat __cargo__workspace_sync_manifests__concat_4 \
+    "$__cargo__workspace_sync_manifests__arr_3" \
     "$__cargo__SYNC_MANIFESTS_CONSUMERS"
-  )"
+  @unique __cargo__workspace_sync_manifests__out "$__cargo__workspace_sync_manifests__concat_4"
+  println "$__cargo__workspace_sync_manifests__out"
 }
 
 __cargo__sync_workspace_deps_section() {
@@ -504,7 +513,7 @@ __cargo__sync_ws_dep_entry() {
   __cargo__sync_ws_dep_entry__element="$1"
   __cargo__sync_ws_dep_entry__cargo_toml="$2"
   __cargo__sync_ws_dep_entry__version="$3"
-  __cargo__sync_ws_dep_entry__dep_name="$(@get "$__cargo__sync_ws_dep_entry__element" '.dep')"
+  @get __cargo__sync_ws_dep_entry__dep_name "$__cargo__sync_ws_dep_entry__element" '.dep'
   cargo__set_workspace_dep_version "$__cargo__sync_ws_dep_entry__cargo_toml" "$__cargo__sync_ws_dep_entry__dep_name" "$__cargo__sync_ws_dep_entry__version"
 }
 
@@ -529,7 +538,8 @@ cargo__workspace_get_publishable_count() {
   __cargo__PUB_COUNT_MANIFEST_PATH="${1:-}"
 
   __cargo__PUB_COUNT_METADATA="$(cargo__metadata "$__cargo__PUB_COUNT_MANIFEST_PATH")"
-  @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$__cargo__PUB_COUNT_METADATA"
+  @jq __cargo__workspace_get_publishable_count__out "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$__cargo__PUB_COUNT_METADATA"
+  println "$__cargo__workspace_get_publishable_count__out"
 }
 
 : <<'PUB_FUN'
@@ -545,7 +555,8 @@ PUB_FUN
 cargo__workspace_get_publishable_members() {
   __cargo__PUB_MEMBERS_MANIFEST_PATH="${1:-}"
   __cargo__PUB_MEMBERS_METADATA="$(cargo__metadata "$__cargo__PUB_MEMBERS_MANIFEST_PATH")"
-  @jq "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$__cargo__PUB_MEMBERS_METADATA"
+  @jq __cargo__workspace_get_publishable_members__out "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$__cargo__PUB_MEMBERS_METADATA"
+  println "$__cargo__workspace_get_publishable_members__out"
 }
 
 : <<'PUB_FUN'
@@ -756,11 +767,12 @@ args:
 FUN
 __cargo__tar_argv_without_job_homes() {
   __cargo__job_homes_under "$1" | {
-    __cargo__tar_argv_without_job_homes__argv="$(@arr -C "$1" --exclude=target --exclude=.git)"
+    @arr __cargo__tar_argv_without_job_homes__argv -C "$1" --exclude=target --exclude=.git
     while IFS= read -r __cargo__tar_argv_without_job_homes__home; do
-      __cargo__tar_argv_without_job_homes__argv="$(@push "$__cargo__tar_argv_without_job_homes__argv" "--exclude=./$__cargo__tar_argv_without_job_homes__home")"
+      @push __cargo__tar_argv_without_job_homes__argv "$__cargo__tar_argv_without_job_homes__argv" "--exclude=./$__cargo__tar_argv_without_job_homes__home"
     done
-    @push "$__cargo__tar_argv_without_job_homes__argv" '.' -cf - .
+    @push __cargo__tar_argv_without_job_homes__out "$__cargo__tar_argv_without_job_homes__argv" '.' -cf - .
+    println "$__cargo__tar_argv_without_job_homes__out"
   }
 }
 
@@ -895,7 +907,7 @@ __cargo__collect_publish_excludes() {
 __cargo__classify_member() {
   __cargo__CLASSIFY_ELEMENT="$1"
   __cargo__CLASSIFY_VERSION="$2"
-  __cargo__CLASSIFY_PKG="$(@unwrap "$__cargo__CLASSIFY_ELEMENT")"
+  @unwrap __cargo__CLASSIFY_PKG "$__cargo__CLASSIFY_ELEMENT"
 
   if @is_true "$(__cargo__is_already_published "$__cargo__CLASSIFY_PKG" "$__cargo__CLASSIFY_VERSION" "$__cargo__CARGO_PUBLISH_REGISTRY")"; then
     log "  $__cargo__CLASSIFY_PKG@$__cargo__CLASSIFY_VERSION already published, excluding"
@@ -949,5 +961,5 @@ __cargo__is_already_published() {
   fi
 
   println "$__cargo__IS_PUB_SEARCH_OUTPUT" \
-    | @succeeds grep -q "^${__cargo__IS_PUB_NAME}[[:space:]]*=[[:space:]]*\"${__cargo__IS_PUB_VERSION}\""
+    | { @succeeds __cargo__is_already_published__out grep -q "^${__cargo__IS_PUB_NAME}[[:space:]]*=[[:space:]]*\"${__cargo__IS_PUB_VERSION}\""; println "$__cargo__is_already_published__out"; }
 }

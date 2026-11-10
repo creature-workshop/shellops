@@ -20,12 +20,18 @@ setup() {
   git__remote_branch_tip() { :; }
   git__commit_of() { printf '%s\n' "$1"; }
   git__force_move_branch() { printf '%s %s %s\n' "$1" "$2" "$4" >> "$REACHES"; }
-  OUTCOMES="$(@obj)"
+  @obj OUTCOMES
   __pipelines__report() {
+    @get __setup__get_1 "$2" '.forge'
+    @get __setup__get_2 "$2" '.owner'
+    @get __setup__get_3 "$2" '.repo'
+    @get __setup__get_4 "$2" '.host'
+    @get __setup__get_5 "$2" '.token_env'
     printf '%s %s %s %s %s %s %s\n' \
-      "$1" "$(@get "$2" '.forge')" "$3" \
-      "$(@get "$2" '.owner')" "$(@get "$2" '.repo')" "$(@get "$2" '.host')" "$(@get "$2" '.token_env')" >> "$REPORTS"
-    __outcome="$(@get "$OUTCOMES" ".$(@get "$2" '.forge')" '')"
+      "$1" "$__setup__get_1" "$3" \
+      "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" >> "$REPORTS"
+    @get __setup__get_6 "$2" '.forge'
+    @get __outcome "$OUTCOMES" ".$__setup__get_6" ''
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"
   }
@@ -34,43 +40,52 @@ setup() {
 }
 
 gitlab_com() {
-  @obj '.kind' worktree '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN
+  @obj __gitlab_com__out '.kind' worktree '.forge' gitlab '.remote' staging-gitlab '.host' https://gitlab.com '.owner' creature-workshop/staging '.repo' shellops '.user' oauth2 '.token_env' GITLAB_PROMOTION_TOKEN
+  println "$__gitlab_com__out"
 }
 
 github() {
-  @obj '.kind' worktree '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN
+  @obj __github__out '.kind' worktree '.forge' github '.remote' staging-github '.host' https://github.com '.owner' creature-workshop '.repo' shellops-staging '.user' x-access-token '.token_env' GITHUB_PROMOTION_TOKEN
+  println "$__github__out"
 }
 
 origin() {
-  @obj '.kind' worktree '.remote' origin '.forge' gitlab
+  @obj __origin__out '.kind' worktree '.remote' origin '.forge' gitlab
+  println "$__origin__out"
 }
 
 mirror() {
-  @obj '.kind' worktree '.forge' forgejo '.mirrored' "$(@true)"
+  @true __mirror__true_7
+  @obj __mirror__out '.kind' worktree '.forge' forgejo '.mirrored' "$__mirror__true_7"
+  println "$__mirror__out"
 }
 
 # A repository git alone reaches, on no forge.
 plain() {
-  @obj '.kind' worktree '.remote' plain
+  @obj __plain__out '.kind' worktree '.remote' plain
+  println "$__plain__out"
 }
 
 # The repository <repository> under the name <name>, as the ladder hands it over.
 named() {
-  @obj '.name' "$1" '.repository' "$2"
+  @obj __named__out '.name' "$1" '.repository' "$2"
+  println "$__named__out"
 }
 
 # The two staging copies on the public hosts.
 staging() {
-  @arr "$(named staging-gitlab "$(gitlab_com)")" "$(named staging-github "$(github)")"
+  @arr __staging__out "$(named staging-gitlab "$(gitlab_com)")" "$(named staging-github "$(github)")"
+  println "$__staging__out"
 }
 
 # The box's GitLab and the Forgejo it mirrors to.
 internal() {
-  @arr "$(named origin "$(origin)")" "$(named mirror "$(mirror)")"
+  @arr __internal__out "$(named origin "$(origin)")" "$(named mirror "$(mirror)")"
+  println "$__internal__out"
 }
 
 green() {
-  OUTCOMES="$(@obj '.gitlab' '{"state":"success","url":"https://gl/1"}' '.github' '{"state":"success","url":"https://gh/1"}' '.forgejo' '{"state":"success","url":"https://fj/7"}')"
+  @obj OUTCOMES '.gitlab' '{"state":"success","url":"https://gl/1"}' '.github' '{"state":"success","url":"https://gh/1"}' '.forgejo' '{"state":"success","url":"https://fj/7"}'
 }
 
 @test "stage: puts the candidate at the candidate branch of each repository with a host" {
@@ -90,7 +105,8 @@ staging-github candidate abc123"
 }
 
 @test "stage: a repository on no forge is left alone, and says so" {
-  run __pipelines__stage_all "$(@arr "$(named plain "$(plain)")")" abc123
+  @arr at8 "$(named plain "$(plain)")"
+  run __pipelines__stage_all "$at8" abc123
   assert_success
   assert_output --partial "Nothing to stage at plain: it lives on no forge"
   assert_equal "$(cat "$REACHES")" ""
@@ -124,7 +140,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 }
 
 @test "verdicts: a pipeline that could not be waited for is unanswered, and the other repositories are still asked" {
-  OUTCOMES="$(@obj '.github' '{"state":"failure","url":"https://gh/9"}')"
+  @obj OUTCOMES '.github' '{"state":"failure","url":"https://gh/9"}'
 
   run --separate-stderr __pipelines__verdicts "$(staging)" abc123
   assert_success
@@ -154,7 +170,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 @test "verdicts: a repository on no forge is not asked, and the others are" {
   green
 
-  run --separate-stderr __pipelines__verdicts "$(@arr "$(named plain "$(plain)")" "$(named staging-github "$(github)")")" abc123
+  @arr at9 "$(named plain "$(plain)")" "$(named staging-github "$(github)")"
+  run --separate-stderr __pipelines__verdicts "$at9" abc123
   assert_success
   assert_equal "$(jq -c '[.[] | .repository]' <<< "$output")" '["staging-github"]'
   assert_equal "$(wc -l < "$REPORTS")" "1"
@@ -163,9 +180,10 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 @test "verdicts: a repository this run is on, alone, answers nothing" {
   export SHELLOPS_FORGE=gitlab
 
-  run --separate-stderr __pipelines__verdicts "$(@arr "$(named origin "$(origin)")")" abc123
+  @arr at10 "$(named origin "$(origin)")"
+  run --separate-stderr __pipelines__verdicts "$at10" abc123
   assert_success
-  assert_equal "$output" "[]"
+  assert_equal "$(json_of "$output")" "[]"
   assert_equal "$(cat "$REPORTS")" ""
 }
 
@@ -174,7 +192,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   green
   __pipelines__report() { cat "$REACHES" >> "$REPORTS"; printf '{"state":"success","url":"https://run"}\n'; }
 
-  run --separate-stderr pipelines__verdicts "$(@concat "$(internal)" "$(staging)")" abc123
+  @concat at11 "$(internal)" "$(staging)"
+  run --separate-stderr pipelines__verdicts "$at11" abc123
   assert_success
   assert_equal "$(jq -c '[.[] | [.repository, .forge, .state]]' <<< "$output")" '[["mirror","forgejo","success"],["staging-gitlab","gitlab","success"],["staging-github","github","success"]]'
   assert_equal "$(head -2 "$REPORTS")" "staging-gitlab candidate abc123

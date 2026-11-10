@@ -26,15 +26,16 @@ rather than being judged on facts the tick does not have, so a queue read in
 half never reaches the tick as a whole one.
 FRAGMENT
 
+@obj __scheduler__landing__priorities \
+  '."priority/low"' -1 \
+  '."priority/high"' 1 \
+  '."priority/urgent"' 2
+
 : <<'CONST'
 What a person's priority label scores a merge request, against the 0 of one
 carrying none, so a label moves it either way (ADR.19@global).
 CONST
-__scheduler__landing__PRIORITIES="$(@obj \
-  '."priority/low"' -1 \
-  '."priority/high"' 1 \
-  '."priority/urgent"' 2
-)"
+__scheduler__landing__PRIORITIES="$__scheduler__landing__priorities"
 
 # CONST: What the marks a merge request carries are read by.
 __scheduler__landing__MARKS="$SHELLOPS_DIR/lib/scheduler/marks.jq"
@@ -53,21 +54,23 @@ args:
 PUB_FUN
 scheduler__landing__read() {
   __scheduler__landing__read__branch="$(__scheduler__landing__branch "$1")" || return 1
-  git__fetch_prune "$(@get "$1" '.remote' origin)" || return 1
+  @get __scheduler__landing__read__get_1 "$1" '.remote' origin
+  git__fetch_prune "$__scheduler__landing__read__get_1" || return 1
 
   __scheduler__landing__read__trunk="$(scheduler__landing__trunk "$1" "$__scheduler__landing__read__branch")" || return 1
   __scheduler__landing__read__reviews="$(forge__open_reviews "$1" "$__scheduler__landing__read__branch")" || return 1
-  __scheduler__landing__read__entries="$(@map __scheduler__landing__entry "$__scheduler__landing__read__reviews" "$1" "$__scheduler__landing__read__trunk")"
-  __scheduler__landing__read__unread="$(@filter "$__scheduler__landing__read__entries" '.unread != null')"
-  if ! @is_zero "$(@len "$__scheduler__landing__read__unread")"; then
+  @map __scheduler__landing__read__entries __scheduler__landing__entry "$__scheduler__landing__read__reviews" "$1" "$__scheduler__landing__read__trunk"
+  @filter __scheduler__landing__read__unread "$__scheduler__landing__read__entries" '.unread != null'
+  if @len __scheduler__landing__read__len_2 "$__scheduler__landing__read__unread"; ! @is_zero "$__scheduler__landing__read__len_2"; then
     @foreach __scheduler__landing__unread_report "$__scheduler__landing__read__unread"
     return 1
   fi
 
-  @obj \
+  @obj __scheduler__landing__read__out \
     '.now' "$(time__epoch_seconds)" \
     '.trunk' "$__scheduler__landing__read__trunk" \
     '.merge_requests' "$__scheduler__landing__read__entries"
+  println "$__scheduler__landing__read__out"
 }
 
 : <<'FUN'
@@ -75,7 +78,7 @@ Prints the trunk the tick lands on: the branch <options> names, or the one
 the forge calls its default.
 FUN
 __scheduler__landing__branch() {
-  __scheduler__landing__branch__named="$(@get "$1" '.branch' '')"
+  @get __scheduler__landing__branch__named "$1" '.branch' ''
   if @defined "$__scheduler__landing__branch__named"; then
     println "$__scheduler__landing__branch__named"
     return 0
@@ -98,13 +101,15 @@ args:
   $2  The trunk's branch
 PUB_FUN
 scheduler__landing__trunk() {
-  __scheduler__landing__trunk__ref="$(@get "$1" '.remote' origin)/$2"
+  @get __scheduler__landing__trunk__get_3 "$1" '.remote' origin
+  __scheduler__landing__trunk__ref="$__scheduler__landing__trunk__get_3/$2"
   __scheduler__landing__trunk__head="$(git__commit_of "$__scheduler__landing__trunk__ref")" || return 1
 
-  @obj \
+  @obj __scheduler__landing__trunk__out \
     '.branch' "$2" \
     '.head' "$__scheduler__landing__trunk__head" \
     '.base' "$__scheduler__landing__trunk__head"
+  println "$__scheduler__landing__trunk__out"
 }
 
 : <<'FUN'
@@ -120,9 +125,9 @@ args:
   $3  The trunk
 FUN
 __scheduler__landing__entry() {
-  __scheduler__landing__entry__iid="$(@get "$1" '.iid')"
-  __scheduler__landing__entry__head="$(@get "$1" '.head' '')"
-  __scheduler__landing__entry__options="$(@set "$2" '.review_number' "$__scheduler__landing__entry__iid")"
+  @get __scheduler__landing__entry__iid "$1" '.iid'
+  @get __scheduler__landing__entry__head "$1" '.head' ''
+  @set __scheduler__landing__entry__options "$2" '.review_number' "$__scheduler__landing__entry__iid"
 
   if ! __scheduler__landing__entry__approval="$(forge__review_approval "$__scheduler__landing__entry__options")"; then
     __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its approval'
@@ -132,27 +137,36 @@ __scheduler__landing__entry() {
     __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its landing run'
     return 0
   fi
-  if ! __scheduler__landing__entry__base="$(git__commits__fork_point "$__scheduler__landing__entry__head" "$(@get "$3" '.head')")"; then
+  if @get __scheduler__landing__entry__get_4 "$3" '.head'; ! __scheduler__landing__entry__base="$(git__commits__fork_point "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__get_4")"; then
     __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the clone does not hold its head'
     return 0
   fi
-  __scheduler__landing__entry__clean="$(git__rebase__clean "$__scheduler__landing__entry__head" "$(@get "$3" '.base')")" || {
+  @get __scheduler__landing__entry__get_5 "$3" '.base'
+  __scheduler__landing__entry__clean="$(git__rebase__clean "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__get_5")" || {
     __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'whether its head rebases onto the trunk'
     return 0
   }
-  __scheduler__landing__entry__marks="$(scheduler__landing__marks "$(@get "$1" '.labels' "$(@arr)")")" || return 1
+  @arr __scheduler__landing__entry__arr_6
+  @get __scheduler__landing__entry__get_7 "$1" '.labels' "$__scheduler__landing__entry__arr_6"
+  __scheduler__landing__entry__marks="$(scheduler__landing__marks "$__scheduler__landing__entry__get_7")" || return 1
 
-  @obj \
+  @get __scheduler__landing__entry__get_8 "$1" '.target' ''
+  @get __scheduler__landing__entry__get_9 "$__scheduler__landing__entry__approval" '.approved' false
+  @get __scheduler__landing__entry__get_10 "$__scheduler__landing__entry__approval" '.approved_at' 0
+  @get __scheduler__landing__entry__get_11 "$__scheduler__landing__entry__marks" '.priority' 0
+  @get __scheduler__landing__entry__get_12 "$__scheduler__landing__entry__marks" '.label' ''
+  @obj __scheduler__landing__entry__out \
     '.iid' "$__scheduler__landing__entry__iid" \
     '.head' "$__scheduler__landing__entry__head" \
-    '.target' "$(@get "$1" '.target' '')" \
+    '.target' "$__scheduler__landing__entry__get_8" \
     '.base' "$__scheduler__landing__entry__base" \
-    '.approved' "$(@get "$__scheduler__landing__entry__approval" '.approved' false)" \
-    '.approved_at' "$(@get "$__scheduler__landing__entry__approval" '.approved_at' 0)" \
-    '.priority' "$(@get "$__scheduler__landing__entry__marks" '.priority' 0)" \
-    '.label' "$(@get "$__scheduler__landing__entry__marks" '.label' '')" \
+    '.approved' "$__scheduler__landing__entry__get_9" \
+    '.approved_at' "$__scheduler__landing__entry__get_10" \
+    '.priority' "$__scheduler__landing__entry__get_11" \
+    '.label' "$__scheduler__landing__entry__get_12" \
     '.run' "$(__scheduler__landing__run "$__scheduler__landing__entry__run" "$3")" \
     '.rebases_cleanly' "$__scheduler__landing__entry__clean"
+  println "$__scheduler__landing__entry__out"
 }
 
 : <<'FUN'
@@ -167,18 +181,22 @@ args:
   $2  The trunk
 FUN
 __scheduler__landing__run() {
-  __scheduler__landing__run__sha="$(@get "$1" '.sha' '')"
+  @get __scheduler__landing__run__sha "$1" '.sha' ''
   if ! @defined "$__scheduler__landing__run__sha"; then
-    @null
+    @null __scheduler__landing__run__out
+    println "$__scheduler__landing__run__out"
     return 0
   fi
 
-  __scheduler__landing__run__base="$(git__commits__fork_point "$__scheduler__landing__run__sha" "$(@get "$2" '.head')")" || __scheduler__landing__run__base=""
+  @get __scheduler__landing__run__get_13 "$2" '.head'
+  __scheduler__landing__run__base="$(git__commits__fork_point "$__scheduler__landing__run__sha" "$__scheduler__landing__run__get_13")" || __scheduler__landing__run__base=""
 
-  @obj \
+  @get __scheduler__landing__run__get_14 "$1" '.status' ''
+  @obj __scheduler__landing__run__out \
     '.sha' "$__scheduler__landing__run__sha" \
     '.base' "$__scheduler__landing__run__base" \
-    '.status' "$(@get "$1" '.status' '')"
+    '.status' "$__scheduler__landing__run__get_14"
+  println "$__scheduler__landing__run__out"
 }
 
 : <<'PUB_FUN'
@@ -192,13 +210,14 @@ that the tick obeys, low, high or urgent against the 0 of none.
   -> {"label":"scheduler/next-merge","priority":2}
 PUB_FUN
 scheduler__landing__marks() {
-  __scheduler__landing__marks__read="$(@obj \
+  @enum_values __scheduler__landing__marks__enum_values_15 scheduler__landing__STATE
+  @obj __scheduler__landing__marks__read \
     '.labels' "$1" \
-    '.states' "$(@enum_values scheduler__landing__STATE)" \
+    '.states' "$__scheduler__landing__marks__enum_values_15" \
     '.priorities' "$__scheduler__landing__PRIORITIES"
-  )"
 
-  @jq "$__scheduler__landing__MARKS" "$__scheduler__landing__marks__read"
+  @jq __scheduler__landing__marks__out "$__scheduler__landing__MARKS" "$__scheduler__landing__marks__read"
+  println "$__scheduler__landing__marks__out"
 }
 
 : <<'FUN'
@@ -206,12 +225,15 @@ Prints the entry standing for a merge request <iid> left unread, for
 <reason>.
 FUN
 __scheduler__landing__unread() {
-  @obj '.iid' "$1" '.unread' "$2"
+  @obj __scheduler__landing__unread__out '.iid' "$1" '.unread' "$2"
+  println "$__scheduler__landing__unread__out"
 }
 
 : <<'FUN'
 @foreach callback: says which merge request's <entry> was left unread.
 FUN
 __scheduler__landing__unread_report() {
-  log "scheduler landing: !$(@get "$1" '.iid') could not be read: $(@get "$1" '.unread')"
+  @get __scheduler__landing__unread_report__get_16 "$1" '.iid'
+  @get __scheduler__landing__unread_report__get_17 "$1" '.unread'
+  log "scheduler landing: !$__scheduler__landing__unread_report__get_16 could not be read: $__scheduler__landing__unread_report__get_17"
 }

@@ -123,7 +123,7 @@ setup() {
     cargo__fixture_write_version "$1" "Cargo.toml"
     cargo__fixture_write_version "$1" "member/Cargo.toml"
   }
-  cargo__workspace_sync_manifests() { @arr "Cargo.toml" "member/Cargo.toml"; }
+  cargo__workspace_sync_manifests() { @arr __cargo__workspace_sync_manifests__out "Cargo.toml" "member/Cargo.toml"; println "$__cargo__workspace_sync_manifests__out"; }
   ARG_BRANCH="main"
 
   run main --workspace true --push 1.3.0

@@ -30,9 +30,10 @@ never a guess; a manifest declaring several providers is a caller naming
 one per run.
 MODULE
 
-__agents__CONTRACT="$(@arr token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models)"
-__agents__REGISTRY="${__agents__REGISTRY:-$(@arr)}"
-__agents__TERMINAL="$(@arr FINISHED ERROR CANCELLED EXPIRED)"
+@arr __agents__CONTRACT token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models
+@arr __at1
+__agents__REGISTRY="${__agents__REGISTRY:-$__at1}"
+@arr __agents__TERMINAL FINISHED ERROR CANCELLED EXPIRED
 __agents__NL="$(printf '\nx')"
 __agents__NL="${__agents__NL%x}"
 
@@ -52,15 +53,18 @@ Prints the contract functions the adaptor $1 does not define, comma
 separated; nothing when it defines them all.
 FUN
 __agents__missing_contract() {
-  __agents__missing_contract__fns="$(@map __agents__missing_fn "$__agents__CONTRACT" "$1")"
-  @join "$(@filter "$__agents__missing_contract__fns" '. != ""')" ", "
+  @map __agents__missing_contract__fns __agents__missing_fn "$__agents__CONTRACT" "$1"
+  @filter __agents__missing_contract__filter_2 "$__agents__missing_contract__fns" '. != ""'
+  @join __agents__missing_contract__out "$__agents__missing_contract__filter_2" ", "
+  println "$__agents__missing_contract__out"
 }
 
 :<<'FUN'
 Prints the function <$2>_<$1> when it is not defined, nothing when it is.
 FUN
 __agents__missing_fn() {
-  __agents__missing_fn__fn="$(__agents__fn "$2" "$(@unwrap "$1")")"
+  @unwrap __agents__missing_fn__unwrap_3 "$1"
+  __agents__missing_fn__fn="$(__agents__fn "$2" "$__agents__missing_fn__unwrap_3")"
   if command -v "$__agents__missing_fn__fn" >/dev/null 2>&1; then
     printf ''
   else
@@ -83,7 +87,8 @@ agents__register_adaptor() {
     return 1
   fi
   fingerprint__secret "$("$(__agents__fn "$1" token_env_name)")"
-  __agents__REGISTRY="$(@push "$__agents__REGISTRY" "$(@wrap "$1")")"
+  @wrap __agents__register_adaptor__wrap_4 "$1"
+  @push __agents__REGISTRY "$__agents__REGISTRY" "$__agents__register_adaptor__wrap_4"
 }
 
 :<<'PUB_FUN'
@@ -127,14 +132,16 @@ agents__load_adaptors() {
 Prints the registered adaptor ids, as an array.
 PUB_FUN
 agents__adaptor_ids() {
-  @unique "$__agents__REGISTRY"
+  @unique __agents__adaptor_ids__out "$__agents__REGISTRY"
+  println "$__agents__adaptor_ids__out"
 }
 
 :<<'PUB_FUN'
 Prints true when the adaptor $1 is registered, false otherwise.
 PUB_FUN
 agents__adaptor_registered() {
-  @join "$(agents__adaptor_ids)" "$__agents__NL" | @succeeds grep -qxF -- "$1"
+  @join __agents__adaptor_registered__out "$(agents__adaptor_ids)" "$__agents__NL"
+  println "$__agents__adaptor_registered__out" | { @succeeds __agents__adaptor_registered__out grep -qxF -- "$1"; println "$__agents__adaptor_registered__out"; }
 }
 
 :<<'PUB_FUN'
@@ -145,7 +152,7 @@ answers or the answer is not a registered adaptor.
 Usage: agents__selected "$options"
 PUB_FUN
 agents__selected() {
-  __agents__selected__id="$(@option "$1" 'provider' '')"
+  @option __agents__selected__id "$1" 'provider' ''
   if ! @defined "$__agents__selected__id"; then
     __agents__selected__id="$(agents__sole_provider)"
   fi
@@ -153,11 +160,14 @@ agents__selected() {
     __agents__selected__id="${SHELLOPS_AGENTS:-}"
   fi
   if ! @defined "$__agents__selected__id"; then
-    error "agents: no provider selected; pass one in the options, declare exactly one under agents.providers in manifest.json, or set SHELLOPS_AGENTS (declared: $(@join "$(agents__declared_providers)" ', '); registered: $(@join "$(agents__adaptor_ids)" ', '))"
+    @join __agents__selected__join_5 "$(agents__declared_providers)" ', '
+    @join __agents__selected__join_6 "$(agents__adaptor_ids)" ', '
+    error "agents: no provider selected; pass one in the options, declare exactly one under agents.providers in manifest.json, or set SHELLOPS_AGENTS (declared: $__agents__selected__join_5; registered: $__agents__selected__join_6)"
     return 1
   fi
   if ! @is_true "$(agents__adaptor_registered "$__agents__selected__id")"; then
-    error "agents: provider '$__agents__selected__id' is not registered (registered: $(@join "$(agents__adaptor_ids)" ', '))"
+    @join __agents__selected__join_7 "$(agents__adaptor_ids)" ', '
+    error "agents: provider '$__agents__selected__id' is not registered (registered: $__agents__selected__join_7)"
     return 1
   fi
   println "$__agents__selected__id"
@@ -172,7 +182,7 @@ Usage: options="$(agents__with_key "$options")"
 PUB_FUN
 agents__with_key() {
   __agents__with_key__id="$(agents__selected "$1")" || return 1
-  __agents__with_key__key="$(@option "$1" 'api_key' '')"
+  @option __agents__with_key__key "$1" 'api_key' ''
   if @defined "$__agents__with_key__key"; then
     println "$1"
     return 0
@@ -183,7 +193,8 @@ agents__with_key() {
     error "agents: no key for provider '$__agents__with_key__id'; set $__agents__with_key__var"
     return 1
   fi
-  @set "$1" '.api_key' "$__agents__with_key__key"
+  @set __agents__with_key__out "$1" '.api_key' "$__agents__with_key__key"
+  println "$__agents__with_key__out"
 }
 
 :<<'PUB_FUN'
@@ -195,7 +206,8 @@ the provider. Fails as agents__selected does.
 PUB_FUN
 agents__set_provider_option() {
   __agents__set_provider_option__id="$(agents__selected "$1")" || return 1
-  @set "$1" ".\"$__agents__set_provider_option__id\"$2" "$3"
+  @set __agents__set_provider_option__out "$1" ".\"$__agents__set_provider_option__id\"$2" "$3"
+  println "$__agents__set_provider_option__out"
 }
 
 :<<'FUN'
@@ -225,7 +237,8 @@ Prints true when the run status $1 is one a run never leaves, false while
 the run is still going.
 PUB_FUN
 agents__run_is_terminal() {
-  @join "$__agents__TERMINAL" "$__agents__NL" | @succeeds grep -qxF -- "$1"
+  @join __agents__run_is_terminal__out "$__agents__TERMINAL" "$__agents__NL"
+  println "$__agents__run_is_terminal__out" | { @succeeds __agents__run_is_terminal__out grep -qxF -- "$1"; println "$__agents__run_is_terminal__out"; }
 }
 
 :<<'PUB_FUN'
@@ -237,12 +250,12 @@ who may cancel it.
 Usage: status="$(agents__poll "$options" "$agent_id" "$run_id")"
 PUB_FUN
 agents__poll() {
-  __agents__poll__budget="$(@option "$1" 'budget_secs' 1800)"
-  __agents__poll__interval="$(@option "$1" 'poll_secs' 10)"
+  @option __agents__poll__budget "$1" 'budget_secs' 1800
+  @option __agents__poll__interval "$1" 'poll_secs' 10
   __agents__poll__deadline=$(( $(date +%s) + __agents__poll__budget ))
   while :; do
     __agents__poll__run="$(agents__get_run "$1" "$2" "$3")" || return 1
-    __agents__poll__status="$(@get "$__agents__poll__run" '.status' '')"
+    @get __agents__poll__status "$__agents__poll__run" '.status' ''
     if @is_true "$(agents__run_is_terminal "$__agents__poll__status")"; then
       println "$__agents__poll__status"
       return 0
@@ -262,7 +275,8 @@ none.
 PUB_FUN
 agents__result() {
   __agents__result__run="$(agents__get_run "$1" "$2" "$3")" || return 1
-  @get "$__agents__result__run" '.result' ''
+  @get __agents__result__out "$__agents__result__run" '.result' ''
+  println "$__agents__result__out"
 }
 
 :<<'PUB_FUN'
@@ -271,7 +285,9 @@ array; empty when it opened none.
 PUB_FUN
 agents__review_urls() {
   __agents__review_urls__run="$(agents__get_run "$1" "$2" "$3")" || return 1
-  @get "$__agents__review_urls__run" '.reviews' "$(@arr)"
+  @arr __agents__review_urls__arr_8
+  @get __agents__review_urls__out "$__agents__review_urls__run" '.reviews' "$__agents__review_urls__arr_8"
+  println "$__agents__review_urls__out"
 }
 
 # shellcheck disable=SC2119

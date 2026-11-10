@@ -59,10 +59,10 @@ HELP
 
 ARG_VERSION=""
 ARG_CRATE=""
-ARG_WORKSPACE="$(@false)"
+@false ARG_WORKSPACE
 ARG_CARGO_PATH=""
-ARG_FROM_MANIFEST="$(@false)"
-ARG_PUSH="$(@false)"
+@false ARG_FROM_MANIFEST
+@false ARG_PUSH
 ARG_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-}"
 
 main() {
@@ -207,7 +207,9 @@ synced_files() {
   __synced_files__manifests="$(synced_manifests)"
   __synced_files__lockfile="$(synced_lockfile_path)"
 
-  @push "$__synced_files__manifests" "$(@wrap "$__synced_files__lockfile")"
+  @wrap __synced_files__wrap_1 "$__synced_files__lockfile"
+  @push __synced_files__out "$__synced_files__manifests" "$__synced_files__wrap_1"
+  println "$__synced_files__out"
 }
 
 : <<'FUN'
@@ -221,7 +223,8 @@ synced_manifests() {
   if @is_true "$ARG_WORKSPACE"; then
     cargo__workspace_sync_manifests "$ARG_CARGO_PATH"
   else
-    @arr "$(synced_manifest_path)"
+    @arr __synced_manifests__out "$(synced_manifest_path)"
+    println "$__synced_manifests__out"
   fi
 }
 
@@ -282,7 +285,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --from-manifest) ARG_FROM_MANIFEST="$(@true)" ;;
+      --from-manifest) @true __parse_args__true_2; ARG_FROM_MANIFEST="$__parse_args__true_2" ;;
       --crate)
         assert_flag_value "$@"
         ARG_CRATE="$2"
@@ -300,7 +303,7 @@ parse_args() {
         shift
         ;;
       --push)
-        ARG_PUSH="$(@true)"
+        @true ARG_PUSH
         take_push_target "${2:-}"
         if @is_true "$__take_push_target__consumed"; then
           shift
@@ -340,11 +343,11 @@ Usage: take_workspace_arg [<token>]
 FUN
 take_workspace_arg() {
   if @is_true "${1:-}" || @is_false "${1:-}"; then
-    __take_workspace_arg__consumed="$(@true)"
+    @true __take_workspace_arg__consumed
     ARG_WORKSPACE="$1"
   else
-    __take_workspace_arg__consumed="$(@false)"
-    ARG_WORKSPACE="$(@true)"
+    @false __take_workspace_arg__consumed
+    @true ARG_WORKSPACE
   fi
 }
 
@@ -357,11 +360,11 @@ keeps the CI default.
 Usage: take_push_target [<token>]
 FUN
 take_push_target() {
-  __take_push_target__consumed="$(@false)"
+  @false __take_push_target__consumed
 
   if @is_true "$(token_is_push_target "${1:-}")"; then
     ARG_BRANCH="$1"
-    __take_push_target__consumed="$(@true)"
+    @true __take_push_target__consumed
   fi
 }
 
@@ -376,9 +379,11 @@ Usage: token_is_push_target <token>
 FUN
 token_is_push_target() {
   if @is_true "$(args__is_positional "$1")" && ! versions__is_valid_semver "$1"; then
-    @true
+    @true __token_is_push_target__out
+    println "$__token_is_push_target__out"
   else
-    @false
+    @false __token_is_push_target__out
+    println "$__token_is_push_target__out"
   fi
 }
 

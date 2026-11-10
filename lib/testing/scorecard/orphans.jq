@@ -3,7 +3,7 @@
 # Suites with no root (an unregistered or layout-less runner) and suites with
 # no orphans are absent.
 #
-# Input: two documents, one per line: the attached areas (every .tests filled
+# Input: two documents, a blank line between them: the attached areas (every .tests filled
 #        in), then the tracked tree, repo-relative ([<file>, ...]).
 # Args:  --argjson suites {<suite>: {...}}    the effective suites
 #

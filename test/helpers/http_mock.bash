@@ -124,7 +124,7 @@ function http__request() {
 # compare it byte for byte through http_mock_last_upload.
 function http__upload() {
   local method count
-  method="$(@get "${3:-}" '.method' 'POST')"
+  @get method "${3:-}" '.method' 'POST'
   count="$(( $(cat "$__http_mock__ROOT/uploads" 2>/dev/null || echo 0) + 1 ))"
   printf '%s\n' "$count" > "$__http_mock__ROOT/uploads"
   cp "$2" "$__http_mock__ROOT/upload.$count"

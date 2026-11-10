@@ -57,7 +57,7 @@ write_vitest_list_stub() {
 
   run testing__adapter_ids
   assert_success
-  assert_output '["vitest"]'
+  assert_struct '["vitest"]'
 }
 
 @test "run_selected: runs the project binary with the given files, from \$PROJ" {
@@ -82,7 +82,8 @@ write_vitest_list_stub() {
   setup_proj
   write_vitest_stub apps/web
 
-  run vitest_run_selected "$(@obj '.project_dir' "apps/web")" "src/some.test.ts"
+  @obj at1 '.project_dir' "apps/web"
+  run vitest_run_selected "$at1" "src/some.test.ts"
   assert_success
   assert_output --partial "vitest-stub run src/some.test.ts"
   assert_output --partial "$TEST_PROJ/apps/web"
@@ -98,8 +99,7 @@ write_vitest_list_stub() {
 
 @test "run_selected: fails cleanly when no vitest binary exists" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_run_selected "{}" "src/some.test.ts"
   assert_failure
@@ -118,8 +118,7 @@ write_vitest_list_stub() {
 
 @test "run_all: fails cleanly when no vitest binary exists" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_run_all "{}"
   assert_failure
@@ -136,7 +135,7 @@ write_vitest_list_stub() {
   run vitest_discover_all native \
     '{"app": ["src/app"], "panorama": ["src/lib/gl"]}' "[]" "[]"
   assert_success
-  assert_output '{"app":["src/app/sky.config.test.ts"],"panorama":["src/lib/gl/uniforms.test.ts"]}'
+  assert_struct '{"app":["src/app/sky.config.test.ts"],"panorama":["src/lib/gl/uniforms.test.ts"]}'
 }
 
 @test "discover_all: answers only the native strategy" {
@@ -145,13 +144,12 @@ write_vitest_list_stub() {
 
   run vitest_discover_all sibling '{"app": ["src/app"]}' "[]" "[]"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "discover_all: fails loudly when vitest is missing" {
   setup_proj
-  function command() { return 1; }
-  export -f command
+  no_tools_installed
 
   run vitest_discover_all native '{"app": ["src/app"]}' "[]" "[]"
   assert_failure
@@ -166,29 +164,38 @@ write_vitest_list_stub() {
 
   run vitest_discover native '["src/app"]' "[]" "[]"
   assert_success
-  assert_output '["src/app/sky.config.test.ts"]'
+  assert_struct '["src/app/sky.config.test.ts"]'
 }
 
 @test "suite_schema: pins the runner const and allows only project_dir" {
   local frag
   frag="$(vitest_suite_schema)"
-  assert_equal "$(@get "$frag" '.properties.runner.const')" "vitest"
-  assert_equal "$(@get "$frag" '.additionalProperties')" "false"
-  assert_equal "$(@get "$frag" '.properties.project_dir.type')" "string"
+  @get at2 "$frag" '.properties.runner.const'
+  assert_equal "$at2" "vitest"
+  @get at3 "$frag" '.additionalProperties'
+  assert_equal "$at3" "false"
+  @get at4 "$frag" '.properties.project_dir.type'
+  assert_equal "$at4" "string"
   # What counts as a test file is vitest's own answer, so the fragment
   # carries no glob/root/exclude surface to drift from it.
-  assert_equal "$(@get "$frag" '.properties.glob' 'absent')" "absent"
-  assert_equal "$(@get "$frag" '.properties.root' 'absent')" "absent"
-  assert_equal "$(@get "$frag" '.properties.exclude' 'absent')" "absent"
+  @get at5 "$frag" '.properties.glob' 'absent'
+  assert_equal "$at5" "absent"
+  @get at6 "$frag" '.properties.root' 'absent'
+  assert_equal "$at6" "absent"
+  @get at7 "$frag" '.properties.exclude' 'absent'
+  assert_equal "$at7" "absent"
 }
 
 @test "suite_defaults: a bare vitest suite delegates discovery to vitest" {
   local d
   d="$(vitest_suite_defaults)"
-  assert_equal "$(@get "$d" '.runner')" "vitest"
-  assert_equal "$(@get "$d" '.project_dir')" "."
+  @get at8 "$d" '.runner'
+  assert_equal "$at8" "vitest"
+  @get at9 "$d" '.project_dir'
+  assert_equal "$at9" "."
   assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["native"]'
-  assert_equal "$(@get "$d" '.glob' 'absent')" "absent"
+  @get at10 "$d" '.glob' 'absent'
+  assert_equal "$at10" "absent"
 }
 
 @test "strategies: vitest opts into its own native strategy" {

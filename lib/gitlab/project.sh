@@ -55,7 +55,8 @@ __gitlab__project_path() {
     return 0
   fi
 
-  error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $(@dump "$1" 'del(.token)')"
+  @dump __gitlab__project_path__dump_1 "$1" 'del(.token)'
+  error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $__gitlab__project_path__dump_1"
   @unlet __gitlab__project_path__ owner repo
   return 1
 }
@@ -71,13 +72,15 @@ still wins off-CI / in unit tests without a manifest.
 Usage: if @is_true "$(__gitlab__is_manifest_identity "$owner" "$repo")"; then ... fi
 FUN
 __gitlab__is_manifest_identity() {
-  __gitlab__is_manifest_identity__m_org="$(manifest__get org 2>/dev/null)" || { @false; return; }
-  __gitlab__is_manifest_identity__m_repo="$(manifest__get repo 2>/dev/null)" || { @false; return; }
+  __gitlab__is_manifest_identity__m_org="$(manifest__get org 2>/dev/null)" || { @false __gitlab__is_manifest_identity__out; println "$__gitlab__is_manifest_identity__out"; return; }
+  __gitlab__is_manifest_identity__m_repo="$(manifest__get repo 2>/dev/null)" || { @false __gitlab__is_manifest_identity__out; println "$__gitlab__is_manifest_identity__out"; return; }
 
   if [ "$1" = "$__gitlab__is_manifest_identity__m_org" ] && [ "$2" = "$__gitlab__is_manifest_identity__m_repo" ]; then
-    @true
+    @true __gitlab__is_manifest_identity__out
+    println "$__gitlab__is_manifest_identity__out"
   else
-    @false
+    @false __gitlab__is_manifest_identity__out
+    println "$__gitlab__is_manifest_identity__out"
   fi
 }
 

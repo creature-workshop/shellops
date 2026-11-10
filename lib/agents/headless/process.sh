@@ -25,9 +25,10 @@ args:
   $3  The command and its arguments, as an array
 PUB_FUN
 agents__headless__start() {
-  __agents__headless__start__dir="$(@get "$2" '.dir')"
+  @get __agents__headless__start__dir "$2" '.dir'
   mkdir -p "$__agents__headless__start__dir"
-  println "$(@get "$2" '.prompt')" > "$__agents__headless__start__dir/prompt"
+  @get __agents__headless__start__get_1 "$2" '.prompt'
+  println "$__agents__headless__start__get_1" > "$__agents__headless__start__dir/prompt"
   @apply __agents__headless__spawn "$1" "$2" "$3"
 }
 
@@ -45,9 +46,11 @@ args:
   $3+ The command and its arguments
 FUN
 __agents__headless__spawn() {
-  __agents__headless__spawn__dir="$(@get "$2" '.dir')"
-  __agents__headless__spawn__cwd="$(@get "$2" '.cwd')"
-  __agents__headless__spawn__key="$(@get "$1" '.token_env')=$(@get "$2" '.key')"
+  @get __agents__headless__spawn__dir "$2" '.dir'
+  @get __agents__headless__spawn__cwd "$2" '.cwd'
+  @get __agents__headless__spawn__get_2 "$1" '.token_env'
+  @get __agents__headless__spawn__get_3 "$2" '.key'
+  __agents__headless__spawn__key="$__agents__headless__spawn__get_2=$__agents__headless__spawn__get_3"
   shift 2
   set -- "$__agents__headless__RECORDED" "$__agents__headless__spawn__dir" "$__agents__headless__spawn__cwd" "$@"
   if command -v setsid >/dev/null 2>&1; then

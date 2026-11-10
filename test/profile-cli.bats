@@ -54,7 +54,7 @@ DOC
 path_without_strace() {
   __path_without_strace__bin="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$__path_without_strace__bin"
-  for __path_without_strace__tool in bash dirname cat uname tput awk sed grep sort find mktemp rm; do
+  for __path_without_strace__tool in bash dirname cat uname tput awk sed grep sort find mktemp rm tr; do
     if __path_without_strace__real="$(command -v "$__path_without_strace__tool")"; then
       ln -s "$__path_without_strace__real" "$__path_without_strace__bin/$__path_without_strace__tool"
     fi

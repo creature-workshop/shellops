@@ -41,7 +41,7 @@ teardown() {
   assert_equal "$(releases__record__get_latest "$WORK")" "1.3.0"
   assert_equal "$(releases__record__get_stable)" "1.1.0"
   assert_equal "$(self__lock__seed doc "$WORK")" "42"
-  assert_equal "$(cat "$WORK/manifest.json")" '{"latest":"0.9.0"}'
+  assert_equal "$(json_of "$(cat "$WORK/manifest.json")")" '{"latest":"0.9.0"}'
 }
 
 @test "releases__record__set_version: a release moves latest and stable, and a prerelease moves latest alone" {
@@ -64,7 +64,8 @@ teardown() {
   assert_output "true"
   assert_equal "$(releases__record__get_latest "$FRESH")" "1.4.0-dev.2"
   assert_equal "$(releases__record__get_stable "$FRESH")" "1.3.0"
-  assert_equal "$(@get "$(self__lock__get_section release "$FRESH")" '.releases')" "7"
+  @get at1 "$(self__lock__get_section release "$FRESH")" '.releases'
+  assert_equal "$at1" "7"
 
   run releases__record__copy_from_manifest "$FRESH"
   assert_output "false"

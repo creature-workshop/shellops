@@ -23,7 +23,7 @@ closing() {
   run closing "This is unrelated to OPS-319."
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_closing_ids: a keyword shown in a backtick span declares nothing" {
@@ -33,14 +33,14 @@ closing() {
   run closing "A comment reading \`Closes OPS-1\` is a declaration."
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_closing_ids: a declaration beside a quoted one still closes" {
   run closing "Write \`Closes OPS-1\` to declare it. Closes OPS-2."
 
   assert_success
-  assert_output '["OPS-2"]'
+  assert_struct '["OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: every conjugation of every verb family closes" {
@@ -54,7 +54,7 @@ closing() {
   do
     run closing "$verb OPS-1"
     assert_success
-    assert_output "[\"OPS-1\"]"
+    assert_struct "[\"OPS-1\"]"
   done
 }
 
@@ -72,7 +72,7 @@ closing() {
   do
     run closing "$prose"
     assert_success
-    assert_output "[]"
+    assert_struct "[]"
   done
 }
 
@@ -82,28 +82,28 @@ closing() {
   run closing "CLOSES OPS-4"
 
   assert_success
-  assert_output '["OPS-4"]'
+  assert_struct '["OPS-4"]'
 }
 
 @test "linear__extract_closing_ids: a lowercase reference is normalized" {
   run closing "fixes ops-298"
 
   assert_success
-  assert_output '["OPS-298"]'
+  assert_struct '["OPS-298"]'
 }
 
 @test "linear__extract_closing_ids: a branch name is not a declaration" {
   run closing "Rebased onto fix/ops-312-attach-testmap before merging."
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_closing_ids: a chain of references all close" {
   run closing "Closes OPS-1, OPS-2 and OPS-3"
 
   assert_success
-  assert_output '["OPS-1","OPS-2","OPS-3"]'
+  assert_struct '["OPS-1","OPS-2","OPS-3"]'
 }
 
 @test "linear__extract_closing_ids: an Oxford comma does not break the chain" {
@@ -112,35 +112,35 @@ closing() {
   run closing "Closes OPS-1, and OPS-2"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: whitespace alone chains references" {
   run closing "Closes OPS-1 OPS-2"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: a chain stops at the first non-reference" {
   run closing "Closes OPS-1, then we should look at OPS-99"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: a colon and an issue filler word are tolerated" {
   run closing "Closes: issue OPS-7"
 
   assert_success
-  assert_output '["OPS-7"]'
+  assert_struct '["OPS-7"]'
 }
 
 @test "linear__extract_closing_ids: a markdown-linked reference still closes" {
   run closing "Closes [OPS-1](https://linear.app/example/issue/OPS-1)"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: a chain of linked references closes every one" {
@@ -151,14 +151,14 @@ closing() {
   run closing "Closes [OPS-1](https://x/issue/OPS-1) and [OPS-2](https://x/issue/OPS-2)"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: linked and bare references chain together" {
   run closing "Closes OPS-1, [OPS-2](https://x/issue/OPS-2), and OPS-3"
 
   assert_success
-  assert_output '["OPS-1","OPS-2","OPS-3"]'
+  assert_struct '["OPS-1","OPS-2","OPS-3"]'
 }
 
 @test "linear__extract_closing_ids: a linked reference closes what its text names" {
@@ -167,7 +167,7 @@ closing() {
   run closing "Closes [OPS-1](https://x/issue/OPS-99)"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: a reference only in a link target closes nothing" {
@@ -176,7 +176,7 @@ closing() {
   run closing "Closes [the auth bug](https://x/issue/OPS-42)"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_closing_ids: a bulleted list takes linked references" {
@@ -185,7 +185,7 @@ closing() {
 - [OPS-2](https://x/issue/OPS-2)"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: a bulleted list closes every item" {
@@ -194,7 +194,7 @@ closing() {
 - OPS-2"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: every closing verb opens a bulleted list" {
@@ -205,7 +205,7 @@ closing() {
 - OPS-1
 - OPS-2"
     assert_success
-    assert_output '["OPS-1","OPS-2"]'
+    assert_struct '["OPS-1","OPS-2"]'
   done
 }
 
@@ -217,7 +217,7 @@ closing() {
 - OPS-2"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_closing_ids: a blank line between opener and list is tolerated" {
@@ -227,7 +227,7 @@ closing() {
 - OPS-2"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: asterisk and plus bullets work too" {
@@ -236,7 +236,7 @@ closing() {
 + OPS-2"
 
   assert_success
-  assert_output '["OPS-1","OPS-2"]'
+  assert_struct '["OPS-1","OPS-2"]'
 }
 
 @test "linear__extract_closing_ids: the first non-bullet line ends the list" {
@@ -247,7 +247,7 @@ closing() {
 Relates to OPS-99"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: only the leading reference in a bullet closes" {
@@ -255,7 +255,7 @@ Relates to OPS-99"
 - OPS-1 (supersedes OPS-2)"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: prose ending in a colon opens no list" {
@@ -263,7 +263,7 @@ Relates to OPS-99"
 - OPS-77"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_mentioned_ids: reports declared and undeclared alike" {
@@ -288,7 +288,7 @@ Relates to OPS-99"
   run linear__extract_mentioned_ids "OPS-1 ops-1 OPS-1" "OPS"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 # linear__extract_refs_only_ids is the one place a bare reference declares a
@@ -297,14 +297,14 @@ Relates to OPS-99"
   run linear__extract_refs_only_ids "OPS-320" "OPS"
 
   assert_success
-  assert_output '["OPS-320"]'
+  assert_struct '["OPS-320"]'
 }
 
 @test "linear__extract_refs_only_ids: several references with separators declare all" {
   run linear__extract_refs_only_ids "OPS-1, OPS-2 and OPS-3" "OPS"
 
   assert_success
-  assert_output '["OPS-1","OPS-2","OPS-3"]'
+  assert_struct '["OPS-1","OPS-2","OPS-3"]'
 }
 
 @test "linear__extract_refs_only_ids: surrounding whitespace is not content" {
@@ -313,14 +313,14 @@ Relates to OPS-99"
 " "OPS"
 
   assert_success
-  assert_output '["OPS-1"]'
+  assert_struct '["OPS-1"]'
 }
 
 @test "linear__extract_refs_only_ids: a lowercase reference is normalized" {
   run linear__extract_refs_only_ids "ops-7" "OPS"
 
   assert_success
-  assert_output '["OPS-7"]'
+  assert_struct '["OPS-7"]'
 }
 
 @test "linear__extract_refs_only_ids: prose around a reference declares nothing" {
@@ -334,7 +334,7 @@ Relates to OPS-99"
   do
     run linear__extract_refs_only_ids "$prose" "OPS"
     assert_success
-    assert_output "[]"
+    assert_struct "[]"
   done
 }
 
@@ -342,7 +342,7 @@ Relates to OPS-99"
   run linear__extract_refs_only_ids "looks good to me" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_refs_only_ids: empty text declares nothing" {
@@ -351,14 +351,14 @@ Relates to OPS-99"
   run linear__extract_refs_only_ids "" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__extract_refs_only_ids: another team's reference is not ours" {
   run linear__extract_refs_only_ids "BLIZZ-1" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 OPS_ISSUE_PREFIX="https://linear.app/example/issue"
@@ -429,7 +429,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
   run closing "$linked"
 
   assert_success
-  assert_output '["OPS-51"]'
+  assert_struct '["OPS-51"]'
 }
 
 @test "linear__linkify_refs: another team's identifier is left bare" {
@@ -455,7 +455,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: reads every text it is given" {
-  texts="$(@arr "touch OPS-10" "See OPS-51" "feat/ops-99-branch")"
+  @arr texts "touch OPS-10" "See OPS-51" "feat/ops-99-branch"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
@@ -466,70 +466,70 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 }
 
 @test "linear__mentions_in_texts: an identifier named twice is one identifier" {
-  texts="$(@arr "Closes OPS-51" "still OPS-51, and ops-51 again")"
+  @arr texts "Closes OPS-51" "still OPS-51, and ops-51 again"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output '["OPS-51"]'
+  assert_struct '["OPS-51"]'
 }
 
 @test "linear__mentions_in_texts: an identifier shown as code is an example" {
-  texts="$(@arr 'Write `OPS-51` like this. Refs OPS-10.')"
+  @arr texts 'Write `OPS-51` like this. Refs OPS-10.'
 
   run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output '["OPS-10"]'
+  assert_struct '["OPS-10"]'
 }
 
 @test "linear__closings_in_texts: reads a declaration out of any of them" {
-  texts="$(@arr "feat: a thing" "Closes OPS-51" "see OPS-10")"
+  @arr texts "feat: a thing" "Closes OPS-51" "see OPS-10"
 
   run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output '["OPS-51"]'
+  assert_struct '["OPS-51"]'
 }
 
 @test "linear__closings_in_texts: a clause cannot reach into the next text" {
   # Read as one blob, the bare "Closes:" would collect the bullet under it and
   # close an issue whose own author only listed it.
-  texts="$(@arr "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this")"
+  @arr texts "Rewrote the parser. Closes:" "- OPS-51 is unrelated to this"
 
   run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__closings_in_texts: a bulleted list under its own Closes: still counts" {
-  texts="$(@arr "Closes:
+  @arr texts "Closes:
 - OPS-51
-- OPS-84")"
+- OPS-84"
 
   run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output '["OPS-51","OPS-84"]'
+  assert_struct '["OPS-51","OPS-84"]'
 }
 
 @test "linear__closings_in_texts: a keyword shown as code declares nothing" {
-  texts="$(@arr 'Write `Closes OPS-51` in the description.')"
+  @arr texts 'Write `Closes OPS-51` in the description.'
 
   run linear__closings_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "linear__mentions_in_texts: nothing to read means no mentions" {
-  texts="$(@arr "" "no identifiers here")"
+  @arr texts "" "no identifiers here"
 
   run linear__mentions_in_texts "$texts" "OPS"
 
   assert_success
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 # Prints the mention records of $1 read at $2 as compact JSON.
@@ -544,69 +544,70 @@ Fixes:
 - OPS-3" description
 
   assert_success
-  assert_output '[{"id":"OPS-1","where":"description","how":"clause"},{"id":"OPS-3","where":"description","how":"list"},{"id":"OPS-2","where":"description","how":"mention"}]'
+  assert_struct '[{"id":"OPS-1","where":"description","how":"clause"},{"id":"OPS-3","where":"description","how":"list"},{"id":"OPS-2","where":"description","how":"mention"}]'
 }
 
 @test "linear__mention_records: an id named twice takes the strongest how" {
   run records "See OPS-1 first, then OPS-1 again. Closes OPS-1." commit
 
   assert_success
-  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"}]'
+  assert_struct '[{"id":"OPS-1","where":"commit","how":"clause"}]'
 }
 
 @test "linear__mention_records: a comment of nothing but identifiers is a reply, prose around one is a mention" {
   run records "OPS-51, OPS-84" comment
   assert_success
-  assert_output '[{"id":"OPS-51","where":"comment","how":"reply"},{"id":"OPS-84","where":"comment","how":"reply"}]'
+  assert_struct '[{"id":"OPS-51","where":"comment","how":"reply"},{"id":"OPS-84","where":"comment","how":"reply"}]'
 
   run records "we should revisit OPS-51 later" comment
   assert_success
-  assert_output '[{"id":"OPS-51","where":"comment","how":"mention"}]'
+  assert_struct '[{"id":"OPS-51","where":"comment","how":"mention"}]'
 }
 
 @test "linear__mention_records: only a comment answers, so a bare id in a thread, a title or a branch is a mention" {
   run records "OPS-412" thread
-  assert_output '[{"id":"OPS-412","where":"thread","how":"mention"}]'
+  assert_struct '[{"id":"OPS-412","where":"thread","how":"mention"}]'
 
   run records "OPS-10" title
-  assert_output '[{"id":"OPS-10","where":"title","how":"mention"}]'
+  assert_struct '[{"id":"OPS-10","where":"title","how":"mention"}]'
 
   run records "feat/ops-99-branch" branch
-  assert_output '[{"id":"OPS-99","where":"branch","how":"mention"}]'
+  assert_struct '[{"id":"OPS-99","where":"branch","how":"mention"}]'
 }
 
 @test "linear__mention_records: a keyword in a sentence of a comment is a clause there, and whether it closes is another question" {
   run records "This also closes OPS-84 as a side effect." comment
 
   assert_success
-  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+  assert_struct '[{"id":"OPS-84","where":"comment","how":"clause"}]'
 }
 
 @test "linear__mention_records: a comment that is nothing but a closing clause or list is a reply, as one of bare identifiers is, and a quoted clause is not" {
   run records "Closes OPS-84." comment
   assert_success
-  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"}]'
+  assert_struct '[{"id":"OPS-84","where":"comment","how":"reply"}]'
 
   run records "$(printf 'Closes:\n\n* OPS-84\n* OPS-85')" comment
   assert_success
-  assert_output '[{"id":"OPS-84","where":"comment","how":"reply"},{"id":"OPS-85","where":"comment","how":"reply"}]'
+  assert_struct '[{"id":"OPS-84","where":"comment","how":"reply"},{"id":"OPS-85","where":"comment","how":"reply"}]'
 
   run records "> Closes OPS-84" comment
   assert_success
-  assert_output '[{"id":"OPS-84","where":"comment","how":"clause"}]'
+  assert_struct '[{"id":"OPS-84","where":"comment","how":"clause"}]'
 }
 
 @test "linear__mention_records: code is an example, and no ids is no records" {
   run records 'Write `Closes OPS-51` like this. Refs OPS-10.' description
-  assert_output '[{"id":"OPS-10","where":"description","how":"mention"}]'
+  assert_struct '[{"id":"OPS-10","where":"description","how":"mention"}]'
 
   run records "nothing named here" description
-  assert_output '[]'
+  assert_struct '[]'
 }
 
 @test "linear__mention_closes: a clause or a list closes in the description or a commit, a reply closes in a comment, and nothing else does" {
   closes() {
-    linear__mention_closes "$(@obj ".id" "OPS-1" ".where" "$1" ".how" "$2")"
+    @obj at1 ".id" "OPS-1" ".where" "$1" ".how" "$2"
+    linear__mention_closes "$at1"
   }
   assert_equal "$(closes description clause)" true
   assert_equal "$(closes commit list)" true
@@ -619,15 +620,20 @@ Fixes:
 }
 
 @test "linear__closing_ids and linear__mentioned_ids: canonical, each once, the closing ones by linear__mention_closes" {
-  records="$(@arr \
-    "$(@obj ".id" "OPS-84" ".where" "description" ".how" "mention")" \
-    "$(@obj ".id" "OPS-51" ".where" "description" ".how" "clause")" \
-    "$(@obj ".id" "OPS-84" ".where" "comment" ".how" "reply")" \
-    "$(@obj ".id" "OPS-412" ".where" "thread" ".how" "mention")")"
+  @obj at2 ".id" "OPS-84" ".where" "description" ".how" "mention"
+  @obj at3 ".id" "OPS-51" ".where" "description" ".how" "clause"
+  @obj at4 ".id" "OPS-84" ".where" "comment" ".how" "reply"
+  @obj at5 ".id" "OPS-412" ".where" "thread" ".how" "mention"
+  @arr records \
+    "$at2" \
+    "$at3" \
+    "$at4" \
+    "$at5"
 
-  assert_equal "$(linear__closing_ids "$records")" '["OPS-51","OPS-84"]'
-  assert_equal "$(linear__mentioned_ids "$records")" '["OPS-412","OPS-51","OPS-84"]'
-  assert_equal "$(linear__closing_ids "$(@arr)")" '[]'
+  assert_equal "$(json_of "$(linear__closing_ids "$records")")" '["OPS-51","OPS-84"]'
+  assert_equal "$(json_of "$(linear__mentioned_ids "$records")")" '["OPS-412","OPS-51","OPS-84"]'
+  @arr at6
+  assert_equal "$(json_of "$(linear__closing_ids "$at6")")" '[]'
 }
 
 # Prints the sources linear__sources_at writes for $1 and the texts $2, as
@@ -643,26 +649,30 @@ mention_records_in() {
 }
 
 @test "linear__sources_at: one source per text, all written at the same where" {
-  run sources_at commit "$(@arr "Closes OPS-1" "see OPS-2")"
+  @arr at7 "Closes OPS-1" "see OPS-2"
+  run sources_at commit "$at7"
 
   assert_success
-  assert_output '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
+  assert_struct '[{"where":"commit","text":"Closes OPS-1"},{"where":"commit","text":"see OPS-2"}]'
 }
 
 @test "linear__mention_records_in: reads every source at its own where, in order" {
-  run mention_records_in "$(@arr "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")")" OPS
+  @arr at8 "$(linear__source commit "Closes OPS-1")" "$(linear__source comment "see OPS-2")"
+  run mention_records_in "$at8" OPS
 
   assert_success
-  assert_output '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
+  assert_struct '[{"id":"OPS-1","where":"commit","how":"clause"},{"id":"OPS-2","where":"comment","how":"mention"}]'
 }
 
 @test "linear__keys_pattern: every key as one alternation, and nothing for no keys" {
-  run linear__keys_pattern "$(@arr OPS BIZ)"
+  @arr at9 OPS BIZ
+  run linear__keys_pattern "$at9"
 
   assert_success
   assert_output "(OPS|BIZ)"
 
-  run linear__keys_pattern "$(@arr)"
+  @arr at10
+  run linear__keys_pattern "$at10"
 
   assert_success
   assert_output ""
@@ -679,21 +689,21 @@ mention_records_in() {
   run linear__extract_mentioned_ids "OPS-1 and BIZ-2, hashed with SHA-256." "(OPS|BIZ)"
 
   assert_success
-  assert_output '["BIZ-2","OPS-1"]'
+  assert_struct '["BIZ-2","OPS-1"]'
 }
 
 @test "linear__extract_closing_ids: a clause chains identifiers of different teams" {
   run linear__extract_closing_ids "Closes OPS-1 and BIZ-2" "(OPS|BIZ)"
 
   assert_success
-  assert_output '["BIZ-2","OPS-1"]'
+  assert_struct '["BIZ-2","OPS-1"]'
 }
 
 @test "linear__extract_refs_only_ids: identifiers of two teams are still nothing but identifiers" {
   run linear__extract_refs_only_ids "OPS-1, BIZ-2" "(OPS|BIZ)"
 
   assert_success
-  assert_output '["BIZ-2","OPS-1"]'
+  assert_struct '["BIZ-2","OPS-1"]'
 }
 
 @test "linear__linkify_refs: links the identifiers of every team in the pattern, and leaves another team's alone" {

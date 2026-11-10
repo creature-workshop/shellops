@@ -33,7 +33,8 @@ dialect is the one provider for their language and the vocabulary claims
 nothing.
 FRAGMENT
 
-__testing__imports__registry__BY_LANGUAGE="${__testing__imports__registry__BY_LANGUAGE:-$(@obj)}"
+@obj __at1
+__testing__imports__registry__BY_LANGUAGE="${__testing__imports__registry__BY_LANGUAGE:-$__at1}"
 
 : <<'PUB_FUN'
 Prints the name of the plain function that is <role> for the provider <id>.
@@ -76,9 +77,11 @@ FUN
 __testing__imports__registry__loaded() {
   if command -v "$(testing__imports__provider_fn "$1" edges)" >/dev/null 2>&1 \
     || command -v "$(testing__imports__provider_fn "$1" loaders)" >/dev/null 2>&1; then
-    @true
+    @true __testing__imports__registry__loaded__out
+    println "$__testing__imports__registry__loaded__out"
   else
-    @false
+    @false __testing__imports__registry__loaded__out
+    println "$__testing__imports__registry__loaded__out"
   fi
 }
 
@@ -109,11 +112,10 @@ testing__imports__register_provider() {
     return 1
   fi
 
-  __testing__imports__registry__BY_LANGUAGE="$(@set \
+  @set __testing__imports__registry__BY_LANGUAGE \
     "$__testing__imports__registry__BY_LANGUAGE" \
     "$__testing__imports__register_provider__language" \
     "$1"
-  )"
 }
 
 : <<'FUN'
@@ -137,14 +139,17 @@ PUB_FUN
 testing__imports__provider_registered() {
   __testing__imports__provider_registered__language="$(testing__imports__provider_language "$1")"
   if ! @defined "$__testing__imports__provider_registered__language"; then
-    @false
+    @false __testing__imports__provider_registered__out
+    println "$__testing__imports__provider_registered__out"
     return 0
   fi
 
   if [ "$(testing__imports__provider_for "$__testing__imports__provider_registered__language")" = "$1" ]; then
-    @true
+    @true __testing__imports__provider_registered__out
+    println "$__testing__imports__provider_registered__out"
   else
-    @false
+    @false __testing__imports__provider_registered__out
+    println "$__testing__imports__provider_registered__out"
   fi
 }
 
@@ -152,14 +157,16 @@ testing__imports__provider_registered() {
 Prints the id of the provider registered for <language>, or nothing.
 PUB_FUN
 testing__imports__provider_for() {
-  @get "$__testing__imports__registry__BY_LANGUAGE" "$1" ''
+  @get __testing__imports__provider_for__out "$__testing__imports__registry__BY_LANGUAGE" "$1" ''
+  println "$__testing__imports__provider_for__out"
 }
 
 : <<'PUB_FUN'
 Prints the languages that have a provider, as a struct array.
 PUB_FUN
 testing__imports__provider_languages() {
-  @keys "$__testing__imports__registry__BY_LANGUAGE"
+  @keys __testing__imports__provider_languages__out "$__testing__imports__registry__BY_LANGUAGE"
+  println "$__testing__imports__provider_languages__out"
 }
 
 : <<'PUB_FUN'

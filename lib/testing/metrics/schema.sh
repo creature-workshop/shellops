@@ -17,7 +17,8 @@ The validator's own errors go to stderr either way.
   $1 record
 FUN
 __testing__metrics__valid() {
-  @succeeds @validate "$1" "$__testing__metrics__SCHEMA"
+  @succeeds __testing__metrics__valid__out @validate "$1" "$__testing__metrics__SCHEMA"
+  println "$__testing__metrics__valid__out"
 }
 
 :<<'FUN'
@@ -27,5 +28,17 @@ does not parse or the schema rejects it.
   $1 path
 FUN
 __testing__metrics__read() {
-  @load "$1" "$__testing__metrics__SCHEMA" 2>/dev/null
+  @load __testing__metrics__read__out "$1" "$__testing__metrics__SCHEMA" 2>/dev/null || return 1
+  println "$__testing__metrics__read__out"
+}
+
+:<<'FUN'
+Writes a record to a file as JSON, and fails without saying so when the
+record is not a struct or the file cannot be written.
+
+  $1 record   $2 path
+FUN
+__testing__metrics__write() {
+  @dump __testing__metrics__write__text "$1" 2>/dev/null || return 1
+  println "$__testing__metrics__write__text" > "$2" 2>/dev/null
 }

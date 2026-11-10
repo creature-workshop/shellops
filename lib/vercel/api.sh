@@ -29,7 +29,8 @@ declared as vercel.
 usage: vercel__needs
 PUB_FUN
 vercel__needs() {
-  @arr vercel
+  @arr __vercel__needs__out vercel
+  println "$__vercel__needs__out"
 }
 
 : <<'PUB_FUN'
@@ -107,7 +108,8 @@ at the ops.lock entry that provisions it if it is missing.
 usage: vercel__assert_cli
 PUB_FUN
 vercel__assert_cli() {
-  self__assert_tool vercel script "$(@obj '.version' '<version>')" \
+  @obj __vercel__assert_cli__obj_1 '.version' '<version>'
+  self__assert_tool vercel script "$__vercel__assert_cli__obj_1" \
     "" \
     "The CLI runs on Node; provision that with the node tool."
 }

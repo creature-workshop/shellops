@@ -27,3 +27,4 @@ engine/target/
 # cache them between jobs, so a job that provisions rust leaves them untracked.
 /.cargo/
 /.rustup/
+__pycache__/

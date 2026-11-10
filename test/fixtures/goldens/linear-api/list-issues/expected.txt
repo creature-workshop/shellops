@@ -1,11 +1,11 @@
-## as names @obj ".in" "$(@arr "In Review" Landing)"
+## as names @arr states "In Review" Landing; @obj names ".in" "$states"; println "$names"
 {
   "in": [
     "In Review",
     "Landing"
   ]
 }
-## as state @obj ".name" "$(golden__register_of names)"
+## as state @obj state ".name" "$(golden__register_of names)"; println "$state"
 {
   "name": {
     "in": [
@@ -14,7 +14,7 @@
     ]
   }
 }
-## as filter @obj ".state" "$(golden__register_of state)"
+## as filter @obj filter ".state" "$(golden__register_of state)"; println "$filter"
 {
   "state": {
     "name": {
@@ -25,7 +25,7 @@
     }
   }
 }
-## as options @obj ".token" test ".filter" "$(golden__register_of filter)"
+## as options @obj options ".token" test ".filter" "$(golden__register_of filter)"; println "$options"
 {
   "token": "test",
   "filter": {
@@ -42,7 +42,14 @@
 ## answers page-1/page-1.json page-2/page-2.json
 
 ## linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
-["OPS-1","OPS-2","OPS-3","SITE-4","OPS-5","OPS-6"]
+[
+  "OPS-1",
+  "OPS-2",
+  "OPS-3",
+  "SITE-4",
+  "OPS-5",
+  "OPS-6"
+]
 ## sent
 {"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":null}
 {"filter":{"state":{"name":{"in":["In Review","Landing"]}}},"cursor":"cursor-page-1"}

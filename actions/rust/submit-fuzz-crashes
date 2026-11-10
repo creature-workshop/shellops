@@ -137,17 +137,17 @@ create_crash_pr() {
   __create_crash_pr__assignees="$(fuzz_crash_pr_assignees)"
   __create_crash_pr__labels="$(fuzz_crash_pr_labels "$FORGE_ADMIN_TOKEN")"
 
-  __create_crash_pr__options="$(@set "$(forge__new_create_review_options)" \
+  @set __create_crash_pr__options "$(forge__new_create_review_options)" \
     '.title' "$__create_crash_pr__title" \
     '.head' "$2" \
     '.base' "$3" \
     '.body' "$__create_crash_pr__body" \
     '.assignees' "$__create_crash_pr__assignees" \
     '.labels' "$__create_crash_pr__labels" \
-    '.token' "$FORGE_ADMIN_TOKEN")"
+    '.token' "$FORGE_ADMIN_TOKEN"
 
   __create_crash_pr__result="$(forgejo_create_review "$__create_crash_pr__options")"
-  __create_crash_pr__url="$(@get "$__create_crash_pr__result" '.html_url' '.url' '')"
+  @get __create_crash_pr__url "$__create_crash_pr__result" '.html_url' '.url' ''
   log "Opened fuzz crash PR: $__create_crash_pr__url"
 }
 
@@ -155,24 +155,27 @@ fuzz_crash_pr_assignees() {
   __fuzz_crash_pr_assignees__assignee="${FUZZ_CRASH_PR_ASSIGNEE:-$DEFAULT_FUZZ_CRASH_PR_ASSIGNEE}"
 
   if [ -z "$__fuzz_crash_pr_assignees__assignee" ]; then
-    @arr
+    @arr __fuzz_crash_pr_assignees__out
+    println "$__fuzz_crash_pr_assignees__out"
     return
   fi
 
-  @arr "$__fuzz_crash_pr_assignees__assignee"
+  @arr __fuzz_crash_pr_assignees__out "$__fuzz_crash_pr_assignees__assignee"
+  println "$__fuzz_crash_pr_assignees__out"
 }
 
 fuzz_crash_pr_labels() {
   __fuzz_crash_pr_labels__names="${FUZZ_CRASH_PR_LABELS:-$DEFAULT_FUZZ_CRASH_PR_LABELS}"
 
   if [ -z "$__fuzz_crash_pr_labels__names" ]; then
-    @arr
+    @arr __fuzz_crash_pr_labels__out
+    println "$__fuzz_crash_pr_labels__out"
     return
   fi
 
-  __fuzz_crash_pr_labels__label_options="$(@set "$(forge__new_label_options)" '.token' "$1")"
+  @set __fuzz_crash_pr_labels__label_options "$(forge__new_label_options)" '.token' "$1"
   __fuzz_crash_pr_labels__labels="$(forgejo_list_labels "$__fuzz_crash_pr_labels__label_options")"
-  __fuzz_crash_pr_labels__ids="$(@arr)"
+  @arr __fuzz_crash_pr_labels__ids
 
   # Split the comma-separated names into the positional parameters (they
   # are function-scoped, so the caller's argv is untouched).
@@ -193,7 +196,7 @@ fuzz_crash_pr_labels() {
       continue
     fi
 
-    __fuzz_crash_pr_labels__ids="$(@push "$__fuzz_crash_pr_labels__ids" "$__fuzz_crash_pr_labels__id")"
+    @push __fuzz_crash_pr_labels__ids "$__fuzz_crash_pr_labels__ids" "$__fuzz_crash_pr_labels__id"
   done
 
   echo "$__fuzz_crash_pr_labels__ids"
@@ -207,13 +210,15 @@ trim_label_name() {
 }
 
 label_id_by_name() {
-  __label_id_by_name__match="$(@find __label_named "$1" "$2")"
+  @find __label_id_by_name__match __label_named "$1" "$2"
   [ "$__label_id_by_name__match" = "null" ] && return 0
-  @scalar "$__label_id_by_name__match" '.id'
+  @scalar __label_id_by_name__out "$__label_id_by_name__match" '.id'
+  println "$__label_id_by_name__out"
 }
 
 __label_named() {
-  [ "$(@scalar "$1" '.name')" = "$2" ]
+  @scalar __label_named__scalar_1 "$1" '.name'
+  [ "$__label_named__scalar_1" = "$2" ]
 }
 
 crash_pr_body() {

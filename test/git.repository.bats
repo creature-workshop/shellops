@@ -19,13 +19,15 @@ setup() {
 }
 
 origin_worktree() {
-  @obj '.kind' worktree '.remote' origin
+  @obj __origin_worktree__out '.kind' worktree '.remote' origin
+  println "$__origin_worktree__out"
 }
 
 @test "git__repository__names: every repository plugin under lib, worktree among them" {
   run git__repository__names
   assert_success
-  assert_equal "$(@len "$output")" "$(find "$SHELLOPS_DIR/lib" -name '*.repository.op.sh' | wc -l)"
+  @len at1 "$output"
+  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.repository.op.sh' | wc -l)"
   assert_output --partial '"worktree"'
 }
 
@@ -34,11 +36,13 @@ origin_worktree() {
   assert_success
   assert_output worktree
 
-  run git__repository__kind_of "$(@obj '.remote' origin)"
+  @obj at2 '.remote' origin
+  run git__repository__kind_of "$at2"
   assert_failure
   assert_output --partial "a repository names its kind, and this one does not"
 
-  run git__repository__kind_of "$(@obj '.kind' balloon)"
+  @obj at3 '.kind' balloon
+  run git__repository__kind_of "$at3"
   assert_failure
   assert_output --partial "Unknown repository: balloon"
 }
@@ -103,7 +107,8 @@ origin_worktree() {
   assert_success
   assert_equal "$(git -C "$FORGE" rev-parse '1.2.0^{commit}')" "$(git -C "$CLONE" rev-parse HEAD)"
 
-  run git__repository__tag "$(@obj '.kind' worktree)" 1.2.0
+  @obj at4 '.kind' worktree
+  run git__repository__tag "$at4" 1.2.0
   assert_success
 }
 

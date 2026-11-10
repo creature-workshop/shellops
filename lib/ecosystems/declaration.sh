@@ -47,5 +47,6 @@ args:
 PUB_FUN
 ecosystems__setting() {
   __ecosystems__setting__declaration="$(ecosystems__declaration)" || return 1
-  @get "$__ecosystems__setting__declaration" ".$1.$2" "${3:-}"
+  @get __ecosystems__setting__out "$__ecosystems__setting__declaration" ".$1.$2" "${3:-}"
+  println "$__ecosystems__setting__out"
 }

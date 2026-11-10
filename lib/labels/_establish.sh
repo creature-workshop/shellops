@@ -44,7 +44,7 @@ Usage: labels__establish "$changed" "$established" "$base" "$project" "$token"
 PUB_FUN
 labels__establish() {
   __labels__establish__missing="$(__labels__establish__missing "$1" "$2")"
-  if [ "$(@len "$__labels__establish__missing")" -eq 0 ]; then
+  if @len __labels__establish__len_1 "$__labels__establish__missing"; [ "$__labels__establish__len_1" -eq 0 ]; then
     println "$2"
     return 0
   fi
@@ -54,11 +54,12 @@ labels__establish() {
     return 0
   }
 
-  @reduce __labels__establish__create_one \
+  @reduce __labels__establish__out __labels__establish__create_one \
     "$__labels__establish__missing" \
     "$2" \
     "$__labels__establish__records" \
     "$3" "$4" "$5"
+  println "$__labels__establish__out"
 }
 
 :<<'FUN'
@@ -70,16 +71,19 @@ FUN
 __labels__establish__missing() {
   __labels__establish__missing__config="$(areas__load_areas_config)"
   if ! @defined "$__labels__establish__missing__config"; then
-    @arr
+    @arr __labels__establish__missing__out
+    println "$__labels__establish__missing__out"
     return 0
   fi
 
   __labels__establish__missing__areas="$(areas__compute_areas "$__labels__establish__missing__config")" || {
-    @arr
+    @arr __labels__establish__missing__out
+    println "$__labels__establish__missing__out"
     return 0
   }
   __labels__establish__missing__names="$(testing__areas_for_paths "$__labels__establish__missing__areas" "$1")"
-  @difference "$(labels__from_areas "$__labels__establish__missing__names")" "$2"
+  @difference __labels__establish__missing__out "$(labels__from_areas "$__labels__establish__missing__names")" "$2"
+  println "$__labels__establish__missing__out"
 }
 
 :<<'FUN'
@@ -91,8 +95,8 @@ record in the merged set or the create fails.
   $3 the flat label records   $4 api_base   $5 project_id   $6 token
 FUN
 __labels__establish__create_one() {
-  __labels__establish__create_one__name="$(@unwrap "$2")"
-  __labels__establish__create_one__record="$(@find __labels__establish__named "$3" "$__labels__establish__create_one__name")"
+  @unwrap __labels__establish__create_one__name "$2"
+  @find __labels__establish__create_one__record __labels__establish__named "$3" "$__labels__establish__create_one__name"
   if ! @defined "$__labels__establish__create_one__record"; then
     log "labels/apply: $__labels__establish__create_one__name has no record in the label set; leaving it to area/new."
     println "$1"
@@ -106,14 +110,16 @@ __labels__establish__create_one() {
   fi
 
   log "labels/apply: created $__labels__establish__create_one__name on the project."
-  @push "$1" "$__labels__establish__create_one__name"
+  @push __labels__establish__create_one__out "$1" "$__labels__establish__create_one__name"
+  println "$__labels__establish__create_one__out"
 }
 
 :<<'FUN'
 @find callback: true when the label record $1 is named $2.
 FUN
 __labels__establish__named() {
-  [ "$(@get "$1" '.name')" = "$2" ]
+  @get __labels__establish__named__get_2 "$1" '.name'
+  [ "$__labels__establish__named__get_2" = "$2" ]
 }
 
 :<<'FUN'
@@ -124,7 +130,7 @@ Isolated as its own function so tests can stub it without a live API.
 FUN
 __labels__establish__send_create() {
   __labels__establish__send_create__url="${1}/projects/${2}/labels"
-  __labels__establish__send_create__opts="$(@obj '.auth' "Bearer $3")"
+  @obj __labels__establish__send_create__opts '.auth' "Bearer $3"
 
   http__post \
     "$__labels__establish__send_create__url" \

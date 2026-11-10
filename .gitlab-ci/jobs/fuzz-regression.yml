@@ -43,15 +43,11 @@ include:
         prefix: fuzz-tools
       paths:
         - .ops/cache/
-        - .cargo/bin
-        - .rustup
     - key:
         files:
           - engine/lowering/fuzz/Cargo.toml
         prefix: rust-fuzz-lowering
       paths:
-        - .cargo/registry
-        - .cargo/git
         - engine/lowering/fuzz/target
   rules:
     - !reference [.rules--check, rules]

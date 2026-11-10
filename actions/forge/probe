@@ -47,12 +47,13 @@ main() {
   @let "$__main__status" __main__ carried state url
 
   log "$__main__forge answers: default branch ${__main__branch}, ${ARG_SHA} carried=${__main__carried} state=${__main__state}."
-  @obj \
+  @obj __main__out \
     '.forge'          "$__main__forge" \
     '.default_branch' "$__main__branch" \
     '.carried'        "$__main__carried" \
     '.state'          "$__main__state" \
     '.url'            "$__main__url"
+  println "$__main__out"
   @unlet __main__ carried state url
 }
 
@@ -82,12 +83,13 @@ forge $1 and carrying the token to ask it with, the manifest filling what the
 flags leave unset.
 FUN
 run_options() {
-  @patch "$(forge__new_run_options)" \
+  @patch __run_options__out "$(forge__new_run_options)" \
     '.forge' "$1" \
     '.owner' "$ARG_OWNER" \
     '.repo'  "$ARG_REPO" \
     '.sha'   "$ARG_SHA" \
     '.token' "$(forge__token_for "$1" "$ARG_TOKEN_ENV")"
+  println "$__run_options__out"
 }
 
 parse_args() {

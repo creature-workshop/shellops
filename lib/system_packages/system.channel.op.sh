@@ -14,8 +14,8 @@ function __system_packages__channel__install() {
   local requirements="$2"
   local version repo_json
 
-  version=$(@get "$requirements" '.version' '')
-  repo_json=$(@get "$requirements" '.repo' '')
+  @get version "$requirements" '.version' ''
+  @get repo_json "$requirements" '.repo' ''
 
   if @defined "$repo_json"; then
     system_packages__add_repo "$tool" "$repo_json"
@@ -35,7 +35,8 @@ Prints true when the host's package manager reports the package installed.
   __system_packages__channel__installed git  ->  true
 FUN
 __system_packages__channel__installed() {
-  @succeeds system_packages__installed "$1"
+  @succeeds __system_packages__channel__installed__out system_packages__installed "$1"
+  println "$__system_packages__channel__installed__out"
 }
 
 :<<'DOC'

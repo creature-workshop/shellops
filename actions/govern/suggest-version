@@ -66,10 +66,9 @@ main() {
 
   __main__labels="$(forge__review_labels)"
   __main__body="$(planned_version_comment "$__main__planned" "$__main__recorded" "$__main__labels")"
-  __main__forge_options="$(@obj \
+  @obj __main__forge_options \
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
-  )"
 
   sync_plan_comment "$__main__forge_options" "$__main__body" "$__main__planned"
 }
@@ -125,18 +124,20 @@ empty array.
 Usage: labels_said "$labels"
 FUN
 labels_said() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __labels_said__len_1 "$1"; [ "$__labels_said__len_1" -eq 0 ]; then
     printf 'none\n'
     return 0
   fi
 
-  __labels_said__spans="$(@map __suggest_version__code_span "$1")"
+  @map __labels_said__spans __suggest_version__code_span "$1"
 
-  @join "$__labels_said__spans" ", "
+  @join __labels_said__out "$__labels_said__spans" ", "
+  println "$__labels_said__out"
 }
 
 __suggest_version__code_span() {
-  printf '\140%s\140' "$(@unwrap "$1")"
+  @unwrap __suggest_version__code_span__unwrap_2 "$1"
+  printf '\140%s\140' "$__suggest_version__code_span__unwrap_2"
 }
 
 : <<'FUN'
@@ -146,7 +147,7 @@ changed, and says in the log which happened.
 Usage: sync_plan_comment "$forge_options" "$body" "$planned"
 FUN
 sync_plan_comment() {
-  __sync_plan_comment__review="$(@get "$1" '.review_number')"
+  @get __sync_plan_comment__review "$1" '.review_number'
   __sync_plan_comment__comments="$(forge__code_review_comments "$1" "$__sync_plan_comment__review")"
   __sync_plan_comment__written="$(
     forge__sync_managed_comment \

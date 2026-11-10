@@ -18,15 +18,19 @@ PUB_FUN
 testing__metrics__records() {
   __testing__metrics__records__dir="$(testing__metrics__dir)"
   if [ ! -d "$__testing__metrics__records__dir" ]; then
-    @arr
+    @arr __testing__metrics__records__out
+    println "$__testing__metrics__records__out"
     return 0
   fi
 
   __testing__metrics__records__files="$(__testing__metrics__record_files \
     "$__testing__metrics__records__dir")"
-  @reduce __testing__metrics__absorb_record \
-    "$(@split "$__testing__metrics__records__files")" \
-    "$(@arr)"
+  @split __testing__metrics__records__split_1 "$__testing__metrics__records__files"
+  @arr __testing__metrics__records__arr_2
+  @reduce __testing__metrics__records__out __testing__metrics__absorb_record \
+    "$__testing__metrics__records__split_1" \
+    "$__testing__metrics__records__arr_2"
+  println "$__testing__metrics__records__out"
 }
 
 :<<'PUB_FUN'
@@ -77,10 +81,13 @@ otherwise.
 FUN
 __testing__metrics__names_review() {
   __testing__metrics__names_review__record="$(__testing__metrics__read "$1" 2>/dev/null)" || {
-    @false
+    @false __testing__metrics__names_review__out
+    println "$__testing__metrics__names_review__out"
     return 0
   }
-  @succeeds [ "$(@get "$__testing__metrics__names_review__record" '.run.review' '')" = "$2" ]
+  @get __testing__metrics__names_review__get_3 "$__testing__metrics__names_review__record" '.run.review' ''
+  @succeeds __testing__metrics__names_review__out [ "$__testing__metrics__names_review__get_3" = "$2" ]
+  println "$__testing__metrics__names_review__out"
 }
 
 :<<'FUN'
@@ -109,7 +116,7 @@ trust.
   $1 accumulator (records)   $2 file path (wrapped)
 FUN
 __testing__metrics__absorb_record() {
-  __testing__metrics__absorb_record__file="$(@unwrap "$2")"
+  @unwrap __testing__metrics__absorb_record__file "$2"
   __testing__metrics__absorb_record__json="$(__testing__metrics__read \
     "$__testing__metrics__absorb_record__file")" || {
     warn "testing/metrics: skipping unreadable record $__testing__metrics__absorb_record__file"
@@ -117,7 +124,8 @@ __testing__metrics__absorb_record() {
     return 0
   }
 
-  @push "$1" "$__testing__metrics__absorb_record__json"
+  @push __testing__metrics__absorb_record__out "$1" "$__testing__metrics__absorb_record__json"
+  println "$__testing__metrics__absorb_record__out"
 }
 
 :<<'PUB_FUN'
@@ -134,5 +142,6 @@ unmeasured, never as zero.
 Usage: testing__metrics__rollup "$(testing__metrics__records)"
 PUB_FUN
 testing__metrics__rollup() {
-  @jq "$__testing__metrics__ROLLUP" "$1"
+  @jq __testing__metrics__rollup__out "$__testing__metrics__ROLLUP" "$1"
+  println "$__testing__metrics__rollup__out"
 }

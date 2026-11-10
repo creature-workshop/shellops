@@ -35,7 +35,9 @@ back to <default>, as an object keyed by name. Taken now so a later bind of
 that default cannot rewrite the line.
 FUN
 __fingerprint__snapshot() {
-  @reduce __fingerprint__fold_snapshot "$2" "$(@obj)" "$1" "$3"
+  @obj __fingerprint__snapshot__obj_1
+  @reduce __fingerprint__snapshot__out __fingerprint__fold_snapshot "$2" "$__fingerprint__snapshot__obj_1" "$1" "$3"
+  println "$__fingerprint__snapshot__out"
 }
 
 :<<'FUN'
@@ -47,11 +49,12 @@ __fingerprint__snapshot() {
   $4 the value its reader falls back to
 FUN
 __fingerprint__fold_snapshot() {
-  __fingerprint__fold_snapshot__name="$(@unwrap "$2")"
+  @unwrap __fingerprint__fold_snapshot__name "$2"
 
-  @set "$1" \
+  @set __fingerprint__fold_snapshot__out "$1" \
     ".\"$__fingerprint__fold_snapshot__name\"" \
     "$(__fingerprint__state "$3" "$__fingerprint__fold_snapshot__name" "$4")"
+  println "$__fingerprint__fold_snapshot__out"
 }
 
 :<<'FUN'

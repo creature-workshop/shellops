@@ -26,6 +26,13 @@
 # Runs are on GitHub's own hosted runners. The bot's fine-grained token
 # arrives as the org secret BLIZZ_TOKEN and is wired below to the name each
 # step reads it by.
+#
+# The staging copy is shellops-staging, since GitHub has no groups inside an
+# organisation, and its dependencies are the -staging copies beside it. The
+# boot finds a dependency beside the copy it runs in, so every job on the
+# private copy first names the staging siblings for it, through
+# .scripts/staging-siblings; the public copy's siblings are beside it as
+# they are.
 
 name: Site
 
@@ -62,6 +69,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: staging-siblings
+        if: github.event.repository.private
+        run: .scripts/staging-siblings "${{ github.repository_owner }}" >> "$GITHUB_ENV"
 
       - name: ask-the-host
         run: |
@@ -88,6 +98,9 @@ jobs:
         with:
           fetch-depth: 0
           submodules: true
+      - name: staging-siblings
+        if: github.event.repository.private
+        run: .scripts/staging-siblings "${{ github.repository_owner }}" >> "$GITHUB_ENV"
 
       - name: configure-git
         run: ./action git config "Blizz" "blizz@kernelle-soft.com"
@@ -109,6 +122,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: staging-siblings
+        if: github.event.repository.private
+        run: .scripts/staging-siblings "${{ github.repository_owner }}" >> "$GITHUB_ENV"
 
       - name: smoke-test
         run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
@@ -127,6 +143,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: staging-siblings
+        if: github.event.repository.private
+        run: .scripts/staging-siblings "${{ github.repository_owner }}" >> "$GITHUB_ENV"
 
       - name: shell-tests
         env:

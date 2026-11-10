@@ -1,8 +1,8 @@
 # The filter, in Linear's own shape: issues whose state is In Review or Landing
-as names @obj ".in" "$(@arr "In Review" Landing)"
-as state @obj ".name" "$(golden__register_of names)"
-as filter @obj ".state" "$(golden__register_of state)"
-as options @obj ".token" test ".filter" "$(golden__register_of filter)"
+as names @arr states "In Review" Landing; @obj names ".in" "$states"; println "$names"
+as state @obj state ".name" "$(golden__register_of names)"; println "$state"
+as filter @obj filter ".state" "$(golden__register_of state)"; println "$filter"
+as options @obj options ".token" test ".filter" "$(golden__register_of filter)"; println "$options"
 
 # Linear answers two pages, and the cursor of the first is sent for the second
 answers page-1/page-1.json page-2/page-2.json

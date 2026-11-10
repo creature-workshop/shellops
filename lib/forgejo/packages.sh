@@ -19,13 +19,14 @@ manifest.json.
 Usage: forgejo__new_package_options
 PUB_FUN
 forgejo__new_package_options() {
-  @obj \
+  @obj __forgejo__new_package_options__out \
     '.owner'    "$(manifest__get org)" \
     '.package'  "" \
     '.version'  "" \
     '.filename' "" \
     '.filepath' "" \
     '.token'    ""
+  println "$__forgejo__new_package_options__out"
 }
 
 :<<'PUB_FUN'
@@ -41,9 +42,10 @@ forgejo__publish_package_files() {
   __forgejo__PRESENT=0
   @foreach __forgejo__publish_package_file "$2" "$1" || return 1
 
-  @obj \
+  @obj __forgejo__publish_package_files__out \
     '.uploaded' "$__forgejo__UPLOADED" \
     '.present'  "$__forgejo__PRESENT"
+  println "$__forgejo__publish_package_files__out"
 }
 
 :<<'PUB_FUN'
@@ -59,9 +61,10 @@ forgejo__upload_package_file() {
   __forgejo__package_file_complete "$1" || return 1
   __forgejo__upload_package_file__token="$(__forgejo__validate_token "$1")" || return 1
 
+  @get __forgejo__upload_package_file__get_1 "$1" '.filepath'
   __forgejo__put_package_file \
     "$(__forgejo__package_file_endpoint "$1")" \
-    "$(@get "$1" '.filepath')" \
+    "$__forgejo__upload_package_file__get_1" \
     "$(__forgejo__package_http_opts "$__forgejo__upload_package_file__token")"
 }
 
@@ -70,12 +73,11 @@ forgejo__upload_package_file() {
 under its base name, and counts it as uploaded or already there.
 FUN
 __forgejo__publish_package_file() {
-  __forgejo__publish_package_file__path="$(@unwrap "$1")"
+  @unwrap __forgejo__publish_package_file__path "$1"
   __forgejo__publish_package_file__name="${__forgejo__publish_package_file__path##*/}"
-  __forgejo__publish_package_file__options="$(@set "$2" \
+  @set __forgejo__publish_package_file__options "$2" \
     '.filename' "$__forgejo__publish_package_file__name" \
     '.filepath' "$__forgejo__publish_package_file__path"
-  )"
 
   log "Uploading $__forgejo__publish_package_file__name..."
   __forgejo__publish_package_file__uploaded="$(forgejo__upload_package_file "$__forgejo__publish_package_file__options")" || return 1
@@ -93,9 +95,10 @@ Fails, naming what is missing, when the package options $1 leave the file,
 its name, the package or the version empty.
 FUN
 __forgejo__package_file_complete() {
-  __forgejo__package_file_complete__missing="$(@jq "$__forgejo__JQ_DIR/missing_package_fields.jq" "$1" -r)"
+  @jq __forgejo__package_file_complete__missing "$__forgejo__JQ_DIR/missing_package_fields.jq" "$1" -r
   if @defined "$__forgejo__package_file_complete__missing"; then
-    error "Incomplete package file: no $__forgejo__package_file_complete__missing for $(@get "$1" '.filename' '<unnamed>')"
+    @get __forgejo__package_file_complete__get_2 "$1" '.filename' '<unnamed>'
+    error "Incomplete package file: no $__forgejo__package_file_complete__missing for $__forgejo__package_file_complete__get_2"
     return 1
   fi
 }
@@ -105,9 +108,10 @@ The http options for a package upload with token $1: a PUT of the file's
 raw bytes.
 FUN
 __forgejo__package_http_opts() {
-  @set "$(__forgejo__http_opts "$1")" \
+  @set __forgejo__package_http_opts__out "$(__forgejo__http_opts "$1")" \
     '.method'      "PUT" \
     '.upload_mode' "binary"
+  println "$__forgejo__package_http_opts__out"
 }
 
 :<<'FUN'
@@ -124,7 +128,8 @@ __forgejo__put_package_file() {
     2> "$__forgejo__put_package_file__err"
   then
     rm -f "$__forgejo__put_package_file__err"
-    @true
+    @true __forgejo__put_package_file__out
+    println "$__forgejo__put_package_file__out"
     return 0
   fi
 
@@ -132,7 +137,8 @@ __forgejo__put_package_file() {
   __forgejo__put_package_file__stderr="$(cat "$__forgejo__put_package_file__err")"
   rm -f "$__forgejo__put_package_file__err"
   if [ "$__forgejo__put_package_file__status" = 409 ]; then
-    @false
+    @false __forgejo__put_package_file__out
+    println "$__forgejo__put_package_file__out"
     return 0
   fi
 

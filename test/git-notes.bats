@@ -50,7 +50,7 @@ note_file() {
 
   run git__notes__read "$REF" "$A"
   assert_success
-  assert_output '{"at":"A"}'
+  assert_struct '{"at":"A"}'
 }
 
 @test "git__notes__write: a second write replaces the note" {

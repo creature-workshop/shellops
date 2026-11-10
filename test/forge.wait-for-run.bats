@@ -189,7 +189,7 @@ import "$SHELLOPS_DIR/lib/forge/api.sh"
 forge__new_run_options | jq -c 'del(.owner, .repo)'
 EOF
   assert_success
-  assert_output '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'
+  assert_struct '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'
 }
 
 @test "forge__base__polls: rounds the looks up and never gives fewer than one" {

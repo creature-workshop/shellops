@@ -24,7 +24,8 @@ __toolchain__script_channel__install() {
   if @is_true "$(toolchain__tool__answers "$1" install)"; then
     toolchain__tool__install "$1" "$2"
   else
-    __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.installer_path')"
+    @get __toolchain__script_channel__install__get_1 "$2" '.installer_path'
+    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__install__get_1"
   fi
 }
 
@@ -36,7 +37,8 @@ __toolchain__script_channel__uninstall() {
   if @is_true "$(toolchain__tool__answers "$1" uninstall)"; then
     toolchain__tool__uninstall "$1" "$2"
   else
-    __toolchain__script_channel__run_script "$1" "$2" "$(@get "$2" '.uninstaller_path')"
+    @get __toolchain__script_channel__uninstall__get_2 "$2" '.uninstaller_path'
+    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__uninstall__get_2"
   fi
 }
 
@@ -58,9 +60,11 @@ __toolchain__script_channel__installed() {
   if @is_true "$(toolchain__tool__answers "$1" installed)"; then
     toolchain__tool__installed "$1" "$2"
   elif __toolchain__script_channel__library_answers "$1"; then
-    "${1}__installed" "$(@get "$2" '.version' '')" "$2"
+    @get __toolchain__script_channel__installed__get_3 "$2" '.version' ''
+    "${1}__installed" "$__toolchain__script_channel__installed__get_3" "$2"
   else
-    @succeeds __toolchain__script_channel__on_path "$1"
+    @succeeds __toolchain__script_channel__installed__out __toolchain__script_channel__on_path "$1"
+    println "$__toolchain__script_channel__installed__out"
   fi
 }
 
@@ -128,7 +132,8 @@ DOC
   }
 
   @aliases() {
-    @arr local
+    @arr __channel_script__out local
+    println "$__channel_script__out"
   }
 
   @install_tool() {

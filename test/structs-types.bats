@@ -14,13 +14,15 @@ setup() {
 }
 
 @test "@types: the four struct scalars load with structs, in load order" {
-  assert_equal "$(@types)" '["bool","int","number","string"]'
+  @types at1
+  assert_equal "$(json_of "$at1")" '["bool","int","number","string"]'
 }
 
 @test "@bool: the struct booleans construct and read back; anything else is refused naming the type" {
   assert_equal "$(@bool true)" 'true'
   assert_equal "$(@bool false)" 'false'
-  assert_equal "$(@typeof "$(@bool true)")" 'boolean'
+  @typeof at2 "$(@bool true)"
+  assert_equal "$at2" 'boolean'
 
   run @bool maybe
   assert_failure
@@ -34,9 +36,11 @@ setup() {
 
 @test "@string: a shell value is wrapped, and only the wrapped spelling reads back as one" {
   assert_equal "$(@string 'a b')" '"a b"'
-  assert_equal "$(@typeof "$(@string x)")" 'string'
+  @typeof at3 "$(@string x)"
+  assert_equal "$at3" 'string'
 
-  run @is_string "$(@wrap x)"
+  @wrap at4 x
+  run @is_string "$at4"
   assert_success
   run @is_string '""'
   assert_success
@@ -55,7 +59,7 @@ setup() {
 
 @test "kinds__call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
   run kinds__call type bool values
-  assert_output '[true,false]'
+  assert_struct '[true,false]'
   run kinds__call type int is 12
   assert_success
   run kinds__call type int is 1.2
@@ -72,7 +76,8 @@ setup() {
   @load_type celsius
 
   assert_equal "$(@celsius 21)" '21'
-  assert_equal "$(@types)" '["bool","int","number","string","celsius"]'
+  @types at5
+  assert_equal "$(json_of "$at5")" '["bool","int","number","string","celsius"]'
   run @is_celsius -4
   assert_success
   run @celsius 21.5
@@ -108,14 +113,16 @@ setup() {
   @load_types "$PROJ/lib/types"
   @load_types "$PROJ/lib/types"
 
-  assert_equal "$(@types)" '["bool","int","number","string","celsius","reading"]'
+  @types at6
+  assert_equal "$(json_of "$at6")" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
   assert_equal "$(@reading 212 F)" '100'
 }
 
 @test "@load_types: a library directory with no lowered type loads nothing; one under neither owner is refused naming it" {
   @load_types "$PROJ/lib/nothing"
-  assert_equal "$(@types)" '["bool","int","number","string"]'
+  @types at7
+  assert_equal "$(json_of "$at7")" '["bool","int","number","string"]'
 
   run @load_types /elsewhere/lib/types
   assert_failure

@@ -10,13 +10,15 @@ setup() {
 @test "targets: vercel alone when nothing is declared and the variable is unset" {
   run deployment__targets
   assert_success
-  assert_output "$(@arr vercel)"
+  @arr at1 vercel
+  assert_output "$at1"
 }
 
 @test "targets: the variable names one target, lowercased" {
   SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment__targets
   assert_success
-  assert_output "$(@arr vercel)"
+  @arr at2 vercel
+  assert_output "$at2"
 }
 
 @test "targets: the declaration names the list when the variable is unset, an unknown name in it fails naming the targets there are, and the variable wins when set" {
@@ -26,7 +28,8 @@ setup() {
 
   PROJ="$TEST_PROJ" run deployment__targets
   assert_success
-  assert_output "$(@arr vercel)"
+  @arr at3 vercel
+  assert_output "$at3"
 
   printf 'targets:\n  - vercel\n  - netlify\n' > "$TEST_PROJ/.ops/config/deployment.yaml"
   PROJ="$TEST_PROJ" run deployment__targets
@@ -35,14 +38,16 @@ setup() {
 
   PROJ="$TEST_PROJ" SHELLOPS_DEPLOY_TARGET="vercel" run deployment__targets
   assert_success
-  assert_output "$(@arr vercel)"
+  @arr at4 vercel
+  assert_output "$at4"
   rm -rf "$TEST_PROJ"
 }
 
 @test "names: lists the loaded targets, vercel first" {
   run deployment__names
   assert_success
-  assert_output "$(@arr vercel)"
+  @arr at5 vercel
+  assert_output "$at5"
 }
 
 @test "preview: forwards to the target named with its arguments" {
@@ -70,25 +75,27 @@ setup() {
 }
 
 @test "needs: the programs the target named runs" {
-  function vercel__needs() { @arr vercel node; }
+  function vercel__needs() { @arr __vercel__needs__out vercel node; println "$__vercel__needs__out"; }
   export -f vercel__needs
 
   run deployment__needs vercel
   assert_success
-  assert_output "$(@arr vercel node)"
+  @arr at6 vercel node
+  assert_output "$at6"
 }
 
 @test "declared_needs: the programs every declared target runs, each once" {
-  function vercel__needs() { @arr vercel node vercel; }
+  function vercel__needs() { @arr __vercel__needs__out vercel node vercel; println "$__vercel__needs__out"; }
   export -f vercel__needs
 
   run deployment__declared_needs
   assert_success
-  assert_output "$(@arr vercel node)"
+  @arr at7 vercel node
+  assert_output "$at7"
 }
 
 @test "assert_needs: passes when every program the target runs is on the PATH" {
-  function vercel__needs() { @arr sh; }
+  function vercel__needs() { @arr __vercel__needs__out sh; println "$__vercel__needs__out"; }
   export -f vercel__needs
 
   run deployment__assert_needs vercel
@@ -97,7 +104,7 @@ setup() {
 }
 
 @test "assert_needs: stops a deploy whose program is off the PATH, naming what installs it" {
-  function vercel__needs() { @arr sh no-such-program-for-this-test; }
+  function vercel__needs() { @arr __vercel__needs__out sh no-such-program-for-this-test; println "$__vercel__needs__out"; }
   export -f vercel__needs
 
   run deployment__assert_needs vercel

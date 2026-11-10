@@ -19,10 +19,12 @@ DOC
   }
 
   @default() {
-    @false
+    @false __type_bool__out
+    println "$__type_bool__out"
   }
 
   @values() {
-    @arr true false
+    @arr __type_bool__out true false
+    println "$__type_bool__out"
   }
 }

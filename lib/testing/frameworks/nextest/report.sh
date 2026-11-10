@@ -25,7 +25,8 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__nextest__profile() {
-  @get "$1" '.profile' 'tia'
+  @get __testing__frameworks__nextest__profile__out "$1" '.profile' 'tia'
+  println "$__testing__frameworks__nextest__profile__out"
 }
 
 :<<'PUB_FUN'

@@ -61,8 +61,8 @@ main() {
   fi
 
   __main__review_numbers="$(collect_review_numbers)"
-  __main__linear_options="$(@obj '.token' "${LINEAR_API_KEY:-}")"
-  __main__forge_options="$(@obj '.token' "${FORGE_ADMIN_TOKEN:-}")"
+  @obj __main__linear_options '.token' "${LINEAR_API_KEY:-}"
+  @obj __main__forge_options '.token' "${FORGE_ADMIN_TOKEN:-}"
 
   __main__teams_json="$(linear__list_teams "$__main__linear_options")" || {
     error "Linear rejected LINEAR_API_KEY (HTTP status above)."
@@ -87,16 +87,18 @@ main() {
   __main__closing="$(linear__closing_ids "$__main__records")"
   __main__mentioned="$(linear__mentioned_ids "$__main__records")"
 
-  report_unclaimed "$(@difference "$__main__mentioned" "$__main__closing")"
+  @difference __main__difference_1 "$__main__mentioned" "$__main__closing"
+  report_unclaimed "$__main__difference_1"
 
-  if [ "$(@len "$__main__closing")" -eq 0 ]; then
-    if [ "$(@len "$__main__review_numbers")" -eq 0 ]; then
+  if @len __main__len_2 "$__main__closing"; [ "$__main__len_2" -eq 0 ]; then
+    if @len __main__len_3 "$__main__review_numbers"; [ "$__main__len_3" -eq 0 ]; then
       log "No code review references found in recent commits."
     fi
     log "No issues declared closed."; return 0
   fi
 
-  log "Declared closed: $(@join "$__main__closing" ", ")"
+  @join __main__join_4 "$__main__closing" ", "
+  log "Declared closed: $__main__join_4"
   close_mentioned_issues "$__main__closing" "$__main__teams_json" "$__main__linear_options"
 }
 
@@ -113,9 +115,10 @@ FUN
 mention_sources() {
   __mention_sources__conversation="$(conversation_sources "$2")"
   __mention_sources__threads="$(thread_sources "$3")"
-  __mention_sources__spoken="$(@concat "$1" "$__mention_sources__conversation")"
+  @concat __mention_sources__spoken "$1" "$__mention_sources__conversation"
 
-  @concat "$__mention_sources__spoken" "$__mention_sources__threads"
+  @concat __mention_sources__out "$__mention_sources__spoken" "$__mention_sources__threads"
+  println "$__mention_sources__out"
 }
 
 : <<'FUN'
@@ -156,11 +159,12 @@ meaning "Closes OPS-1" otherwise gets no signal that nothing happened.
 Usage: report_unclaimed "$issue_ids"
 FUN
 report_unclaimed() {
-  if [ "$(@len "$1")" -eq 0 ]; then
+  if @len __report_unclaimed__len_5 "$1"; [ "$__report_unclaimed__len_5" -eq 0 ]; then
     return 0
   fi
 
-  log "Mentioned without a closing keyword, left open: $(@join "$1" ", ")"
+  @join __report_unclaimed__join_6 "$1" ", "
+  log "Mentioned without a closing keyword, left open: $__report_unclaimed__join_6"
 }
 
 : <<'FUN'
@@ -188,7 +192,9 @@ Prints the code-review numbers the pushed commit range references, as a struct
 array, deduplicated.
 FUN
 collect_review_numbers() {
-  @unique "$(@split "$(forge__code_review_refs "$(commit_text)" || true)")"
+  @split __collect_review_numbers__split_7 "$(forge__code_review_refs "$(commit_text)" || true)"
+  @unique __collect_review_numbers__out "$__collect_review_numbers__split_7"
+  println "$__collect_review_numbers__out"
 }
 
 : <<'FUN'
@@ -202,9 +208,10 @@ FUN
 declaring_sources() {
   __declaring_sources__commits="$(commit_text)"
   __declaring_sources__committed="$(linear__source "$linear__refs__WHERE_COMMIT" "$__declaring_sources__commits")"
-  __declaring_sources__sources="$(@arr "$__declaring_sources__committed")"
+  @arr __declaring_sources__sources "$__declaring_sources__committed"
 
-  @reduce collect_review_description "$1" "$__declaring_sources__sources" "$2"
+  @reduce __declaring_sources__out collect_review_description "$1" "$__declaring_sources__sources" "$2"
+  println "$__declaring_sources__out"
 }
 
 : <<'FUN'
@@ -213,7 +220,7 @@ whose number is wrapped in $2, read from the forge with the options $3, when
 it is short enough to read.
 FUN
 collect_review_description() {
-  __collect_review_description__number="$(@unwrap "$2")"
+  @unwrap __collect_review_description__number "$2"
   __collect_review_description__body="$(
     forge__code_review_description "$3" "$__collect_review_description__number"
   )"
@@ -226,7 +233,8 @@ collect_review_description() {
     linear__source "$linear__refs__WHERE_DESCRIPTION" "$__collect_review_description__text"
   )"
 
-  @push "$1" "$__collect_review_description__source"
+  @push __collect_review_description__out "$1" "$__collect_review_description__source"
+  println "$__collect_review_description__out"
 }
 
 : <<'FUN'
@@ -258,7 +266,9 @@ IDs is a question about that one comment, which a blob cannot answer.
 Usage: comment_sources "$comments" "$where"
 FUN
 comment_sources() {
-  @reduce collect_comment_source "$1" "$(@arr)" "$2"
+  @arr __comment_sources__arr_8
+  @reduce __comment_sources__out collect_comment_source "$1" "$__comment_sources__arr_8" "$2"
+  println "$__comment_sources__out"
 }
 
 : <<'FUN'
@@ -269,7 +279,8 @@ collect_comment_source() {
   __collect_comment_source__text="$(authored_text "$2")"
   __collect_comment_source__source="$(linear__source "$3" "$__collect_comment_source__text")"
 
-  @push "$1" "$__collect_comment_source__source"
+  @push __collect_comment_source__out "$1" "$__collect_comment_source__source"
+  println "$__collect_comment_source__out"
 }
 
 : <<'FUN'
@@ -279,11 +290,15 @@ struct array.
 Usage: review_comments "$review_numbers" "$forge_options"
 FUN
 review_comments() {
-  @reduce collect_review_comments "$1" "$(@arr)" "$2"
+  @arr __review_comments__arr_9
+  @reduce __review_comments__out collect_review_comments "$1" "$__review_comments__arr_9" "$2"
+  println "$__review_comments__out"
 }
 
 collect_review_comments() {
-  @concat "$1" "$(forge__code_review_comments "$3" "$(@unwrap "$2")")"
+  @unwrap __collect_review_comments__unwrap_10 "$2"
+  @concat __collect_review_comments__out "$1" "$(forge__code_review_comments "$3" "$__collect_review_comments__unwrap_10")"
+  println "$__collect_review_comments__out"
 }
 
 : <<'FUN'
@@ -293,11 +308,15 @@ as a struct array.
 Usage: review_thread_comments "$review_numbers" "$forge_options"
 FUN
 review_thread_comments() {
-  @reduce collect_review_thread_comments "$1" "$(@arr)" "$2"
+  @arr __review_thread_comments__arr_11
+  @reduce __review_thread_comments__out collect_review_thread_comments "$1" "$__review_thread_comments__arr_11" "$2"
+  println "$__review_thread_comments__out"
 }
 
 collect_review_thread_comments() {
-  @concat "$1" "$(forge__code_review_thread_comments "$3" "$(@unwrap "$2")")"
+  @unwrap __collect_review_thread_comments__unwrap_12 "$2"
+  @concat __collect_review_thread_comments__out "$1" "$(forge__code_review_thread_comments "$3" "$__collect_review_thread_comments__unwrap_12")"
+  println "$__collect_review_thread_comments__out"
 }
 
 : <<'FUN'
@@ -317,7 +336,7 @@ a team with no Done state, an issue Linear does not answer for, or one that
 is already completed or cancelled.
 FUN
 try_close_issue() {
-  __try_close_issue__issue_ref="$(@unwrap "$1")"
+  @unwrap __try_close_issue__issue_ref "$1"
   __try_close_issue__team_key="$(linear__issue_team_key "$__try_close_issue__issue_ref")"
   __try_close_issue__done_state_id="$(linear__find_done_state "$2" "$__try_close_issue__team_key")"
   if ! @defined "$__try_close_issue__done_state_id"; then
@@ -330,7 +349,7 @@ try_close_issue() {
     return 0
   }
 
-  __try_close_issue__current_state="$(@get "$__try_close_issue__issue_json" '.state.type')"
+  @get __try_close_issue__current_state "$__try_close_issue__issue_json" '.state.type'
   case "$__try_close_issue__current_state" in
     completed|cancelled)
       log "  ${__try_close_issue__issue_ref} is already ${__try_close_issue__current_state}, skipping."
@@ -338,7 +357,7 @@ try_close_issue() {
       ;;
   esac
 
-  __try_close_issue__issue_id="$(@get "$__try_close_issue__issue_json" '.id')"
+  @get __try_close_issue__issue_id "$__try_close_issue__issue_json" '.id'
   if linear__update_issue_state "$__try_close_issue__issue_id" "$__try_close_issue__done_state_id" "$3" 2>/dev/null; then
     log "  Closed ${__try_close_issue__issue_ref}"
   else

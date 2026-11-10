@@ -31,11 +31,11 @@ setup() {
   STATE="$BATS_TEST_TMPDIR/state"
   WORKSPACE="$BATS_TEST_TMPDIR/workspace"
   mkdir -p "$WORKSPACE"
-  OPTS="$(@set "$(agents__new_run_options)" \
+  @set OPTS "$(agents__new_run_options)" \
     '.provider' cursor-cli \
     '.api_key' 'cli-key' \
     '."cursor-cli".state_dir' "$STATE" \
-    '."cursor-cli".workspace' "$WORKSPACE")"
+    '."cursor-cli".workspace' "$WORKSPACE"
 }
 
 teardown() {
@@ -55,7 +55,8 @@ settled() {
   local record
   for _ in $(seq 1 60); do
     record="$(cursor_cli_get_run "$OPTS" "$1" "$2")"
-    case "$(@get "$record" '.status')" in
+    @get __settled__get_1 "$record" '.status'
+    case "$__settled__get_1" in
       RUNNING|CREATING) sleep 0.1 ;;
       *) printf '%s\n' "$record"; return 0 ;;
     esac
@@ -116,20 +117,21 @@ last_command() {
 }
 
 @test "cursor_cli_run: a model reaches the command line, and force off leaves the flag out" {
-  run cursor_cli_run "$(@set "$OPTS" '.model' 'composer-2' '."cursor-cli".force' false)" "x"
+  @set at2 "$OPTS" '.model' 'composer-2' '."cursor-cli".force' false
+  run cursor_cli_run "$at2" "x"
   assert_success
   settled chat-1 run-1 >/dev/null
   assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --model composer-2 x"
 }
 
 @test "cursor_cli_run: the workspace falls back to the repo when it is a directory, else to the working directory" {
-  opts="$(@set "$OPTS" '."cursor-cli".workspace' '' '.repo' "$WORKSPACE")"
+  @set opts "$OPTS" '."cursor-cli".workspace' '' '.repo' "$WORKSPACE"
   run cursor_cli_run "$opts" "x"
   assert_success
   settled chat-1 run-1 >/dev/null
   assert_output --partial "chat-1" <<< "$(last_command)"
   assert_equal "$(last_command | sed 's/.*--workspace \([^ ]*\).*/\1/')" "$WORKSPACE"
-  opts="$(@set "$OPTS" '."cursor-cli".workspace' '' '.repo' 'https://gitlab.example/ksoft/x')"
+  @set opts "$OPTS" '."cursor-cli".workspace' '' '.repo' 'https://gitlab.example/ksoft/x'
   AGENT_STUB_CHAT=chat-2 run cursor_cli_run "$opts" "x"
   assert_success
   settled chat-2 run-1 >/dev/null
@@ -191,12 +193,14 @@ last_command() {
 }
 
 @test "cursor_cli_list_agents and cursor_cli_list_runs: newest first, with the latest run's status and id" {
-  cursor_cli_run "$(@set "$OPTS" '.name' 'first agent')" "a" >/dev/null
+  @set at3 "$OPTS" '.name' 'first agent'
+  cursor_cli_run "$at3" "a" >/dev/null
   settled chat-1 run-1 >/dev/null
   cursor_cli_followup "$OPTS" chat-1 "b" >/dev/null
   settled chat-1 run-2 >/dev/null
   sleep 1.1
-  AGENT_STUB_CHAT=chat-2 cursor_cli_run "$(@set "$OPTS" '.name' 'second agent')" "c" >/dev/null
+  @set at4 "$OPTS" '.name' 'second agent'
+  AGENT_STUB_CHAT=chat-2 cursor_cli_run "$at4" "c" >/dev/null
   settled chat-2 run-1 >/dev/null
   run cursor_cli_list_agents "$OPTS"
   assert_success
@@ -205,7 +209,8 @@ last_command() {
   assert_equal "$(jq -r '.[1].latestRunId' <<< "$output")" "run-2"
   assert_equal "$(jq -r '.[1].status' <<< "$output")" "FINISHED"
   assert_equal "$(jq -r '.[1].name' <<< "$output")" "first agent"
-  run cursor_cli_list_agents "$(@set "$OPTS" '.list_limit' 1)"
+  @set at5 "$OPTS" '.list_limit' 1
+  run cursor_cli_list_agents "$at5"
   assert_equal "$(jq 'length' <<< "$output")" "1"
   run cursor_cli_list_runs "$OPTS" chat-1
   assert_success
@@ -224,7 +229,7 @@ last_command() {
   assert_equal "$(jq -r .id <<< "$output")" "chat-1"
   [ ! -e "$STATE/chat-1" ]
   run cursor_cli_list_agents "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "cursor_cli_list_models: the CLI's lines as ids, and an account with none is an empty array" {
@@ -235,18 +240,20 @@ last_command() {
   assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["composer-2","sonnet-4"]'
   unset AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
-  assert_output "[]"
+  assert_struct "[]"
 }
 
 @test "cursor_cli_run: a key cursor-cli does not understand is refused before anything runs" {
-  run cursor_cli_run "$(@set "$OPTS" '."cursor-cli".pool' 'gpu')" "x"
+  @set at6 "$OPTS" '."cursor-cli".pool' 'gpu'
+  run cursor_cli_run "$at6" "x"
   assert_failure
   assert_output --partial "options.schema.json"
   assert_equal "$(wc -l < "$AGENT_STUB_LOG" | tr -d ' ')" "0"
 }
 
 @test "cursor_cli_run: without a key it refuses, naming the variable, and runs nothing" {
-  run cursor_cli_run "$(@set "$OPTS" '.api_key' '')" "x"
+  @set at7 "$OPTS" '.api_key' ''
+  run cursor_cli_run "$at7" "x"
   assert_failure
   assert_output --partial "CURSOR_API_KEY"
   assert_equal "$(wc -l < "$AGENT_STUB_LOG" | tr -d ' ')" "0"
@@ -257,7 +264,8 @@ last_command() {
   assert_output "true"
   run agents__token_env_name "$OPTS"
   assert_output "CURSOR_API_KEY"
-  run agents__with_key "$(@set "$OPTS" '.api_key' '')"
+  @set at8 "$OPTS" '.api_key' ''
+  run agents__with_key "$at8"
   assert_failure
   assert_output --partial "CURSOR_API_KEY"
 }

@@ -31,7 +31,8 @@ setup() {
   : > "$STATUS_LOG"
 
   function forge__wait_for_run() {
-    printf '%s\n' "$1" >> "$BATS_TEST_TMPDIR/waits"
+    @dump __wait_out "$1"
+    println "$__wait_out" >> "$BATS_TEST_TMPDIR/waits"
     printf '%s\n' "$OUTCOME"
   }
   export -f forge__wait_for_run
@@ -122,7 +123,7 @@ expected_ticket() {
 @test "report-run: a run that passed is recorded green under <forge>/<workflow>, linking the run" {
   run --separate-stderr main --forge forgejo --workflow site --sha abc
   assert_success
-  assert_equal "$(recorded_status)" '{"forge":"","owner":"ksoft","repo":"docs","sha":"abc","name":"forgejo/site","state":"success","url":"https://forgejo/runs/468","description":"forgejo passed."}'
+  assert_equal "$(json_of "$(recorded_status)")" '{"forge":"","owner":"ksoft","repo":"docs","sha":"abc","name":"forgejo/site","state":"success","url":"https://forgejo/runs/468","description":"forgejo passed."}'
 }
 
 @test "report-run: the status is written with the active forge's token, not the reported forge's" {
@@ -143,7 +144,7 @@ expected_ticket() {
   OUTCOME='{"state":"none","url":""}'
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS
   assert_success
-  assert_equal "$(recorded_status)" '{"forge":"","owner":"ksoft","repo":"docs","sha":"abc","name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}'
+  assert_equal "$(json_of "$(recorded_status)")" '{"forge":"","owner":"ksoft","repo":"docs","sha":"abc","name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}'
   [ "$(http_mock_request_log | wc -l)" -eq 0 ]
 }
 
@@ -161,7 +162,7 @@ expected_ticket() {
 
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS
   assert_success
-  assert_equal "$(variables_of 1)" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
+  assert_equal "$(json_of "$(variables_of 1)")" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
   assert_equal "$(variables_of 3 | jq -r .title)" "Red run on forgejo/site"
   assert_equal "$(variables_of 3 | jq -r .teamId)" "team-1"
   assert_equal "$(variables_of 3 | jq -r .description | head -1)" "forgejo failed its run on commit abc: https://forgejo/runs/469"
@@ -204,7 +205,7 @@ expected_ticket() {
   # Four requests: the first run looked, read the team and created, the
   # second looked and stopped there.
   [ "$(http_mock_request_log | wc -l)" -eq 4 ]
-  assert_equal "$(variables_of 4)" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
+  assert_equal "$(json_of "$(variables_of 4)")" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
 }
 
 @test "report-run: a run that passed files no ticket" {
@@ -232,7 +233,7 @@ expected_ticket() {
 
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS --ticket-label ktlo
   assert_success
-  assert_equal "$(variables_of 6)" '{"id":"iss-2","labelIds":["lab-2"]}'
+  assert_equal "$(json_of "$(variables_of 6)")" '{"id":"iss-2","labelIds":["lab-2"]}'
 }
 
 @test "report-run: a label the workspace does not have leaves the ticket filed and unlabelled" {

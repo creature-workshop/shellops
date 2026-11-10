@@ -26,7 +26,8 @@ load_fixture_ladders() {
 
 @test "every ladder answers the required role, targets" {
   __missing=""
-  for __name in $(@join "$(promotion__names)" ' '); do
+  @join at1 "$(promotion__names)" ' '
+  for __name in $at1; do
     command -v "$(kinds__fn "$__name" targets)" > /dev/null 2>&1 \
       || __missing="$__missing $__name"
   done
@@ -34,17 +35,18 @@ load_fixture_ladders() {
 }
 
 @test "the shellops ladder: ADR 000020's table, the branches of origin, the staging copies and the public ones" {
-  assert_equal "$(promotion__targets shellops dev)" "[]"
-  assert_equal "$(promotion__targets shellops alpha)" "[]"
+  assert_equal "$(json_of "$(promotion__targets shellops dev)")" "[]"
+  assert_equal "$(json_of "$(promotion__targets shellops alpha)")" "[]"
   assert_equal "$(jq -c . <<< "$(promotion__targets shellops beta)")" '["origin-staging","staging-gitlab-main","staging-github-main"]'
   assert_equal "$(jq -c . <<< "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
   assert_equal "$(jq -c '[.[-2:][]]' <<< "$(promotion__targets shellops stable)")" '["public-github-preview","public-github-main"]'
-  assert_equal "$(@len "$(promotion__targets shellops stable)")" 9
+  @len at2 "$(promotion__targets shellops stable)"
+  assert_equal "$at2" 9
 }
 
 @test "promotion__certifies: on the shellops ladder no rung asks for a certification while the proofs are rebuilt, and a rung it does not climb is refused" {
   for __rung in dev alpha beta rc stable; do
-    assert_equal "$(promotion__certifies shellops "$__rung")" "[]"
+    assert_equal "$(json_of "$(promotion__certifies shellops "$__rung")")" "[]"
   done
   run promotion__certifies shellops gamma
   assert_failure
@@ -53,7 +55,7 @@ load_fixture_ladders() {
 @test "promotion__certifies: a ladder that leaves the role out needs no certification, and a rung it does not climb is refused" {
   load_fixture_ladders
 
-  assert_equal "$(promotion__certifies short rc)" "[]"
+  assert_equal "$(json_of "$(promotion__certifies short rc)")" "[]"
 
   run promotion__certifies short beta
   assert_failure
@@ -88,19 +90,24 @@ load_fixture_ladders() {
 
 @test "the shellops ladder puts every rung at sites it declares, and names certifications there are" {
   __certifications="$(certification__names)"
-  __sites="$(@keys "$(promotion__sites shellops)")"
+  @keys __sites "$(promotion__sites shellops)"
   for __rung in dev alpha beta rc stable; do
-    for __site in $(@join "$(promotion__targets shellops "$__rung")" ' '); do
-      assert_equal "$(@find __named "$__sites" "$__site")" "\"$__site\""
+    @join at3 "$(promotion__targets shellops "$__rung")" ' '
+    for __site in $at3; do
+      @find at4 __named "$__sites" "$__site"
+      assert_equal "$at4" "\"$__site\""
     done
-    for __certification in $(@join "$(promotion__certifies shellops "$__rung")" ' '); do
-      assert_equal "$(@find __named "$__certifications" "$__certification")" "\"$__certification\""
+    @join at5 "$(promotion__certifies shellops "$__rung")" ' '
+    for __certification in $at5; do
+      @find at6 __named "$__certifications" "$__certification"
+      assert_equal "$at6" "\"$__certification\""
     done
   done
 }
 
 __named() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __named__unwrap_7 "$1"
+  [ "$__named__unwrap_7" = "$2" ]
 }
 
 @test "promotion__rung_of_version: a prerelease sits on its channel, a clean version on stable" {
@@ -115,7 +122,7 @@ __named() {
   assert_output true
   assert_equal "$(jq -c . <<< "$(promotion__targets short stable)")" '["preview","released"]'
   assert_equal "$(jq -c . <<< "$(promotion__targets short rc)")" '["preview"]'
-  assert_equal "$(promotion__targets short dev)" "[]"
+  assert_equal "$(json_of "$(promotion__targets short dev)")" "[]"
 }
 
 @test "a ladder climbs the rungs it answers: fewer than shellops, and a rung it lacks is refused by name" {

@@ -36,7 +36,7 @@ __testing__frameworks__llvm_cov__run() {
 
   mapfile -t __testing__frameworks__llvm_cov__run__subcommand < <(__testing__frameworks__llvm_cov__subcommand "$__testing__frameworks__llvm_cov__run__cfg")
   mapfile -t __testing__frameworks__llvm_cov__run__cargo_args < <(testing__frameworks__cargo__lines "$(testing__frameworks__cargo__extra_args "$__testing__frameworks__llvm_cov__run__cfg")")
-  __testing__frameworks__llvm_cov__run__ignore="$(@join "$(testing__frameworks__cargo__ignore_patterns "$__testing__frameworks__llvm_cov__run__cfg")" '|')"
+  @join __testing__frameworks__llvm_cov__run__ignore "$(testing__frameworks__cargo__ignore_patterns "$__testing__frameworks__llvm_cov__run__cfg")" '|'
 
   __testing__frameworks__llvm_cov__run__args=(
     llvm-cov

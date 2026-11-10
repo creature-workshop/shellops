@@ -18,13 +18,17 @@ __shellops_repositories__GITHUB_COM="https://github.com"
 Prints the six repositories as a struct object keyed by name.
 FUN
 __shellops_repositories__all() {
-  @obj \
-    '.origin'           "$(@obj '.kind' worktree '.remote' origin '.forge' gitlab)" \
-    '.mirror'           "$(@obj '.kind' worktree '.forge' forgejo '.mirrored' "$(@true)")" \
+  @obj __shellops_repositories__all__obj_1 '.kind' worktree '.remote' origin '.forge' gitlab
+  @true __shellops_repositories__all__true_2
+  @obj __shellops_repositories__all__obj_3 '.kind' worktree '.forge' forgejo '.mirrored' "$__shellops_repositories__all__true_2"
+  @obj __shellops_repositories__all__out \
+    '.origin'           "$__shellops_repositories__all__obj_1" \
+    '.mirror'           "$__shellops_repositories__all__obj_3" \
     '."staging-gitlab"' "$(__shellops_repositories__gitlab_com staging-gitlab creature-workshop/staging shellops)" \
     '."staging-github"' "$(__shellops_repositories__github staging-github creature-workshop shellops-staging)" \
     '."public-gitlab"'  "$(__shellops_repositories__gitlab_com public-gitlab creature-workshop shellops)" \
     '."public-github"'  "$(__shellops_repositories__github public-github creature-workshop shellops)"
+  println "$__shellops_repositories__all__out"
 }
 
 : <<'FUN'
@@ -37,9 +41,10 @@ Usage: __shellops_repositories__one <name>
 FUN
 __shellops_repositories__one() {
   __shellops_repositories__one__all="$(__shellops_repositories__all)"
-  __shellops_repositories__one__repository="$(@get "$__shellops_repositories__one__all" ".\"$1\"" "$(@null)")"
+  @null __shellops_repositories__one__null_4
+  @get __shellops_repositories__one__repository "$__shellops_repositories__one__all" ".\"$1\"" "$__shellops_repositories__one__null_4"
 
-  if [ "$__shellops_repositories__one__repository" = "$(@null)" ]; then
+  if @null __shellops_repositories__one__null_5; [ "$__shellops_repositories__one__repository" = "$__shellops_repositories__one__null_5" ]; then
     error "shellops has no repository named ${1}."
     return 1
   fi
@@ -57,11 +62,12 @@ does not have.
 Usage: __shellops_repositories__named <names>
 FUN
 __shellops_repositories__named() {
-  __shellops_repositories__named__all="$(@arr)"
-  for __shellops_repositories__named__name in $(@join "$1" ' '); do
+  @arr __shellops_repositories__named__all
+  @join __shellops_repositories__named__join_6 "$1" ' '
+  for __shellops_repositories__named__name in $__shellops_repositories__named__join_6; do
     __shellops_repositories__named__repository="$(__shellops_repositories__one "$__shellops_repositories__named__name")" || return 1
-    __shellops_repositories__named__one="$(@obj '.name' "$__shellops_repositories__named__name" '.repository' "$__shellops_repositories__named__repository")"
-    __shellops_repositories__named__all="$(@push "$__shellops_repositories__named__all" "$__shellops_repositories__named__one")"
+    @obj __shellops_repositories__named__one '.name' "$__shellops_repositories__named__name" '.repository' "$__shellops_repositories__named__repository"
+    @push __shellops_repositories__named__all "$__shellops_repositories__named__all" "$__shellops_repositories__named__one"
   done
   println "$__shellops_repositories__named__all"
 }
@@ -75,7 +81,7 @@ gitlab.com promotion token.
     ->  {"kind": "worktree", "forge": "gitlab", "remote": "public-gitlab", "host": "https://gitlab.com", "owner": "creature-workshop", "repo": "shellops", ...}
 FUN
 __shellops_repositories__gitlab_com() {
-  @obj \
+  @obj __shellops_repositories__gitlab_com__out \
     '.kind'      worktree \
     '.forge'     gitlab \
     '.remote'    "$1" \
@@ -84,6 +90,7 @@ __shellops_repositories__gitlab_com() {
     '.repo'      "$3" \
     '.user'      oauth2 \
     '.token_env' GITLAB_PROMOTION_TOKEN
+  println "$__shellops_repositories__gitlab_com__out"
 }
 
 : <<'FUN'
@@ -95,7 +102,7 @@ the github.com promotion token.
     ->  {"kind": "worktree", "forge": "github", "remote": "staging-github", "host": "https://github.com", "owner": "creature-workshop", "repo": "shellops-staging", ...}
 FUN
 __shellops_repositories__github() {
-  @obj \
+  @obj __shellops_repositories__github__out \
     '.kind'      worktree \
     '.forge'     github \
     '.remote'    "$1" \
@@ -104,4 +111,5 @@ __shellops_repositories__github() {
     '.repo'      "$3" \
     '.user'      x-access-token \
     '.token_env' GITHUB_PROMOTION_TOKEN
+  println "$__shellops_repositories__github__out"
 }

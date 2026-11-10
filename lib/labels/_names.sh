@@ -20,7 +20,9 @@ names.
 Usage: labels__from_areas "$area_names"
 PUB_FUN
 labels__from_areas() {
-  @unique "$(@map __labels__names__to_label "$1")"
+  @map __labels__from_areas__map_1 __labels__names__to_label "$1"
+  @unique __labels__from_areas__out "$__labels__from_areas__map_1"
+  println "$__labels__from_areas__out"
 }
 
 :<<'FUN'
@@ -29,5 +31,6 @@ labels__from_areas() {
   $1 area name (wrapped)
 FUN
 __labels__names__to_label() {
-  printf 'area/%s' "$(@unwrap "$1")"
+  @unwrap __labels__names__to_label__unwrap_2 "$1"
+  printf 'area/%s' "$__labels__names__to_label__unwrap_2"
 }

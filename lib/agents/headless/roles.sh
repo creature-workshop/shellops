@@ -39,10 +39,10 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__list_agents() {
-  __agents__headless__list_agents__limit="$(@option "$2" 'list_limit' 100)"
-  __agents__headless__list_agents__agents="$(@arr)"
+  @option __agents__headless__list_agents__limit "$2" 'list_limit' 100
+  @arr __agents__headless__list_agents__agents
   for __agents__headless__list_agents__id in $(__agents__headless__agent_ids "$1" "$2" | sed "${__agents__headless__list_agents__limit}q"); do
-    __agents__headless__list_agents__agents="$(@push "$__agents__headless__list_agents__agents" "$(__agents__headless__agent_record "$1" "$2" "$__agents__headless__list_agents__id")")"
+    @push __agents__headless__list_agents__agents "$__agents__headless__list_agents__agents" "$(__agents__headless__agent_record "$1" "$2" "$__agents__headless__list_agents__id")"
   done
   println "$__agents__headless__list_agents__agents"
 }
@@ -57,9 +57,9 @@ args:
 PUB_FUN
 agents__headless__list_runs() {
   __agents__headless__list_runs__dir="$(agents__headless__agent_dir "$1" "$2" "$3")"
-  __agents__headless__list_runs__runs="$(@arr)"
+  @arr __agents__headless__list_runs__runs
   for __agents__headless__list_runs__id in $(__agents__headless__run_ids "$__agents__headless__list_runs__dir"); do
-    __agents__headless__list_runs__runs="$(@push "$__agents__headless__list_runs__runs" "$(__agents__headless__record "$__agents__headless__list_runs__dir/$__agents__headless__list_runs__id")")"
+    @push __agents__headless__list_runs__runs "$__agents__headless__list_runs__runs" "$(__agents__headless__record "$__agents__headless__list_runs__dir/$__agents__headless__list_runs__id")"
   done
   println "$__agents__headless__list_runs__runs"
 }
@@ -75,7 +75,8 @@ args:
 PUB_FUN
 agents__headless__cancel() {
   __agents__headless__kill "$(agents__headless__run_dir "$1" "$2" "$3" "$4")"
-  @obj '.id' "$4"
+  @obj __agents__headless__cancel__out '.id' "$4"
+  println "$__agents__headless__cancel__out"
 }
 
 :<<'PUB_FUN'
@@ -93,7 +94,8 @@ agents__headless__archive() {
     __agents__headless__kill "$__agents__headless__archive__dir/$__agents__headless__archive__run"
   done
   rm -rf "$__agents__headless__archive__dir"
-  @obj '.id' "$3"
+  @obj __agents__headless__archive__out '.id' "$3"
+  println "$__agents__headless__archive__out"
 }
 
 :<<'PUB_FUN'
@@ -107,7 +109,7 @@ args:
 PUB_FUN
 agents__headless__artifacts() {
   __agents__headless__artifacts__dir="$(agents__headless__agent_dir "$1" "$2" "$3")"
-  __agents__headless__artifacts__files="$(@arr)"
+  @arr __agents__headless__artifacts__files
   for __agents__headless__artifacts__run in $(__agents__headless__run_ids "$__agents__headless__artifacts__dir"); do
     __agents__headless__artifacts__files="$(__agents__headless__artifacts_onto "$__agents__headless__artifacts__files" "$__agents__headless__artifacts__dir/$__agents__headless__artifacts__run")"
   done

@@ -86,29 +86,41 @@ setup() {
 }
 
 @test "args__problem_unless: a true answer leaves the problems as they came" {
-  problems="$(args__problem_unless "$(@arr)" "$(@true)" "--url is required")"
+  @arr at1
+  @true at2
+  problems="$(args__problem_unless "$at1" "$at2" "--url is required")"
 
-  assert_equal "$(@len "$problems")" 0
+  @len at3 "$problems"
+  assert_equal "$at3" 0
 }
 
 @test "args__problem_unless: any other answer notes the problem" {
-  problems="$(args__problem_unless "$(@arr)" "$(@false)" "--url is required")"
+  @arr at4
+  @false at5
+  problems="$(args__problem_unless "$at4" "$at5" "--url is required")"
   problems="$(args__problem_unless "$problems" "" "--width is pixels")"
 
-  assert_equal "$(@len "$problems")" 2
-  assert_equal "$(@get "$problems" '.[0]')" "--url is required"
-  assert_equal "$(@get "$problems" '.[1]')" "--width is pixels"
+  @len at6 "$problems"
+  assert_equal "$at6" 2
+  @get at7 "$problems" '.[0]'
+  assert_equal "$at7" "--url is required"
+  @get at8 "$problems" '.[1]'
+  assert_equal "$at8" "--width is pixels"
 }
 
 @test "args__refuse: no problems is a quiet success" {
-  run args__refuse "$(@arr)"
+  @arr at9
+  run args__refuse "$at9"
   assert_success
   assert_output ""
 }
 
 @test "args__refuse: names every problem and fails" {
-  problems="$(args__problem_unless "$(@arr)" "$(@false)" "--url is required")"
-  problems="$(args__problem_unless "$problems" "$(@false)" "--width is pixels")"
+  @arr at10
+  @false at11
+  problems="$(args__problem_unless "$at10" "$at11" "--url is required")"
+  @false at12
+  problems="$(args__problem_unless "$problems" "$at12" "--width is pixels")"
 
   run args__refuse "$problems"
   assert_failure
@@ -157,21 +169,26 @@ setup() {
 }
 
 @test "args__flag_with_value: appends the flag and its value when the value is set" {
-  assert_equal "$(args__flag_with_value "$(@arr)" --registry crates-io)" '["--registry","crates-io"]'
+  @arr at13
+  assert_equal "$(json_of "$(args__flag_with_value "$at13" --registry crates-io)")" '["--registry","crates-io"]'
 }
 
 @test "args__flag_with_value: leaves the flags alone when the value is empty" {
-  assert_equal "$(args__flag_with_value "$(@arr --dry-run)" --registry '')" '["--dry-run"]'
+  @arr at14 --dry-run
+  assert_equal "$(json_of "$(args__flag_with_value "$at14" --registry '')")" '["--dry-run"]'
 }
 
 @test "args__flag_with_value: keeps a value that only looks like a struct as the string it is" {
-  assert_equal "$(args__flag_with_value "$(@arr)" --threshold 20)" '["--threshold","20"]'
+  @arr at15
+  assert_equal "$(json_of "$(args__flag_with_value "$at15" --threshold 20)")" '["--threshold","20"]'
 }
 
 @test "args__flag_when_set: appends the flag alone when its setting is set" {
-  assert_equal "$(args__flag_when_set "$(@arr)" --dry-run true)" '["--dry-run"]'
+  @arr at16
+  assert_equal "$(json_of "$(args__flag_when_set "$at16" --dry-run true)")" '["--dry-run"]'
 }
 
 @test "args__flag_when_set: leaves the flags alone when its setting is empty" {
-  assert_equal "$(args__flag_when_set "$(@arr --registry x)" --dry-run '')" '["--registry","x"]'
+  @arr at17 --registry x
+  assert_equal "$(json_of "$(args__flag_when_set "$at17" --dry-run '')")" '["--registry","x"]'
 }

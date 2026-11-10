@@ -15,7 +15,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at1
+  run __structs__lint__no_empty_literals "$at1" "$__f"
   assert_failure
   assert_output --partial "acc='[]'"
 }
@@ -30,7 +31,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at2
+  run __structs__lint__no_empty_literals "$at2" "$__f"
   assert_failure
   assert_output --partial "single='{}'"
   assert_output --partial 'double="{}"'
@@ -44,7 +46,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at3
+  run __structs__lint__no_empty_literals "$at3" "$__f"
   assert_failure
   assert_output --partial "@set '{}'"
 }
@@ -57,7 +60,8 @@ read_items() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at4
+  run __structs__lint__no_empty_literals "$at4" "$__f"
   assert_failure
   assert_output --partial "'.items' '[]'"
 }
@@ -71,7 +75,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at5
+  run __structs__lint__no_empty_literals "$at5" "$__f"
   assert_failure
 }
 
@@ -84,7 +89,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at6
+  run __structs__lint__no_empty_literals "$at6" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
 }
@@ -100,7 +106,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at7
+  run __structs__lint__no_empty_literals "$at7" "$__f"
   assert_success
   assert_output ""
 }
@@ -115,7 +122,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at8
+  run __structs__lint__no_empty_literals "$at8" "$__f"
   assert_success
   assert_output ""
 }
@@ -132,7 +140,8 @@ strip_array_suffix() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at9
+  run __structs__lint__no_empty_literals "$at9" "$__f"
   assert_success
   assert_output ""
 }
@@ -145,7 +154,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at10
+  run __structs__lint__no_empty_literals "$at10" "$__f"
   assert_success
   assert_output ""
 }
@@ -161,7 +171,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at11
+  run __structs__lint__no_empty_literals "$at11" "$__f"
   assert_success
   assert_output ""
 }
@@ -175,7 +186,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at12
+  run __structs__lint__no_empty_literals "$at12" "$__f"
   assert_success
   assert_output ""
 }
@@ -191,7 +203,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at13
+  run __structs__lint__no_empty_literals "$at13" "$__f"
   assert_success
   assert_output ""
 }
@@ -204,7 +217,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at14
+  run __structs__lint__no_empty_literals "$at14" "$__f"
   assert_success
   assert_output ""
 }
@@ -215,7 +229,8 @@ def empty_bucket: {};
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__f"
+  @obj at15
+  run __structs__lint__no_empty_literals "$at15" "$__f"
   assert_success
   assert_output ""
 }
@@ -234,7 +249,8 @@ default_object() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__interp" "$__builtin"
+  @obj at16
+  run __structs__lint__no_empty_literals "$at16" "$__interp" "$__builtin"
   assert_success
   assert_output ""
 }
@@ -248,7 +264,8 @@ FIX
   extra="{}"
 }'
 
-  run __structs__lint__no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at17 '.added_only' true
+  run __structs__lint__no_empty_literals "$at17" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:3:  extra="{}"'
 }
@@ -262,7 +279,8 @@ FIX
   printf x
 }'
 
-  run __structs__lint__no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at18 '.added_only' true
+  run __structs__lint__no_empty_literals "$at18" "$STAGED_FILE"
   assert_success
   assert_output ""
 }
@@ -278,7 +296,8 @@ build() {
   printf x
 }'
 
-  run __structs__lint__no_empty_literals "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at19 '.added_only' true
+  run __structs__lint__no_empty_literals "$at19" "$STAGED_FILE"
   assert_success
   assert_output ""
 }
@@ -293,7 +312,8 @@ read_name() {
 FIX
 )"
 
-  run __structs__lint__no_raw_jq "$(@obj)" "$__f"
+  @obj at20
+  run __structs__lint__no_raw_jq "$at20" "$__f"
   assert_failure
   assert_output --partial "jq -r"
 }
@@ -306,7 +326,8 @@ read_name() {
 FIX
 )"
 
-  run __structs__lint__no_raw_jq "$(@obj)" "$__f"
+  @obj at21
+  run __structs__lint__no_raw_jq "$at21" "$__f"
   assert_success
   assert_output ""
 }
@@ -319,7 +340,8 @@ read_field() {
 FIX
 )"
 
-  run __structs__lint__no_raw_jq "$(@obj)" "$__f"
+  @obj at22
+  run __structs__lint__no_raw_jq "$at22" "$__f"
   assert_failure
   assert_output --partial "jq -cr"
 }
@@ -399,7 +421,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__no_subshell_let "$(@obj)" "$__f"
+  @obj at23
+  run __structs__lint__no_subshell_let "$at23" "$__f"
   assert_failure
   assert_output --partial 'title="$(@let "$1" __read_title__ title)"'
 }
@@ -412,7 +435,8 @@ release() {
 FIX
 )"
 
-  run __structs__lint__no_subshell_let "$(@obj)" "$__f"
+  @obj at24
+  run __structs__lint__no_subshell_let "$at24" "$__f"
   assert_failure
   assert_output --partial "| @unlet __release__ a b"
 }
@@ -427,7 +451,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__no_subshell_let "$(@obj)" "$__f"
+  @obj at25
+  run __structs__lint__no_subshell_let "$at25" "$__f"
   assert_success
   assert_output ""
 }
@@ -442,7 +467,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__no_subshell_let "$(@obj)" "$__f"
+  @obj at26
+  run __structs__lint__no_subshell_let "$at26" "$__f"
   assert_success
 }
 
@@ -456,7 +482,8 @@ probe() {
 FIX
 )"
 
-  run __structs__lint__no_subshell_let "$(@obj)" "$__f"
+  @obj at27
+  run __structs__lint__no_subshell_let "$at27" "$__f"
   assert_success
 }
 
@@ -475,7 +502,8 @@ build() {
 FIX
 )"
 
-  run __structs__lint__no_empty_literals "$(@obj)" "$__one" "$__two"
+  @obj at28
+  run __structs__lint__no_empty_literals "$at28" "$__one" "$__two"
   assert_failure
   assert_output --partial "one.sh:2:"
   assert_output --partial "two.sh:3:"
@@ -491,7 +519,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at29
+  run __structs__lint__let_pairs "$at29" "$__f"
   assert_failure
   assert_output --partial 'let_leaks.sh:2:  @let "$1" __read_title__ title state -- no @unlet before the closing brace; add: @unlet __read_title__ title state'
 }
@@ -507,7 +536,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at30
+  run __structs__lint__let_pairs "$at30" "$__f"
   assert_failure
   assert_output --partial 'let_partial.sh:2:'
   assert_output --partial "the @unlet at line 4 releases title, not title state"
@@ -522,7 +552,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at31
+  run __structs__lint__let_pairs "$at31" "$__f"
   assert_failure
   assert_output --partial "let_prefixes.sh:2:"
   assert_output --partial "add: @unlet __read_title__ title"
@@ -539,7 +570,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at32
+  run __structs__lint__let_pairs "$at32" "$__f"
   assert_failure
   assert_output --partial 'let_prefix.sh:2:  @let "$1" __hygiene__ title -- the prefix of read_title begins __read_title__'
 }
@@ -554,7 +586,8 @@ read_title() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at33
+  run __structs__lint__let_pairs "$at33" "$__f"
   assert_success
   assert_output ""
 }
@@ -568,7 +601,8 @@ __hygiene__read() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at34
+  run __structs__lint__let_pairs "$at34" "$__f"
   assert_success
   assert_output ""
 }
@@ -586,7 +620,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at35
+  run __structs__lint__let_pairs "$at35" "$__f"
   assert_success
   assert_output ""
 }
@@ -602,7 +637,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at36
+  run __structs__lint__let_pairs "$at36" "$__f"
   assert_success
   assert_output ""
 }
@@ -618,7 +654,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at37
+  run __structs__lint__let_pairs "$at37" "$__f"
   assert_failure
   assert_output --partial "the prefix of gitlab_upload_artifact begins __gitlab_upload_artifact__"
 }
@@ -636,7 +673,8 @@ versions__compare_versions() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at38
+  run __structs__lint__let_pairs "$at38" "$__f"
   assert_success
   assert_output ""
 }
@@ -654,7 +692,8 @@ render() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at39
+  run __structs__lint__let_pairs "$at39" "$__f"
   assert_success
   assert_output ""
 }
@@ -668,7 +707,8 @@ bind_for_caller() {
 FIX
 )"
 
-  run __structs__lint__let_pairs "$(@obj)" "$__f"
+  @obj at40
+  run __structs__lint__let_pairs "$at40" "$__f"
   assert_success
   assert_output ""
 }
@@ -686,7 +726,8 @@ fresh() {
   @let "$1" __fresh__ a
 }'
 
-  run __structs__lint__let_pairs "$(@obj '.added_only' true)" "$STAGED_FILE"
+  @obj at41 '.added_only' true
+  run __structs__lint__let_pairs "$at41" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:6:  @let "$1" __fresh__ a -- no @unlet'
   refute_output --partial 'mod.sh:2:'
@@ -702,7 +743,8 @@ publish() {
 FIX
 )"
 
-  run __structs__lint__no_argv_accumulation "$(@obj)" "$__f"
+  @obj at42
+  run __structs__lint__no_argv_accumulation "$at42" "$__f"
   assert_failure
   assert_output --partial "set -- \"\$@\" --registry \"\$ARG_REGISTRY\""
   refute_output --regexp "set --\$"
@@ -719,7 +761,8 @@ run() {
 FIX
 )"
 
-  run __structs__lint__no_argv_accumulation "$(@obj)" "$__f"
+  @obj at43
+  run __structs__lint__no_argv_accumulation "$at43" "$__f"
   assert_success
   assert_output ""
 }
@@ -736,7 +779,8 @@ run() {
 FIX
 )"
 
-  run __structs__lint__no_argv_accumulation "$(@obj)" "$__f"
+  @obj at44
+  run __structs__lint__no_argv_accumulation "$at44" "$__f"
   assert_success
   assert_output ""
 }
@@ -751,7 +795,8 @@ call_with_lines() {
 FIX
 )"
 
-  run __structs__lint__no_argv_accumulation "$(@obj)" "$__f"
+  @obj at45
+  run __structs__lint__no_argv_accumulation "$at45" "$__f"
   assert_success
   assert_output ""
 }
@@ -765,7 +810,8 @@ FIX
 FIX
 )"
 
-  run __structs__lint__no_argv_accumulation "$(@obj)" "$__f"
+  @obj at46
+  run __structs__lint__no_argv_accumulation "$at46" "$__f"
   assert_success
   assert_output ""
 }

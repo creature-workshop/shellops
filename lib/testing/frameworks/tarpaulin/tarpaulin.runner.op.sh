@@ -18,7 +18,8 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__tarpaulin__report_dir() {
-  printf '%s/%s' "$PROJ" "$(@get "$1" '.report_dir' 'target/coverage/tarpaulin')"
+  @get __testing__frameworks__tarpaulin__report_dir__get_1 "$1" '.report_dir' 'target/coverage/tarpaulin'
+  printf '%s/%s' "$PROJ" "$__testing__frameworks__tarpaulin__report_dir__get_1"
 }
 
 :<<'FUN'
@@ -79,7 +80,7 @@ FUN
       testing__frameworks__cargo__manifest_args "$__tarpaulin_run_selected__cfg"
       testing__frameworks__cargo__package_args "$__tarpaulin_run_selected__packages"
     )
-    if [ "$(@len "$__tarpaulin_run_selected__packages")" -eq 0 ]; then
+    if @len __at2 "$__tarpaulin_run_selected__packages"; [ "$__at2" -eq 0 ]; then
       __tarpaulin_run_selected__args+=(--workspace)
     fi
 
@@ -116,10 +117,12 @@ target/coverage/tarpaulin and the instrumented run made with
 --no-default-features --locked.
 FUN
   @suite_defaults() {
-    @set "$(cargo_suite_defaults)" \
+    @arr __at3 --no-default-features --locked
+    @set __at_out "$(cargo_suite_defaults)" \
       '.runner' "tarpaulin" \
       '.report_dir' "target/coverage/tarpaulin" \
-      '.cargo_args' "$(@arr --no-default-features --locked)"
+      '.cargo_args' "$__at3"
+    println "$__at_out"
   }
 
   :<<'FUN'
@@ -151,11 +154,13 @@ FUN
       return 1
     fi
 
-    @jq "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/report.jq" \
+    @get __at4 "$1" '.suite' 'tarpaulin'
+    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/report.jq" \
       "$(cat "$__tarpaulin_coverage_summary__report")" \
       -L "$SHELLOPS_DIR/lib/coverage/jq" \
       --arg root "$PROJ" \
-      --arg suite "$(@get "$1" '.suite' 'tarpaulin')"
+      --arg suite "$__at4"
+    println "$__at_out"
   }
 }
 

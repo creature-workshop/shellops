@@ -14,6 +14,7 @@ DOC
 The two words that load a file in any POSIX shell or bash.
 FUN
   @loaders() {
-    @arr . source
+    @arr __at_out . source
+    println "$__at_out"
   }
 }

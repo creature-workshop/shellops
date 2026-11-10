@@ -12,7 +12,7 @@ setup() {
     '["src/gl/a.test.ts", "src/app/b.test.ts", "src/gl/deep/c.test.ts"]' \
     '{"panorama": ["src/gl"], "app": ["src/app"]}'
   assert_success
-  assert_output '{"panorama":["src/gl/a.test.ts","src/gl/deep/c.test.ts"],"app":["src/app/b.test.ts"]}'
+  assert_struct '{"panorama":["src/gl/a.test.ts","src/gl/deep/c.test.ts"],"app":["src/app/b.test.ts"]}'
 }
 
 @test "files_by_area: a file under two areas lands in both" {
@@ -20,7 +20,7 @@ setup() {
     '["src/gl/a.test.ts"]' \
     '{"panorama": ["src/gl"], "all": ["src"]}'
   assert_success
-  assert_output '{"panorama":["src/gl/a.test.ts"],"all":["src/gl/a.test.ts"]}'
+  assert_struct '{"panorama":["src/gl/a.test.ts"],"all":["src/gl/a.test.ts"]}'
 }
 
 @test "files_by_area: drops files no area covers" {
@@ -28,11 +28,11 @@ setup() {
     '["tools/scratch.test.ts"]' \
     '{"panorama": ["src/gl"]}'
   assert_success
-  assert_output '{"panorama":[]}'
+  assert_struct '{"panorama":[]}'
 }
 
 @test "files_by_area: empty file list keeps every area, empty" {
   run testing__files_by_area '[]' '{"panorama": ["src/gl"]}'
   assert_success
-  assert_output '{"panorama":[]}'
+  assert_struct '{"panorama":[]}'
 }

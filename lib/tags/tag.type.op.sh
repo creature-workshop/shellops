@@ -15,11 +15,13 @@ DOC
 @type.tag() {
   @is() {
     string_is "$1" || return 1
-    versions__is_valid_semver "$(@unwrap "$1")"
+    @unwrap __type_tag__unwrap_1 "$1"
+    versions__is_valid_semver "$__type_tag__unwrap_1"
   }
 
   @from() {
     versions__is_valid_semver "$1" || return 1
-    @wrap "$1"
+    @wrap __type_tag__out "$1"
+    println "$__type_tag__out"
   }
 }

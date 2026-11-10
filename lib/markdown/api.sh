@@ -19,7 +19,8 @@ PUB_FUN
 markdown__h1() {
   __markdown__h1__doc="$1"
   __markdown__h1__header="$2"
-  @push "$__markdown__h1__doc" "# $__markdown__h1__header"
+  @push __markdown__h1__out "$__markdown__h1__doc" "# $__markdown__h1__header"
+  println "$__markdown__h1__out"
 }
 
 :<<'PUB_FUN'
@@ -30,7 +31,8 @@ PUB_FUN
 markdown__h2() {
   __markdown__h2__doc="$1"
   __markdown__h2__header="$2"
-  @push "$__markdown__h2__doc" "## $__markdown__h2__header"
+  @push __markdown__h2__out "$__markdown__h2__doc" "## $__markdown__h2__header"
+  println "$__markdown__h2__out"
 }
 
 :<<'PUB_FUN'
@@ -41,7 +43,8 @@ PUB_FUN
 markdown__h3() {
   __markdown__h3__doc="$1"
   __markdown__h3__header="$2"
-  @push "$__markdown__h3__doc" "### $__markdown__h3__header"
+  @push __markdown__h3__out "$__markdown__h3__doc" "### $__markdown__h3__header"
+  println "$__markdown__h3__out"
 }
 
 :<<'PUB_FUN'
@@ -52,7 +55,8 @@ PUB_FUN
 markdown__h4() {
   __markdown__h4__doc="$1"
   __markdown__h4__header="$2"
-  @push "$__markdown__h4__doc" "#### $__markdown__h4__header"
+  @push __markdown__h4__out "$__markdown__h4__doc" "#### $__markdown__h4__header"
+  println "$__markdown__h4__out"
 }
 
 :<<'PUB_FUN'
@@ -63,7 +67,9 @@ PUB_FUN
 markdown__tab() {
   __markdown__tab__doc="$1"
   __markdown__tab__peek=".[length-1]"
-  @set "$__markdown__tab__doc" "$__markdown__tab__peek" "\"  $(@get "$__markdown__tab__doc" "$__markdown__tab__peek")\""
+  @get __markdown__tab__get_1 "$__markdown__tab__doc" "$__markdown__tab__peek"
+  @set __markdown__tab__out "$__markdown__tab__doc" "$__markdown__tab__peek" "\"  $__markdown__tab__get_1\""
+  println "$__markdown__tab__out"
 }
 
 :<<'PUB_FUN'
@@ -74,7 +80,8 @@ PUB_FUN
 markdown__bullet() {
   __markdown__bullet__doc="$1"
   __markdown__bullet__point="$2"
-  @push "$__markdown__bullet__doc" "- $__markdown__bullet__point"
+  @push __markdown__bullet__out "$__markdown__bullet__doc" "- $__markdown__bullet__point"
+  println "$__markdown__bullet__out"
 }
 
 :<<'PUB_FUN'
@@ -85,7 +92,8 @@ PUB_FUN
 markdown__line() {
   __markdown__line__doc="$1"
   __markdown__line__content="$2"
-  @push "$__markdown__line__doc" "$__markdown__line__content"
+  @push __markdown__line__out "$__markdown__line__doc" "$__markdown__line__content"
+  println "$__markdown__line__out"
 }
 
 :<<'PUB_FUN'
@@ -94,7 +102,8 @@ Appends a blank line to the document.
 Usage: markdown__nl "$doc"
 PUB_FUN
 markdown__nl() {
-  @push "$1" ""
+  @push __markdown__nl__out "$1" ""
+  println "$__markdown__nl__out"
 }
 
 :<<'PUB_FUN'
@@ -105,7 +114,8 @@ PUB_FUN
 markdown__code_start() {
   __markdown__code_start__doc="$1"
   __markdown__code_start__lang="$2"
-  @push "$__markdown__code_start__doc" "\`\`\`$__markdown__code_start__lang"
+  @push __markdown__code_start__out "$__markdown__code_start__doc" "\`\`\`$__markdown__code_start__lang"
+  println "$__markdown__code_start__out"
 }
 
 :<<'PUB_FUN'
@@ -114,7 +124,8 @@ Closes a fenced code block.
 Usage: markdown__code_end "$doc"
 PUB_FUN
 markdown__code_end() {
-  @push "$1" "\`\`\`"
+  @push __markdown__code_end__out "$1" "\`\`\`"
+  println "$__markdown__code_end__out"
 }
 
 :<<'PUB_FUN'
@@ -126,7 +137,8 @@ markdown__render() {
   # Command substitution strips trailing newlines, so capture a newline with a
   # sentinel and strip it back off to get a literal "\n" separator in POSIX sh.
   __markdown__render__nl="$(printf '\n_')"
-  @join "$1" "${__markdown__render__nl%_}"
+  @join __markdown__render__out "$1" "${__markdown__render__nl%_}"
+  println "$__markdown__render__out"
 }
 
 :<<'PUB_FUN'
@@ -175,7 +187,8 @@ Prints true when <line> is an ATX heading, false otherwise.
 Usage: markdown__is_heading <line>
 PUB_FUN
 markdown__is_heading() {
-  @succeeds __markdown__awk is_heading -v line="$1"
+  @succeeds __markdown__is_heading__out __markdown__awk is_heading -v line="$1"
+  println "$__markdown__is_heading__out"
 }
 
 :<<'PUB_FUN'
@@ -209,7 +222,8 @@ Prints true when <line> is a row of a pipe table, false otherwise.
 Usage: markdown__is_table_row <line>
 PUB_FUN
 markdown__is_table_row() {
-  @succeeds __markdown__awk is_table_row -v line="$1"
+  @succeeds __markdown__is_table_row__out __markdown__awk is_table_row -v line="$1"
+  println "$__markdown__is_table_row__out"
 }
 
 :<<'PUB_FUN'
@@ -222,7 +236,8 @@ header, false otherwise.
 Usage: markdown__is_table_separator <line>
 PUB_FUN
 markdown__is_table_separator() {
-  @succeeds __markdown__awk is_table_separator -v line="$1"
+  @succeeds __markdown__is_table_separator__out __markdown__awk is_table_separator -v line="$1"
+  println "$__markdown__is_table_separator__out"
 }
 
 :<<'PUB_FUN'
@@ -234,7 +249,8 @@ otherwise.
 Usage: markdown__has_link <text>
 PUB_FUN
 markdown__has_link() {
-  @succeeds __markdown__awk has_link -v text="$1"
+  @succeeds __markdown__has_link__out __markdown__awk has_link -v text="$1"
+  println "$__markdown__has_link__out"
 }
 
 :<<'PUB_FUN'
@@ -273,7 +289,8 @@ record is not one.
 Usage: markdown__is_record <path> <folder>
 PUB_FUN
 markdown__is_record() {
-  @succeeds __markdown__awk is_record -v path="$1" -v folder="$2"
+  @succeeds __markdown__is_record__out __markdown__awk is_record -v path="$1" -v folder="$2"
+  println "$__markdown__is_record__out"
 }
 
 :<<'PUB_FUN'
@@ -287,7 +304,8 @@ adr.md, false otherwise.
 Usage: markdown__is_table <path> <folder>
 PUB_FUN
 markdown__is_table() {
-  @succeeds __markdown__awk is_table -v path="$1" -v folder="$2"
+  @succeeds __markdown__is_table__out __markdown__awk is_table -v path="$1" -v folder="$2"
+  println "$__markdown__is_table__out"
 }
 
 :<<'PUB_FUN'
@@ -392,7 +410,8 @@ where that becomes a value.
 Usage: if [ "$(printf '%s\n' "$body" | markdown__has_leading_quote)" = true ]; then
 PUB_FUN
 markdown__has_leading_quote() {
-  @succeeds __markdown__awk has_leading_quote
+  @succeeds __markdown__has_leading_quote__out __markdown__awk has_leading_quote
+  println "$__markdown__has_leading_quote__out"
 }
 
 :<<'PUB_FUN'

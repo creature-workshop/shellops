@@ -45,12 +45,14 @@ __system_packages__package_exists() {
   __system_packages__package_exists__status=$?
 
   if @is_zero "$__system_packages__package_exists__status"; then
-    @true
+    @true __system_packages__package_exists__out
+    println "$__system_packages__package_exists__out"
     return 0
   fi
 
   if __system_packages__says_missing "$1" "$__system_packages__package_exists__status"; then
-    @false
+    @false __system_packages__package_exists__out
+    println "$__system_packages__package_exists__out"
     return 0
   fi
 
@@ -136,7 +138,8 @@ __system_packages__version_available() {
   __system_packages__version_available__check_cmd=$(__system_packages__cfg "$1" "version_check")
 
   if ! @defined "$__system_packages__version_available__check_cmd"; then
-    @false
+    @false __system_packages__version_available__out
+    println "$__system_packages__version_available__out"
     return 0
   fi
 
@@ -149,13 +152,14 @@ __system_packages__version_available() {
   __system_packages__version_available__stderr="$(cat "$__system_packages__version_available__stderr_file")"
   rm -f "$__system_packages__version_available__stderr_file"
 
-  if @is_true "$(@equals "$__system_packages__version_available__status" 0)"; then
+  if @equals __system_packages__version_available__equals_1 "$__system_packages__version_available__status" 0; @is_true "$__system_packages__version_available__equals_1"; then
     __system_packages__listing_offers "$__system_packages__version_available__listing" "$3"
     return 0
   fi
 
   if __system_packages__says_missing "$1" "$__system_packages__version_available__status"; then
-    @false
+    @false __system_packages__version_available__out
+    println "$__system_packages__version_available__out"
     return 0
   fi
 
@@ -175,5 +179,5 @@ args:
   __system_packages__listing_offers "jq | 1.7.1-3 | jammy" 1.7.1  ->  true
 FUN
 __system_packages__listing_offers() {
-  println "$1" | @succeeds grep -qF -- "$2"
+  println "$1" | { @succeeds __system_packages__listing_offers__out grep -qF -- "$2"; println "$__system_packages__listing_offers__out"; }
 }

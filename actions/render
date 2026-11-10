@@ -31,7 +31,7 @@ Flags:
 HELP
 )"
 
-ARG_PATHS="$(@arr)"
+@arr ARG_PATHS
 ARG_TEMPLATE=""
 ARG_OUTDIR="./dist"
 
@@ -52,7 +52,8 @@ sources_in_dir() {
   __sources_in_dir__list="$2"
   while IFS= read -r __sources_in_dir__file; do
     @defined "$__sources_in_dir__file" || continue
-    __sources_in_dir__list="$(@push "$__sources_in_dir__list" "$(@wrap "$__sources_in_dir__file")")"
+    @wrap __sources_in_dir__wrap_1 "$__sources_in_dir__file"
+    @push __sources_in_dir__list "$__sources_in_dir__list" "$__sources_in_dir__wrap_1"
   done <<EOF
 $(find "$1" -maxdepth 1 -type f \( -name '*.tex' -o -name '*.md' \) | sort)
 EOF
@@ -67,19 +68,21 @@ files. A path that is neither fails the call.
     collect_sources "$(@arr src)"  ->  ["src/one-pager.md","src/report.tex"]
 FUN
 collect_sources() {
-  __collect_sources__list="$(@arr)"
+  @arr __collect_sources__list
+  @get __collect_sources__each "$1" '.[]'
   while IFS= read -r __collect_sources__path; do
     @defined "$__collect_sources__path" || continue
     if [ -d "$__collect_sources__path" ]; then
       __collect_sources__list="$(sources_in_dir "$__collect_sources__path" "$__collect_sources__list")"
     elif [ -f "$__collect_sources__path" ]; then
-      __collect_sources__list="$(@push "$__collect_sources__list" "$(@wrap "$__collect_sources__path")")"
+      @wrap __collect_sources__wrap_2 "$__collect_sources__path"
+      @push __collect_sources__list "$__collect_sources__list" "$__collect_sources__wrap_2"
     else
       error "source not found: $__collect_sources__path"
       return 1
     fi
   done <<EOF
-$(@get "$1" '.[]')
+$__collect_sources__each
 EOF
   println "$__collect_sources__list"
 }
@@ -121,26 +124,28 @@ render_all() {
   __render_all__template="$2"
   __render_all__sources="$3"
 
-  if [ "$(@len "$__render_all__sources")" -eq 0 ]; then
+  if @len __render_all__len_3 "$__render_all__sources"; [ "$__render_all__len_3" -eq 0 ]; then
     error "no sources to render"
     return 1
   fi
 
   mkdir -p "$__render_all__outdir"
-  __render_all__pdfs="$(@arr)"
+  @get __render_all__each "$__render_all__sources" '.[]'
+  @arr __render_all__pdfs
   while IFS= read -r __render_all__source; do
     @defined "$__render_all__source" || continue
     __render_all__pdf="$(render_source "$__render_all__source" "$__render_all__template" "$__render_all__outdir")" || return 1
-    __render_all__pdfs="$(@push "$__render_all__pdfs" "$(@wrap "$__render_all__pdf")")"
+    @wrap __render_all__wrap_4 "$__render_all__pdf"
+    @push __render_all__pdfs "$__render_all__pdfs" "$__render_all__wrap_4"
   done <<EOF
-$(@get "$__render_all__sources" '.[]')
+$__render_all__each
 EOF
 
   tarball__save_artifacts_json "$__render_all__outdir" "$__render_all__pdfs"
 }
 
 validate_args() {
-  if [ "$(@len "$ARG_PATHS")" -eq 0 ]; then
+  if @len __validate_args__len_5 "$ARG_PATHS"; [ "$__validate_args__len_5" -eq 0 ]; then
     error "a source is required"
     log "$USAGE"
     exit 1
@@ -158,7 +163,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) ARG_PATHS="$(@push "$ARG_PATHS" "$(@wrap "$1")")" ;;
+      *) @wrap __parse_args__wrap_6 "$1"; @push __parse_args__push_7 "$ARG_PATHS" "$__parse_args__wrap_6"; ARG_PATHS="$__parse_args__push_7" ;;
     esac
     shift
   done

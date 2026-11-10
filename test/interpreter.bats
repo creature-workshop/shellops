@@ -10,6 +10,7 @@ setup() {
   load helpers/interpreter.bash
   load "$INTERPRETER_ROOT/test/lib/bats-support/load.bash"
   load "$INTERPRETER_ROOT/test/lib/bats-assert/load.bash"
+  load "$INTERPRETER_ROOT/test/helpers/structs.bash"
 
   interpreter_load_basic
 }
@@ -17,13 +18,13 @@ setup() {
 @test "dispatch: condition.eq returns true for equal operands" {
   run interpreter__dispatch condition.eq 'do' "main" "main"
   assert_success
-  assert_output '{"result":true}'
+  assert_struct '{"result":true}'
 }
 
 @test "dispatch: condition.eq returns false for unequal operands" {
   run interpreter__dispatch condition.eq 'do' "main" "release"
   assert_success
-  assert_output '{"result":false}'
+  assert_struct '{"result":false}'
 }
 
 @test "dispatch: git.current-branch returns a branch field" {

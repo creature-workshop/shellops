@@ -38,13 +38,15 @@ Usage: profile__declaration           # $PROJ's declaration
 PUB_FUN
 profile__declaration() {
   if ! @is_true "$(self__config__present profiling "${1:-}")"; then
-    @obj
+    @obj __profile__declaration__out
+    println "$__profile__declaration__out"
     return 0
   fi
 
   __profile__declaration__doc="$(self__config__load profiling "${1:-}")" || return 1
   @validate "$__profile__declaration__doc" "$__profile__declaration__SCHEMA" || return 1
-  @foreach __profile__declaration__require_profiler "$(@keys "$__profile__declaration__doc")" || return 1
+  @keys __profile__declaration__keys_1 "$__profile__declaration__doc"
+  @foreach __profile__declaration__require_profiler "$__profile__declaration__keys_1" || return 1
   println "$__profile__declaration__doc"
 }
 
@@ -53,11 +55,12 @@ profile__declaration() {
 wrapped <name> is not one of them.
 FUN
 __profile__declaration__require_profiler() {
-  __profile__declaration__require_profiler__name="$(@unwrap "$1")"
+  @unwrap __profile__declaration__require_profiler__name "$1"
   if @is_true "$(kinds__registered profile "$__profile__declaration__require_profiler__name")"; then
     return 0
   fi
-  error "profiling.yaml names no profiler '$__profile__declaration__require_profiler__name'; the profilers are: $(@join "$(profile__names)" ', ')"
+  @join __profile__declaration__require_profiler__join_2 "$(profile__names)" ', '
+  error "profiling.yaml names no profiler '$__profile__declaration__require_profiler__name'; the profilers are: $__profile__declaration__require_profiler__join_2"
   return 1
 }
 
@@ -68,7 +71,8 @@ under, as a struct array.
   profile__declared_profilers "$decl"  ->  ["forks"]
 PUB_FUN
 profile__declared_profilers() {
-  @keys "$1"
+  @keys __profile__declared_profilers__out "$1"
+  println "$__profile__declared_profilers__out"
 }
 
 : <<'PUB_FUN'
@@ -78,7 +82,10 @@ Prints the commands the declaration <decl> measures under the profiler
   profile__declared_commands "$decl" forks  ->  ["install --check","lint","test plan"]
 PUB_FUN
 profile__declared_commands() {
-  @keys "$(@get "$1" "$2" "$(@obj)")"
+  @obj __profile__declared_commands__obj_3
+  @get __profile__declared_commands__get_4 "$1" "$2" "$__profile__declared_commands__obj_3"
+  @keys __profile__declared_commands__out "$__profile__declared_commands__get_4"
+  println "$__profile__declared_commands__out"
 }
 
 : <<'PUB_FUN'
@@ -89,8 +96,11 @@ when it names none.
   profile__ceilings "$decl" forks lint  ->  {"forks":17500,"starts":2700}
 PUB_FUN
 profile__ceilings() {
-  __profile__ceilings__section="$(@get "$1" "$2" "$(@obj)")"
-  @get "$__profile__ceilings__section" "$3" "$(@obj)"
+  @obj __profile__ceilings__obj_5
+  @get __profile__ceilings__section "$1" "$2" "$__profile__ceilings__obj_5"
+  @obj __profile__ceilings__obj_6
+  @get __profile__ceilings__out "$__profile__ceilings__section" "$3" "$__profile__ceilings__obj_6"
+  println "$__profile__ceilings__out"
 }
 
 : <<'PUB_FUN'
@@ -101,5 +111,6 @@ names none.
   profile__ceiling "$decl" forks lint starts  ->  2700
 PUB_FUN
 profile__ceiling() {
-  @get "$(profile__ceilings "$1" "$2" "$3")" "$4" ''
+  @get __profile__ceiling__out "$(profile__ceilings "$1" "$2" "$3")" "$4" ''
+  println "$__profile__ceiling__out"
 }

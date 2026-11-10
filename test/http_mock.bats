@@ -83,7 +83,7 @@ EOF
 
   run http__put "https://a.test/thing" '{"description":"new"}' '{"auth":"Bearer x"}'
   assert_success
-  assert_output '{"ok":true}'
+  assert_struct '{"ok":true}'
 }
 
 @test "http__put: defaults Content-Type to application/json" {
@@ -92,7 +92,7 @@ source "$SHELLOPS_DIR/.envrc"
 source "$SHELLOPS_DIR/lib/http/api.sh"
 
 # Shadow http__request to report what the wrapper decided, rather than send it.
-http__request() { @get "$4" '.content_type'; }
+http__request() { @get __http__request__out "$4" '.content_type'; println "$__http__request__out"; }
 
 http__put "https://a.test/thing" '{}' '{"auth":"Bearer x"}'
 http__put "https://a.test/thing" '{}' '{"auth":"Bearer x","content_type":"text/plain"}'
@@ -106,5 +106,5 @@ EOF
 
   run http__put "https://a.test/thing" '{}'
   assert_success
-  assert_output '{"ok":true}'
+  assert_struct '{"ok":true}'
 }

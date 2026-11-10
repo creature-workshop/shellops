@@ -17,12 +17,13 @@ the project being written to.
 Usage: gitlab__assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
 PUB_FUN
 gitlab__assign_review() {
-  if [ "$(@len "$2")" -eq 0 ]; then
+  if @len __gitlab__assign_review__len_1 "$2"; [ "$__gitlab__assign_review__len_1" -eq 0 ]; then
     return 0
   fi
 
-  __gitlab__assign_review__mentions="$(@map __gitlab__mention_of "$2")"
-  __gitlab__assign_review__action="/assign $(@join "$__gitlab__assign_review__mentions" " ")"
+  @map __gitlab__assign_review__mentions __gitlab__mention_of "$2"
+  @join __gitlab__assign_review__join_2 "$__gitlab__assign_review__mentions" " "
+  __gitlab__assign_review__action="/assign $__gitlab__assign_review__join_2"
 
   gitlab__create_mr_comment \
     "$(__gitlab__normalize_review_options "$1")" \
@@ -38,5 +39,6 @@ is spelled.
 Usage: __gitlab__mention_of '"blizz"'   # -> @blizz
 FUN
 __gitlab__mention_of() {
-  printf '@%s\n' "$(@unwrap "$1")"
+  @unwrap __gitlab__mention_of__unwrap_3 "$1"
+  printf '@%s\n' "$__gitlab__mention_of__unwrap_3"
 }

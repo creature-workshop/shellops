@@ -55,7 +55,8 @@ review_diff_head() {
 changed_paths_from_diff() {
   __changed_paths_from_diff__base="$(review_diff_base)"
   if ! @defined "$__changed_paths_from_diff__base"; then
-    @split ""
+    @split __changed_paths_from_diff__out ""
+    println "$__changed_paths_from_diff__out"
     return 0
   fi
   __changed_paths_from_diff__head="$(review_diff_head)"
@@ -65,13 +66,15 @@ changed_paths_from_diff() {
     2>/dev/null \
     || true
   )"
-  @split "$__changed_paths_from_diff__names"
+  @split __changed_paths_from_diff__out "$__changed_paths_from_diff__names"
+  println "$__changed_paths_from_diff__out"
 }
 
 added_paths_from_diff() {
   __added_paths_from_diff__base="$(review_diff_base)"
   if ! @defined "$__added_paths_from_diff__base"; then
-    @split ""
+    @split __added_paths_from_diff__out ""
+    println "$__added_paths_from_diff__out"
     return 0
   fi
   __added_paths_from_diff__head="$(review_diff_head)"
@@ -81,13 +84,14 @@ added_paths_from_diff() {
     2>/dev/null \
     || true
   )"
-  @split "$__added_paths_from_diff__names"
+  @split __added_paths_from_diff__out "$__added_paths_from_diff__names"
+  println "$__added_paths_from_diff__out"
 }
 
 paths_to_json() {
-  __paths_to_json__acc="$(@arr)"
+  @arr __paths_to_json__acc
   for __paths_to_json__path in "$@"; do
-    __paths_to_json__acc="$(@push "$__paths_to_json__acc" "$__paths_to_json__path")"
+    @push __paths_to_json__acc "$__paths_to_json__acc" "$__paths_to_json__path"
   done
   echo "$__paths_to_json__acc"
 }

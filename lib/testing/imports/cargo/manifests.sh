@@ -33,9 +33,10 @@ testing__imports__cargo__edges() {
     cd "$PROJ" || exit 1
     args__call_with_lines __testing__imports__cargo__awk "$1"
   )" || return 1
-  __testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES="$(@split "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS")" || return 1
+  @split __testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS" || return 1
 
-  @jq "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES"
+  @jq __testing__imports__cargo__edges__out "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES"
+  println "$__testing__imports__cargo__edges__out"
 }
 
 : <<'FUN'

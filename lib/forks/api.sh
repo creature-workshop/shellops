@@ -99,11 +99,11 @@ forks__table() {
 FUN
 __forks__program_row() {
   @let "$1" __forks__program_row__ program starts share
-  tui__row "$(@arr \
+  @arr __forks__program_row__arr_1 \
     "$__forks__program_row__program" \
     "$__forks__program_row__starts" \
-    "$(printf '%.1f%%' "$__forks__program_row__share")" \
-  )"
+    "$(printf '%.1f%%' "$__forks__program_row__share")"
+  tui__row "$__forks__program_row__arr_1"
   @unlet __forks__program_row__ program starts share
 }
 

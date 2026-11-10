@@ -8,7 +8,7 @@ imported. A repository already set up is left as it is.
 FRAGMENT
 
 __system_packages__add_repo_dnf() {
-  __system_packages__add_repo_dnf__repo_file=$(@get "$2" '.repo_file' '')
+  @get __system_packages__add_repo_dnf__repo_file "$2" '.repo_file' ''
   if @defined "$__system_packages__add_repo_dnf__repo_file"; then
     __system_packages__add_repo_dnf_from_file "$1" "$__system_packages__add_repo_dnf__repo_file"
     return

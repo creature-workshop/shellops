@@ -77,7 +77,8 @@ Usage:
   if @is_true "$(forge__is gitlab)"; then ... fi
 PUB_FUN
 forge__is() {
-  @succeeds [ "$(forge__selected)" = "$1" ]
+  @succeeds __forge__is__out [ "$(forge__selected)" = "$1" ]
+  println "$__forge__is__out"
 }
 
 :<<'PUB_FUN'
@@ -146,12 +147,14 @@ fingerprint__secret "$(forge__pr_token_env_name)"
 
 import "$SHELLOPS_DIR/lib/forge/base.sh"
 
+@arr __forge__adaptor_ids gitlab forgejo github
+
 : <<'CONST'
 The adaptors shellops ships, by the name a call selects one with; each lives
 under lib/<name>/, entered through its api.sh, and defines the <name>_<op>
 functions once its contract has loaded.
 CONST
-__forge__ADAPTOR_IDS="$(@arr gitlab forgejo github)"
+__forge__ADAPTOR_IDS="$__forge__adaptor_ids"
 
 : <<'CONST'
 The directory the adaptors are loaded from, fixed at load so a caller that
@@ -169,11 +172,13 @@ forge__adaptor_ids() {
 }
 
 __forge__print_id() {
-  @unwrap "$1"
+  @unwrap __forge__print_id__out "$1"
+  println "$__forge__print_id__out"
 }
 
 __forge__id_eq() {
-  [ "$(@unwrap "$1")" = "$2" ]
+  @unwrap __forge__id_eq__unwrap_1 "$1"
+  [ "$__forge__id_eq__unwrap_1" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -182,7 +187,9 @@ Prints true when $1 names a registered adaptor, false otherwise.
 Usage: forge__adaptor_registered gitlab
 PUB_FUN
 forge__adaptor_registered() {
-  @succeeds @defined "$(@find __forge__id_eq "$__forge__ADAPTOR_IDS" "$1")"
+  @find __forge__adaptor_registered__find_2 __forge__id_eq "$__forge__ADAPTOR_IDS" "$1"
+  @succeeds __forge__adaptor_registered__out @defined "$__forge__adaptor_registered__find_2"
+  println "$__forge__adaptor_registered__out"
 }
 
 :<<'PUB_FUN'
@@ -194,7 +201,8 @@ mark.
 Usage: forge__adaptor_loaded gitlab
 PUB_FUN
 forge__adaptor_loaded() {
-  @succeeds @defined "$(command -v "${1}_api_base" 2>/dev/null)"
+  @succeeds __forge__adaptor_loaded__out @defined "$(command -v "${1}_api_base" 2>/dev/null)"
+  println "$__forge__adaptor_loaded__out"
 }
 
 :<<'PUB_FUN'
@@ -223,17 +231,24 @@ the environment's forge when $1 is not a struct or names none.
   __forge__forge_of 'fix: closes !12'     ->  gitlab (SHELLOPS_FORGE unset)
 FUN
 __forge__forge_of() {
-  __forge__forge_of__named=""
-  case "$1" in
-    \{*) __forge__forge_of__named="$(@get "$1" '.forge' '')" ;;
-  esac
-
+  __forge__forge_of__named="$(__forge__forge_of__named_in "$1")"
   if @defined "$__forge__forge_of__named"; then
     println "$__forge__forge_of__named" | tr '[:upper:]' '[:lower:]'
     return 0
   fi
 
   forge__selected
+}
+
+:<<'FUN'
+Prints the forge the options $1 name, and nothing when $1 is text rather
+than a struct, or a struct that names no forge.
+FUN
+__forge__forge_of__named_in() {
+  if @typeof __forge__forge_of__named_in__typeof_3 "$1" 2>/dev/null; [ "$__forge__forge_of__named_in__typeof_3" = object ]; then
+    @get __forge__forge_of__named_in__out "$1" '.forge' ''
+    println "$__forge__forge_of__named_in__out"
+  fi
 }
 
 :<<'FUN'
@@ -327,7 +342,8 @@ over whatever earlier archives left there; unzip is what opens it.
 PUB_FUN
 forge__unpack_job_artifacts() {
   __forge__unpack_job_artifacts__zip="$3/$2.zip"
-  forge__download_job_artifacts "$(@set "$1" '.job_id' "$2")" "$__forge__unpack_job_artifacts__zip" || return 1
+  @set __forge__unpack_job_artifacts__set_4 "$1" '.job_id' "$2"
+  forge__download_job_artifacts "$__forge__unpack_job_artifacts__set_4" "$__forge__unpack_job_artifacts__zip" || return 1
   unzip -q -o "$__forge__unpack_job_artifacts__zip" -d "$3" || return 1
   rm -f "$__forge__unpack_job_artifacts__zip"
 }
@@ -351,7 +367,8 @@ forge__token_env_for() {
     return 0
   fi
 
-  forge__token_env "$(@obj '.forge' "$1")"
+  @obj __forge__token_env_for__obj_5 '.forge' "$1"
+  forge__token_env "$__forge__token_env_for__obj_5"
 }
 
 :<<'PUB_FUN'
@@ -388,7 +405,7 @@ of forge__review_from_url. Prints nothing when $1 carries neither.
 Usage: forge__review_url "$review"
 PUB_FUN
 forge__review_url() {
-  __forge__review_url__given="$(@get "$1" '.webUrl' '.html_url' '.url' '')"
+  @get __forge__review_url__given "$1" '.webUrl' '.html_url' '.url' ''
   if @defined "$__forge__review_url__given"; then
     println "$__forge__review_url__given"
   else
@@ -409,8 +426,8 @@ state is closed. Prints nothing when the review has no state field.
 Usage: forge__review_state "$review"
 PUB_FUN
 forge__review_state() {
-  __forge__review_state__state="$(@get "$1" '.state' '')"
-  __forge__review_state__merged="$(@get "$1" '.merged' '')"
+  @get __forge__review_state__state "$1" '.state' ''
+  @get __forge__review_state__merged "$1" '.merged' ''
   if [ "$__forge__review_state__state" = "$forge__REVIEW_STATE_MERGED" ] \
     || @is_true "$__forge__review_state__merged"; then
     println "$forge__REVIEW_STATE_MERGED"
@@ -434,7 +451,7 @@ cannot reach, and that is a gap in what is legible rather than a broken run.
 Usage: forge__code_review_description "$options" "$number"
 PUB_FUN
 forge__code_review_description() {
-  __forge__code_review_description__options="$(@set "$1" '.review_number' "$2")"
+  @set __forge__code_review_description__options "$1" '.review_number' "$2"
   __forge__code_review_description__review="$(
     forge__get_review "$__forge__code_review_description__options" 2>/dev/null
   )" || true
@@ -460,12 +477,12 @@ forge__code_review_description.
 Usage: forge__code_review_comments "$options" "$number"
 PUB_FUN
 forge__code_review_comments() {
-  __forge__code_review_comments__options="$(@set "$1" '.review_number' "$2")"
+  @set __forge__code_review_comments__options "$1" '.review_number' "$2"
   __forge__code_review_comments__comments="$(
     forge__list_review_comments "$__forge__code_review_comments__options" 2>/dev/null
   )" || true
 
-  @defined "$__forge__code_review_comments__comments" || { @arr; return 0; }
+  @defined "$__forge__code_review_comments__comments" || { @arr __forge__code_review_comments__out; println "$__forge__code_review_comments__out"; return 0; }
 
   println "$__forge__code_review_comments__comments"
 }
@@ -485,12 +502,12 @@ forge__code_review_description.
 Usage: forge__code_review_thread_comments "$options" "$number"
 PUB_FUN
 forge__code_review_thread_comments() {
-  __forge__code_review_thread_comments__options="$(@set "$1" '.review_number' "$2")"
+  @set __forge__code_review_thread_comments__options "$1" '.review_number' "$2"
   __forge__code_review_thread_comments__comments="$(
     forge__list_review_thread_comments "$__forge__code_review_thread_comments__options" 2>/dev/null
   )" || true
 
-  @defined "$__forge__code_review_thread_comments__comments" || { @arr; return 0; }
+  @defined "$__forge__code_review_thread_comments__comments" || { @arr __forge__code_review_thread_comments__out; println "$__forge__code_review_thread_comments__out"; return 0; }
 
   println "$__forge__code_review_thread_comments__comments"
 }
@@ -508,7 +525,7 @@ deliberate, so it stays.
 Usage: forge__comment_authored_body "$comment"
 PUB_FUN
 forge__comment_authored_body() {
-  __forge__comment_authored_body__body="$(@get "$1" '.body' '')"
+  @get __forge__comment_authored_body__body "$1" '.body' ''
 
   if [ "$(forge__comment_is_reply "$1")" = true ]; then
     println "$__forge__comment_authored_body__body" | markdown__strip_leading_quote
@@ -570,7 +587,8 @@ review over as JSON, ready to read.
 Usage: __forge__hand_back_review "$review" "$options"
 FUN
 __forge__hand_back_review() {
-  @foreach __forge__request_review_from "$(@get "$1" '.reviewers')" "$1" "$2"
+  @get __forge__hand_back_review__get_6 "$1" '.reviewers'
+  @foreach __forge__request_review_from "$__forge__hand_back_review__get_6" "$1" "$2"
 }
 
 :<<'FUN'
@@ -580,10 +598,11 @@ username over still JSON-encoded, so it is unwrapped before it is used.
 Usage: __forge__request_review_from '"jerrod"' "$review" "$options"
 FUN
 __forge__request_review_from() {
-  __forge__request_review_from__options="$(@set "$3" \
-    '.review_number' "$(@get "$2" '.iid')" \
-    '.reviewer'  "$(@unwrap "$1")"
-  )"
+  @get __forge__request_review_from__get_7 "$2" '.iid'
+  @unwrap __forge__request_review_from__unwrap_8 "$1"
+  @set __forge__request_review_from__options "$3" \
+    '.review_number' "$__forge__request_review_from__get_7" \
+    '.reviewer'  "$__forge__request_review_from__unwrap_8"
 
   forge__request_review "$__forge__request_review_from__options" >/dev/null
 }
@@ -617,9 +636,10 @@ forge__wait_for_run() {
     if @is_true "$__forge__wait_for_run__carried"; then
       __forge__wait_for_run__since_carried=$(( __forge__wait_for_run__since_carried + 1 ))
       if @is_true "$(__forge__run_settled "$__forge__wait_for_run__state" "$__forge__wait_for_run__since_carried" "$__forge__wait_for_run__grace_seconds")"; then
-        @obj \
+        @obj __forge__wait_for_run__out \
           '.state' "$__forge__wait_for_run__state" \
           '.url'   "$__forge__wait_for_run__url"
+        println "$__forge__wait_for_run__out"
         @unlet __forge__wait_for_run__ sha timeout_seconds interval_seconds grace_seconds
         @unlet __forge__wait_for_run__ carried state url
         return 0
@@ -666,8 +686,8 @@ Usage: __forge__run_settled "$state" "$looks_since_carried" "$grace_looks"
 FUN
 __forge__run_settled() {
   case "$1" in
-    "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true ;;
-    "$forge__OUTCOME_NONE")                             @succeeds [ "$2" -ge "$3" ] ;;
-    *)                                                  @false ;;
+    "$forge__OUTCOME_SUCCESS"|"$forge__OUTCOME_FAILURE") @true __forge__run_settled__out; println "$__forge__run_settled__out" ;;
+    "$forge__OUTCOME_NONE")                             @succeeds __forge__run_settled__out [ "$2" -ge "$3" ]; println "$__forge__run_settled__out" ;;
+    *)                                                  @false __forge__run_settled__out; println "$__forge__run_settled__out" ;;
   esac
 }

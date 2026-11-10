@@ -72,22 +72,29 @@ coverage() {
 @test "suite_config: the runner's defaults, untouched without an ignore" {
   cfg="$(suite_config llvm_cov "")"
 
-  assert_equal "$(@get "$cfg" '.runner')" "llvm_cov"
-  assert_equal "$(@get "$cfg" '.ignore')" "null"
+  @get at1 "$cfg" '.runner'
+  assert_equal "$at1" "llvm_cov"
+  @get at2 "$cfg" '.ignore'
+  assert_equal "$at2" "null"
 }
 
 @test "suite_config: an ignore overlays the defaults and leaves the rest" {
   cfg="$(suite_config tarpaulin 'src/bin/*')"
 
-  assert_equal "$(@get "$cfg" '.ignore')" "src/bin/*"
-  assert_equal "$(@get "$cfg" '.report_dir')" "target/coverage/tarpaulin"
+  @get at3 "$cfg" '.ignore'
+  assert_equal "$at3" "src/bin/*"
+  @get at4 "$cfg" '.report_dir'
+  assert_equal "$at4" "target/coverage/tarpaulin"
 }
 
 @test "thresholds_for: keys the threshold by the report's metric alone" {
-  thresholds="$(thresholds_for "$(@obj '.metric' regions)" 75)"
+  @obj at5 '.metric' regions
+  thresholds="$(thresholds_for "$at5" 75)"
 
-  assert_equal "$(@get "$thresholds" '.regions')" "75"
-  assert_equal "$(@get "$thresholds" '.lines')" "null"
+  @get at6 "$thresholds" '.regions'
+  assert_equal "$at6" "75"
+  @get at7 "$thresholds" '.lines'
+  assert_equal "$at7" "null"
 }
 
 @test "run: llvm-cov measures the workspace, prints the summary, passes at the threshold" {
@@ -126,8 +133,10 @@ coverage() {
 
 @test "suite_config: a harness overlays the defaults" {
   cfg="$(suite_config llvm_cov "" nextest)"
-  assert_equal "$(@get "$cfg" '.harness')" "nextest"
-  assert_equal "$(@get "$cfg" '.runner')" "llvm_cov"
+  @get at8 "$cfg" '.harness'
+  assert_equal "$at8" "nextest"
+  @get at9 "$cfg" '.runner'
+  assert_equal "$at9" "llvm_cov"
 }
 
 @test "run: the default threshold is 90" {

@@ -34,7 +34,7 @@ setup() {
 @test "self__lock__read: the empty lock, with no section, when the repository has none" {
   run self__lock__read "$OWNER"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 }
 
 @test "self__lock__write: the fixed shape, the seeds first under their own key, one member per line" {
@@ -62,12 +62,15 @@ setup() {
 }
 
 @test "self__lock__set_seeds: keeps the sections the lock already holds" {
-  self__lock__set_section alpha "$(@obj '.first' true)" "$OWNER"
+  @obj at1 '.first' true
+  self__lock__set_section alpha "$at1" "$OWNER"
   self__lock__set_seeds 7 8 "$OWNER"
 
   run self__lock__read "$OWNER"
-  assert_equal "$(@get "$output" '.seeds.doc')" "7"
-  assert_equal "$(@get "$output" '.alpha.first')" "true"
+  @get at2 "$output" '.seeds.doc'
+  assert_equal "$at2" "7"
+  @get at3 "$output" '.alpha.first'
+  assert_equal "$at3" "true"
 }
 
 @test "self__lock__write: a lock that already reads so is left untouched" {
@@ -80,16 +83,22 @@ setup() {
 @test "self__lock__get_section and self__lock__set_section: a section reads back from the lock, seeds first and every other section in alphabetical order, and the empty map reads from no lock" {
   run self__lock__get_section intake "$OWNER"
   assert_success
-  assert_output "{}"
+  assert_struct "{}"
 
-  self__lock__set_section release "$(@obj '.latest' 1.2.3)" "$OWNER"
-  self__lock__set_section intake "$(@obj '.["docs@example.com"]' "$(@obj '.id' in-1 '.address' abc@intake.linear.app)")" "$OWNER"
-  self__lock__set_section alpha "$(@obj '.first' true)" "$OWNER"
+  @obj at4 '.latest' 1.2.3
+  self__lock__set_section release "$at4" "$OWNER"
+  @obj at5 '.id' in-1 '.address' abc@intake.linear.app
+  @obj at6 '.["docs@example.com"]' "$at5"
+  self__lock__set_section intake "$at6" "$OWNER"
+  @obj at7 '.first' true
+  self__lock__set_section alpha "$at7" "$OWNER"
   self__lock__set_seeds 42 43 "$OWNER"
   run self__lock__get_section intake "$OWNER"
   assert_success
-  assert_equal "$(@get "$output" '.["docs@example.com"].id')" "in-1"
-  assert_equal "$(@get "$output" '.["docs@example.com"].address')" "abc@intake.linear.app"
+  @get at8 "$output" '.["docs@example.com"].id'
+  assert_equal "$at8" "in-1"
+  @get at9 "$output" '.["docs@example.com"].address'
+  assert_equal "$at9" "abc@intake.linear.app"
 
   run cat "$OWNER/.ops/lock"
   assert_line --index 1 '  "seeds": {'
@@ -98,5 +107,6 @@ setup() {
   assert_line --index 14 '  "release": {'
 
   run self__lock__get_section release "$OWNER"
-  assert_equal "$(@get "$output" '.latest')" "1.2.3"
+  @get at10 "$output" '.latest'
+  assert_equal "$at10" "1.2.3"
 }
