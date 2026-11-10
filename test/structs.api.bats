@@ -1726,6 +1726,13 @@ findi_at_index_two() {
   assert_output ''
 }
 
+@test "@scalar: a missing field after a found one is empty, not the earlier answer" {
+  @scalar found '{"dependency":"node"}' '.dependency'
+  @scalar missing '{"dependency":"node"}' '.dependency_default'
+  assert_equal "$found" 'node'
+  assert_equal "$missing" ''
+}
+
 @test "@scalar: number is stringified" {
   run printing @scalar '{"n":42}' '.n'
   assert_success

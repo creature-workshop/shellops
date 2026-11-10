@@ -213,7 +213,8 @@ make_proj() {
 
   # A ground truth that names no known set speaks for every test.
   @set trace "$trace" '.known' '{}'
-  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  @arr both "$prior" "$trace"
+  run testing__selectors__union "$both" '["lib/a.sh"]'
   assert_struct '{"unit":["test/a.bats","test/wide.bats"],"crate":["engine/x"]}'
 }
 
