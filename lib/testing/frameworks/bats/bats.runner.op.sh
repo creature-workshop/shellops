@@ -34,56 +34,91 @@ __testing__frameworks__bats__jobs() {
   println "$__testing__frameworks__bats__jobs__out"
 }
 
+:<<'FUN'
+Echoes how many seconds one test may run before bats fails it, from the
+suite config's `test_timeout_secs`, or 600 when it names none. A test that
+hangs then fails by name, instead of holding the job until the job's own
+timeout ends it with nothing in the log to say which test it was.
+
+  __testing__frameworks__bats__test_timeout '{"test_timeout_secs":30}'  ->  30
+  __testing__frameworks__bats__test_timeout '{}'                        ->  600
+FUN
+__testing__frameworks__bats__test_timeout() {
+  @get __testing__frameworks__bats__test_timeout__out "$1" '.test_timeout_secs' 600
+  println "$__testing__frameworks__bats__test_timeout__out"
+}
+
+:<<'FUN'
+Runs bats over the given files with the suite config's job count and
+per-test timeout, and passes bats's exit code through.
+
+  $1 suite config   $2.. the test files
+FUN
+__testing__frameworks__bats__run_files() {
+  __testing__frameworks__bats__run_files__cfg="$1"
+  shift
+  __testing__frameworks__bats__run_files__jobs="$(__testing__frameworks__bats__jobs "$__testing__frameworks__bats__run_files__cfg")"
+  __testing__frameworks__bats__run_files__timeout="$(__testing__frameworks__bats__test_timeout "$__testing__frameworks__bats__run_files__cfg")"
+
+  __testing__frameworks__bats__run_files__bin="$(__testing__frameworks__bats__binary)"
+  if ! @defined "$__testing__frameworks__bats__run_files__bin"; then
+    error "bats: no bats binary found"
+    return 1
+  fi
+
+  BATS_TEST_TIMEOUT="$__testing__frameworks__bats__run_files__timeout" \
+    "$__testing__frameworks__bats__run_files__bin" \
+    --jobs "$__testing__frameworks__bats__run_files__jobs" \
+    "$@"
+}
+
 :<<'DOC'
 The bats framework runner; inner @-roles re-home to bats_<role> on load.
 DOC
 @runner.bats() {
   :<<'FUN'
-Runs bats against the given $PROJ-relative test files, passing its exit code.
-bats runs exactly the files it is handed, as many at a time as the suite
-config's `jobs` names.
+Runs bats against the given $PROJ-relative test files, passing its exit
+code. bats runs exactly the files it is handed, as many at a time as the
+suite config's `jobs` names, each test bounded by the config's
+`test_timeout_secs`. The dispatcher deals a parallel job's share of a suite
+before it gets here (lib/testing/dispatch.sh).
 FUN
   @run_selected() {
-    __bats_run_selected__jobs="$(__testing__frameworks__bats__jobs "$1")"
-    shift
-    if [ "$#" -eq 0 ]; then
+    if [ "$#" -lt 2 ]; then
       error "bats_run_selected: no test files specified"
       return 1
     fi
-
-    __bats_run_selected__bin="$(__testing__frameworks__bats__binary)"
-    if ! @defined "$__bats_run_selected__bin"; then
-      error "bats_run_selected: no bats binary found"
-      return 1
-    fi
-
-    "$__bats_run_selected__bin" --jobs "$__bats_run_selected__jobs" "$@"
+    __testing__frameworks__bats__run_files "$@"
   }
 
   :<<'FUN'
-Runs the whole bats suite under $PROJ/test, skipping vendored libs and hidden
-paths, as many tests at a time as the suite config's `jobs` names. A hidden
-path is one whose own name begins with a dot, so a project checked out below
-a dotted directory is not mistaken for one and left with nothing to run.
+Runs the whole bats suite under $PROJ/test, skipping vendored libs and
+hidden paths, as many tests at a time as the suite config's `jobs` names,
+each test bounded by the config's `test_timeout_secs`. A hidden path is one
+whose own name begins with a dot, so a project checked out below a dotted
+directory is not mistaken for one and left with nothing to run.
 FUN
   @run_all() {
-    __bats_run_all__jobs="$(__testing__frameworks__bats__jobs "$1")"
-
     if [ ! -d "$PROJ/test" ]; then
       error "bats_run_all: no test directory at $PROJ/test"
       return 1
     fi
 
-    __bats_run_all__bin="$(__testing__frameworks__bats__binary)"
-    if ! @defined "$__bats_run_all__bin"; then
-      error "bats_run_all: no bats binary found"
-      return 1
-    fi
-
-    find "$PROJ/test" \
+    __bats_run_all__cfg="$1"
+    __bats_run_all__files="$(find "$PROJ/test" \
       \( -name '.*' -o -path '*/lib/bats-*' \) -prune \
-      -o -type f -name '*.bats' \
-      -exec "$__bats_run_all__bin" --jobs "$__bats_run_all__jobs" {} +
+      -o -type f -name '*.bats' -print \
+      | sort
+    )"
+    set --
+    while IFS= read -r __bats_run_all__file; do
+      if @defined "$__bats_run_all__file"; then
+        set -- "$@" "$__bats_run_all__file"
+      fi
+    done <<EOF
+$__bats_run_all__files
+EOF
+    __testing__frameworks__bats__run_files "$__bats_run_all__cfg" "$@"
   }
 
   :<<'FUN'

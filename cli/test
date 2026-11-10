@@ -14,6 +14,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/testing/frameworks.sh" \
+  "$SHELLOPS_DIR/lib/testing/shard.sh" \
   "$SHELLOPS_DIR/lib/args/api.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
@@ -46,6 +47,12 @@ Verbs:
                        a site from running the suites twice on one commit.
   files <path>...      Run what selection would pick if these paths had
                        changed, through the same resolver chain a review uses.
+  shard-of <path>...   Print this job's share of the given test files, one
+                       per line: every file when the job is not one of
+                       several, and the files the runners would deal to this
+                       shard, from CI_NODE_INDEX and CI_NODE_TOTAL, when it
+                       is. For a job that runs a framework by hand and still
+                       wants the sharding the runners do.
   plan [path...]       Dry-run: print the selection (areas -> suites -> files)
                        and run nothing. With paths, plans as if they had
                        changed; without, plans the context-aware run.
@@ -116,6 +123,10 @@ main() {
     files)
       shift
       cmd_files "$@"
+      ;;
+    shard-of)
+      shift
+      cmd_shard_of "$@"
       ;;
     plan)
       shift
@@ -316,6 +327,19 @@ cmd_files() {
   log "ops test: impacted areas for the given paths: $__cmd_files__names"
 
   testing__run_impacted "$__cmd_files__names" "$__cmd_files__paths"
+}
+
+:<<'FUN'
+Print this job's share of the given test files, one per line, dealt the way
+the runners deal a suite to the shards of a parallel job.
+FUN
+cmd_shard_of() {
+  if @is_zero "$#"; then
+    log "ops test shard-of: at least one path is required"
+    log "$USAGE"
+    exit 1
+  fi
+  testing__shard__files "$(printf '%s\n' "$@")"
 }
 
 :<<'FUN'

@@ -276,6 +276,88 @@ stage_review_record() {
   mv "$TEST_TMP/named.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
 }
 
+# A shard's record: run $1 as shard $3 of $4 of pipeline $2, with $5 tests
+# selected of 10 and one suite row naming the files in $6 (comma-separated),
+# of status $7 (passed unless given).
+stage_shard() {
+  stage_record "$1" selected impacted_areas "$5" 10 40 "${7:-passed}"
+  jq --arg pipeline "$2" --argjson index "$3" --argjson total "$4" --argjson selected "$5" --arg tests "$6" --arg status "${7:-passed}" \
+    '.run.review = "42" | .run.pipeline = $pipeline | .run.shard = {index: $index, total: $total} | .suites = [{suite: "unit", runner: "bats", selected: $selected, total: 10, duration_seconds: 40, status: $status, escape_key: "file-path", tests: ($tests | split(","))}]' \
+    "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" > "$TEST_TMP/shard.json"
+  mv "$TEST_TMP/shard.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+}
+
+@test "records: the shards of one pipeline fold into one run, beside the runs that were one job" {
+  stage_record a full_suite no_config 10 10 60
+  stage_shard b 7 1 2 2 "test/a.bats,test/b.bats"
+  stage_shard c 7 2 2 1 "test/c.bats" failed
+  stage_record d full_suite no_config 10 10 60
+
+  run records_field 'map(.run.id)'
+  assert_success
+  assert_struct '["a","b","d"]'
+
+  run records_field '.[1] | {shard: .run.shard, status: .run.status, selected: .selection.selected, total: .selection.total, suites: (.suites | length), tests: .suites[0].tests, row_status: .suites[0].status, row_selected: .suites[0].selected}'
+  assert_success
+  assert_struct '{"shard":null,"status":"failed","selected":3,"total":10,"suites":1,"tests":["test/a.bats","test/b.bats","test/c.bats"],"row_status":"failed","row_selected":3}'
+}
+
+@test "records: a folded run counts once in the rollup" {
+  stage_shard b 7 1 2 2 "test/a.bats,test/b.bats"
+  stage_shard c 7 2 2 1 "test/c.bats"
+
+  run rollup_field '{runs, selected_runs, selected_tests, selectable_tests}'
+  assert_success
+  assert_struct '{"runs":1,"selected_runs":1,"selected_tests":3,"selectable_tests":10}'
+}
+
+@test "records: the verdict any shard carries is the folded run's" {
+  stage_shard b 7 1 2 2 "test/a.bats,test/b.bats"
+  stage_shard c 7 2 2 1 "test/c.bats"
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b '["test/x.bats"]'
+
+  run records_field '.[0].escapes'
+  assert_success
+  assert_struct '["test/x.bats"]'
+}
+
+@test "run_files: a run that was one job is its own file; a sharded run is every shard's file of its pipeline" {
+  stage_review_record a 42
+  stage_shard b 7 1 2 2 "test/a.bats"
+  stage_shard c 7 2 2 1 "test/c.bats"
+  stage_shard d 8 1 1 1 "test/d.bats"
+
+  run testing__metrics__run_files "$TESTING_METRICS_DIR/20260816T120000Z-a.json"
+  assert_success
+  assert_output "$TESTING_METRICS_DIR/20260816T120000Z-a.json"
+
+  run testing__metrics__run_files "$TESTING_METRICS_DIR/20260816T120000Z-c.json"
+  assert_success
+  assert_output "$(printf '%s\n%s' "$TESTING_METRICS_DIR/20260816T120000Z-b.json" "$TESTING_METRICS_DIR/20260816T120000Z-c.json")"
+
+  run testing__metrics__run_files ""
+  assert_success
+  assert_output ""
+}
+
+@test "record_files_for_review and latest_record_files: every shard of the review's newest run" {
+  stage_review_record a 42
+  stage_shard b 7 1 2 2 "test/a.bats"
+  stage_shard c 7 2 2 1 "test/c.bats"
+
+  run testing__metrics__record_files_for_review 42
+  assert_success
+  assert_output "$(printf '%s\n%s' "$TESTING_METRICS_DIR/20260816T120000Z-b.json" "$TESTING_METRICS_DIR/20260816T120000Z-c.json")"
+
+  run testing__metrics__latest_record_files
+  assert_success
+  assert_output "$(printf '%s\n%s' "$TESTING_METRICS_DIR/20260816T120000Z-b.json" "$TESTING_METRICS_DIR/20260816T120000Z-c.json")"
+
+  run testing__metrics__fold_files "$(testing__metrics__record_files_for_review 42)"
+  assert_success
+  assert_equal "$(jq -c '.selection.selected' <<< "$(json_of "$output")")" '3'
+}
+
 @test "record_file_for_review: the newest record of the review, by name order" {
   stage_review_record a 42
   stage_review_record b 42

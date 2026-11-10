@@ -833,7 +833,7 @@ dependency or a need nothing registered.
   __tools_api__resolve_order '{"a":{"needs":["b"]},"b":{}}'  ->  ["b","a"]
 FUN
 __tools_api__resolve_order() {
-  __tools_api__resolve_order__answer=$(toolchain__order "$1")
+  __tools_api__resolve_order__answer=$(toolchain__order "$1") || return 1
   @let "$__tools_api__resolve_order__answer" __tools_api__resolve_order__ error order
 
   __tools_api__resolve_order__status=0

@@ -143,8 +143,13 @@ ensure_in_own_shell() {
   greet_module | tracked lib/greet.sh
 
   ensure_in_own_shell &
+  __first=$!
   ensure_in_own_shell &
-  wait
+  __second=$!
+  # The two pids, not a bare wait: under a per-test timeout bats keeps a
+  # watchdog running as a child of this shell, and a bare wait would wait
+  # for it as well.
+  wait "$__first" "$__second"
 
   assert [ -f "$TREE/lib/greet.tree.json" ]
   assert_equal "$(ls "$CACHE")" "$(owner_key)"

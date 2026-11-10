@@ -159,12 +159,13 @@ __testing__metrics__collect__add() {
 }
 
 :<<'PUB_FUN'
-Copies one review's records from the archive its head pipeline kept them in
+Copies one review's records from the archives its head pipeline kept them in
 into the metrics directory and prints how many: the escape check's copy,
-verdict on it, when that job kept one, else the selection run's. Fails,
-naming why in a warning, when the review's pipeline cannot be read, when no
-job on it kept an archive of the records, when that archive cannot be read,
-or when it holds no record.
+verdict on it, when that job kept one, else the selection run's, one archive
+per shard when the run was sharded. Fails, naming why in a warning, when the
+review's pipeline cannot be read, when no job on it kept an archive of the
+records, when an archive cannot be read, or when the archives hold no
+record.
 
   testing__metrics__collect_review "$(@set "$options" '.review_number' 537)" 537  ->  1
 
@@ -179,24 +180,19 @@ testing__metrics__collect_review() {
     return 1
   }
 
-  __testing__metrics__collect_review__job="$(__testing__metrics__collect__record_job \
+  __testing__metrics__collect_review__jobs="$(__testing__metrics__collect__record_jobs \
     "$__testing__metrics__collect_review__pipeline"
   )"
-  if ! @defined "$__testing__metrics__collect_review__job"; then
+  if @empty "$__testing__metrics__collect_review__jobs"; then
     warn "testing/metrics: no record read from review $2: no $__testing__metrics__collect__VERDICT_JOB or $__testing__metrics__collect__RUN_JOB job on its pipeline kept an archive."
     return 1
   fi
 
   __testing__metrics__collect_review__dir="$(mktemp -d)"
-  forge__unpack_job_artifacts \
-    "$1" \
-    "$__testing__metrics__collect_review__job" \
-    "$__testing__metrics__collect_review__dir" \
-    || {
-      warn "testing/metrics: no record read from review $2: the archive of job $__testing__metrics__collect_review__job cannot be read."
-      rm -rf "$__testing__metrics__collect_review__dir"
-      return 1
-    }
+  if ! @all __testing__metrics__collect_review__unpacked __testing__metrics__collect__unpack "$__testing__metrics__collect_review__jobs" "$1" "$__testing__metrics__collect_review__dir" "$2"; @is_false "$__testing__metrics__collect_review__unpacked"; then
+    rm -rf "$__testing__metrics__collect_review__dir"
+    return 1
+  fi
 
   __testing__metrics__collect_review__copied="$(__testing__metrics__collect__copy_records \
     "$__testing__metrics__collect_review__dir"
@@ -204,65 +200,126 @@ testing__metrics__collect_review() {
   rm -rf "$__testing__metrics__collect_review__dir"
 
   if [ "$__testing__metrics__collect_review__copied" -eq 0 ]; then
-    warn "testing/metrics: no record read from review $2: the archive of job $__testing__metrics__collect_review__job holds no record."
+    warn "testing/metrics: no record read from review $2: $(__testing__metrics__collect__archives_of "$__testing__metrics__collect_review__jobs") no record."
     return 1
   fi
   println "$__testing__metrics__collect_review__copied"
 }
 
 :<<'FUN'
-The id of the job on a review's pipeline whose archive holds the records:
-the escape check's when it kept one, else the selection run's, or nothing
-when neither did.
+@all callback: unpacks one job's archive into the directory every archive
+of the review is read from, and warns, naming the job, when the archive
+cannot be read. A job's id is wrapped, as @all hands a member.
+
+  $1 job id (wrapped)   $2 forge options   $3 the directory   $4 review number
+FUN
+__testing__metrics__collect__unpack() {
+  @unwrap __testing__metrics__collect__unpack__id "$1"
+  if ! forge__unpack_job_artifacts "$2" "$__testing__metrics__collect__unpack__id" "$3"; then
+    warn "testing/metrics: no record read from review $4: the archive of job $__testing__metrics__collect__unpack__id cannot be read."
+    return 1
+  fi
+}
+
+:<<'FUN'
+Prints the jobs' archives as the subject of a warning: "the archive of job
+201 holds" for one job, "the archives of jobs 201, 202 hold" for several.
+
+  $1 job ids (struct array)
+FUN
+__testing__metrics__collect__archives_of() {
+  @len __testing__metrics__collect__archives_of__count "$1"
+  @join __testing__metrics__collect__archives_of__ids "$1" ", "
+  if [ "$__testing__metrics__collect__archives_of__count" -eq 1 ]; then
+    println "the archive of job $__testing__metrics__collect__archives_of__ids holds"
+    return 0
+  fi
+  println "the archives of jobs $__testing__metrics__collect__archives_of__ids hold"
+}
+
+:<<'FUN'
+The ids of the jobs on a review's pipeline whose archives hold the records,
+as a struct array: the escape check's when it kept one, else every job of
+the selection run, which is one job, or one per shard when the run was
+sharded. Empty when none kept an archive.
 
   $1 the review's pipeline ({iid, base, pipeline, jobs})
 FUN
-__testing__metrics__collect__record_job() {
-  @arr __testing__metrics__collect__record_job__arr_6
-  @get __testing__metrics__collect__record_job__get_7 "$1" '.jobs' "$__testing__metrics__collect__record_job__arr_6"
-  @filter __testing__metrics__collect__record_job__archived \
-    "$__testing__metrics__collect__record_job__get_7" \
+__testing__metrics__collect__record_jobs() {
+  @arr __testing__metrics__collect__record_jobs__arr_6
+  @get __testing__metrics__collect__record_jobs__get_7 "$1" '.jobs' "$__testing__metrics__collect__record_jobs__arr_6"
+  @filter __testing__metrics__collect__record_jobs__archived \
+    "$__testing__metrics__collect__record_jobs__get_7" \
     '.archive == true'
-  __testing__metrics__collect__record_job__id="$(__testing__metrics__collect__archived_job \
-    "$__testing__metrics__collect__record_job__archived" \
+  __testing__metrics__collect__record_jobs__verdict="$(__testing__metrics__collect__archived_jobs \
+    "$__testing__metrics__collect__record_jobs__archived" \
     "$__testing__metrics__collect__VERDICT_JOB"
   )"
-  if @defined "$__testing__metrics__collect__record_job__id"; then
-    println "$__testing__metrics__collect__record_job__id"
+  if ! @empty "$__testing__metrics__collect__record_jobs__verdict"; then
+    println "$__testing__metrics__collect__record_jobs__verdict"
     return 0
   fi
-  __testing__metrics__collect__archived_job \
-    "$__testing__metrics__collect__record_job__archived" \
+  __testing__metrics__collect__archived_jobs \
+    "$__testing__metrics__collect__record_jobs__archived" \
     "$__testing__metrics__collect__RUN_JOB"
 }
 
 :<<'FUN'
-The id of the job among those that kept an archive that runs under <name>,
-or nothing when none does.
+The ids of the jobs among those that kept an archive that run under <name>,
+as a struct array; empty when none does.
 
   $1 the jobs that kept an archive   $2 the job's name, without the pipeline's prefix
 FUN
-__testing__metrics__collect__archived_job() {
-  @find __testing__metrics__collect__archived_job__job \
-    __testing__metrics__collect__is_job \
+__testing__metrics__collect__archived_jobs() {
+  @arr __testing__metrics__collect__archived_jobs__none
+  @reduce __testing__metrics__collect__archived_jobs__out __testing__metrics__collect__note_job \
     "$1" \
+    "$__testing__metrics__collect__archived_jobs__none" \
     "$2"
-  if ! @defined "$__testing__metrics__collect__archived_job__job"; then
-    return 0
-  fi
-  @get __testing__metrics__collect__archived_job__out "$__testing__metrics__collect__archived_job__job" '.id'
-  println "$__testing__metrics__collect__archived_job__out"
+  println "$__testing__metrics__collect__archived_jobs__out"
 }
 
 :<<'FUN'
-@find callback: whether a job runs under <name>, whatever prefix the pipeline
-gave it.
+@reduce callback: appends a job's id to the ids when the job runs under
+<name>.
+
+  $1 ids   $2 job ({id, name, status, archive})   $3 the job's name
+FUN
+__testing__metrics__collect__note_job() {
+  if ! __testing__metrics__collect__is_job "$2" "$3"; then
+    println "$1"
+    return 0
+  fi
+  @get __testing__metrics__collect__note_job__id "$2" '.id'
+  @push __testing__metrics__collect__note_job__out "$1" "$__testing__metrics__collect__note_job__id"
+  println "$__testing__metrics__collect__note_job__out"
+}
+
+:<<'FUN'
+Whether a job runs under <name>, whatever prefix the pipeline gave it and
+whichever shard of a parallel job it is. GitLab names the shards of a job
+"<name> <index>/<total>", so a trailing shard mark is taken off the job's
+name before the comparison.
 
   $1 job ({id, name, status, archive})   $2 the job's name
 FUN
 __testing__metrics__collect__is_job() {
-  @get __testing__metrics__collect__is_job__get_8 "$1" '.name' ''
-  string__ends_with "$__testing__metrics__collect__is_job__get_8" "$2"
+  @get __testing__metrics__collect__is_job__name "$1" '.name' ''
+  __testing__metrics__collect__is_job__unsharded="$(__testing__metrics__collect__without_shard_mark \
+    "$__testing__metrics__collect__is_job__name"
+  )"
+  string__ends_with "$__testing__metrics__collect__is_job__unsharded" "$2"
+}
+
+:<<'FUN'
+Prints a job's name without the " <index>/<total>" mark GitLab puts on each
+shard of a parallel job; a name without the mark prints as it is.
+
+  __testing__metrics__collect__without_shard_mark "shellops/testing/impacted 2/4"
+    ->  shellops/testing/impacted
+FUN
+__testing__metrics__collect__without_shard_mark() {
+  println "$1" | sed 's|  *[0-9][0-9]*/[0-9][0-9]*$||'
 }
 
 :<<'FUN'

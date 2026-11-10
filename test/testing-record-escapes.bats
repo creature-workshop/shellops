@@ -85,9 +85,20 @@ write_inert_record() {
     > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
 }
 
-# The verdict the record carries, or "none" when it carries none.
+# The verdict the record carries, or "none" when it carries none; one line
+# per record file.
 record_verdict() {
   jq -c '.escapes // "none"' "$TESTING_METRICS_DIR"/*.json
+}
+
+# A narrowed run that ran as two shards of pipeline 9: the first ran
+# test/a.bats, the second test/c.bats.
+write_sharded_records() {
+  mkdir -p "$TESTING_METRICS_DIR"
+  echo '{"run":{"id":"1","started_at":"2026-01-01T00:00:00Z","duration_seconds":5,"status":"passed","dispatch":false,"pipeline":"9","commit":"abc","shard":{"index":1,"total":2}},"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas","selected":1,"total":3},"suites":[{"suite":"unit","runner":"bats","selected":1,"total":3,"duration_seconds":5,"status":"passed","escape_key":"file-path","tests":["test/a.bats"]}]}' \
+    > "$TESTING_METRICS_DIR/2026-01-01T00-00-00Z-1.json"
+  echo '{"run":{"id":"2","started_at":"2026-01-01T00:00:01Z","duration_seconds":4,"status":"passed","dispatch":false,"pipeline":"9","commit":"abc","shard":{"index":2,"total":2}},"selection":{"mode":"selected","areas":["lib.structs"],"reason":"impacted_areas","selected":1,"total":3},"suites":[{"suite":"unit","runner":"bats","selected":1,"total":3,"duration_seconds":4,"status":"passed","escape_key":"file-path","tests":["test/c.bats"]}]}' \
+    > "$TESTING_METRICS_DIR/2026-01-01T00-00-01Z-2.json"
 }
 
 @test "record-escapes: no metrics record posts a no-verdict comment and fails" {
@@ -135,6 +146,20 @@ record_verdict() {
   assert_success
   assert_output --partial "wrote the verdict to"
   assert_equal "$(json_of "$(record_verdict)")" '["test/b.bats"]'
+}
+
+@test "record-escapes: a sharded run is judged as one run, and the verdict goes on every shard's record" {
+  write_sharded_records
+  mkdir -p "$TEST_TMP/.ops/test-reports/unit"
+  cat > "$TEST_TMP/.ops/test-reports/unit/bats.xml" <<'XML'
+<testsuites><testsuite name="test/c.bats"><testcase classname="test/c.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite><testsuite name="test/b.bats"><testcase classname="test/b.bats" name="fails"><failure type="failure">boom</failure></testcase></testsuite></testsuites>
+XML
+  run_main_with_stubbed_forge
+  assert_success
+  assert_output --partial "SYNCED:"
+  refute_output --partial "test/c.bats"
+  assert_equal "$(json_of "$(record_verdict | head -n 1)")" '["test/b.bats"]'
+  assert_equal "$(json_of "$(record_verdict | tail -n 1)")" '["test/b.bats"]'
 }
 
 @test "record-escapes: a run that reaches no verdict leaves its record without one" {

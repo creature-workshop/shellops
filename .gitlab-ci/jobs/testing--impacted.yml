@@ -33,6 +33,14 @@
 # A widened run executes the full bats suite. The timeout leaves the run
 # room to write its record; a run cut off by the timeout writes none, and the
 # escape check then has no verdict to give.
+#
+# The job runs as four parallel jobs. Each plans the same selection and the
+# bats runner deals the suite's files to the shards (lib/testing/shard.sh),
+# so the four together run every selected file once and the run takes a
+# quarter of the wall clock, spread over the landing pool's slots. Each
+# shard writes its own record, naming its shard; the readers fold the four
+# into one run. Every test runs under the runner's per-test timeout, so a
+# test that hangs fails by name instead of holding its shard to this limit.
 
 "shellops/testing/impacted":
   # .shellops-rust (not .shellops) so the dispatcher can run cargo-backed suites
@@ -43,6 +51,7 @@
   stage: validation
   needs:
     - "shellops/labels/apply"
+  parallel: 4
   timeout: 2h
   variables:
     GIT_DEPTH: "0"

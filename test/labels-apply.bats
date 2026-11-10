@@ -332,7 +332,7 @@ JSON
   # Only beta/new are defined on the project; alpha is brand new.
   __labels__apply__fetch_established_labels() { echo '["area/beta","area/new"]'; }
   __labels__establish__send_create() {
-    printf '%s\n' "$4" > "$TEST_PROJ/created.json"
+    json_of "$4" > "$TEST_PROJ/created.json"
   }
 
   __labels__apply__send_request() {

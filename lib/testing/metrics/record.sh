@@ -1,7 +1,8 @@
 #!/bin/sh
 
 import \
-  "$SHELLOPS_DIR/lib/structs/api.sh"
+  "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/shard.sh"
 
 :<<'FRAGMENT'
 Assembling a run's record out of its context, its decision, and its suite rows,
@@ -91,7 +92,8 @@ __testing__metrics__run_block() {
     '.dispatch' "$__testing__metrics__run_block__dispatch" \
     '.review' "$(__testing__metrics__context_value "$__testing__metrics__run_block__review")" \
     '.commit' "$(__testing__metrics__context_value "${CI_COMMIT_SHA:-}")" \
-    '.pipeline' "$(__testing__metrics__context_value "${CI_PIPELINE_ID:-}")"
+    '.pipeline' "$(__testing__metrics__context_value "${CI_PIPELINE_ID:-}")" \
+    '.shard' "$(__testing__metrics__shard_value)"
   println "$__testing__metrics__run_block__out"
   __testing__metrics__run_block__code=$?
   @unlet __testing__metrics__run_block__ started started_at
@@ -114,6 +116,21 @@ __testing__metrics__context_value() {
   fi
   @wrap __testing__metrics__context_value__out "$1"
   println "$__testing__metrics__context_value__out"
+}
+
+:<<'FUN'
+The shard this run is, as the record carries it: {index, total} when the
+job ran as one of several, null when it was the one job. Null rather than
+{1, 1}, so a reader folding shards into runs can tell a run that was never
+sharded from one shard of many.
+FUN
+__testing__metrics__shard_value() {
+  if @is_false "$(testing__shard__is_partial)"; then
+    @null __testing__metrics__shard_value__out
+    println "$__testing__metrics__shard_value__out"
+    return 0
+  fi
+  testing__shard
 }
 
 :<<'FUN'

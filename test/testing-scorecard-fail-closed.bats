@@ -54,7 +54,9 @@ STUB
   chmod +x "$STUBBED_BIN/jq"
 
   BROKEN_JQ_FILTER="$1"
-  REAL_JQ="$(command -v jq)"
+  # type -P names the binary: under the silt backend jq is a shell function,
+  # and a stub that handed off to that name would run itself.
+  REAL_JQ="$(type -P jq)"
   export BROKEN_JQ_FILTER REAL_JQ
 
   PATH="$STUBBED_BIN:$PATH"

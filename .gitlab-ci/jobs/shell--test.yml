@@ -31,8 +31,17 @@
 # thread on the runner host, which that curve makes a floor rather than a
 # ceiling.
 #
-# The suite takes about twenty minutes; the timeout leaves it room to write
-# the report.
+# The suite takes about twenty minutes in one job; the timeout leaves it
+# room to write the report.
+#
+# The job runs as four parallel jobs, each over its share of the test files
+# as `cli/test shard-of` deals them, the same dealing the bats runner does in
+# the impacted run, so the four together run every file once. Each shard
+# writes its junit report under its own name, since the escape check reads
+# the four reports from one directory once their archives are unpacked
+# together, and a report named alike would overwrite another. Every test
+# runs under BATS_TEST_TIMEOUT, so a test that hangs fails by name instead of
+# holding its shard to the job's limit.
 #
 # bats runs with the forge taken out of its environment, so no test reaches
 # the forge. The stale guard the preset started keeps the environment it was
@@ -44,13 +53,17 @@
     - .rules--full-suite
   stage: validation
   needs: []
+  parallel: 4
   timeout: 2h
+  variables:
+    BATS_TEST_TIMEOUT: "600"
+    BATS_REPORT_FILENAME: "report-$CI_NODE_INDEX.xml"
   script:
     - |
       unset SHELLOPS_FORGE CI_MERGE_REQUEST_IID CI_MERGE_REQUEST_LABELS CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
     - ./cli/install unzip
     - mkdir -p .ops/test-reports/unit
-    - test/lib/bats-core/bin/bats --jobs 24 --report-formatter junit --output .ops/test-reports/unit . test/*.bats
+    - test/lib/bats-core/bin/bats --jobs 24 --report-formatter junit --output .ops/test-reports/unit . $(cli/test shard-of test/*.bats)
   artifacts:
     when: always
     expire_in: 90 days

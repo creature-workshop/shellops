@@ -207,6 +207,23 @@ deny_metrics_dir() {
   assert_struct '{"r":"217","c":"abc123","p":"1401"}'
 }
 
+@test "emit: a job that is one of several parallel jobs records its shard; one that is not records null" {
+  unset CI_NODE_INDEX CI_NODE_TOTAL
+  write_record selected impacted_areas 3 40 5 passed
+
+  run record_field '.run.shard'
+  assert_success
+  assert_struct 'null'
+
+  rm -f "$TESTING_METRICS_DIR"/*.json
+  export CI_NODE_INDEX=2 CI_NODE_TOTAL=4
+  write_record selected impacted_areas 3 40 5 passed
+
+  run record_field '.run.shard'
+  assert_success
+  assert_struct '{"index":2,"total":4}'
+}
+
 @test "emit: dispatch being off is recorded, not omitted" {
   write_record full_suite no_labels 40 40 5 passed
 

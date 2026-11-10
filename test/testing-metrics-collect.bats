@@ -74,6 +74,27 @@ stage_pipeline() {
   println "$__stage_pipeline__out" > "$TEST_TMP/pipeline-$1.json"
 }
 
+# Review $1's pipeline when its impacted job ran as two shards, numbered $2
+# and $3, each of which kept an archive, beside a full-suite job.
+stage_sharded_pipeline() {
+  local jobs
+  @true __stage_sharded_pipeline__true_1
+  @obj __stage_sharded_pipeline__obj_2 '.id' "$2" '.name' 'shellops/testing/impacted 1/2' '.status' SUCCESS '.archive' "$__stage_sharded_pipeline__true_1"
+  @obj __stage_sharded_pipeline__obj_3 '.id' "$3" '.name' 'shellops/testing/impacted 2/2' '.status' SUCCESS '.archive' "$__stage_sharded_pipeline__true_1"
+  @obj __stage_sharded_pipeline__obj_4 '.id' 1 '.name' 'shellops/shell/test 1/2' '.status' SUCCESS '.archive' "$__stage_sharded_pipeline__true_1"
+  @arr jobs \
+    "$__stage_sharded_pipeline__obj_2" \
+    "$__stage_sharded_pipeline__obj_3" \
+    "$__stage_sharded_pipeline__obj_4"
+  @obj __stage_sharded_pipeline__obj_5 '.id' 7 '.status' SUCCESS
+  @obj __stage_sharded_pipeline__out \
+    '.iid' "$1" \
+    '.base' main \
+    '.pipeline' "$__stage_sharded_pipeline__obj_5" \
+    '.jobs' "$jobs"
+  println "$__stage_sharded_pipeline__out" > "$TEST_TMP/pipeline-$1.json"
+}
+
 # Job $1's archive, holding the record of run $1 where the job wrote it.
 stage_archive() {
   testing__metrics__fixture_staged_record \
@@ -275,6 +296,30 @@ collect_review() {
   assert_success
   assert collected 301
   refute collected 201
+}
+
+@test "testing__metrics__collect_review: a sharded run's records are read from every shard's archive" {
+  stage_sharded_pipeline 540 61 62
+  stage_archive 61
+  stage_archive 62
+  @obj options '.token' tok '.review_number' 540
+
+  run testing__metrics__collect_review "$options" 540
+  assert_success
+  assert_output "2"
+  collected 61
+  collected 62
+}
+
+@test "testing__metrics__collect_review: a sharded run with one shard's archive unreadable is a failure that says so" {
+  stage_sharded_pipeline 541 63 64
+  stage_archive 63
+  @obj options '.token' tok '.review_number' 541
+
+  run testing__metrics__collect_review "$options" 541
+  assert_failure
+  assert_output --partial "cannot be read"
+  ! collected 63
 }
 
 @test "testing__metrics__collect_review: a review whose pipeline cannot be read is a failure that says so" {

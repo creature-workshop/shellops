@@ -207,12 +207,14 @@ make_proj() {
 
   # Once the map holds an entry for wide.bats, the ground truth's word on it is the last.
   @set trace "$trace" '.known.unit' '["test/a.bats","test/b.bats","test/wide.bats"]'
-  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  @arr both "$prior" "$trace"
+  run testing__selectors__union "$both" '["lib/a.sh"]'
   assert_struct '{"unit":["test/a.bats"],"crate":["engine/x"]}'
 
   # A ground truth that names no known set speaks for every test.
   @set trace "$trace" '.known' '{}'
-  run testing__selectors__union "[$prior,$trace]" '["lib/a.sh"]'
+  @arr both "$prior" "$trace"
+  run testing__selectors__union "$both" '["lib/a.sh"]'
   assert_struct '{"unit":["test/a.bats","test/wide.bats"],"crate":["engine/x"]}'
 }
 

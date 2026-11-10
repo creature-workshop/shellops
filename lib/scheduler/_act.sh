@@ -272,11 +272,11 @@ __scheduler__landing__act__writes() {
       '.ref' "$__scheduler__landing__act__writes__get_31" \
       '.expected' "$__scheduler__landing__act__writes__get_32" \
       '.commit' "$__scheduler__landing__act__writes__get_33"
-  println "$__scheduler__landing__act__writes__out"
   @obj __scheduler__landing__act__writes__obj_35 '.ref' "$2" '.expected' "$3" '.commit' "$4"
   @arr __scheduler__landing__act__writes__out \
     "$__scheduler__landing__act__writes__obj_34" \
     "$__scheduler__landing__act__writes__obj_35"
+  println "$__scheduler__landing__act__writes__out"
 }
 
 : <<'FUN'

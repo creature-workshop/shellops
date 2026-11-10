@@ -788,6 +788,9 @@ __structs__silt__place() {
   __structs__silt__value "$2"
   __structs__silt__place__null_parent "$__structs__silt__place__path"
   if ! silt__set __structs__silt__set__doc "$__structs__silt__set__doc" "$__structs__silt__place__path" "$__structs__silt__value__doc" 2>/dev/null; then
+    # A place SILT refuses can leave the spill file a value too large for
+    # an argument went through; SILT removes it only on its own way out.
+    __silt__unspill
     fatal "put: cannot set field at '$__structs__silt__place__path'"
     return 1
   fi
@@ -992,7 +995,7 @@ __structs__silt__scalar() {
   __structs__silt__at "$1" "$__structs__normalized_path__value"
   __structs__silt__kind "$__structs__silt__at__doc"
   case "$__structs__silt__kind__name" in
-    null) printf '\n' ;;
+    null) __structs__RESULT='' ;;  # private-name-check: allow -- the backend answers in the register
     array) __structs__silt__scalar__first "$__structs__silt__at__doc" ;;
     object) __structs__silt__scalar__json "$__structs__silt__at__doc" ;;
     *) __structs__silt__scalar__raw "$__structs__silt__at__doc" ;;
@@ -1000,13 +1003,14 @@ __structs__silt__scalar() {
 }
 
 : <<'FUN'
-Prints the first element of the list <doc> as @scalar prints it: nothing
-for an empty list, and for a null or a false first element.
+Sets __structs__RESULT to the first element of the list <doc> as @scalar
+answers it: the empty string for an empty list, and for a null or a false
+first element.
 FUN
 __structs__silt__scalar__first() {
   silt__first __structs__silt__scalar__first__doc "$1" || return 1
   case "$__structs__silt__scalar__first__doc" in
-    '' | 0.:null | 0.:bool=false) printf '\n' ;;
+    '' | 0.:null | 0.:bool=false) __structs__RESULT='' ;;  # private-name-check: allow -- the backend answers in the register
     *) __structs__silt__scalar__raw "$__structs__silt__scalar__first__doc" ;;
   esac
 }

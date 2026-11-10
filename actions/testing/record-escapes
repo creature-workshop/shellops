@@ -90,15 +90,15 @@ main() {
     '.token' "$__main__token"
   __main__comments="$(forge__list_review_comments "$__main__options")" || return 1
 
-  __main__record_file="$(record_file "$__main__options" "$__main__review")"
-  if ! @defined "$__main__record_file"; then
+  __main__record_files="$(record_files "$__main__options" "$__main__review")"
+  if ! @defined "$__main__record_files"; then
     no_verdict \
       "$__main__options" \
       "$__main__comments" \
       "$(no_record_reason "$__main__review")"
     return 1
   fi
-  __main__record="$(cat "$__main__record_file")"
+  __main__record="$(testing__metrics__fold_files "$__main__record_files")"
 
   __main__missing="$(testing__escapes_missing_reports "$__record_escapes__REPORTS_DIR" "$__main__record")"
   if ! @empty "$__main__missing"; then
@@ -133,7 +133,7 @@ main() {
 
   __main__escapes="$(testing__escapes "$__main__record" "$__main__failed")"
   __main__by_selector="$(testing__escapes_by_selector "$__main__record" "$__main__failed")"
-  testing__metrics__record_verdict "$__main__record_file" "$__main__escapes" "$__main__by_selector"
+  record_verdict_on_each "$__main__record_files" "$__main__escapes" "$__main__by_selector"
 
   if @len __main__len_3 "$__main__escapes"; [ "$__main__len_3" -eq 0 ]; then
     forge__delete_managed_comment \
@@ -184,31 +184,47 @@ landed_review() {
 }
 
 :<<'FUN'
-The file holding the record to judge: under --landed, the landed review's
-record collected from its pipeline's archives; else the newest record in the
-metrics directory, which this pipeline's impacted run left. Nothing when
-there is none to read.
+The files holding the record of the run to judge, one per line, one per
+shard when the run was sharded: under --landed, the landed review's records
+collected from its pipeline's archives; else the newest run in the metrics
+directory, which this pipeline's impacted run left. Nothing when there is
+none to read.
 
   $1 forge options   $2 review number
 FUN
-record_file() {
+record_files() {
   if @defined "$ARG_LANDED"; then
-    landed_record_file "$1" "$2"
+    landed_record_files "$1" "$2"
     return 0
   fi
-  testing__metrics__latest_record_file
+  testing__metrics__latest_record_files
 }
 
 :<<'FUN'
-The landed review's record, collected into the metrics directory from the
-archive its pipeline kept it in, and the file it now sits in. Nothing when
-the collection fails, which the collector logs the reason for.
+The landed review's records, collected into the metrics directory from the
+archives its pipeline kept them in, and the files they now sit in. Nothing
+when the collection fails, which the collector logs the reason for.
 
   $1 forge options   $2 review number
 FUN
-landed_record_file() {
+landed_record_files() {
   testing__metrics__collect_review "$1" "$2" > /dev/null || return 0
-  testing__metrics__record_file_for_review "$2"
+  testing__metrics__record_files_for_review "$2"
+}
+
+:<<'FUN'
+Puts the verdict on every record file of the run, so each shard's record
+carries it and the folded run reads as judged.
+
+  $1 record files, one per line   $2 escapes   $3 escapes per selector
+FUN
+record_verdict_on_each() {
+  println "$1" \
+    | while IFS= read -r __record_verdict_on_each__file; do
+        if @defined "$__record_verdict_on_each__file"; then
+          testing__metrics__record_verdict "$__record_verdict_on_each__file" "$2" "$3"
+        fi
+      done
 }
 
 :<<'FUN'

@@ -881,6 +881,95 @@ no_record_written() {
   [ -z "$(ls -A "$TESTING_METRICS_DIR" 2>/dev/null)" ]
 }
 
+# Runs the command as shard $1 of $2, the way GitLab tells a parallel job its
+# place.
+as_shard() {
+  local index="$1" total="$2"
+  shift 2
+  CI_NODE_INDEX="$index" CI_NODE_TOTAL="$total" "$@"
+}
+
+@test "run_impacted: one of several shards runs its share of a full suite's files through run_selected, and a suite with no file layout on the first shard only" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  make_file "test/three.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "crate": { "runner": "bbb" } } } }
+JSON
+
+  run as_shard 1 2 testing__run_impacted '["new"]'
+  assert_success
+  assert_output --partial "shard 1/2: 2 of 3 file(s)"
+  assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
+  assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
+
+  rm -f "$AAA_LOG" "$BBB_LOG"
+  run as_shard 2 2 testing__run_impacted '["new"]'
+  assert_success
+  assert_output --partial "shard 2/2: 1 of 3 file(s)"
+  assert_output --partial "shard 1 runs it, this one leaves it"
+  assert_equal "$(cat "$AAA_LOG")" "test/three.bats"
+  [ ! -f "$BBB_LOG" ]
+}
+
+@test "run_impacted: a shard's record of a full suite counts its share against the suite's total, and the suite it left counts nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha" } },
+  "suites": {
+    "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] },
+    "crate": { "runner": "bbb" } } } }
+JSON
+
+  run as_shard 2 2 testing__run_impacted '["new"]'
+  assert_success
+
+  run record_field '{shard: .run.shard, rows: [.suites[] | {suite, selected, total, status}]}'
+  assert_success
+  assert_struct '{"shard":{"index":2,"total":2},"rows":[{"suite":"crate","selected":null,"total":null,"status":"passed"},{"suite":"unit","selected":1,"total":2,"status":"passed"}]}'
+}
+
+@test "run_impacted: one of several shards runs its share of a narrowed selection, and a shard dealt nothing records that it ran nothing" {
+  setup_proj
+  make_file "lib/alpha/one.sh"
+  make_file "lib/alpha/two.sh"
+  make_file "test/one.bats"
+  make_file "test/two.bats"
+  cat > "$TEST_PROJ/manifest.json" <<'JSON'
+{ "testing": { "dispatch": false,
+  "areas": { "alpha": { "source": "lib/alpha", "full_suite": false } },
+  "suites": { "unit": { "runner": "aaa", "root": "test", "glob": "*.bats", "discovery": ["filename"] } } } }
+JSON
+
+  run as_shard 2 2 testing__run_impacted '["alpha"]'
+  assert_success
+  assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
+
+  run record_field '{selected: .selection.selected, tests: .suites[0].tests}'
+  assert_success
+  assert_struct '{"selected":1,"tests":["test/two.bats"]}'
+
+  rm -f "$AAA_LOG" "$TESTING_METRICS_DIR"/*.json
+  run as_shard 3 3 testing__run_impacted '["alpha"]'
+  assert_success
+  assert_output --partial "has no selected tests; skipping"
+  [ ! -f "$AAA_LOG" ]
+
+  run record_field '{selected: .selection.selected, tests: .suites[0].tests}'
+  assert_success
+  assert_struct '{"selected":0,"tests":[]}'
+}
+
 @test "run_impacted: a narrowed run records the decision and what it selected" {
   setup_proj
   make_file "lib/alpha/one.sh"

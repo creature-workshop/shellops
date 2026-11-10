@@ -106,6 +106,22 @@ make_unconfigured_proj() {
   assert_output --partial "at least one path is required"
 }
 
+@test "cli/test shard-of without paths is rejected" {
+  run "$SHELLOPS_DIR/cli/test" shard-of
+  assert_failure
+  assert_output --partial "at least one path is required"
+}
+
+@test "cli/test shard-of prints every file outside a parallel job, and this shard's share inside one" {
+  run env -u CI_NODE_INDEX -u CI_NODE_TOTAL "$SHELLOPS_DIR/cli/test" shard-of test/c.bats test/a.bats test/b.bats
+  assert_success
+  assert_output "$(printf 'test/a.bats\ntest/b.bats\ntest/c.bats')"
+
+  run env CI_NODE_INDEX=2 CI_NODE_TOTAL=2 "$SHELLOPS_DIR/cli/test" shard-of test/c.bats test/a.bats test/b.bats
+  assert_success
+  assert_output "test/b.bats"
+}
+
 @test "cli/test all with an argument is rejected" {
   run "$SHELLOPS_DIR/cli/test" all lib
   assert_failure

@@ -152,6 +152,11 @@
                 "minimum": 1,
                 "description": "How many tests to run at once. Defaults to 1, bats's serial path. Above 1 bats needs GNU parallel on PATH, and without it runs no tests and exits non-zero, so raise this only where the runner installs it. A suite whose tests share state stays at 1."
               },
+              "test_timeout_secs": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many seconds one test may run before bats fails it as timed out. Defaults to 600. A test that hangs then fails by name, instead of holding the job until the job's own timeout ends it with nothing in the log to say which test it was."
+              },
               "discovery": {
                 "type": "array",
                 "items": {

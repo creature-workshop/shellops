@@ -99,6 +99,16 @@
         "pipeline": {
           "type": ["string", "null"],
           "description": "The pipeline the run belongs to, or null when the run is not in CI. Joins the record to the full-suite results an escape check reads."
+        },
+        "shard": {
+          "type": ["object", "null"],
+          "description": "The part of a sharded run this record covers, when the job ran as one of several parallel jobs: its index, counted from 1, and how many there were. The shards of one pipeline are folded into one run when the records are read. Null for a run that was one job.",
+          "properties": {
+            "index": { "type": "integer", "minimum": 1 },
+            "total": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["index", "total"],
+          "additionalProperties": false
         }
       }
     },
