@@ -138,6 +138,33 @@ commit() {
   assert_output "x"
 }
 
+@test "git__staged_added_files: the paths the staged diff adds, and neither a staged edit nor a staged rename" {
+  mkdir -p "$REPO/lib"
+  printf 'a\n' > "$REPO/lib/edited.sh"
+  printf 'one\ntwo\nthree\n' > "$REPO/lib/moved.sh"
+  git -C "$REPO" add -A
+  commit "base"
+
+  printf 'b\n' > "$REPO/lib/edited.sh"
+  git -C "$REPO" mv lib/moved.sh lib/renamed.sh
+  printf 'n\n' > "$REPO/lib/new.sh"
+  git -C "$REPO" add -A
+
+  run git__staged_added_files
+
+  assert_success
+  assert_output "lib/new.sh"
+}
+
+@test "git__staged_added_files: nothing when the staged diff adds no file" {
+  commit "base"
+
+  run git__staged_added_files
+
+  assert_success
+  assert_output ""
+}
+
 @test "git__diff_name_status: one status-and-path line per file that differs between the two trees, a rename as its delete and its add" {
   mkdir -p "$REPO/lib"
   printf 'a\n' > "$REPO/lib/a.sh"

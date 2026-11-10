@@ -1,0 +1,25 @@
+# The jq-program check, run over the lines a merge request adds.
+#
+# The lint declaration lists jq-program under added_only, so the full sweep
+# in shellops/shell/lints leaves it out and the pre-commit hook is the only
+# other place it runs. This job runs it in the pipeline: `cli/lint
+# --added-since` at the base commit of the merge request reports a .jq file
+# or a call of @jq that the merge request adds, and nothing that the target
+# branch already has.
+#
+# It is in the governance stage because that stage runs on every push to a
+# merge request, so the author sees a finding before the review. The landing
+# run runs it again and does not merge on a finding. GIT_DEPTH 0 brings the
+# base commit.
+
+"shellops/shell/lints-added":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: governance
+  needs: []
+  allow_failure: false
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - cli/lint --added-since "$CI_MERGE_REQUEST_DIFF_BASE_SHA" --check jq-program

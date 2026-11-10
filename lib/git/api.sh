@@ -411,6 +411,19 @@ git__staged_added_lines() {
 }
 
 :<<'PUB_FUN'
+Print the paths the staged diff (--cached) adds, one per line, each relative
+to the repository root. A rename or a copy is not an addition, so it is
+excluded.
+
+  git__staged_added_files  ->  lib/string/new.sh
+
+Usage: git__staged_added_files
+PUB_FUN
+git__staged_added_files() {
+  git -C "$(__git__repo)" diff --cached --find-renames --diff-filter=A --name-only
+}
+
+:<<'PUB_FUN'
 Prints the submodule paths that .gitmodules declares, one per line: the
 repository's by default, or those of the worktree at <root>.
 

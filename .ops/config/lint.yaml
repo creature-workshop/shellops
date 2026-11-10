@@ -9,6 +9,7 @@ exclude:
 added_only:
   - inline-comment
   - raw-jq
+  - jq-program
   - argv-accumulation
   - spelling-tests
   - private-name
