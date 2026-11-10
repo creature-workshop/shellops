@@ -5,8 +5,7 @@
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/testing/adapter.sh" \
-  "$SHELLOPS_DIR/lib/testing/binary.sh" \
-  "$SHELLOPS_DIR/lib/testing/shard.sh"
+  "$SHELLOPS_DIR/lib/testing/binary.sh"
 
 :<<'FUN'
 Echoes the bats binary to run: the project's vendored copy, then shellops'
@@ -50,45 +49,26 @@ __testing__frameworks__bats__test_timeout() {
 }
 
 :<<'FUN'
-Runs bats over this job's shard of the given files, with the suite config's
-job count and per-test timeout, and passes bats's exit code through. The
-files are sorted and dealt to the shards as lib/testing/shard.sh describes,
-so a job that is one of several runs a disjoint part of them. A shard that
-gets no file runs nothing and passes: the files it has none of run in the
-other shards.
+Runs bats over the given files with the suite config's job count and
+per-test timeout, and passes bats's exit code through.
 
   $1 suite config   $2.. the test files
 FUN
-__testing__frameworks__bats__run_shard() {
-  __testing__frameworks__bats__run_shard__cfg="$1"
+__testing__frameworks__bats__run_files() {
+  __testing__frameworks__bats__run_files__cfg="$1"
   shift
-  __testing__frameworks__bats__run_shard__jobs="$(__testing__frameworks__bats__jobs "$__testing__frameworks__bats__run_shard__cfg")"
-  __testing__frameworks__bats__run_shard__timeout="$(__testing__frameworks__bats__test_timeout "$__testing__frameworks__bats__run_shard__cfg")"
-  __testing__frameworks__bats__run_shard__files="$(testing__shard__files "$(printf '%s\n' "$@")")"
+  __testing__frameworks__bats__run_files__jobs="$(__testing__frameworks__bats__jobs "$__testing__frameworks__bats__run_files__cfg")"
+  __testing__frameworks__bats__run_files__timeout="$(__testing__frameworks__bats__test_timeout "$__testing__frameworks__bats__run_files__cfg")"
 
-  __testing__frameworks__bats__run_shard__bin="$(__testing__frameworks__bats__binary)"
-  if ! @defined "$__testing__frameworks__bats__run_shard__bin"; then
+  __testing__frameworks__bats__run_files__bin="$(__testing__frameworks__bats__binary)"
+  if ! @defined "$__testing__frameworks__bats__run_files__bin"; then
     error "bats: no bats binary found"
     return 1
   fi
 
-  set --
-  while IFS= read -r __testing__frameworks__bats__run_shard__file; do
-    if @defined "$__testing__frameworks__bats__run_shard__file"; then
-      set -- "$@" "$__testing__frameworks__bats__run_shard__file"
-    fi
-  done <<EOF
-$__testing__frameworks__bats__run_shard__files
-EOF
-
-  if [ "$#" -eq 0 ]; then
-    log "bats: shard $(testing__shard__label) has no test files; the other shards run them."
-    return 0
-  fi
-
-  BATS_TEST_TIMEOUT="$__testing__frameworks__bats__run_shard__timeout" \
-    "$__testing__frameworks__bats__run_shard__bin" \
-    --jobs "$__testing__frameworks__bats__run_shard__jobs" \
+  BATS_TEST_TIMEOUT="$__testing__frameworks__bats__run_files__timeout" \
+    "$__testing__frameworks__bats__run_files__bin" \
+    --jobs "$__testing__frameworks__bats__run_files__jobs" \
     "$@"
 }
 
@@ -97,26 +77,26 @@ The bats framework runner; inner @-roles re-home to bats_<role> on load.
 DOC
 @runner.bats() {
   :<<'FUN'
-Runs bats against this job's shard of the given $PROJ-relative test files,
-passing its exit code. bats runs exactly the files it is handed, as many at
-a time as the suite config's `jobs` names, each test bounded by the config's
-`test_timeout_secs`.
+Runs bats against the given $PROJ-relative test files, passing its exit
+code. bats runs exactly the files it is handed, as many at a time as the
+suite config's `jobs` names, each test bounded by the config's
+`test_timeout_secs`. The dispatcher deals a parallel job's share of a suite
+before it gets here (lib/testing/dispatch.sh).
 FUN
   @run_selected() {
     if [ "$#" -lt 2 ]; then
       error "bats_run_selected: no test files specified"
       return 1
     fi
-    __testing__frameworks__bats__run_shard "$@"
+    __testing__frameworks__bats__run_files "$@"
   }
 
   :<<'FUN'
-Runs this job's shard of the whole bats suite under $PROJ/test, skipping
-vendored libs and hidden paths, as many tests at a time as the suite
-config's `jobs` names, each test bounded by the config's `test_timeout_secs`.
-A hidden path is one whose own name begins with a dot, so a project checked
-out below a dotted directory is not mistaken for one and left with nothing
-to run.
+Runs the whole bats suite under $PROJ/test, skipping vendored libs and
+hidden paths, as many tests at a time as the suite config's `jobs` names,
+each test bounded by the config's `test_timeout_secs`. A hidden path is one
+whose own name begins with a dot, so a project checked out below a dotted
+directory is not mistaken for one and left with nothing to run.
 FUN
   @run_all() {
     if [ ! -d "$PROJ/test" ]; then
@@ -127,7 +107,8 @@ FUN
     __bats_run_all__cfg="$1"
     __bats_run_all__files="$(find "$PROJ/test" \
       \( -name '.*' -o -path '*/lib/bats-*' \) -prune \
-      -o -type f -name '*.bats' -print
+      -o -type f -name '*.bats' -print \
+      | sort
     )"
     set --
     while IFS= read -r __bats_run_all__file; do
@@ -137,7 +118,7 @@ FUN
     done <<EOF
 $__bats_run_all__files
 EOF
-    __testing__frameworks__bats__run_shard "$__bats_run_all__cfg" "$@"
+    __testing__frameworks__bats__run_files "$__bats_run_all__cfg" "$@"
   }
 
   :<<'FUN'

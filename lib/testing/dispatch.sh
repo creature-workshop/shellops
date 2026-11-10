@@ -5,6 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/selectors/api.sh" \
   "$SHELLOPS_DIR/lib/testing/escapes.sh" \
   "$SHELLOPS_DIR/lib/testing/metrics/api.sh" \
+  "$SHELLOPS_DIR/lib/testing/shard.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/fingerprint/api.sh" \
   "$SHELLOPS_DIR/lib/http/api.sh"
@@ -49,6 +50,10 @@ fingerprint__secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 Co-located filter that unions two suite-keyed selection maps, resolved under
 $SHELLOPS_DIR.
 CONST
+# CONST: The newline a struct array of files is joined with to deal it.
+__testing__dispatch__NL='
+'
+
 __testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
 
 # CONST: The review label that forces a full run, bypassing impacted-test selection.
@@ -1352,6 +1357,15 @@ __testing__dispatch__run_suite_in_full() {
     return 1
   fi
 
+  if @is_true "$(testing__shard__is_partial)"; then
+    __testing__dispatch__run_suite_in_full_shard \
+      "$1" \
+      "$2" \
+      "$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__collect" \
+      "$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner"
+    return
+  fi
+
   log "testing/dispatch: running full suite '$1' via runner '$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__runner'."
   __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__total="$(testing__metrics__suite_total "$2")"
   __testing__dispatch__run_suite_in_full__testing_dispatch__in_full__started="$(time__epoch_seconds)"
@@ -1372,6 +1386,128 @@ __testing__dispatch__run_suite_in_full() {
     ""
 
   return "$__testing__dispatch__run_suite_in_full__testing_dispatch__in_full__failed"
+}
+
+:<<'FUN'
+Runs this job's shard of a suite in full, when the job is one of several
+parallel jobs. The suite's files are dealt to the shards as
+lib/testing/shard.sh describes and this shard's share goes to the runner's
+run_selected role, so the shards together run the suite once and each
+records the share it ran. A shard dealt no file runs nothing and records
+that. A suite with no file layout cannot be dealt, so the first shard runs
+it in full and the other shards leave it, recording a row that counts
+nothing.
+
+  $1 suite   $2 suite config   $3 collect or ""   $4 runner
+FUN
+__testing__dispatch__run_suite_in_full_shard() {
+  __testing__dispatch__run_suite_in_full_shard__suite="$1"
+  __testing__dispatch__run_suite_in_full_shard__cfg="$2"
+  __testing__dispatch__run_suite_in_full_shard__collect="$3"
+  __testing__dispatch__run_suite_in_full_shard__runner="$4"
+
+  @get __testing__dispatch__run_suite_in_full_shard__root "$2" '.root' ''
+  if ! @defined "$__testing__dispatch__run_suite_in_full_shard__root"; then
+    __testing__dispatch__run_undealt_suite "$@"
+    return
+  fi
+
+  __testing__dispatch__run_suite_in_full_shard__all="$(testing__suite_files "$2")"
+  @len __testing__dispatch__run_suite_in_full_shard__total "$__testing__dispatch__run_suite_in_full_shard__all"
+  __testing__dispatch__run_suite_in_full_shard__files="$(__testing__dispatch__dealt_files \
+    "$__testing__dispatch__run_suite_in_full_shard__all"
+  )"
+  @len __testing__dispatch__run_suite_in_full_shard__count "$__testing__dispatch__run_suite_in_full_shard__files"
+  log "testing/dispatch: running full suite '$1' via runner '$4', shard $(testing__shard__label): $__testing__dispatch__run_suite_in_full_shard__count of $__testing__dispatch__run_suite_in_full_shard__total file(s)."
+
+  __testing__dispatch__run_suite_in_full_shard__i=0
+  set --
+  while [ "$__testing__dispatch__run_suite_in_full_shard__i" -lt "$__testing__dispatch__run_suite_in_full_shard__count" ]; do
+    @get __testing__dispatch__run_suite_in_full_shard__file "$__testing__dispatch__run_suite_in_full_shard__files" ".[$__testing__dispatch__run_suite_in_full_shard__i]"
+    set -- "$@" "$__testing__dispatch__run_suite_in_full_shard__file"
+    __testing__dispatch__run_suite_in_full_shard__i=$((__testing__dispatch__run_suite_in_full_shard__i + 1))
+  done
+
+  __testing__dispatch__run_suite_in_full_shard__started="$(time__epoch_seconds)"
+  __testing__dispatch__run_suite_in_full_shard__failed=0
+  if [ "$#" -gt 0 ]; then
+    __testing__dispatch__invoke_runner \
+      "$__testing__dispatch__run_suite_in_full_shard__collect" \
+      "$__testing__dispatch__run_suite_in_full_shard__runner" \
+      "$__testing__dispatch__run_suite_in_full_shard__cfg" \
+      "$@" \
+      || __testing__dispatch__run_suite_in_full_shard__failed=1
+  fi
+  __testing__dispatch__note_row \
+    "$__testing__dispatch__run_suite_in_full_shard__collect" \
+    "$__testing__dispatch__run_suite_in_full_shard__suite" \
+    "$__testing__dispatch__run_suite_in_full_shard__runner" \
+    "$__testing__dispatch__run_suite_in_full_shard__count" \
+    "$__testing__dispatch__run_suite_in_full_shard__total" \
+    "$__testing__dispatch__run_suite_in_full_shard__started" \
+    "$(__testing__dispatch__status_word "$__testing__dispatch__run_suite_in_full_shard__failed")" \
+    ""
+
+  return "$__testing__dispatch__run_suite_in_full_shard__failed"
+}
+
+:<<'FUN'
+Runs a suite that cannot be dealt, since it has no file layout, on the first
+shard only: that shard runs it in full through run_all and records it as an
+undealt run does; every other shard leaves it and records a row that counts
+nothing, so the fold still shows the suite once.
+
+  $1 suite   $2 suite config   $3 collect or ""   $4 runner
+FUN
+__testing__dispatch__run_undealt_suite() {
+  @get __testing__dispatch__run_undealt_suite__index "$(testing__shard)" '.index'
+  if [ "$__testing__dispatch__run_undealt_suite__index" -ne 1 ]; then
+    log "testing/dispatch: suite '$1' has no file layout to deal to the shards; shard 1 runs it, this one leaves it."
+    __testing__dispatch__note_row \
+      "$3" \
+      "$1" \
+      "$4" \
+      "" \
+      "" \
+      "$(time__epoch_seconds)" \
+      passed \
+      ""
+    return 0
+  fi
+
+  log "testing/dispatch: running full suite '$1' via runner '$4'; it has no file layout to deal to the shards, so this shard runs all of it."
+  __testing__dispatch__run_undealt_suite__started="$(time__epoch_seconds)"
+  __testing__dispatch__run_undealt_suite__failed=0
+  __testing__dispatch__invoke_runner "$3" "$4" "$2" \
+    || __testing__dispatch__run_undealt_suite__failed=1
+  __testing__dispatch__note_row \
+    "$3" \
+    "$1" \
+    "$4" \
+    "" \
+    "" \
+    "$__testing__dispatch__run_undealt_suite__started" \
+    "$(__testing__dispatch__status_word "$__testing__dispatch__run_undealt_suite__failed")" \
+    ""
+  return "$__testing__dispatch__run_undealt_suite__failed"
+}
+
+:<<'FUN'
+The files of <files> that this job's shard runs, as a struct array: every
+file when the job is one job, this shard's share when it is one of several.
+
+  $1 files (struct array)
+FUN
+__testing__dispatch__dealt_files() {
+  @join __testing__dispatch__dealt_files__lines "$1" "$__testing__dispatch__NL"
+  __testing__dispatch__dealt_files__dealt="$(testing__shard__files "$__testing__dispatch__dealt_files__lines")"
+  if ! @defined "$__testing__dispatch__dealt_files__dealt"; then
+    @arr __testing__dispatch__dealt_files__out
+    println "$__testing__dispatch__dealt_files__out"
+    return 0
+  fi
+  @split __testing__dispatch__dealt_files__out "$__testing__dispatch__dealt_files__dealt"
+  println "$__testing__dispatch__dealt_files__out"
 }
 
 :<<'FUN'
@@ -1537,7 +1673,10 @@ testing__dispatch_selected() {
 
 :<<'FUN'
 Runs one suite's files through its runner. Returns 0 on success (or when the
-suite has no files), 1 on a missing runner or a failing run.
+suite has no files), 1 on a missing runner or a failing run. A job that is
+one of several parallel jobs runs this shard's share of the files, as
+lib/testing/shard.sh deals them, and records that share; the shards together
+run the selection once.
 
 When $4 is "collect", test output goes to fd 3 and the suite row is printed.
 
@@ -1545,7 +1684,7 @@ When $4 is "collect", test output goes to fd 3 and the suite row is printed.
 FUN
 __testing__dispatch__run_suite() {
   __testing__dispatch__run_suite__suite="$1"
-  __testing__dispatch__run_suite__files="$2"
+  __testing__dispatch__run_suite__files="$(__testing__dispatch__dealt_files "$2")"
   __testing__dispatch__run_suite__collect="${4:-}"
   @len __testing__dispatch__run_suite__count "$__testing__dispatch__run_suite__files"
   @get __testing__dispatch__run_suite__runner "$3" \

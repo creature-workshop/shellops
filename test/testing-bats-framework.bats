@@ -64,13 +64,6 @@ write_slow_fixture() {
   printf '%s' "$TEST_PROJ/$rel"
 }
 
-# Runs the runner's role $1 with the remaining arguments as shard $2 of $3,
-# the way GitLab's parallel jobs are told their place.
-as_shard() {
-  local role="$1" index="$2" total="$3"
-  shift 3
-  CI_NODE_INDEX="$index" CI_NODE_TOTAL="$total" "$role" "$@"
-}
 
 @test "register: the bats adapter self-registers on import" {
   assert_equal "$(testing__adapter_registered "bats")" true
@@ -239,48 +232,6 @@ as_shard() {
   run bats_run_selected '{"test_timeout_secs":1}' "$(write_slow_fixture slow.bats 5)"
   assert_failure
   assert_output --partial "timeout after 1s"
-}
-
-@test "run_selected: one of several shards runs its share of the files, sorted" {
-  setup_proj
-  stub_bats
-
-  run as_shard bats_run_selected 1 2 "{}" c.bats a.bats b.bats
-  assert_success
-  assert_output --partial "ARGV: --jobs 1 a.bats c.bats"
-
-  run as_shard bats_run_selected 2 2 "{}" c.bats a.bats b.bats
-  assert_success
-  assert_output --partial "ARGV: --jobs 1 b.bats"
-}
-
-@test "run_selected: a shard with no file runs nothing and passes" {
-  setup_proj
-  stub_bats
-
-  run as_shard bats_run_selected 3 3 "{}" a.bats b.bats
-  assert_success
-  refute_output --partial "ARGV:"
-  assert_output --partial "has no test files"
-}
-
-@test "run_all: one of several shards runs its share of the suite" {
-  setup_proj
-  stub_bats
-  write_fixture test/one.bats pass >/dev/null
-  write_fixture test/two.bats pass >/dev/null
-  write_fixture test/three.bats pass >/dev/null
-
-  run as_shard bats_run_all 1 2 "{}"
-  assert_success
-  assert_output --partial "test/one.bats"
-  assert_output --partial "test/two.bats"
-  refute_output --partial "test/three.bats"
-
-  run as_shard bats_run_all 2 2 "{}"
-  assert_success
-  assert_output --partial "test/three.bats"
-  refute_output --partial "test/one.bats"
 }
 
 @test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {

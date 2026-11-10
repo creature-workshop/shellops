@@ -79,6 +79,35 @@ __testing__metrics__count() {
 }
 
 :<<'PUB_FUN'
+The test files a suite runs in full, as a struct array of $PROJ-relative
+paths, sorted: the tracked files under the suite's root that match its
+globs and none of its excludes. Empty for a suite with no root, whose runner
+runs something other than files.
+
+  testing__suite_files '{"runner":"bats","root":"test","glob":"*.bats"}'
+    ->  ["test/a.bats", "test/b.bats"]
+
+args:
+  $1  The suite config (effective)
+PUB_FUN
+testing__suite_files() {
+  @get __testing__suite_files__root "$1" '.root' ''
+  if ! @defined "$__testing__suite_files__root"; then
+    @arr __testing__suite_files__out
+    println "$__testing__suite_files__out"
+    return 0
+  fi
+
+  @arr __testing__suite_files__roots "$__testing__suite_files__root"
+  __testing__suite_files__globs="$(testing__suite_patterns "$1" '.glob')"
+  __testing__suite_files__excludes="$(testing__suite_patterns "$1" '.exclude')"
+  testing__glob_files \
+    "$__testing__suite_files__roots" \
+    "$__testing__suite_files__globs" \
+    "$__testing__suite_files__excludes"
+}
+
+:<<'PUB_FUN'
 The test files a suite runs in full, as a count -- the denominator the selected
 count is a fraction of. Empty for a suite with no root, whose runner counts
 something other than files.
@@ -88,19 +117,12 @@ something other than files.
 Usage: testing__metrics__suite_total "$suite_cfg"
 PUB_FUN
 testing__metrics__suite_total() {
-  @get __testing__metrics__suite_total__root "$1" '.root'
+  @get __testing__metrics__suite_total__root "$1" '.root' ''
   if ! @defined "$__testing__metrics__suite_total__root"; then
     return 0
   fi
 
-  @arr __testing__metrics__suite_total__roots "$__testing__metrics__suite_total__root"
-  __testing__metrics__suite_total__globs="$(testing__suite_patterns "$1" '.glob')"
-  __testing__metrics__suite_total__excludes="$(testing__suite_patterns "$1" '.exclude')"
-  __testing__metrics__suite_total__files="$(testing__glob_files \
-    "$__testing__metrics__suite_total__roots" \
-    "$__testing__metrics__suite_total__globs" \
-    "$__testing__metrics__suite_total__excludes"
-  )"
+  __testing__metrics__suite_total__files="$(testing__suite_files "$1")"
   @len __testing__metrics__suite_total__out "$__testing__metrics__suite_total__files"
   println "$__testing__metrics__suite_total__out"
 }

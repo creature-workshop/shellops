@@ -7,6 +7,10 @@ SHELLOPS_DIR="$(cd "$TEST_DIR/.." && pwd)"
 export SHELLOPS_DIR
 export PROJ="$TEST_DIR"
 
+# The suite may itself run as one shard of a parallel CI job. A test that
+# dispatches a run or writes a record is the one job unless it says otherwise.
+unset CI_NODE_INDEX CI_NODE_TOTAL
+
 source "$TEST_DIR/helpers/untraced.bash"
 
 untraced source "$SHELLOPS_DIR/.envrc"
