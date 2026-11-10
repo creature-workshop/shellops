@@ -27,9 +27,13 @@ evidence has to exist before the decision to switch selection on, not after it.
   testing__metrics__suite_row                 one suite's share of the run
   testing__metrics__emit                      write the record, echoing its path
   testing__metrics__record_verdict            put the escape check's verdict on a record
-  testing__metrics__records                   read a directory's records
+  testing__metrics__records                   read a directory's records, sharded runs folded
+  testing__metrics__fold_files                one run's record from its shards' files
+  testing__metrics__run_files                 the files of the run a record belongs to
   testing__metrics__latest_record_file        the newest record's file
+  testing__metrics__latest_record_files       the newest run's files, every shard
   testing__metrics__record_file_for_review    the newest record's file of one review
+  testing__metrics__record_files_for_review   the newest run's files of one review, every shard
   testing__metrics__collect                   copy in the merged reviews' records
   testing__metrics__collect_review            copy in one review's record
   testing__metrics__rollup                    aggregate records into rollout numbers
