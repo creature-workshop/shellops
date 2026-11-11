@@ -28,21 +28,6 @@ CONST
 __testing__resolver__DIR="$SHELLOPS_DIR/lib/testing"
 
 : <<'CONST'
-The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
-argv entry at MAX_ARG_STRLEN -- no getconf name, no /proc entry, only the
-kernel's own definition of PAGE_SIZE * 32 counting the terminating NUL, in
-include/uapi/linux/binfmts.h:
-
-  https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/include/uapi/linux/binfmts.h
-
-This is that figure for 4 KiB pages, less the NUL. A larger-page kernel raises
-the real cap, so the constant only ever errs toward refusing a payload that
-would exec -- and the guard below reports that refusal rather than leaving a
-failure the caller cannot see.
-CONST
-__testing__resolver__MAX_ARGV_BYTES=131071
-
-: <<'CONST'
 The rules the testing awk programs share, loaded ahead of a program that
 selects tests: the pathname, glob and area-coverage rules the resolver and
 the scorecard both select by.
@@ -55,31 +40,6 @@ area under. "new" is the reserved area name, never a real area, so it cannot
 collide with a manifest area.
 CONST
 __testing__resolver__ADHOC_AREA="new"
-
-:<<'PUB_FUN'
-Returns 0 when a struct fits in a jq argv value, and 1 with an error naming it
-when it does not. Test selection is a safety system: an oversized payload that
-merely killed the jq exec would drop a whole discovery strategy while the run
-still reported a complete map, so the size is checked before the exec rather
-than after.
-
-The count is bytes, which is the unit the kernel enforces the limit in. A path
-outside ASCII costs more bytes than it does characters, so the two counts are
-the same number only for a repo that has none.
-
-  label  what the payload is, for the error
-  struct the payload
-
-Usage: testing__resolver__fits_argv "changed files" "$files" || return 1
-PUB_FUN
-testing__resolver__fits_argv() {
-  __testing__resolver__fits_argv__bytes=$(( $(printf '%s' "$2" | wc -c) ))
-  if [ "$__testing__resolver__fits_argv__bytes" -le "$__testing__resolver__MAX_ARGV_BYTES" ]; then
-    return 0
-  fi
-  error "testing/resolver: $1 is $__testing__resolver__fits_argv__bytes bytes, over the ${__testing__resolver__MAX_ARGV_BYTES}-byte limit for a jq argument."
-  return 1
-}
 
 :<<'FUN'
 The files discovery may draw on: everything the git index holds for $PROJ, as a
@@ -104,7 +64,6 @@ area never shadows a nested one. Files matching no area contribute nothing.
 Usage: testing__areas_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__areas_for_paths() {
-  testing__resolver__fits_argv "the changed-file list" "$2" || return 1
   @run_awk __testing__areas_for_paths__out \
     "$__testing__resolver__DIR/areas_for_paths.awk" \
     "$1" \
@@ -129,7 +88,6 @@ resolves it; a picked area no file reaches is still named, with no files.
 Usage: testing__widened_by "$areas" "$picked" "$changed_files"
 PUB_FUN
 testing__widened_by() {
-  testing__resolver__fits_argv "the changed-file list" "$3" || return 1
   @run_awk __testing__widened_by__out \
     "$__testing__resolver__DIR/widened_by.awk" \
     "$1" \
@@ -150,7 +108,6 @@ does not cover, which the area/* reconcile flags with area/new.
 Usage: testing__unmapped_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__unmapped_for_paths() {
-  testing__resolver__fits_argv "the changed-file list" "$2" || return 1
   @run_awk __testing__unmapped_for_paths__out \
     "$__testing__resolver__DIR/unmapped_for_paths.awk" \
     "$1" \
@@ -286,8 +243,6 @@ Usage: testing__attach_own_tests "$areas" "$suites"
 PUB_FUN
 testing__attach_own_tests() {
   __testing__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
-  testing__resolver__fits_argv "the derived test map" \
-    "$__testing__attach_own_tests__derived" || return 1
   @run_awk __testing__attach_own_tests__out \
     "$__testing__resolver__DIR/attach_merge.awk" \
     "$1" \
@@ -332,8 +287,7 @@ __testing__resolver__attach_importers() {
 }
 
 :<<'FUN'
-The import graph over the tracked files, as {from, to} edges, checked to fit
-a jq argument.
+The import graph over the tracked files, as {from, to} edges.
 
 Usage: __testing__resolver__import_edges
 FUN
@@ -341,8 +295,6 @@ __testing__resolver__import_edges() {
   __testing__resolver__import_edges__edges="$(testing__imports__import_edges \
     "$(__testing__resolver__tracked_files)"
   )" || return 1
-  testing__resolver__fits_argv "the import edges" \
-    "$__testing__resolver__import_edges__edges" || return 1
   println "$__testing__resolver__import_edges__edges"
 }
 
@@ -384,9 +336,6 @@ __testing__resolver__derive_all() {
   __testing__resolver__derive_all__resolved="$(__testing__resolver__resolve_suites "$2")"
   __testing__resolver__derive_all__runner="$(__testing__resolver__runner_derived \
     "$1" "$__testing__resolver__derive_all__resolved")" || return 1
-  testing__resolver__fits_argv "the areas map" "$1" || return 1
-  testing__resolver__fits_argv "the runner-derived test map" \
-    "$__testing__resolver__derive_all__runner" || return 1
 
   @run_awk __testing__resolver__derive_all__out \
     "$__testing__resolver__DIR/derive_all.awk" \
@@ -597,8 +546,6 @@ __testing__resolver__runner_batch_strategy() {
     "$__testing__resolver__runner_batch_strategy__globs" \
     "$__testing__resolver__runner_batch_strategy__excludes"
   )" || return 1
-  testing__resolver__fits_argv "the batch-derived test map" \
-    "$__testing__resolver__runner_batch_strategy__derived" || return 1
 
   @run_awk __testing__resolver__runner_batch_strategy__out \
     "$__testing__resolver__DIR/runner_fold.awk" \
@@ -753,7 +700,6 @@ native package walk) so multi-glob/exclude semantics live in one place.
   $1 paths (struct array)   $2 globs (struct array)   $3 excludes (struct array)
 PUB_FUN
 testing__glob_files() {
-  testing__resolver__fits_argv "the path list" "$1" || return 1
   @run_awk __testing__glob_files__out \
     "$__testing__resolver__DIR/glob_files.awk" \
     "$(__testing__resolver__tracked_files)" \
@@ -776,7 +722,6 @@ candidate files with this.
   $3 excludes (struct array)
 PUB_FUN
 testing__glob_files_by_area() {
-  testing__resolver__fits_argv "the by-area path map" "$1" || return 1
 
   @run_awk __testing__glob_files_by_area__out \
     "$__testing__resolver__DIR/glob_files_by_area.awk" \
