@@ -38,7 +38,7 @@ setup() {
   export -f forge__wait_for_run
 
   function forge__create_commit_status() {
-    json_of "$1" >> "$STATUS_LOG"
+    { @to_json __logged "$1"; println "$__logged"; } >> "$STATUS_LOG"
   }
   export -f forge__create_commit_status
 }

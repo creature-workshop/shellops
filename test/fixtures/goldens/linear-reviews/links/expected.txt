@@ -27,7 +27,7 @@
 ]
 ## linear__reviews__links '[{"url":"https://gitlab.example.com/ksoft/shellops/-/jobs/54018"},{"url":"https://gitlab.elsewhere.example/ksoft/shellops/-/merge_requests/645"}]'
 []
-## linear__reviews__links '[{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"},{"url":"https://app.notion.com/p/3f964bb41da681318a49c92bc9faf238"}]' | jq -c "[.[] | .ref]"
+## plucked "$(linear__reviews__links '[{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"},{"url":"https://app.notion.com/p/3f964bb41da681318a49c92bc9faf238"}]')" .ref
 [
   "ksoft/shellops!645",
   "ksoft/shellops!650"

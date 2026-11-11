@@ -135,8 +135,10 @@ unset CI_MERGE_REQUEST_DIFF_BASE_SHA CI_COMMIT_SHA
 @obj review '.title' 'feat' '.body' 'Closes OPS-322'
 @arr no_comments
 records="\$(mention_records "\$options" "\$review" "\$no_comments" "OPS")"
-@to_json __shown \"\$(linear__mentioned_ids "\$records")\"; println \"\$__shown\"
-jq -r '.[] | select(.where == "thread") | .how' <<<"\$records" | sort -u
+@to_json __shown "\$(linear__mentioned_ids "\$records")"; println "\$__shown"
+@filter in_threads "\$records" silt__text_is .where thread
+@pluck how "\$in_threads" .how
+@println "\$how" | sort -u
 EOF
   assert_success
   # The conversation was handed in empty, so everything past OPS-322 came off

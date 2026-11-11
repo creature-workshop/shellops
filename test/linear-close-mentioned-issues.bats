@@ -234,7 +234,7 @@ comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
 @arr no_threads
 sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
-@println \"\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")\"
+@println "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")"
 rm -rf "\$TMPGIT"
 EOF
   assert_success
@@ -279,7 +279,7 @@ comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
 @arr no_threads
 sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
-@println \"\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")\"
+@println "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")"
 
 http_mock_request_log
 rm -rf "\$TMPGIT"
@@ -501,7 +501,7 @@ declared_on() {
 export PROJ="\$SHELLOPS_DIR"
 source "\$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 sources="\$(conversation_sources '$3')"
-@to_json __shown \"\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" OPS)")\"; println \"\$__shown\"
+@to_json __shown "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" OPS)")"; println "\$__shown"
 EOF
 }
 

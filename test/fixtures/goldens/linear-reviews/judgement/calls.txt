@@ -1,7 +1,7 @@
 # OPS-1: every review merged
 as attachments attachments_of page-1/page-1.json 0
-@obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+@obj options ".token" t; json_of "$(linear__reviews__judgement "$(golden__register_of attachments)" "$options")"
 
 # OPS-2: one review merged, one closed without merging
 as attachments attachments_of page-1/page-1.json 1
-@obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+@obj options ".token" t; json_of "$(linear__reviews__judgement "$(golden__register_of attachments)" "$options")"

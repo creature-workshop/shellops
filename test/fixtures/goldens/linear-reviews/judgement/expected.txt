@@ -1,6 +1,6 @@
 ## as attachments attachments_of page-1/page-1.json 0
 [{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/650#note_12"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/645/diffs"}]
-## @obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+## @obj options ".token" t; json_of "$(linear__reviews__judgement "$(golden__register_of attachments)" "$options")"
 {
   "status": "merged",
   "merged": [
@@ -11,7 +11,7 @@
 }
 ## as attachments attachments_of page-1/page-1.json 1
 [{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/495"},{"url":"https://gitlab.example.com/ksoft/shellops/-/merge_requests/507"},{"url":"https://app.notion.com/p/3f964bb41da681318a49c92bc9faf238"}]
-## @obj options ".token" t; linear__reviews__judgement "$(golden__register_of attachments)" "$options" | jq -c .
+## @obj options ".token" t; json_of "$(linear__reviews__judgement "$(golden__register_of attachments)" "$options")"
 {
   "status": "closed",
   "merged": [

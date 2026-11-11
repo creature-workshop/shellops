@@ -40,7 +40,7 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-conversation.j
 comments="\$(forge__list_review_comments "\$options")"
 @obj review '.title' 'Rename prompt-refs' '.body' 'Closes OPS-322'
 
-@to_json __shown \"\$(linear__review_mentions "\$review" "\$comments" "OPS")\"; println \"\$__shown\"
+@to_json __shown "\$(linear__review_mentions "\$review" "\$comments" "OPS")"; println "\$__shown"
 find_prompt="\$(forge__find_managed_comment "\$comments" "\$(linear__prompt_marker)")"
 @get prompt_id "\$find_prompt" '.id'
 println "\$prompt_id"

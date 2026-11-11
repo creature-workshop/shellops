@@ -25,6 +25,6 @@
     "ref": "ksoft/shellops!999"
   }
 ]
-## @obj options ".token" t; linear__reviews__states "$(golden__register_of links)" "$options" | jq -c .
+## @obj options ".token" t; json_of "$(linear__reviews__states "$(golden__register_of links)" "$options")"
 ERROR: GitLab merge request not found
 [{"ref":"ksoft/shellops!495","state":"closed"},{"ref":"ksoft/shellops!643","state":"open"},{"ref":"ksoft/shellops!645","state":"merged"},{"ref":"ksoft/shellops!999","state":"unknown"}]

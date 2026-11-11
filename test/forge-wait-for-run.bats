@@ -23,7 +23,7 @@ setup() {
   unset GITLAB_TOKEN OTHER_TOKEN
 
   function forge__wait_for_run() {
-    json_of "$1"
+    @to_json __logged "$1"; println "$__logged"
   }
   export -f forge__wait_for_run
 }

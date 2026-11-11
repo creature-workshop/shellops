@@ -16,7 +16,7 @@ setup() {
 # Prints the declared-closed IDs for $1 as compact JSON, code already stripped
 # the way the action strips it.
 closing() {
-  linear__extract_closing_ids "$(printf '%s\n' "$1" | markdown__strip_code)" "OPS" | jq -c .
+  json_of "$(linear__extract_closing_ids "$(printf '%s\n' "$1" | markdown__strip_code)" "OPS")"
 }
 
 @test "linear__extract_closing_ids: a bare mention declares nothing" {
