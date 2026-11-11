@@ -393,3 +393,34 @@ still-here'
   assert_success
   assert_output "$(printf '"12"|false|1|null|null\nstring')"
 }
+
+@test "@run_awk runs an awk program over a struct in one awk, with a struct given by --with and a value given by --arg" {
+  cat > "$BATS_TEST_TMPDIR/names.awk" <<'AWK'
+# Prints the names of the main list that the other list does not hold, each
+# with the prefix given, as a list.
+function main(line) {
+  tree_line(line)
+}
+
+BEGIN {
+  OTHER = tree_ahead()
+  ROOT = tree_open()
+}
+
+END {
+  for (node = NODE_FIRST[OTHER]; node != 0; node = NODE_NEXT[node]) {
+    held[text_of(node)] = 1
+  }
+  for (node = NODE_FIRST[ROOT]; node != 0; node = NODE_NEXT[node]) {
+    if (!(text_of(node) in held)) {
+      print_str(0, "kept", arg("prefix") text_of(node))
+    }
+  }
+}
+
+{ main($0) }
+AWK
+  run on_silt "@run_awk out '$BATS_TEST_TMPDIR/names.awk' '[\"a\",\"b\"]' --with '[\"a\"]' --arg prefix 'x/'; println \"\$out\""
+  assert_success
+  assert_output '0."kept":str="x/b"'
+}

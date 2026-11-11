@@ -2250,6 +2250,29 @@ PUB_FUN
   __structs__answer_to "$__structs__awk__out" "$__structs__awk__result"
 }
 
+:<<'PUB_FUN'
+Runs an awk program over a struct in one process, and returns what the
+program prints: a struct, or plain text. Use it for a transformation that
+loops over the members of a struct, where a callback for each member would
+start a process for each.
+
+The program reads the struct as a tree of nodes, through the functions of
+SILT's tree.awk, which silt__run loads ahead of it with SILT's line library
+(strata, shell/silt/awk). It prints its answer as SILT lines. A struct given
+with --with is read ahead of the main one, with tree_ahead(). A value given
+with --arg is read with arg("<name>").
+
+Usage: @run_awk <result> "$program_file" "$struct"
+       @run_awk <result> "$program_file" "$struct" --with "$other" --arg since "$since"
+PUB_FUN
+@run_awk() {
+  __structs__run_awk__out="$1"
+  __structs__answer_to "$__structs__run_awk__out" '' || return 1
+  shift
+  __structs__dispatch run_awk "$@" || return $?
+  __structs__answer_to "$__structs__run_awk__out" "$__structs__RESULT"
+}
+
 :<<'FUN'
 Runs the chosen backend's implementation of the verb <verb>,
 __structs__<backend>__<verb>, with the arguments after it, and refuses

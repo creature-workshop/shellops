@@ -1203,6 +1203,45 @@ __structs__silt__sorted() {
 }
 
 : <<'FUN'
+The SILT half of @run_awk: runs the awk program $1 over the struct $2 with
+silt__run, which starts one process. Every struct given with --with is
+read into a document first, and every other option goes to silt__run as it
+is. A map or a list the program prints is the result as it is, and a
+scalar is the result in its JSON spelling.
+FUN
+__structs__silt__run_awk() {
+  __structs__silt__run_awk__program="$1"
+  __structs__silt__read "@run_awk" "$2" || return 1
+  __structs__silt__run_awk__main="$__structs__silt__read__doc"
+  shift 2
+
+  __structs__silt__run_awk__left=$#
+  while [ "$__structs__silt__run_awk__left" -gt 0 ]; do
+    case "$1" in
+      --with)
+        __structs__silt__read "@run_awk" "${2-}" || return 1
+        set -- "$@" --with "$__structs__silt__read__doc"
+        __structs__silt__run_awk__left=$((__structs__silt__run_awk__left - 2))
+        shift 2
+        ;;
+      *)
+        set -- "$@" "$1"
+        __structs__silt__run_awk__left=$((__structs__silt__run_awk__left - 1))
+        shift
+        ;;
+    esac
+  done
+
+  silt__run __structs__silt__run_awk__printed \
+    "$__structs__silt__run_awk__program" \
+    "$__structs__silt__run_awk__main" \
+    "$@" \
+    || return $?
+  __structs__silt__struct "$__structs__silt__run_awk__printed"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
 The SILT half of @member: the value at the path $2 inside $1 as a struct,
 and null when the path holds nothing.
 FUN
