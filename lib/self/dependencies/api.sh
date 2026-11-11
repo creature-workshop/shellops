@@ -20,14 +20,14 @@ MODULE
 # CONST: The section of the lock the resolved graph sits under.
 __self__dependencies__SECTION='dependencies'
 
-# CONST: The jq that prints the imports of a dependencies section, from a lock of either shape.
-__self__dependencies__IMPORTS_JQ="$SHELLOPS_DIR/lib/self/dependencies/imports.jq"
+# CONST: The awk program that prints the imports of a dependencies section, from a lock of either shape.
+__self__dependencies__IMPORTS="$SHELLOPS_DIR/lib/self/dependencies/imports.awk"
 
-# CONST: The jq that places a new imports map on a dependencies section.
-__self__dependencies__WITH_IMPORTS_JQ="$SHELLOPS_DIR/lib/self/dependencies/with_imports.jq"
+# CONST: The awk program that places a new imports map on a dependencies section.
+__self__dependencies__WITH_IMPORTS="$SHELLOPS_DIR/lib/self/dependencies/with_imports.awk"
 
-# CONST: The jq that turns a resolver's registry into the tools map.
-__self__dependencies__TOOLS_JQ="$SHELLOPS_DIR/lib/self/dependencies/tools.jq"
+# CONST: The awk program that turns a resolver's registry into the tools map.
+__self__dependencies__TOOLS="$SHELLOPS_DIR/lib/self/dependencies/tools.awk"
 
 : <<'PUB_FUN'
 Prints the run-time trees that the lock of <root> records, the map under
@@ -50,7 +50,7 @@ args:
   $1  The repository's root; $PROJ when omitted
 PUB_FUN
 self__dependencies__imports() {
-  @jq __self__dependencies__imports__out "$__self__dependencies__IMPORTS_JQ" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")"
+  @run_awk __self__dependencies__imports__out "$__self__dependencies__IMPORTS" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")"
   println "$__self__dependencies__imports__out"
 }
 
@@ -69,7 +69,7 @@ PUB_FUN
 self__dependencies__set_imports() {
   __self__dependencies__set_imports__section="$(self__lock__get_section "$__self__dependencies__SECTION" "${2:-}")"
   @obj __self__dependencies__set_imports__input '.section' "$__self__dependencies__set_imports__section" '.imports' "$1"
-  @jq __self__dependencies__set_imports__section "$__self__dependencies__WITH_IMPORTS_JQ" "$__self__dependencies__set_imports__input"
+  @run_awk __self__dependencies__set_imports__section "$__self__dependencies__WITH_IMPORTS" "$__self__dependencies__set_imports__input"
   self__lock__set_section "$__self__dependencies__SECTION" "$__self__dependencies__set_imports__section" "${2:-}"
 }
 
@@ -108,6 +108,6 @@ args:
   $1  The resolver's registry: {<tool>: {channel, version, origin_dir, ...}}
 PUB_FUN
 self__dependencies__tools_of_registry() {
-  @jq __self__dependencies__tools_of_registry__out "$__self__dependencies__TOOLS_JQ" "$1"
+  @run_awk __self__dependencies__tools_of_registry__out "$__self__dependencies__TOOLS" "$1"
   println "$__self__dependencies__tools_of_registry__out"
 }
