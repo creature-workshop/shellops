@@ -31,6 +31,10 @@ Flags:
 HELP
 )"
 
+# CONST: A newline, to print the elements of a list one on a line.
+NEWLINE='
+'
+
 @arr ARG_PATHS
 ARG_TEMPLATE=""
 ARG_OUTDIR="./dist"
@@ -69,7 +73,7 @@ files. A path that is neither fails the call.
 FUN
 collect_sources() {
   @arr __collect_sources__list
-  @get __collect_sources__each "$1" '.[]'
+  @join __collect_sources__each "$1" "$NEWLINE"
   while IFS= read -r __collect_sources__path; do
     @defined "$__collect_sources__path" || continue
     if [ -d "$__collect_sources__path" ]; then
@@ -130,7 +134,7 @@ render_all() {
   fi
 
   mkdir -p "$__render_all__outdir"
-  @get __render_all__each "$__render_all__sources" '.[]'
+  @join __render_all__each "$__render_all__sources" "$NEWLINE"
   @arr __render_all__pdfs
   while IFS= read -r __render_all__source; do
     @defined "$__render_all__source" || continue

@@ -119,13 +119,13 @@ __forgejo__render_endpoint() {
 __forgejo__release_endpoint() {
   @let "$1" __forgejo__release_endpoint__ owner repo
   if ! @defined "$__forgejo__release_endpoint__owner"; then
-    @dump __forgejo__release_endpoint__dump_4 "$1" 'del(.token)'
+    __forgejo__release_endpoint__dump_4="$(forge__base__options_without_token "$1")"
     error "Cannot format release endpoint. No owner is defined: $__forgejo__release_endpoint__dump_4"
     return 1
   fi
 
   if ! @defined "$__forgejo__release_endpoint__repo"; then
-    @dump __forgejo__release_endpoint__dump_5 "$1" 'del(.token)'
+    __forgejo__release_endpoint__dump_5="$(forge__base__options_without_token "$1")"
     error "Cannot format release endpoint. No repo is defined: $__forgejo__release_endpoint__dump_5"
     return 1
   fi
@@ -150,7 +150,7 @@ __forgejo__pull_requests_endpoint() {
     || __forgejo__pull_requests_endpoint__repo="$(manifest__get repo)"
 
   if ! @defined "$__forgejo__pull_requests_endpoint__owner" || ! @defined "$__forgejo__pull_requests_endpoint__repo"; then
-    @dump __forgejo__pull_requests_endpoint__dump_6 "$1" 'del(.token)'
+    __forgejo__pull_requests_endpoint__dump_6="$(forge__base__options_without_token "$1")"
     error "Cannot create pull requests endpoint. Missing owner or repo: $__forgejo__pull_requests_endpoint__dump_6"
     return 1
   fi
@@ -189,7 +189,7 @@ __forgejo__comments_endpoint() {
 __forgejo__labels_endpoint() {
   @let "$1" __forgejo__labels_endpoint__ owner repo
   if ! @defined "$__forgejo__labels_endpoint__owner" || ! @defined "$__forgejo__labels_endpoint__repo"; then
-    @dump __forgejo__labels_endpoint__dump_10 "$1" 'del(.token)'
+    __forgejo__labels_endpoint__dump_10="$(forge__base__options_without_token "$1")"
     error "Cannot format labels endpoint. Missing owner or repo: $__forgejo__labels_endpoint__dump_10"
     return 1
   fi
@@ -201,7 +201,7 @@ __forgejo__labels_endpoint() {
 __forgejo__label_endpoint() {
   @let "$1" __forgejo__label_endpoint__ owner repo label_id
   if ! @defined "$__forgejo__label_endpoint__owner" || ! @defined "$__forgejo__label_endpoint__repo" || ! @defined "$__forgejo__label_endpoint__label_id"; then
-    @dump __forgejo__label_endpoint__dump_11 "$1" 'del(.token)'
+    __forgejo__label_endpoint__dump_11="$(forge__base__options_without_token "$1")"
     error "Cannot format label endpoint. Missing owner, repo, or label_id: $__forgejo__label_endpoint__dump_11"
     return 1
   fi

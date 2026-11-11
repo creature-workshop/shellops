@@ -166,7 +166,7 @@ run_failed_or_was_cancelled() {
 
 most_recent_failed_run_id() {
   @filter __most_recent_failed_run_id__failed "$1" run_failed_or_was_cancelled
-  @get __most_recent_failed_run_id__out "$__most_recent_failed_run_id__failed" '.[0].id // empty'
+  @get __most_recent_failed_run_id__out "$__most_recent_failed_run_id__failed" '.[0].id' ''
   println "$__most_recent_failed_run_id__out"
 }
 

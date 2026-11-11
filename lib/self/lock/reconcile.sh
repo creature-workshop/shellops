@@ -89,7 +89,7 @@ __self__lock__reconcile__item() {
     __self__lock__reconcile__item__entry="$(__self__lock__reconcile__settle_unknown "$__self__lock__reconcile__item__input" "$__self__lock__reconcile__item__name")" || return 1
   fi
   __self__lock__reconcile__item__entry="$(__self__lock__reconcile__on_system "$__self__lock__reconcile__item__entry")"
-  @set __self__lock__reconcile__RECORDED "$__self__lock__reconcile__RECORDED" ".[\"$__self__lock__reconcile__item__name\"]" "$__self__lock__reconcile__item__entry"
+  @set __self__lock__reconcile__RECORDED "$__self__lock__reconcile__RECORDED" ".\"$__self__lock__reconcile__item__name\"" "$__self__lock__reconcile__item__entry"
 }
 
 : <<'FUN'
@@ -157,7 +157,7 @@ __self__lock__reconcile__known_id() {
     println "$__self__lock__reconcile__known_id__declared"
     return 0
   fi
-  @get __self__lock__reconcile__known_id__recorded "$__self__lock__reconcile__RECORDED" ".[\"$2\"]" ''
+  @get __self__lock__reconcile__known_id__recorded "$__self__lock__reconcile__RECORDED" ".\"$2\"" ''
   if ! @defined "$__self__lock__reconcile__known_id__recorded"; then
     return 0
   fi

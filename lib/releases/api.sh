@@ -254,12 +254,14 @@ Usage: releases__format_bullet <entry>
 PUB_FUN
 releases__format_bullet() {
   __releases__format_bullet__entry="$1"
-  # shellcheck disable=SC2016
-  __releases__format_bullet__label_template='"`\(.)`"'
 
   @let "$__releases__format_bullet__entry" __releases__format_bullet__ title review_number author inline_labels
 
-  @join __releases__format_bullet__prefix "$__releases__format_bullet__inline_labels" " " "$__releases__format_bullet__label_template"
+  # Each label as inline code: the labels joined by the backticks between
+  # two of them, and one backtick at each end.
+  # shellcheck disable=SC2016  # the backticks are text, not a command
+  @join __releases__format_bullet__prefix "$__releases__format_bullet__inline_labels" '` `'
+  __releases__format_bullet__prefix="${__releases__format_bullet__prefix:+\`$__releases__format_bullet__prefix\`}"
   __releases__format_bullet__ref="$(forge__review_ref "$__releases__format_bullet__review_number")"
   echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (${__releases__format_bullet__ref}) @${__releases__format_bullet__author}"
   @unlet __releases__format_bullet__ title review_number author inline_labels

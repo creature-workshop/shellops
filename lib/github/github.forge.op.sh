@@ -397,7 +397,8 @@ FUN
       if @len __at12 "$__github_merged_reviews_since__result"; [ "$__at12" -lt "$__github__PAGE_LIMIT" ]; then
         break
       fi
-      if @get __at13 "$__github_merged_reviews_since__result" '.[-1].updated_at' ''; @defined "$1" && [ "$__at13" \< "$1" ]; then
+      @last __github_merged_reviews_since__oldest "$__github_merged_reviews_since__result"
+      if @get __at13 "$__github_merged_reviews_since__oldest" '.updated_at' ''; @defined "$1" && [ "$__at13" \< "$1" ]; then
         break
       fi
       __github_merged_reviews_since__page=$((__github_merged_reviews_since__page + 1))

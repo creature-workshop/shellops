@@ -10,6 +10,10 @@ MODULE
 TARBALL_DEFAULT_FORMAT="tar.gz"
 TARBALL_ARTIFACTS_SCHEMA="${SHELLOPS_DIR}/lib/tarball/artifacts.schema.json"
 
+# CONST: A newline, to print the paths of the artifacts one on a line.
+__tarball__NL='
+'
+
 : <<'PUB_FUN'
 Validates an artifacts JSON array: checks schema conformance and verifies
 that every listed file path exists on disk.
@@ -91,7 +95,7 @@ tarball__load_artifacts() {
     return 1
   fi
 
-  @get __tarball__load_artifacts__out "$__tarball__load_artifacts__json" '.[]'
+  @join __tarball__load_artifacts__out "$__tarball__load_artifacts__json" "$__tarball__NL"
   println "$__tarball__load_artifacts__out"
 }
 

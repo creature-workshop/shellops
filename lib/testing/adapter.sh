@@ -445,8 +445,8 @@ __testing__adapter__merge_effective() {
 :<<'PUB_FUN'
 Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
 string becomes a single-element array, an array passes through, anything absent
-becomes []. Pure jq, so a pattern whose text is itself valid JSON (e.g. "true")
-stays a string and is not re-parsed.
+becomes []. A pattern whose text is itself valid JSON (e.g. "true") stays a
+string.
 
 args:
   $1  The suite definition
@@ -455,9 +455,30 @@ args:
 Usage: testing__suite_patterns "$suite_def" '.glob'
 PUB_FUN
 testing__suite_patterns() {
-  @arr __testing__suite_patterns__none
-  @get __testing__suite_patterns__out "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$__testing__suite_patterns__none"
-  println "$__testing__suite_patterns__out"
+  @member __testing__suite_patterns__field "$1" "$2"
+  @typeof __testing__suite_patterns__type "$__testing__suite_patterns__field"
+
+  case "$__testing__suite_patterns__type" in
+    array) println "$__testing__suite_patterns__field" ;;
+    string) __testing__adapter__one_pattern "$__testing__suite_patterns__field" ;;
+    *) __testing__adapter__no_patterns ;;
+  esac
+}
+
+:<<'FUN'
+Prints a struct array of the one pattern $1, a struct string.
+FUN
+__testing__adapter__one_pattern() {
+  @arr __testing__adapter__one_pattern__out "$1"
+  println "$__testing__adapter__one_pattern__out"
+}
+
+:<<'FUN'
+Prints the empty struct array, for a suite whose field has no pattern.
+FUN
+__testing__adapter__no_patterns() {
+  @arr __testing__adapter__no_patterns__out
+  println "$__testing__adapter__no_patterns__out"
 }
 
 :<<'PUB_FUN'

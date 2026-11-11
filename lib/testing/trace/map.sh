@@ -275,7 +275,8 @@ __testing__trace__map__diffs() {
     println "$__testing__trace__map__diffs__out"
     return 0
   fi
-  @get __testing__trace__map__diffs__commits "$1" '[.suites[].tests[].commit | strings] | unique'
+  @run_awk __testing__trace__map__diffs__commits "$SHELLOPS_DIR/lib/testing/trace/entry_commits.awk" "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   @obj __testing__trace__map__diffs__obj_17
   @unwrap __testing__trace__map__diffs__unwrap_18 "$2"
   @reduce __testing__trace__map__diffs__out __testing__trace__map__diff \

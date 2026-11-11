@@ -34,7 +34,8 @@ __github__open_http_opts() {
 }
 
 __github__release_body() {
-  @dump __github__release_body__out "$1" "{tag_name,name,body,prerelease}"
+  @pick __github__release_body__fields "$1" tag_name name body prerelease
+  @dump __github__release_body__out "$__github__release_body__fields"
   println "$__github__release_body__out"
 }
 

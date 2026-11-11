@@ -67,7 +67,8 @@ releases__attempt__run() {
     "$__releases__attempt__run__candidate" \
     "$__releases__attempt__run__version"
   )"
-  @get __releases__attempt__run__top "$__releases__attempt__run__tiers" '.[-1]'
+  @last __releases__attempt__run__last "$__releases__attempt__run__tiers"
+  @unwrap __releases__attempt__run__top "$__releases__attempt__run__last"
   @reduce __releases__attempt__run__outcome \
     __releases__attempt__earn \
     "$__releases__attempt__run__tiers" \
