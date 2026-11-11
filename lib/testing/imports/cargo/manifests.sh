@@ -9,7 +9,7 @@ Reading the crates a Cargo manifest depends on, from the manifest alone.
 
 One awk pass over every manifest (manifest_deps.awk) records each dependency
 that names a path, each that defers to the workspace, and each path the
-workspace root declares; edges.jq then resolves every one to the manifest it
+workspace root declares; edges.awk then resolves every one to the manifest it
 names, so no cargo has to be installed to read the graph.
 FRAGMENT
 
@@ -35,7 +35,10 @@ testing__imports__cargo__edges() {
   )" || return 1
   @split __testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_RECORDS" || return 1
 
-  @jq __testing__imports__cargo__edges__out "$__testing__imports__cargo__DIR/edges.jq" "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES"
+  @run_awk __testing__imports__cargo__edges__out "$__testing__imports__cargo__DIR/edges.awk" \
+    "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk"
   println "$__testing__imports__cargo__edges__out"
 }
 
