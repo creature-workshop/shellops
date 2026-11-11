@@ -63,7 +63,7 @@ write_legacy_manifest() {
   write_tools_yaml
   run self__config__load tools
   assert_success
-  [ "$(printf '%s' "$output" | jq -S .)" = "$(jq -S . "$FIXTURES/config.fixture.json")" ]
+  [ "$(sorted_json_of "$output")" = "$(sorted_json_of "$(cat "$FIXTURES/config.fixture.json")")" ]
 }
 
 @test "self__config__load: reads the root file it replaces when the YAML file is absent" {

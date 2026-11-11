@@ -355,7 +355,7 @@ stage_shard() {
 
   run testing__metrics__fold_files "$(testing__metrics__record_files_for_review 42)"
   assert_success
-  assert_equal "$(jq -c '.selection.selected' <<< "$(json_of "$output")")" '3'
+  assert_equal "$(json_at "$(json_of "$output")" .selection.selected)" '3'
 }
 
 @test "record_file_for_review: the newest record of the review, by name order" {

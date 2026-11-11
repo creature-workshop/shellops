@@ -14,7 +14,7 @@ setup() {
 
 # The struct a verb printed, compacted, so a case can compare it whole.
 compact() {
-  jq -c . <<< "$1"
+  json_of "$1"
 }
 
 @test "git__command_invocations: reads dir, verb, and args past git's own flags" {

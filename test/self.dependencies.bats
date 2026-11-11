@@ -79,5 +79,5 @@ setup() {
 @test "self__dependencies__tools_of_registry: the registry by channel, the git channel kept, without the channel and the origin of each entry" {
   run self__dependencies__tools_of_registry "$(cat "$SHELLOPS_DIR/lib/self/dependencies/registry.fixture.json")"
   assert_success
-  [ "$(printf '%s' "$output" | jq -S .)" = "$(jq -S . "$SHELLOPS_DIR/lib/self/dependencies/tools.fixture.json")" ]
+  [ "$(sorted_json_of "$output")" = "$(sorted_json_of "$(cat "$SHELLOPS_DIR/lib/self/dependencies/tools.fixture.json")")" ]
 }

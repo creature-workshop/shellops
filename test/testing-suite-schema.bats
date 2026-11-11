@@ -166,7 +166,7 @@ setup() {
 
 @test "drift: the static testmap suites block mirrors the runtime composition" {
   local runtime static
-  runtime="$(testing__suites_schema | jq -S .)"
+  runtime="$(sorted_json_of "$(testing__suites_schema)")"
   static="$(jq -S '.properties.suites' \
     "$SHELLOPS_DIR/schema/testmap.schema.json")"
 

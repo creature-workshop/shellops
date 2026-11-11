@@ -52,7 +52,7 @@ teardown() {
   # pretty-printed, so the record compacts them: one call, one line.
   spy_discover_all() {
     printf '%s|%s|%s|%s\n' \
-      "$1" "$(jq -c . <<< "$2")" "$(jq -c . <<< "$3")" "$(jq -c . <<< "$4")" \
+      "$1" "$(json_of "$2")" "$(json_of "$3")" "$(json_of "$4")" \
       >> "$TEST_PROJ/calls"
     echo '{}'
   }

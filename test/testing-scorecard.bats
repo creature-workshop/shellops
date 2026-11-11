@@ -142,9 +142,9 @@ make_untracked_specs_proj() {
     load_fixture
 
     actual="$(testing__scorecard__scorecard)"
-    if ! diff <(jq -S . "$golden") <(jq -S . <<<"$actual") >/dev/null; then
+    if ! diff <(sorted_json_of "$(cat "$golden")") <(sorted_json_of "$actual") >/dev/null; then
       echo "## scorecard mismatch for fixture: $name"
-      diff <(jq -S . "$golden") <(jq -S . <<<"$actual") || true
+      diff <(sorted_json_of "$(cat "$golden")") <(sorted_json_of "$actual") || true
       failed="$failed $name"
     fi
     rm -rf "$TEST_PROJ"

@@ -36,7 +36,7 @@ setup() {
 
 @test "forge__new_create_review_options: carries the fields an open takes" {
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_create_review_options)")"
+  keys="$(key_names "$(forge__new_create_review_options)")"
   assert_equal "$keys" "assignees,base,body,head,labels,owner,repo,title,token"
 }
 
@@ -44,7 +44,7 @@ setup() {
   # A separate shape from the one above, and neither may shadow the other:
   # opening a code review and asking about one take different keys.
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_review_options)")"
+  keys="$(key_names "$(forge__new_review_options)")"
   assert_equal "$keys" "branch,max_time,owner,repo,retries,review_number,reviewer,token"
 }
 
@@ -1165,7 +1165,7 @@ gitlab_commit_with_pipeline() {
 
 @test "gitlab_download_job_artifacts: fetches the job's archive from the REST endpoint with the token" {
   # The download helper, stubbed to print what it was asked for.
-  http__download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(jq -r '.auth' <<< "$3")"; }
+  http__download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(text_at "$3" .auth)"; }
 
   run gitlab_download_job_artifacts '{"owner":"kernelle","repo":"shellops","job_id":"20359","token":"gl-xxx"}' "$BATS_TEST_TMPDIR/20359.zip"
   assert_success
@@ -1180,7 +1180,7 @@ gitlab_commit_with_pipeline() {
 
 @test "forge__new_commit_status_options: carries the keys a status is recorded from" {
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_commit_status_options)")"
+  keys="$(key_names "$(forge__new_commit_status_options)")"
   assert_equal "$keys" "description,forge,name,owner,repo,sha,state,token,url"
 }
 

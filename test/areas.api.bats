@@ -213,7 +213,7 @@ write_manifest() {
   shorthand="$(areas__compute_areas '{"areas":{"engine":{"source":"engine","areas":{"ast":"engine/ast","cache":"engine/cache"}}}}')"
   object="$(areas__compute_areas '{"areas":{"engine":{"source":"engine","areas":{"ast":{"source":"engine/ast"},"cache":{"source":"engine/cache"}}}}}')"
 
-  assert_equal "$(jq -cS . <<< "$shorthand")" "$(jq -cS . <<< "$object")"
+  assert_equal "$(sorted_json_of "$shorthand")" "$(sorted_json_of "$object")"
 }
 
 @test "areas__compute_areas: a shorthand child sits beside a full-object sibling (mixed)" {

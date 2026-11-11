@@ -38,14 +38,14 @@ setup() {
   export -f forge__wait_for_run
 
   function forge__create_commit_status() {
-    jq -c . <<< "$1" >> "$STATUS_LOG"
+    json_of "$1" >> "$STATUS_LOG"
   }
   export -f forge__create_commit_status
 }
 
 # The options the wait was made with.
 wait_options() {
-  jq -c . "$BATS_TEST_TMPDIR/waits"
+  json_of "$(cat "$BATS_TEST_TMPDIR/waits")"
 }
 
 # The commit status recorded, without the token.
@@ -106,8 +106,8 @@ expected_ticket() {
 @test "report-run: a run at a site is recorded under the site and the forge" {
   run --separate-stderr main --site staging --forge github --sha abc --owner o --repo r
   assert_success
-  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github"
-  assert_equal "$(jq -r '.description' "$STATUS_LOG")" "github passed."
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .name)" "staging/github"
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .description)" "github passed."
 }
 
 @test "report-run: a red run at a site files its ticket under the site's name" {
@@ -118,7 +118,7 @@ expected_ticket() {
 
   run --separate-stderr main --site staging --forge github --sha abc --ticket-team OPS
   assert_success
-  assert_equal "$(jq -r '.title' <<< "$(filed_ticket)")" "Red run on staging/github"
+  assert_equal "$(text_at "$(filed_ticket)" .title)" "Red run on staging/github"
 }
 
 @test "report-run: a run that passed is recorded green under <forge>/<workflow>, linking the run" {
@@ -130,15 +130,15 @@ expected_ticket() {
 @test "report-run: the status is written with the active forge's token, not the reported forge's" {
   run --separate-stderr main --forge forgejo --workflow site --sha abc
   assert_success
-  assert_equal "$(jq -r '.token' "$STATUS_LOG")" "admin"
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .token)" "admin"
 }
 
 @test "report-run: a run that failed is recorded red" {
   OUTCOME='{"state":"failure","url":"https://forgejo/runs/469"}'
   run --separate-stderr main --forge forgejo --workflow site --sha abc
   assert_success
-  assert_equal "$(jq -r '.state' "$STATUS_LOG")" "failure"
-  assert_equal "$(jq -r '.description' "$STATUS_LOG")" "forgejo failed."
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .state)" "failure"
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .description)" "forgejo failed."
 }
 
 @test "report-run: a commit the forge ran nothing on is recorded as no run, and files no ticket" {
@@ -266,13 +266,13 @@ expected_ticket() {
 @test "report-run: without --workflow the forge's name ends the status" {
   run --separate-stderr main --forge forgejo --sha abc
   assert_success
-  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "forgejo"
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .name)" "forgejo"
 }
 
 @test "report-run: --site and --workflow together give three segments" {
   run --separate-stderr main --site staging --forge github --workflow checks --sha abc
   assert_success
-  assert_equal "$(jq -r '.name' "$STATUS_LOG")" "staging/github/checks"
+  assert_equal "$(text_at "$(cat "$STATUS_LOG")" .name)" "staging/github/checks"
 }
 
 @test "report-run: without --sha it fails" {

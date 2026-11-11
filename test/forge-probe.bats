@@ -24,7 +24,7 @@ setup() {
   ASKED="$BATS_TEST_TMPDIR/asked"
   : > "$ASKED"
   function forge__default_branch() { printf 'main\n'; }
-  function forge__run_status() { jq -c . <<< "$1" >> "$ASKED"; @obj __forge__run_status__out '.carried' true '.state' success '.url' "https://forge/run/1"; println "$__forge__run_status__out"; }
+  function forge__run_status() { json_of "$1" >> "$ASKED"; @obj __forge__run_status__out '.carried' true '.state' success '.url' "https://forge/run/1"; println "$__forge__run_status__out"; }
   export -f forge__default_branch forge__run_status
 }
 
@@ -32,20 +32,20 @@ setup() {
   run --separate-stderr main --sha abc
   assert_success
   assert_equal "$(json_of "$output")" '{"forge":"gitlab","default_branch":"main","carried":true,"state":"success","url":"https://forge/run/1"}'
-  assert_equal "$(jq -c '{owner, repo, sha, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"ksoft","repo":"docs","sha":"abc","token":"admin"}'
+  assert_equal "$(picked "$(sed -n 1p "$ASKED")" owner repo sha token)" '{"owner":"ksoft","repo":"docs","sha":"abc","token":"admin"}'
 }
 
 @test "probe: the owner, repository and token variable given reach the question" {
   run --separate-stderr main --sha abc --owner o --repo r --token-env OTHER_TOKEN
   assert_success
-  assert_equal "$(jq -c '{owner, repo, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"o","repo":"r","token":"other"}'
+  assert_equal "$(picked "$(sed -n 1p "$ASKED")" owner repo token)" '{"owner":"o","repo":"r","token":"other"}'
 }
 
 @test "probe: --forge names the forge asked, which answers with its own token" {
   run --separate-stderr main --sha abc --forge github
   assert_success
   assert_equal "$(text_at "$output" .forge)" github
-  assert_equal "$(jq -c '{forge, token}' <<< "$(sed -n 1p "$ASKED")")" '{"forge":"github","token":"gh"}'
+  assert_equal "$(picked "$(sed -n 1p "$ASKED")" forge token)" '{"forge":"github","token":"gh"}'
 }
 
 @test "probe: a forge asked by name with no token is asked unauthenticated" {
@@ -53,7 +53,7 @@ setup() {
   run --separate-stderr main --sha abc --forge github
   assert_success
   grep -q "GITHUB_TOKEN is unset; asking github unauthenticated" <<< "$stderr"
-  assert_equal "$(jq -r '.token' <<< "$(sed -n 1p "$ASKED")")" ''
+  assert_equal "$(text_at "$(sed -n 1p "$ASKED")" .token)" ''
 }
 
 @test "probe: a question the forge cannot answer fails the probe" {

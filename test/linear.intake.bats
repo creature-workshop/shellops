@@ -31,7 +31,7 @@ EOT
 graphql__request() { @arr __graphql__request__arr_1 "$team"; @obj __graphql__request__obj_2 ".nodes" "$__graphql__request__arr_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".teams" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 linear__intake__team ASK "$options" | jq -c "{id, key, templates: [.templates.nodes[].name]}"
-jq -c . "$BATS_TEST_TMPDIR/variables"
+@to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 '
   assert_success
   assert_line --index 0 '{"id":"team-1","key":"ASK","templates":["Docs feedback"]}'
@@ -79,7 +79,7 @@ graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc
 
 @obj input ".forwardingEmailAddress" "docs@example.com" ".teamId" "team-1" ".repliesEnabled" true
 linear__intake__create "$input" "$options" | jq -c .
-jq -c .input "$BATS_TEST_TMPDIR/variables"
+@member __input "$(cat "$BATS_TEST_TMPDIR/variables")" .input; @to_json __sent "$__input"; println "$__sent"
 '
   assert_success
   assert_line --index 0 '{"id":"in-1","address":"abc@intake.linear.app"}'
@@ -102,7 +102,7 @@ graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc
 
 @obj input ".teamId" "team-2"
 linear__intake__update in-1 "$input" "$options" | jq -c .
-jq -c . "$BATS_TEST_TMPDIR/variables"
+@to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 '
   assert_success
   assert_line --index 0 '{"id":"in-1","address":"abc@intake.linear.app"}'
@@ -113,7 +113,7 @@ jq -c . "$BATS_TEST_TMPDIR/variables"
   run with_stubbed_linear '
 graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddress" "$__graphql__request__obj_1"; println "$__graphql__request__out"; }
 linear__intake__get in-1 "$options" | jq -c .
-jq -c . "$BATS_TEST_TMPDIR/variables"
+@to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 graphql__request() { @obj __graphql__request__out ".emailIntakeAddress" null; println "$__graphql__request__out"; }
 linear__intake__get in-9 "$options" || echo "failed: $?"
 '

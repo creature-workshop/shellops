@@ -24,7 +24,7 @@ teardown() {
 
 # A struct as one compact line, so a comparison reads the same however it was printed.
 compact() {
-  jq -c . <<< "$1"
+  json_of "$1"
 }
 
 # Linear's answer to plan-team: one team T with the six usual states.

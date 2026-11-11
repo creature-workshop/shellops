@@ -23,7 +23,7 @@ setup() {
   GRAPHQL_REQUEST_BODIES="$BATS_TEST_TMPDIR/graphql_bodies.jsonl"
   : > "$GRAPHQL_REQUEST_BODIES"
   http__post() {
-    jq -c . <<< "${2:-}" >> "$GRAPHQL_REQUEST_BODIES"
+    json_of "${2:-}" >> "$GRAPHQL_REQUEST_BODIES"
     http__request "POST" "$1" "${2:-}" "${3:-}"
   }
 }
@@ -114,8 +114,8 @@ graphql_nth_request_body() {
   assert_equal "$(plucked "$output" .id)" "[1,2,3]"
 
   # First request seeds the cursor as null; the second threads page 1's endCursor.
-  assert_equal "$(jq -r '.variables.cursor' <<< "$(graphql_nth_request_body 1)")" "null"
-  assert_equal "$(jq -r '.variables.cursor' <<< "$(graphql_nth_request_body 2)")" "CURSOR_1"
+  assert_equal "$(text_at "$(graphql_nth_request_body 1)" .variables.cursor)" "null"
+  assert_equal "$(text_at "$(graphql_nth_request_body 2)" .variables.cursor)" "CURSOR_1"
 }
 
 @test "graphql__paginate: stops after a single page when hasNextPage is false" {
