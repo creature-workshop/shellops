@@ -50,7 +50,7 @@ fingerprint__secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 Co-located filter that unions two suite-keyed selection maps, resolved under
 $SHELLOPS_DIR.
 CONST
-__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
+__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.awk"
 
 # CONST: The newline a struct array of files is joined with to deal it.
 __testing__dispatch__NL='
@@ -1298,7 +1298,9 @@ Unions two suite-keyed selection maps into one, per suite and de-duplicated.
   $1 selection map   $2 other selection map
 FUN
 __testing__dispatch__merge_selected() {
-  @jq __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
+  @run_awk __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --with "$2"
   println "$__testing__dispatch__merge_selected__out"
 }
 

@@ -234,6 +234,6 @@ they belong to that branch's own review, not this one.
   $1 failed keys by suite   $2 the target branch's failed keys by suite
 PUB_FUN
 testing__escapes_own_failures() {
-  @jq __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
+  @run_awk __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.awk" "$1" --with "$2"
   println "$__testing__escapes_own_failures__out"
 }

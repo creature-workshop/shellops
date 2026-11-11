@@ -60,6 +60,13 @@ CONST
 __testing__resolver__JQLIB="$__testing__resolver__DIR/jq"
 
 : <<'CONST'
+The rules the testing awk programs share, loaded ahead of a program that
+selects tests: the pathname, glob and area-coverage rules the resolver and
+the scorecard both select by.
+CONST
+__testing__resolver__RULES="$__testing__resolver__DIR/testing.awk"
+
+: <<'CONST'
 The key the ad-hoc derivation (testing__derive_for_files) files its synthetic
 area under. "new" is the reserved area name, never a real area, so it cannot
 collide with a manifest area.
@@ -115,10 +122,11 @@ Usage: testing__areas_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__areas_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq __testing__areas_for_paths__out "$(__testing__resolver__filter areas_for_paths)" \
+  @run_awk __testing__areas_for_paths__out \
+    "$__testing__resolver__DIR/areas_for_paths.awk" \
     "$1" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson changed "$2"
+    --load "$__testing__resolver__RULES" \
+    --with "$2"
   println "$__testing__areas_for_paths__out"
 }
 
@@ -139,11 +147,12 @@ Usage: testing__widened_by "$areas" "$picked" "$changed_files"
 PUB_FUN
 testing__widened_by() {
   testing__resolver__fits_argv "the changed-file list" "$3" || return 1
-  @jq __testing__widened_by__out "$(__testing__resolver__filter widened_by)" \
+  @run_awk __testing__widened_by__out \
+    "$__testing__resolver__DIR/widened_by.awk" \
     "$1" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson picked "$2" \
-    --argjson changed "$3"
+    --load "$__testing__resolver__RULES" \
+    --with "$2" \
+    --with "$3"
   println "$__testing__widened_by__out"
 }
 
@@ -159,10 +168,11 @@ Usage: testing__unmapped_for_paths "$areas" "$changed_files"
 PUB_FUN
 testing__unmapped_for_paths() {
   testing__resolver__fits_argv "the changed-file list" "$2" || return 1
-  @jq __testing__unmapped_for_paths__out "$(__testing__resolver__filter unmapped_for_paths)" \
+  @run_awk __testing__unmapped_for_paths__out \
+    "$__testing__resolver__DIR/unmapped_for_paths.awk" \
     "$1" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson changed "$2"
+    --load "$__testing__resolver__RULES" \
+    --with "$2"
   println "$__testing__unmapped_for_paths__out"
 }
 
@@ -178,7 +188,11 @@ no area's paths is dropped.
 Usage: testing__files_by_area "$files" "$paths_by_area"
 PUB_FUN
 testing__files_by_area() {
-  @jq __testing__files_by_area__out "$(__testing__resolver__filter files_by_area)"     "$1"     -L "$__testing__resolver__JQLIB"     --argjson areas "$2"
+  @run_awk __testing__files_by_area__out \
+    "$__testing__resolver__DIR/files_by_area.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES" \
+    --with "$2"
   println "$__testing__files_by_area__out"
 }
 
@@ -234,7 +248,7 @@ it for all areas and selecting afterwards.
 Usage: testing__pick_areas "$areas" "$area_names"
 PUB_FUN
 testing__pick_areas() {
-  @jq __testing__pick_areas__out "$(__testing__resolver__filter pick_areas)" "$1" --argjson names "$2"
+  @run_awk __testing__pick_areas__out "$__testing__resolver__DIR/pick_areas.awk" "$1" --with "$2"
   println "$__testing__pick_areas__out"
 }
 
@@ -357,10 +371,12 @@ PUB_FUN
 testing__with_importers() {
   __testing__with_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
-  @jq __testing__with_importers__out "$(__testing__resolver__filter importers_of)" "$1" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson edges "$__testing__with_importers__edges" \
-    --argjson names "$2"
+  @run_awk __testing__with_importers__out \
+    "$__testing__resolver__DIR/importers_of.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES" \
+    --with "$__testing__with_importers__edges" \
+    --with "$2"
   println "$__testing__with_importers__out"
 }
 
@@ -411,12 +427,12 @@ __testing__resolver__runner_derived() {
   @entries __testing__resolver__runner_derived__entries_2 "$2"
   @obj __testing__resolver__runner_derived__obj_3
   @entries __testing__resolver__runner_derived__entries_4 "$1"
-  @jq __testing__resolver__runner_derived__jq_5 "$(__testing__resolver__filter paths_by_area)" "$1"
+  @run_awk __testing__resolver__runner_derived__paths "$__testing__resolver__DIR/paths_by_area.awk" "$1"
   @reduce __testing__resolver__runner_derived__out __testing__resolver__runner_derived_suite \
     "$__testing__resolver__runner_derived__entries_2" "$__testing__resolver__runner_derived__obj_3" \
     "$__testing__resolver__runner_derived__entries_4" \
     "$(__testing__resolver__resolver_owned)" \
-    "$__testing__resolver__runner_derived__jq_5"
+    "$__testing__resolver__runner_derived__paths"
   println "$__testing__resolver__runner_derived__out"
 }
 
@@ -567,7 +583,7 @@ __testing__resolver__area_derived() {
 :<<'FUN'
 @reduce callback: resolves one strategy through the runner's discover_all and
 merges the answer into the map. The runner receives every area's paths in one
-call and returns {<area>: [files]}; runner_fold.jq places each area's files
+call and returns {<area>: [files]}; runner_fold.awk places each area's files
 under the context's suite.
 
   $1 acc ({<area>: {<suite>: [files]}})
@@ -591,10 +607,12 @@ __testing__resolver__runner_batch_strategy() {
   testing__resolver__fits_argv "the batch-derived test map" \
     "$__testing__resolver__runner_batch_strategy__derived" || return 1
 
-  @jq __testing__resolver__runner_batch_strategy__out "$(__testing__resolver__filter runner_fold)" \
+  @run_awk __testing__resolver__runner_batch_strategy__out \
+    "$__testing__resolver__DIR/runner_fold.awk" \
     "$__testing__resolver__runner_batch_strategy__acc" \
-    --arg suite "$__testing__resolver__runner_batch_strategy__suite" \
-    --argjson derived "$__testing__resolver__runner_batch_strategy__derived"
+    --load "$__testing__resolver__RULES" \
+    --with "$__testing__resolver__runner_batch_strategy__derived" \
+    --arg suite "$__testing__resolver__runner_batch_strategy__suite"
   println "$__testing__resolver__runner_batch_strategy__out"
   __testing__resolver__runner_batch_strategy__status=$?
   @unlet __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
@@ -743,12 +761,13 @@ native package walk) so multi-glob/exclude semantics live in one place.
 PUB_FUN
 testing__glob_files() {
   testing__resolver__fits_argv "the path list" "$1" || return 1
-  @jq __testing__glob_files__out "$(__testing__resolver__filter glob_files)" \
+  @run_awk __testing__glob_files__out \
+    "$__testing__resolver__DIR/glob_files.awk" \
     "$(__testing__resolver__tracked_files)" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson paths "$1" \
-    --argjson globs "$2" \
-    --argjson excludes "$3"
+    --load "$__testing__resolver__RULES" \
+    --with "$1" \
+    --with "$2" \
+    --with "$3"
   println "$__testing__glob_files__out"
 }
 
@@ -766,12 +785,13 @@ PUB_FUN
 testing__glob_files_by_area() {
   testing__resolver__fits_argv "the by-area path map" "$1" || return 1
 
-  @jq __testing__glob_files_by_area__out "$(__testing__resolver__filter glob_files_by_area)" \
+  @run_awk __testing__glob_files_by_area__out \
+    "$__testing__resolver__DIR/glob_files_by_area.awk" \
     "$(__testing__resolver__tracked_files)" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson areas "$1" \
-    --argjson globs "$2" \
-    --argjson excludes "$3"
+    --load "$__testing__resolver__RULES" \
+    --with "$2" \
+    --with "$3" \
+    --with "$1"
   println "$__testing__glob_files_by_area__out"
 }
 
@@ -787,6 +807,9 @@ declaration.
   $1 attached areas (from testing__attach_tests)
 PUB_FUN
 testing__untested_areas() {
-  @jq __testing__untested_areas__out "$(__testing__resolver__filter untested_areas)" "$1"
+  @run_awk __testing__untested_areas__out \
+    "$__testing__resolver__DIR/untested_areas.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES"
   println "$__testing__untested_areas__out"
 }
