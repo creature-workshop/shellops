@@ -67,7 +67,9 @@ FUN
 __github__label_name_of() {
   @let "$1" __github__label_name_of__ label_id owner repo
   __github__label_name_of__labels="$(github_list_labels "$1")" || return 1
-  @jq __github__label_name_of__name "$__github__JQ_DIR/label_name_of.jq" "$__github__label_name_of__labels" -r --arg id "$__github__label_name_of__label_id"
+  @filter __github__label_name_of__carrying "$__github__label_name_of__labels" silt__text_is .id "$__github__label_name_of__label_id"
+  @first __github__label_name_of__label "$__github__label_name_of__carrying"
+  @get __github__label_name_of__name "$__github__label_name_of__label" '.name' ''
   if ! @defined "$__github__label_name_of__name"; then
     error "No label with id $__github__label_name_of__label_id on $__github__label_name_of__owner/$__github__label_name_of__repo"
     return 1

@@ -101,7 +101,9 @@ __github__awaiting_record() {
     "$3"
   )" || return 1
 
-  @obj __github__awaiting_record__obj_4 '.pull' "$1" '.reviews' "$__github__awaiting_record__reviews"
-  @jq __github__awaiting_record__out "$__github__JQ_DIR/awaiting_author.jq" "$__github__awaiting_record__obj_4"
+  @run_awk __github__awaiting_record__out \
+    "$SHELLOPS_DIR/lib/github/awaiting_author.awk" \
+    "$1" \
+    --with "$__github__awaiting_record__reviews"
   println "$__github__awaiting_record__out"
 }

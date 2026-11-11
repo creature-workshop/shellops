@@ -53,9 +53,6 @@ sized past the largest workflow set a repository here runs on one push.
 CONST
 __github__ACTION_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&per_page=100"
 
-# CONST: The directory of this adaptor's jq programs.
-__github__JQ_DIR="$SHELLOPS_DIR/lib/github"
-
 # CONST: The pull requests of a repository.
 __github__PULLS_ENDPOINT="/repos/:owner:/:repo:/pulls"
 
