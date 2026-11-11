@@ -385,7 +385,9 @@ Usage: testing__validate_suites "$suites"
 PUB_FUN
 testing__validate_suites() {
   __testing__validate_suites__file="$(mktemp)"
-  testing__suites_schema > "$__testing__validate_suites__file"
+  __testing__validate_suites__schema="$(testing__suites_schema)"
+  @to_json __testing__validate_suites__json "$__testing__validate_suites__schema"
+  println "$__testing__validate_suites__json" > "$__testing__validate_suites__file"
   @validate "$1" "$__testing__validate_suites__file"
   __testing__validate_suites__rc=$?
   rm -f "$__testing__validate_suites__file"

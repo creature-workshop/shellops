@@ -173,6 +173,7 @@ make_untracked_specs_proj() {
   # set (so the exclusion below isn't passing on an empty list).
   @println "$(json_at "$output" .gaps.unmapped.files)" | grep -qxF -- "extra.txt"
   # The untracked file is omitted by git ls-files -> never reported.
+  # shellcheck disable=SC2143  # bats does not fail a test on a negated pipeline
   [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "scratch.tmp")" ]
 }
 
@@ -278,6 +279,7 @@ make_untracked_specs_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
+  # shellcheck disable=SC2143  # bats does not fail a test on a negated pipeline
   [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "test/covered.bats")" ]
 }
 

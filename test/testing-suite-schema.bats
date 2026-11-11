@@ -38,6 +38,7 @@ discovery_enum_of() {
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
   local schema refs
   schema="$(testing__suites_schema)"
+  # shellcheck disable=SC2016  # the dollar sign is part of the key
   refs="$(json_of "$schema" | grep -o '"\$ref":' | wc -l | tr -d ' ')"
   assert_equal "$refs" "0"
 }

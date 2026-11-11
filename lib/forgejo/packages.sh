@@ -117,7 +117,7 @@ its name, the package or the version empty.
 FUN
 __forgejo__package_file_complete() {
   __forgejo__package_file_complete__missing="$(__forgejo__missing_package_fields "$1")"
-  if [ -n "$__forgejo__package_file_complete__missing" ]; then
+  if @defined "$__forgejo__package_file_complete__missing"; then
     @get __forgejo__package_file_complete__get_2 "$1" '.filename' '<unnamed>'
     error "Incomplete package file: no $__forgejo__package_file_complete__missing for $__forgejo__package_file_complete__get_2"
     return 1

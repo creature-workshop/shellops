@@ -554,6 +554,7 @@ one_comment() {
 @test "closes on merge: a comment too long to have been written is not read" {
   # Six hundred lines of references is a paste, and a paste declares nothing.
   # The skip is announced on stderr, which `run` folds into the output here.
+  # shellcheck disable=SC2046  # each reference is an argument of its own
   run declared_on gitlab "" \
     "$(one_comment $(seq 600 | sed 's/.*/OPS-9/'))"
 
