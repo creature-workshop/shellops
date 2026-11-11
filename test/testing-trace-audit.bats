@@ -13,9 +13,13 @@ setup() {
   AREAS="$(cat "$SHELLOPS_DIR/lib/testing/trace/areas.fixture.json")"
 }
 
-# The finding for one file, or null.
+# The finding for one file, and nothing when the audit has none for it.
 finding_for() {
-  testing__trace__audit "$MAP" "$AREAS" | jq -c --arg file "$1" '.[] | select(.file == $file)'
+  @filter __finding_for__found "$(testing__trace__audit "$MAP" "$AREAS")" silt__text_is .file "$1"
+  if @empty "$__finding_for__found"; then
+    return 0
+  fi
+  json_at "$__finding_for__found" '.[0]'
 }
 
 # A map with one suite: alpha.bats stays on loopback and starts bash,
@@ -73,7 +77,7 @@ REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer"
 @test "audit: findings are grouped by file and sorted" {
   run testing__trace__audit "$MAP" "$AREAS"
   assert_success
-  assert_equal "$(jq -c 'map(.file)' <<< "$output")" '[".envrc","docs/guide.md","lib/alpha/a.sh","test/beta.bats"]'
+  assert_equal "$(plucked "$output" .file)" '[".envrc","docs/guide.md","lib/alpha/a.sh","test/beta.bats"]'
 }
 
 @test "audit: a map with no suites has no findings" {

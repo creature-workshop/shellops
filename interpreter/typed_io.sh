@@ -189,18 +189,22 @@ __shellops_interpreter__json_value_for_out() {
   __shellops_interpreter__json_scalar_for_out "$@"
 }
 
+:<<'FUN'
+Puts the JSON value $2 in the result under the field $1, a name whose dots
+part the keys of a nested field.
+
+  __shellops_interpreter__set_output_field repo.name '"shellops"'
+    ->  the result holds {"repo":{"name":"shellops"}}
+FUN
 __shellops_interpreter__set_output_field() {
   local field_name="$1"
   local field_value="$2"
+  local path=".\"${field_name//./\".\"}\""
+  local updated
 
   __shellops_interpreter__ensure_output_scope
-  __current_result=$(
-    jq -c \
-      --arg path "$field_name" \
-      --argjson value "$field_value" \
-      'setpath(($path | split(".")); $value)' \
-      <<< "$__current_result"
-  ) || return 1
+  @set updated "$__current_result" "$path" "$field_value" || return 1
+  @to_json __current_result "$updated" || return 1
 }
 
 __shellops_interpreter__handle_typed_call() {

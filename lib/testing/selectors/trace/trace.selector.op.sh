@@ -20,7 +20,7 @@ precision in the safe direction. With no such map the selector claims
 nothing.
 DOC
 
-__testing__selectors__trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.jq"
+__testing__selectors__trace__SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.awk"
 
 @selector.trace() {
   :<<'FUN'
@@ -56,11 +56,11 @@ FUN
     @split __at1 "$__trace_select__diff"
     @obj __at2
     @get __at3 "$2" '.suites' "$__at2"
-    @jq __at_out "$__testing__selectors__trace__SELECT" "$__trace_select__map" \
-      -L "$SHELLOPS_DIR/lib/testing/jq" \
-      --argjson diff "$__at1" \
-      --argjson changed "$1" \
-      --argjson suites "$__at3"
+    @run_awk __at_out "$__testing__selectors__trace__SELECT" "$__trace_select__map" \
+      --with "$__at1" \
+      --with "$1" \
+      --with "$__at3" \
+      --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
     println "$__at_out"
   }
 }

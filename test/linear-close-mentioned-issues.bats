@@ -187,7 +187,7 @@ unset GITHUB_EVENT_BEFORE GITHUB_SHA
 comments="$(review_comments "$reviews" "$forge_options")"
 declaring="$(declaring_sources "$reviews" "$forge_options")"
 sources="$(mention_sources "$declaring" "$comments" "$no_threads")"
-linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -r '.[]'
+@println "$(linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")")"
 rm -rf "$TMPGIT"
 EOF
   assert_success
@@ -234,7 +234,7 @@ comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
 @arr no_threads
 sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
-linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
+@println "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")"
 rm -rf "\$TMPGIT"
 EOF
   assert_success
@@ -279,7 +279,7 @@ comments="\$(review_comments "\$reviews" "\$forge_options")"
 declaring="\$(declaring_sources "\$reviews" "\$forge_options")"
 @arr no_threads
 sources="\$(mention_sources "\$declaring" "\$comments" "\$no_threads")"
-linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")" | jq -r '.[]'
+@println "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" "OPS")")"
 
 http_mock_request_log
 rm -rf "\$TMPGIT"
@@ -358,12 +358,15 @@ source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
 @arr texts 'Closes OPS-1'
 declaring="$(linear__sources_at commit "$texts")"
-comments="$(printf '%s' '["OPS-2"]' | jq -c 'map({body: .})')"
-threads="$(printf '%s' '["Filed OPS-3 for this line."]' | jq -c 'map({body: .})')"
-mention_sources "$declaring" "$comments" "$threads" | jq -c '[.[] | [.where, .text]]'
+comments='[{"body":"OPS-2"}]'
+threads='[{"body":"Filed OPS-3 for this line."}]'
+sources="$(mention_sources "$declaring" "$comments" "$threads")"
+@pluck where "$sources" .where; @to_json __shown "$where"; println "$__shown"
+@pluck text "$sources" .text; @to_json __shown "$text"; println "$__shown"
 EOF
   assert_success
-  assert_struct '[["commit","Closes OPS-1"],["comment","OPS-2"],["thread","Filed OPS-3 for this line."]]'
+  assert_line --index 0 '["commit","comment","thread"]'
+  assert_line --index 1 '["Closes OPS-1","OPS-2","Filed OPS-3 for this line."]'
 }
 
 # Prints the IDs declared closed by prose $1 and comment bodies $2 (a JSON array
@@ -382,11 +385,22 @@ declared() {
   declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$__declared__arr_1")"
   @arr __declared__arr_2
   sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$__declared__arr_2")"
-  linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
+  json_of "$(linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")")"
 }
 
+# Prints the struct array of texts $1 as comments: each text as the body of
+# one.
 as_comments() {
-  printf '%s' "$1" | jq -c 'map({body: .})'
+  @len __as_comments__count "$1"
+  @arr __as_comments__out
+  __as_comments__at=0
+  while [ "$__as_comments__at" -lt "$__as_comments__count" ]; do
+    @member __as_comments__body "$1" ".[$__as_comments__at]"
+    @obj __as_comments__comment .body "$__as_comments__body"
+    @push __as_comments__out "$__as_comments__out" "$__as_comments__comment"
+    __as_comments__at=$((__as_comments__at + 1))
+  done
+  json_of "$__as_comments__out"
 }
 
 @test "closes on merge: a keyword in the prose closes" {
@@ -472,9 +486,9 @@ as_comments() {
 export PROJ="$SHELLOPS_DIR"
 source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 
-comments="$(printf '%s' '["Filed OPS-342 for the wider fix."]' | jq -c 'map({body: .})')"
+comments='[{"body":"Filed OPS-342 for the wider fix."}]'
 sources="$(conversation_sources "$comments")"
-linear__mentioned_ids "$(linear__mention_records_in "$sources" "OPS")" | jq -c .
+@to_json __shown "$(linear__mentioned_ids "$(linear__mention_records_in "$sources" "OPS")")"; println "$__shown"
 EOF
   assert_success
   assert_struct '["OPS-342"]'
@@ -487,13 +501,16 @@ declared_on() {
 export PROJ="\$SHELLOPS_DIR"
 source "\$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 sources="\$(conversation_sources '$3')"
-linear__closing_ids "\$(linear__mention_records_in "\$sources" OPS)" | jq -c .
+@to_json __shown "\$(linear__closing_ids "\$(linear__mention_records_in "\$sources" OPS)")"; println "\$__shown"
 EOF
 }
 
 # A single comment whose body is the given lines.
 one_comment() {
-  jq -cn --arg body "$(printf '%s\n' "$@")" '[{body: $body}]'
+  @encode_string __one_comment__body "$(printf '%s\n' "$@")"
+  @obj __one_comment__comment .body "$__one_comment__body"
+  @arr __one_comment__out "$__one_comment__comment"
+  json_of "$__one_comment__out"
 }
 
 @test "closes on merge (forgejo): a quote-reply with only a reference closes it" {
@@ -517,7 +534,7 @@ one_comment() {
 
 @test "closes on merge (gitlab): a threaded reply of one reference closes it" {
   run declared_on gitlab "" \
-    "$(jq -cn '[{type: "DiscussionNote", body: "OPS-320"}]')"
+    '[{"type":"DiscussionNote","body":"OPS-320"}]'
 
   assert_success
   assert_struct '["OPS-320"]'
@@ -537,8 +554,9 @@ one_comment() {
 @test "closes on merge: a comment too long to have been written is not read" {
   # Six hundred lines of references is a paste, and a paste declares nothing.
   # The skip is announced on stderr, which `run` folds into the output here.
+  # shellcheck disable=SC2046  # each reference is an argument of its own
   run declared_on gitlab "" \
-    "$(jq -cn '[{body: ([range(0;600)] | map("OPS-9") | join("\n"))}]')"
+    "$(one_comment $(seq 600 | sed 's/.*/OPS-9/'))"
 
   assert_success
   assert_line --index 0 "Skipping a comment of 600 lines; too long to be a declaration."
@@ -575,7 +593,7 @@ one_comment() {
     source '$SHELLOPS_DIR/actions/linear/close-mentioned-issues'
     @arr texts 'A description reading \`Closes OPS-1\` declares it.'
     sources=\"\$(linear__sources_at description \"\$texts\")\"
-    linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
+    @to_json __shown \"\$(linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\")\"; println \"\$__shown\"
   "
 
   assert_success
@@ -590,7 +608,7 @@ one_comment() {
     log_text=\"\$(printf '%s\n' 'The job reported:' '$fence' '  Closed OPS-299' '$fence')\"
     @arr texts \"\$log_text\"
     sources=\"\$(linear__sources_at description \"\$texts\")\"
-    linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\" | jq -c .
+    @to_json __shown \"\$(linear__closing_ids \"\$(linear__mention_records_in \"\$sources\" OPS)\")\"; println \"\$__shown\"
   "
 
   assert_success

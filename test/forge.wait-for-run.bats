@@ -43,7 +43,8 @@ EOF
 }
 
 opts() {
-  jq -cn --arg forge "$1" '{forge: $forge, owner: "a", repo: "b", sha: "abc", timeout_seconds: 60, interval_seconds: 10, grace_seconds: 20, token: ""}'
+  @obj __opts__out .forge "$1" .owner a .repo b .sha abc .timeout_seconds 60 .interval_seconds 10 .grace_seconds 20 .token ''
+  json_of "$__opts__out"
 }
 
 @test "forge__wait_for_run: waits through the mirror's delay and the run, then prints the outcome" {
@@ -51,7 +52,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://x/run/1"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://x/run/1"}'
   grep -q "^sleep 10$" <<< "$stderr"
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 2 ]
 }
@@ -61,7 +62,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"failure","url":"https://x/run/2"}'
+  assert_equal "$(json_of "$output")" '{"state":"failure","url":"https://x/run/2"}'
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 0 ]
 }
 
@@ -71,7 +72,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"none","url":""}'
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 1 ]
 }
 
@@ -80,7 +81,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://x/run/3"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://x/run/3"}'
 }
 
 @test "forge__wait_for_run: looks before the forge holds the commit do not count toward the grace" {
@@ -88,7 +89,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":""}'
 }
 
 @test "forge__wait_for_run: a timeout while the forge does not hold the commit says so" {
@@ -128,15 +129,15 @@ opts() {
 
   run --separate-stderr wait_on github "$(opts github)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://github/run"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://github/run"}'
 }
 
 @test "forge__wait_for_run: with no forge named it asks the active one" {
   answers "$(carried success)"
 
-  run --separate-stderr wait_on gitlab "$(jq -c 'del(.forge)' <<< "$(opts gitlab)")"
+  run --separate-stderr wait_on gitlab "$(struct_without "$(opts gitlab)" . forge)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":""}'
 }
 
 @test "forge__wait_for_run: refuses a forge it does not know" {
@@ -172,7 +173,7 @@ sleep() { :; }
 http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
 http_mock_enqueue '{"sha":"abc"}'
 http_mock_enqueue '{"total_count":1,"workflow_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/actions/runs/1"}]}'
-forge__wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}' | jq -c .
+@to_json __shown "$(forge__wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}')"; println "$__shown"
 http_mock_request_log
 EOF
   assert_success
@@ -186,7 +187,7 @@ EOF
   run --separate-stderr env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
-forge__new_run_options | jq -c 'del(.owner, .repo)'
+@without shown "$(forge__new_run_options)" owner repo; @to_json shown "$shown"; println "$shown"
 EOF
   assert_success
   assert_struct '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'

@@ -1,4 +1,4 @@
-# Print a SILT list with its members in the order jq gives values: null,
+# Print a SILT list with its members in the order of their values: null,
 # then false, then true, then numbers by value, then strings by code point,
 # then lists member by member, then maps by their keys and then by their
 # values in key order. The members are renumbered from 0, and every line
@@ -62,7 +62,7 @@ function children(i, out, __j, __n) {
   return __n
 }
 
-# Where the value at line i stands in jq's order of types.
+# Where the value at line i stands in the order of types.
 function rank(i) {
   if (T[i] == "null") {
     return 0

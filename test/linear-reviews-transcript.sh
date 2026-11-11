@@ -99,7 +99,7 @@ FUN
 answer_attachments() {
   __answer_attachments__page="$(golden__file_of "${1%% *}")"
   __answer_attachments__index="$(golden__argument_of "$1")"
-  GOLDEN_ANSWER="$(jq -c ".data.issues.nodes[$__answer_attachments__index].attachments.nodes" "$__answer_attachments__page")"
+  GOLDEN_ANSWER="$(json_at "$(cat "$__answer_attachments__page")" ".data.issues.nodes[$__answer_attachments__index].attachments.nodes")"
 }
 
 : <<'FUN'

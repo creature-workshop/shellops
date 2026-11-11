@@ -84,11 +84,11 @@ CONST
 __testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$__testing__adapter__contract}"
 
 : <<'CONST'
-Co-located caller that folds the per-runner fragments into one discriminated-
-union schema document via the jsonschema module's general primitive, resolved
-under $SHELLOPS_DIR.
+The awk program that puts the suite-config fragments of the runners
+together into one schema: a union of the runners, told apart by the runner
+field.
 CONST
-__testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
+__testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.awk"
 
 # CONST: Registry of adapter ids as a struct string array.
 @arr __at2
@@ -214,7 +214,7 @@ FUN
 __testing__adapter__missing_contract() {
   @map __testing__adapter__missing_contract__fns \
     __testing__adapter__missing_fn "$__testing__adapter__CONTRACT" "$1"
-  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" '. != ""'
+  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" silt__text_is_not . ''
   @join __testing__adapter__missing_contract__out "$__testing__adapter__missing_contract__filter_5" ", "
   println "$__testing__adapter__missing_contract__out"
 }
@@ -344,7 +344,10 @@ testing__suites_schema() {
   @obj __testing__suites_schema__obj_8
   @reduce __testing__suites_schema__fragments \
     __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__obj_8"
-  @jq __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" "$__testing__suites_schema__fragments"
+  @run_awk __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" \
+    "$__testing__suites_schema__fragments" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__suites_schema__out"
 }
 
@@ -382,7 +385,9 @@ Usage: testing__validate_suites "$suites"
 PUB_FUN
 testing__validate_suites() {
   __testing__validate_suites__file="$(mktemp)"
-  testing__suites_schema > "$__testing__validate_suites__file"
+  __testing__validate_suites__schema="$(testing__suites_schema)"
+  @to_json __testing__validate_suites__json "$__testing__validate_suites__schema"
+  println "$__testing__validate_suites__json" > "$__testing__validate_suites__file"
   @validate "$1" "$__testing__validate_suites__file"
   __testing__validate_suites__rc=$?
   rm -f "$__testing__validate_suites__file"
@@ -442,8 +447,8 @@ __testing__adapter__merge_effective() {
 :<<'PUB_FUN'
 Normalizes a suite-config pattern field (glob/exclude) to a struct array: a
 string becomes a single-element array, an array passes through, anything absent
-becomes []. Pure jq, so a pattern whose text is itself valid JSON (e.g. "true")
-stays a string and is not re-parsed.
+becomes []. A pattern whose text is itself valid JSON (e.g. "true") stays a
+string.
 
 args:
   $1  The suite definition
@@ -452,9 +457,30 @@ args:
 Usage: testing__suite_patterns "$suite_def" '.glob'
 PUB_FUN
 testing__suite_patterns() {
-  @arr __testing__suite_patterns__none
-  @get __testing__suite_patterns__out "$1" "$2 | if type == \"array\" then . elif type == \"string\" then [.] else [] end" "$__testing__suite_patterns__none"
-  println "$__testing__suite_patterns__out"
+  @member __testing__suite_patterns__field "$1" "$2"
+  @typeof __testing__suite_patterns__type "$__testing__suite_patterns__field"
+
+  case "$__testing__suite_patterns__type" in
+    array) println "$__testing__suite_patterns__field" ;;
+    string) __testing__adapter__one_pattern "$__testing__suite_patterns__field" ;;
+    *) __testing__adapter__no_patterns ;;
+  esac
+}
+
+:<<'FUN'
+Prints a struct array of the one pattern $1, a struct string.
+FUN
+__testing__adapter__one_pattern() {
+  @arr __testing__adapter__one_pattern__out "$1"
+  println "$__testing__adapter__one_pattern__out"
+}
+
+:<<'FUN'
+Prints the empty struct array, for a suite whose field has no pattern.
+FUN
+__testing__adapter__no_patterns() {
+  @arr __testing__adapter__no_patterns__out
+  println "$__testing__adapter__no_patterns__out"
 }
 
 :<<'PUB_FUN'

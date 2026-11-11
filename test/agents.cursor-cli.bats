@@ -83,9 +83,9 @@ last_command() {
 @test "cursor_cli_run: creates a chat, starts the CLI headless over it in the workspace, and prints the agent, run and output path" {
   run cursor_cli_run "$OPTS" "Land the queue"
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-1"
-  assert_equal "$(jq -r .url <<< "$output")" "$STATE/chat-1/run-1/out"
+  assert_equal "$(text_at "$output" .agent_id)" "chat-1"
+  assert_equal "$(text_at "$output" .run_id)" "run-1"
+  assert_equal "$(text_at "$output" .url)" "$STATE/chat-1/run-1/out"
   settled chat-1 run-1 >/dev/null
   assert_equal "$(sed -n 1p "$AGENT_STUB_LOG")" "create-chat"
   assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --force Land the queue"
@@ -96,7 +96,7 @@ last_command() {
 @test "cursor_cli_run: the chat is created with no stdin, so a CLI that reads it to the end sees nothing of the caller's" {
   run cursor_cli_run "$OPTS" "Land the queue" <<< "the caller's stdin"
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
+  assert_equal "$(text_at "$output" .agent_id)" "chat-1"
   assert_equal "$(cat "$AGENT_STUB_LOG.stdin")" ""
   settled chat-1 run-1 >/dev/null
 }
@@ -105,7 +105,7 @@ last_command() {
   export AGENT_STUB_CHAT_HOLDS=1
   run cursor_cli_run "$OPTS" "Land the queue"
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "chat-1"
+  assert_equal "$(text_at "$output" .agent_id)" "chat-1"
   chat_pid="$(cat "$AGENT_STUB_LOG.chat_pid")"
   for _ in $(seq 1 30); do
     kill -0 "$chat_pid" 2>/dev/null || break
@@ -145,23 +145,23 @@ last_command() {
   sleep 0.2
   run cursor_cli_get_run "$OPTS" chat-1 run-1
   assert_success
-  assert_equal "$(jq -r .status <<< "$output")" "RUNNING"
+  assert_equal "$(text_at "$output" .status)" "RUNNING"
   release
   record="$(settled chat-1 run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "FINISHED"
-  assert_equal "$(jq -r .result <<< "$record")" "$AGENT_STUB_REPLY"
-  assert_equal "$(jq -c .reviews <<< "$record")" '["https://github.com/o/r/pull/7","https://gitlab.example/ksoft/x/-/merge_requests/41"]'
-  assert_equal "$(jq -r .exit_code <<< "$record")" "0"
-  assert_equal "$(jq -r .log <<< "$record")" "$STATE/chat-1/run-1/out"
+  assert_equal "$(text_at "$record" .status)" "FINISHED"
+  assert_equal "$(text_at "$record" .result)" "$AGENT_STUB_REPLY"
+  assert_equal "$(json_at "$record" .reviews)" '["https://github.com/o/r/pull/7","https://gitlab.example/ksoft/x/-/merge_requests/41"]'
+  assert_equal "$(text_at "$record" .exit_code)" "0"
+  assert_equal "$(text_at "$record" .log)" "$STATE/chat-1/run-1/out"
 }
 
 @test "cursor_cli_get_run: a non-zero exit is ERROR, the output still the result; an unknown run is refused" {
   export AGENT_STUB_EXIT=3 AGENT_STUB_REPLY="it broke"
   cursor_cli_run "$OPTS" "x" >/dev/null
   record="$(settled chat-1 run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "ERROR"
-  assert_equal "$(jq -r .result <<< "$record")" "it broke"
-  assert_equal "$(jq -r .exit_code <<< "$record")" "3"
+  assert_equal "$(text_at "$record" .status)" "ERROR"
+  assert_equal "$(text_at "$record" .result)" "it broke"
+  assert_equal "$(text_at "$record" .exit_code)" "3"
   run cursor_cli_get_run "$OPTS" chat-1 run-9
   assert_failure
   assert_output --partial "no run run-9 on agent chat-1"
@@ -173,9 +173,9 @@ last_command() {
   sleep 0.2
   run cursor_cli_cancel "$OPTS" chat-1 run-1
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" "run-1"
+  assert_equal "$(text_at "$output" .id)" "run-1"
   record="$(settled chat-1 run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "CANCELLED"
+  assert_equal "$(text_at "$record" .status)" "CANCELLED"
   pid="$(cat "$STATE/chat-1/run-1/pid")"
   sleep 0.2
   assert_equal "$(process__alive "$pid")" false
@@ -186,7 +186,7 @@ last_command() {
   settled chat-1 run-1 >/dev/null
   run cursor_cli_followup "$OPTS" chat-1 "second"
   assert_success
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-2"
+  assert_equal "$(text_at "$output" .run_id)" "run-2"
   settled chat-1 run-2 >/dev/null
   assert_equal "$(last_command)" "-p --trust --output-format text --workspace $WORKSPACE --resume chat-1 --force second"
   assert_equal "$(grep -c '^create-chat$' "$AGENT_STUB_LOG")" "1"
@@ -204,17 +204,17 @@ last_command() {
   settled chat-2 run-1 >/dev/null
   run cursor_cli_list_agents "$OPTS"
   assert_success
-  assert_equal "$(jq -r '.[0].id' <<< "$output")" "chat-2"
-  assert_equal "$(jq -r '.[1].id' <<< "$output")" "chat-1"
-  assert_equal "$(jq -r '.[1].latestRunId' <<< "$output")" "run-2"
-  assert_equal "$(jq -r '.[1].status' <<< "$output")" "FINISHED"
-  assert_equal "$(jq -r '.[1].name' <<< "$output")" "first agent"
+  assert_equal "$(text_at "$output" '.[0].id')" "chat-2"
+  assert_equal "$(text_at "$output" '.[1].id')" "chat-1"
+  assert_equal "$(text_at "$output" '.[1].latestRunId')" "run-2"
+  assert_equal "$(text_at "$output" '.[1].status')" "FINISHED"
+  assert_equal "$(text_at "$output" '.[1].name')" "first agent"
   @set at5 "$OPTS" '.list_limit' 1
   run cursor_cli_list_agents "$at5"
-  assert_equal "$(jq 'length' <<< "$output")" "1"
+  assert_equal "$(count_at "$output")" "1"
   run cursor_cli_list_runs "$OPTS" chat-1
   assert_success
-  assert_equal "$(jq -r 'map(.id) | join(" ")' <<< "$output")" "run-2 run-1"
+  assert_equal "$(joined_at "$(plucked "$output" .id)" . " ")" "run-2 run-1"
 }
 
 @test "cursor_cli_archive: forgets the agent and its runs; cursor_cli_artifacts lists each run's output and errors" {
@@ -222,11 +222,11 @@ last_command() {
   settled chat-1 run-1 >/dev/null
   run cursor_cli_artifacts "$OPTS" chat-1
   assert_success
-  assert_equal "$(jq -r 'map(.path) | join(" ")' <<< "$output")" "$STATE/chat-1/run-1/out $STATE/chat-1/run-1/err"
-  assert_equal "$(jq -r '.[0].size' <<< "$output")" "5"
+  assert_equal "$(joined_at "$(plucked "$output" .path)" . " ")" "$STATE/chat-1/run-1/out $STATE/chat-1/run-1/err"
+  assert_equal "$(text_at "$output" '.[0].size')" "5"
   run cursor_cli_archive "$OPTS" chat-1
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" "chat-1"
+  assert_equal "$(text_at "$output" .id)" "chat-1"
   [ ! -e "$STATE/chat-1" ]
   run cursor_cli_list_agents "$OPTS"
   assert_struct "[]"
@@ -237,7 +237,7 @@ last_command() {
   export AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["composer-2","sonnet-4"]'
+  assert_equal "$(plucked "$output" .id)" '["composer-2","sonnet-4"]'
   unset AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
   assert_struct "[]"

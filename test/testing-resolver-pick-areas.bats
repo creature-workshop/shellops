@@ -23,7 +23,7 @@ teardown() {
 
   run testing__pick_areas "$areas" "$names"
   assert_success
-  assert_equal "$(jq -cS 'keys' <<< "$output")" '["a","b.c"]'
+  assert_equal "$(keys_at "$output")" '["a","b.c"]'
 }
 
 @test "pick_areas: a requested name absent from the map is omitted" {
@@ -32,7 +32,7 @@ teardown() {
 
   run testing__pick_areas "$areas" "$names"
   assert_success
-  assert_equal "$(jq -cS 'keys' <<< "$output")" '["a"]'
+  assert_equal "$(keys_at "$output")" '["a"]'
 }
 
 @test "pick_areas: no names yields an empty map" {

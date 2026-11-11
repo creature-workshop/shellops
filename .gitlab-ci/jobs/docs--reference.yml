@@ -3,8 +3,9 @@
 # Runs `ops docs lib` on the trunk, so the pages a stranger reads are the
 # trunk's and no merge request carries them, and keeps them as this job's
 # artifact: the README links the trunk's latest by ref. The dispatcher runs
-# shell-docs' cli/docs from the lock; it needs awk for the lowering and jq
-# for the renderer.
+# shell-docs' cli/docs from the lock, which needs awk for the lowering. The
+# shell-docs that the lock pins also calls jq for the renderer, and this
+# job does not install jq (OPS-1820).
 
 "shellops/docs/reference":
   extends:
@@ -16,7 +17,7 @@
   before_script:
     - !reference [.memory-cap, before_script]
     - !reference [.git-present, before_script]
-    - ./cli/install jq sudo git ca-certificates curl
+    - ./cli/install sudo git ca-certificates curl
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   script:
     - ./ops docs lib

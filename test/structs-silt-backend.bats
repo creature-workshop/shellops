@@ -4,9 +4,9 @@
 # a list as a SILT document and a scalar in its JSON spelling; it starts no
 # jq; it carries the verbs beyond the ported list that SILT has a verb for;
 # it validates through strata, following a reference to another schema
-# file; it runs a jq expression through the installed jq with the document
-# translated, and refuses it by name when none is installed; and its own
-# splits leave the caller's IFS as they found it.
+# file; it refuses a path that is not keys and list indexes, and a template,
+# a filter or a computed member where a verb takes none; and its own splits
+# leave the caller's IFS as they found it.
 
 # The case programs are single-quoted on purpose: they expand inside the
 # child shell the backend runs in, never here.
@@ -153,128 +153,67 @@ on_silt() {
   assert_output "$(printf '0."lib":map\n1."owner":str="a"\n0."lib.log":map\n1."owner":str="b"')"
 }
 
-@test "dump: a struct as JSON over several lines, as jq prints it" {
+@test "dump: a struct as JSON over several lines, two spaces to a level" {
   run on_silt '@dump d "{\"a\":[1]}"; println "$d"'
   assert_success
   assert_output "$(printf '{\n  "a": [\n    1\n  ]\n}')"
 }
 
-@test "unwrap: an empty value prints nothing, as jq prints for no input" {
+@test "unwrap: an empty value prints nothing" {
   run on_silt '@unwrap u ""; println "$u"'
   assert_success
   assert_output ''
 }
 
-@test "a verb that takes a jq expression runs through the installed jq, the document translated" {
-  run on_silt '@arr l 1 2 3; @filter f "$l" ". > 1"; println "$f"'
-  assert_success
-  assert_struct '[2,3]'
-
-  run on_silt '@obj o .a 1 .b 2; @dump d "$o" "del(.a)"; println "$d"'
-  assert_success
-  assert_output '{
-  "b": 2
-}'
-
-  run on_silt '@obj a .x a; @obj b .x b; @arr l "$a" "$b"; @join j "$l" , ".x"; println "$j"'
-  assert_success
-  assert_output 'a,b'
-}
-
-@test "pluck: a path that is a jq expression reaches jq, so .field[] flattens the inner lists" {
-  run on_silt '@pluck p "[{\"claimed\":[\"a\"]},{\"claimed\":[]},{\"claimed\":[\"b\",\"c\"]}]" ".claimed[]"; println "$p"'
-  assert_success
-  assert_struct '["a","b","c"]'
-}
-
-@test "a path that is a jq expression reaches jq, and a plain path never does" {
-  run on_silt '@obj o .glob "*.rs"; @arr none; @get g "$o" ".glob | if type == \"array\" then . else [.] end" "$none"; println "$g"'
-  assert_success
-  assert_output '[
-  "*.rs"
-]'
-
-  run on_silt '@obj i .id 3; @arr l "$i"; @get v "$l" ".[0].id // empty"; println "$v"'
-  assert_success
-  assert_output '3'
-
-  run on_silt '@arr l 1 2; @obj o .a "$l"; @typeof t "$o" ".a | length"; println "$t"'
-  assert_success
-  assert_output 'number'
-
+@test "a path is keys and list indexes, and a verb refuses anything else by name" {
   run on_silt '__structs__silt__plain_path ".a.\"b-c\".[0]"; println "$__structs__silt__plain_path__answer"; __structs__silt__plain_path ".[]"; println "$__structs__silt__plain_path__answer"; __structs__silt__plain_path "."; println "$__structs__silt__plain_path__answer"'
   assert_success
   assert_output 'true
 false
 true'
+
+  run on_silt '@obj i .id 3; @arr l "$i"; @get v "$l" ".[0].id // empty"'
+  assert_failure
+  assert_output --partial "'.[0].id // empty' is not a path"
+
+  run on_silt '@arr l 1 2; @obj o .a "$l"; @typeof t "$o" ".a | length"'
+  assert_failure
+  assert_output --partial "'.a | length' is not a path"
+
+  run on_silt '@pluck p "[{\"claimed\":[\"a\"]}]" ".claimed[]"'
+  assert_failure
+  assert_output --partial "'.claimed[]' is not a path"
 }
 
-@test "jq: a SILT document on stdin and a SILT --argjson value reach the script as JSON, and raw input as written" {
-  run on_silt '@obj o .n 1; @arr l 2 3; println "$o" | jq -c --argjson other "$l" "[.n, \$other[]]"'
-  assert_success
-  assert_struct '[1,2,3]'
+@test "a verb refuses a template, a filter, a computed member and a predicate that is not a function" {
+  run on_silt '@join j "[\"a\"]" , ".x"'
+  assert_failure
+  assert_output --partial "@join: takes a list and a separator, and no template"
 
-  run on_silt '@obj o .n 1; println "$o" | jq -c ".n"'
-  assert_success
-  assert_output '1'
+  run on_silt '@obj o .a 1 .b 2; @dump d "$o" "del(.a)"'
+  assert_failure
+  assert_output --partial "@dump: takes a struct and no filter"
 
-  run on_silt '@obj o .n 1; @arr l 2 3; printf "%s\n\n%s\n" "$o" "$l" | jq -c "[.n, input[]]"'
-  assert_success
-  assert_struct '[1,2,3]'
+  run on_silt '@project p "[{\"name\":\"a\"}]" "{label: .name}"'
+  assert_failure
+  assert_output --partial "@project: expected the names of members"
 
+  run on_silt '@arr l 1 2 3; @filter f "$l" ". > 1"'
+  assert_failure
+  assert_output --partial "is not a function"
+}
+
+@test "from_codeblock: a struct inside a fenced block, and one with no fence" {
   run on_silt '@from_codeblock c "$(printf "%s\n" "\`\`\`json" "{\"a\": 1}" "\`\`\`")"; println "$c"'
   assert_success
   assert_struct '{"a":1}'
 
-  run on_silt 'printf "x" | jq -n "2"'
+  run on_silt '@from_codeblock c "[1, 2]"; println "$c"'
   assert_success
-  assert_output '2'
+  assert_struct '[1,2]'
 }
 
-@test "jq: an input file, a program file and an --arg value leave stdin alone, so a script read from stdin keeps its remaining lines" {
-  printf '{"z":2}\n' > "$BATS_TEST_TMPDIR/in.json"
-  printf '.z\n' > "$BATS_TEST_TMPDIR/prog.jq"
-  run on_silt "printf 'ignored' | jq -c . '$BATS_TEST_TMPDIR/in.json'"
-  assert_success
-  assert_output '{"z":2}'
-
-  run on_silt "@obj o .z 3; println \"\$o\" | jq -c -f '$BATS_TEST_TMPDIR/prog.jq'"
-  assert_success
-  assert_output '3'
-
-  run on_silt "@obj o .n 1; println \"\$o\" | jq -c --arg k '$BATS_TEST_TMPDIR/in.json' '{k: \$k, n}'"
-  assert_success
-  assert_output "{\"k\":\"$BATS_TEST_TMPDIR/in.json\",\"n\":1}"
-
-  run bash -euo pipefail <<EOT
-STRUCTS_BACKEND=silt . '$SHELLOPS_DIR/.envrc'
-jq -c . '$BATS_TEST_TMPDIR/in.json'
-echo still-here
-EOT
-  assert_success
-  assert_output '{"z":2}
-still-here'
-}
-
-@test "a verb that takes a jq expression refuses by name when no jq is installed" {
-  mkdir -p "$BATS_TEST_TMPDIR/nojq"
-  for __f in /usr/bin/* /bin/*; do
-    __b="$(basename "$__f")"
-    [ "$__b" = jq ] && continue
-    [ -e "$BATS_TEST_TMPDIR/nojq/$__b" ] || ln -s "$__f" "$BATS_TEST_TMPDIR/nojq/$__b" 2>/dev/null || true
-  done
-  PATH="$BATS_TEST_TMPDIR/nojq" command -v jq >/dev/null && skip "host jq outside /usr/bin and /bin"
-
-  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@join j "[\"a\"]" , ".x"'
-  assert_failure
-  assert_output --partial "@join with a template: needs the jq backend"
-
-  PATH="$BATS_TEST_TMPDIR/nojq" run on_silt '@filter f "[1]" ". > 0"'
-  assert_failure
-  assert_output --partial "this verb needs the jq backend"
-}
-
-@test "push and sum refuse the wrong kind of value in the jq backend's words" {
+@test "push and sum refuse the wrong kind of value, naming the kind they got" {
   run on_silt '@push l "{}" ".tags" 1'
   assert_failure
   assert_output --partial "append: expected array at '.tags', got 'null'"
@@ -297,4 +236,152 @@ still-here'
   '
   assert_success
   assert_output "unset|:"
+}
+
+@test "@sort_by orders by the first path, then by the next, and keeps the order of elements that tie" {
+  run on_silt '
+    @sort_by s "[{\"n\":\"b\",\"at\":2},{\"n\":\"a\",\"at\":2},{\"n\":\"c\"}]" .at .n
+    @pluck names "$s" .n; @join j "$names" ,; println "$j"
+    @sort_by whole "[3,1,2]"; @join j "$whole" ,; println "$j"
+    @sort_by empty "[]" .at; println "$empty"
+  '
+  assert_success
+  assert_output "$(printf 'c,a,b\n1,2,3\n[]')"
+}
+
+@test "@sort_by fails when the value at a path is an object" {
+  run on_silt '@sort_by s "[{\"a\":{}}]" .a'
+  assert_failure
+  assert_output --partial "sort_by orders by scalars, not by a map, in the element at index 0"
+}
+
+@test "@group_by puts the elements with the same value in one array, the arrays in the order of the values" {
+  run on_silt '@group_by g "[\"b\",\"a\",\"b\"]"; println "$g"; @group_by empty "[]"; println "$empty"'
+  assert_success
+  assert_output "$(printf '0.0:list\n1.0:str="a"\n0.1:list\n1.0:str="b"\n1.1:str="b"\n[]')"
+}
+
+@test "@min and @max return the element that orders first and last, by a path when one is given, and null for an empty array" {
+  run on_silt '
+    @min a "[3,1,2]"; @max b "[3,1,2]"
+    @min c "[{\"n\":\"b\",\"at\":2},{\"n\":\"a\",\"at\":1}]" .at; @get cn "$c" .n
+    @max d "[]"
+    printf "%s|%s|%s|%s\n" "$a" "$b" "$cn" "$d"
+  '
+  assert_success
+  assert_output "1|3|a|null"
+}
+
+@test "@from_entries builds an object from keys and values, and a key given twice has its last value" {
+  run on_silt '
+    @from_entries m "[{\"key\":\"a\",\"value\":1},{\"key\":\"b\",\"value\":[2]},{\"key\":\"a\",\"value\":3}]"; println "$m"
+    @from_entries empty "[]"; println "$empty"
+  '
+  assert_success
+  assert_output "$(printf '0."a":int=3\n0."b":list\n1.0:int=2\n{}')"
+}
+
+@test "@to_json prints a struct as one line of JSON, a scalar and an empty collection among them" {
+  run on_silt '
+    @to_json object "{\"a\": [1, \"two\", null], \"b\": {\"c\": true}, \"d\": {}, \"e\": []}"; println "$object"
+    @obj built .name lib; @to_json built_text "$built"; println "$built_text"
+    @to_json text "\"a b\""; println "$text"
+    @to_json nothing null; println "$nothing"
+  '
+  assert_success
+  assert_output "$(printf '%s\n' '{"a":[1,"two",null],"b":{"c":true},"d":{},"e":[]}' '{"name":"lib"}' '"a b"' 'null')"
+}
+
+@test "@pick keeps the members under the keys given, and @without leaves them out" {
+  run on_silt '
+    options="{\"title\":\"t\",\"token\":\"s\",\"body\":null}"
+    @pick picked "$options" body title missing; println "$picked"
+    @without shown "$options" token missing; println "$shown"
+    @pick none "$options" missing; println "$none"
+  '
+  assert_success
+  assert_output "$(printf '0."title":str="t"\n0."body":null\n0."title":str="t"\n0."body":null\n{}')"
+}
+
+@test "@filter with a predicate keeps the members the predicate answers true for, in an array and in an object" {
+  run on_silt '
+    reviews="[{\"n\":\"a\",\"state\":\"merged\"},{\"n\":\"b\",\"state\":\"open\"},{\"n\":\"c\",\"state\":\"merged\"}]"
+    @filter kept "$reviews" silt__text_is .state merged
+    @pluck names "$kept" .n; @join j "$names" ,; println "$j"
+    @filter none "$reviews" silt__text_is .state closed; println "$none"
+    @filter areas "[\"area/a\",\"type/fix\",\"\"]" silt__text_starts_with . area/; println "$areas"
+    @filter members "{\"a\":1,\"b\":2}" silt__text_is_not . 1; println "$members"
+  '
+  assert_success
+  assert_output "$(printf 'a,c\n[]\n0.0:str="area/a"\n0."b":int=2')"
+}
+
+@test "@filter with a predicate that calls @filter itself answers into the outer call's variable" {
+  run on_silt '
+    longer_than() { @len length "$3"; if [ "$length" -gt "$4" ]; then eval "$1=true"; else eval "$1=false"; fi; }
+    has_long() { @filter long "$3" longer_than 1; @len count "$long"; if [ "$count" -gt 0 ]; then eval "$1=true"; else eval "$1=false"; fi; }
+    @filter kept "[[[1,2]],[[1]],[[1],[2,3]]]" has_long
+    @len n "$kept"; println "$n"
+  '
+  assert_success
+  assert_output "2"
+}
+
+@test "the new list verbs and @filter with a predicate start no jq" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  run strace -f -qq -e trace=execve -o "$BATS_TEST_TMPDIR/trace" \
+    env STRUCTS_BACKEND=silt bash -c ". '$SHELLOPS_DIR/.envrc'"'
+      rows="[{\"n\":\"b\",\"at\":2},{\"n\":\"a\",\"at\":1}]"
+      @filter kept "$rows" silt__text_is .n a
+      @sort_by sorted "$rows" .at
+      @group_by groups "$rows" .n
+      @min least "$rows" .at
+      @max greatest "$rows" .at
+      @from_entries map "[{\"key\":\"a\",\"value\":1}]"
+    '
+  assert_success
+  run grep -c 'execve("[^"]*/jq"' "$BATS_TEST_TMPDIR/trace"
+  assert_output 0
+}
+
+@test "@member returns the value at a path with its type, and null where the path holds nothing" {
+  run on_silt '
+    doc="{\"n\":\"12\",\"b\":false,\"list\":[1],\"none\":null}"
+    @member n "$doc" .n; @member b "$doc" .b; @member first "$doc" ".list[0]"; @member none "$doc" .none; @member missing "$doc" .missing
+    printf "%s|%s|%s|%s|%s\n" "$n" "$b" "$first" "$none" "$missing"
+    @obj copy .n "$n" .b "$b"; @typeof kind "$copy" .n; println "$kind"
+  '
+  assert_success
+  assert_output "$(printf '"12"|false|1|null|null\nstring')"
+}
+
+@test "@run_awk runs an awk program over a struct in one awk, with a struct given by --with and a value given by --arg" {
+  cat > "$BATS_TEST_TMPDIR/names.awk" <<'AWK'
+# Prints the names of the main list that the other list does not hold, each
+# with the prefix given, as a list.
+function main(line) {
+  tree_line(line)
+}
+
+BEGIN {
+  OTHER = tree_ahead()
+  ROOT = tree_open()
+}
+
+END {
+  for (node = NODE_FIRST[OTHER]; node != 0; node = NODE_NEXT[node]) {
+    held[text_of(node)] = 1
+  }
+  for (node = NODE_FIRST[ROOT]; node != 0; node = NODE_NEXT[node]) {
+    if (!(text_of(node) in held)) {
+      print_str(0, "kept", arg("prefix") text_of(node))
+    }
+  }
+}
+
+{ main($0) }
+AWK
+  run on_silt "@run_awk out '$BATS_TEST_TMPDIR/names.awk' '[\"a\",\"b\"]' --with '[\"a\"]' --arg prefix 'x/'; println \"\$out\""
+  assert_success
+  assert_output '0."kept":str="x/b"'
 }

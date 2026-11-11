@@ -113,9 +113,14 @@ make_manifest_tree() {
 # gate has no say in them; the gate's own cases build a dev-channel tree
 # instead.
 write_manifest_at() {
-  jq --arg crate "${2:-}" \
-    '."default-channel" = "stable" | if $crate == "" then . else .ecosystems = {cargo: {path: $crate, workspace: true}} end' \
-    "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json" \
+    '."default-channel"' '"stable"'
+  if [ -n "${2:-}" ]; then
+    @encode_string __write_manifest_at__path "$2"
+    @obj __write_manifest_at__cargo .path "$__write_manifest_at__path" .workspace true
+    @obj __write_manifest_at__ecosystems .cargo "$__write_manifest_at__cargo"
+    json_file_with "$WORK/manifest.json" "$WORK/manifest.json" .ecosystems "$__write_manifest_at__ecosystems"
+  fi
   write_record_at "$1"
 }
 
@@ -131,7 +136,7 @@ write_record_at() {
 # commit sits on top of that tag leaving the tree where it was.
 make_promoted_rc_tree() {
   make_manifest_tree
-  jq 'del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
+  json_file_without "$WORK/manifest.json" "$WORK/manifest.next" default-channel
   mv "$WORK/manifest.next" "$WORK/manifest.json"
   releases__record__set_latest 1.2.3-rc.1 "$WORK"
   git -C "$WORK" add manifest.json .ops/lock
@@ -694,8 +699,8 @@ Release-Record: 1.2.3"
 @test "releases__release_prepare: a trunk writing the counter format is tagged by the landing job, nothing planned or committed" {
   make_manifest_tree
   cd "$WORK"
-  jq '."version-format" = "counter" | del(."default-channel")' manifest.json > manifest.next
-  mv manifest.next manifest.json
+  json_file_with manifest.json manifest.json '."version-format"' '"counter"'
+  json_file_without manifest.json manifest.json default-channel
   releases__record__set_latest 0.67.0-dev "$WORK"
   git commit -q -am "the trunk's name"
   git push -q origin main

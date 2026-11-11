@@ -56,13 +56,13 @@ settled_exit() {
   args="$(agents__headless__with_model "$at6" "$set")"
   args="$(agents__headless__with_option "$args" "$CONTEXT" "$set" effort --effort)"
   args="$(agents__headless__with_switch "$args" "$CONTEXT" "$set" bare --bare)"
-  assert_equal "$(jq -c . <<< "$args")" '["run","--model","a-model","--effort","high","--bare"]'
+  assert_equal "$(json_of "$args")" '["run","--model","a-model","--effort","high","--bare"]'
   @arr at7 run
   args="$(agents__headless__with_model "$at7" "$OPTS")"
   args="$(agents__headless__with_option "$args" "$CONTEXT" "$OPTS" effort --effort)"
   @set at8 "$OPTS" '."example-cli".bare' false
   args="$(agents__headless__with_switch "$args" "$CONTEXT" "$at8" bare --bare)"
-  assert_equal "$(jq -c . <<< "$args")" '["run"]'
+  assert_equal "$(json_of "$args")" '["run"]'
 }
 
 @test "agents__headless__start: the command runs in the run's own working directory, under the adaptor's key variable, with the prompt beside it and the exit code written last" {

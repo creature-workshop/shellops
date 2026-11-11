@@ -14,9 +14,9 @@ value_of() {
   opx__from_yaml | opx__to_json
 }
 
-# The value at <path> of the awkward document, on one line.
-awkward_at() {
-  value_of < "$FIXTURES/awkward.fixture.yaml" | jq -c "$1"
+# The value of the awkward document, on one line.
+awkward() {
+  value_of < "$FIXTURES/awkward.fixture.yaml"
 }
 
 @test "from_yaml: every construct the reader takes lands as the value the fixture spells" {
@@ -32,30 +32,36 @@ awkward_at() {
 }
 
 @test "from_yaml: a plain scalar is a null, a boolean or a number only when it is written as one" {
-  run awkward_at '.variables | [.GIT_DEPTH, (.ratio == -1500), .nothing, .tilde, .clean, ."plain version"]'
-  assert_struct '[1,true,null,null,true,"1.2.3"]'
+  variables="$(json_at "$(awkward)" .variables)"
+  run shaped "$variables" depth .GIT_DEPTH nothing .nothing tilde .tilde clean .clean version '."plain version"'
+  assert_struct '{"depth":1,"nothing":null,"tilde":null,"clean":true,"version":"1.2.3"}'
+  assert_equal "$(type_at "$variables" .ratio)" number
+  assert_equal "$(text_at "$variables" .ratio)" -1.5e3
 }
 
 @test "from_yaml: a quoted scalar is a string, its escapes read, and a '#' inside a value is no comment" {
-  run awkward_at '.variables | [.version, ."single '"'"'quoted'"'"' key", .url, .escaped]'
-  assert_struct '["1.0","it'"'"'s plain","http://example.com/a#b","a \"quote\",\ta tab\nand a line"]'
+  run shaped "$(json_at "$(awkward)" .variables)" version .version quoted '."single '"'"'quoted'"'"' key"' url .url escaped .escaped
+  assert_struct '{"version":"1.0","quoted":"it'"'"'s plain","url":"http://example.com/a#b","escaped":"a \"quote\",\ta tab\nand a line"}'
 }
 
 @test "from_yaml: a flow collection on one line, nested, a member with no value null" {
-  run awkward_at '[.stages, .variables.flow, .variables."empty map", .variables."empty list"]'
-  assert_struct '[["build","test"],{"a":1,"b":["x","y, z"],"c":null},{},[]]'
+  run shaped "$(awkward)" stages .stages flow .variables.flow empty_map '.variables."empty map"' empty_list '.variables."empty list"'
+  assert_struct '{"stages":["build","test"],"flow":{"a":1,"b":["x","y, z"],"c":null},"empty_map":{},"empty_list":[]}'
 }
 
 @test "from_yaml: a literal block keeps its lines, a folded one joins them, and the mark says how it ends" {
-  run awkward_at '.jobs[0].script[1:] + [.jobs[1].keep, .jobs[1].strip]'
-  assert_struct '["one\n  two # not a comment\n\nthree\n","folded onto one line\nand a second","kept\n\n","stripped"]'
+  jobs="$(json_at "$(awkward)" .jobs)"
+  assert_equal "$(count_at "$jobs" '.[0].script')" 3
+  run shaped "$jobs" literal '.[0].script[1]' folded '.[0].script[2]' keep '.[1].keep' strip '.[1].strip'
+  assert_struct '{"literal":"one\n  two # not a comment\n\nthree\n","folded":"folded onto one line\nand a second","keep":"kept\n\n","strip":"stripped"}'
 }
 
 @test "from_yaml: a sequence at its key's own indentation, one nested on a dash, and a mapping under a bare dash" {
-  run awkward_at '[(.jobs | map(.name)), .jobs[1].rules]'
+  jobs="$(json_at "$(awkward)" .jobs)"
+  assert_equal "$(plucked "$jobs" .name)" '["test","deploy"]'
   # The fixture's rule names a CI variable, which stays as written.
   # shellcheck disable=SC2016
-  assert_struct '[["test","deploy"],[["nested","sequence"],{"if":"$CI_COMMIT_TAG"}]]'
+  assert_equal "$(json_at "$jobs" '.[1].rules')" '[["nested","sequence"],{"if":"$CI_COMMIT_TAG"}]'
 }
 
 @test "from_yaml: a document that holds nothing is null, and a scalar document is the scalar" {

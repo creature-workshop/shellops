@@ -12,20 +12,12 @@ setup() {
   import "$SHELLOPS_DIR/lib/testing/frameworks.sh"
 }
 
-@test "discriminated_union: base enum + inlined oneOf from each branch's const" {
-  local out
-  out="$(jq -n -L "$SHELLOPS_DIR/lib/structs/jq" 'include "jsonschema";
-    jsonschema_discriminated_union("kind"; [
-      {"properties":{"kind":{"const":"a"}},"additionalProperties":false},
-      {"properties":{"kind":{"const":"b"}},"additionalProperties":false}
-    ])')"
-
-  assert_equal "$(jq -c '.required' <<< "$out")" '["kind"]'
-  assert_equal "$(jq -c '.properties.kind.enum' <<< "$out")" '["a","b"]'
-  assert_equal "$(jq -c '.oneOf | length' <<< "$out")" "2"
-  # The primitive is general: it adds no description or domain vocabulary, and the
-  # discriminator is whatever the caller named (here "kind", not "runner").
-  assert_equal "$(jq -r 'has("description")' <<< "$out")" "false"
+# Prints the discovery strategies that the schema $1 allows the runner $2, as
+# compact JSON.
+discovery_enum_of() {
+  @member __discovery_enum_of__branches "$1" .additionalProperties.oneOf
+  @filter __discovery_enum_of__branch "$__discovery_enum_of__branches" silt__text_is .properties.runner.const "$2"
+  json_at "$__discovery_enum_of__branch" '.[0].properties.discovery.items.enum'
 }
 
 @test "suites_schema: composes a discriminated union over the registered runners" {
@@ -35,7 +27,7 @@ setup() {
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   @get at1 "$schema" '.type'
   assert_equal "$at1" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
+  assert_equal "$(json_at "$schema" .additionalProperties.properties.runner.enum)" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
 
   # One oneOf branch per registered runner.
   @get at2 "$schema" '.additionalProperties.oneOf'
@@ -46,7 +38,8 @@ setup() {
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {
   local schema refs
   schema="$(testing__suites_schema)"
-  refs="$(printf '%s' "$schema" | jq '[ .. | objects | select(has("$ref")) ] | length')"
+  # shellcheck disable=SC2016  # the dollar sign is part of the key
+  refs="$(json_of "$schema" | grep -o '"\$ref":' | wc -l | tr -d ' ')"
   assert_equal "$refs" "0"
 }
 
@@ -56,23 +49,20 @@ setup() {
 
   # "default" is the only UNIVERSAL strategy -- every branch's discovery enum
   # carries it, and runners never re-enumerate it in their fragments.
-  alldefault="$(printf '%s' "$schema" | jq -c '
-    [ .additionalProperties.oneOf[]
-      | .properties.discovery.items.enum
-      | index("default") != null ]
-    | all')"
+  alldefault=true
+  branches="$(json_at "$schema" .additionalProperties.oneOf)"
+  for at in $(seq 0 $(($(count_at "$branches") - 1))); do
+    @println "$(json_at "$branches" ".[$at].properties.discovery.items.enum")" | grep -qxF default || alldefault=false
+  done
   assert_equal "$alldefault" "true"
 
   # Beyond default, each runner's enum carries exactly the strategies it opts into
   # (composer = ["default"] + <runner>_strategies): bats the resolver-owned
   # sibling/filename, cargo its package-walk native, vitest its own native -- and
   # not each other's.
-  bats_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
-    | select(.properties.runner.const == "bats") | .properties.discovery.items.enum')"
-  cargo_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
-    | select(.properties.runner.const == "cargo") | .properties.discovery.items.enum')"
-  vitest_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[]
-    | select(.properties.runner.const == "vitest") | .properties.discovery.items.enum')"
+  bats_enum="$(discovery_enum_of "$schema" bats)"
+  cargo_enum="$(discovery_enum_of "$schema" cargo)"
+  vitest_enum="$(discovery_enum_of "$schema" vitest)"
   assert_equal "$(json_of "$bats_enum")" '["default","sibling","filename"]'
   assert_equal "$(json_of "$cargo_enum")" '["default","native"]'
   assert_equal "$(json_of "$vitest_enum")" '["default","native"]'
@@ -166,9 +156,8 @@ setup() {
 
 @test "drift: the static testmap suites block mirrors the runtime composition" {
   local runtime static
-  runtime="$(testing__suites_schema | jq -S .)"
-  static="$(jq -S '.properties.suites' \
-    "$SHELLOPS_DIR/schema/testmap.schema.json")"
+  runtime="$(sorted_json_of "$(testing__suites_schema)")"
+  static="$(sorted_json_at "$(cat "$SHELLOPS_DIR/schema/testmap.schema.json")" .properties.suites)"
 
   assert_equal "$runtime" "$static"
 }
@@ -214,8 +203,8 @@ setup() {
 @test "suites_schema: the coverage runners inherit cargo's discovery enum" {
   local schema tarpaulin_enum llvm_enum
   schema="$(testing__suites_schema)"
-  tarpaulin_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "tarpaulin") | .properties.discovery.items.enum')"
-  llvm_enum="$(printf '%s' "$schema" | jq -c '.additionalProperties.oneOf[] | select(.properties.runner.const == "llvm_cov") | .properties.discovery.items.enum')"
+  tarpaulin_enum="$(discovery_enum_of "$schema" tarpaulin)"
+  llvm_enum="$(discovery_enum_of "$schema" llvm_cov)"
   assert_equal "$(json_of "$tarpaulin_enum")" '["default","native"]'
   assert_equal "$(json_of "$llvm_enum")" '["default","native"]'
 }

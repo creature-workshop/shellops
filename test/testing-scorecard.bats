@@ -142,9 +142,9 @@ make_untracked_specs_proj() {
     load_fixture
 
     actual="$(testing__scorecard__scorecard)"
-    if ! diff <(jq -S . "$golden") <(jq -S . <<<"$actual") >/dev/null; then
+    if ! diff <(sorted_json_of "$(cat "$golden")") <(sorted_json_of "$actual") >/dev/null; then
       echo "## scorecard mismatch for fixture: $name"
-      diff <(jq -S . "$golden") <(jq -S . <<<"$actual") || true
+      diff <(sorted_json_of "$(cat "$golden")") <(sorted_json_of "$actual") || true
       failed="$failed $name"
     fi
     rm -rf "$TEST_PROJ"
@@ -171,9 +171,10 @@ make_untracked_specs_proj() {
   [ "$status" -eq 0 ]
   # The tracked, unmapped file IS reported -> git ls-files saw the tracked
   # set (so the exclusion below isn't passing on an empty list).
-  [ "$(jq -r '.gaps.unmapped.files | index("extra.txt")' <<<"$output")" != "null" ]
+  @println "$(json_at "$output" .gaps.unmapped.files)" | grep -qxF -- "extra.txt"
   # The untracked file is omitted by git ls-files -> never reported.
-  [ "$(jq -r '.gaps.unmapped.files | index("scratch.tmp")' <<<"$output")" = "null" ]
+  # shellcheck disable=SC2143  # bats does not fail a test on a negated pipeline
+  [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "scratch.tmp")" ]
 }
 
 # The dead-entry and orphan checks read the same tracked set discovery reads:
@@ -185,8 +186,8 @@ make_untracked_specs_proj() {
 
   run testing__scorecard__scorecard
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.gaps.dead_tests[0].entry' <<<"$output")" = "spec/untracked_spec.sh" ]
-  [ "$(jq -r '.gaps.orphans' <<<"$output")" = "{}" ]
+  [ "$(text_at "$output" '.gaps.dead_tests[0].entry')" = "spec/untracked_spec.sh" ]
+  [ "$(text_at "$output" .gaps.orphans)" = "{}" ]
 }
 
 @test "an invalid suites config fails" {
@@ -237,7 +238,7 @@ make_untracked_specs_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.configured' <<<"$output")" = "true" ]
+  [ "$(text_at "$output" .configured)" = "true" ]
 }
 
 @test "cli/test rejects an unknown verb" {
@@ -278,7 +279,8 @@ make_untracked_specs_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.gaps.unmapped.files | index("test/covered.bats")' <<<"$output")" = "null" ]
+  # shellcheck disable=SC2143  # bats does not fail a test on a negated pipeline
+  [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "test/covered.bats")" ]
 }
 
 # A mapping with every path covered, one area tested and one area that is code
@@ -295,10 +297,10 @@ make_untested_area_proj() {
   make_untested_area_proj
   scorecard="$(testing__scorecard__scorecard)"
 
-  assert_equal "$(jq -c '.gaps.untested_areas' <<< "$scorecard")" '["builtins"]'
-  assert_equal "$(jq -c '.summary.untested_areas' <<< "$scorecard")" '1'
-  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'false'
-  assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
+  assert_equal "$(json_at "$scorecard" .gaps.untested_areas)" '["builtins"]'
+  assert_equal "$(json_at "$scorecard" .summary.untested_areas)" '1'
+  assert_equal "$(json_at "$scorecard" .summary.ready)" 'false'
+  assert_equal "$(picked_each "$(json_at "$scorecard" .areas)" name inert)" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
 
   run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]
@@ -313,9 +315,9 @@ make_untested_area_proj() {
   load_fixture
   scorecard="$(testing__scorecard__scorecard)"
 
-  assert_equal "$(jq -c '.gaps.undeclared_dirs' <<< "$scorecard")" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
-  assert_equal "$(jq -c '.summary.undeclared_dirs' <<< "$scorecard")" '2'
-  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+  assert_equal "$(json_at "$scorecard" .gaps.undeclared_dirs)" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
+  assert_equal "$(json_at "$scorecard" .summary.undeclared_dirs)" '2'
+  assert_equal "$(json_at "$scorecard" .summary.ready)" 'true'
 
   run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]

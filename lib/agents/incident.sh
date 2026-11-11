@@ -81,7 +81,7 @@ Prints the id of the team keyed $1, failing when the workspace has none.
 FUN
 __agents__incident__team_id() {
   __agents__incident__team_id__teams="$(linear__list_teams "$2")" || return 1
-  @filter __agents__incident__team_id__filter_4 "$__agents__incident__team_id__teams" ".key == \"$1\""
+  @filter __agents__incident__team_id__filter_4 "$__agents__incident__team_id__teams" silt__text_is .key "$1"
   @first __agents__incident__team_id__team "$__agents__incident__team_id__filter_4"
   if ! @defined "$__agents__incident__team_id__team"; then
     error "incident: no Linear team with key '$1'"

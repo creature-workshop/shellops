@@ -27,7 +27,7 @@ linear__get_issue() { @obj __linear__get_issue__out ".identifier" "$1" ".title" 
 @split ids "OPS-51
 OPS-84"
 @obj options ".token" "test"
-linear__get_issues "$ids" "$options" | jq -c "[.[] | .identifier]"
+@pluck __plucked "$(linear__get_issues "$ids" "$options")" .identifier; @to_json __shown "$__plucked"; println "$__shown"
 '
   assert_success
   assert_struct '["OPS-51","OPS-84"]'
@@ -45,7 +45,7 @@ linear__get_issue() {
 OPS-84
 OPS-99"
 @obj options ".token" "test"
-linear__get_issues "$ids" "$options" | jq -c "[.[] | .identifier]"
+@pluck __plucked "$(linear__get_issues "$ids" "$options")" .identifier; @to_json __shown "$__plucked"; println "$__shown"
 '
   assert_success
   assert_output --partial '["OPS-51","OPS-99"]'
@@ -57,7 +57,7 @@ linear__get_issue() { echo "should not be called" >&2; return 1; }
 
 @arr none
 @obj options ".token" "test"
-linear__get_issues "$none" "$options" | jq -c .
+@to_json __shown "$(linear__get_issues "$none" "$options")"; println "$__shown"
 '
   assert_success
   assert_struct "[]"
@@ -71,7 +71,7 @@ graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__
 
 @obj options ".token" "test"
 linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
-jq -c "." "$BATS_TEST_TMPDIR/variables"
+@to_json __shown "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__shown"
 '
   assert_success
   assert_struct '{"teamId":"team-1","title":"a title","description":"a description"}'
@@ -83,7 +83,7 @@ graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__
 
 @obj options ".token" "test" ".project" "project-9"
 linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
-jq -r ".projectId" "$BATS_TEST_TMPDIR/variables"
+@get __shown "$(cat "$BATS_TEST_TMPDIR/variables")" .projectId; println "$__shown"
 '
   assert_success
   assert_output 'project-9'
@@ -108,7 +108,7 @@ linear__list_untriaged_issues "$options" "$teams"
 @obj ops ".key" OPS ".name" Operations
 @obj kaitos ".key" KAITOS ".name" "Kaitos Toolchain"
 @arr teams "$ops" "$kaitos"
-linear__team_keys "$teams" | jq -c .
+@to_json __shown "$(linear__team_keys "$teams")"; println "$__shown"
 '
   assert_success
   assert_struct '["OPS","KAITOS"]'

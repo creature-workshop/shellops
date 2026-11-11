@@ -61,12 +61,12 @@ calls() { cat "$CALLS"; }
 @test "run: a finished run prints the struct with its reviews and reply, and exits 0" {
   run --separate-stderr main --prompt "$PROMPT_FILE" --no-hand-back
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "a1"
-  assert_equal "$(jq -r .run_id <<< "$output")" "r1"
-  assert_equal "$(jq -r .status <<< "$output")" "FINISHED"
-  assert_equal "$(jq -r .url <<< "$output")" "https://cursor.example/agents/a1"
-  assert_equal "$(jq -c .reviews <<< "$output")" '["https://gitlab.example/ksoft/x/-/merge_requests/41"]'
-  assert_equal "$(jq -r .result <<< "$output")" "Swept."
+  assert_equal "$(text_at "$output" .agent_id)" "a1"
+  assert_equal "$(text_at "$output" .run_id)" "r1"
+  assert_equal "$(text_at "$output" .status)" "FINISHED"
+  assert_equal "$(text_at "$output" .url)" "https://cursor.example/agents/a1"
+  assert_equal "$(json_at "$output" .reviews)" '["https://gitlab.example/ksoft/x/-/merge_requests/41"]'
+  assert_equal "$(text_at "$output" .result)" "Swept."
   run calls
   assert_line --index 0 "run||Sweep the lint."
   assert_line --index 1 "poll|a1|r1"
@@ -77,20 +77,20 @@ calls() { cat "$CALLS"; }
     --name janitor --env pool:workers --open-review --budget 90 --no-hand-back
   assert_success
   seen="$(cat "$OPTS_SEEN")"
-  assert_equal "$(jq -r .provider <<< "$seen")" "cursor"
-  assert_equal "$(jq -r .repo <<< "$seen")" "https://x/y"
-  assert_equal "$(jq -r .ref <<< "$seen")" "feat/z"
-  assert_equal "$(jq -r .model <<< "$seen")" "composer-2"
-  assert_equal "$(jq -r .name <<< "$seen")" "janitor"
-  assert_equal "$(jq -c .cursor.env <<< "$seen")" '{"type":"pool","name":"workers"}'
-  assert_equal "$(jq -r .open_review <<< "$seen")" "true"
-  assert_equal "$(jq -r .budget_secs <<< "$seen")" "90"
+  assert_equal "$(text_at "$seen" .provider)" "cursor"
+  assert_equal "$(text_at "$seen" .repo)" "https://x/y"
+  assert_equal "$(text_at "$seen" .ref)" "feat/z"
+  assert_equal "$(text_at "$seen" .model)" "composer-2"
+  assert_equal "$(text_at "$seen" .name)" "janitor"
+  assert_equal "$(json_at "$seen" .cursor.env)" '{"type":"pool","name":"workers"}'
+  assert_equal "$(text_at "$seen" .open_review)" "true"
+  assert_equal "$(text_at "$seen" .budget_secs)" "90"
 }
 
 @test "run: --env with a type alone sets the type and no name, under the provider's block" {
   run --separate-stderr main --text "go" --env machine --no-hand-back
   assert_success
-  assert_equal "$(jq -c .cursor.env < "$OPTS_SEEN")" '{"type":"machine"}'
+  assert_equal "$(json_at "$(cat "$OPTS_SEEN")" .cursor.env)" '{"type":"machine"}'
 }
 
 @test "run: a run that ends ERROR still prints the struct, and exits 1 naming the status" {
@@ -181,7 +181,7 @@ calls() { cat "$CALLS"; }
   export RECORD='{"id":"r1","status":"FINISHED","result":"Nothing to do.","reviews":[]}'
   run --separate-stderr main --text "go" --reviewer jerrod
   assert_success
-  assert_equal "$(jq -c .reviews <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .reviews)" '[]'
   run calls
   refute_output --partial "comment|"
 }

@@ -88,7 +88,13 @@ write_inert_record() {
 # The verdict the record carries, or "none" when it carries none; one line
 # per record file.
 record_verdict() {
-  jq -c '.escapes // "none"' "$TESTING_METRICS_DIR"/*.json
+  for __record_verdict__file in "$TESTING_METRICS_DIR"/*.json; do
+    __record_verdict__escapes="$(json_at "$(cat "$__record_verdict__file")" .escapes)"
+    if [ "$__record_verdict__escapes" = null ]; then
+      __record_verdict__escapes='"none"'
+    fi
+    println "$__record_verdict__escapes"
+  done
 }
 
 # A narrowed run that ran as two shards of pipeline 9: the first ran

@@ -55,7 +55,7 @@ __gitlab__project_path() {
     return 0
   fi
 
-  @dump __gitlab__project_path__dump_1 "$1" 'del(.token)'
+  __gitlab__project_path__dump_1="$(forge__base__options_without_token "$1")"
   error "Cannot resolve project path. Set CI_PROJECT_PATH, an origin remote, or manifest org/repo: $__gitlab__project_path__dump_1"
   @unlet __gitlab__project_path__ owner repo
   return 1

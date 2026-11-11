@@ -34,7 +34,8 @@ __github__open_http_opts() {
 }
 
 __github__release_body() {
-  @dump __github__release_body__out "$1" "{tag_name,name,body,prerelease}"
+  @pick __github__release_body__fields "$1" tag_name name body prerelease
+  @dump __github__release_body__out "$__github__release_body__fields"
   println "$__github__release_body__out"
 }
 
@@ -101,7 +102,9 @@ __github__awaiting_record() {
     "$3"
   )" || return 1
 
-  @obj __github__awaiting_record__obj_4 '.pull' "$1" '.reviews' "$__github__awaiting_record__reviews"
-  @jq __github__awaiting_record__out "$__github__JQ_DIR/awaiting_author.jq" "$__github__awaiting_record__obj_4"
+  @run_awk __github__awaiting_record__out \
+    "$SHELLOPS_DIR/lib/github/awaiting_author.awk" \
+    "$1" \
+    --with "$__github__awaiting_record__reviews" || return 1
   println "$__github__awaiting_record__out"
 }

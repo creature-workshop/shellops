@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
 
-# The argv ceiling: a jq argument past the kernel's per-argument limit
-# takes the exec down with it, so no list that grows with the repo may
-# ride there, and one that does must say so (lib/testing/resolver.sh). The
-# gap filters of the scorecard and the trace audit read such a list off
-# stdin instead, and the cases at the end hold them to it.
+# Lists that grow with the repository: the changed files, the tracked tree
+# and the attached areas can each be wider than the kernel lets one argument
+# be. The resolver, the scorecard and the trace audit give such a list to
+# their programs on standard input, and the cases here hold them to it with
+# lists past that width.
 
 setup() {
   load helpers/setup.bash
@@ -23,41 +23,17 @@ teardown() {
   return 0
 }
 
-# A string of $1 'a's, built by jq so the size costs one process rather than an
-# argument list of its own.
-argv_filler() {
-  jq -rn --argjson n "$1" '"a" * $n'
+# CONST: The most bytes Linux lets one argument be, with 4 KiB pages.
+ONE_ARGUMENT_BYTES=131072
+
+# Prints a struct array of 3300 paths under the directory $1 that end with
+# the suffix $2, which is wider than one argument may be.
+wide_list() {
+  @split __wide_list__out "$(seq 1 3300 | sed "s|.*|$1/padding/for/the/argument/limit/file-&$2|")"
+  println "$__wide_list__out"
 }
 
-# MAX_ARG_STRLEN is a Linux constant. Other kernels bound only the total size of
-# argv, so the per-argument boundary these two pin does not exist to be found.
-require_per_argument_limit() {
-  [ "$(uname -s)" = "Linux" ] || skip "no per-argument argv limit on this kernel"
-}
-
-# The constant is the 4 KiB-page figure. A larger-page kernel puts the real
-# boundary higher, so only the exact-fit half of the pin holds there.
-require_4k_pages() {
-  [ "$(getconf PAGE_SIZE)" = "4096" ] || skip "limit is conservative under this kernel's page size"
-}
-
-@test "argv limit: a value of exactly MAX_ARGV_BYTES execs" {
-  require_per_argument_limit
-
-  run jq -n --arg v "$(argv_filler "$__testing__resolver__MAX_ARGV_BYTES")" '$v | length'
-  assert_success
-  assert_output "$__testing__resolver__MAX_ARGV_BYTES"
-}
-
-@test "argv limit: one byte over MAX_ARGV_BYTES does not exec at all" {
-  require_per_argument_limit
-  require_4k_pages
-
-  run jq -n --arg v "$(argv_filler $((__testing__resolver__MAX_ARGV_BYTES + 1)))" '$v | length'
-  assert_failure
-}
-
-@test "attach_tests: an area with more source files than fit in a jq argument still derives" {
+@test "attach_tests: an area with more source files than fit in one argument still derives" {
   setup_proj
   make_file "test/wide.bats"
   # Comfortably past MAX_ARG_STRLEN (128 KiB) once rendered as a JSON array.
@@ -70,87 +46,64 @@ require_4k_pages() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/wide.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.unit)" '["test/wide.bats"]'
 }
 
-@test "areas_for_paths: a changed-file list too large for a jq argument fails loudly" {
+@test "areas_for_paths: a changed-file list wider than one argument still resolves" {
   local areas='{"lib":{"paths":["lib"]}}'
   local changed
-  # Sized off the limit rather than a fixed count, so this still overshoots on a
-  # kernel whose pages (and so whose MAX_ARG_STRLEN) are larger than 4 KiB.
-  changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) \
-    '[range($n) | "lib/padding/for/the/argument/limit/file-\(.).sh"]')"
+  changed="$(wide_list lib .sh)"
+  [ "${#changed}" -gt "$ONE_ARGUMENT_BYTES" ]
 
   run testing__areas_for_paths "$areas" "$changed"
-  assert_failure
-  assert_output --partial "over the"
+  assert_success
+  assert_struct '["lib"]'
 }
 
-@test "areas_for_paths: a non-ASCII list is measured in bytes, not characters" {
-  local areas='{"lib":{"paths":["lib"]}}'
-  local changed
-  # Three-byte characters, so at roughly 59 characters and 149 bytes an entry
-  # this lands under the limit counted as characters and over it counted the way
-  # the kernel counts, on any page size.
-  changed="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 100)) \
-    '[range($n) | "lib/" + ("\u2026" * 45) + "/file-\(.).sh"]')"
-
-  run testing__areas_for_paths "$areas" "$changed"
-  assert_failure
-  assert_output --partial "over the"
-}
-
-# A tracked tree wider than a jq argument: files under $1, sized off the limit
-# so the tree overshoots it on any page size.
-wide_tree() {
-  jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) --arg under "$1" \
-    '[range($n) | "\($under)/padding/for/the/argument/limit/file-\(.).sh"]'
-}
-
-@test "trace audit: attached areas wider than a jq argument audit as the narrow ones do" {
+@test "trace audit: attached areas wider than one argument audit as the narrow ones do" {
   local map areas wide
   map="$(cat "$SHELLOPS_DIR/lib/testing/trace/map.fixture.json")"
   areas="$(cat "$SHELLOPS_DIR/lib/testing/trace/areas.fixture.json")"
-  wide="$(jq -c --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) \
-    '. + {"lib.padding": {"paths": ["lib/padding"], "tests": {"unit": [range($n) | "test/padding-for-the-argument-limit-\(.).bats"]}}}' \
-    <<< "$areas")"
-  [ "${#wide}" -gt "$__testing__resolver__MAX_ARGV_BYTES" ]
+  @obj padding_tests .unit "$(wide_list test .bats)"
+  @arr padding_paths lib/padding
+  @obj padding .paths "$padding_paths" .tests "$padding_tests"
+  wide="$(struct_with "$areas" '."lib.padding"' "$padding")"
+  [ "${#wide}" -gt "$ONE_ARGUMENT_BYTES" ]
 
   run testing__trace__audit "$map" "$wide"
   assert_success
   assert_equal "$output" "$(testing__trace__audit "$map" "$areas")"
 }
 
-@test "scorecard: a tracked tree wider than a jq argument still names the unmapped files" {
+@test "scorecard: a tracked tree wider than one argument still names the unmapped files" {
   local areas='{"lib":{"paths":["lib"]}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
   local files
-  files="$(wide_tree src)"
-  [ "${#files}" -gt "$__testing__resolver__MAX_ARGV_BYTES" ]
+  files="$(wide_list src .sh)"
+  [ "${#files}" -gt "$ONE_ARGUMENT_BYTES" ]
 
   run __testing__scorecard__unmapped "$areas" "$suites" "$files"
   assert_success
-  assert_equal "$(jq '.files | length' <<< "$output")" "$(jq 'length' <<< "$files")"
+  assert_equal "$(count_at "$output" .files)" "$(count_at "$files")"
 }
 
-@test "scorecard: a tracked tree wider than a jq argument still judges the dead tests" {
+@test "scorecard: a tracked tree wider than one argument still judges the dead tests" {
   local areas='{"lib":{"paths":["lib"],"tests":{"unit":["test/gone.bats"]}}}'
   local files
-  files="$(wide_tree src)"
+  files="$(wide_list src .sh)"
 
   run __testing__scorecard__dead_tests "$areas" "$files"
   assert_success
   assert_struct '[{"area":"lib","suite":"unit","entry":"test/gone.bats"}]'
 }
 
-@test "scorecard: a tracked tree wider than a jq argument still finds the orphans" {
+@test "scorecard: a tracked tree wider than one argument still finds the orphans" {
   local areas='{"lib":{"paths":["lib"],"tests":{"unit":[]}}}'
   local suites='{"unit":{"runner":"bats","root":"test","glob":"*.bats","discovery":["filename"]}}'
   local files
-  files="$(jq -cn --argjson n $((__testing__resolver__MAX_ARGV_BYTES / 40)) \
-    '[range($n) | "test/padding-for-the-argument-limit-\(.).bats"]')"
+  files="$(wide_list test .bats)"
 
   run __testing__scorecard__orphans "$areas" "$suites" "$files"
   assert_success
-  assert_equal "$(jq '.unit | length' <<< "$output")" "$(jq 'length' <<< "$files")"
+  assert_equal "$(count_at "$output" .unit)" "$(count_at "$files")"
 }

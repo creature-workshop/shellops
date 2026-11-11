@@ -31,12 +31,12 @@ setup() {
   : > "$WAITS"
 
   function git__repository__force() {
-    printf '%s %s %s\n' "$(jq -c . <<< "$1")" "$2" "$3" >> "$PUSHES"
+    printf '%s %s %s\n' "$(@to_json __logged "$1"; println "$__logged")" "$2" "$3" >> "$PUSHES"
   }
   export -f git__repository__force
 
   function forge__wait_for_run() {
-    jq -c . <<< "$1" >> "$WAITS"
+    { @to_json __logged "$1"; println "$__logged"; } >> "$WAITS"
     printf '%s\n' "$OUTCOME"
   }
   export -f forge__wait_for_run

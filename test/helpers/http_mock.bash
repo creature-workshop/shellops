@@ -47,7 +47,7 @@ function http_mock_reset() {
 
 function http_mock_enqueue() {
   local compact
-  if compact="$(jq -e -c . <<< "$1" 2>/dev/null)"; then
+  if @to_json compact "$1" 2>/dev/null; then
     printf '%s\n' "$compact" >> "$__http_mock__QUEUE_FILE"
     return 0
   fi
@@ -65,7 +65,14 @@ function http_mock_enqueue_fail() {
 # A non-2xx answer: the request fails the way the real one does, with the
 # status and body left where http__last_body reads them.
 function http_mock_enqueue_error() {
-  jq -n -c --arg status "$1" --arg body "$2" '{"__http_mock_error__":{"status":$status,"body":$body}}' >> "$__http_mock__QUEUE_FILE"
+  @encode_string __http_mock_enqueue_error__status "$1"
+  @encode_string __http_mock_enqueue_error__body "$2"
+  @obj __http_mock_enqueue_error__error \
+    .status "$__http_mock_enqueue_error__status" \
+    .body "$__http_mock_enqueue_error__body"
+  @obj __http_mock_enqueue_error__out .__http_mock_error__ "$__http_mock_enqueue_error__error"
+  @to_json __http_mock_enqueue_error__json "$__http_mock_enqueue_error__out"
+  printf '%s\n' "$__http_mock_enqueue_error__json" >> "$__http_mock__QUEUE_FILE"
 }
 
 function http_mock_enqueue_file() {
@@ -88,7 +95,11 @@ function __http_mock__dispatch() {
   printf '%s\n' "$method $url" >> "$__http_mock__REQUEST_LOG"
   # One line per request so the two logs stay index-aligned; a body that is not
   # valid JSON is logged as-is with newlines squeezed out.
-  printf '%s\n' "$(jq -c . <<< "$body" 2>/dev/null || printf '%s' "$body" | tr -d '\n')" >> "$__http_mock__BODY_LOG"
+  local logged
+  if ! @to_json logged "$body" 2>/dev/null; then
+    logged="$(printf '%s' "$body" | tr -d '\n')"
+  fi
+  printf '%s\n' "$logged" >> "$__http_mock__BODY_LOG"
 
   if [[ ! -s "$__http_mock__QUEUE_FILE" ]]; then
     error "http_mock: empty queue (unexpected $method $url)"
@@ -105,8 +116,8 @@ function __http_mock__dispatch() {
   fi
 
   if [[ "$first" == '{"__http_mock_error__":'* ]]; then
-    __http__LAST_HTTP_CODE="$(jq -r '.__http_mock_error__.status' <<< "$first")"
-    __http__LAST_BODY="$(jq -r '.__http_mock_error__.body' <<< "$first")"
+    @get __http__LAST_HTTP_CODE "$first" .__http_mock_error__.status ''
+    @get __http__LAST_BODY "$first" .__http_mock_error__.body ''
     error "HTTP $method $url failed after retries (last status $__http__LAST_HTTP_CODE)"
     return 1
   fi

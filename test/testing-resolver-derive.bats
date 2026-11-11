@@ -27,7 +27,7 @@ teardown() {
 
   run testing__derive_for_files '["lib/newmod/foo.sh"]' "$suites"
   assert_success
-  assert_equal "$(jq -c '.unit' <<< "$output")" '["test/foo.bats"]'
+  assert_equal "$(json_at "$output" .unit)" '["test/foo.bats"]'
 }
 
 @test "derive_for_files: a net-new test file claims itself (sibling)" {
@@ -38,7 +38,7 @@ teardown() {
 
   run testing__derive_for_files '["test/feature.bats"]' "$suites"
   assert_success
-  assert_equal "$(jq -c '.unit' <<< "$output")" '["test/feature.bats"]'
+  assert_equal "$(json_at "$output" .unit)" '["test/feature.bats"]'
 }
 
 @test "derive_for_files: a fixture beside a module is never a test, whatever its extension says" {
@@ -76,5 +76,5 @@ teardown() {
 
   run testing__derive_for_files '["lib/a/one.sh","lib/b/two.sh"]' "$suites"
   assert_success
-  assert_equal "$(jq -c '.unit' <<< "$output")" '["test/one.bats","test/two.bats"]'
+  assert_equal "$(json_at "$output" .unit)" '["test/one.bats","test/two.bats"]'
 }

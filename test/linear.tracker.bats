@@ -24,7 +24,7 @@ teardown() {
 
 # A struct as one compact line, so a comparison reads the same however it was printed.
 compact() {
-  jq -c . <<< "$1"
+  json_of "$1"
 }
 
 # Linear's answer to plan-team: one team T with the six usual states.
@@ -107,7 +107,7 @@ issues_answer() {
   assert_equal "$at16" in_review
   @get at17 "$output" '.milestone'
   assert_equal "$at17" ms-win
-  assert_equal "$(sed -n 3p "$__http_mock__BODY_LOG" | jq -c '.variables.input')" '{"stateId":"st-review","projectMilestoneId":"ms-win"}'
+  assert_equal "$(json_at "$(sed -n 3p "$__http_mock__BODY_LOG")" .variables.input)" '{"stateId":"st-review","projectMilestoneId":"ms-win"}'
 
   http_mock_enqueue '{"data":{"issue":{"id":"i-1","identifier":"T-1"}}}'
   team_answer
@@ -132,7 +132,7 @@ issues_answer() {
   assert_equal "$at21" T-4
   @get at22 "$output" '.state.type'
   assert_equal "$at22" backlog
-  assert_equal "$(sed -n 3p "$__http_mock__BODY_LOG" | jq -c '.variables.input | keys')" '["description","projectId","teamId","title"]'
+  assert_equal "$(keys_at "$(sed -n 3p "$__http_mock__BODY_LOG")" .variables.input)" '["description","projectId","teamId","title"]'
 
   team_answer
   project_answer
@@ -142,7 +142,7 @@ issues_answer() {
   @set at24 "$ticket" '.state' "$at23"
   run tracker__create "$SCOPE" "$at24"
   assert_success
-  assert_equal "$(sed -n 6p "$__http_mock__BODY_LOG" | jq -r '.variables.input.stateId')" st-progress
+  assert_equal "$(text_at "$(sed -n 6p "$__http_mock__BODY_LOG")" .variables.input.stateId)" st-progress
 }
 
 @test "tracker__tickets linear: the state, milestone and assignee go to Linear as the issue filter, and the type is applied after" {
@@ -160,7 +160,7 @@ issues_answer() {
   assert_equal "$(json_of "$(compact "$at26")")" '["T-2"]'
   @get at27 "$output" '.[0].tracker'
   assert_equal "$at27" linear
-  assert_equal "$(sed -n 1p "$__http_mock__BODY_LOG" | jq -c '.variables.filter')" '{"team":{"key":{"eq":"T"}},"project":{"name":{"eq":"Hackathon"}},"projectMilestone":{"id":{"eq":"ms-ship"}},"assignee":{"name":{"eq":"Jeff"}}}'
+  assert_equal "$(json_at "$(sed -n 1p "$__http_mock__BODY_LOG")" .variables.filter)" '{"team":{"key":{"eq":"T"}},"project":{"name":{"eq":"Hackathon"}},"projectMilestone":{"id":{"eq":"ms-ship"}},"assignee":{"name":{"eq":"Jeff"}}}'
 }
 
 @test "tracker__ticket and tracker__delete linear: one issue by its identifier, and the delete of the id it resolves to" {
@@ -184,7 +184,7 @@ issues_answer() {
 
   run tracker__delete "$SCOPE" T-2
   assert_success
-  assert_equal "$(sed -n 4p "$__http_mock__BODY_LOG" | jq -c '.variables')" '{"id":"i-2"}'
+  assert_equal "$(json_at "$(sed -n 4p "$__http_mock__BODY_LOG")" .variables)" '{"id":"i-2"}'
 }
 
 @test "tracker__unlink linear: finds the relation the blocker holds and deletes it" {
@@ -193,7 +193,7 @@ issues_answer() {
 
   run tracker__unlink "$SCOPE" T-2 T-3
   assert_success
-  assert_equal "$(sed -n 2p "$__http_mock__BODY_LOG" | jq -c '.variables')" '{"id":"rel-23"}'
+  assert_equal "$(json_at "$(sed -n 2p "$__http_mock__BODY_LOG")" .variables)" '{"id":"rel-23"}'
 }
 
 @test "tracker__plan linear: a team Linear does not know fails naming its key" {

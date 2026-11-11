@@ -206,8 +206,12 @@ make_stray_proj() {
 # A scorecard with <count> trace gaps. Gap N is the file lib/N.sh, which N
 # tests read, so the file that the most tests read has the highest number.
 scorecard_with_trace_gaps() {
-  jq -n --argjson count "$1" \
-    '{configured: true, gaps: {trace_gaps: [range(1; $count + 1) | {file: "lib/\(.).sh", area: "lib", tests: [range(0; .)]}]}}'
+  __scorecard_with_trace_gaps__gaps=""
+  for __scorecard_with_trace_gaps__n in $(seq 1 "$1"); do
+    __scorecard_with_trace_gaps__tests="$(seq 0 $((__scorecard_with_trace_gaps__n - 1)) | paste -sd, -)"
+    __scorecard_with_trace_gaps__gaps="$__scorecard_with_trace_gaps__gaps${__scorecard_with_trace_gaps__gaps:+,}{\"file\":\"lib/$__scorecard_with_trace_gaps__n.sh\",\"area\":\"lib\",\"tests\":[$__scorecard_with_trace_gaps__tests]}"
+  done
+  printf '{"configured":true,"gaps":{"trace_gaps":[%s]}}\n' "$__scorecard_with_trace_gaps__gaps"
 }
 
 @test "findings_section: gives the total, lists 10 findings of 12 with the file that the most tests read first, and says 2 are left out" {

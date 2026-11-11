@@ -116,8 +116,8 @@ scheduler__landing__decide() {
   fi
 
   @map __scheduler__landing__decide__judged __scheduler__landing__judge "$__scheduler__landing__decide__requests" "$1"
-  @filter __scheduler__landing__decide__in "$__scheduler__landing__decide__judged" '.event == ""'
-  @filter __scheduler__landing__decide__out "$__scheduler__landing__decide__judged" '.event != ""'
+  @filter __scheduler__landing__decide__in "$__scheduler__landing__decide__judged" silt__text_is .event ''
+  @filter __scheduler__landing__decide__out "$__scheduler__landing__decide__judged" silt__text_is_not .event ''
   @get __scheduler__landing__decide__discipline "$__scheduler__landing__decide__table" '.discipline'
   __scheduler__landing__decide__queue="$(queue__order "$__scheduler__landing__decide__discipline" "$__scheduler__landing__decide__in")"
   @mapi __scheduler__landing__decide__placed __scheduler__landing__place "$__scheduler__landing__decide__queue" "$1" || return 1

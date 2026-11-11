@@ -1,5 +1,5 @@
 # Percent-escapes decoded, one line at a time: %XX becomes the byte those
-# two hex digits name. The inverse of what query_string.jq encodes with, so
+# two hex digits name. The inverse of what encode.awk encodes with, so
 # a reader of a recorded URL compares the parameters a request meant rather
 # than how they were spelled.
 #

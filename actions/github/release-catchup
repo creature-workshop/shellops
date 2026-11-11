@@ -145,15 +145,28 @@ get_runs_for_tag() {
 count_total_failures() {
   @pluck __count_total_failures__pluck_2 "$1" '.run_attempt'
   @sum __count_total_failures__total_attempts "$__count_total_failures__pluck_2"
-  @filter __count_total_failures__filter_3 "$1" '.conclusion == "success"'
+  @filter __count_total_failures__filter_3 "$1" silt__text_is .conclusion success
   @len __count_total_failures__successful_runs "$__count_total_failures__filter_3"
 
   echo $(( __count_total_failures__total_attempts - __count_total_failures__successful_runs ))
 }
 
+: <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the workflow
+run $3 failed or was cancelled, and false otherwise.
+FUN
+run_failed_or_was_cancelled() {
+  @get __run_failed_or_was_cancelled__conclusion "$3" '.conclusion' ''
+
+  case "$__run_failed_or_was_cancelled__conclusion" in
+    failure | cancelled) @true "$1" ;;
+    *) @false "$1" ;;
+  esac
+}
+
 most_recent_failed_run_id() {
-  @filter __most_recent_failed_run_id__failed "$1" '.conclusion == "failure" or .conclusion == "cancelled"'
-  @get __most_recent_failed_run_id__out "$__most_recent_failed_run_id__failed" '.[0].id // empty'
+  @filter __most_recent_failed_run_id__failed "$1" run_failed_or_was_cancelled
+  @get __most_recent_failed_run_id__out "$__most_recent_failed_run_id__failed" '.[0].id' ''
   println "$__most_recent_failed_run_id__out"
 }
 
@@ -199,7 +212,7 @@ process_tag() {
 }
 
 has_active_runs() {
-  @filter __has_active_runs__filter_4 "$1" '.status != "completed"'
+  @filter __has_active_runs__filter_4 "$1" silt__text_is_not .status completed
   @len __has_active_runs__active "$__has_active_runs__filter_4"
   [ "$__has_active_runs__active" -gt 0 ]
 }

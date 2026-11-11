@@ -68,9 +68,9 @@ stub_create_log() {
   run sed -n '1p' "$TEST_PROJ/created.txt"; assert_output "https://gitlab.example.com/api/v4"
   run sed -n '2p' "$TEST_PROJ/created.txt"; assert_output "3"
   run sed -n '3p' "$TEST_PROJ/created.txt"; assert_output "secret-token"
-  run jq -r '.name' <(sed -n '4p' "$TEST_PROJ/created.txt"); assert_output "area/alpha"
-  run jq -r '.description' <(sed -n '4p' "$TEST_PROJ/created.txt"); assert_output "Source: lib/alpha"
-  run jq -r '.color | test("^#[0-9a-fA-F]{6}$")' <(sed -n '4p' "$TEST_PROJ/created.txt"); assert_output "true"
+  run text_at "$(sed -n '4p' "$TEST_PROJ/created.txt")" .name; assert_output "area/alpha"
+  run text_at "$(sed -n '4p' "$TEST_PROJ/created.txt")" .description; assert_output "Source: lib/alpha"
+  run text_at "$(sed -n '4p' "$TEST_PROJ/created.txt")" .color; assert_output --regexp '^#[0-9a-fA-F]{6}$'
 }
 
 @test "labels__establish: an untouched missing area is left alone" {

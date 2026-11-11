@@ -76,9 +76,11 @@ half under package.
   $1 reports directory   $2 escape key (file-path or package)
 PUB_FUN
 testing__escapes_failed_keys() {
-  @jq __testing__escapes_failed_keys__out "$__testing__escapes__DIR/escape_keys.jq" \
+  @run_awk __testing__escapes_failed_keys__out \
+    "$__testing__escapes__DIR/escape_keys.awk" \
     "$(testing__escapes_failed_tests "$1")" \
-    --arg key "$2"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --arg key "$2" || return 1
   println "$__testing__escapes_failed_keys__out"
 }
 
@@ -199,7 +201,11 @@ not narrow has none.
 Usage: testing__escapes "$record" "$failed"
 PUB_FUN
 testing__escapes() {
-  @jq __testing__escapes__out "$__testing__escapes__DIR/escapes.jq" "$1" --argjson failed "$2"
+  @run_awk __testing__escapes__out \
+    "$__testing__escapes__DIR/escapes.awk" \
+    "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --with "$2" || return 1
   println "$__testing__escapes__out"
 }
 
@@ -218,7 +224,11 @@ door by it. A record naming no selectors has none to judge.
 Usage: testing__escapes_by_selector "$record" "$failed"
 PUB_FUN
 testing__escapes_by_selector() {
-  @jq __testing__escapes_by_selector__out "$__testing__escapes__DIR/selector_escapes.jq" "$1" --argjson failed "$2"
+  @run_awk __testing__escapes_by_selector__out \
+    "$__testing__escapes__DIR/selector_escapes.awk" \
+    "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --with "$2" || return 1
   println "$__testing__escapes_by_selector__out"
 }
 
@@ -234,6 +244,6 @@ they belong to that branch's own review, not this one.
   $1 failed keys by suite   $2 the target branch's failed keys by suite
 PUB_FUN
 testing__escapes_own_failures() {
-  @jq __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.jq" "$1" --argjson target "$2"
+  @run_awk __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.awk" "$1" --with "$2" || return 1
   println "$__testing__escapes_own_failures__out"
 }

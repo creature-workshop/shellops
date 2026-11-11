@@ -19,8 +19,9 @@ __gitlab__normalize_label_body() {
     '.color'       "$__gitlab__normalize_label_body__color" \
     '.description' "$__gitlab__normalize_label_body__description"
 
-  # Strip empties so PATCH-like partial updates don't clobber unset fields.
-  @dump __gitlab__normalize_label_body__out "$__gitlab__normalize_label_body__payload" 'with_entries(select(.value != "" and .value != null))'
+  # A field with no value is left out, so an edit never blanks a field it was not given.
+  @filter __gitlab__normalize_label_body__given "$__gitlab__normalize_label_body__payload" forge__base__member_is_set
+  @dump __gitlab__normalize_label_body__out "$__gitlab__normalize_label_body__given"
   println "$__gitlab__normalize_label_body__out"
   @unlet __gitlab__normalize_label_body__ name color description
 }

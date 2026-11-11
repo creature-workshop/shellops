@@ -16,7 +16,7 @@ setup() {
 
   ORIGIN="$(git__fixture_bare_remote "$BATS_TEST_TMPDIR/origin.git")"
   WORK="$(git__fixture_clone "$ORIGIN" "$BATS_TEST_TMPDIR/work")"
-  jq '."version-format" = "counter"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json" '."version-format"' '"counter"'
   releases__record__set_latest 0.67.0-dev "$WORK"
   git_w add manifest.json .ops/lock
   git_w commit -q -m "merge: the candidate"
@@ -76,7 +76,7 @@ origin_tag_commit() {
   @join at1 "$(releases__attempt__tiers)" ' '
   assert_equal "$at1" "alpha beta rc"
 
-  jq '."auto-promote-until" = "beta"' "$WORK/manifest.json" > "$WORK/m.json" && mv "$WORK/m.json" "$WORK/manifest.json"
+  json_file_with "$WORK/manifest.json" "$WORK/m.json" '."auto-promote-until"' '"beta"' && mv "$WORK/m.json" "$WORK/manifest.json"
   @obj __manifest__API_CACHE
   @join at2 "$(releases__attempt__tiers)" ' '
   assert_equal "$at2" "alpha beta"

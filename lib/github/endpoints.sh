@@ -53,9 +53,6 @@ sized past the largest workflow set a repository here runs on one push.
 CONST
 __github__ACTION_RUNS_ENDPOINT="/repos/:owner:/:repo:/actions/runs?head_sha=:sha:&per_page=100"
 
-# CONST: The directory of this adaptor's jq programs.
-__github__JQ_DIR="$SHELLOPS_DIR/lib/github"
-
 # CONST: The pull requests of a repository.
 __github__PULLS_ENDPOINT="/repos/:owner:/:repo:/pulls"
 
@@ -202,7 +199,7 @@ FUN
 __github__endpoint() {
   for __github__endpoint__key in $3; do
     if @get __github__endpoint__get_6 "$1" ".$__github__endpoint__key" ''; ! @defined "$__github__endpoint__get_6"; then
-      @dump __github__endpoint__dump_7 "$1" 'del(.token)'
+      __github__endpoint__dump_7="$(forge__base__options_without_token "$1")"
       error "Cannot build the endpoint: no $__github__endpoint__key in $__github__endpoint__dump_7"
       return 1
     fi

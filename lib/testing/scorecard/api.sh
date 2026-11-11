@@ -57,14 +57,14 @@ human view):
                   coverage rows below are what make that worth rendering.
 MODULE
 
-__testing__scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.jq"
-__testing__scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.jq"
-__testing__scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.jq"
-__testing__scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.jq"
-__testing__scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.jq"
-__testing__scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.jq"
-__testing__scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.jq"
-__testing__scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.jq"
+__testing__scorecard__UNMAPPED="$SHELLOPS_DIR/lib/testing/scorecard/unmapped_files.awk"
+__testing__scorecard__AREA_PATHS="$SHELLOPS_DIR/lib/testing/scorecard/area_paths.awk"
+__testing__scorecard__DEAD_TESTS="$SHELLOPS_DIR/lib/testing/scorecard/dead_tests.awk"
+__testing__scorecard__ORPHANS="$SHELLOPS_DIR/lib/testing/scorecard/orphans.awk"
+__testing__scorecard__AREA_ROWS="$SHELLOPS_DIR/lib/testing/scorecard/area_rows.awk"
+__testing__scorecard__UNTESTED_AREAS="$SHELLOPS_DIR/lib/testing/scorecard/untested_areas.awk"
+__testing__scorecard__UNDECLARED_DIRS="$SHELLOPS_DIR/lib/testing/scorecard/undeclared_dirs.awk"
+__testing__scorecard__RENDER="$SHELLOPS_DIR/lib/testing/scorecard/render.awk"
 
 :<<'CONST'
 The gate into phase 2 (planning/docs/test-selection.md, Rollout phases): how
@@ -75,23 +75,15 @@ none.
 CONST
 __testing__scorecard__CLEAN_STREAK_GOAL=20
 
-# CONST: The field separator area_paths.jq emits, for the missing-path read loop.
+# CONST: The field separator area_paths.awk prints, for the missing-path read loop.
 __testing__scorecard__TAB="$(printf '\t')"
 
 : <<'CONST'
-The testing jq module library, handed to jq with -L so each gap filter can
-`include "testing"` -- the area-coverage and glob rules the resolver selects by
-too.
+The rules that the testing awk programs share, loaded ahead of every
+scorecard program: the area-coverage and glob rules that the resolver
+selects by.
 CONST
-__testing__scorecard__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
-
-: <<'CONST'
-The tracked tree grows with the repository, past what one jq argument may
-hold, so a gap filter reads it off stdin as a second document after the
-areas, the two joined by this newline.
-CONST
-__testing__scorecard__NL="
-"
+__testing__scorecard__RULES="$SHELLOPS_DIR/lib/testing/testing.awk"
 
 :<<'FUN'
 A full scorecard report.
@@ -311,7 +303,9 @@ args:
   $1  The attached areas
 FUN
 __testing__scorecard__untested_areas() {
-  @jq __testing__scorecard__untested_areas__out "$__testing__scorecard__UNTESTED_AREAS" "$(__testing__scorecard__area_rows "$1")"
+  @run_awk __testing__scorecard__untested_areas__out "$__testing__scorecard__UNTESTED_AREAS" \
+    "$(__testing__scorecard__area_rows "$1")" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__untested_areas__out"
 }
 
@@ -329,10 +323,10 @@ args:
   $2  The tracked files (struct array)
 FUN
 __testing__scorecard__undeclared_dirs() {
-  @jq __testing__scorecard__undeclared_dirs__out "$__testing__scorecard__UNDECLARED_DIRS" \
+  @run_awk __testing__scorecard__undeclared_dirs__out "$__testing__scorecard__UNDECLARED_DIRS" \
     "$1" \
-    -L "$__testing__scorecard__JQLIB" \
-    --argjson files "$2"
+    --with "$2" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__undeclared_dirs__out"
 }
 
@@ -411,7 +405,7 @@ __testing__scorecard__with_rollout() {
 
 :<<'PUB_FUN'
 Renders a scorecard struct as a human report on stdout. The report text is
-one jq pass (render.jq); only the rollout's display figures are rendered
+one awk pass (render.awk); only the rollout's display figures are rendered
 here first, through the same metrics display helpers every other consumer
 shows them through.
 
@@ -451,11 +445,11 @@ testing__scorecard__render() {
     )" || return 1
   fi
 
-  @jq __testing__scorecard__render__text "$__testing__scorecard__RENDER" "$1" \
-    -r \
+  @run_awk __testing__scorecard__render__text "$__testing__scorecard__RENDER" "$1" \
     --arg ratio "$__testing__scorecard__render__ratio" \
     --arg saved "$__testing__scorecard__render__saved" \
-    --arg streak "$__testing__scorecard__render__streak" || return 1
+    --arg streak "$__testing__scorecard__render__streak" \
+    --load "$__testing__scorecard__RULES" || return 1
 
   log "$__testing__scorecard__render__text"
   @unlet __testing__scorecard__render__ configured rollout
@@ -483,23 +477,24 @@ args:
   $3  The tracked files (struct array)
 FUN
 __testing__scorecard__unmapped() {
-  @jq __testing__scorecard__unmapped__out "$__testing__scorecard__UNMAPPED" \
-    "$1$__testing__scorecard__NL$__testing__scorecard__NL$3" \
-    -L "$__testing__scorecard__JQLIB" \
-    --argjson suites "$2"
+  @run_awk __testing__scorecard__unmapped__out "$__testing__scorecard__UNMAPPED" \
+    "$1" \
+    --with "$3" \
+    --with "$2" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__unmapped__out"
 }
 
 :<<'FUN'
 Area paths that do not exist on disk, as an array of missing-path findings.
-One jq pass emits every area x path pair; the existence test itself is the
+One awk pass prints every area x path pair; the existence test itself is the
 shell builtin [ -e ], so a clean mapping pays no per-path process.
 
 args:
   $1  The areas object
 FUN
 __testing__scorecard__missing_paths() {
-  @jq __testing__scorecard__missing_paths__pairs "$__testing__scorecard__AREA_PATHS" "$1" -r || return 1
+  @run_awk __testing__scorecard__missing_paths__pairs "$__testing__scorecard__AREA_PATHS" "$1" || return 1
   @arr __testing__scorecard__missing_paths__acc || return 1
   while IFS="$__testing__scorecard__TAB" read -r \
     __testing__scorecard__missing_paths__area \
@@ -523,7 +518,7 @@ EOF
 :<<'FUN'
 Explicit test entries (the manifest's per-area .tests overrides) that name
 nothing in the tracked tree, as an array of dead-test findings. Every area x
-suite x entry is judged in the one dead_tests.jq pass.
+suite x entry is judged in the one dead_tests.awk pass.
 
 args:
   $1  The areas object (pre-attach, so .tests is exactly what the manifest
@@ -531,9 +526,10 @@ args:
   $2  The tracked files (struct array)
 FUN
 __testing__scorecard__dead_tests() {
-  @jq __testing__scorecard__dead_tests__out "$__testing__scorecard__DEAD_TESTS" \
-    "$1$__testing__scorecard__NL$__testing__scorecard__NL$2" \
-    -L "$__testing__scorecard__JQLIB"
+  @run_awk __testing__scorecard__dead_tests__out "$__testing__scorecard__DEAD_TESTS" \
+    "$1" \
+    --with "$2" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__dead_tests__out"
 }
 
@@ -541,7 +537,7 @@ __testing__scorecard__dead_tests() {
 Orphan tests per suite: files under the suite root matching the suite globs
 that no area's attached tests include, as {"<suite>": [<file>, ...]}. Suites
 with no root (an unregistered or layout-less runner) and suites with no
-orphans are absent. Every suite's universe and diff is the one orphans.jq
+orphans are absent. Every suite's universe and diff is the one orphans.awk
 pass.
 
 args:
@@ -550,10 +546,11 @@ args:
   $3  The tracked files (struct array)
 FUN
 __testing__scorecard__orphans() {
-  @jq __testing__scorecard__orphans__out "$__testing__scorecard__ORPHANS" \
-    "$1$__testing__scorecard__NL$__testing__scorecard__NL$3" \
-    -L "$__testing__scorecard__JQLIB" \
-    --argjson suites "$2"
+  @run_awk __testing__scorecard__orphans__out "$__testing__scorecard__ORPHANS" \
+    "$1" \
+    --with "$3" \
+    --with "$2" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__orphans__out"
 }
 
@@ -564,9 +561,9 @@ args:
   $1  The attached areas
 FUN
 __testing__scorecard__area_rows() {
-  @jq __testing__scorecard__area_rows__out "$__testing__scorecard__AREA_ROWS" \
+  @run_awk __testing__scorecard__area_rows__out "$__testing__scorecard__AREA_ROWS" \
     "$1" \
-    -L "$__testing__scorecard__JQLIB"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__area_rows__out"
 }
 

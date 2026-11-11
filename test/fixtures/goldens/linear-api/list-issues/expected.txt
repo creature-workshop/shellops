@@ -41,7 +41,7 @@
 }
 ## answers page-1/page-1.json page-2/page-2.json
 
-## linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
+## plucked "$(linear__list_issues "$(golden__register_of options)")" .identifier
 [
   "OPS-1",
   "OPS-2",

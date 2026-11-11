@@ -157,7 +157,7 @@ load_action() {
   source "$SHELLOPS_DIR/actions/linear/close-merged-issues"
   forge__load_adaptor gitlab
 
-  linear__list_teams() { jq -c '.data.teams.nodes' "$TEST_DIR/fixtures/linear/teams.json"; }
+  linear__list_teams() { json_at "$(cat "$TEST_DIR/fixtures/linear/teams.json")" .data.teams.nodes; }
   linear__list_issues() { list_board; }
   gitlab_get_review() { answer_review "$1"; }
   linear__update_issue_state() { printf 'state %s %s\n' "$1" "$2" >> "$WORK/written"; }
@@ -176,8 +176,13 @@ list_board() {
     return 0
   fi
 
+  @arr __list_board__out
   # shellcheck disable=SC2086  # the documents are space-separated paths, split on purpose
-  jq -c -s '[.[] | .data.issues.nodes[]]' $BOARD
+  for __list_board__document in $BOARD; do
+    @member __list_board__issues "$(cat "$__list_board__document")" .data.issues.nodes
+    @concat __list_board__out "$__list_board__out" "$__list_board__issues"
+  done
+  json_of "$__list_board__out"
 }
 
 : <<'FUN'

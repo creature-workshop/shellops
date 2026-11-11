@@ -92,9 +92,9 @@ started() {
 @test "claude_cli_run: opens a session, starts the CLI headless in the workspace, and prints the agent, run and output path" {
   run claude_cli_run "$OPTS" "Land the queue"
   assert_success
-  agent="$(jq -r .agent_id <<< "$output")"
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-1"
-  assert_equal "$(jq -r .url <<< "$output")" "$STATE/$agent/run-1/out"
+  agent="$(text_at "$output" .agent_id)"
+  assert_equal "$(text_at "$output" .run_id)" "run-1"
+  assert_equal "$(text_at "$output" .url)" "$STATE/$agent/run-1/out"
   settled "$agent" run-1 >/dev/null
   assert_equal "$(last_command)" "-p --output-format text --permission-mode bypassPermissions --bare --session-id $agent Land the queue"
   assert_equal "$(cat "$CLAUDE_STUB_LOG.key")" "cli-key"
@@ -145,23 +145,23 @@ started() {
   sleep 0.2
   run claude_cli_get_run "$OPTS" "$agent" run-1
   assert_success
-  assert_equal "$(jq -r .status <<< "$output")" "RUNNING"
+  assert_equal "$(text_at "$output" .status)" "RUNNING"
   release
   record="$(settled "$agent" run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "FINISHED"
-  assert_equal "$(jq -r .result <<< "$record")" "$CLAUDE_STUB_REPLY"
-  assert_equal "$(jq -c .reviews <<< "$record")" '["https://github.com/o/r/pull/7","https://gitlab.example/o/r/-/merge_requests/41"]'
-  assert_equal "$(jq -r .exit_code <<< "$record")" "0"
-  assert_equal "$(jq -r .log <<< "$record")" "$STATE/$agent/run-1/out"
+  assert_equal "$(text_at "$record" .status)" "FINISHED"
+  assert_equal "$(text_at "$record" .result)" "$CLAUDE_STUB_REPLY"
+  assert_equal "$(json_at "$record" .reviews)" '["https://github.com/o/r/pull/7","https://gitlab.example/o/r/-/merge_requests/41"]'
+  assert_equal "$(text_at "$record" .exit_code)" "0"
+  assert_equal "$(text_at "$record" .log)" "$STATE/$agent/run-1/out"
 }
 
 @test "claude_cli_get_run: a non-zero exit is ERROR, the output still the result; an unknown run is refused" {
   export CLAUDE_STUB_EXIT=3 CLAUDE_STUB_REPLY="it broke"
   @get agent "$(claude_cli_run "$OPTS" "x")" '.agent_id'
   record="$(settled "$agent" run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "ERROR"
-  assert_equal "$(jq -r .result <<< "$record")" "it broke"
-  assert_equal "$(jq -r .exit_code <<< "$record")" "3"
+  assert_equal "$(text_at "$record" .status)" "ERROR"
+  assert_equal "$(text_at "$record" .result)" "it broke"
+  assert_equal "$(text_at "$record" .exit_code)" "3"
   run claude_cli_get_run "$OPTS" "$agent" run-9
   assert_failure
   assert_output --partial "no run run-9 on agent $agent"
@@ -173,9 +173,9 @@ started() {
   sleep 0.2
   run claude_cli_cancel "$OPTS" "$agent" run-1
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" "run-1"
+  assert_equal "$(text_at "$output" .id)" "run-1"
   record="$(settled "$agent" run-1)"
-  assert_equal "$(jq -r .status <<< "$record")" "CANCELLED"
+  assert_equal "$(text_at "$record" .status)" "CANCELLED"
   pid="$(cat "$STATE/$agent/run-1/pid")"
   sleep 0.2
   assert_equal "$(process__alive "$pid")" false
@@ -185,7 +185,7 @@ started() {
   agent="$(started "$OPTS" "first")"
   run claude_cli_followup "$OPTS" "$agent" "second"
   assert_success
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-2"
+  assert_equal "$(text_at "$output" .run_id)" "run-2"
   settled "$agent" run-2 >/dev/null
   assert_equal "$(last_command)" "-p --output-format text --permission-mode bypassPermissions --bare --resume $agent second"
   assert_equal "$(grep -c -- '--session-id' "$CLAUDE_STUB_LOG")" "1"
@@ -201,28 +201,28 @@ started() {
   second="$(started "$at5" "c")"
   run claude_cli_list_agents "$OPTS"
   assert_success
-  assert_equal "$(jq -r '.[0].id' <<< "$output")" "$second"
-  assert_equal "$(jq -r '.[1].id' <<< "$output")" "$first"
-  assert_equal "$(jq -r '.[1].latestRunId' <<< "$output")" "run-2"
-  assert_equal "$(jq -r '.[1].status' <<< "$output")" "FINISHED"
-  assert_equal "$(jq -r '.[1].name' <<< "$output")" "first agent"
+  assert_equal "$(text_at "$output" '.[0].id')" "$second"
+  assert_equal "$(text_at "$output" '.[1].id')" "$first"
+  assert_equal "$(text_at "$output" '.[1].latestRunId')" "run-2"
+  assert_equal "$(text_at "$output" '.[1].status')" "FINISHED"
+  assert_equal "$(text_at "$output" '.[1].name')" "first agent"
   @set at6 "$OPTS" '.list_limit' 1
   run claude_cli_list_agents "$at6"
-  assert_equal "$(jq 'length' <<< "$output")" "1"
+  assert_equal "$(count_at "$output")" "1"
   run claude_cli_list_runs "$OPTS" "$first"
   assert_success
-  assert_equal "$(jq -r 'map(.id) | join(" ")' <<< "$output")" "run-2 run-1"
+  assert_equal "$(joined_at "$(plucked "$output" .id)" . " ")" "run-2 run-1"
 }
 
 @test "claude_cli_archive: forgets the agent and its runs; claude_cli_artifacts lists each run's output and errors" {
   agent="$(started "$OPTS" "a")"
   run claude_cli_artifacts "$OPTS" "$agent"
   assert_success
-  assert_equal "$(jq -r 'map(.path) | join(" ")' <<< "$output")" "$STATE/$agent/run-1/out $STATE/$agent/run-1/err"
-  assert_equal "$(jq -r '.[0].size' <<< "$output")" "5"
+  assert_equal "$(joined_at "$(plucked "$output" .path)" . " ")" "$STATE/$agent/run-1/out $STATE/$agent/run-1/err"
+  assert_equal "$(text_at "$output" '.[0].size')" "5"
   run claude_cli_archive "$OPTS" "$agent"
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" "$agent"
+  assert_equal "$(text_at "$output" .id)" "$agent"
   [ ! -e "$STATE/$agent" ]
   run claude_cli_list_agents "$OPTS"
   assert_struct "[]"
@@ -232,7 +232,7 @@ started() {
   http_mock_enqueue '{"data":[{"id":"claude-opus-4-5"},{"id":"claude-sonnet-4-5"}],"has_more":false}'
   run claude_cli_list_models "$OPTS"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["claude-opus-4-5","claude-sonnet-4-5"]'
+  assert_equal "$(plucked "$output" .id)" '["claude-opus-4-5","claude-sonnet-4-5"]'
   run http_mock_request_log
   assert_output "GET https://api.anthropic.com/v1/models"
   assert_equal "$(wc -l < "$CLAUDE_STUB_LOG" | tr -d ' ')" "0"

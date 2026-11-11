@@ -20,7 +20,7 @@ setup() {
   opts="$(forge__new_release_options)"
 
   local ref
-  ref="$(jq -r '.ref' <<< "$opts")"
+  ref="$(text_at "$opts" .ref)"
   # Forgejo parity surface plus GitLab's optional ref (commit/branch).
   assert_equal "$ref" ""
 }
@@ -30,13 +30,13 @@ setup() {
   opts="$(forge__new_release_options)"
 
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$opts")"
+  keys="$(key_names "$opts")"
   assert_equal "$keys" "body,name,owner,prerelease,ref,repo,tag_name,token"
 }
 
 @test "forge__new_create_review_options: carries the fields an open takes" {
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_create_review_options)")"
+  keys="$(key_names "$(forge__new_create_review_options)")"
   assert_equal "$keys" "assignees,base,body,head,labels,owner,repo,title,token"
 }
 
@@ -44,7 +44,7 @@ setup() {
   # A separate shape from the one above, and neither may shadow the other:
   # opening a code review and asking about one take different keys.
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_review_options)")"
+  keys="$(key_names "$(forge__new_review_options)")"
   assert_equal "$keys" "branch,max_time,owner,repo,retries,review_number,reviewer,token"
 }
 
@@ -53,7 +53,7 @@ setup() {
 
   run gitlab_create_review '{"owner":"a","repo":"b","title":"promote: 1.0.0","head":"promote/1.0.0","base":"main","body":"B","labels":["meta/promote"],"assignees":[],"token":"gl-xxx"}'
   assert_success
-  assert_equal "$(jq -r '.iid' <<< "$output")" "214"
+  assert_equal "$(text_at "$output" .iid)" "214"
 
   # One request: the mutation. An empty assignee list asks the forge nothing.
   run http_mock_request_log
@@ -77,7 +77,7 @@ setup() {
   opts="$(forge__new_upload_options)"
 
   local tag
-  tag="$(jq -r '.tag_name' <<< "$opts")"
+  tag="$(text_at "$opts" .tag_name)"
   assert_equal "$tag" ""
 }
 
@@ -86,7 +86,7 @@ setup() {
   opts="$(forge__new_upload_options)"
 
   local link_type
-  link_type="$(jq -r '.link_type' <<< "$opts")"
+  link_type="$(text_at "$opts" .link_type)"
   assert_equal "$link_type" "other"
 }
 
@@ -152,8 +152,8 @@ setup() {
   assert_success
 
   local id tag
-  id="$(jq -r '.id' <<< "$output")"
-  tag="$(jq -r '.tagName' <<< "$output")"
+  id="$(text_at "$output" .id)"
+  tag="$(text_at "$output" .tagName)"
   assert_equal "$id" "v1.2.3"
   assert_equal "$tag" "v1.2.3"
 
@@ -200,10 +200,10 @@ setup() {
   assert_success
 
   local title body label_name assignee_login
-  title="$(jq -r '.title' <<< "$output")"
-  body="$(jq -r '.body' <<< "$output")"
-  label_name="$(jq -r '.labels[0].name' <<< "$output")"
-  assignee_login="$(jq -r '.assignees[0].login' <<< "$output")"
+  title="$(text_at "$output" .title)"
+  body="$(text_at "$output" .body)"
+  label_name="$(text_at "$output" '.labels[0].name')"
+  assignee_login="$(text_at "$output" '.assignees[0].login')"
 
   assert_equal "$title" "Add x"
   assert_equal "$body" "body"
@@ -218,7 +218,7 @@ setup() {
 
   run gitlab_get_review "$opts"
   assert_success
-  assert_equal "$(jq -r '.sha' <<< "$output")" "1f447d08aa"
+  assert_equal "$(text_at "$output" .sha)" "1f447d08aa"
 }
 
 @test "gitlab_get_review: returns failure when MR not found" {
@@ -236,8 +236,8 @@ setup() {
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
   local vars
   @set vars '{}' '.iid' "$(__gitlab__iid_var 42)"
-  assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
-  assert_equal "$(jq -r '.iid' <<< "$vars")" "42"
+  assert_equal "$(type_at "$vars" .iid)" "string"
+  assert_equal "$(text_at "$vars" .iid)" "42"
 }
 
 @test "gitlab_list_review_comments: resolves a subgroup-aware project path for the GraphQL query" {
@@ -261,8 +261,8 @@ setup() {
   local norm
   @set at1 '{}' '.review_number' '5' '.token' 't'
   norm="$(__gitlab__normalize_review_options "$at1")"
-  assert_equal "$(jq -r '.owner' <<< "$norm")" ""
-  assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
+  assert_equal "$(text_at "$norm" .owner)" ""
+  assert_equal "$(text_at "$norm" .repo)" ""
 
   run __gitlab__project_path "$norm"
   assert_output "group/sub/repo"
@@ -302,8 +302,8 @@ setup() {
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/Note/4917"
-  assert_equal "$(jq -r '.[0].body' <<< "$notes")" "hello"
+  assert_equal "$(text_at "$notes" '.[0].id')" "gid://gitlab/Note/4917"
+  assert_equal "$(text_at "$notes" '.[0].body')" "hello"
 }
 
 @test "gitlab_delete_review_comment: sends a destroyNote mutation to the GraphQL endpoint" {
@@ -337,8 +337,8 @@ setup() {
   local note
   note="$(gitlab__create_mr_comment '{"review_number":"7","token":"gl-xxx"}' 'hello')"
 
-  assert_equal "$(jq -r '.id' <<< "$note")" "gid://gitlab/Note/4607"
-  assert_equal "$(jq -r '.body' <<< "$note")" "hello"
+  assert_equal "$(text_at "$note" .id)" "gid://gitlab/Note/4607"
+  assert_equal "$(text_at "$note" .body)" "hello"
 }
 
 @test "gitlab__create_mr_comment: the gid round-trips through update" {
@@ -385,7 +385,7 @@ setup() {
   local note
   note="$(gitlab_create_comment '{"issue_number":"12","token":"gl-xxx"}' 'hi')"
 
-  assert_equal "$(jq -r '.id' <<< "$note")" "gid://gitlab/Note/4608"
+  assert_equal "$(text_at "$note" .id)" "gid://gitlab/Note/4608"
 }
 
 @test "gitlab_list_comments: listed notes carry gids" {
@@ -395,7 +395,7 @@ setup() {
   local notes
   notes="$(gitlab_list_comments '{"issue_number":"12","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
 }
 
 @test "gitlab_list_review_comments: a note anchored to the diff is not part of the conversation" {
@@ -404,7 +404,7 @@ setup() {
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/2001"
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" "gid://gitlab/Note/2001"
 }
 
 @test "gitlab_list_review_thread_comments: keeps the notes anchored to the diff, with their position and type" {
@@ -413,10 +413,10 @@ setup() {
   local notes
   notes="$(gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" \
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" \
     "gid://gitlab/DiffNote/2002,gid://gitlab/DiffNote/2003,gid://gitlab/DiffNote/2004"
-  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "DiffNote"
-  assert_equal "$(jq -c '.[0].position' <<< "$notes")" '{"filePath":"lib/linear/refs.sh","newLine":27,"oldLine":null}'
+  assert_equal "$(text_at "$notes" '.[0].type')" "DiffNote"
+  assert_equal "$(json_at "$notes" '.[0].position')" '{"filePath":"lib/linear/refs.sh","newLine":27,"oldLine":null}'
 }
 
 @test "gitlab_list_review_thread_comments: each note carries its discussion, the thread's gid and its first note" {
@@ -425,21 +425,21 @@ setup() {
   local notes
   notes="$(gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '.[0].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/b2"
-  assert_equal "$(jq -r '.[0].discussion.first_note.id' <<< "$notes")" "gid://gitlab/DiffNote/2002"
-  assert_equal "$(jq -r '.[2].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/b2"
-  assert_equal "$(jq -c '.[2].discussion.first_note' <<< "$notes")" '{"id":"gid://gitlab/DiffNote/2002","body":"OPS-412"}'
+  assert_equal "$(text_at "$notes" '.[0].discussion.id')" "gid://gitlab/Discussion/b2"
+  assert_equal "$(text_at "$notes" '.[0].discussion.first_note.id')" "gid://gitlab/DiffNote/2002"
+  assert_equal "$(text_at "$notes" '.[2].discussion.id')" "gid://gitlab/Discussion/b2"
+  assert_equal "$(json_at "$notes" '.[2].discussion.first_note')" '{"id":"gid://gitlab/DiffNote/2002","body":"OPS-412"}'
 }
 
 @test "gitlab_list_review_comments: a conversation note carries its discussion too, and null when the API sent none" {
   http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-threads.json"
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
-  assert_equal "$(jq -r '.[0].discussion.id' <<< "$notes")" "gid://gitlab/Discussion/a1"
+  assert_equal "$(text_at "$notes" '.[0].discussion.id')" "gid://gitlab/Discussion/a1"
 
   http_mock_enqueue '{"data":{"project":{"mergeRequest":{"notes":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"gid://gitlab/Note/4917","body":"hello","author":{"username":"blizz","name":"Blizz"},"createdAt":"2026-08-16T22:14:01Z","updatedAt":"2026-08-16T22:14:01Z","system":false}]}}}}}'
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
-  assert_equal "$(jq -c '.[0].discussion' <<< "$notes")" 'null'
+  assert_equal "$(json_at "$notes" '.[0].discussion')" 'null'
 }
 
 @test "gitlab_list_review_thread_comments: asks the same notes query as the conversation does" {
@@ -460,8 +460,8 @@ setup() {
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '.[0].id' <<< "$notes")" "gid://gitlab/DiscussionNote/4635"
-  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "DiscussionNote"
+  assert_equal "$(text_at "$notes" '.[0].id')" "gid://gitlab/DiscussionNote/4635"
+  assert_equal "$(text_at "$notes" '.[0].type')" "DiscussionNote"
 }
 
 @test "gitlab_list_review_comments: a standalone Note has null type" {
@@ -470,7 +470,7 @@ setup() {
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '.[0].type' <<< "$notes")" "null"
+  assert_equal "$(text_at "$notes" '.[0].type')" "null"
 }
 
 @test "gitlab_comment_is_reply: a DiscussionNote is a reply" {
@@ -550,9 +550,9 @@ setup() {
   assert_success
 
   local count name color
-  count="$(jq 'length' <<< "$output")"
-  name="$(jq -r '.[0].name' <<< "$output")"
-  color="$(jq -r '.[0].color' <<< "$output")"
+  count="$(count_at "$output")"
+  name="$(text_at "$output" '.[0].name')"
+  color="$(text_at "$output" '.[0].color')"
 
   assert_equal "$count" "1"
   assert_equal "$name" "type/fix"
@@ -588,7 +588,7 @@ setup() {
 @test "gitlab_list_labels: paginates when first page is full" {
   # First page returns 100 items -> client requests another page.
   local first
-  first="$(jq -nc 'reduce range(0;100) as $i ([]; . + [{"id":$i,"name":"l\($i)","color":"#000000","description":""}])')"
+  first="[$(seq 0 99 | sed 's/.*/{"id":&,"name":"l&","color":"#000000","description":""}/' | paste -sd, -)]"
   http_mock_enqueue "$first"
   http_mock_enqueue '[]'
 
@@ -598,7 +598,7 @@ setup() {
   assert_success
 
   local count
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "100"
 
   run http_mock_request_log
@@ -787,10 +787,10 @@ setup() {
   assert_success
 
   local count name full_name archived
-  count="$(jq 'length' <<< "$output")"
-  name="$(jq -r '.[0].name' <<< "$output")"
-  full_name="$(jq -r '.[0].full_name' <<< "$output")"
-  archived="$(jq -r '.[0].archived' <<< "$output")"
+  count="$(count_at "$output")"
+  name="$(text_at "$output" '.[0].name')"
+  full_name="$(text_at "$output" '.[0].full_name')"
+  archived="$(text_at "$output" '.[0].archived')"
 
   assert_equal "$count" "1"
   assert_equal "$name" "shellops"
@@ -865,9 +865,9 @@ EOF
   assert_success
 
   local iid labels merged_at
-  iid="$(jq -r '.[0].iid' <<< "$output")"
-  merged_at="$(jq -r '.[0].merged_at' <<< "$output")"
-  labels="$(jq -rc '.[0].labels' <<< "$output")"
+  iid="$(text_at "$output" '.[0].iid')"
+  merged_at="$(text_at "$output" '.[0].merged_at')"
+  labels="$(text_at "$output" '.[0].labels')"
   assert_equal "$iid" "42"
   assert_equal "$merged_at" "2026-02-01T00:00:00Z"
   assert_equal "$(json_of "$labels")" '["type/feature","area/cli"]'
@@ -889,8 +889,8 @@ EOF
   assert_success
 
   local count iids
-  count="$(jq 'length' <<< "$output")"
-  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  count="$(count_at "$output")"
+  iids="$(plucked "$output" .iid)"
   assert_equal "$count" "1"
   assert_equal "$(json_of "$iids")" '["42"]'
 }
@@ -906,8 +906,8 @@ EOF
   assert_success
 
   local count iids
-  count="$(jq 'length' <<< "$output")"
-  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  count="$(count_at "$output")"
+  iids="$(plucked "$output" .iid)"
   assert_equal "$count" "2"
   assert_equal "$(json_of "$iids")" '["1","2"]'
 }
@@ -922,7 +922,7 @@ EOF
   assert_success
 
   local count
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "1"
 }
 
@@ -1075,7 +1075,7 @@ gitlab_commit_with_pipeline() {
 
   run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":false,"state":"","url":""}'
 }
 
 @test "gitlab_run_status: maps the latest pipeline's status onto the run state" {
@@ -1089,7 +1089,7 @@ gitlab_commit_with_pipeline() {
 
   local opts='{"owner":"g","repo":"r","sha":"abc","token":"t"}'
   local states
-  states="$(for _ in 1 2 3 4 5 6 7; do gitlab_run_status "$opts" | jq -r '.state'; done | paste -sd,)"
+  states="$(for _ in 1 2 3 4 5 6 7; do text_at "$(gitlab_run_status "$opts")" .state; done | paste -sd,)"
   assert_equal "$states" "success,failure,failure,pending,pending,none,none"
 }
 
@@ -1098,7 +1098,7 @@ gitlab_commit_with_pipeline() {
 
   run --separate-stderr gitlab_run_status '{"owner":"g","repo":"r","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://gl/p/7"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"failure","url":"https://gl/p/7"}'
 }
 
 @test "gitlab_review_for_branch: the open merge request from a branch, its pipeline and which jobs kept an archive" {
@@ -1112,7 +1112,7 @@ gitlab_commit_with_pipeline() {
 
   local body
   body="$(http_mock_body_log | head -n1)"
-  assert_equal "$(jq -r '.variables.branch' <<< "$body")" "feat/lower"
+  assert_equal "$(text_at "$body" .variables.branch)" "feat/lower"
 }
 
 @test "gitlab_review_for_branch: a merge request with no pipeline yet has a null pipeline and no jobs" {
@@ -1146,7 +1146,7 @@ gitlab_commit_with_pipeline() {
 
   local body
   body="$(http_mock_body_log | head -n1)"
-  assert_equal "$(jq -r '.variables.iid' <<< "$body")" "12"
+  assert_equal "$(text_at "$body" .variables.iid)" "12"
 }
 
 @test "gitlab_review_pipeline: a number no merge request carries is a failure" {
@@ -1165,7 +1165,7 @@ gitlab_commit_with_pipeline() {
 
 @test "gitlab_download_job_artifacts: fetches the job's archive from the REST endpoint with the token" {
   # The download helper, stubbed to print what it was asked for.
-  http__download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(jq -r '.auth' <<< "$3")"; }
+  http__download() { printf 'DOWNLOAD %s -> %s auth=%s\n' "$1" "$2" "$(text_at "$3" .auth)"; }
 
   run gitlab_download_job_artifacts '{"owner":"kernelle","repo":"shellops","job_id":"20359","token":"gl-xxx"}' "$BATS_TEST_TMPDIR/20359.zip"
   assert_success
@@ -1180,26 +1180,26 @@ gitlab_commit_with_pipeline() {
 
 @test "forge__new_commit_status_options: carries the keys a status is recorded from" {
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$(forge__new_commit_status_options)")"
+  keys="$(key_names "$(forge__new_commit_status_options)")"
   assert_equal "$keys" "description,forge,name,owner,repo,sha,state,token,url"
 }
 
 @test "forge__base__commit_status_body: spells a failed run the backend's way and links the run" {
   run forge__base__commit_status_body '{"name":"forgejo/site","state":"failure","url":"https://forgejo/runs/469","description":"forgejo failed."}' '{"failure":"failed","none":"skipped"}' '.name'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469","description":"forgejo failed."}'
+  assert_equal "$(json_of "$output")" '{"state":"failed","name":"forgejo/site","target_url":"https://forgejo/runs/469","description":"forgejo failed."}'
 }
 
 @test "forge__base__commit_status_body: names a status under the key the backend uses" {
   run forge__base__commit_status_body '{"name":"forgejo/site","state":"success","url":"","description":""}' '{"failure":"failure","none":"error"}' '.context'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","context":"forgejo/site"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","context":"forgejo/site"}'
 }
 
 @test "forge__base__commit_status_body: spells a commit the backend ran nothing on its own way" {
   run forge__base__commit_status_body '{"name":"forgejo/site","state":"none","url":"","description":"forgejo has no run."}' '{"failure":"failed","none":"skipped"}' '.name'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
+  assert_equal "$(json_of "$output")" '{"state":"skipped","name":"forgejo/site","description":"forgejo has no run."}'
 }
 
 @test "forge__base__commit_status_body: an outcome no run reached is refused by name" {
@@ -1248,12 +1248,12 @@ gitlab_commit_with_pipeline() {
     run gitlab_current_run '{}'
   assert_success
 
-  assert_equal "$(jq -r '.pipeline_id' <<< "$output")" "4250"
-  assert_equal "$(jq -r '.sha' <<< "$output")" "abc123"
-  assert_equal "$(jq -r '.ref' <<< "$output")" "refs/merge-requests/398/head"
-  assert_equal "$(jq -r '.review_number' <<< "$output")" "398"
-  assert_equal "$(jq -r '.base_sha' <<< "$output")" "base1"
-  assert_equal "$(jq -r '.landing' <<< "$output")" "true"
+  assert_equal "$(text_at "$output" .pipeline_id)" "4250"
+  assert_equal "$(text_at "$output" .sha)" "abc123"
+  assert_equal "$(text_at "$output" .ref)" "refs/merge-requests/398/head"
+  assert_equal "$(text_at "$output" .review_number)" "398"
+  assert_equal "$(text_at "$output" .base_sha)" "base1"
+  assert_equal "$(text_at "$output" .landing)" "true"
 }
 
 @test "gitlab_current_run: a branch pipeline is listed under its branch, with no merge request and not landing" {
@@ -1263,9 +1263,9 @@ gitlab_commit_with_pipeline() {
       bash -c 'source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/gitlab/api.sh"; gitlab_current_run "{}"'
   assert_success
 
-  assert_equal "$(jq -r '.ref' <<< "$output")" "main"
-  assert_equal "$(jq -r '.review_number' <<< "$output")" ""
-  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+  assert_equal "$(text_at "$output" .ref)" "main"
+  assert_equal "$(text_at "$output" .review_number)" ""
+  assert_equal "$(text_at "$output" .landing)" "false"
 }
 
 @test "gitlab_current_run: a merge-request pipeline without the mark is not landing, whatever else it carries" {
@@ -1274,7 +1274,7 @@ gitlab_commit_with_pipeline() {
   CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_LABELS="type/fix,area/cli" \
     run gitlab_current_run '{}'
   assert_success
-  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+  assert_equal "$(text_at "$output" .landing)" "false"
 }
 
 @test "gitlab_current_run: the mark is the whole label, so a label that merely starts with it does not count" {
@@ -1283,7 +1283,7 @@ gitlab_commit_with_pipeline() {
   CI_MERGE_REQUEST_DIFF_BASE_SHA=base1 CI_MERGE_REQUEST_LABELS="scheduler/next-merge-pad" \
     run gitlab_current_run '{}'
   assert_success
-  assert_equal "$(jq -r '.landing' <<< "$output")" "false"
+  assert_equal "$(text_at "$output" .landing)" "false"
 }
 
 @test "gitlab_branch_head: reads the head commit off the branch endpoint, branch name encoded" {
@@ -1309,7 +1309,7 @@ gitlab_commit_with_pipeline() {
 
   run gitlab_running_runs '{"owner":"kernelle","repo":"shellops","token":"x"}' "refs/merge-requests/398/head" "1f447d08"
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[{"id":"4248"},{"id":"4250"}]'
+  assert_equal "$(json_of "$output")" '[{"id":"4248"},{"id":"4250"}]'
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/kernelle%2Fshellops/pipelines?"
@@ -1361,7 +1361,7 @@ gitlab_merged_review() {
 
   run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"iid":12,"head":"h12","head_ref":"refs/merge-requests/12/head","run":{"sha":"h12","state":"success"}}'
+  assert_equal "$(json_of "$output")" '{"iid":12,"head":"h12","head_ref":"refs/merge-requests/12/head","run":{"sha":"h12","state":"success"}}'
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/g%2Fr/repository/commits/mmm/merge_requests"
@@ -1382,12 +1382,12 @@ gitlab_merged_review() {
   http_mock_enqueue "$(gitlab_merged_review 12 mmm h12 "")"
   run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
   assert_success
-  assert_equal "$(jq -c .run <<< "$output")" '{"sha":"","state":"none"}'
+  assert_equal "$(json_at "$output" .run)" '{"sha":"","state":"none"}'
 
   http_mock_enqueue "[$(gitlab_merged_review 12 mmm h12 canceled)]"
   http_mock_enqueue "$(gitlab_merged_review 12 mmm h12 canceled)"
   run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
-  assert_equal "$(jq -r .run.state <<< "$output")" failure
+  assert_equal "$(text_at "$output" .run.state)" failure
 }
 
 @test "gitlab_landing_at: a forge that cannot be asked fails" {

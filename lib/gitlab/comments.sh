@@ -41,7 +41,10 @@ __gitlab__review_notes() {
       '.project.mergeRequest.notes'
   )" || return 1
 
-  @jq __gitlab__review_notes__out "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.jq" "$__gitlab__review_notes__notes"
+  @run_awk __gitlab__review_notes__out \
+    "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.awk" \
+    "$__gitlab__review_notes__notes" \
+    --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
   println "$__gitlab__review_notes__out"
 }
 

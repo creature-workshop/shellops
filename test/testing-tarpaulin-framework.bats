@@ -196,11 +196,11 @@ run_args_prefix() {
 
   @get at8 "$schema" '.properties.runner.const'
   assert_equal "$at8" "tarpaulin"
-  @get at9 "$schema" '.properties | has("ignore")'
+  at9="$(has_member "$schema" .properties ignore)"
   assert_equal "$at9" "true"
-  @get at10 "$schema" '.properties | has("report_dir")'
+  at10="$(has_member "$schema" .properties report_dir)"
   assert_equal "$at10" "true"
-  @get at11 "$schema" '.properties | has("cargo_args")'
+  at11="$(has_member "$schema" .properties cargo_args)"
   assert_equal "$at11" "true"
   @get at12 "$schema" '.additionalProperties'
   assert_equal "$at12" "false"
@@ -254,7 +254,7 @@ run_args_prefix() {
 
   run testing__coverage_summary tarpaulin "$(defaults)"
   assert_success
-  assert_output --partial '"metric":"lines"'
+  assert_equal "$(text_at "$output" .metric)" lines
 }
 
 no_args_prefix() {
@@ -285,7 +285,7 @@ write_outside_report() {
   write_report_to "$TEST_PROJ/target/coverage/tarpaulin" '{"files": [{"path": ["src", "lib.rs"], "covered": 1, "coverable": 2}], "covered": 1, "coverable": 2}'
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  @get at22 "$report" '.files | keys | .[0]'
+  at22="$(key_names "$report" .files)"
   assert_equal "$at22" "src/lib.rs"
 }
 
@@ -384,7 +384,7 @@ write_outside_report() {
   write_outside_report
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  @get at34 "$report" '.files | keys | .[0]'
+  at34="$(key_names "$report" .files)"
   assert_equal "$at34" "/opt/dep/src/lib.rs"
 }
 

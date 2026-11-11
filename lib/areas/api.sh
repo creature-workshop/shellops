@@ -80,8 +80,7 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testing_kind() {
-  @jq __areas__testing_kind__jq_3 "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1"
-  @unwrap __areas__testing_kind__out "$__areas__testing_kind__jq_3"
+  @typeof __areas__testing_kind__out "$1" '.testing'
   println "$__areas__testing_kind__out"
 }
 
@@ -185,7 +184,7 @@ args:
   $1  The testing config object (from areas__load_areas_config)
 PUB_FUN
 areas__compute_areas() {
-  @jq __areas__compute_areas__out "$SHELLOPS_DIR/lib/areas/compute_areas.jq" "$1"
+  @run_awk __areas__compute_areas__out "$SHELLOPS_DIR/lib/areas/compute_areas.awk" "$1" || return 1
   println "$__areas__compute_areas__out"
 }
 

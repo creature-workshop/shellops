@@ -37,27 +37,18 @@ make_ready_proj() {
 JSON
 }
 
-# Puts a jq on PATH that exits non-zero for the named filter file and hands
-# every other call to the real one, so exactly one check answers nothing.
-break_jq_filter() {
+# Puts an awk on PATH that exits non-zero when it is given the named
+# program file and hands every other call to the real one, so exactly one
+# check answers nothing.
+break_awk_program() {
   STUBBED_BIN="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUBBED_BIN"
-  cat > "$STUBBED_BIN/jq" <<'STUB'
-#!/bin/sh
-for arg in "$@"; do
-  case "$arg" in
-    */"$BROKEN_JQ_FILTER") exit 3 ;;
-  esac
-done
-exec "$REAL_JQ" "$@"
-STUB
-  chmod +x "$STUBBED_BIN/jq"
+  cp "$BATS_TEST_DIRNAME/helpers/awk_broken_for_one_program.sh" "$STUBBED_BIN/awk"
+  chmod +x "$STUBBED_BIN/awk"
 
-  BROKEN_JQ_FILTER="$1"
-  # type -P names the binary: under the silt backend jq is a shell function,
-  # and a stub that handed off to that name would run itself.
-  REAL_JQ="$(type -P jq)"
-  export BROKEN_JQ_FILTER REAL_JQ
+  BROKEN_AWK_PROGRAM="$1"
+  REAL_AWK="$(type -P awk)"
+  export BROKEN_AWK_PROGRAM REAL_AWK
 
   PATH="$STUBBED_BIN:$PATH"
   export PATH
@@ -74,7 +65,7 @@ STUB
 
 @test "a gap check that cannot answer fails the report" {
   make_ready_proj
-  break_jq_filter orphans.jq
+  break_awk_program orphans.awk
 
   run testing__scorecard__scorecard
   [ "$status" -ne 0 ]
@@ -82,7 +73,7 @@ STUB
 
 @test "cli/test scorecard --check fails when a gap check cannot answer" {
   make_ready_proj
-  break_jq_filter orphans.jq
+  break_awk_program orphans.awk
 
   run "$SHELLOPS_DIR/cli/test" scorecard --check
   [ "$status" -ne 0 ]
@@ -91,7 +82,7 @@ STUB
 
 @test "cli/test scorecard --check fails when the areas pass cannot answer" {
   make_ready_proj
-  break_jq_filter area_rows.jq
+  break_awk_program area_rows.awk
 
   run "$SHELLOPS_DIR/cli/test" scorecard --check
   [ "$status" -ne 0 ]

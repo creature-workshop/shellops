@@ -94,7 +94,7 @@ coverage() {
   assert_equal "$at3" "unit"
   @get at4 "$cfg" '.root'
   assert_equal "$at4" "tests"
-  assert_equal "$(printf '%s' "$cfg" | jq -c '.source')" '["pkg"]'
+  assert_equal "$(json_at "$cfg" .source)" '["pkg"]'
 }
 
 @test "suite_config: a name the config lacks exits naming the suites it has" {
@@ -112,7 +112,7 @@ coverage() {
 
   @len at6 "$suites"
   assert_equal "$at6" "2"
-  assert_equal "$(printf '%s' "$suites" | jq -c '[.[].suite]')" '["unit","api"]'
+  assert_equal "$(plucked "$suites" .suite)" '["unit","api"]'
 }
 
 @test "threshold_of: the flag first, then the config's coverage.min, then 0" {

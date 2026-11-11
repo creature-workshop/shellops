@@ -647,6 +647,42 @@ forge__base__not_carried() {
 }
 
 :<<'PUB_FUN'
+Prints the options $1 as an error message shows them: as JSON, without the
+token.
+
+  forge__base__options_without_token '{"owner":"o","token":"s"}'  ->  {"owner": "o"}
+
+Usage: forge__base__options_without_token "$options"
+PUB_FUN
+forge__base__options_without_token() {
+  @without __forge__base__options_without_token__shown "$1" token
+  @dump __forge__base__options_without_token__out "$__forge__base__options_without_token__shown"
+  println "$__forge__base__options_without_token__out"
+}
+
+:<<'PUB_FUN'
+A predicate for @filter: answers true in the variable $1 when the member $3
+has a value, and false when it is a null or the empty string. A request
+body that is filtered by it leaves out the fields the caller did not give,
+so an edit never blanks one of them.
+
+  @filter body "$fields" forge__base__member_is_set
+
+args:
+  $1  The name of the variable to answer in
+  $2  The member's key
+  $3  The member's value
+PUB_FUN
+forge__base__member_is_set() {
+  @get __forge__base__member_is_set__text "$3" . ''
+  if [ -n "$__forge__base__member_is_set__text" ]; then
+    @true "$1"
+  else
+    @false "$1"
+  fi
+}
+
+:<<'PUB_FUN'
 Fetches $1 with http options $2 for an adaptor's <forge>_run_status and
 prints the body. A 404 or 422 prints nothing and succeeds: the forges answer
 those for a commit they do not hold, and that absence is the answer, not a

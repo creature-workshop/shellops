@@ -12,7 +12,7 @@ setup() {
 
 @test "new_formula_metadata: the command-name for the formula, its binary and its tarballs, and the manifest's description and repository" {
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$PROJ/manifest.json" .org '"ksoft"' .repo '"tool"' '."command-name"' '"tool"' .description '"A tool"'
 
   run homebrew__new_formula_metadata
   assert_success
@@ -283,7 +283,7 @@ end'
   assert_equal "$at16" "MIT"
 
   local has_desc
-  has_desc="$(echo "$result" | jq 'has("description")')"
+  has_desc="$(has_member "$result" . description)"
   assert_equal "$has_desc" "false"
 }
 
@@ -295,7 +295,7 @@ end'
   assert_equal "$at17" "Apache-2.0"
 
   local keys
-  keys="$(echo "$result" | jq -r 'keys | join(",")')"
+  keys="$(key_names "$result")"
   assert_equal "$keys" "license,name,version"
 }
 

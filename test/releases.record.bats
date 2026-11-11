@@ -23,7 +23,7 @@ teardown() {
   assert_equal "$(releases__record__get_latest)" "1.2.0-dev.7"
 
   rm "$WORK/.ops/lock"
-  jq '.latest = "0.9.0" | .stable = "0.8.0"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json" .latest '"0.9.0"' .stable '"0.8.0"'
   assert_equal "$(releases__record__get_latest)" "0.9.0"
   assert_equal "$(releases__record__get_stable)" "0.8.0"
 

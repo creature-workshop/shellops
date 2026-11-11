@@ -155,11 +155,11 @@ FUN
     fi
 
     @get __at4 "$1" '.suite' 'tarpaulin'
-    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/report.jq" \
+    @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/report.awk" \
       "$(cat "$__tarpaulin_coverage_summary__report")" \
-      -L "$SHELLOPS_DIR/lib/coverage/jq" \
       --arg root "$PROJ" \
-      --arg suite "$__at4"
+      --arg suite "$__at4" \
+      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }
 }

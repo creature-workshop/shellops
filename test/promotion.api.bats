@@ -21,7 +21,7 @@ load_fixture_ladders() {
 @test "promotion__names: the project's own ladders, and none from lib" {
   run promotion__names
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["shellops"]'
+  assert_equal "$(json_of "$output")" '["shellops"]'
 }
 
 @test "every ladder answers the required role, targets" {
@@ -37,9 +37,12 @@ load_fixture_ladders() {
 @test "the shellops ladder: ADR 000020's table, the branches of origin, the staging copies and the public ones" {
   assert_equal "$(json_of "$(promotion__targets shellops dev)")" "[]"
   assert_equal "$(json_of "$(promotion__targets shellops alpha)")" "[]"
-  assert_equal "$(jq -c . <<< "$(promotion__targets shellops beta)")" '["origin-staging","staging-gitlab-main","staging-github-main"]'
-  assert_equal "$(jq -c . <<< "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
-  assert_equal "$(jq -c '[.[-2:][]]' <<< "$(promotion__targets shellops stable)")" '["public-github-preview","public-github-main"]'
+  assert_equal "$(json_of "$(promotion__targets shellops beta)")" '["origin-staging","staging-gitlab-main","staging-github-main"]'
+  assert_equal "$(json_of "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
+  targets="$(promotion__targets shellops stable)"
+  count="$(count_at "$targets")"
+  assert_equal "$(json_at "$targets" ".[$((count - 2))]")" '"public-github-preview"'
+  assert_equal "$(json_at "$targets" ".[$((count - 1))]")" '"public-github-main"'
   @len at2 "$(promotion__targets shellops stable)"
   assert_equal "$at2" 9
 }
@@ -69,13 +72,16 @@ load_fixture_ladders() {
 }
 
 @test "promotion__sites: the shellops ladder's nine sites are branches of its copies, each knowing its forge" {
-  assert_equal "$(jq -c 'map_values(.repository.forge)' <<< "$(promotion__sites shellops)")" '{"origin-staging":"gitlab","origin-preview":"gitlab","origin-released":"gitlab","staging-gitlab-main":"gitlab","staging-github-main":"github","public-gitlab-preview":"gitlab","public-gitlab-main":"gitlab","public-github-preview":"github","public-github-main":"github"}'
-  assert_equal "$(jq -r '."staging-github-main".repository.host' <<< "$(promotion__sites shellops)")" https://github.com
+  sites="$(promotion__sites shellops)"
+  assert_equal "$(shaped "$sites" origin-staging '."origin-staging".repository.forge' origin-preview '."origin-preview".repository.forge' origin-released '."origin-released".repository.forge' staging-gitlab-main '."staging-gitlab-main".repository.forge' staging-github-main '."staging-github-main".repository.forge' public-gitlab-preview '."public-gitlab-preview".repository.forge' public-gitlab-main '."public-gitlab-main".repository.forge' public-github-preview '."public-github-preview".repository.forge' public-github-main '."public-github-main".repository.forge')" \
+    '{"origin-staging":"gitlab","origin-preview":"gitlab","origin-released":"gitlab","staging-gitlab-main":"gitlab","staging-github-main":"github","public-gitlab-preview":"gitlab","public-gitlab-main":"gitlab","public-github-preview":"github","public-github-main":"github"}'
+  assert_equal "$(count_at "$sites")" 9
+  assert_equal "$(text_at "$(promotion__sites shellops)" '."staging-github-main".repository.host')" https://github.com
 }
 
 @test "promotion__site: a site as the ladder wrote it, and null for one it does not declare" {
-  assert_equal "$(jq -c . <<< "$(promotion__site shellops origin-staging)")" '{"kind":"branch","branch":"staging","repository":{"kind":"worktree","remote":"origin","forge":"gitlab"}}'
-  assert_equal "$(jq -r '.repository.host' <<< "$(promotion__site shellops staging-github-main)")" https://github.com
+  assert_equal "$(json_of "$(promotion__site shellops origin-staging)")" '{"kind":"branch","branch":"staging","repository":{"kind":"worktree","remote":"origin","forge":"gitlab"}}'
+  assert_equal "$(text_at "$(promotion__site shellops staging-github-main)" .repository.host)" https://github.com
   assert_equal "$(promotion__site shellops mirror)" "null"
 }
 
@@ -120,8 +126,8 @@ __named() {
 
   run kinds__registered promotion short
   assert_output true
-  assert_equal "$(jq -c . <<< "$(promotion__targets short stable)")" '["preview","released"]'
-  assert_equal "$(jq -c . <<< "$(promotion__targets short rc)")" '["preview"]'
+  assert_equal "$(json_of "$(promotion__targets short stable)")" '["preview","released"]'
+  assert_equal "$(json_of "$(promotion__targets short rc)")" '["preview"]'
   assert_equal "$(json_of "$(promotion__targets short dev)")" "[]"
 }
 
@@ -140,15 +146,15 @@ __named() {
 @test "a ladder's sites are whatever the ladder puts there: a datacenter with its approvers, naming no kind" {
   load_fixture_ladders
 
-  assert_equal "$(jq -c . <<< "$(promotion__targets cloud stable)")" '["production"]'
-  assert_equal "$(jq -c . <<< "$(promotion__site cloud production)")" '{"approvers":["sre","cto"],"datacenter":"fra1","platform":"digitalocean"}'
-  assert_equal "$(promotion__site cloud staging | jq -r .platform)" aws
+  assert_equal "$(json_of "$(promotion__targets cloud stable)")" '["production"]'
+  assert_equal "$(json_of "$(promotion__site cloud production)")" '{"approvers":["sre","cto"],"datacenter":"fra1","platform":"digitalocean"}'
+  assert_equal "$(text_at "$(promotion__site cloud staging)" .platform)" aws
 }
 
 @test "a site carries its repository as a struct, and the kind reads nothing into it" {
   load_fixture_ladders
 
-  assert_equal "$(jq -c . <<< "$(promotion__site short preview)")" '{"kind":"branch","branch":"preview","repository":{"kind":"worktree","remote":"origin"}}'
+  assert_equal "$(json_of "$(promotion__site short preview)")" '{"kind":"branch","branch":"preview","repository":{"kind":"worktree","remote":"origin"}}'
   assert_equal "$(promotion__site short internal)" "null"
 }
 

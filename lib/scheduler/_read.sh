@@ -37,8 +37,19 @@ carrying none, so a label moves it either way (ADR.19@global).
 CONST
 __scheduler__landing__PRIORITIES="$__scheduler__landing__priorities"
 
-# CONST: What the marks a merge request carries are read by.
-__scheduler__landing__MARKS="$SHELLOPS_DIR/lib/scheduler/marks.jq"
+# CONST: One newline, which separates the labels in a list of labels kept as text.
+__scheduler__landing__NL="
+"
+
+: <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the entry $3
+carries .unread, the reason its merge request could not be read, and false
+otherwise.
+FUN
+__scheduler__landing__is_unread() {
+  @get __scheduler__landing__is_unread__reason "$3" '.unread'
+  @succeeds "$1" @defined "$__scheduler__landing__is_unread__reason"
+}
 
 : <<'PUB_FUN'
 Prints the snapshot of the repository <options> names, as lib/scheduler/api.sh
@@ -60,7 +71,7 @@ scheduler__landing__read() {
   __scheduler__landing__read__trunk="$(scheduler__landing__trunk "$1" "$__scheduler__landing__read__branch")" || return 1
   __scheduler__landing__read__reviews="$(forge__open_reviews "$1" "$__scheduler__landing__read__branch")" || return 1
   @map __scheduler__landing__read__entries __scheduler__landing__entry "$__scheduler__landing__read__reviews" "$1" "$__scheduler__landing__read__trunk"
-  @filter __scheduler__landing__read__unread "$__scheduler__landing__read__entries" '.unread != null'
+  @filter __scheduler__landing__read__unread "$__scheduler__landing__read__entries" __scheduler__landing__is_unread
   if @len __scheduler__landing__read__len_2 "$__scheduler__landing__read__unread"; ! @is_zero "$__scheduler__landing__read__len_2"; then
     @foreach __scheduler__landing__unread_report "$__scheduler__landing__read__unread"
     return 1
@@ -201,23 +212,55 @@ __scheduler__landing__run() {
 
 : <<'PUB_FUN'
 Prints the marks the labels <labels> carry: .label, the state of the queue
-they show, and .priority, the score a person set on the merge request
-(lib/scheduler/marks.jq). The state is the tick's own rendering, read only so
-a tick that finds it right writes nothing; the priority is a person's mark
-that the tick obeys, low, high or urgent against the 0 of none.
+they show, and .priority, the score a person set on the merge request. The
+state is the tick's own rendering, read only so a tick that finds it right
+writes nothing (ADR.2@scheduler). A merge request that carries two states is
+read at the one the queue has first. The priority is a person's mark that
+the tick obeys (ADR.19@global): the highest score among the labels, low,
+high or urgent, against the 0 of none.
 
   scheduler__landing__marks '["type/fix","priority/urgent","scheduler/next-merge"]'
   -> {"label":"scheduler/next-merge","priority":2}
 PUB_FUN
 scheduler__landing__marks() {
-  @enum_values __scheduler__landing__marks__enum_values_15 scheduler__landing__STATE
-  @obj __scheduler__landing__marks__read \
-    '.labels' "$1" \
-    '.states' "$__scheduler__landing__marks__enum_values_15" \
-    '.priorities' "$__scheduler__landing__PRIORITIES"
+  __scheduler__landing__marks__labels="$1"
+  if @typeof __scheduler__landing__marks__kind "$1"; [ "$__scheduler__landing__marks__kind" != array ]; then
+    @arr __scheduler__landing__marks__labels
+  fi
 
-  @jq __scheduler__landing__marks__out "$__scheduler__landing__MARKS" "$__scheduler__landing__marks__read"
+  @enum_values __scheduler__landing__marks__enum_values_15 scheduler__landing__STATE
+  @intersect __scheduler__landing__marks__shown "$__scheduler__landing__marks__enum_values_15" "$__scheduler__landing__marks__labels"
+  @get __scheduler__landing__marks__label "$__scheduler__landing__marks__shown" '.[0]' ''
+  @wrap __scheduler__landing__marks__label "$__scheduler__landing__marks__label"
+
+  @entries __scheduler__landing__marks__scores "$__scheduler__landing__PRIORITIES"
+  @join __scheduler__landing__marks__carried "$__scheduler__landing__marks__labels" "$__scheduler__landing__NL"
+  @filter __scheduler__landing__marks__set "$__scheduler__landing__marks__scores" __scheduler__landing__is_carried "$__scheduler__landing__marks__carried"
+  @pluck __scheduler__landing__marks__values "$__scheduler__landing__marks__set" '.value'
+  @max __scheduler__landing__marks__priority "$__scheduler__landing__marks__values"
+  if ! @defined "$__scheduler__landing__marks__priority"; then
+    __scheduler__landing__marks__priority=0
+  fi
+
+  @obj __scheduler__landing__marks__out \
+    '.label' "$__scheduler__landing__marks__label" \
+    '.priority' "$__scheduler__landing__marks__priority"
   println "$__scheduler__landing__marks__out"
+}
+
+: <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the key of the
+entry $3, a priority label, is one of the labels $4, which are one on each
+line, and false otherwise.
+FUN
+__scheduler__landing__is_carried() {
+  @get __scheduler__landing__is_carried__label "$3" '.key' ''
+
+  case "$__scheduler__landing__NL$4$__scheduler__landing__NL" in
+    # structs-lint: allow -- whether a label is among labels kept one on each line, in plain text
+    *"$__scheduler__landing__NL$__scheduler__landing__is_carried__label$__scheduler__landing__NL"*) @true "$1" ;;
+    *) @false "$1" ;;
+  esac
 }
 
 : <<'FUN'

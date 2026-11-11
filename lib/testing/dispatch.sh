@@ -50,7 +50,7 @@ fingerprint__secret FORGE_TOKEN GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN
 Co-located filter that unions two suite-keyed selection maps, resolved under
 $SHELLOPS_DIR.
 CONST
-__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.jq"
+__testing__dispatch__MERGE_SELECTED="$SHELLOPS_DIR/lib/testing/merge_selected.awk"
 
 # CONST: The newline a struct array of files is joined with to deal it.
 __testing__dispatch__NL='
@@ -60,13 +60,10 @@ __testing__dispatch__NL='
 __testing__dispatch__FULL_SUITE_LABEL="testing/full-suite"
 
 : <<'CONST'
-Co-located filter that classifies a testing-config edit between a review's
-base and head as additive or remapping.
+The awk program that classifies an edit of the testing config between a
+review's base and head as additive or remapping.
 CONST
-__testing__dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
-
-# CONST: The testing jq module library, handed to jq with -L so the classifier can include "testing".
-__testing__dispatch__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+__testing__dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.awk"
 
 :<<'FUN'
 Logs the decision announcement and prints the plan the caller will execute.
@@ -97,7 +94,7 @@ encode: keeps only the area/* labels and strips the prefix.
 Usage: testing__areas_from_labels "$labels"
 PUB_FUN
 testing__areas_from_labels() {
-  @filter __testing__areas_from_labels__filter_3 "$1" 'startswith("area/")'
+  @filter __testing__areas_from_labels__filter_3 "$1" silt__text_starts_with . area/
   @map __testing__areas_from_labels__map_4 __testing__dispatch__strip_area_prefix "$__testing__areas_from_labels__filter_3"
   @unique __testing__areas_from_labels__out "$__testing__areas_from_labels__map_4"
   println "$__testing__areas_from_labels__out"
@@ -171,7 +168,7 @@ so a path-scoped selection would under-test it.
 FUN
 __testing__dispatch__any_full_suite() {
   @values __testing__dispatch__any_full_suite__values_12 "$1"
-  @filter __testing__dispatch__any_full_suite__filter_13 "$__testing__dispatch__any_full_suite__values_12" '.full_suite == true'
+  @filter __testing__dispatch__any_full_suite__filter_13 "$__testing__dispatch__any_full_suite__values_12" silt__text_is .full_suite true
   @len __testing__dispatch__any_full_suite__len_14 "$__testing__dispatch__any_full_suite__filter_13"
   @succeeds __testing__dispatch__any_full_suite__out [ "$__testing__dispatch__any_full_suite__len_14" -gt 0 ]
   println "$__testing__dispatch__any_full_suite__out"
@@ -293,8 +290,9 @@ testing__config_edit() {
   @obj __testing__config_edit__obj_26 \
     '.base' "$__testing__config_edit__obj_24" \
     '.head' "$__testing__config_edit__obj_25"
-  @jq __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
-    -L "$__testing__dispatch__JQLIB"
+  @run_awk __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/tree_equal.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__config_edit__out"
 }
 
@@ -1298,7 +1296,9 @@ Unions two suite-keyed selection maps into one, per suite and de-duplicated.
   $1 selection map   $2 other selection map
 FUN
 __testing__dispatch__merge_selected() {
-  @jq __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" --argjson other "$2"
+  @run_awk __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --with "$2" || return 1
   println "$__testing__dispatch__merge_selected__out"
 }
 

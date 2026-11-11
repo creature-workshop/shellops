@@ -29,9 +29,10 @@ args:
   $3  The directory the lock was read from
 PUB_FUN
 toolchain__with_lock() {
-  @jq __toolchain__with_lock__out "$__toolchain__DIR/with_lock.jq" "$1" \
-    --argjson lock "$2" \
-    --arg origin_dir "$3"
+  @run_awk __toolchain__with_lock__out "$__toolchain__DIR/with_lock.awk" "$1" \
+    --load "$__toolchain__DIR/resolver.awk" \
+    --with "$2" \
+    --arg origin_dir "$3" || return 1
   println "$__toolchain__with_lock__out"
 }
 
@@ -43,7 +44,8 @@ unregistered need the walk meets.
   toolchain__order '{"a":{"needs":["b"]},"b":{}}'  ->  {"order":["b","a"]}
 PUB_FUN
 toolchain__order() {
-  @jq __toolchain__order__out "$__toolchain__DIR/order.jq" "$1"
+  @run_awk __toolchain__order__out "$__toolchain__DIR/order.awk" "$1" \
+    --load "$__toolchain__DIR/names.awk" || return 1
   println "$__toolchain__order__out"
 }
 
@@ -63,11 +65,13 @@ args:
   $5  The directory a complaint names as the place a script belongs
 PUB_FUN
 toolchain__with_scripts() {
-  @jq __toolchain__with_scripts__out "$__toolchain__DIR/script_paths.jq" "$1" \
-    --argjson plugins "$2" \
+  @run_awk __toolchain__with_scripts__out "$__toolchain__DIR/script_paths.awk" "$1" \
+    --load "$__toolchain__DIR/names.awk" \
+    --load "$__toolchain__DIR/resolver.awk" \
+    --with "$2" \
     --arg installers "$3" \
     --arg uninstallers "$4" \
-    --arg scripts_dir "$5"
+    --arg scripts_dir "$5" || return 1
   println "$__toolchain__with_scripts__out"
 }
 
@@ -81,9 +85,10 @@ args:
   $3  The tool it needs
 PUB_FUN
 toolchain__with_need() {
-  @jq __toolchain__with_need__out "$__toolchain__DIR/with_need.jq" "$1" \
+  @run_awk __toolchain__with_need__out "$__toolchain__DIR/with_need.awk" "$1" \
+    --load "$__toolchain__DIR/resolver.awk" \
     --arg tool "$2" \
-    --arg need "$3"
+    --arg need "$3" || return 1
   println "$__toolchain__with_need__out"
 }
 
@@ -99,7 +104,7 @@ args:
   $2  The tool
 PUB_FUN
 toolchain__row() {
-  @jq __toolchain__row__out "$__toolchain__DIR/row.jq" "$1" --arg tool "$2"
+  @run_awk __toolchain__row__out "$__toolchain__DIR/row.awk" "$1" --arg tool "$2" || return 1
   println "$__toolchain__row__out"
 }
 
@@ -111,6 +116,7 @@ paired with the tool that dependency is, in the registry's key order.
     ->  [{"tool":"eza","dependency":"cargo-binstall"}]
 PUB_FUN
 toolchain__channel_needs() {
-  @jq __toolchain__channel_needs__out "$__toolchain__DIR/channel_needs.jq" "$1"
+  @run_awk __toolchain__channel_needs__out "$__toolchain__DIR/channel_needs.awk" "$1" \
+    --load "$__toolchain__DIR/names.awk" || return 1
   println "$__toolchain__channel_needs__out"
 }

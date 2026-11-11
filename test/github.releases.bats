@@ -25,7 +25,7 @@ OPTS='{"owner":"a","repo":"b","tag":"v1","token":"t","timeout":60,"interval":10}
 
   run --separate-stderr github__release_for_tag "$OPTS"
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" 7
+  assert_equal "$(text_at "$output" .id)" 7
 
   run http_mock_request_log
   assert_output "GET https://api.github.com/repos/a/b/releases/tags/v1"
@@ -90,7 +90,7 @@ OPTS='{"owner":"a","repo":"b","tag":"v1","token":"t","timeout":60,"interval":10}
   http_mock_enqueue_error 404 '{}'
   http_mock_enqueue_error 404 '{}'
 
-  run --separate-stderr github__wait_for_tag "$(jq -c '.timeout = 30' <<< "$OPTS")"
+  run --separate-stderr github__wait_for_tag "$(struct_with "$OPTS" .timeout '30')"
   assert_failure
   grep -q "Timed out after 30s waiting for the tag v1 to reach GitHub" <<< "$stderr"
   # 30s at 10s looks is three looks and two sleeps; the fourth answer is never read.

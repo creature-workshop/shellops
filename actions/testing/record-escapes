@@ -326,12 +326,12 @@ target_reports() {
   __target_reports__review="$(forge__review_for_branch "$__target_reports__set_5")" || return 1
   @arr __target_reports__arr_6
   @get __target_reports__get_7 "$__target_reports__review" '.jobs' "$__target_reports__arr_6"
-  @filter __target_reports__jobs "$__target_reports__get_7" '.archive == true'
+  @filter __target_reports__jobs "$__target_reports__get_7" silt__text_is .archive true
   if @empty "$__target_reports__jobs"; then
     log "No job on the latest pipeline of '$2' kept an artifacts archive."
     return 1
   fi
-  if @filter __target_reports__filter_8 "$__target_reports__jobs" '.status != "SUCCESS" and .status != "FAILED"'; ! @empty "$__target_reports__filter_8"; then
+  if @filter __target_reports__not_passed "$__target_reports__jobs" silt__text_is_not .status SUCCESS; @filter __target_reports__filter_8 "$__target_reports__not_passed" silt__text_is_not .status FAILED; ! @empty "$__target_reports__filter_8"; then
     log "A job on the latest pipeline of '$2' that keeps an archive has not finished."
     return 1
   fi

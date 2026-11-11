@@ -160,8 +160,8 @@ coverage__gate() {
 : <<'PUB_FUN'
 Prints one file's entry of a report: what was covered out of what could be,
 attributed to the suite and runner that measured it. A runner building its
-report with structs puts these under the file's path, as lib/coverage/jq's
-file_entry does for one built with jq.
+report with structs puts these under the file's path, as note_file in
+lib/coverage/coverage.awk does for one built with an awk program.
 
   coverage__file_entry 8 9 unit python  ->  {"covered":8,"total":9,"suite":"unit","runner":"python"}
 PUB_FUN
@@ -176,8 +176,8 @@ coverage__file_entry() {
 
 : <<'PUB_FUN'
 Prints a report: the metric the counts count, the files object of entries
-keyed by workspace-relative path, and the workspace totals. The structs twin
-of lib/coverage/jq's report.
+keyed by workspace-relative path, and the workspace totals. print_report in
+lib/coverage/coverage.awk prints the same report from an awk program.
 
   coverage__report lines "$files" 10 12
     ->  {"metric":"lines","files":{...},"totals":{"covered":10,"total":12}}

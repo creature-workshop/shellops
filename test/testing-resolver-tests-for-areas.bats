@@ -23,7 +23,7 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_equal "$(jq -c '.bats' <<< "$output")" '["test/a.bats","test/b.bats"]'
+  assert_equal "$(json_at "$output" .bats)" '["test/a.bats","test/b.bats"]'
 }
 
 @test "tests_for_areas: selects by dotted area name" {
@@ -41,8 +41,8 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_equal "$(jq -r '.bats[0]' <<< "$output")" "test/a.bats"
-  assert_equal "$(jq -r '.go[0]' <<< "$output")" "pkg/a_test.go"
+  assert_equal "$(text_at "$output" '.bats[0]')" "test/a.bats"
+  assert_equal "$(text_at "$output" '.go[0]')" "pkg/a_test.go"
 }
 
 @test "tests_for_areas: dedupes files shared within a suite" {
@@ -51,7 +51,7 @@ teardown() {
 
   run testing__tests_for_areas "$areas" "$names"
   assert_success
-  assert_equal "$(jq -c '.bats' <<< "$output")" '["test/shared.bats"]'
+  assert_equal "$(json_at "$output" .bats)" '["test/shared.bats"]'
 }
 
 @test "tests_for_areas: areas without tests contribute nothing" {

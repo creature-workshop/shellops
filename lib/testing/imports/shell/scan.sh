@@ -14,12 +14,12 @@ a loading word inside quotes or a heredoc body never counts; continuations.awk
 first joins a backslash-continued command into the one line the shell runs;
 prefilter.awk spares the lexer every line that can neither open a heredoc nor
 load a file; and targets.awk prints the arguments of every command whose word
-loads a file. edges.jq then resolves each target to the project-relative
+loads a file. edges.awk then resolves each target to the project-relative
 file it names.
 MODULE
 
 __testing__imports__shell__scan__DIR="$SHELLOPS_DIR/lib/testing/imports/shell"
-__testing__imports__shell__scan__EDGES="$__testing__imports__shell__scan__DIR/edges.jq"
+__testing__imports__shell__scan__EDGES="$__testing__imports__shell__scan__DIR/edges.awk"
 
 : <<'PUB_FUN'
 Prints the loads among <files> (one per line, $PROJ-relative) as a struct
@@ -37,9 +37,12 @@ testing__imports__shell__edges() {
   __testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS="$(testing__imports__shell__scan_targets "$PROJ" "$1" "$3")" || return 1
   @split __testing__imports__shell__IMPORTS_SHELL_EDGES_LINES "$__testing__imports__shell__IMPORTS_SHELL_EDGES_TARGETS" || return 1
 
-  @jq __testing__imports__shell__edges__out "$__testing__imports__shell__scan__EDGES" "$__testing__imports__shell__IMPORTS_SHELL_EDGES_LINES" \
-    --argjson roots "$2" \
-    --arg proj "$PROJ"
+  @run_awk __testing__imports__shell__edges__out "$__testing__imports__shell__scan__EDGES" \
+    "$__testing__imports__shell__IMPORTS_SHELL_EDGES_LINES" \
+    --with "$2" \
+    --arg proj "$PROJ" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk" || return 1
   println "$__testing__imports__shell__edges__out"
 }
 

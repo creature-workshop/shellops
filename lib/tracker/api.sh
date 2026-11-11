@@ -86,7 +86,7 @@ __tracker__REQUIRED="plan states tickets ticket update link unlink create delete
 # CONST: The plan file a repository with no tracker keeps, relative to its root: under .ops/data, the XDG data of the project, what a program writes and reads back and the repository keeps.
 __tracker__PLAN_FILE=".ops/data/plan.yaml"
 
-# CONST: The directory of this module's jq programs.
+# CONST: The directory of this module's awk programs.
 __tracker__DIR="$SHELLOPS_DIR/lib/tracker"
 
 : <<'PUB_FUN'
@@ -180,7 +180,7 @@ the states there are, when none has that name.
 Usage: tracker__state_named "$(tracker__states "$scope")" "In Review"
 PUB_FUN
 tracker__state_named() {
-  @filter __tracker__state_named__found "$1" ".name == \"$2\""
+  @filter __tracker__state_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__state_named__found"; then
     @pluck __tracker__state_named__pluck_6 "$1" '.name'
     @join __tracker__state_named__join_7 "$__tracker__state_named__pluck_6" ', '
@@ -242,7 +242,7 @@ part of a filter its API cannot.
 Usage: tracker__filter_tickets "$tickets" "$filter"
 PUB_FUN
 tracker__filter_tickets() {
-  @jq __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.jq" "$1" --argjson filter "$2"
+  @run_awk __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.awk" "$1" --with "$2" || return 1
   println "$__tracker__filter_tickets__out"
 }
 
@@ -390,7 +390,7 @@ the scopes there are, when none has that name.
 Usage: tracker__scope_named "$(tracker__scopes)" public
 PUB_FUN
 tracker__scope_named() {
-  @filter __tracker__scope_named__found "$1" ".name == \"$2\""
+  @filter __tracker__scope_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__scope_named__found"; then
     @pluck __tracker__scope_named__pluck_21 "$1" '.name'
     @join __tracker__scope_named__join_22 "$__tracker__scope_named__pluck_21" ', '
@@ -415,7 +415,7 @@ tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_plan__plans tracker__plan "$__tracker__declared_plan__scopes" || return 1
   @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
-  @jq __tracker__declared_plan__out "$__tracker__DIR/merge.jq" "$__tracker__declared_plan__obj_23"
+  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23" || return 1
   println "$__tracker__declared_plan__out"
 }
 
@@ -429,7 +429,8 @@ PUB_FUN
 tracker__scope_of_ticket() {
   __tracker__scope_of_ticket__plan="$(tracker__declared_plan "${2:-}")" || return 1
   @get __tracker__scope_of_ticket__get_24 "$__tracker__scope_of_ticket__plan" '.tickets'
-  @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__get_24" ".key == \"$1\" and (.stub | not)"
+  @filter __tracker__scope_of_ticket__keyed "$__tracker__scope_of_ticket__get_24" silt__text_is .key "$1"
+  @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__keyed" silt__text_is_not .stub true
   if @empty "$__tracker__scope_of_ticket__found"; then
     error "no ticket $1 in the plan of any declared tracker"
     return 1
@@ -500,7 +501,7 @@ PUB_FUN
 tracker__declared_states() {
   __tracker__declared_states__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_states__read __tracker__declared_states__of_scope "$__tracker__declared_states__scopes" || return 1
-  @jq __tracker__declared_states__out "$__tracker__DIR/declared_states.jq" "$__tracker__declared_states__read"
+  @run_awk __tracker__declared_states__out "$__tracker__DIR/declared_states.awk" "$__tracker__declared_states__read" || return 1
   println "$__tracker__declared_states__out"
 }
 

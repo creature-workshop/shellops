@@ -245,8 +245,8 @@ write_slow_fixture() {
   @get at3 "$frag" '.properties.root.type'
   assert_equal "$at3" "string"
   # glob and exclude each accept a single pattern or an array of patterns.
-  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
-  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
+  assert_equal "$(plucked "$(json_at "$frag" .properties.glob.oneOf)" .type)" '["string","array"]'
+  assert_equal "$(plucked "$(json_at "$frag" .properties.exclude.oneOf)" .type)" '["string","array"]'
   # jobs is the count of tests run at once; one is the serial path.
   @get at4 "$frag" '.properties.jobs.type'
   assert_equal "$at4" "integer"
@@ -271,11 +271,11 @@ write_slow_fixture() {
   assert_equal "$at8" "test"
   @get at9 "$d" '.glob'
   assert_equal "$at9" "*.bats"
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+  assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 
 @test "strategies: bats opts into the resolver-owned sibling and filename strategies" {
   # The opt-in lives in bats_strategies, not the fragment: the composer generates
   # bats's discovery enum as "default" plus these opted-in strategies.
-  assert_equal "$(printf '%s' "$(bats_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(bats_strategies)")" '["sibling","filename"]'
 }

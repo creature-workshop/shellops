@@ -85,7 +85,9 @@ Answers the variables of every request sent so far, one request per line in
 the order they were sent.
 FUN
 answer_sent() {
-  GOLDEN_ANSWER="$(http_mock_body_log | jq -c '.variables')"
+  GOLDEN_ANSWER="$(http_mock_body_log | while IFS= read -r __answer_sent__body; do
+    json_at "$__answer_sent__body" .variables
+  done)"
 }
 
 : <<'FUN'

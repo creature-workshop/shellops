@@ -61,7 +61,7 @@
     - cli/test scorecard --check || [ $? -eq 2 ]
   after_script:
     - !reference [.git-present, before_script]
-    - ./cli/install jq git ca-certificates
+    - ./cli/install git ca-certificates
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - ./action git auth "blizz" "$FORGE_ADMIN_TOKEN"
     - ./action git config "Blizz" "blizz@kernelle-soft.com"

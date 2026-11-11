@@ -91,11 +91,32 @@ __forgejo__publish_package_file() {
 }
 
 :<<'FUN'
+Prints the keys the package options $1 leave empty, among filepath,
+filename, package and version, with a space between them, and nothing when
+all four are set.
+
+  __forgejo__missing_package_fields '{"filepath":"a","filename":"","package":"p"}'
+  -> filename version
+FUN
+__forgejo__missing_package_fields() {
+  __forgejo__missing_package_fields__missing=''
+
+  for __forgejo__missing_package_fields__key in filepath filename package version; do
+    @get __forgejo__missing_package_fields__value "$1" ".$__forgejo__missing_package_fields__key" ''
+    if [ -z "$__forgejo__missing_package_fields__value" ]; then
+      __forgejo__missing_package_fields__missing="${__forgejo__missing_package_fields__missing:+$__forgejo__missing_package_fields__missing }$__forgejo__missing_package_fields__key"
+    fi
+  done
+
+  println "$__forgejo__missing_package_fields__missing"
+}
+
+:<<'FUN'
 Fails, naming what is missing, when the package options $1 leave the file,
 its name, the package or the version empty.
 FUN
 __forgejo__package_file_complete() {
-  @jq __forgejo__package_file_complete__missing "$__forgejo__JQ_DIR/missing_package_fields.jq" "$1" -r
+  __forgejo__package_file_complete__missing="$(__forgejo__missing_package_fields "$1")"
   if @defined "$__forgejo__package_file_complete__missing"; then
     @get __forgejo__package_file_complete__get_2 "$1" '.filename' '<unnamed>'
     error "Incomplete package file: no $__forgejo__package_file_complete__missing for $__forgejo__package_file_complete__get_2"

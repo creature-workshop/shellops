@@ -167,7 +167,7 @@ argv() {
   schema="$(rust_doctest_suite_schema)"
   @get at7 "$schema" '.properties.runner.const'
   assert_equal "$at7" "rust_doctest"
-  @get at8 "$schema" '.properties | keys | join(",")'
+  at8="$(sorted_join "$(keys_at "$schema" .properties)" ,)"
   assert_equal "$at8" "cargo_args,manifest,runner"
   @get at9 "$schema" '.additionalProperties'
   assert_equal "$at9" "false"

@@ -156,11 +156,11 @@ FUN
     fi
 
     @get __at2 "$1" '.suite' 'llvm_cov'
-    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.jq" \
+    @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.awk" \
       "$(cat "$__llvm_cov_coverage_summary__report")" \
-      -L "$SHELLOPS_DIR/lib/coverage/jq" \
       --arg root "$PROJ" \
-      --arg suite "$__at2"
+      --arg suite "$__at2" \
+      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }
 }

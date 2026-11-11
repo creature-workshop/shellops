@@ -22,7 +22,7 @@ Usage:
   testing__scorecard__summary "$(testing__scorecard__scorecard)"
 MODULE
 
-__testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.jq"
+__testing__scorecard__summary__FINDINGS="$SHELLOPS_DIR/lib/testing/scorecard/findings.awk"
 
 # CONST: The most findings the findings section lists.
 __testing__scorecard__summary__FINDINGS_LISTED=10
@@ -202,7 +202,8 @@ args:
   $1  The scorecard (from testing__scorecard__scorecard)
 PUB_FUN
 testing__scorecard__findings() {
-  @jq __testing__scorecard__findings__out "$__testing__scorecard__summary__FINDINGS" "$1" -r -L "$__testing__scorecard__JQLIB"
+  @run_awk __testing__scorecard__findings__out "$__testing__scorecard__summary__FINDINGS" "$1" \
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__findings__out"
 }
 

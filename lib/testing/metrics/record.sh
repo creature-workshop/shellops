@@ -193,7 +193,7 @@ count, and reporting 0 would read as "ran nothing".
 FUN
 __testing__metrics__sum_counts() {
   @pluck __testing__metrics__sum_counts__pluck_3 "$1" "$2"
-  @filter __testing__metrics__sum_counts__counted "$__testing__metrics__sum_counts__pluck_3" '. != null'
+  @filter __testing__metrics__sum_counts__counted "$__testing__metrics__sum_counts__pluck_3" silt__text_is_not . null
   if @len __testing__metrics__sum_counts__len_4 "$__testing__metrics__sum_counts__counted"; [ "$__testing__metrics__sum_counts__len_4" -eq 0 ]; then
     @null __testing__metrics__sum_counts__out
     println "$__testing__metrics__sum_counts__out"

@@ -803,7 +803,6 @@
               "test/testing-frameworks.bats",
               "test/testing-fuzz-commands.bats",
               "test/testing-imports.bats",
-              "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
               "test/testing-metrics-aggregate.bats",
               "test/testing-metrics-collect.bats",
@@ -1290,6 +1289,7 @@
           "tests": {
             "unit": [
               "test/ci-git-present.bats",
+              "test/ci-jq-absent.bats",
               "test/install.bats",
               "test/promotion.api.bats",
               "test/releases.candidate.bats",
@@ -1512,7 +1512,8 @@
               "full_suite": false,
               "tests": {
                 "unit": [
-                  "test/ci-git-present.bats"
+                  "test/ci-git-present.bats",
+                  "test/ci-jq-absent.bats"
                 ]
               }
             },

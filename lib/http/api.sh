@@ -84,7 +84,7 @@ carries: every value percent-encoded, the pairs joined with &.
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 PUB_FUN
 http__query_string() {
-  @jq __http__query_string__out "$__http__DIR/query_string.jq" "$1" -r -L "$__http__DIR"
+  @run_awk __http__query_string__out "$__http__DIR/query_string.awk" "$1" --load "$__http__DIR/uri.awk" || return 1
   println "$__http__query_string__out"
 }
 
@@ -95,9 +95,24 @@ path segment or a parameter value.
   http__encode "'Over cap'!A1:Y"  ->  %27Over%20cap%27%21A1%3AY
 PUB_FUN
 http__encode() {
-  @wrap __http__encode__string "$1"
-  @jq __http__encode__out "$__http__DIR/encode.jq" "$__http__encode__string" -r -L "$__http__DIR"
-  println "$__http__encode__out"
+  case "$1" in
+    # structs-lint: allow -- the bytes a URL component holds as they are (RFC 3986), in plain text
+    *[!A-Za-z0-9._~-]*) __http__encode_bytes "$1" ;;
+    *) println "$1" ;;
+  esac
+}
+
+:<<'FUN'
+Prints string $1 with every byte outside the unreserved set of RFC 3986 as
+%XX, through uri.awk and encode.awk beside this file.
+
+  __http__encode_bytes 'a b'  ->  a%20b
+FUN
+__http__encode_bytes() {
+  println "$1" \
+    | LC_ALL=C awk \
+      -f "$__http__DIR/uri.awk" \
+      -f "$__http__DIR/encode.awk"
 }
 
 :<<'PUB_FUN'
@@ -481,7 +496,7 @@ array; empty when the options name none.
   __http__header_flags '{"headers":{"x-api-key":"k"}}'  ->  ["-H","x-api-key: k"]
 FUN
 __http__header_flags() {
-  @jq __http__header_flags__out "$__http__DIR/header_flags.jq" "$1"
+  @run_awk __http__header_flags__out "$__http__DIR/header_flags.awk" "$1" || return 1
   println "$__http__header_flags__out"
 }
 

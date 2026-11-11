@@ -19,49 +19,65 @@ setup() {
 
 # A GitLab merge-request node as the GraphQL query returns it.
 gitlab_node() {
-  jq -cn --arg iid "$1" --arg branch "$2" --argjson reviewers "$3" \
-    '{iid: $iid, webUrl: ("https://forge/x/-/merge_requests/" + $iid), sourceBranch: $branch, draft: false, reviewers: {nodes: $reviewers}}'
+  @encode_string __gitlab_node__iid "$1"
+  @encode_string __gitlab_node__branch "$2"
+  @obj __gitlab_node__reviewers .nodes "$3"
+  @obj __gitlab_node__out \
+    .iid "$__gitlab_node__iid" \
+    .webUrl "https://forge/x/-/merge_requests/$1" \
+    .sourceBranch "$__gitlab_node__branch" \
+    .draft false \
+    .reviewers "$__gitlab_node__reviewers"
+  json_of "$__gitlab_node__out"
 }
 
 # One GitLab reviewer node in the given review state.
 gitlab_reviewer() {
-  jq -cn --arg user "$1" --arg state "$2" \
-    '{username: $user, mergeRequestInteraction: {reviewState: $state}}'
+  @encode_string __gitlab_reviewer__user "$1"
+  @encode_string __gitlab_reviewer__state "$2"
+  @obj __gitlab_reviewer__interaction .reviewState "$__gitlab_reviewer__state"
+  @obj __gitlab_reviewer__out \
+    .username "$__gitlab_reviewer__user" \
+    .mergeRequestInteraction "$__gitlab_reviewer__interaction"
+  json_of "$__gitlab_reviewer__out"
 }
 
 flatten_gitlab() {
-  @jq __flatten_gitlab__out "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
+  @run_awk __flatten_gitlab__out \
+    "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.awk" \
+    "$1" \
+    --load "$SHELLOPS_DIR/lib/gitlab/shape.awk"
   println "$__flatten_gitlab__out"
 }
 
 @test "forge__base__with_budget: a caller's ceiling reaches the http options" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":3,"retries":1}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":3,"retries":1}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","max_time":3,"retries":1}'
 }
 
 @test "forge__base__with_budget: no ceiling asked for leaves the http defaults alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":""}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x"}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x"}'
 }
 
 @test "forge__base__with_budget: a ceiling with no retry count travels alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":5,"retries":""}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":5}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","max_time":5}'
 }
 
 @test "forge__base__with_budget: a retry count with no ceiling travels alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":2}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","retries":2}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","retries":2}'
 }
 
 @test "__gitlab__branches_var: a named branch becomes a one-element list" {
   run __gitlab__branches_var "feat/x"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '["feat/x"]'
+  assert_equal "$(json_of "$output")" '["feat/x"]'
 }
 
 @test "__gitlab__branches_var: no branch is null, not a list holding nothing" {
@@ -78,7 +94,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.[0] | {iid, branch, reviewers}')" \
+  assert_equal "$(picked "$(json_at "$output" '.[0]')" iid branch reviewers)" \
     '{"iid":"128","branch":"feat/x","reviewers":["jerrod"]}'
 }
 
@@ -107,7 +123,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.[0].reviewers')" '["jerrod"]'
+  assert_equal "$(json_at "$output" '.[0].reviewers')" '["jerrod"]'
 }
 
 @test "flatten (gitlab): a review with no reviewers at all is not waiting" {

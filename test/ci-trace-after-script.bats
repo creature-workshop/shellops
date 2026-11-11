@@ -21,7 +21,7 @@ after_script_steps() {
   run after_script_steps
   assert_success
   assert_line --index 0 '!reference [.git-present, before_script]'
-  assert_line --index 1 './cli/install jq git ca-certificates'
+  assert_line --index 1 './cli/install git ca-certificates'
   assert_line --index 2 'git config --global --add safe.directory "$CI_PROJECT_DIR"'
   assert_line --index 3 './action git auth "blizz" "$FORGE_ADMIN_TOKEN"'
   assert_line --index 4 './action git config "Blizz" "blizz@kernelle-soft.com"'

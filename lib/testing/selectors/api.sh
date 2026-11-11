@@ -235,11 +235,10 @@ args:
   $1  The selections (from testing__selectors__selections)
 FUN
 __testing__selectors__claims() {
-  @filter __testing__selectors__claims__claiming \
-    "$1" \
-    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\" and .mode != \"$testing__selectors__MODE_SHADOW\""
-  @pluck __testing__selectors__claims__pluck_11 "$__testing__selectors__claims__claiming" '.claimed[]'
-  @unique __testing__selectors__claims__out "$__testing__selectors__claims__pluck_11"
+  @run_awk __testing__selectors__claims__out "$__testing__selectors__DIR/claims.awk" "$1" \
+    --arg advisory "$testing__selectors__CONFIDENCE_ADVISORY" \
+    --arg shadow "$testing__selectors__MODE_SHADOW" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__selectors__claims__out"
 }
 
@@ -257,11 +256,12 @@ args:
   $2  The changed files (struct array)
 PUB_FUN
 testing__selectors__union() {
-  @jq __testing__selectors__union__out "$__testing__selectors__DIR/union.jq" "$1" \
-    --argjson changed "$2" \
+  @run_awk __testing__selectors__union__out "$__testing__selectors__DIR/union.awk" "$1" \
+    --with "$2" \
     --arg prior "$testing__selectors__CONFIDENCE_PRIOR" \
     --arg ground_truth "$testing__selectors__CONFIDENCE_GROUND_TRUTH" \
-    --arg shadow "$testing__selectors__MODE_SHADOW"
+    --arg shadow "$testing__selectors__MODE_SHADOW" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__selectors__union__out"
 }
 
@@ -276,7 +276,7 @@ args:
   $1  The selections (from testing__selectors__selections)
 PUB_FUN
 testing__selectors__attribution() {
-  @jq __testing__selectors__attribution__out "$__testing__selectors__DIR/attribution.jq" "$1"
+  @run_awk __testing__selectors__attribution__out "$__testing__selectors__DIR/attribution.awk" "$1" || return 1
   println "$__testing__selectors__attribution__out"
 }
 

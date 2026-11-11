@@ -6,7 +6,7 @@
   "dependencies": {
     "imports": {
       "strata": {
-        "commit": "c30a229c20e4eb028661106885e4eddcb6b1615e"
+        "commit": "2f73ac6d385b411144941791679262592cae1ea2"
       },
       "shell-goldens": {
         "commit": "5cbd5bcfdd1e9c3b08ae51ae0e36ffc6ac5debe7",
@@ -29,9 +29,6 @@
         },
         "curl": {
           "version": "latest"
-        },
-        "jq": {
-          "version": "1.6"
         },
         "sudo": {
           "version": "latest"

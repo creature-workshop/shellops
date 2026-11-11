@@ -7,13 +7,14 @@ Reading a directory of records and aggregating them into the rollout numbers.
 
 A run that ran as several parallel jobs left one record per shard. Every
 reader here folds the shards of one pipeline into one record, as
-fold_shards.jq describes, so a caller sees runs and never parts of one.
+fold_shards.awk describes, so a caller sees runs and never parts of one.
 FRAGMENT
 
-__testing__metrics__ROLLUP="$SHELLOPS_DIR/lib/testing/metrics/rollup.jq"
+# CONST: The awk program that counts the records into the rollout numbers.
+__testing__metrics__ROLLUP="$SHELLOPS_DIR/lib/testing/metrics/rollup.awk"
 
-# CONST: The jq program that folds a sharded run's records into one.
-__testing__metrics__FOLD="$SHELLOPS_DIR/lib/testing/metrics/fold_shards.jq"
+# CONST: The awk program that folds a sharded run's records into one.
+__testing__metrics__FOLD="$SHELLOPS_DIR/lib/testing/metrics/fold_shards.awk"
 
 :<<'PUB_FUN'
 The records in the metrics directory, as a struct array, oldest first, the
@@ -65,7 +66,11 @@ __testing__metrics__fold_files() {
   @reduce __testing__metrics__fold_files__records __testing__metrics__absorb_record \
     "$__testing__metrics__fold_files__split_1" \
     "$__testing__metrics__fold_files__arr_2"
-  @jq __testing__metrics__fold_files__out "$__testing__metrics__FOLD" "$__testing__metrics__fold_files__records"
+  @run_awk __testing__metrics__fold_files__out "$__testing__metrics__FOLD" \
+    "$__testing__metrics__fold_files__records" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/numbers.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__metrics__fold_files__out"
 }
 
@@ -258,6 +263,8 @@ unmeasured, never as zero.
 Usage: testing__metrics__rollup "$(testing__metrics__records)"
 PUB_FUN
 testing__metrics__rollup() {
-  @jq __testing__metrics__rollup__out "$__testing__metrics__ROLLUP" "$1"
+  @run_awk __testing__metrics__rollup__out "$__testing__metrics__ROLLUP" "$1" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/numbers.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__metrics__rollup__out"
 }

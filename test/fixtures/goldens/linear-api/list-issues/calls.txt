@@ -6,5 +6,5 @@ as options @obj options ".token" test ".filter" "$(golden__register_of filter)";
 
 # Linear answers two pages, and the cursor of the first is sent for the second
 answers page-1/page-1.json page-2/page-2.json
-linear__list_issues "$(golden__register_of options)" | jq -c "[.[] | .identifier]"
+plucked "$(linear__list_issues "$(golden__register_of options)")" .identifier
 sent

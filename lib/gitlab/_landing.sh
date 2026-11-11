@@ -9,7 +9,7 @@ head, and the merge it ends with.
 Each is one question asked of the forge, answered as the forge states it. The
 approval is the rules' own verdict, never a count of names (ADR.6@global),
 which pipeline is a landing run is the mark's own history
-(lib/gitlab/landing_run.jq), and nothing here reads a label to decide
+(lib/gitlab/landing_run.awk), and nothing here reads a label to decide
 anything.
 FRAGMENT
 
@@ -37,7 +37,10 @@ __gitlab__landing__open_reviews() {
     "$__gitlab__landing__open_reviews__query"
   )" || return 1
 
-  @jq __gitlab__landing__open_reviews__out "$__gitlab__GRAPHQL_DIR/open_reviews.jq" "$__gitlab__landing__open_reviews__open"
+  @run_awk __gitlab__landing__open_reviews__out \
+    "$__gitlab__GRAPHQL_DIR/open_reviews.awk" \
+    "$__gitlab__landing__open_reviews__open" \
+    --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
   println "$__gitlab__landing__open_reviews__out"
 }
 
@@ -53,7 +56,11 @@ args:
 FUN
 __gitlab__landing__approval() {
   __gitlab__landing__approval__payload="$(__gitlab__landing__get "$1" "$__gitlab__MERGE_REQUEST_APPROVALS_ENDPOINT")" || return 1
-  @jq __gitlab__landing__approval__read "$__gitlab__GRAPHQL_DIR/approval.jq" "$__gitlab__landing__approval__payload" || return 1
+  @run_awk __gitlab__landing__approval__read \
+    "$__gitlab__GRAPHQL_DIR/approval.awk" \
+    "$__gitlab__landing__approval__payload" \
+    --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
+    || return 1
   @get __gitlab__landing__approval__at "$__gitlab__landing__approval__read" '.approved_at' ''
 
   if ! @defined "$__gitlab__landing__approval__at"; then
@@ -69,7 +76,7 @@ __gitlab__landing__approval() {
 : <<'FUN'
 Prints the merge request's landing run, as .id, .sha and .status, and null
 when it has none: the newest pipeline created while it carried the landing
-mark (lib/gitlab/landing_run.jq). Fails when the forge could not be asked, or
+mark (lib/gitlab/landing_run.awk). Fails when the forge could not be asked, or
 when a run carries a status the adaptor does not know.
 
   __gitlab__landing__run "$options"  ->  {"id":"7012","sha":"b3d27cf9","status":"running"}
@@ -85,7 +92,11 @@ __gitlab__landing__run() {
     '.events' "$__gitlab__landing__run__events" \
     '.label' "$__gitlab__LANDING_LABEL"
 
-  @jq __gitlab__landing__run__out "$__gitlab__GRAPHQL_DIR/landing_run.jq" "$__gitlab__landing__run__read" -L "$__gitlab__GRAPHQL_DIR" || return 1
+  @run_awk __gitlab__landing__run__out \
+    "$__gitlab__GRAPHQL_DIR/landing_run.awk" \
+    "$__gitlab__landing__run__read" \
+    --load "$__gitlab__GRAPHQL_DIR/runs.awk" \
+    || return 1
   println "$__gitlab__landing__run__out"
 }
 
@@ -111,7 +122,10 @@ __gitlab__landing__start() {
     "$__gitlab__landing__start__http_opts"
   )" || return 1
 
-  @jq __gitlab__landing__start__out "$__gitlab__GRAPHQL_DIR/started_run.jq" "$__gitlab__landing__start__pipeline" -L "$__gitlab__GRAPHQL_DIR"
+  @run_awk __gitlab__landing__start__out \
+    "$__gitlab__GRAPHQL_DIR/started_run.awk" \
+    "$__gitlab__landing__start__pipeline" \
+    --load "$__gitlab__GRAPHQL_DIR/runs.awk" || return 1
   println "$__gitlab__landing__start__out"
 }
 

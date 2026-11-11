@@ -41,9 +41,6 @@ never silently drops a touched area from the selection.
 CONST
 __labels__apply__NEW_LABEL="area/new"
 
-# CONST: The jq program that reads the established area/* labels off a labels-list response.
-__labels__apply__AREA_LABELS="$SHELLOPS_DIR/lib/labels/area_labels.jq"
-
 :<<'PUB_FUN'
 The full area/* label universe for an areas object: every defined area mapped to
 its label, plus the reserved area/new. This is the set the reconcile is allowed
@@ -271,8 +268,27 @@ __labels__apply__fetch_established_labels() {
     return 0
   fi
 
-  @jq __labels__apply__fetch_established_labels__out "$__labels__apply__AREA_LABELS" "$__labels__apply__fetch_established_labels__labels"
-  println "$__labels__apply__fetch_established_labels__out"
+  __labels__apply__area_labels "$__labels__apply__fetch_established_labels__labels"
+}
+
+:<<'FUN'
+Prints the area/* label names in a forge's labels list $1, as a struct
+array. A list that is not an array, which is what a refused read answers,
+gives the empty array, so a read that failed means that nothing is
+established.
+
+  __labels__apply__area_labels '[{"name":"area/cli"},{"name":"type/fix"}]'  ->  ["area/cli"]
+FUN
+__labels__apply__area_labels() {
+  if @typeof __labels__apply__area_labels__kind "$1"; [ "$__labels__apply__area_labels__kind" != array ]; then
+    @arr __labels__apply__area_labels__out
+    println "$__labels__apply__area_labels__out"
+    return 0
+  fi
+
+  @pluck __labels__apply__area_labels__names "$1" '.name'
+  @filter __labels__apply__area_labels__out "$__labels__apply__area_labels__names" silt__text_starts_with . area/
+  println "$__labels__apply__area_labels__out"
 }
 
 :<<'FUN'

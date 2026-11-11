@@ -165,7 +165,7 @@ stub_go() {
   __tools_api__parse_manifest
 
   local count
-  @get count "$resolver" '.registry|length'
+  count="$(count_at "$resolver" .registry)"
   assert_equal "$count" "1"
   @get at5 "$resolver" '.registry."self-tool".version'
   assert_equal "$at5" "1.0.0"
@@ -214,7 +214,7 @@ stub_go() {
   assert_equal "$at9" "cargo-install"
 
   local count
-  @get count "$resolver" '.registry|length'
+  count="$(count_at "$resolver" .registry)"
   assert_equal "$count" "3"
 }
 
@@ -231,7 +231,7 @@ stub_go() {
   export SHELLOPS_DEPLOY_TARGET=vercel
 
   __tools_api__add_needs deployment
-  assert_equal "$(jq -c '.tools' <<< "$resolver")" '["vercel"]'
+  assert_equal "$(json_at "$resolver" .tools)" '["vercel"]'
 
   reset_state
   write_lockfile "$FAKE_SHELLOPS" '{}'
@@ -265,8 +265,8 @@ stub_go() {
   assert_equal "$at10" "script"
   @get at11 "$resolver" '.registry."rustup".version'
   assert_equal "$at11" "1.28.2"
-  assert_equal "$(jq -c '.registry."rustup".needs' <<< "$resolver")" '["build-essential"]'
-  assert_equal "$(jq -c '.registry."mytool".needs' <<< "$resolver")" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."rustup".needs')" '["build-essential"]'
+  assert_equal "$(json_at "$resolver" '.registry."mytool".needs')" '["rustup"]'
 }
 
 @test "inject_channel_dependencies: cargo-binstall injects toolchain chain in order" {
@@ -295,8 +295,8 @@ stub_go() {
   assert_equal "$at13" "cargo-install"
   @get at14 "$resolver" '.registry."cargo-binstall".version'
   assert_equal "$at14" "1.18.0"
-  assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
-  assert_equal "$(jq -c '.registry."eza".needs' <<< "$resolver")" '["cargo-binstall"]'
+  assert_equal "$(json_at "$resolver" '.registry."cargo-binstall".needs')" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."eza".needs')" '["cargo-binstall"]'
   @get at15 "$resolver" '.order[0]'
   assert_equal "$at15" "build-essential"
   @get at16 "$resolver" '.order[1]'
@@ -323,7 +323,7 @@ stub_go() {
   assert_equal "$at19" "script"
   @get at20 "$resolver" '.registry."go".version'
   assert_equal "$at20" "1.25.5"
-  assert_equal "$(jq -c '.registry."lefthook".needs' <<< "$resolver")" '["go"]'
+  assert_equal "$(json_at "$resolver" '.registry."lefthook".needs')" '["go"]'
 }
 
 @test "inject_channel_dependencies: explicit channel dependencies are not overwritten" {
@@ -348,7 +348,7 @@ stub_go() {
 
   @get at21 "$resolver" '.registry."cargo-binstall".version'
   assert_equal "$at21" "9.9.9"
-  assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."cargo-binstall".needs')" '["rustup"]'
 }
 
 # An installer or uninstaller script under $FAKE_PROJ/plugins/tools whose
@@ -1100,44 +1100,6 @@ ENV
   PROJ="$PROJ" run "$SHELLOPS_DIR/.scripts/cache-coverage-check"
   assert_success
   [ -z "$output" ]
-}
-
-@test "bootstrap: without jq, installs the version the locks pin and starts the run over" {
-  reset_state
-  write_lockfile "$FAKE_SHELLOPS" '{"system":{"jq":{"version":"1.6"}}}'
-  write_lockfile "$FAKE_PROJ" '{"system":{"jq":{"version":"1.7.1"}}}'
-  system_packages__install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
-  __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
-
-  # The shell loads one backend, so a run without jq is a backend that
-  # answers it has none, not a switch to a backend that is not loaded.
-  __structs__backend_has_jq() { println false; }
-  run __tools_api__bootstrap_jq --check
-  assert_success
-  assert_equal "$(cat "$FAKE_PROJ/installed")" "jq 1.7.1"
-  assert_equal "$(cat "$FAKE_PROJ/restarted")" "--check"
-}
-
-@test "bootstrap: with the jq backend loaded, nothing is installed and the run goes on" {
-  reset_state
-  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
-
-  run __tools_api__bootstrap_jq --check
-  assert_success
-  [ ! -f "$FAKE_PROJ/installed" ]
-}
-
-@test "bootstrap: a restart that still has no jq fails instead of restarting again" {
-  reset_state
-  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
-
-  export SHELLOPS_INSTALL_BOOTSTRAPPED=1
-  __structs__backend_has_jq() { __structs__RESULT=false; }
-  run __tools_api__bootstrap_jq --check
-  unset SHELLOPS_INSTALL_BOOTSTRAPPED
-  assert_failure
-  assert_output --partial "jq is still missing"
-  [ ! -f "$FAKE_PROJ/installed" ]
 }
 
 @test "cargo_binstall: passes GITHUB_TOKEN to cargo binstall when the variable is set, and no token flag without it" {

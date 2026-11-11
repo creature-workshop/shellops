@@ -21,6 +21,7 @@ import \
   "$SHELLOPS_DIR/lib/forgejo/options.sh" \
   "$SHELLOPS_DIR/lib/forgejo/payloads.sh" \
   "$SHELLOPS_DIR/lib/forgejo/packages.sh" \
+  "$SHELLOPS_DIR/lib/forgejo/run_status.sh" \
   "$SHELLOPS_DIR/lib/forgejo/_review_threads.sh"
 
 :<<'DOC'
@@ -73,8 +74,7 @@ FUN
     __forgejo_run_status__runs_endpoint="$(__forgejo__render_endpoint "$__forgejo__ACTION_RUNS_ENDPOINT" "$1")"
     __forgejo_run_status__runs="$(http__get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
 
-    @jq __at_out "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
-    println "$__at_out"
+    __forgejo__run_state "$__forgejo_run_status__runs"
   }
 
   :<<'FUN'
@@ -124,14 +124,14 @@ FUN
 
     __forgejo_create_release__endpoint="$(__forgejo__release_endpoint "$1")"
     if ! @defined "$__forgejo_create_release__endpoint"; then
-      @dump __at4 "$1" 'del(.token)'
+      __at4="$(forge__base__options_without_token "$1")"
       error "Cannot create release endpoint for options: $__at4"
       return 1
     fi
 
     __forgejo_create_release__body="$(__forgejo__release_body "$1")"
     if ! @defined "$__forgejo_create_release__body"; then
-      @dump __at5 "$1" 'del(.token)'
+      __at5="$(forge__base__options_without_token "$1")"
       error "Cannot create release body for options: $__at5"
       return 1
     fi
@@ -156,7 +156,7 @@ FUN
 
     __forgejo_upload_artifact__endpoint="$(__forgejo__upload_endpoint "$1")"
     if ! @defined "$__forgejo_upload_artifact__endpoint"; then
-      @dump __at6 "$1" 'del(.token)'
+      __at6="$(forge__base__options_without_token "$1")"
       error "Cannot create upload endpoint for options: $__at6"
       return 1
     fi
@@ -180,7 +180,7 @@ FUN
 
     __forgejo_get_review__endpoint="$(__forgejo__pull_request_endpoint "$1")"
     if ! @defined "$__forgejo_get_review__endpoint"; then
-      @dump __at7 "$1" 'del(.token)'
+      __at7="$(forge__base__options_without_token "$1")"
       error "Cannot create pull request endpoint for options: $__at7"
       return 1
     fi
@@ -307,7 +307,7 @@ FUN
       "$__forgejo_list_review_thread_comments__http_opts" \
       || return 1
 
-    @jq __at_out "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
+    @sort_by __at_out "$__forgejo_list_review_thread_comments__comments" '.created_at'
     println "$__at_out"
   }
 
@@ -411,7 +411,8 @@ FUN
     __forgejo_create_label__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_create_label__endpoint="$(__forgejo__labels_endpoint "$1")" || return 1
     __forgejo_create_label__http_opts="$(__forgejo__http_opts "$__forgejo_create_label__token")"
-    @dump __forgejo_create_label__body "$2" '{name, color, description}'
+    @pick __forgejo_create_label__fields "$2" name color description
+    @dump __forgejo_create_label__body "$__forgejo_create_label__fields"
 
     http__post "$__forgejo_create_label__endpoint" "$__forgejo_create_label__body" "$__forgejo_create_label__http_opts"
   }
@@ -451,7 +452,7 @@ FUN
         http__get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
       )" || return 1
 
-      @filter __forgejo_list_org_repos__filtered "$__forgejo_list_org_repos__result" '.archived == false'
+      @filter __forgejo_list_org_repos__filtered "$__forgejo_list_org_repos__result" silt__text_is .archived false
       @concat __forgejo_list_org_repos__all_repos "$__forgejo_list_org_repos__all_repos" "$__forgejo_list_org_repos__filtered"
       @len __forgejo_list_org_repos__count "$__forgejo_list_org_repos__result"
 

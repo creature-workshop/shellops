@@ -23,7 +23,8 @@ __github__label_body() {
     ".$__github__label_body__name_key" "$__github__label_body__name" \
     '.color'       "$__github__label_body__encode_string_1" \
     '.description' "$__github__label_body__description"
-  @dump __github__label_body__out "$__github__label_body__obj_2" 'with_entries(select(.value != "" and .value != null))'
+  @filter __github__label_body__given "$__github__label_body__obj_2" forge__base__member_is_set
+  @dump __github__label_body__out "$__github__label_body__given"
   __github__label_body__status=$?
   println "$__github__label_body__out"
   @unlet __github__label_body__ name color description
@@ -36,7 +37,9 @@ left out. Assignees and labels are not GitHub's to take here; they go to the
 issue afterwards (__github__issue_update_body).
 FUN
 __github__pull_request_body() {
-  @dump __github__pull_request_body__out "$1" '{title,head,base,body} | with_entries(select(.value != "" and .value != null))'
+  @pick __github__pull_request_body__fields "$1" title head base body
+  @filter __github__pull_request_body__given "$__github__pull_request_body__fields" forge__base__member_is_set
+  @dump __github__pull_request_body__out "$__github__pull_request_body__given"
   println "$__github__pull_request_body__out"
 }
 
@@ -45,8 +48,25 @@ The assignees and labels a caller asked for on a new pull request, as the
 issue update GitHub takes them through; empty when it asked for none.
 FUN
 __github__issue_update_body() {
-  @dump __github__issue_update_body__out "$1" '{assignees,labels} | with_entries(select(.value != null and .value != "" and .value != []))'
+  @pick __github__issue_update_body__fields "$1" assignees labels
+  @filter __github__issue_update_body__given "$__github__issue_update_body__fields" __github__member_names_something
+  @dump __github__issue_update_body__out "$__github__issue_update_body__given"
   println "$__github__issue_update_body__out"
+}
+
+:<<'FUN'
+A predicate for @filter: answers true in the variable $1 when the member $3
+names something, and false when it is a null, the empty string or an empty
+list.
+FUN
+__github__member_names_something() {
+  @typeof __github__member_names_something__type "$3"
+  if [ "$__github__member_names_something__type" = array ] && @empty "$3"; then
+    @false "$1"
+    return 0
+  fi
+
+  forge__base__member_is_set "$@"
 }
 
 :<<'FUN'
@@ -54,7 +74,9 @@ The title and body a caller asked to change, an empty one left out so a PATCH
 never blanks a field it was not given.
 FUN
 __github__pull_request_update_body() {
-  @dump __github__pull_request_update_body__out "$1" '{title,body} | with_entries(select(.value != "" and .value != null))'
+  @pick __github__pull_request_update_body__fields "$1" title body
+  @filter __github__pull_request_update_body__given "$__github__pull_request_update_body__fields" forge__base__member_is_set
+  @dump __github__pull_request_update_body__out "$__github__pull_request_update_body__given"
   println "$__github__pull_request_update_body__out"
 }
 
@@ -67,7 +89,9 @@ FUN
 __github__label_name_of() {
   @let "$1" __github__label_name_of__ label_id owner repo
   __github__label_name_of__labels="$(github_list_labels "$1")" || return 1
-  @jq __github__label_name_of__name "$__github__JQ_DIR/label_name_of.jq" "$__github__label_name_of__labels" -r --arg id "$__github__label_name_of__label_id"
+  @filter __github__label_name_of__carrying "$__github__label_name_of__labels" silt__text_is .id "$__github__label_name_of__label_id"
+  @first __github__label_name_of__label "$__github__label_name_of__carrying"
+  @get __github__label_name_of__name "$__github__label_name_of__label" '.name' ''
   if ! @defined "$__github__label_name_of__name"; then
     error "No label with id $__github__label_name_of__label_id on $__github__label_name_of__owner/$__github__label_name_of__repo"
     return 1

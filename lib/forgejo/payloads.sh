@@ -4,13 +4,24 @@
 The bodies Forgejo calls send.
 FRAGMENT
 
+:<<'FUN'
+The body that creates a release: its tag, name, body and whether it is a
+prerelease, out of the release options $1.
+FUN
 __forgejo__release_body() {
-  @dump __forgejo__release_body__out "$1" "{tag_name,name,body,prerelease}"
+  @pick __forgejo__release_body__fields "$1" tag_name name body prerelease
+  @dump __forgejo__release_body__out "$__forgejo__release_body__fields"
   println "$__forgejo__release_body__out"
 }
 
+:<<'FUN'
+The body that opens a pull request: title, head, base, body, assignees and
+labels out of the options $1, a field with no value left out.
+FUN
 __forgejo__pull_request_body() {
-  @dump __forgejo__pull_request_body__out "$1" '{title,head,base,body,assignees,labels} | with_entries(select(.value != "" and .value != null))'
+  @pick __forgejo__pull_request_body__fields "$1" title head base body assignees labels
+  @filter __forgejo__pull_request_body__given "$__forgejo__pull_request_body__fields" forge__base__member_is_set
+  @dump __forgejo__pull_request_body__out "$__forgejo__pull_request_body__given"
   println "$__forgejo__pull_request_body__out"
 }
 

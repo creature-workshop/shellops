@@ -55,8 +55,7 @@ marked_between() {
   @get at4 "$output" '.[0].target'
   assert_equal "$at4" main
   @get at5 "$output" '.[0].labels'
-  @dump at6 "$at5" -c
-  assert_equal "$(json_of "$at6")" '["type/feature","scheduler/next-merge"]'
+  assert_equal "$(json_of "$at5")" '["type/feature","scheduler/next-merge"]'
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/ksoft%2Fshellops/merge_requests?"

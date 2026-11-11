@@ -66,8 +66,7 @@ JSON
 }
 
 @test "manifest__get: a manifest with no naming passes the schema, and the names read empty" {
-  __without="$(jq 'del(.naming)' "$TEST_PROJ/manifest.json")"
-  printf '%s\n' "$__without" > "$TEST_PROJ/manifest.json"
+  json_file_without "$TEST_PROJ/manifest.json" "$TEST_PROJ/manifest.json" naming
 
   run manifest__get major_name
   assert_success
@@ -125,7 +124,7 @@ JSON
   assert_success
 
   local area_cli
-  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  area_cli="$(text_at "$output" .area.items.cli)"
   assert_equal "$area_cli" "CLI tools"
 }
 
@@ -134,7 +133,7 @@ JSON
   assert_success
 
   local crit_color
-  crit_color="$(jq -r '.crit.color' <<< "$output")"
+  crit_color="$(text_at "$output" .crit.color)"
   assert_equal "$crit_color" "#aa2222"
 }
 
@@ -147,7 +146,7 @@ JSON
   assert_success
 
   local area_cli
-  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  area_cli="$(text_at "$output" .area.items.cli)"
   assert_equal "$area_cli" "CLI tools"
 }
 
@@ -160,7 +159,7 @@ JSON
 }
 
 @test "manifest__get: a declared cargo ecosystem, with its defaults" {
-  jq '.ecosystems = {cargo: {path: "engine/Cargo.toml"}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems '{"cargo": {"path": "engine/Cargo.toml"}}'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get cargo_declared
@@ -172,7 +171,7 @@ JSON
 }
 
 @test "manifest__get: a single crate declares workspace false, and false is what it reads" {
-  jq '.ecosystems = {cargo: {path: "Cargo.toml", workspace: false}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems '{"cargo": {"path": "Cargo.toml", "workspace": false}}'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get cargo_workspace
@@ -180,7 +179,7 @@ JSON
 }
 
 @test "manifest__get: an ecosystem with no fragment is rejected" {
-  jq '.ecosystems = {node: {}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems '{"node": {}}'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get cargo_declared
@@ -199,7 +198,7 @@ JSON
 }
 
 @test "manifest__get: bump__default_channel reads the declared channel" {
-  jq '."default-channel" = "stable"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."default-channel"' '"stable"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__default_channel
@@ -208,7 +207,7 @@ JSON
 }
 
 @test "manifest__get: a bump__default_channel outside dev and stable fails the schema" {
-  jq '."default-channel" = "beta"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."default-channel"' '"beta"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__default_channel
@@ -223,7 +222,7 @@ JSON
 
 @test "manifest__get: bump__auto_promote_until reads the declared rung, stable included" {
   for value in rc stable; do
-    jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+    json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."auto-promote-until"' "\"$value\""
     mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
     @obj __manifest__API_CACHE
 
@@ -234,7 +233,7 @@ JSON
 }
 
 @test "manifest__get: bump__auto_promote_until reads a bare false as the word false" {
-  jq '."auto-promote-until" = false' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."auto-promote-until"' 'false'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__auto_promote_until
@@ -243,7 +242,7 @@ JSON
 }
 
 @test "manifest__get: an bump__auto_promote_until naming no rung fails the schema" {
-  jq '."auto-promote-until" = "nightly"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."auto-promote-until"' '"nightly"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__auto_promote_until
@@ -261,7 +260,7 @@ JSON
   run manifest__get promotion
   assert_output ""
 
-  jq '.promotion = "short"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .promotion '"short"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
   __manifest__API_CACHE='{}'
 
@@ -273,7 +272,7 @@ JSON
   run manifest__get version_format
   assert_output "increment"
 
-  jq '."version-format" = "counter"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."version-format"' '"counter"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
   __manifest__API_CACHE='{}'
 
@@ -282,7 +281,7 @@ JSON
 }
 
 @test "manifest__get: a version_format naming no format fails the schema" {
-  jq '."version-format" = "tier"' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."version-format"' '"tier"'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
   __manifest__API_CACHE='{}'
 
@@ -291,7 +290,7 @@ JSON
 }
 
 @test "manifest__get: a null in an optional key leaves the other keys readable" {
-  jq '."command-name" = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."command-name"' 'null'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get org
@@ -319,8 +318,8 @@ JSON
 }
 
 @test "manifest__get: a key that is null reads its default, as a key the manifest leaves out does" {
-  jq '."default-channel" = null | ."auto-promote-until" = null | ."version-format" = null' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    '."default-channel"' null '."auto-promote-until"' null '."version-format"' null
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__default_channel
@@ -335,8 +334,9 @@ JSON
 }
 
 @test "manifest__get: a key with no default of its own reads empty when it is null and when it is left out" {
-  jq '."command-name" = null | .promotion = null | .naming = null | del(."linear-team")' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    '."command-name"' null .promotion null .naming null
+  json_file_without "$TEST_PROJ/m.json" "$TEST_PROJ/m.json" linear-team
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   for key in command_name promotion major_name linear_team; do
@@ -347,7 +347,7 @@ JSON
 }
 
 @test "manifest__get: null cargo settings read their defaults, and an explicit false stays false" {
-  jq '.ecosystems = {cargo: {path: null, workspace: null}}' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems '{"cargo": {"path": null, "workspace": null}}'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get cargo_path
@@ -355,7 +355,7 @@ JSON
   run manifest__get cargo_workspace
   assert_output "true"
 
-  jq '.ecosystems.cargo.workspace = false' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems.cargo.workspace 'false'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get cargo_workspace
@@ -364,7 +364,7 @@ JSON
 }
 
 @test "manifest__get: null maps read as empty maps, and a null ecosystems declares no cargo" {
-  jq '.ecosystems = null | .agents = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .ecosystems 'null' .agents 'null'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get ecosystems
@@ -379,8 +379,8 @@ JSON
 }
 
 @test "manifest__get: null labels, testing, build-targets and blizz pass the schema" {
-  jq '.labels = null | .testing = null | ."build-targets" = null | .blizz = null' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    .labels null .testing null '."build-targets"' null .blizz null
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get org
@@ -389,7 +389,7 @@ JSON
 }
 
 @test "manifest__get: a null in a required key fails the schema" {
-  jq '.repo = null' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" .repo 'null'
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get org
@@ -398,7 +398,7 @@ JSON
 }
 
 @test "manifest__get: latest fails when the manifest has no release record" {
-  jq 'del(.latest)' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_without "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" latest
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get latest

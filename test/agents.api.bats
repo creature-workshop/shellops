@@ -61,7 +61,7 @@ fake_options() {
   agents__load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
   assert_equal "$(kinded_token_env_name)" "KINDED_KEY"
   assert_equal "$(agents__adaptor_registered kinded)" true
-  assert_equal "$(jq -r 'map(select(. == "kinded")) | length' <<< "$(agents__adaptor_ids)")" "1"
+  assert_equal "$(@println "$(agents__adaptor_ids)" | grep -cxF kinded)" "1"
   run agents__load_adaptors "$BATS_TEST_TMPDIR/nothing-here"
   assert_success
 }
@@ -107,24 +107,25 @@ fake_options() {
   declare_providers '{"fake":{"env":{"type":"pool","name":"workers"}}}'
   run agents__new_run_options
   assert_success
-  assert_equal "$(jq -r .provider <<< "$output")" "fake"
-  assert_equal "$(jq -c .fake <<< "$output")" '{"env":{"type":"pool","name":"workers"}}'
-  assert_equal "$(jq -r .model <<< "$output")" ""
+  assert_equal "$(text_at "$output" .provider)" "fake"
+  assert_equal "$(json_at "$output" .fake)" '{"env":{"type":"pool","name":"workers"}}'
+  assert_equal "$(text_at "$output" .model)" ""
 
   declare_providers '{"fake":{"env":{"type":"pool"}},"cursor":{"env":{"type":"machine"}}}'
   run agents__new_run_options
-  assert_equal "$(jq -r .provider <<< "$output")" ""
-  assert_equal "$(jq -c '[has("fake"), has("cursor")]' <<< "$output")" '[false,false]'
+  assert_equal "$(text_at "$output" .provider)" ""
+  assert_equal "$(has_member "$output" . fake)" false
+  assert_equal "$(has_member "$output" . cursor)" false
   run agents__new_run_options cursor
-  assert_equal "$(jq -r .provider <<< "$output")" "cursor"
-  assert_equal "$(jq -c .cursor <<< "$output")" '{"env":{"type":"machine"}}'
-  assert_equal "$(jq -c .fake <<< "$output")" 'null'
+  assert_equal "$(text_at "$output" .provider)" "cursor"
+  assert_equal "$(json_at "$output" .cursor)" '{"env":{"type":"machine"}}'
+  assert_equal "$(json_at "$output" .fake)" 'null'
 }
 
 @test "agents__set_provider_option: writes under the selected provider's block, and fails as selection does" {
   run agents__set_provider_option "$(fake_options)" '.env.type' pool
   assert_success
-  assert_equal "$(jq -r .fake.env.type <<< "$output")" "pool"
+  assert_equal "$(text_at "$output" .fake.env.type)" "pool"
   @set at3 "$(agents__new_run_options)" '.provider' ''
   run agents__set_provider_option "$at3" '.env.type' pool
   assert_failure
@@ -163,7 +164,7 @@ registered_ids() {
   @set at7 "$(fake_options)" '.api_key' ''
   FAKE_KEY=secret run agents__with_key "$at7"
   assert_success
-  assert_equal "$(jq -r .api_key <<< "$output")" "secret"
+  assert_equal "$(text_at "$output" .api_key)" "secret"
 
   @set at8 "$(fake_options)" '.api_key' ''
   run agents__with_key "$at8"
@@ -174,7 +175,7 @@ registered_ids() {
 @test "agents__run and friends: dispatch to the selected adaptor with the arguments" {
   run agents__run "$(fake_options)" "do it"
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "a1"
+  assert_equal "$(text_at "$output" .agent_id)" "a1"
   run agents__followup "$(fake_options)" a1 "more"
   assert_success
   run agents__cancel "$(fake_options)" a1 r1
@@ -221,7 +222,7 @@ registered_ids() {
 @test "agents__review_urls: the reviews the agent opened on the run" {
   run agents__review_urls "$(fake_options)" a1 r1
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["https://x/-/merge_requests/7"]'
+  assert_equal "$(json_of "$output")" '["https://x/-/merge_requests/7"]'
 }
 
 @test "interpreter__load_agent: a dashed id binds its roles with underscores, and the facade finds them" {

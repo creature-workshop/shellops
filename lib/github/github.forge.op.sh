@@ -20,6 +20,7 @@ import \
   "$SHELLOPS_DIR/lib/github/tags.sh" \
   "$SHELLOPS_DIR/lib/github/releases.sh" \
   "$SHELLOPS_DIR/lib/github/payloads.sh" \
+  "$SHELLOPS_DIR/lib/github/run_status.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh"
 
 :<<'DOC'
@@ -70,8 +71,7 @@ FUN
     __github_run_status__runs_endpoint="$(__github__render_endpoint "$__github__ACTION_RUNS_ENDPOINT" "$1")"
     __github_run_status__runs="$(http__get "$__github_run_status__runs_endpoint" "$__github_run_status__http_opts")" || return 1
 
-    @jq __at_out "$__github__JQ_DIR/run_status.jq" "$__github_run_status__runs"
-    println "$__at_out"
+    __github__run_state "$__github_run_status__runs"
   }
 
   :<<'FUN'
@@ -335,7 +335,7 @@ FUN
     __github_list_org_repos__endpoint="$(__github__endpoint "$1" "$__github__ORG_REPOS_ENDPOINT" org)" || return 1
 
     __github_list_org_repos__all="$(__github__paginate "$__github_list_org_repos__endpoint" "$(__github__http_opts "$__github_list_org_repos__token")")" || return 1
-    @filter __at_out "$__github_list_org_repos__all" '.archived == false'
+    @filter __at_out "$__github_list_org_repos__all" silt__text_is .archived false
     println "$__at_out"
   }
 
@@ -397,13 +397,14 @@ FUN
       if @len __at12 "$__github_merged_reviews_since__result"; [ "$__at12" -lt "$__github__PAGE_LIMIT" ]; then
         break
       fi
-      if @get __at13 "$__github_merged_reviews_since__result" '.[-1].updated_at' ''; @defined "$1" && [ "$__at13" \< "$1" ]; then
+      @last __github_merged_reviews_since__oldest "$__github_merged_reviews_since__result"
+      if @get __at13 "$__github_merged_reviews_since__oldest" '.updated_at' ''; @defined "$1" && [ "$__at13" \< "$1" ]; then
         break
       fi
       __github_merged_reviews_since__page=$((__github_merged_reviews_since__page + 1))
     done
 
-    @jq __at_out "$__github__JQ_DIR/merged_pulls.jq" "$__github_merged_reviews_since__all" --arg since "$1"
+    @run_awk __at_out "$SHELLOPS_DIR/lib/github/merged_pulls.awk" "$__github_merged_reviews_since__all" --arg since "$1" || return 1
     println "$__at_out"
   }
 
@@ -469,7 +470,9 @@ FUN
       println "$__at_out"
       return 0
     fi
-    @jq __at_out "$__github__JQ_DIR/event_review_labels.jq" "$__github_review_labels__event"
+    @arr __github_review_labels__none
+    @get __github_review_labels__labels "$__github_review_labels__event" '.pull_request.labels' "$__github_review_labels__none"
+    @pluck __at_out "$__github_review_labels__labels" '.name'
     println "$__at_out"
   }
 

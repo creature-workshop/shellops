@@ -41,8 +41,6 @@ __tools_api__COL_VERSION=14
 @false __tools_api__FLAG_UNINSTALL
 
 main() {
-  __tools_api__bootstrap_jq "$@" || return 1
-
   @obj __main__obj_1
   @arr __main__arr_2
   @obj __main__obj_3
@@ -97,32 +95,6 @@ main() {
 }
 
 : <<'FUN'
-Installs jq through the host's package manager and starts this run over
-when the structs library has no jq to run a jq expression on, which is
-when no jq is on the PATH. The toolchain reads a lock in one jq, so jq is
-the one tool that has to exist before any lock is read; its version is the
-one the locks pin under the system channel, the project's winning. The
-backend's view of jq is settled once at load, so the run restarts rather
-than switches. A restart that still finds no jq fails rather than
-restarting again.
-FUN
-__tools_api__bootstrap_jq() {
-  __structs__backend_has_jq
-  if @is_true "$__structs__RESULT"; then
-    return 0
-  fi
-
-  if [ "${SHELLOPS_INSTALL_BOOTSTRAPPED:-}" = 1 ]; then
-    error "jq is still missing after installing it; the toolchain cannot be read without it."
-    return 1
-  fi
-
-  log "jq is not installed; installing it first, then starting over."
-  system_packages__install jq "$(__tools_api__pinned_jq_version)" || return 1
-  __tools_api__start_over "$@"
-}
-
-: <<'FUN'
 Detects the host's package managers once, in this shell, so that every
 probe of a system tool, which runs in a subshell of its own, inherits the
 answer instead of detecting again. A host with no supported manager is
@@ -144,35 +116,6 @@ __tools_api__record_lock() {
   self__dependencies__set_tools "$(self__dependencies__tools_of_registry "$__tools_api__record_lock__registry")" "$PROJ"
   __tools_api__record_lock__imports="$(self__resolve__imports "$PROJ")" || return 1
   self__dependencies__set_imports "$__tools_api__record_lock__imports" "$PROJ"
-}
-
-: <<'FUN'
-Replaces this run with a fresh one on the same arguments, marked as a
-restart, so the structs library chooses its backend again.
-FUN
-__tools_api__start_over() {
-  export SHELLOPS_INSTALL_BOOTSTRAPPED=1
-  exec "$0" "$@"
-}
-
-: <<'FUN'
-Prints the jq version the locks pin under the system channel, the project's
-lock winning, or nothing when neither pins one. Read with a data-argument
-verb, since this runs before jq exists.
-FUN
-__tools_api__pinned_jq_version() {
-  __tools_api__pinned_jq_version__version=""
-
-  for __tools_api__pinned_jq_version__root in "$SHELLOPS_DIR" "$PROJ"; do
-    if @is_true "$(self__config__present tools "$__tools_api__pinned_jq_version__root")"; then
-      @get __tools_api__pinned_jq_version__pinned "$(self__config__load tools "$__tools_api__pinned_jq_version__root")" '.system.jq.version' ''
-      if @defined "$__tools_api__pinned_jq_version__pinned"; then
-        __tools_api__pinned_jq_version__version="$__tools_api__pinned_jq_version__pinned"
-      fi
-    fi
-  done
-
-  println "$__tools_api__pinned_jq_version__version"
 }
 
 tools_install() {

@@ -47,10 +47,18 @@ __shellops_interpreter__field_descriptor_json() {
     *'?')   base="${spec%'?'}";   optional=true ;;
   esac
 
-  jq -nc --arg type "$base" --argjson array "$array" --argjson optional "$optional" \
-    '{type: $type}
-    + (if $array then {array: true} else {} end)
-    + (if $optional then {optional: true} else {} end)'
+  local type descriptor
+  @encode_string type "$base"
+  @obj descriptor '.type' "$type"
+  if [[ "$array" == true ]]; then
+    @set descriptor "$descriptor" '.array' true
+  fi
+  if [[ "$optional" == true ]]; then
+    @set descriptor "$descriptor" '.optional' true
+  fi
+
+  @to_json descriptor "$descriptor"
+  println "$descriptor"
 }
 
 :<<'FUN'
@@ -72,9 +80,10 @@ __shellops_interpreter__fields_object_json() {
     name="${pair%%=*}"
     spec="${pair#*=}"
     desc=$(__shellops_interpreter__field_descriptor_json "$spec")
-    acc=$(jq -c --arg name "$name" --argjson desc "$desc" '. + {($name): $desc}' <<< "$acc")
+    @set acc "$acc" ".\"$name\"" "$desc"
   done
 
+  @to_json acc "$acc"
   printf '%s' "$acc"
 }
 
@@ -94,9 +103,10 @@ __shellops_interpreter__contract_object_json() {
   [[ -n "$defs" ]] && read -ra names <<< "$defs"
   for name in ${names[@]+"${names[@]}"}; do
     key="${name//-/_}"
-    acc=$(jq -c --arg key "$key" '. + {($key): true}' <<< "$acc")
+    @set acc "$acc" ".\"$key\"" true
   done
 
+  @to_json acc "$acc"
   printf '%s' "$acc"
 }
 
@@ -113,17 +123,21 @@ __shellops_interpreter__op_entry_with_operator_meta() {
   local op="$1"
   local entry="$2"
 
+  local symbol
+
   if [[ "${__reg_infix[$op]:-}" == true ]]; then
-    entry=$(jq -c '. + {infix: true}' <<< "$entry")
+    @set entry "$entry" '.infix' true
     if [[ -n "${__reg_precedence[$op]:-}" ]]; then
-      entry=$(jq -c --argjson p "${__reg_precedence[$op]}" '. + {precedence: $p}' <<< "$entry")
+      @set entry "$entry" '.precedence' "${__reg_precedence[$op]}"
     fi
   fi
 
   if [[ -n "${__reg_symbol[$op]:-}" ]]; then
-    entry=$(jq -c --arg s "${__reg_symbol[$op]}" '. + {symbol: $s}' <<< "$entry")
+    @encode_string symbol "${__reg_symbol[$op]}"
+    @set entry "$entry" '.symbol' "$symbol"
   fi
 
+  @to_json entry "$entry"
   printf '%s' "$entry"
 }
 
@@ -144,32 +158,33 @@ interpreter__dump_registry_json() {
   for op in $(println "${!__reg_contracts[@]}" | sort); do
     [[ "$op" == type:* ]] && continue
 
-    entry=$(jq -nc \
-      --argjson params "$(__shellops_interpreter__fields_object_json "${__reg_inputs[$op]:-}")" \
-      --argjson returns "$(__shellops_interpreter__fields_object_json "${__reg_outputs[$op]:-}")" \
-      --argjson contract "$(__shellops_interpreter__contract_object_json "${__reg_contracts[$op]:-}")" \
-      '{params: $params, returns: $returns, contract: $contract}')
+    @obj entry \
+      '.params' "$(__shellops_interpreter__fields_object_json "${__reg_inputs[$op]:-}")" \
+      '.returns' "$(__shellops_interpreter__fields_object_json "${__reg_outputs[$op]:-}")" \
+      '.contract' "$(__shellops_interpreter__contract_object_json "${__reg_contracts[$op]:-}")"
     entry=$(__shellops_interpreter__op_entry_with_operator_meta "$op" "$entry")
 
-    ops=$(jq -c --arg op "$op" --argjson entry "$entry" '. + {($op): $entry}' <<< "$ops")
+    @set ops "$ops" ".\"$op\"" "$entry"
   done
 
   local primitives
-  primitives=$(println "${!__reg_builtin_types[@]}" | sort | jq -Rnc '[inputs]')
+  @split primitives "$(println "${!__reg_builtin_types[@]}" | sort)"
 
   local types='{}'
+  local with_default without_default
+  @obj with_default '.default' true
+  @obj without_default
   for type_name in $(println "${!__type_validators[@]}" | sort); do
     [[ -n "${__reg_builtin_types[$type_name]:-}" ]] && continue
     if [[ -n "${__type_defaults[$type_name]:-}" ]]; then
-      types=$(jq -c --arg t "$type_name" '. + {($t): {default: true}}' <<< "$types")
+      @set types "$types" ".\"$type_name\"" "$with_default"
     else
-      types=$(jq -c --arg t "$type_name" '. + {($t): {}}' <<< "$types")
+      @set types "$types" ".\"$type_name\"" "$without_default"
     fi
   done
 
-  jq -n \
-    --argjson ops "$ops" \
-    --argjson primitives "$primitives" \
-    --argjson types "$types" \
-    '{ops: $ops, primitives: $primitives, types: $types}'
+  local registry text
+  @obj registry '.ops' "$ops" '.primitives' "$primitives" '.types' "$types"
+  @dump text "$registry"
+  println "$text"
 }

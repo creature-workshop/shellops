@@ -250,7 +250,7 @@ __testing__metrics__collect__record_jobs() {
   @get __testing__metrics__collect__record_jobs__get_7 "$1" '.jobs' "$__testing__metrics__collect__record_jobs__arr_6"
   @filter __testing__metrics__collect__record_jobs__archived \
     "$__testing__metrics__collect__record_jobs__get_7" \
-    '.archive == true'
+    silt__text_is .archive true
   __testing__metrics__collect__record_jobs__verdict="$(__testing__metrics__collect__archived_jobs \
     "$__testing__metrics__collect__record_jobs__archived" \
     "$__testing__metrics__collect__VERDICT_JOB"

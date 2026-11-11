@@ -80,8 +80,7 @@ stub_label_pages() {
 # Write page $1 of the stubbed labels list, holding $2 labels named
 # area/p<page>-<i>.
 make_label_page() {
-  jq -n --arg p "$1" --argjson n "$2" \
-    '[range($n) | {name: ("area/p" + $p + "-" + tostring)}]' \
+  printf '[%s]\n' "$(seq 0 $(($2 - 1)) | sed "s|.*|{\"name\":\"area/p$1-&\"}|" | paste -sd, -)" \
     > "$TEST_PROJ/page-$1.json"
 }
 
@@ -113,8 +112,8 @@ make_label_page() {
   run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
   labels="$output"
-  run jq -r 'length' <<<"$labels"; assert_output "103"
-  run jq -r '.[102]' <<<"$labels"; assert_output "area/p2-2"
+  run count_at "$labels"; assert_output "103"
+  run text_at "$labels" '.[102]'; assert_output "area/p2-2"
   run wc -l < "$STUB_OUT"; assert_output "2"
   run sed -n '2p' "$STUB_OUT"
   assert_output "https://gitlab.example.com/api/v4/projects/3/labels?per_page=100&page=2"
@@ -129,7 +128,7 @@ make_label_page() {
 
   run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  run jq -r 'length' <<<"$output"; assert_output "100"
+  run count_at "$output"; assert_output "100"
   run wc -l < "$STUB_OUT"; assert_output "2"
 }
 
@@ -141,7 +140,7 @@ make_label_page() {
 
   run __labels__apply__fetch_established_labels "https://gitlab.example.com/api/v4" "3" "secret-token"
   assert_success
-  run jq -r 'length' <<<"$output"; assert_output "5"
+  run count_at "$output"; assert_output "5"
   run wc -l < "$STUB_OUT"; assert_output "1"
 }
 
@@ -182,8 +181,8 @@ make_label_page() {
 
   run labels__plan '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/beta","area/new"]'
+  assert_equal "$(json_at "$output" .add)" '["area/alpha"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/beta","area/new"]'
 }
 
 @test "labels__plan: multiple established areas leave only area/new to remove" {
@@ -191,8 +190,8 @@ make_label_page() {
 
   run labels__plan '["lib/alpha/one.sh","lib/beta/two.sh"]' '["lib/alpha/one.sh","lib/beta/two.sh"]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/beta"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/new"]'
+  assert_equal "$(json_at "$output" .add)" '["area/alpha","area/beta"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/new"]'
 }
 
 @test "labels__plan: an unestablished touched-area label falls back to area/new" {
@@ -201,8 +200,8 @@ make_label_page() {
   # alpha is touched but not yet defined on the project (only beta/new are).
   run labels__plan '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]' '["area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/new"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/alpha","area/beta"]'
+  assert_equal "$(json_at "$output" .add)" '["area/new"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/alpha","area/beta"]'
 }
 
 @test "labels__plan: a mix keeps the established label and adds area/new for the rest" {
@@ -211,8 +210,8 @@ make_label_page() {
   # alpha established, beta not -> add area/alpha precisely + area/new for beta.
   run labels__plan '["lib/alpha/one.sh","lib/beta/two.sh"]' '["lib/alpha/one.sh","lib/beta/two.sh"]' '["area/alpha","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/new"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/beta"]'
+  assert_equal "$(json_at "$output" .add)" '["area/alpha","area/new"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/beta"]'
 }
 
 @test "labels__plan: an added unmapped file adds area/new" {
@@ -220,8 +219,8 @@ make_label_page() {
 
   run labels__plan '["README.md"]' '["README.md"]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/new"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/alpha","area/beta"]'
+  assert_equal "$(json_at "$output" .add)" '["area/new"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/alpha","area/beta"]'
 }
 
 @test "labels__plan: an edited unmapped file (drift) earns no area/new" {
@@ -230,8 +229,8 @@ make_label_page() {
   # README.md changed but not added -> mapping drift, not a missing area.
   run labels__plan '["README.md"]' '[]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '[]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/alpha","area/beta","area/new"]'
+  assert_equal "$(json_at "$output" .add)" '[]'
+  assert_equal "$(json_at "$output" .remove)" '["area/alpha","area/beta","area/new"]'
 }
 
 @test "labels__plan: an added unmapped file beside an edited mapped file still adds area/new" {
@@ -240,8 +239,8 @@ make_label_page() {
   # alpha edited (mapped, established); newfile.txt added (unmapped) -> area/new.
   run labels__plan '["lib/alpha/one.sh","newfile.txt"]' '["newfile.txt"]' '["area/alpha","area/beta","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha","area/new"]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '["area/beta"]'
+  assert_equal "$(json_at "$output" .add)" '["area/alpha","area/new"]'
+  assert_equal "$(json_at "$output" .remove)" '["area/beta"]'
 }
 
 @test "labels__plan: no areas config yields an empty no-op plan" {
@@ -250,8 +249,8 @@ make_label_page() {
 
   run labels__plan '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '[]'
-  assert_equal "$(jq -c '.remove' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .add)" '[]'
+  assert_equal "$(json_at "$output" .remove)" '[]'
 }
 
 @test "labels__plan: a changed test file maps to its area, not area/new" {
@@ -264,7 +263,7 @@ JSON
 
   run labels__plan '["test/alpha.bats"]' '["test/alpha.bats"]' '["area/alpha","area/new"]'
   assert_success
-  assert_equal "$(jq -c '.add' <<< "$output")" '["area/alpha"]'
+  assert_equal "$(json_at "$output" .add)" '["area/alpha"]'
 }
 
 @test "labels__apply: skips gracefully when no MR is in context" {
@@ -341,7 +340,7 @@ JSON
 
   labels__apply '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]'
 
-  run jq -r '.name' "$TEST_PROJ/created.json"; assert_output "area/alpha"
+  run text_at "$(cat "$TEST_PROJ/created.json")" .name; assert_output "area/alpha"
   run sed -n '1p' "$STUB_OUT"; assert_output "area/alpha"
   run sed -n '2p' "$STUB_OUT"; assert_output "area/beta,area/new"
 }

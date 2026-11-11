@@ -222,10 +222,10 @@ STUB
   assert_equal "$at20" "test_*.py"
   @get at21 "$d" '.interpreter'
   assert_equal "$at21" "python3"
-  assert_equal "$(printf '%s' "$d" | jq -c '.source')" '[]'
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+  assert_equal "$(json_at "$d" .source)" '[]'
+  assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 
 @test "strategies: unittest opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(unittest_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(unittest_strategies)")" '["sibling","filename"]'
 }

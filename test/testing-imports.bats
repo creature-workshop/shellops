@@ -116,11 +116,13 @@ mute_language() { printf 'mute\n'; }
   assert_output ""
 }
 
-@test "edges.jq: a target under a declared root resolves inside the project, braces or not" {
-  run printing @jq "$SHELLOPS_DIR/lib/testing/imports/shell/edges.jq" \
+@test "edges.awk: a target under a declared root resolves inside the project, braces or not" {
+  run printing @run_awk "$SHELLOPS_DIR/lib/testing/imports/shell/edges.awk" \
     '["a.sh\t$ROOT/lib/b.sh","a.sh\t${ROOT}/lib/c.sh","a.sh\t$ELSEWHERE/lib/b.sh","a.sh\t./a.sh"]' \
-    --argjson roots '{"ROOT": "/proj"}' \
-    --arg proj /proj
+    --with '{"ROOT": "/proj"}' \
+    --arg proj /proj \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk"
   assert_success
   assert_struct '[{"from":"a.sh","to":"lib/b.sh"},{"from":"a.sh","to":"lib/c.sh"}]'
 }
@@ -160,7 +162,7 @@ repo_edges() {
 @test "testing__imports__import_edges: reads this repo's own imports through SHELLOPS_DIR" {
   edges="$(repo_edges)"
 
-  assert_equal "$(jq 'index({"from":"lib/testing/scorecard/api.sh","to":"lib/git/api.sh"}) != null' <<<"$edges")" true
+  json_of "$edges" | grep -qF -- '{"from":"lib/testing/scorecard/api.sh","to":"lib/git/api.sh"}'
 }
 
 # A workspace of four crates: b and c depend on a through the root's
@@ -192,6 +194,6 @@ make_workspace_proj() {
 @test "testing__imports__import_edges: reads this repo's own workspace" {
   edges="$(repo_edges)"
 
-  assert_equal "$(jq 'index({"from":"engine/cli/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
-  assert_equal "$(jq 'index({"from":"engine/parser/fuzz/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
+  json_of "$edges" | grep -qF -- '{"from":"engine/cli/Cargo.toml","to":"engine/parser/Cargo.toml"}'
+  json_of "$edges" | grep -qF -- '{"from":"engine/parser/fuzz/Cargo.toml","to":"engine/parser/Cargo.toml"}'
 }

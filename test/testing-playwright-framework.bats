@@ -131,9 +131,9 @@ write_playwright_stub() {
   assert_equal "$at6" "*.spec.ts"
   @get at7 "$d" '.config'
   assert_equal "$at7" ""
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+  assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 
 @test "strategies: playwright opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(playwright_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(playwright_strategies)")" '["sibling","filename"]'
 }

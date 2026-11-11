@@ -310,11 +310,11 @@ nextest_run_args() {
 
   @get at10 "$schema" '.properties.runner.const'
   assert_equal "$at10" "llvm_cov"
-  @get at11 "$schema" '.properties | has("ignore")'
+  at11="$(has_member "$schema" .properties ignore)"
   assert_equal "$at11" "true"
-  @get at12 "$schema" '.properties | has("report_dir")'
+  at12="$(has_member "$schema" .properties report_dir)"
   assert_equal "$at12" "true"
-  @get at13 "$schema" '.properties | has("cargo_args")'
+  at13="$(has_member "$schema" .properties cargo_args)"
   assert_equal "$at13" "true"
   @get at14 "$schema" '.additionalProperties'
   assert_equal "$at14" "false"
@@ -368,7 +368,7 @@ nextest_run_args() {
 
   run testing__coverage_summary llvm_cov "$(defaults)"
   assert_success
-  assert_output --partial '"metric":"regions"'
+  assert_equal "$(text_at "$output" .metric)" regions
 }
 
 no_args_prefix() {
@@ -500,7 +500,7 @@ write_outside_report() {
   write_outside_report
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  @get at36 "$report" '.files | keys | .[0]'
+  at36="$(key_names "$report" .files)"
   assert_equal "$at36" "/opt/dep/src/lib.rs"
 }
 

@@ -73,18 +73,18 @@ JSON
   make_mapped_proj
   run testing__scorecard__scorecard
   assert_success
-  assert_equal "$(jq -c '.gaps | has("trace_gaps")' <<< "$output")" false
-  assert_equal "$(jq -c '.summary | has("trace_gaps")' <<< "$output")" false
-  assert_equal "$(jq -c '.gaps | has("reach_gaps")' <<< "$output")" false
+  assert_equal "$(has_member "$output" .gaps trace_gaps)" false
+  assert_equal "$(has_member "$output" .summary trace_gaps)" false
+  assert_equal "$(has_member "$output" .gaps reach_gaps)" false
 }
 
 @test "scorecard: a suite seen reaching out of tree and not marked so is a reach gap, advisory, on the report, the summary and the findings" {
   make_mapped_proj
   stage_reaching_map
   scorecard="$(testing__scorecard__scorecard)"
-  assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$scorecard")" '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]}]}]'
-  assert_equal "$(jq -c '.summary.reach_gaps' <<< "$scorecard")" 1
-  assert_equal "$(jq -c '.summary.trace_gaps' <<< "$scorecard")" 0
+  assert_equal "$(json_at "$scorecard" .gaps.reach_gaps)" '[{"suite":"unit","tests":[{"test":"test/beta.bats","connects":["93.184.216.34"],"execs":["curl"]}]}]'
+  assert_equal "$(json_at "$scorecard" .summary.reach_gaps)" 1
+  assert_equal "$(json_at "$scorecard" .summary.trace_gaps)" 0
 
   run testing__scorecard__verdict "$scorecard"
   assert_line advisory
@@ -114,8 +114,8 @@ JSON
 JSON
   run testing__scorecard__scorecard
   assert_success
-  assert_equal "$(jq -c '.gaps.reach_gaps' <<< "$output")" '[]'
-  assert_equal "$(jq -c '.summary.reach_gaps' <<< "$output")" 0
+  assert_equal "$(json_at "$output" .gaps.reach_gaps)" '[]'
+  assert_equal "$(json_at "$output" .summary.reach_gaps)" 0
 }
 
 @test "scorecard: with a map the report names each file a test read that a change to would not select it, and counts them" {
@@ -123,9 +123,9 @@ JSON
   stage_map
   run testing__scorecard__scorecard
   assert_success
-  assert_equal "$(jq -c '.gaps.trace_gaps' <<< "$output")" '[{"file":"lib/alpha/a.sh","area":"lib.alpha","tests":["test/beta.bats"]},{"file":"manifest.json","area":"manifest","tests":["test/beta.bats"]}]'
-  assert_equal "$(jq -c '.summary.trace_gaps' <<< "$output")" 2
-  assert_equal "$(jq -c '.summary.ready' <<< "$output")" true
+  assert_equal "$(json_at "$output" .gaps.trace_gaps)" '[{"file":"lib/alpha/a.sh","area":"lib.alpha","tests":["test/beta.bats"]},{"file":"manifest.json","area":"manifest","tests":["test/beta.bats"]}]'
+  assert_equal "$(json_at "$output" .summary.trace_gaps)" 2
+  assert_equal "$(json_at "$output" .summary.ready)" true
 }
 
 @test "verdict: trace gaps on a complete mapping are advisory, and the check exits 2" {

@@ -16,6 +16,7 @@ Prints <entries> ordered by the earliest .ready_at first, then the lowest
   -> [{"iid":1,"ready_at":5},{"iid":2,"ready_at":9}]
 PUB_FUN
 queue__fifo__order() {
-  @jq __queue__fifo__order__out "$SHELLOPS_DIR/lib/queue/fifo.jq" "$1" -c
+  @run_awk __queue__fifo__order__out "$SHELLOPS_DIR/lib/queue/fifo.awk" "$1" \
+    --load "$SHELLOPS_DIR/lib/queue/order.awk" || return 1
   println "$__queue__fifo__order__out"
 }

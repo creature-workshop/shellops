@@ -24,7 +24,7 @@ teardown() {
 
 # A struct as one compact line, so a comparison reads the same however it was printed.
 compact() {
-  jq -c . <<< "$1"
+  json_of "$1"
 }
 
 # The repository's manifest declaration, from the YAML text $1.

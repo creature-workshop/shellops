@@ -134,7 +134,7 @@ staging-github candidate abc123"
 
   run --separate-stderr __pipelines__verdicts "$(staging)" abc123
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"repository":"staging-gitlab","forge":"gitlab","state":"success","url":"https://gl/1"},{"repository":"staging-github","forge":"github","state":"success","url":"https://gh/1"}]'
+  assert_equal "$(json_of "$output")" '[{"repository":"staging-gitlab","forge":"gitlab","state":"success","url":"https://gl/1"},{"repository":"staging-github","forge":"github","state":"success","url":"https://gh/1"}]'
   assert_equal "$(cat "$REPORTS")" "staging-gitlab gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
 staging-github github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
@@ -144,7 +144,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(staging)" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .state]' <<< "$output")" '["unanswered","failure"]'
+  assert_equal "$(plucked "$output" .state)" '["unanswered","failure"]'
   assert_equal "$(wc -l < "$REPORTS")" "2"
 }
 
@@ -154,7 +154,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(internal)" abc123
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"repository":"mirror","forge":"forgejo","state":"success","url":"https://fj/7"}]'
+  assert_equal "$(json_of "$output")" '[{"repository":"mirror","forge":"forgejo","state":"success","url":"https://fj/7"}]'
   assert_equal "$(cat "$REPORTS")" "mirror forgejo abc123 null null null null"
 }
 
@@ -164,7 +164,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(internal)" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .repository]' <<< "$output")" '["origin"]'
+  assert_equal "$(plucked "$output" .repository)" '["origin"]'
 }
 
 @test "verdicts: a repository on no forge is not asked, and the others are" {
@@ -173,7 +173,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   @arr at9 "$(named plain "$(plain)")" "$(named staging-github "$(github)")"
   run --separate-stderr __pipelines__verdicts "$at9" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .repository]' <<< "$output")" '["staging-github"]'
+  assert_equal "$(plucked "$output" .repository)" '["staging-github"]'
   assert_equal "$(wc -l < "$REPORTS")" "1"
 }
 
@@ -195,7 +195,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   @concat at11 "$(internal)" "$(staging)"
   run --separate-stderr pipelines__verdicts "$at11" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | [.repository, .forge, .state]]' <<< "$output")" '[["mirror","forgejo","success"],["staging-gitlab","gitlab","success"],["staging-github","github","success"]]'
+  assert_equal "$(picked_each "$output" repository forge state)" \
+    '[{"repository":"mirror","forge":"forgejo","state":"success"},{"repository":"staging-gitlab","forge":"gitlab","state":"success"},{"repository":"staging-github","forge":"github","state":"success"}]'
   assert_equal "$(head -2 "$REPORTS")" "staging-gitlab candidate abc123
 staging-github candidate abc123"
 }

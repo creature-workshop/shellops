@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 # Passthrough: any value is valid.
-# TODO(OPS-236): replace raw jq once the JSON API is POSIX.
 @type.string() {
   @is() {
-    jq -Rn --arg value "$1" '$value'
+    @encode_string __at_out "$1"
+    println "$__at_out"
   }
 
   @default() {

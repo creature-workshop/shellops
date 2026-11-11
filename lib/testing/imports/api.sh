@@ -17,7 +17,7 @@ Usage:
   testing__imports__import_edges "$(@split "$(git__tracked_files "$PROJ")")"
 MODULE
 
-__testing__imports__EDGES_AMONG="$SHELLOPS_DIR/lib/testing/imports/edges_among.jq"
+__testing__imports__EDGES_AMONG="$SHELLOPS_DIR/lib/testing/imports/edges_among.awk"
 __testing__imports__FILES_OF_LANGUAGE="$SHELLOPS_DIR/lib/testing/imports/files_of_language.awk"
 __testing__imports__NL="
 "
@@ -27,9 +27,7 @@ Prints the loads among the tracked <files> (a struct array of $PROJ-relative
 paths) as a struct array of {from, to} edges, sorted and unique. Each
 language with a provider is read in one pass by that provider, and an edge
 to a file outside <files> is dropped; a file of a language with no provider
-loads nothing as far as this graph knows. The tracked tree is as large as
-the repository, past what one jq argument may hold, so it follows the edges
-on the filter's stdin as a second document, a blank line between them.
+loads nothing as far as this graph knows.
 
   testing__imports__import_edges '["lib/git/api.sh", "lib/structs/api.sh", "engine/cli/Cargo.toml", "engine/parser/Cargo.toml"]'
   ->  [{"from": "engine/cli/Cargo.toml", "to": "engine/parser/Cargo.toml"},
@@ -49,7 +47,11 @@ testing__imports__import_edges() {
     "$__testing__imports__import_edges__arr_1" \
     "$__testing__imports__TESTING_IMPORT_EDGES_LINES" || return 1
 
-  @jq __testing__imports__import_edges__out "$__testing__imports__EDGES_AMONG" "$__testing__imports__TESTING_IMPORT_EDGES_READ$__testing__imports__NL$__testing__imports__NL$1"
+  @run_awk __testing__imports__import_edges__out "$__testing__imports__EDGES_AMONG" \
+    "$__testing__imports__TESTING_IMPORT_EDGES_READ" \
+    --with "$1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk" || return 1
   println "$__testing__imports__import_edges__out"
 }
 

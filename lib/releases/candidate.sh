@@ -119,7 +119,7 @@ __releases__candidate__verdict() {
     return 0
   fi
 
-  @filter __releases__candidate__verdict__red "$1" ".state != \"$forge__OUTCOME_SUCCESS\""
+  @filter __releases__candidate__verdict__red "$1" silt__text_is_not .state "$forge__OUTCOME_SUCCESS"
 
   if ! @empty "$__releases__candidate__verdict__red"; then
     error "release: ${2} is not proven as the candidate for ${3}; red: $(__releases__candidate__describe "$__releases__candidate__verdict__red")."

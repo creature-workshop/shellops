@@ -270,7 +270,7 @@ setup() {
   echo "bin2" > "$tmpdir/b.tar.gz"
 
   local json
-  json="$(jq -n --arg a "$tmpdir/a.tar.gz" --arg b "$tmpdir/b.tar.gz" '[$a, $b]')"
+  @arr json "$tmpdir/a.tar.gz" "$tmpdir/b.tar.gz"
 
   run tarball__validate_artifacts "$json"
   assert_success
@@ -285,7 +285,7 @@ setup() {
   echo "bin" > "$tmpdir/only.tar.gz"
 
   local json
-  json="$(jq -n --arg f "$tmpdir/only.tar.gz" '[$f]')"
+  @arr json "$tmpdir/only.tar.gz"
 
   run tarball__validate_artifacts "$json"
   assert_success
@@ -321,7 +321,7 @@ setup() {
   echo "bin" > "$tmpdir/exists.tar.gz"
 
   local json
-  json="$(jq -n --arg a "$tmpdir/exists.tar.gz" '[$a, "/tmp/nope-missing.tar.gz"]')"
+  @arr json "$tmpdir/exists.tar.gz" "/tmp/nope-missing.tar.gz"
 
   run tarball__validate_artifacts "$json"
   assert_failure
@@ -338,7 +338,7 @@ setup() {
   echo "file" > "$tmpdir/subdir/readme.md"
 
   local json
-  json="$(jq -n --arg d "$tmpdir/subdir" '[$d]')"
+  @arr json "$tmpdir/subdir"
 
   run tarball__validate_artifacts "$json"
   assert_success
@@ -354,7 +354,7 @@ setup() {
   mkdir -p "$tmpdir/extras"
 
   local json
-  json="$(jq -n --arg f "$tmpdir/a.tar.gz" --arg d "$tmpdir/extras" '[$f, $d]')"
+  @arr json "$tmpdir/a.tar.gz" "$tmpdir/extras"
 
   run tarball__validate_artifacts "$json"
   assert_success
@@ -383,7 +383,7 @@ setup() {
   local saved
   saved="$(<"$outdir/artifacts.json")"
   local count
-  count="$(echo "$saved" | jq length)"
+  count="$(count_at "$saved")"
   assert_equal "$count" "2"
 
   rm -rf "$tmpdir" "$outdir"
@@ -432,7 +432,7 @@ setup() {
   echo "bin1" > "$tmpdir/a.tar.gz"
   echo "bin2" > "$tmpdir/b.tar.gz"
 
-  jq -n --arg a "$tmpdir/a.tar.gz" --arg b "$tmpdir/b.tar.gz" '[$a, $b]' > "$tmpdir/artifacts.json"
+  printf '["%s","%s"]\n' "$tmpdir/a.tar.gz" "$tmpdir/b.tar.gz" > "$tmpdir/artifacts.json"
 
   run tarball__load_artifacts "$tmpdir/artifacts.json"
   assert_success
@@ -532,13 +532,13 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   @arr at3 "$outdir/one.tar.gz"
   run tarball__with_checksums "$outdir" "$at3"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
+  assert_equal "$(json_of "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
   [ -f "$outdir/SHA256SUMS" ]
 
   @arr at4
   run tarball__with_checksums "$outdir/none" "$at4"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" "[]"
+  assert_equal "$(json_of "$output")" "[]"
   [ ! -e "$outdir/none" ]
 
   rm -rf "$outdir"
@@ -552,11 +552,11 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
 
   run tarball__artifacts_from "$outdir/artifacts.json"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" "[\"$outdir/one.tar.gz\"]"
+  assert_equal "$(json_of "$output")" "[\"$outdir/one.tar.gz\"]"
 
   run tarball__artifacts_from "$outdir/absent.json"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" "[]"
+  assert_equal "$(json_of "$output")" "[]"
 
   echo "[\"$outdir/gone.tar.gz\"]" > "$outdir/artifacts.json"
   run tarball__artifacts_from "$outdir/artifacts.json"

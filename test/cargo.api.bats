@@ -271,15 +271,15 @@ TOML
 
   run cargo__workspace_get_internal_deps
   assert_success
-  assert_output --partial '"dep":"blizz-derive"'
-  assert_output --partial '"consumer"'
+  assert_equal "$(text_at "$output" '.[0].dep')" blizz-derive
+  assert_equal "$(has_member "$output" '.[0]' consumer)" true
 }
 
 @test "internal_deps: detects multi-level deps in engine workspace" {
   write_engine_workspace_metadata
 
   result="$(cargo__workspace_get_internal_deps)"
-  count="$(echo "$result" | jq 'length')"
+  count="$(count_at "$result")"
 
   # parser depends on ast + errors, cli depends on parser + errors = 4 internal deps
   assert_equal "$count" "4"
@@ -297,7 +297,7 @@ TOML
   write_single_crate_metadata
 
   result="$(cargo__workspace_get_internal_deps)"
-  count="$(echo "$result" | jq 'length')"
+  count="$(count_at "$result")"
   assert_equal "$count" "0"
 }
 
@@ -308,9 +308,9 @@ TOML
   result="$(cargo__workspace_sync_manifests)"
 
   # parser and cli each pin two internal deps; each manifest appears once.
-  assert_equal "$(echo "$result" | jq 'length')" "3"
-  assert_equal "$(echo "$result" | jq -r '.[0]')" "$TEST_TMPDIR/Cargo.toml"
-  assert_equal "$(echo "$result" | jq -r 'sort | join(",")')" \
+  assert_equal "$(count_at "$result")" "3"
+  assert_equal "$(text_at "$result" '.[0]')" "$TEST_TMPDIR/Cargo.toml"
+  assert_equal "$(sorted_join "$result" ,)" \
     "$TEST_TMPDIR/Cargo.toml,$TEST_TMPDIR/cli/Cargo.toml,$TEST_TMPDIR/parser/Cargo.toml"
 }
 
@@ -320,7 +320,7 @@ TOML
   # shellcheck disable=SC2119  # the bare call exercises the default manifest path
   result="$(cargo__workspace_sync_manifests)"
 
-  assert_equal "$(echo "$result" | jq -r 'join(",")')" "$TEST_TMPDIR/Cargo.toml"
+  assert_equal "$(joined_at "$result" . ",")" "$TEST_TMPDIR/Cargo.toml"
 }
 
 @test "publishable_members: returns both members of blizz workspace" {
@@ -330,7 +330,7 @@ TOML
   assert_success
 
   local members
-  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  members="$(sorted_join "$output" ,)"
   assert_equal "$members" "blizz,blizz-derive"
 }
 
@@ -341,7 +341,7 @@ TOML
   assert_success
 
   local members
-  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  members="$(sorted_join "$output" ,)"
   # engine workspace ships ast, cli, errors, opcache, op_gen, parser, posix
   assert [ -n "$(echo "$members" | grep -E '^(ast|cli|errors|op_gen|opcache|parser|posix)(,|$)')" ]
 }

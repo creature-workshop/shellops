@@ -29,12 +29,6 @@ checkout_logs() {
 checkout_logs
 source "$SHELLOPS_DIR/.envrc"
 
-if ! command -v jq >/dev/null 2>&1; then
-  log "jq not found, bootstrapping..."
-  source "$SHELLOPS_DIR/lib/system_packages.api.sh"
-  system_packages__install jq
-fi
-
 import \
   "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/self/config.sh" \

@@ -217,7 +217,7 @@ Prints the refs of the reviews in $1 that have merged, as a struct array.
 Usage: __linear__reviews__merged_refs "$reviews"
 FUN
 __linear__reviews__merged_refs() {
-  @filter __linear__reviews__merged_refs__merged "$1" ".state == \"$forge__REVIEW_STATE_MERGED\""
+  @filter __linear__reviews__merged_refs__merged "$1" silt__text_is .state "$forge__REVIEW_STATE_MERGED"
 
   @pluck __linear__reviews__merged_refs__out "$__linear__reviews__merged_refs__merged" '.ref'
   println "$__linear__reviews__merged_refs__out"
@@ -230,6 +230,6 @@ struct array of {ref, state}.
 Usage: __linear__reviews__unmerged "$reviews"
 FUN
 __linear__reviews__unmerged() {
-  @filter __linear__reviews__unmerged__out "$1" ".state != \"$forge__REVIEW_STATE_MERGED\""
+  @filter __linear__reviews__unmerged__out "$1" silt__text_is_not .state "$forge__REVIEW_STATE_MERGED"
   println "$__linear__reviews__unmerged__out"
 }

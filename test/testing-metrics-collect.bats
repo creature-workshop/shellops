@@ -112,7 +112,7 @@ collect() {
 }
 
 tally() {
-  jq -c . <<< "$output"
+  json_of "$output"
 }
 
 @test "testing__metrics__collect: copies each merged review's record into the metrics directory and tallies them" {
@@ -128,7 +128,7 @@ tally() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":2,"held":0,"skipped":0}'
   assert collected 201
   assert collected 202
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: records already in the directory stay beside the collected ones" {
@@ -140,7 +140,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: a review whose pipeline cannot be read is skipped, counted and named" {
@@ -169,7 +169,7 @@ tally() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 301
   refute collected 201
-  assert_equal "$(testing__metrics__records | jq -c 'map(.escapes)')" '[[]]'
+  assert_equal "$(plucked "$(testing__metrics__records)" .escapes)" '[[]]'
 }
 
 @test "testing__metrics__collect: a review whose escapes job kept no archive is read from its impacted job's" {
@@ -181,7 +181,9 @@ tally() {
   assert_success
   assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 201
-  assert_equal "$(testing__metrics__records | jq -c 'map(has("escapes"))')" '[false]'
+  records="$(testing__metrics__records)"
+  assert_equal "$(count_at "$records")" 1
+  assert_equal "$(has_member "$records" '.[0]' escapes)" false
 }
 
 @test "testing__metrics__collect: a review no job of which kept an archive of the records is skipped" {
@@ -221,8 +223,9 @@ tally() {
 # pipeline's collection left it.
 hold_review() {
   testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" "held-$1" selected impacted_areas 3 10 40
-  jq --arg review "$1" '.run.review = $review' "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json" > "$TEST_TMP/held.json"
-  mv "$TEST_TMP/held.json" "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json"
+  @encode_string __hold_review__review "$1"
+  json_file_with "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json" "$TESTING_METRICS_DIR/20260816T120000Z-held-$1.json" \
+    .run.review "$__hold_review__review"
 }
 
 @test "testing__metrics__collect: a review whose record the directory already holds is counted as held and not read again" {
@@ -239,7 +242,7 @@ hold_review() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":1,"held":1,"skipped":0}'
   refute collected 201
   assert collected 202
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: a held record naming no review holds nothing" {
