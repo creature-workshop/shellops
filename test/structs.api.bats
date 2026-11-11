@@ -31,49 +31,6 @@ setup() {
   assert_output '."My Header"'
 }
 
-@test "arg_flag: plain string uses --arg" {
-  local flags=()
-  __structs__arg_flag flags "x" "hello world"
-  assert_equal "${flags[0]}" "--arg"
-  assert_equal "${flags[1]}" "x"
-  assert_equal "${flags[2]}" "hello world"
-}
-
-@test "arg_flag: valid JSON object uses --argjson" {
-  local flags=()
-  __structs__arg_flag flags "x" '{"a":1}'
-  assert_equal "${flags[0]}" "--argjson"
-  assert_equal "${flags[1]}" "x"
-  assert_equal "${flags[2]}" '{"a":1}'
-}
-
-@test "arg_flag: valid JSON array uses --argjson" {
-  local flags=()
-  __structs__arg_flag flags "x" '[1,2,3]'
-  assert_equal "${flags[0]}" "--argjson"
-  assert_equal "${flags[1]}" "x"
-  assert_equal "${flags[2]}" '[1,2,3]'
-}
-
-@test "arg_flag: numeric string uses --argjson" {
-  local flags=()
-  __structs__arg_flag flags "x" "42"
-  assert_equal "${flags[0]}" "--argjson"
-}
-
-@test "arg_flag: boolean true uses --argjson" {
-  local flags=()
-  __structs__arg_flag flags "x" "true"
-  assert_equal "${flags[0]}" "--argjson"
-}
-
-@test "arg_flag: string with spaces uses --arg" {
-  local flags=()
-  __structs__arg_flag flags "x" "not json at all"
-  assert_equal "${flags[0]}" "--arg"
-  assert_equal "${flags[2]}" "not json at all"
-}
-
 @test "@get: reads a simple field" {
   run printing @get '{"name":"alice"}' '.name'
   assert_output "alice"
@@ -596,13 +553,13 @@ setup() {
   assert_equal "$(json_of "$result")" '{"a":1}'
 }
 
-@test "@dump: applies filter" {
+@test "@dump: refuses a filter, since it takes a struct alone" {
   run printing @dump '{"a":1,"b":2}' '{a}'
-  assert_success
-  assert_equal "$(json_of "$output")" '{"a":1}'
+  assert_failure
+  assert_output --partial "takes a struct and no filter"
 }
 
-@test "@dump: default filter is identity" {
+@test "@dump: prints every member" {
   run printing @dump '{"a":1,"b":2}'
   assert_success
   assert_equal "$(json_of "$output")" '{"a":1,"b":2}'
@@ -1184,7 +1141,7 @@ findi_at_index_two() {
   assert_failure
 }
 
-@test "@project: rejects raw jq filter" {
+@test "@project: rejects an expression in place of a constructor" {
   run printing @project '[{"name":"a","score":1}]' 'map(.score)'
   assert_failure
 }
@@ -1250,21 +1207,38 @@ findi_at_index_two() {
   assert_failure
 }
 
+# A predicate for @filter: answers true in the variable $1 when the number
+# $3 is above the number $4, and false otherwise.
+is_above() {
+  @get __is_above__number "$3" .
+  if [ "$__is_above__number" -gt "$4" ]; then
+    @true "$1"
+  else
+    @false "$1"
+  fi
+}
+
 @test "@filter: keeps matching elements" {
-  run printing @filter '[1,2,3,4,5]' '. > 3'
+  run printing @filter '[1,2,3,4,5]' is_above 3
   assert_success
   assert_struct '[4,5]'
 }
 
 @test "@filter: no matches returns empty" {
-  run printing @filter '[1,2,3]' '. > 10'
+  run printing @filter '[1,2,3]' is_above 10
   assert_success
   assert_struct '[]'
 }
 
+@test "@filter: refuses a third argument that is not a function" {
+  run printing @filter '[1,2,3]' '. > 1'
+  assert_failure
+  assert_output --partial "is not a function"
+}
+
 @test "@filter: filters objects by field" {
   local arr='[{"active":true,"n":"a"},{"active":false,"n":"b"},{"active":true,"n":"c"}]'
-  run printing @filter "$arr" '.active'
+  run printing @filter "$arr" silt__text_is .active true
   assert_success
   local names
   @pluck names "$output" '.n'
@@ -1272,7 +1246,7 @@ findi_at_index_two() {
 }
 
 @test "@filter: empty array returns empty" {
-  run printing @filter '[]' '. > 0'
+  run printing @filter '[]' is_above 0
   assert_success
   assert_struct '[]'
 }
@@ -1381,18 +1355,10 @@ findi_at_index_two() {
   assert_output "xyz"
 }
 
-@test "@join: applies template before joining" {
+@test "@join: refuses a template, since it takes a list and a separator" {
   run printing @join '["a","b"]' " " '"\(.)-tag"'
-  assert_success
-  assert_output "a-tag b-tag"
-}
-
-@test "@join: backtick template" {
-  # shellcheck disable=SC2016
-  run printing @join '["godot","parser"]' " " '"`\(.)`"'
-  assert_success
-  # shellcheck disable=SC2016
-  assert_output '`godot` `parser`'
+  assert_failure
+  assert_output --partial "no template"
 }
 
 @test "@join: empty array returns empty string" {
@@ -3127,42 +3093,6 @@ SCHEMA
   __validate_teardown
 }
 
-@test "@jq: runs a .jq file against input" {
-  local script_file
-  script_file="$(mktemp --suffix=.jq)"
-  echo '[.items[] | .name]' > "$script_file"
-
-  run printing @jq "$script_file" '{"items":[{"name":"a"},{"name":"b"}]}'
-  assert_success
-  assert_struct '["a","b"]'
-  rm -f "$script_file"
-}
-
-@test "@jq: passes extra args through to jq" {
-  local script_file
-  script_file="$(mktemp --suffix=.jq)"
-  # shellcheck disable=SC2016
-  echo '{result: .value, label: $lbl}' > "$script_file"
-
-  run printing @jq "$script_file" '{"value":42}' --arg lbl "hello"
-  assert_success
-  assert_struct '{"result":42,"label":"hello"}'
-  rm -f "$script_file"
-}
-
-@test "@jq: a filter that succeeds prints its result" {
-  printf '.a\n' > "$BATS_TEST_TMPDIR/ok.jq"
-  run printing @jq "$BATS_TEST_TMPDIR/ok.jq" '{"a":1}'
-  assert_success
-  assert_output "1"
-}
-
-@test "@jq: a filter that exits non-zero fails instead of printing nothing" {
-  printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
-  run printing @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
-  assert_failure
-}
-
 @test "@awk: runs an awk program over stdin with the structs JSON runtime ahead of it" {
   # shellcheck disable=SC2016
   printf '{ print json_encode_string($0) }\n' > "$BATS_TEST_TMPDIR/quote.awk"
@@ -3177,13 +3107,6 @@ SCHEMA
   run printing @awk "$BATS_TEST_TMPDIR/name.awk" -v name=row <<< 'x'
   assert_success
   assert_output 'row:x'
-}
-
-@test "@jq: a failing filter is named, so the failure is not silent" {
-  printf 'error("boom")\n' > "$BATS_TEST_TMPDIR/fail.jq"
-  run printing @jq "$BATS_TEST_TMPDIR/fail.jq" '{}'
-  assert_output --partial "fail.jq"
-  assert_output --partial "produced no result"
 }
 
 @test "@let: binds one field to the prefixed name in the caller's shell" {

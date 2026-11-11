@@ -4,23 +4,15 @@
 The structs API: structured-object helpers for POSIX shell.
 
 Provides a backend-opaque, @-sigil surface (@get, @set, @map, ...) for
-reading, building, and transforming structured values. The current backend
-is jq over JSON strings; the encoding and engine are intentionally opaque so
-the backend can change (e.g. to a native OPX reader/writer) without callers
-changing. Treat values as opaque structs and pass them only through this API.
+reading, building, and transforming structured values. The verbs run on
+SILT, the document format and library that strata provides, in the calling
+shell. A caller treats a value as an opaque struct and passes it only
+through this API, so the format can change without callers changing.
 
-Raw `jq` outside this module is rejected by lint; the sanctioned escape hatch
-for arbitrary filters is @jq.
-
-Swapping the backend means changing two things outside these functions, and this
-is where to find them: the co-located .jq filter files, and lib/structs/lint,
-whose detectors recognise the backend by name (`jq`, `opx`) and its empty values
-by their JSON spelling.
-
-Each verb's fixed jq program lives in a co-located .jq file and is run via
-__structs__filter; only verbs whose filter is dynamic (caller-supplied path,
-condition, template, or a filter built at runtime) keep jq inline. This keeps
-the backend swappable and the heavy lifting out of the shell layer.
+A verb reads a path that is keys and list indexes, such as .name."a key"[0].
+A transformation that loops over the members of a struct is an awk program
+that @run_awk runs in one process. Nothing here starts jq, and lint rejects
+a jq program or a call of jq anywhere in the repository.
 MODULE
 
 :<<'DOC'
@@ -66,20 +58,6 @@ DOC
 . "$__structs__DIR/enum.sh"
 __structs__SOURCING=0
 
-:<<'CONST'
-The importable jq module library, one DEFS-ONLY file per concern (array,
-text, let, merge, flatten). Passed to jq via -L so backend program files and
-external @jq filters can `include "array"` and the like. The -L search-path
-flag is the reliable import mechanism on jq 1.8; relative
-`include {search:"$ORIGIN"}` is broken there.
-CONST
-__structs__JQLIB="$__structs__DIR/jq"
-
-# Linux caps one argument at 131072 bytes, counted with its terminating NUL.
-# A character is at most four bytes, so a value of this many characters fits
-# whatever it holds.
-__structs__ARGV_SAFE_CHARS=32767
-
 # CONST: A newline, the separator @println joins elements with.
 __structs__NL="
 "
@@ -96,15 +74,13 @@ __structs__PORTED_VERBS='unwrap scalar set push last first pop shift take compac
 The backend the verbs run on: silt, the SILT library from strata, which
 the boot fetches and sources before this file loads (lib/self/structs.sh).
 The verbs run in the calling shell and write their result into the
-register below; a verb that takes a jq expression runs the installed jq
-through the backend's adapter.
+register below.
 CONST
 __structs__BACKEND=silt
 
 :<<'DOC'
 The backend's fragment, lib/structs/silt/backend.sh: its implementations
-of the verbs, and the adapter that shadows the jq command and runs the
-installed jq on a translated document. The verbs run on SILT's, which the
+of the verbs. The verbs run on SILT's, which the
 boot makes present (lib/self/structs.sh); a shell that sources this file
 without the boot gets them from the library SILT_DIR names, and fails,
 saying so, when it names none.
@@ -143,24 +119,25 @@ __structs__answer_to() {
 }
 
 :<<'FUN'
-What jq -r prints for path $2 of document $1, on whichever backend is live.
+The value at path $2 of document $1 as text: a string without its quotes,
+and any other value as it is written.
 FUN
 __structs__query_raw() {
   "__structs__${__structs__BACKEND}__query_raw" "$@"
 }
 
 :<<'FUN'
-The jq type name of the value at path $2 of document $1, on whichever
-backend is live ("null" when absent).
+The name of the type of the value at path $2 of document $1: object,
+array, string, number, boolean or null ("null" when absent).
 FUN
 __structs__query_type() {
   "__structs__${__structs__BACKEND}__query_type" "$@"
 }
 
 :<<'FUN'
-What jq -r prints for the first of the paths $3... at which document $1 holds
-a defined value, or the default $2 when none does, on whichever backend is
-live. Defined is what @defined answers: not null, not empty, not the text
+The value, as text, at the first of the paths $3... at which document $1
+holds a defined value, or the default $2 when none does. Defined is what
+@defined answers: not null, not empty, not the text
 null. A path that does not apply to the document counts as holding nothing,
 and a document that is not itself defined holds nothing at any path, so the
 default answers without a backend call.
@@ -175,17 +152,6 @@ __structs__query_first() {
   fi
 
   "__structs__${__structs__BACKEND}__query_first" "$@"
-}
-
-:<<'FUN'
-Runs a co-located backend filter. Flags/args ($@ after the script name) pass
-straight through to jq; input, if any, comes from stdin. The structs module
-library is on the jq search path so filters can include a concern.
-FUN
-__structs__filter() {
-  __structs__filter__script="$1"
-  shift
-  jq -L "$__structs__JQLIB" "$@" -f "$__structs__DIR/$__structs__filter__script"
 }
 
 :<<'FUN'
@@ -218,7 +184,7 @@ __structs__parent_path() {
 }
 
 :<<'FUN'
-Echoes the jq type at <path> in <json> and returns non-zero unless it matches
+Echoes the type at <path> in <json> and returns non-zero unless it matches
 <type_rgx>; used to guard mutations against the wrong container type.
 FUN
 __structs__validate_path_type() {
@@ -239,29 +205,6 @@ __structs__is_json() {
 }
 
 :<<'FUN'
-Appends a jq arg pair to the bash array named by <_arr>: --argjson when <value>
-parses as JSON, --arg otherwise, so @set/@push accept typed values and plain
-strings alike.
-
-This helper exists only for bash callers (the bats unit tests, which assert on
-a caller-named array). POSIX sh has no arrays or namerefs, so the production
-paths (@set/@push) inline the same typing decision via __structs__is_json and
-accumulate jq flags in the positional parameters instead. The eval keeps the
-bash array-append opaque to `shellcheck -s sh` while still mutating the
-caller's array under bash.
-FUN
-__structs__arg_flag() {
-  __structs__arg_flag__name="$2"
-  __structs__arg_flag__value="$3"
-
-  if __structs__is_json "$__structs__arg_flag__value"; then
-    eval "$1"'+=(--argjson "$__structs__arg_flag__name" "$__structs__arg_flag__value")'
-  else
-    eval "$1"'+=(--arg "$__structs__arg_flag__name" "$__structs__arg_flag__value")'
-  fi
-}
-
-:<<'FUN'
 Streams each element of <array>, compact, one JSON value per line.
 
 The iteration verbs capture this once and feed their `while read` loop from a
@@ -270,7 +213,7 @@ callbacks can mutate caller-scope state and `return` from the verb.
 
 A value there is nothing to iterate -- null, a scalar, malformed JSON -- yields
 no elements and succeeds, so an absent field is an empty loop rather than an
-`errexit` abort in the caller. jq still reports it on stderr.
+`errexit` abort in the caller.
 
 Usage: __structs__each "$array"
 FUN
@@ -551,7 +494,7 @@ PUB_FUN
 
 :<<'PUB_FUN'
 Decodes a single struct value to raw shell text. Strings are emitted verbatim
-(unquoted); by default structured values pretty-print like `jq -r '.'`.
+(unquoted); by default a structured value prints as @dump prints it.
 
 Typical use: lines from @foreach / @reduce over array elements, where each
 string element is still JSON-quoted (e.g. "repo-name" -> repo-name).
@@ -764,23 +707,6 @@ PUB_FUN
   else
     __structs__answer_to "$__structs__fails__out" true
   fi
-}
-
-:<<'FUN'
-Returns 0 when <value> is certain to fit one argument of a command. Linux caps
-a single argument at 128 KB however much room the rest of the command line has
-left, and a value over the cap stops the command from starting at all
-("Argument list too long").
-
-The answer is conservative: it counts characters and allows each one four
-bytes, so a multi-byte value near the cap reads as not fitting. That costs the
-caller a temp file, never a failure.
-
-Signals by status like __structs__is_json beside it: @set and @push ask once
-per value, and a printed answer would cost each value a subshell.
-FUN
-__structs__fits_argv() {
-  [ "${#1}" -le "$__structs__ARGV_SAFE_CHARS" ]
 }
 
 :<<'PUB_FUN'
@@ -1047,9 +973,10 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-  Dumps a struct (pretty-printed). Optionally accepts a filter to include/exclude keys.
+Returns a struct as JSON over several lines, with two spaces for each
+level, for a person to read. @to_json returns the same JSON on one line.
 
-  Usage: @dump <result> <struct> [filter]
+Usage: @dump <result> "$struct"
 PUB_FUN
 @dump() {
   __structs__dump__out="$1"
@@ -1517,10 +1444,10 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Projects each element of a struct array through an object constructor.
+Returns each element of a struct array as an object of the members that
+the constructor names.
 
 Usage: @project <result> "$array" "{name, color, description}"
-       @project "$array" "{label: .name, hex: .color}"
 PUB_FUN
 @project() {
   __structs__project__out="$1"
@@ -1558,18 +1485,15 @@ SILT provides the common predicates:
 Usage: @filter <result> "$reviews" silt__text_is .state merged
        @filter <result> "$names" silt__text_is_not . ''
        @filter <result> "$rows" my_module__is_stale "$cutoff"
-
-A third argument that is not a function name is a jq expression, which
-selects the elements it is true for.
 PUB_FUN
 @filter() {
   __structs__answer_to "$1" '' || return 1
 
-  case "$3" in
-    # structs-lint: allow -- a function name's spelling, which tells a predicate from a jq expression
-    '' | *[!A-Za-z0-9_]*) __structs__filter__by_expression "$@" ;;
-    *) __structs__filter__by_predicate "$@" ;;
-  esac
+  if ! command -v "${3:-}" >/dev/null 2>&1; then
+    fatal "@filter: '${3:-}' is not a function. The third argument is a predicate, such as silt__text_is."
+    return 1
+  fi
+  __structs__filter__by_predicate "$@"
 }
 
 :<<'FUN'
@@ -1589,17 +1513,6 @@ __structs__filter__by_predicate() {
   __structs__release_out filter "$__structs__RESULT"
 
   return "$__structs__filter__by_predicate__status"
-}
-
-:<<'FUN'
-The half of @filter that takes a jq expression: keeps the elements the
-expression is true for.
-
-Usage: __structs__filter__by_expression <result> "$array" '.age > 18'
-FUN
-__structs__filter__by_expression() {
-  __structs__filter__json="$(println "$2" | jq -c "[.[] | select($3)]")" || return $?
-  __structs__answer_to "$1" "$__structs__filter__json"
 }
 
 :<<'PUB_FUN'
@@ -1642,8 +1555,8 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Returns a struct array with duplicate elements removed (and sorted, per jq's
-`unique`).
+Returns a struct array with each element once, in the order @sort_by gives
+them.
 
 Usage: @unique <result> "$array"
 PUB_FUN
@@ -1797,7 +1710,7 @@ PUB_FUN
 
 :<<'PUB_FUN'
 Recursively merges two struct objects: nested objects are merged, while
-right-side scalars win. With the default options this matches jq's `*`.
+right-side scalars win.
 
 An optional options object tunes how same-key arrays combine via its "arrays"
 setting ("replace" (default) | "concat" | "union"), at any nesting depth.
@@ -1875,12 +1788,10 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Joins a struct string array into a single string.
+Joins the elements of a struct array into one string, with a separator
+between them.
 
-Usage: @join <result> "\$array" ", "
-       @join "\$array" " " '"\`\(.)\`"'
-
-Optional third arg is a jq expression applied to each element before joining.
+Usage: @join <result> "$array" ", "
 PUB_FUN
 @join() {
   __structs__join__out="$1"
@@ -1944,7 +1855,7 @@ PUB_FUN
 Returns 0 if the string parses as a single valid struct value (object, array,
 string, number, boolean, or null). Returns 1 on parse failure.
 
-Unlike `jq -e .`, root `null` is accepted.
+A root `null` is a valid struct value.
 
 Usage: @is_valid "$string"
 PUB_FUN
@@ -1965,8 +1876,14 @@ Usage: @from_codeblock <result> "$text"
 PUB_FUN
 @from_codeblock() {
   __structs__answer_to "$1" '' || return 1
-  __structs__from_codeblock__json="$(println "$2" | __structs__filter from_codeblock.jq -c -Rs)" || return $?
-  __structs__answer_to "$1" "$__structs__from_codeblock__json"
+  if @compact __structs__from_codeblock__struct "$2" 2>/dev/null; then
+    __structs__answer_to "$1" "$__structs__from_codeblock__struct"
+    return 0
+  fi
+
+  __structs__from_codeblock__body="$(println "$2" | awk -f "$__structs__DIR/code_block_body.awk")" || return $?
+  @compact __structs__from_codeblock__struct "$__structs__from_codeblock__body" || return $?
+  __structs__answer_to "$1" "$__structs__from_codeblock__struct"
 }
 
 :<<'PUB_FUN'
@@ -1999,7 +1916,7 @@ PUB_FUN
 
 :<<'FUN'
 Sets __structs__json_of__text to the struct <value> as JSON text, which is
-what a tool other than jq, such as yq, reads: the backend translates its
+what another tool, such as yq, reads: the backend translates its
 own document form when its fragment defines __structs__<backend>__as_json,
 and a value that is JSON already stays as it is.
 
@@ -2068,97 +1985,12 @@ PUB_FUN
   @compact "$__structs__load__out" "$__structs__load__json"
 }
 
-:<<'FUN'
-Reads the schema document keyed <key> under <dir>, echoing its JSON. Returns
-non-zero (echoing nothing) when the file is absent or does not parse, so the
-caller can skip it and let validation report the $ref as unresolvable.
-
-Usage: __structs__read_schema_doc "$dir" "$key"
-FUN
-__structs__read_schema_doc() {
-  __structs__read_schema_doc__file="$1/$2"
-  [ -f "$__structs__read_schema_doc__file" ] || return 1
-  __structs__read_schema_doc__json="$(cat "$__structs__read_schema_doc__file")" || return 1
-  @is_valid "$__structs__read_schema_doc__json" || return 1
-  println "$__structs__read_schema_doc__json"
-}
-
-:<<'FUN'
-Echoes the next batch of document keys (a struct array) referenced by
-cross-document $refs from <schema> and every loaded document in <doc_entries>,
-minus the keys already attempted in <tried>. <doc_entries> is the loader's
-{key, value} entry array.
-
-Usage: __structs__pending_ref_keys "$schema" "$doc_entries" "$tried"
-FUN
-__structs__pending_ref_keys() {
-  __structs__filter jsonschema_pending.jq -n -c \
-    --argjson schema "$1" \
-    --argjson docs "$2" \
-    --argjson tried "$3"
-}
-
-:<<'FUN'
-@foreach callback that loads one referenced document. <key_value> is a struct
-string holding the document key; <dir> is the resolution base. Records the key
-in the loader's `tried` accumulator and, when the file loads, appends a
-{key, value} entry to its `doc_entries` accumulator -- both live in the calling
-__structs__ref_documents frame, which @foreach runs in this shell so the
-mutations stick. Building entries (rather than setting a dynamic object key)
-keeps keys like "../lib/x.json" out of the structs path mini-language.
-
-Usage: __structs__absorb_ref_doc "$key_value" "$dir"
-FUN
-__structs__absorb_ref_doc() {
-  @unwrap __structs__absorb_ref_doc__key "$1"
-
-  @push __structs__REF_DOCUMENTS_TRIED "$__structs__REF_DOCUMENTS_TRIED" "$1"
-
-  __structs__absorb_ref_doc__doc="$(__structs__read_schema_doc "$2" "$__structs__absorb_ref_doc__key")" || return 0
-  @obj __structs__absorb_ref_doc__entry '.key' "$__structs__absorb_ref_doc__key" '.value' "$__structs__absorb_ref_doc__doc"
-  @push __structs__REF_DOCUMENTS_DOC_ENTRIES "$__structs__REF_DOCUMENTS_DOC_ENTRIES" "$__structs__absorb_ref_doc__entry"
-}
-
-:<<'FUN'
-Loads the closure of schema documents referenced by cross-document $refs,
-starting from <schema> and resolving document keys relative to <schema_dir>.
-Echoes a struct array of {key, value} document entries; the validator turns it
-into a key -> document map. A referenced file that is missing or holds invalid
-JSON is omitted, so validation reports the offending $ref as unresolvable.
-
-The closure grows as documents load (a freshly loaded document can reference
-further documents), so each pass reloads the pending set until it is empty.
-
-Usage: __structs__ref_documents "$schema" "$schema_dir"
-FUN
-__structs__ref_documents() {
-  __structs__ref_documents__schema="$1"
-  __structs__ref_documents__dir="$2"
-  # Raw [] literals are the structs API's own backend representation (the one
-  # layer where they belong); @arr here would just re-enter this module.
-  __structs__REF_DOCUMENTS_DOC_ENTRIES='[]'
-  __structs__REF_DOCUMENTS_TRIED='[]'
-
-  while :; do
-    __structs__ref_documents__pending="$(__structs__pending_ref_keys \
-      "$__structs__ref_documents__schema" \
-      "$__structs__REF_DOCUMENTS_DOC_ENTRIES" \
-      "$__structs__REF_DOCUMENTS_TRIED")"
-    @len __structs__ref_documents__count "$__structs__ref_documents__pending"
-    [ "$__structs__ref_documents__count" -gt 0 ] || break
-    @foreach __structs__absorb_ref_doc "$__structs__ref_documents__pending" "$__structs__ref_documents__dir"
-  done
-
-  println "$__structs__REF_DOCUMENTS_DOC_ENTRIES"
-}
-
 :<<'PUB_FUN'
 Validates a struct value against a JSON Schema file. Cross-document $refs in
 the schema resolve against files relative to the schema file's directory.
 Returns 0 on success, 1 on failure with every validation error on stderr, one
 per line, so a malformed value can be fixed in one pass rather than one
-error at a time. The value reaches the validator on stdin, so a document of
-any size validates; a jq argument stops at 128 KB.
+error at a time. A document of any size validates.
 
 Usage: @validate "$struct" "$schema_file"
 PUB_FUN
@@ -2229,50 +2061,6 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Backend escape hatch: runs a .jq script file against an input struct, returning
-compact output. Supports extra jq flags (e.g. --arg, --argjson) for
-parameterized scripts. This is the sanctioned place for arbitrary filters the
-verb surface doesn't expose -- and the one verb that intentionally names the
-backend (a future OPX backend would get its own @opx hatch).
-
-External filters may include a concern of the structs jq module library,
-`include "array"` and the like: its dir is always on the jq search path here.
-
-A filter that exits non-zero produced no answer, so this reports the failure
-and returns that status rather than printing nothing: an empty result is a
-value a caller will happily carry on with, and the failure would vanish.
-
-Parameters:
-  $1   The .jq script file.
-  $2   The input struct. It may hold several documents, a blank line between
-       one and the next, for a script that reads the second with input: that
-       is how a value too large for an argument reaches a script.
-  ...  Extra jq flags, --arg and --argjson among them.
-
-Usage:
-  @jq "$script_file" "$struct"
-  @jq "$script_file" "$struct" --arg name "value"
-PUB_FUN
-@jq() {
-  __structs__jq__out="$1"
-  __structs__answer_to "$__structs__jq__out" '' || return 1
-  __structs__jq__script_file="$2"
-  __structs__jq__json="$3"
-  shift 3
-
-  __structs__jq__status=0
-  __structs__jq__result="$(println "$__structs__jq__json" \
-    | jq -L "$__structs__JQLIB" -c "$@" -f "$__structs__jq__script_file")" \
-    || __structs__jq__status=$?
-
-  if [ "$__structs__jq__status" -ne 0 ]; then
-    fatal "@jq: $__structs__jq__script_file exited $__structs__jq__status; it produced no result. Treating its empty output as data would hide the failure."
-    return "$__structs__jq__status"
-  fi
-  __structs__answer_to "$__structs__jq__out" "$__structs__jq__result"
-}
-
-:<<'PUB_FUN'
 Runs awk program $1 over stdin with the structs JSON runtime loaded ahead of
 it, so a program that emits JSON spells a string with json_encode_string the
 way structs does and the two never disagree on an escape. Extra arguments
@@ -2324,12 +2112,9 @@ PUB_FUN
 
 :<<'FUN'
 Runs the chosen backend's implementation of the verb <verb>,
-__structs__<backend>__<verb>, with the arguments after it, and refuses
-through __structs__no_jq when the chosen backend has none: only the jq
-backend carries every verb. Every verb with an implementation per backend
-is defined as a call to this, @len among the ported verbs and @merge
-among the ones SILT carries beyond them, so a verb cannot forget to
-consult the backend.
+__structs__<backend>__<verb>, with the arguments after it, and fails,
+naming the verb, when the backend has none. Every verb with an
+implementation in the backend is defined as a call to this.
 
   __structs__dispatch merge "$a" "$b"  ->  __structs__silt__merge "$a" "$b" under silt
 FUN
@@ -2339,68 +2124,8 @@ __structs__dispatch() {
   if command -v "__structs__${__structs__BACKEND}__${__structs__dispatch__verb}" >/dev/null 2>&1; then
     "__structs__${__structs__BACKEND}__${__structs__dispatch__verb}" "$@"
   else
-    __structs__no_jq
+    fatal "structs: the $__structs__BACKEND backend has no verb named $__structs__dispatch__verb"
+    return 127
   fi
 }
 
-:<<'FUN'
-Fails, saying the verb needs the jq backend. __structs__dispatch calls
-this for a verb the chosen backend has no implementation of, and the awk
-and the SILT fragment define jq as a call to it, so a verb those backends
-do not carry fails loudly the moment it reaches for jq, with no guard to
-write in each verb and none to forget. The stand-in lasts the whole
-process: the backend is chosen once at load, even when a jq gets
-installed along the way.
-FUN
-__structs__no_jq() {
-  fatal "structs: this verb needs the jq backend; install jq (ops install jq) or use a data-argument verb"
-  return 127
-}
-
-:<<'FUN'
-Passes where the jq form of a verb can run: on the jq backend, and on a
-backend whose fragment reaches an installed jq; fails the named refusal
-<what> elsewhere. A verb the backend does not carry at all needs no
-guard, since what shadows jq catches it; this is for a backend that
-carries the verb but not one form of its arguments, so the form is
-refused by name.
-
-  __structs__require_jq "@join with a template"
-    ->  @join with a template: needs the jq backend; install jq ...
-FUN
-__structs__require_jq() {
-  __structs__backend_has_jq
-  if [ "$__structs__RESULT" = true ]; then
-    return 0
-  fi
-  fatal "$1: needs the jq backend; install jq (ops install jq) or drop the jq-expression argument"
-  return 1
-}
-
-:<<'FUN'
-Runs the jq backend's implementation of the verb <verb>,
-__structs__jq__<verb>, with the arguments after it: the jq form of a verb
-another backend carries, a template, a filter or a computed member, once
-__structs__require_jq has passed. A backend that hands a form here
-imports the jq fragment, so the implementation is defined.
-
-  __structs__jq_form dump "$doc" 'del(.a)'  ->  __structs__jq__dump "$doc" 'del(.a)'
-FUN
-__structs__jq_form() {
-  __structs__jq_form__verb="$1"
-  shift
-  "__structs__jq__${__structs__jq_form__verb}" "$@"
-}
-
-:<<'FUN'
-Sets the register to true when the backend can run a jq expression,
-which is when its fragment defines __structs__<backend>__has_jq and that
-sets the register to true, and to false otherwise.
-FUN
-__structs__backend_has_jq() {
-  if command -v "__structs__${__structs__BACKEND}__has_jq" >/dev/null 2>&1; then
-    "__structs__${__structs__BACKEND}__has_jq"
-  else
-    __structs__RESULT=false
-  fi
-}

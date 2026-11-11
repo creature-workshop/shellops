@@ -14,26 +14,6 @@ setup() {
   BIG_TEXT="$(seq 100000 139999 | sed 's/^/row /' | paste -sd, - | sed 's/,/, /g')"
 }
 
-@test "__structs__fits_argv: a value of exactly the safe length fits" {
-  value="$(printf "%${__structs__ARGV_SAFE_CHARS}s" '')"
-  run __structs__fits_argv "$value"
-  assert_success
-}
-
-@test "__structs__fits_argv: a value one character over the safe length does not fit" {
-  value="$(printf "%$((__structs__ARGV_SAFE_CHARS + 1))s" '')"
-  run __structs__fits_argv "$value"
-  assert_failure
-}
-
-@test "__structs__fits_argv: a value of the safe length in four-byte characters still execs" {
-  [ "$(uname -s)" = Linux ] || skip "only Linux caps a single argument"
-  value="$(jq -rn --argjson n "$__structs__ARGV_SAFE_CHARS" '"\ud83d\ude00" * $n')"
-  run jq -n --arg v "$value" '$v | length'
-  assert_success
-  assert_output "$__structs__ARGV_SAFE_CHARS"
-}
-
 @test "@set: a JSON value over the argument cap is set whole" {
   @set result '{"kept":1}' '.rows' "$BIG_JSON"
   assert_equal "$(json_at "$result" .kept)" 1

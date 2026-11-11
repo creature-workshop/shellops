@@ -2,17 +2,12 @@
 
 : <<'FRAGMENT'
 The SILT backend: the structs verbs run on strata's SILT library, in the
-calling shell, with jq behind only the verbs that take a jq expression
-(ADR 000048).
+calling shell (ADR 000048).
 
 api.sh imports this fragment with SILT's verbs present already: the boot
 sources strata's library before the structs library loads
-(lib/self/structs.sh). A verb whose argument is a jq expression has no
-meaning without jq: it runs through the jq that is installed, the adapter
-below translating the document to JSON on the way in, and refuses by name
-when none is. The jq form of a verb this backend carries,
-@join with a template, @dump with a filter and @project with a computed
-member, is the jq backend's own implementation, imported below.
+(lib/self/structs.sh). A path is keys and list indexes, and a verb refuses
+one that is anything else.
 
 What a value looks like under this backend:
 
@@ -32,217 +27,14 @@ strata itself runs in awk, among them @unique, @keys, @merge and
   @typeof x "$doc" .name  ->  x=string
 FRAGMENT
 
-: <<'DOC'
-The jq implementations of the verbs, which the jq form of a gated verb (a
-template, a filter or a computed member) runs through __structs__jq_form
-and the adapter.
-DOC
-. "$__structs__DIR/jq/backend.sh"
-
-: <<'CONST'
-The jq binary the adapter runs: its path once a verb has reached for jq,
-the word none when the PATH holds no jq, and empty before the first look.
-Looked up once, since the backend is chosen once per process.
-CONST
-__structs__silt__JQ=""
-
-# CONST: One newline, the line break between the documents of a stream.
-__structs__silt__NL="
-"
-
 # CONST: What is left of the path __structs__silt__plain_path is reading, which its segment helpers consume.
 __structs__silt__PATH_REST=""
 
-# CONST: What the next jq argument is to --argjson while the adapter reads the arguments: name, value, or nothing.
-__structs__silt__JQ_NEXT=""
-
-# CONST: Whether jq reads stdin for the call the adapter is making: true until an option says it reads none.
-__structs__silt__JQ_STDIN=true
-
-: <<'PUB_FUN'
-jq, as a verb or a program reaches it under this backend: the adapter
-that runs the installed jq, so a verb whose argument is a jq expression
-keeps its meaning here. A SILT document on stdin, or several with a
-blank line between them, and the value of every --argjson, reach jq as
-JSON through strata's translator; JSON and raw text reach it as written.
-Reads stdin only where jq would: not under -n or -R, not when an input
-file is named, and never from a terminal. Returns jq's own status, and refuses through __structs__no_jq
-when no jq is installed.
-
-  println "$(@obj .n 1)" | jq -c '.n'  ->  1
-PUB_FUN
-jq() {  # public-name-check: allow -- an adapter shadowing the jq command
-  __structs__silt__jq_adapter "$@"
-}
 
 : <<'FUN'
-The adapter behind jq: finds the binary, hands each argument to
-__structs__silt__jq_adapter__arg, and runs jq through
-__structs__silt__jq_adapter__run with the arguments as they come back.
-FUN
-__structs__silt__jq_adapter() {
-  __structs__silt__find_jq
-  if [ "$__structs__silt__JQ" = none ]; then
-    __structs__no_jq
-    return 127
-  fi
-  __structs__silt__JQ_NEXT=""
-  __structs__silt__JQ_STDIN=true
-  __structs__silt__jq_adapter__count=$#
-  while [ "$__structs__silt__jq_adapter__count" -gt 0 ]; do
-    __structs__silt__jq_adapter__arg "$1"
-    shift
-    set -- "$@" "$__structs__silt__jq_adapter__arg__text"
-    __structs__silt__jq_adapter__count=$((__structs__silt__jq_adapter__count - 1))
-  done
-  __structs__silt__jq_adapter__run "$@"
-}
-
-: <<'FUN'
-Sets __structs__silt__jq_adapter__arg__text to the jq argument <arg> as
-jq gets it: translated to JSON when it is the value of --argjson, and as
-written otherwise. Keeps the two registers the arguments are read with:
-__structs__silt__JQ_NEXT, what the next argument is to the option before
-it (name, value, raw_name or raw_value), or nothing, and
-__structs__silt__JQ_STDIN, false once an option says jq reads no input
-or an argument names an input file.
-FUN
-__structs__silt__jq_adapter__arg() {
-  __structs__silt__jq_adapter__arg__text="$1"
-  case "$__structs__silt__JQ_NEXT" in
-    value)
-      __structs__silt__as_json "$1"
-      __structs__silt__jq_adapter__arg__text="$__structs__silt__as_json__text"
-      __structs__silt__JQ_NEXT=""
-      ;;
-    name)
-      __structs__silt__JQ_NEXT=value
-      ;;
-    raw_name)
-      __structs__silt__JQ_NEXT=raw_value
-      ;;
-    raw_value)
-      __structs__silt__JQ_NEXT=""
-      ;;
-    *)
-      __structs__silt__jq_adapter__classify "$1"
-      __structs__silt__jq_adapter__arg__note
-      ;;
-  esac
-}
-
-: <<'FUN'
-Notes what __structs__silt__jq_adapter__classify found in the registers:
---argjson names its value next, --arg, --slurpfile and --rawfile name a
-value jq gets as written, -f, -L and --indent take one value as written,
-and an option under which jq reads no input or an input file turns stdin
-off.
-FUN
-__structs__silt__jq_adapter__arg__note() {
-  case "$__structs__silt__jq_adapter__classify__class" in
-    argjson) __structs__silt__JQ_NEXT=name ;;
-    raw_pair) __structs__silt__JQ_NEXT=raw_name ;;
-    raw_one) __structs__silt__JQ_NEXT=raw_value ;;
-    no_stdin | file) __structs__silt__JQ_STDIN=false ;;
-  esac
-}
-
-: <<'FUN'
-Runs jq with the arguments <arg>..., its stdin translated when jq reads
-it: not under an option that takes no input, and never from a terminal.
-Returns jq's own status.
-FUN
-__structs__silt__jq_adapter__run() {
-  if [ "$__structs__silt__JQ_STDIN" = true ] && [ ! -t 0 ]; then
-    __structs__silt__jq_adapter__run__input="$(cat)"
-    __structs__silt__as_json_stream "$__structs__silt__jq_adapter__run__input"
-    println "$__structs__silt__as_json_stream__text" | "$__structs__silt__JQ" "$@"
-  else
-    "$__structs__silt__JQ" "$@"
-  fi
-}
-
-: <<'FUN'
-Sets __structs__silt__jq_adapter__classify__class to what the jq argument
-<arg> is to the adapter: argjson for the flag whose value it translates,
-raw_pair for --arg, --slurpfile and --rawfile, whose name and value jq
-gets as written, raw_one for -f, -L and --indent, whose one value jq gets
-as written, no_stdin for an option under which jq reads no input,
---null-input, --raw-input, --version, --help and a cluster of short
-options holding n or R, file for a path to an existing file, which jq
-reads in place of stdin, and other for anything else, a long option with
-an n in it included.
-
-  __structs__silt__jq_adapter__classify -nr        ->  no_stdin
-  __structs__silt__jq_adapter__classify --indent   ->  other
-  __structs__silt__jq_adapter__classify out.json   ->  file
-FUN
-__structs__silt__jq_adapter__classify() {
-  __structs__silt__jq_adapter__classify__class=other
-  case "$1" in
-    --argjson)
-      __structs__silt__jq_adapter__classify__class=argjson
-      ;;
-    --arg | --slurpfile | --rawfile)
-      __structs__silt__jq_adapter__classify__class=raw_pair
-      ;;
-    -f | --from-file | -L | --indent)
-      __structs__silt__jq_adapter__classify__class=raw_one
-      ;;
-    --null-input | --raw-input | --version | --help)
-      __structs__silt__jq_adapter__classify__class=no_stdin
-      ;;
-    --*)
-      ;;
-    -*n* | -*R* | -h)
-      __structs__silt__jq_adapter__classify__class=no_stdin
-      ;;
-    *)
-      if [ -f "$1" ]; then
-        __structs__silt__jq_adapter__classify__class='file'
-      fi
-      ;;
-  esac
-}
-
-: <<'FUN'
-Sets __structs__silt__JQ, when it is empty, to the first jq on the PATH,
-walking the PATH by hand since command -v would find the adapter, or to
-the word none when no directory holds one.
-FUN
-__structs__silt__find_jq() {
-  if [ -n "$__structs__silt__JQ" ]; then
-    return 0
-  fi
-  __structs__silt__JQ=none
-  __structs__silt__find_jq__rest="$PATH:"
-  while [ -n "$__structs__silt__find_jq__rest" ]; do
-    __structs__silt__find_jq__dir="${__structs__silt__find_jq__rest%%:*}"
-    __structs__silt__find_jq__rest="${__structs__silt__find_jq__rest#*:}"
-    if [ -f "${__structs__silt__find_jq__dir:-.}/jq" ] && [ -x "${__structs__silt__find_jq__dir:-.}/jq" ]; then
-      __structs__silt__JQ="${__structs__silt__find_jq__dir:-.}/jq"
-      return 0
-    fi
-  done
-}
-
-: <<'FUN'
-Prints true when a jq is installed for the adapter to run, false when
-none is, which is what a verb asks before it takes a jq expression.
-FUN
-__structs__silt__has_jq() {
-  __structs__silt__find_jq
-  if [ "$__structs__silt__JQ" = none ]; then
-    __structs__RESULT=false
-  else
-    __structs__RESULT=true
-  fi
-}
-
-: <<'FUN'
-Sets __structs__silt__as_json__text to <text> as jq reads it: a SILT
-document translated to one line of JSON, and anything else as written,
-since JSON and raw text are jq's own.
+Sets __structs__silt__as_json__text to <text> as a tool that reads JSON
+reads it: a SILT document translated to one line of JSON, and anything
+else as written.
 
   __structs__silt__as_json '0."a":int=1'  ->  {"a":1}
 FUN
@@ -256,44 +48,6 @@ __structs__silt__as_json() {
     return 0
   fi
   silt__to_json __structs__silt__as_json__text "$__structs__silt__as_json__doc"
-}
-
-: <<'FUN'
-Sets __structs__silt__as_json_stream__text to the stream <text> as jq
-reads it: each document, with a blank line between one and the next,
-translated as __structs__silt__as_json translates it, on a line of its
-own; a run of blank lines separates as one does. A SILT document holds no
-blank line, one node per line, and neither does JSON as a verb prints it,
-so a blank line only ever separates two.
-
-  __structs__silt__as_json_stream '0.:int=1
-
-0.:int=2'  ->  1
-             2
-FUN
-__structs__silt__as_json_stream() {
-  __structs__silt__as_json_stream__rest="$1"
-  __structs__silt__as_json_stream__text=""
-  while [ "${__structs__silt__as_json_stream__rest#*"$__structs__silt__NL$__structs__silt__NL"}" != "$__structs__silt__as_json_stream__rest" ]; do
-    __structs__silt__as_json "${__structs__silt__as_json_stream__rest%%"$__structs__silt__NL$__structs__silt__NL"*}"
-    __structs__silt__skip_blank_lines "${__structs__silt__as_json_stream__rest#*"$__structs__silt__NL$__structs__silt__NL"}"
-    __structs__silt__as_json_stream__rest="$__structs__silt__skip_blank_lines__text"
-    __structs__silt__as_json_stream__text="$__structs__silt__as_json_stream__text$__structs__silt__as_json__text$__structs__silt__NL"
-  done
-  __structs__silt__as_json "$__structs__silt__as_json_stream__rest"
-  __structs__silt__as_json_stream__text="$__structs__silt__as_json_stream__text$__structs__silt__as_json__text"
-}
-
-: <<'FUN'
-Sets __structs__silt__skip_blank_lines__text to <text> without the
-newlines it opens with, so a run of blank lines between two documents
-reads as one.
-FUN
-__structs__silt__skip_blank_lines() {
-  __structs__silt__skip_blank_lines__text="$1"
-  while [ "${__structs__silt__skip_blank_lines__text#"$__structs__silt__NL"}" != "$__structs__silt__skip_blank_lines__text" ]; do
-    __structs__silt__skip_blank_lines__text="${__structs__silt__skip_blank_lines__text#"$__structs__silt__NL"}"
-  done
 }
 
 : <<'FUN'
@@ -376,8 +130,7 @@ __structs__silt__read() {
 : <<'FUN'
 Sets __structs__silt__value__doc to the document an argument of @set or
 @push stands for: the value it spells when it is SILT or JSON, and a str
-holding its text otherwise, which is how the jq backend reads an
-argument.
+holding its text otherwise.
 
   __structs__silt__value 'lib/a.sh'  ->  0.:str="lib/a.sh"
   __structs__silt__value '3'         ->  0.:int=3
@@ -428,9 +181,9 @@ __structs__silt__struct() {
 }
 
 : <<'FUN'
-Sets __structs__silt__raw__text to the document <doc> as jq -r prints a
-value: a str as its text, another scalar in its spelling, a null as the
-word, and a map or a list as the document.
+Sets __structs__silt__raw__text to the document <doc> as text: a str as
+its text, another scalar in its spelling, a null as the word, and a map or
+a list as the document.
 
   __structs__silt__raw '0.:str="a b"'  ->  a b
 FUN
@@ -476,7 +229,7 @@ __structs__silt__at() {
 }
 
 : <<'FUN'
-Sets __structs__silt__kind__name to the name jq gives the kind of the
+Sets __structs__silt__kind__name to the name of the kind of the
 document <doc>: object, array, string, number, boolean or null. The empty
 string, which is what a path nothing holds answers, is null.
 
@@ -498,7 +251,7 @@ __structs__silt__kind() {
 }
 
 : <<'FUN'
-Fails, in the words the jq backend refuses with, unless the struct
+Fails, naming the verb <who>, unless the struct
 <value> is of the kind <kind>, object or array. Leaves the registers of
 __structs__silt__at set for the caller.
 
@@ -514,7 +267,7 @@ __structs__silt__require_root() {
 }
 
 : <<'FUN'
-Fails, in the words the jq backend refuses with, unless the struct
+Fails, naming the verb <who>, unless the struct
 <value> holds a list at <path>. Leaves the registers of
 __structs__silt__at set for the caller.
 
@@ -533,8 +286,8 @@ __structs__silt__require_list_at() {
 Sets __structs__silt__plain_path__answer to true when <path> is one SILT
 reads, the root "." or a run of segments, each a bare key (.name), a
 quoted key (."a key"), or a list index (.[3] or [3]), and to false for
-anything else, which is a jq expression: a pipe, a function, an
-iteration or a slice. A setter rather than a predicate, since every @get
+anything else: a pipe, a function, an iteration or a slice. A setter
+rather than a predicate, since every @get
 asks it and the answer must cost no fork.
 
   __structs__silt__plain_path '.a."b-c".[0]'  ->  true
@@ -606,7 +359,7 @@ __structs__silt__plain_path__index() {
 
 : <<'FUN'
 Sets __structs__silt__plain_paths__answer to true when every path among
-<path>... is one SILT reads, and to false when one is a jq expression.
+<path>... is one SILT reads, and to false when one is not.
 
 Usage: __structs__silt__plain_paths <path>...
 FUN
@@ -622,16 +375,27 @@ __structs__silt__plain_paths() {
 }
 
 : <<'FUN'
-What jq -r prints for the value at path $2 of the struct $1: null when
-the path holds nothing. A path that is a jq expression goes to the jq
-backend's implementation, through the adapter, once a jq is installed.
+Fails, saying that <path> is not a path. A path is the root, ".", or a run
+of keys and list indexes.
+
+  __structs__silt__not_a_path '.a | length'
+    ->  structs: '.a | length' is not a path ...
+FUN
+__structs__silt__not_a_path() {
+  fatal "structs: '$1' is not a path. A path is the root, \".\", or keys and list indexes, such as .name.\"a key\"[0]."
+  return 1
+}
+
+: <<'FUN'
+The value at path $2 of the struct $1 as text: a string without its
+quotes, any other scalar as it is written, a map or a list as a struct,
+and null when the path holds nothing. Refuses a path that is not one.
 FUN
 __structs__silt__query_raw() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
-    __structs__require_jq "a jq expression as a path" || return 1
-    __structs__RESULT="$(__structs__jq_form query_raw "$@")"
-    return $?
+    __structs__silt__not_a_path "$2"
+    return 1
   fi
   __structs__silt__at "$1" "$2"
   if [ -z "$__structs__silt__at__doc" ]; then
@@ -643,16 +407,15 @@ __structs__silt__query_raw() {
 }
 
 : <<'FUN'
-The jq type name of the value at path $2 of the struct $1, null when the
-path holds nothing. A path that is a jq expression goes to the jq
-backend's implementation, through the adapter, once a jq is installed.
+The name of the type of the value at path $2 of the struct $1: object,
+array, string, number, boolean or null, and null when the path holds
+nothing. Refuses a path that is not one.
 FUN
 __structs__silt__query_type() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
-    __structs__require_jq "a jq expression as a path" || return 1
-    __structs__RESULT="$(__structs__jq_form query_type "$@")"
-    return $?
+    __structs__silt__not_a_path "$2"
+    return 1
   fi
   __structs__silt__at "$1" "$2"
   __structs__silt__kind "$__structs__silt__at__doc"
@@ -660,11 +423,10 @@ __structs__silt__query_type() {
 }
 
 : <<'FUN'
-The SILT half of __structs__query_first: what jq -r prints for the first
+The SILT half of __structs__query_first: the value, as text, at the first
 of the paths $3... at which the struct $1 holds a value that is not a
 null, and the default $2 when no path does, in one read of the document.
-A path among them that is a jq expression sends the whole call to the jq
-backend's implementation, through the adapter, once a jq is installed.
+Refuses a path that is not one.
 FUN
 __structs__silt__query_first() {
   __structs__silt__query_first__json="$1"
@@ -673,9 +435,8 @@ __structs__silt__query_first() {
 
   __structs__silt__plain_paths "$@"
   if [ "$__structs__silt__plain_paths__answer" = false ]; then
-    __structs__require_jq "a jq expression as a path" || return 1
-    __structs__RESULT="$(__structs__jq_form query_first "$__structs__silt__query_first__json" "$__structs__silt__query_first__default" "$@")"
-    return $?
+    __structs__silt__not_a_path "$*"
+    return 1
   fi
 
   __structs__silt__first_defined "$__structs__silt__query_first__json" "$@"
@@ -691,8 +452,8 @@ __structs__silt__query_first() {
 Sets __structs__silt__first_defined__doc to the value at the first of
 the paths <path>... at which the struct <value> holds a defined value,
 and to the empty string when no path does or <value> is no struct.
-Defined is what the jq backend's first_defined keeps: not a null, not
-the empty string and not the text null.
+Defined is what @defined answers: not a null, not the empty string and
+not the text null.
 
 Usage: __structs__silt__first_defined <value> <path>...
 FUN
@@ -739,8 +500,8 @@ __structs__silt__is_defined() {
 
 : <<'FUN'
 Sets __structs__silt__root__doc to the document @set starts from: the
-struct <value>, or the empty map when <value> is empty or null, which is
-where the jq backend starts too. Fails, naming the verb <who>, when
+struct <value>, or the empty map when <value> is empty or null. Fails,
+naming the verb <who>, when
 <value> is no struct.
 
 Usage: __structs__silt__root <value> <who>
@@ -777,7 +538,7 @@ __structs__silt__set() {
 : <<'FUN'
 Places the value <text> at <path> in __structs__silt__set__doc, reading
 both as @set takes them. A null on the way to the path becomes a map
-first, as jq makes it one. Fails, naming the path, when SILT refuses the
+first. Fails, naming the path, when SILT refuses the
 place.
 
 Usage: __structs__silt__place <path> <text>
@@ -832,8 +593,7 @@ __structs__silt__place__null_parent__map() {
 : <<'FUN'
 The SILT half of @push: appends the values to the list at the root of
 the struct $1, or at the path $2 when more than one argument follows the
-struct, and prints the document. Refuses, as the jq backend does, a path
-that holds no list.
+struct, and prints the document. Refuses a path that holds no list.
 FUN
 __structs__silt__push() {
   __structs__silt__push__json="$1"
@@ -942,8 +702,7 @@ __structs__silt__let() {
 
 : <<'FUN'
 The SILT half of @unwrap. The options object goes unread: a map or a
-list prints as its document either way. An empty value prints nothing,
-which is what jq prints for no input.
+list prints as its document either way. An empty value prints nothing.
 FUN
 __structs__silt__unwrap() {
   if [ -z "$1" ]; then
@@ -975,8 +734,7 @@ __structs__silt__unwrap__compact() {
 
 : <<'FUN'
 Sets __structs__silt__unwrap__json__text to the document <doc> in @unwrap's
-compact form: a str as its text, and any other value as one line of JSON,
-which is what jq -r -c prints.
+compact form: a str as its text, and any other value as one line of JSON.
 FUN
 __structs__silt__unwrap__json() {
   case "$1" in
@@ -1025,7 +783,8 @@ __structs__silt__scalar__json() {
 }
 
 : <<'FUN'
-Prints the scalar <doc> as jq -r prints it.
+Prints the scalar <doc> as text: a str without its quotes, and any other
+scalar as it is written.
 FUN
 __structs__silt__scalar__raw() {
   __structs__silt__raw "$1"
@@ -1072,9 +831,8 @@ __structs__silt__shift() {
 
 : <<'FUN'
 The SILT half of @take: the first $2 elements of the list $1, and the
-whole list with a warning when it has fewer. Refuses, in the words the jq
-backend uses, a count that is not a whole number of 0 or more and a value
-that is not a list.
+whole list with a warning when it has fewer. Refuses a count that is not
+a whole number of 0 or more and a value that is not a list.
 FUN
 __structs__silt__take() {
   case "$2" in
@@ -1102,8 +860,8 @@ __structs__silt__compact() {
 
 : <<'FUN'
 The SILT half of @sum: the total of the numbers in the list, a null
-among them counting for nothing as it does in jq's add, and an integral
-total printed without a fraction as jq prints it.
+among them counting for nothing, and a whole total printed without a
+fraction.
 
   @sum "[1,null,3]"  ->  4
   @sum "[1.5,2.5]"   ->  4
@@ -1131,9 +889,8 @@ __structs__silt__sum__is_number() {
 }
 
 : <<'FUN'
-Sets __structs__silt__sum__integral__text to the number <text> as jq
-prints it: a fraction of nothing but zeros dropped, and any other number
-as it is.
+Sets __structs__silt__sum__integral__text to the number <text> without a
+fraction of nothing but zeros, and any other number as it is.
 
   __structs__silt__sum__integral 4.0   ->  4
   __structs__silt__sum__integral 2.50  ->  2.5
@@ -1184,8 +941,8 @@ __structs__silt__concat() {
 }
 
 : <<'FUN'
-The SILT half of @unique: the distinct elements in jq's order, through
-sort.awk beside this file.
+The SILT half of @unique: the distinct elements in the order of values
+that sort.awk beside this file gives.
 FUN
 __structs__silt__unique() {
   __structs__silt__read "@unique" "$1" || return 1
@@ -1195,8 +952,9 @@ __structs__silt__unique() {
 }
 
 : <<'FUN'
-Prints the SILT list $1 with its members in jq's order of values, the
-way sort.awk beside this file spells it.
+Prints the SILT list $1 with its members in the order of values that
+sort.awk beside this file gives: null, false, true, numbers, strings,
+lists, then maps.
 FUN
 __structs__silt__sorted() {
   println "$1" | LC_ALL=C awk -f "$__structs__DIR/silt/sort.awk"
@@ -1374,8 +1132,8 @@ __structs__silt__entries() {
 }
 
 : <<'FUN'
-The SILT half of @keys: a map's keys in sorted order, as the jq backend
-gives them, and a list's indices. The order is one awk.
+The SILT half of @keys: a map's keys in sorted order, and a list's
+indices. The order is one awk.
 FUN
 __structs__silt__keys() {
   __structs__silt__read "@keys" "$1" || return 1
@@ -1394,14 +1152,14 @@ __structs__silt__values() {
 }
 
 : <<'FUN'
-The SILT half of @join. A template argument is a jq expression, which
-only the jq backend can evaluate, so one refuses by name here.
+The SILT half of @join: the elements of the list $1 as text, with the
+separator $2 between them. Refuses a third argument, since @join takes
+none.
 FUN
 __structs__silt__join() {
   if [ "${3:-.}" != "." ]; then
-    __structs__require_jq "@join with a template" || return 1
-    __structs__RESULT="$(__structs__jq_form join "$@")"
-    return $?
+    fatal "@join: takes a list and a separator, and no template. Change each element first, then join them."
+    return 1
   fi
   __structs__silt__read "@join" "$1" || return 1
   silt__join __structs__silt__join__text "$__structs__silt__read__doc" "${2:-}" || return 1
@@ -1483,7 +1241,8 @@ __structs__silt__merge__lay() {
 Sets __structs__silt__merge__combined__doc to the value to place at
 <path> of __structs__silt__MERGED: the list already there with the list
 <value> after it when both are lists and <how> is concat, the distinct
-values of both in jq's order when <how> is union, and <value> otherwise.
+values of both in the order @unique gives when <how> is union, and
+<value> otherwise.
 
 Usage: __structs__silt__merge__combined <path> <value> <how>
 FUN
@@ -1524,16 +1283,14 @@ __structs__silt__deepmerge() {
 
 : <<'FUN'
 The SILT face of @pluck: the value at the path $2 inside each element of
-$1, as a list, null where an element holds nothing there. A path that is
-a jq expression, .claimed[] among them, goes to the jq backend's
-implementation, through the adapter, once a jq is installed.
+$1, as a list, null where an element holds nothing there. Refuses a path
+that is not one.
 FUN
 __structs__silt__pluck() {
   __structs__silt__plain_path "$2"
   if [ "$__structs__silt__plain_path__answer" = false ]; then
-    __structs__require_jq "a jq expression as a path" || return 1
-    __structs__RESULT="$(__structs__jq_form pluck "$@")"
-    return $?
+    __structs__silt__not_a_path "$2"
+    return 1
   fi
   __structs__silt__read "@pluck" "$1" || return 1
   __structs__normalized_path "$2"
@@ -1542,20 +1299,9 @@ __structs__silt__pluck() {
 }
 
 : <<'FUN'
-The half of @project whose constructor computes a member, a jq form: the
-jq backend's implementation, through the adapter, once a jq is installed
-to run it.
-FUN
-__structs__silt__project__computed() {
-  __structs__require_jq "@project with a computed member" || return 1
-  __structs__RESULT="$(__structs__jq_form project "$@")"
-}
-
-: <<'FUN'
 The SILT face of @project: each element of the list $1 as a map of the
-keys the constructor $2 names, "{name, color}". A constructor that
-computes a member, "{label: .name}", is a jq expression and runs through
-the installed jq, or refuses by name when none is.
+keys the constructor $2 names, "{name, color}". Refuses a constructor
+that computes a member, such as "{label: .name}".
 FUN
 __structs__silt__project() {
   __structs__silt__project__keys="$2"
@@ -1570,8 +1316,8 @@ __structs__silt__project() {
   __structs__silt__project__keys="${__structs__silt__project__keys%\}}"
   case "$__structs__silt__project__keys" in
     *[!A-Za-z0-9_,\ ]*)
-      __structs__silt__project__computed "$@"
-      return $?
+      fatal "@project: expected the names of members (e.g. {name, color}), got '$2'"
+      return 1
       ;;
   esac
   __structs__silt__require_root "@project" "$1" array || return 1
@@ -1598,15 +1344,13 @@ __structs__silt__flatten() {
 }
 
 : <<'FUN'
-The SILT face of @dump: the struct $1 as JSON over several lines, as jq
-prints a value. A filter $2 other than "." is a jq expression and refuses
-by name.
+The SILT face of @dump: the struct $1 as JSON over several lines, with two
+spaces for each level. Refuses a second argument, since @dump takes none.
 FUN
 __structs__silt__dump() {
   if [ "${2:-.}" != "." ]; then
-    __structs__require_jq "@dump with a filter" || return 1
-    __structs__RESULT="$(__structs__jq_form dump "$@")"
-    return $?
+    fatal "@dump: takes a struct and no filter. Use @pick or @without for the members to print."
+    return 1
   fi
   __structs__silt__read "@dump" "$1" || return 1
   SILT_DUMP=json silt__dump __structs__silt__dump__text "$__structs__silt__read__doc" || return 1
