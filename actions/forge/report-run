@@ -95,7 +95,7 @@ __report_run__OUTCOMES="$__at1"
 __report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
 
 # CONST: The program that puts this run's values into the ticket's prose.
-__report_run__TICKET_RENDER="$SHELLOPS_DIR/actions/forge/report-run.ticket.jq"
+__report_run__TICKET_RENDER="$SHELLOPS_DIR/actions/forge/report-run.ticket.awk"
 
 main() {
   parse_args "$@"
@@ -261,7 +261,8 @@ ticket() {
   __ticket__template="$(cat "$__report_run__TICKET_TEMPLATE")" || return 1
 
   @get __ticket__get_8 "$1" '.url' '(the forge reported no run page)'
-  @jq __ticket__out "$__report_run__TICKET_RENDER" "$__ticket__template" \
+  @run_awk __ticket__out "$__report_run__TICKET_RENDER" "$__ticket__template" \
+    --arg names 'forge sha url status_name' \
     --arg forge "$ARG_FORGE" \
     --arg sha "$ARG_SHA" \
     --arg url "$__ticket__get_8" \

@@ -73,14 +73,15 @@ filed_ticket() {
 #
 #   $1 forge   $2 workflow   $3 sha   $4 run url
 expected_ticket() {
-  jq -c \
+  @run_awk __expected_ticket__out \
+    "$SHELLOPS_DIR/actions/forge/report-run.ticket.awk" \
+    "$(cat "$SHELLOPS_DIR/actions/forge/report-run.ticket.json")" \
+    --arg names 'forge sha url status_name' \
     --arg forge "$1" \
-    --arg workflow "$2" \
     --arg sha "$3" \
     --arg url "$4" \
-    --arg status_name "$1/$2" \
-    -f "$SHELLOPS_DIR/actions/forge/report-run.ticket.jq" \
-    "$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
+    --arg status_name "$1/$2"
+  json_of "$__expected_ticket__out"
 }
 
 @test "report-run: waits on the named forge for the commit, with that forge's token" {
