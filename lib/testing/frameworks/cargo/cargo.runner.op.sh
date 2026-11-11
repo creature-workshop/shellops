@@ -343,10 +343,10 @@ FUN
     __cargo_discover_all__candidates="$(testing__glob_files_by_area "$2" "$3" "$4")"
     __cargo_discover_all__roots="$(testing__frameworks__cargo__package_roots)"
 
-    @jq __at_out "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.jq" \
+    @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.awk" \
       "$__cargo_discover_all__candidates" \
-      -L "$SHELLOPS_DIR/lib/testing/jq" \
-      --argjson roots "$__cargo_discover_all__roots"
+      --with "$__cargo_discover_all__roots" \
+      --load "$SHELLOPS_DIR/lib/testing/testing.awk"
     println "$__at_out"
   }
 
