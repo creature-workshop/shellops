@@ -17,7 +17,8 @@ answers three questions:
 A "suite" is the framework-shaped bucket a test belongs to (e.g. "bats", "go").
 Its "runner" field is opaque here -- only the adapter layer interprets it.
 Discovery draws on the git index for $PROJ, so a test is a file the repo tracks;
-the matching itself lives in co-located .jq filters run through @jq.
+the matching itself is in the awk programs beside this file, run through
+@run_awk.
 MODULE
 
 : <<'CONST'
@@ -25,17 +26,6 @@ This module's directory, resolved under $SHELLOPS_DIR rather than a captured
 BASH_SOURCE dir (POSIX sh has none), so a relocated tree resolves the same way.
 CONST
 __testing__resolver__DIR="$SHELLOPS_DIR/lib/testing"
-
-:<<'FUN'
-The path of a co-located jq filter, by name.
-
-  $1  the filter's basename, without the .jq extension
-
-Usage: @jq "$(__testing__resolver__filter areas_for_paths)" "$areas"
-FUN
-__testing__resolver__filter() {
-  println "$__testing__resolver__DIR/$1.jq"
-}
 
 : <<'CONST'
 The ceiling on a struct handed to jq as a --argjson value. Linux caps a single
@@ -51,13 +41,6 @@ would exec -- and the guard below reports that refusal rather than leaving a
 failure the caller cannot see.
 CONST
 __testing__resolver__MAX_ARGV_BYTES=131071
-
-: <<'CONST'
-The testing jq module library, handed to jq with -L so a co-located filter can
-`include "testing"` -- the pathname, glob and area-coverage rules the resolver
-and the scorecard both select by.
-CONST
-__testing__resolver__JQLIB="$__testing__resolver__DIR/jq"
 
 : <<'CONST'
 The rules the testing awk programs share, loaded ahead of a program that
@@ -208,7 +191,11 @@ Per suite, the result is the de-duplicated union of the named areas'
 Usage: testing__tests_for_areas "$areas" "$area_names"
 PUB_FUN
 testing__tests_for_areas() {
-  @jq __testing__tests_for_areas__out "$(__testing__resolver__filter tests_for_areas)" "$1" --argjson names "$2"
+  @run_awk __testing__tests_for_areas__out \
+    "$__testing__resolver__DIR/tests_for_areas.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES" \
+    --with "$2"
   println "$__testing__tests_for_areas__out"
 }
 
@@ -301,8 +288,11 @@ testing__attach_own_tests() {
   __testing__attach_own_tests__derived="$(__testing__resolver__derive_all "$1" "$2")" || return 1
   testing__resolver__fits_argv "the derived test map" \
     "$__testing__attach_own_tests__derived" || return 1
-  @jq __testing__attach_own_tests__out "$(__testing__resolver__filter attach_merge)" "$1" \
-    --argjson derived "$__testing__attach_own_tests__derived"
+  @run_awk __testing__attach_own_tests__out \
+    "$__testing__resolver__DIR/attach_merge.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES" \
+    --with "$__testing__attach_own_tests__derived"
   println "$__testing__attach_own_tests__out"
 }
 
@@ -333,9 +323,11 @@ FUN
 __testing__resolver__attach_importers() {
   __testing__resolver__attach_importers__edges="$(__testing__resolver__import_edges)" || return 1
 
-  @jq __testing__resolver__attach_importers__out "$(__testing__resolver__filter attach_importers)" "$1" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson edges "$__testing__resolver__attach_importers__edges"
+  @run_awk __testing__resolver__attach_importers__out \
+    "$__testing__resolver__DIR/attach_importers.awk" \
+    "$1" \
+    --load "$__testing__resolver__RULES" \
+    --with "$__testing__resolver__attach_importers__edges"
   println "$__testing__resolver__attach_importers__out"
 }
 
@@ -396,12 +388,13 @@ __testing__resolver__derive_all() {
   testing__resolver__fits_argv "the runner-derived test map" \
     "$__testing__resolver__derive_all__runner" || return 1
 
-  @jq __testing__resolver__derive_all__out "$(__testing__resolver__filter derive_all)" \
+  @run_awk __testing__resolver__derive_all__out \
+    "$__testing__resolver__DIR/derive_all.awk" \
     "$(__testing__resolver__tracked_files)" \
-    -L "$__testing__resolver__JQLIB" \
-    --argjson areas "$1" \
-    --argjson suites "$__testing__resolver__derive_all__resolved" \
-    --argjson runner "$__testing__resolver__derive_all__runner"
+    --load "$__testing__resolver__RULES" \
+    --with "$1" \
+    --with "$__testing__resolver__derive_all__resolved" \
+    --with "$__testing__resolver__derive_all__runner"
   println "$__testing__resolver__derive_all__out"
 }
 
