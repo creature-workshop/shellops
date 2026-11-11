@@ -5,4 +5,4 @@
 # the whole graph under dependencies.imports of .ops/lock. A pin moves in a
 # merge request of its own.
 strata:
-  commit: c30a229c20e4eb028661106885e4eddcb6b1615e
+  commit: 2f73ac6d385b411144941791679262592cae1ea2
