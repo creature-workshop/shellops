@@ -50,7 +50,7 @@ wait_options() {
 
 # The commit status recorded, without the token.
 recorded_status() {
-  jq -c 'del(.token)' "$STATUS_LOG"
+  struct_without "$(cat "$STATUS_LOG")" . token
 }
 
 none='{"data":{"issues":{"nodes":[]}}}'
@@ -60,12 +60,12 @@ created='{"data":{"issueCreate":{"success":true,"issue":{"id":"iss-2","identifie
 
 # The variables the Nth request (1-based) sent, as JSON.
 variables_of() {
-  http_mock_body_log | sed -n "${1}p" | jq -c '.variables'
+  json_at "$(http_mock_body_log | sed -n "${1}p")" .variables
 }
 
 # The ticket the action filed, as the {title, body} the template describes.
 filed_ticket() {
-  variables_of 3 | jq -c '{title: .title, body: .description}'
+  shaped "$(variables_of 3)" title .title body .description
 }
 
 # The template beside the action, rendered for one run: the ticket the action
@@ -166,7 +166,7 @@ expected_ticket() {
   assert_equal "$(json_of "$(variables_of 1)")" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
   assert_equal "$(text_at "$(variables_of 3)" .title)" "Red run on forgejo/site"
   assert_equal "$(text_at "$(variables_of 3)" .teamId)" "team-1"
-  assert_equal "$(variables_of 3 | jq -r .description | head -1)" "forgejo failed its run on commit abc: https://forgejo/runs/469"
+  assert_equal "$(text_at "$(variables_of 3)" .description | head -1)" "forgejo failed its run on commit abc: https://forgejo/runs/469"
 }
 
 @test "report-run: the ticket's title and body are the template's prose, filled with this run's values" {
@@ -188,7 +188,7 @@ expected_ticket() {
 
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS
   assert_success
-  assert_equal "$(variables_of 3 | jq -r '.description' | head -1)" \
+  assert_equal "$(text_at "$(variables_of 3)" .description | head -1)" \
     "forgejo failed its run on commit abc: (the forge reported no run page)"
 }
 

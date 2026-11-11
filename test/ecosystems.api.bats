@@ -23,9 +23,11 @@ teardown() {
 # A manifest the schema accepts: shellops's own, its ecosystems replaced by
 # the object $1, or removed when $1 is empty.
 declare_ecosystems() {
-  jq --argjson e "${1:-null}" \
-    'if $e == null then del(.ecosystems) else .ecosystems = $e end' \
-    "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$TMPROOT/manifest.json"
+  if [ -n "${1:-}" ] && [ "$1" != null ]; then
+    json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$TMPROOT/manifest.json" .ecosystems "$1"
+  else
+    json_file_without "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$TMPROOT/manifest.json" ecosystems
+  fi
 }
 
 # The registered ecosystem $1, its roles replaced by ones that record what

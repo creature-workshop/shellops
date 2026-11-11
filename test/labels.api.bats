@@ -44,14 +44,11 @@ write_manifest() {
 
   local labels="$output"
   local count
-  count="$(jq 'keys | length' <<< "$labels")"
+  count="$(count_at "$labels")"
   assert_equal "$count" "11"
 
-  run jq -e 'has("testing")' <<< "$labels"
-  assert_success
-
-  run jq -e 'has("blizz") | not' <<< "$labels"
-  assert_success
+  assert_equal "$(has_member "$labels" . testing)" true
+  assert_equal "$(has_member "$labels" . blizz)" false
 }
 
 @test "labels__merged_labels: includes version transition meta labels by default" {

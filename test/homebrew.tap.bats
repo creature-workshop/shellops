@@ -53,7 +53,8 @@ make_repo() {
 
 # Records version $1 in the manifest, commits, and tags the commit with $1.
 release() {
-  jq --arg v "$1" '.latest = $v' "$WORK/manifest.json" > "$WORK/manifest.next" && mv "$WORK/manifest.next" "$WORK/manifest.json"
+  @encode_string __release__version "$1"
+  json_file_with "$WORK/manifest.json" "$WORK/manifest.json" .latest "$__release__version"
   git_w add manifest.json
   git_w commit -q -m "chore: release $1"
   git_w tag -a -m "$1" "$1"

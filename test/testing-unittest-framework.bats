@@ -227,5 +227,5 @@ STUB
 }
 
 @test "strategies: unittest opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(unittest_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(unittest_strategies)")" '["sibling","filename"]'
 }

@@ -16,7 +16,7 @@ setup() {
 
   FILE="$BATS_TEST_TMPDIR/tool-1.0.0.tar.gz"
   printf 'bytes\n' > "$FILE"
-  OPTS="$(jq -cn --arg path "$FILE" '{owner:"o",package:"tool",version:"1.0.0",filename:"tool-1.0.0.tar.gz",filepath:$path,token:"t"}')"
+  @obj OPTS .owner o .package tool .version '"1.0.0"' .filename tool-1.0.0.tar.gz .filepath "$FILE" .token t
 }
 
 @test "forgejo__upload_package_file: puts the file under the owner, package and version" {
@@ -48,11 +48,11 @@ setup() {
 }
 
 @test "forgejo__upload_package_file: without a file or a package it fails before asking" {
-  run --separate-stderr forgejo__upload_package_file "$(jq -c '.filename = ""' <<< "$OPTS")"
+  run --separate-stderr forgejo__upload_package_file "$(struct_with "$OPTS" .filename '""')"
   assert_failure
   grep -q "no filename for" <<< "$stderr"
 
-  run --separate-stderr forgejo__upload_package_file "$(jq -c '.version = ""' <<< "$OPTS")"
+  run --separate-stderr forgejo__upload_package_file "$(struct_with "$OPTS" .version '""')"
   assert_failure
   grep -q "no version for tool-1.0.0.tar.gz" <<< "$stderr"
 
@@ -67,7 +67,7 @@ setup() {
   http_mock_enqueue_error 409 '{"message":"file already exists"}'
 
   @arr at1 "$FILE" "$OTHER"
-  run --separate-stderr forgejo__publish_package_files "$(jq -c 'del(.filename, .filepath)' <<< "$OPTS")" "$at1"
+  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$at1"
   assert_success
   assert_equal "$(json_of "$output")" '{"uploaded":1,"present":1}'
   grep -q "tool-1.0.0-other.tar.gz is already in the registry" <<< "$stderr"
@@ -81,6 +81,6 @@ setup() {
   http_mock_enqueue_error 500 '{"message":"boom"}'
 
   @arr at2 "$FILE"
-  run --separate-stderr forgejo__publish_package_files "$(jq -c 'del(.filename, .filepath)' <<< "$OPTS")" "$at2"
+  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$at2"
   assert_failure
 }

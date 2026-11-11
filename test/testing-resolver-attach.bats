@@ -85,7 +85,7 @@ teardown() {
   assert_success
   assert_equal "$(json_at "$output" .lib.tests.bats)" '["test/string.api.bats"]'
   assert_equal "$(json_at "$output" .parser.tests.go)" '["pkg/parser/parser_test.go"]'
-  assert_equal "$(jq -r '.lib.tests.go // "absent"' <<< "$output")" "absent"
+  assert_equal "$(json_at "$output" .lib.tests.go)" null
 }
 
 @test "attach_tests: leaves tests empty when nothing matches" {

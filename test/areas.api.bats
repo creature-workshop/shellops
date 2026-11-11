@@ -69,7 +69,7 @@ write_manifest() {
 
   run areas__load_areas_config
   assert_success
-  assert_equal "$(jq -r '.areas | keys[0]' <<< "$output")" "inline"
+  assert_equal "$(text_at "$(keys_at "$output" .areas)" '.[0]')" "inline"
 }
 
 @test "areas__load_areas_config: a missing testmap path logs an error and resolves to none" {
@@ -476,7 +476,7 @@ write_manifest() {
 
   run areas__compute_areas "$config"
   assert_success
-  assert_equal "$(jq -c 'map_values(.inert)' <<< "$output")" '{"docs":true,"lib":false,"cli":false}'
+  assert_equal "$(shaped "$output" docs .docs.inert lib .lib.inert cli .cli.inert)" '{"docs":true,"lib":false,"cli":false}'
 }
 
 @test "areas__compute_areas: a child inherits inert from the nearest ancestor that declares tests, unless it declares its own" {
@@ -484,5 +484,6 @@ write_manifest() {
 
   run areas__compute_areas "$config"
   assert_success
-  assert_equal "$(jq -c 'map_values(.inert)' <<< "$output")" '{"grp":true,"grp.kid":true,"grp.tested":false,"code":false,"code.deep":false}'
+  assert_equal "$(shaped "$output" grp .grp.inert grp.kid '."grp.kid".inert' grp.tested '."grp.tested".inert' code .code.inert code.deep '."code.deep".inert')" '{"grp":true,"grp.kid":true,"grp.tested":false,"code":false,"code.deep":false}'
+  assert_equal "$(count_at "$output")" 5
 }

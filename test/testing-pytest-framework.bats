@@ -227,5 +227,5 @@ STUB
 }
 
 @test "strategies: pytest opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(pytest_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(pytest_strategies)")" '["sibling","filename"]'
 }

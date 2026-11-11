@@ -261,7 +261,7 @@ mock_workspace_members() {
   # so the bare fragment carries no discovery property of its own.
   @get at7 "$(cargo_suite_schema)" '.properties.discovery' 'absent'
   assert_equal "$at7" "absent"
-  assert_equal "$(printf '%s' "$(cargo_strategies)" | jq -c '.')" '["native"]'
+  assert_equal "$(json_of "$(cargo_strategies)")" '["native"]'
 }
 
 @test "ignore_patterns: a string is one pattern, a list is itself, empties drop out" {

@@ -90,7 +90,7 @@ calls() { cat "$CALLS"; }
 @test "run: --env with a type alone sets the type and no name, under the provider's block" {
   run --separate-stderr main --text "go" --env machine --no-hand-back
   assert_success
-  assert_equal "$(jq -c .cursor.env < "$OPTS_SEEN")" '{"type":"machine"}'
+  assert_equal "$(json_at "$(cat "$OPTS_SEEN")" .cursor.env)" '{"type":"machine"}'
 }
 
 @test "run: a run that ends ERROR still prints the struct, and exits 1 naming the status" {

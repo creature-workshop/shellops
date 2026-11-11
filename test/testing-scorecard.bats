@@ -171,9 +171,9 @@ make_untracked_specs_proj() {
   [ "$status" -eq 0 ]
   # The tracked, unmapped file IS reported -> git ls-files saw the tracked
   # set (so the exclusion below isn't passing on an empty list).
-  [ "$(jq -r '.gaps.unmapped.files | index("extra.txt")' <<<"$output")" != "null" ]
+  @println "$(json_at "$output" .gaps.unmapped.files)" | grep -qxF -- "extra.txt"
   # The untracked file is omitted by git ls-files -> never reported.
-  [ "$(jq -r '.gaps.unmapped.files | index("scratch.tmp")' <<<"$output")" = "null" ]
+  [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "scratch.tmp")" ]
 }
 
 # The dead-entry and orphan checks read the same tracked set discovery reads:
@@ -278,7 +278,7 @@ make_untracked_specs_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.gaps.unmapped.files | index("test/covered.bats")' <<<"$output")" = "null" ]
+  [ -z "$(@println "$(json_at "$output" .gaps.unmapped.files)" | grep -xF -- "test/covered.bats")" ]
 }
 
 # A mapping with every path covered, one area tested and one area that is code

@@ -27,7 +27,9 @@ EOF
 
 # A comment whose body is the given lines, as the backends hand it to us.
 comment() {
-  jq -cn --arg body "$(printf '%s\n' "$@")" '{body: $body}'
+  @encode_string __comment__body "$(printf '%s\n' "$@")"
+  @obj __comment__out .body "$__comment__body"
+  json_of "$__comment__out"
 }
 
 # Imports the facade with SHELLOPS_FORGE=$1, loads that adaptor ahead of the
@@ -266,9 +268,7 @@ EOF
   # What a quotation means does not change with the backend; only the evidence
   # that this is a reply at all does.
   run on_forge gitlab \
-    "forge__comment_authored_body '$(jq -cn --arg b '> which issues?
-
-ABC-1' '{type: "DiscussionNote", body: $b}')'"
+    "forge__comment_authored_body '{\"type\":\"DiscussionNote\",\"body\":\"> which issues?\\n\\nABC-1\"}'"
 
   assert_success
   assert_output "ABC-1"
@@ -278,9 +278,7 @@ ABC-1' '{type: "DiscussionNote", body: $b}')'"
   # Threads on the diff are replies by construction, so the quotation is what
   # the replier answered, not what they wrote.
   run on_forge gitlab \
-    "forge__comment_authored_body '$(jq -cn --arg b '> OPS-412
-
-Agreed, and OPS-415 is the wider one.' '{type: "DiffNote", body: $b}')'"
+    "forge__comment_authored_body '{\"type\":\"DiffNote\",\"body\":\"> OPS-412\\n\\nAgreed, and OPS-415 is the wider one.\"}'"
 
   assert_success
   assert_output "Agreed, and OPS-415 is the wider one."

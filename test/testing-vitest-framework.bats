@@ -199,5 +199,5 @@ write_vitest_list_stub() {
 }
 
 @test "strategies: vitest opts into its own native strategy" {
-  assert_equal "$(printf '%s' "$(vitest_strategies)" | jq -c '.')" '["native"]'
+  assert_equal "$(json_of "$(vitest_strategies)")" '["native"]'
 }

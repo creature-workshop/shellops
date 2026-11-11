@@ -61,7 +61,7 @@ fake_options() {
   agents__load_adaptors "$SHELLOPS_DIR/lib/agents/fixtures"
   assert_equal "$(kinded_token_env_name)" "KINDED_KEY"
   assert_equal "$(agents__adaptor_registered kinded)" true
-  assert_equal "$(jq -r 'map(select(. == "kinded")) | length' <<< "$(agents__adaptor_ids)")" "1"
+  assert_equal "$(@println "$(agents__adaptor_ids)" | grep -cxF kinded)" "1"
   run agents__load_adaptors "$BATS_TEST_TMPDIR/nothing-here"
   assert_success
 }
@@ -114,7 +114,8 @@ fake_options() {
   declare_providers '{"fake":{"env":{"type":"pool"}},"cursor":{"env":{"type":"machine"}}}'
   run agents__new_run_options
   assert_equal "$(text_at "$output" .provider)" ""
-  assert_equal "$(jq -c '[has("fake"), has("cursor")]' <<< "$output")" '[false,false]'
+  assert_equal "$(has_member "$output" . fake)" false
+  assert_equal "$(has_member "$output" . cursor)" false
   run agents__new_run_options cursor
   assert_equal "$(text_at "$output" .provider)" "cursor"
   assert_equal "$(json_at "$output" .cursor)" '{"env":{"type":"machine"}}'

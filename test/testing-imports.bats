@@ -162,7 +162,7 @@ repo_edges() {
 @test "testing__imports__import_edges: reads this repo's own imports through SHELLOPS_DIR" {
   edges="$(repo_edges)"
 
-  assert_equal "$(jq 'index({"from":"lib/testing/scorecard/api.sh","to":"lib/git/api.sh"}) != null' <<<"$edges")" true
+  json_of "$edges" | grep -qF -- '{"from":"lib/testing/scorecard/api.sh","to":"lib/git/api.sh"}'
 }
 
 # A workspace of four crates: b and c depend on a through the root's
@@ -194,6 +194,6 @@ make_workspace_proj() {
 @test "testing__imports__import_edges: reads this repo's own workspace" {
   edges="$(repo_edges)"
 
-  assert_equal "$(jq 'index({"from":"engine/cli/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
-  assert_equal "$(jq 'index({"from":"engine/parser/fuzz/Cargo.toml","to":"engine/parser/Cargo.toml"}) != null' <<<"$edges")" true
+  json_of "$edges" | grep -qF -- '{"from":"engine/cli/Cargo.toml","to":"engine/parser/Cargo.toml"}'
+  json_of "$edges" | grep -qF -- '{"from":"engine/parser/fuzz/Cargo.toml","to":"engine/parser/Cargo.toml"}'
 }

@@ -115,7 +115,7 @@ teardown() {
   run testing__attach_tests "$areas" "$suites"
   assert_success
   assert_equal "$(json_at "$output" .a.tests.rust)" '["pkg/a.rs"]'
-  assert_equal "$(jq -r '.ghost // "absent"' <<< "$output")" "absent"
+  assert_equal "$(json_at "$output" .ghost)" null
 }
 
 @test "glob_files_by_area: returns each area's matching files, sorted and unique" {

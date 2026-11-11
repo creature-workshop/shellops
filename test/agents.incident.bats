@@ -19,7 +19,7 @@ teams='{"data":{"teams":{"nodes":[{"id":"team-1","name":"Ops","key":"OPS","state
 
 # The variables the Nth request (1-based) sent, as JSON.
 variables_of() {
-  http_mock_body_log | sed -n "${1}p" | jq -c '.variables'
+  json_at "$(http_mock_body_log | sed -n "${1}p")" .variables
 }
 
 @test "agents__incident_open: with none open, creates the ticket on the team keyed and prints it" {

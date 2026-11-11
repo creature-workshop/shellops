@@ -32,7 +32,7 @@ record_file() {
   @arr at1
   run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at1"
   assert_success
-  assert_equal "$(jq -c '.escapes' "$(record_file one)")" '[]'
+  assert_equal "$(json_at "$(cat "$(record_file one)")" .escapes)" '[]'
 }
 
 @test "testing__metrics__record_verdict: each selector's own escapes go beside the verdict when given, and the record validates" {
@@ -40,7 +40,7 @@ record_file() {
 
   run --separate-stderr testing__metrics__record_verdict "$(record_file one)" '["test/a.bats"]' '{"areas":[],"trace":["test/a.bats"]}'
   assert_success
-  assert_equal "$(jq -c '.selector_escapes' "$(record_file one)")" '{"areas":[],"trace":["test/a.bats"]}'
+  assert_equal "$(json_at "$(cat "$(record_file one)")" .selector_escapes)" '{"areas":[],"trace":["test/a.bats"]}'
   run @validate "$(cat "$(record_file one)")" "$SHELLOPS_DIR/schema/testing-metrics.schema.json"
   assert_success
 }
@@ -51,8 +51,8 @@ record_file() {
   @arr at2 test/a.bats test/b.bats
   run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at2"
   assert_success
-  assert_equal "$(jq -c '.escapes' "$(record_file one)")" '["test/a.bats","test/b.bats"]'
-  assert_equal "$(jq -c '.selection.reason' "$(record_file one)")" '"impacted_areas"'
+  assert_equal "$(json_at "$(cat "$(record_file one)")" .escapes)" '["test/a.bats","test/b.bats"]'
+  assert_equal "$(json_at "$(cat "$(record_file one)")" .selection.reason)" '"impacted_areas"'
 }
 
 @test "testing__metrics__record_verdict: the judged record still reads back through the schema" {
@@ -79,5 +79,5 @@ record_file() {
   run --separate-stderr testing__metrics__record_verdict "$(record_file one)" "$at5"
   assert_success
   assert_equal "$(grep -c 'refusing to write a verdict' <<< "$stderr")" 1
-  assert_equal "$(jq 'has("escapes")' "$(record_file one)")" 'false'
+  assert_equal "$(has_member "$(cat "$(record_file one)")" . escapes)" 'false'
 }

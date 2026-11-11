@@ -47,7 +47,7 @@ function http_mock_reset() {
 
 function http_mock_enqueue() {
   local compact
-  if compact="$(jq -e -c . <<< "$1" 2>/dev/null)"; then
+  if compact="$(json_of "$1")"; then
     printf '%s\n' "$compact" >> "$__http_mock__QUEUE_FILE"
     return 0
   fi
@@ -65,7 +65,13 @@ function http_mock_enqueue_fail() {
 # A non-2xx answer: the request fails the way the real one does, with the
 # status and body left where http__last_body reads them.
 function http_mock_enqueue_error() {
-  jq -n -c --arg status "$1" --arg body "$2" '{"__http_mock_error__":{"status":$status,"body":$body}}' >> "$__http_mock__QUEUE_FILE"
+  @encode_string __http_mock_enqueue_error__status "$1"
+  @encode_string __http_mock_enqueue_error__body "$2"
+  @obj __http_mock_enqueue_error__error \
+    .status "$__http_mock_enqueue_error__status" \
+    .body "$__http_mock_enqueue_error__body"
+  @obj __http_mock_enqueue_error__out .__http_mock_error__ "$__http_mock_enqueue_error__error"
+  json_of "$__http_mock_enqueue_error__out" >> "$__http_mock__QUEUE_FILE"
 }
 
 function http_mock_enqueue_file() {

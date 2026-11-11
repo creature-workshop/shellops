@@ -140,7 +140,7 @@ linear__intake__update() { printf "update %s %s\n" "$1" "$(@to_json __logged "$2
   assert_output --partial 'docs@example.com: unchanged on linear'
   run cat "$LOG"
   assert_line --index 1 'get hand-made'
-  run jq -r '.intake["docs@example.com"].id' "$OWNER/.ops/lock"
+  run text_at "$(cat "$OWNER/.ops/lock")" '.intake."docs@example.com".id'
   assert_output 'hand-made'
 }
 

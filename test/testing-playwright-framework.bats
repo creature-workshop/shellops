@@ -135,5 +135,5 @@ write_playwright_stub() {
 }
 
 @test "strategies: playwright opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(playwright_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(playwright_strategies)")" '["sibling","filename"]'
 }

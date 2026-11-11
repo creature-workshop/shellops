@@ -43,7 +43,8 @@ EOF
 }
 
 opts() {
-  jq -cn --arg forge "$1" '{forge: $forge, owner: "a", repo: "b", sha: "abc", timeout_seconds: 60, interval_seconds: 10, grace_seconds: 20, token: ""}'
+  @obj __opts__out .forge "$1" .owner a .repo b .sha abc .timeout_seconds 60 .interval_seconds 10 .grace_seconds 20 .token ''
+  json_of "$__opts__out"
 }
 
 @test "forge__wait_for_run: waits through the mirror's delay and the run, then prints the outcome" {
@@ -134,7 +135,7 @@ opts() {
 @test "forge__wait_for_run: with no forge named it asks the active one" {
   answers "$(carried success)"
 
-  run --separate-stderr wait_on gitlab "$(jq -c 'del(.forge)' <<< "$(opts gitlab)")"
+  run --separate-stderr wait_on gitlab "$(struct_without "$(opts gitlab)" . forge)"
   assert_success
   assert_equal "$(json_of "$output")" '{"state":"success","url":""}'
 }
@@ -186,7 +187,7 @@ EOF
   run --separate-stderr env SHELLOPS_DIR="$SHELLOPS_DIR" SHELLOPS_FORGE=gitlab bash -euo pipefail <<'EOF'
 source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
-forge__new_run_options | jq -c 'del(.owner, .repo)'
+@without shown "$(forge__new_run_options)" owner repo; @to_json shown "$shown"; println "$shown"
 EOF
   assert_success
   assert_struct '{"forge":"","host":"","sha":"","timeout_seconds":1800,"interval_seconds":15,"grace_seconds":120,"token":""}'

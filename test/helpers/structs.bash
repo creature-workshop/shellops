@@ -212,21 +212,36 @@ struct_with() {
 }
 
 : <<'DOC'
-Print, as compact JSON, the struct "$1" without the member under the key
-"$3" of the object at the path "$2".
+Print, as compact JSON, the struct "$1" without the members of the object
+at the path "$2" that are under the keys after it.
 
   struct_without '{"areas":{"docs":{},"lib":{}}}' .areas docs  ->  {"areas":{"lib":{}}}
-  struct_without '{"a":1,"b":2}' . b                           ->  {"a":1}
+  struct_without '{"a":1,"b":2,"c":3}' . b c                   ->  {"a":1}
 DOC
 struct_without() {
-  if [ "$2" = . ]; then
-    @without __struct_without__out "$1" "$3" || return 1
+  __struct_without__struct="$1"
+  __struct_without__path="$2"
+  shift 2
+  if [ "$__struct_without__path" = . ]; then
+    @without __struct_without__out "$__struct_without__struct" "$@" || return 1
   else
-    @member __struct_without__parent "$1" "$2" || return 1
-    @without __struct_without__parent "$__struct_without__parent" "$3" || return 1
-    @set __struct_without__out "$1" "$2" "$__struct_without__parent" || return 1
+    @member __struct_without__parent "$__struct_without__struct" "$__struct_without__path" || return 1
+    @without __struct_without__parent "$__struct_without__parent" "$@" || return 1
+    @set __struct_without__out "$__struct_without__struct" "$__struct_without__path" "$__struct_without__parent" || return 1
   fi
   json_of "$__struct_without__out"
+}
+
+: <<'DOC'
+Print the elements of the list that the struct "$1" is, as text, in byte
+order, with the separator "$2" between them. With the word unique after
+the separator, each text is printed once.
+
+  sorted_join '["b","a","b"]' ,          ->  a,b,b
+  sorted_join '["b","a","b"]' , unique   ->  a,b
+DOC
+sorted_join() {
+  @println "$1" | LC_ALL=C sort ${3:+-u} | paste -sd "$2" -
 }
 
 : <<'DOC'

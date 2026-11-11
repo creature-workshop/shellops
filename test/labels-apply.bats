@@ -80,8 +80,7 @@ stub_label_pages() {
 # Write page $1 of the stubbed labels list, holding $2 labels named
 # area/p<page>-<i>.
 make_label_page() {
-  jq -n --arg p "$1" --argjson n "$2" \
-    '[range($n) | {name: ("area/p" + $p + "-" + tostring)}]' \
+  printf '[%s]\n' "$(seq 0 $(($2 - 1)) | sed "s|.*|{\"name\":\"area/p$1-&\"}|" | paste -sd, -)" \
     > "$TEST_PROJ/page-$1.json"
 }
 
@@ -341,7 +340,7 @@ JSON
 
   labels__apply '["lib/alpha/one.sh"]' '["lib/alpha/one.sh"]'
 
-  run jq -r '.name' "$TEST_PROJ/created.json"; assert_output "area/alpha"
+  run text_at "$(cat "$TEST_PROJ/created.json")" .name; assert_output "area/alpha"
   run sed -n '1p' "$STUB_OUT"; assert_output "area/alpha"
   run sed -n '2p' "$STUB_OUT"; assert_output "area/beta,area/new"
 }

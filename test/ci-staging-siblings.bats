@@ -11,7 +11,8 @@ setup() {
 
 # Writes the lock $1 as the lock is kept, one member per line, which is how the boot reads it.
 write_lock() {
-  printf '%s\n' "$1" | jq . > "$LOCK"
+  @dump __write_lock__text "$1"
+  printf '%s\n' "$__write_lock__text" > "$LOCK"
 }
 
 @test "staging-siblings: one <NAME>_URL per tree the lock pins, each at its -staging copy under the owner, a name pinned twice once" {

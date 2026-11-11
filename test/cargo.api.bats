@@ -310,7 +310,7 @@ TOML
   # parser and cli each pin two internal deps; each manifest appears once.
   assert_equal "$(count_at "$result")" "3"
   assert_equal "$(text_at "$result" '.[0]')" "$TEST_TMPDIR/Cargo.toml"
-  assert_equal "$(echo "$result" | jq -r 'sort | join(",")')" \
+  assert_equal "$(sorted_join "$result" ,)" \
     "$TEST_TMPDIR/Cargo.toml,$TEST_TMPDIR/cli/Cargo.toml,$TEST_TMPDIR/parser/Cargo.toml"
 }
 
@@ -330,7 +330,7 @@ TOML
   assert_success
 
   local members
-  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  members="$(sorted_join "$output" ,)"
   assert_equal "$members" "blizz,blizz-derive"
 }
 
@@ -341,7 +341,7 @@ TOML
   assert_success
 
   local members
-  members="$(echo "$output" | jq -r '. | sort | join(",")')"
+  members="$(sorted_join "$output" ,)"
   # engine workspace ships ast, cli, errors, opcache, op_gen, parser, posix
   assert [ -n "$(echo "$members" | grep -E '^(ast|cli|errors|op_gen|opcache|parser|posix)(,|$)')" ]
 }

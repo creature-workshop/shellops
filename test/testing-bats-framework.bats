@@ -277,5 +277,5 @@ write_slow_fixture() {
 @test "strategies: bats opts into the resolver-owned sibling and filename strategies" {
   # The opt-in lives in bats_strategies, not the fragment: the composer generates
   # bats's discovery enum as "default" plus these opted-in strategies.
-  assert_equal "$(printf '%s' "$(bats_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(bats_strategies)")" '["sibling","filename"]'
 }

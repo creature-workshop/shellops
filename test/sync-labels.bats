@@ -48,7 +48,7 @@ write_manifest() {
   assert_equal "$count" "2"
 
   local names
-  names="$(jq -r '[.[].name] | sort | join(",")' <<< "$output")"
+  names="$(sorted_join "$(plucked "$output" .name)" ,)"
   assert_equal "$names" "type/feature,type/fix"
 }
 
@@ -63,7 +63,7 @@ write_manifest() {
   assert_equal "$count" "2"
 
   local names
-  names="$(jq -r '[.[].name] | sort | join(",")' <<< "$output")"
+  names="$(sorted_join "$(plucked "$output" .name)" ,)"
   assert_equal "$names" "crit/breaking,type/fix"
 }
 
@@ -85,7 +85,7 @@ write_manifest() {
   assert_success
 
   local colors
-  colors="$(jq -r '[.[].color] | unique | join(",")' <<< "$output")"
+  colors="$(sorted_join "$(plucked "$output" .color)" , unique)"
   assert_equal "$colors" "#446655"
 }
 
@@ -113,7 +113,7 @@ write_manifest() {
   assert_success
 
   local total
-  total="$(jq '.create + .update + .archive | length' <<< "$output")"
+  total="$(( $(count_at "$output" .create) + $(count_at "$output" .update) + $(count_at "$output" .archive) ))"
   assert_equal "$total" "0"
 }
 
@@ -129,7 +129,7 @@ write_manifest() {
   assert_equal "$update_count" "1"
 
   local update_id
-  update_id="$(jq '.update[0].id' <<< "$output")"
+  update_id="$(json_at "$output" '.update[0].id')"
   assert_equal "$update_id" "1"
 }
 
@@ -153,7 +153,7 @@ write_manifest() {
   assert_success
 
   local total
-  total="$(jq '.create + .update + .archive | length' <<< "$output")"
+  total="$(( $(count_at "$output" .create) + $(count_at "$output" .update) + $(count_at "$output" .archive) ))"
   assert_equal "$total" "0"
 }
 
@@ -222,7 +222,7 @@ write_manifest() {
   assert_success
 
   local total
-  total="$(jq '.create + .update + .archive | length' <<< "$output")"
+  total="$(( $(count_at "$output" .create) + $(count_at "$output" .update) + $(count_at "$output" .archive) ))"
   assert_equal "$total" "0"
 }
 
@@ -234,6 +234,6 @@ write_manifest() {
   assert_success
 
   local update_id
-  update_id="$(jq '.update[0].id' <<< "$output")"
+  update_id="$(json_at "$output" '.update[0].id')"
   assert_equal "$update_id" "42"
 }

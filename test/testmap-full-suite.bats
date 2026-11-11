@@ -28,7 +28,7 @@ assert_full_suite_path() {
 
   @arr __assert_full_suite_path__arr_1 "$path"
   assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_full_suite_path__arr_1")" '.[0]')" "$expected"
-  assert_equal "$(jq -r --arg a "$expected" '.[$a].full_suite' <<< "$AREAS")" "true"
+  assert_equal "$(text_at "$AREAS" ".\"$expected\".full_suite")" "true"
 }
 
 @test "full_suite: a change under lib/testing runs the full suite" {
@@ -63,7 +63,7 @@ assert_path_scoped() {
 
   @arr __assert_path_scoped__arr_2 "$path"
   assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_path_scoped__arr_2")" '.[0]')" "$expected"
-  assert_equal "$(jq -r --arg a "$expected" '.[$a].full_suite' <<< "$AREAS")" "false"
+  assert_equal "$(text_at "$AREAS" ".\"$expected\".full_suite")" "false"
 }
 
 @test "full_suite: a non-infra lib area stays path-scoped" {

@@ -97,7 +97,7 @@ REVIEW='{"owner":"a","repo":"b","review_number":"7","token":"t"}'
 
 # One page of $1 comments, so a page can be full or short.
 page_of() {
-  jq -nc --argjson n "$1" '[range($n) | {id: ., body: "c\(.)"}]'
+  printf '[%s]\n' "$(seq 0 $(($1 - 1)) | sed 's/.*/{"id":&,"body":"c&"}/' | paste -sd, -)"
 }
 
 @test "github_get_review: reads the pull request" {
@@ -132,7 +132,7 @@ page_of() {
 
 @test "github_update_review: patches only what it was given, and refuses nothing at all" {
   http_mock_enqueue '{"number":7}'
-  run --separate-stderr github_update_review "$(jq -c '. + {title: "New", body: ""}' <<< "$REVIEW")"
+  run --separate-stderr github_update_review "$(struct_with "$REVIEW" .title '"New"' .body '""')"
   assert_success
   run http_mock_body_log
   assert_struct '{"title":"New"}'
@@ -322,7 +322,7 @@ page_of() {
 
 @test "github_request_review: asks the reviewer again" {
   http_mock_enqueue '{}'
-  run --separate-stderr github_request_review "$(jq -c '. + {reviewer: "jerrod"}' <<< "$REVIEW")"
+  run --separate-stderr github_request_review "$(struct_with "$REVIEW" .reviewer '"jerrod"')"
   assert_success
   run http_mock_request_log
   assert_output "POST https://api.github.com/repos/a/b/pulls/7/requested_reviewers"
@@ -352,7 +352,7 @@ page_of() {
 }
 
 @test "github_comment_is_reply: a quoted parent reads as a reply, plain text does not" {
-  run github_comment_is_reply "$(jq -nc '{body: "> what you said\n\nyes"}')"
+  run github_comment_is_reply '{"body":"> what you said\n\nyes"}'
   assert_success
   assert_output "true"
   run github_comment_is_reply '{"body":"plain"}'

@@ -262,7 +262,7 @@ setup() {
   @set at1 '{}' '.review_number' '5' '.token' 't'
   norm="$(__gitlab__normalize_review_options "$at1")"
   assert_equal "$(text_at "$norm" .owner)" ""
-  assert_equal "$(jq -r '.repo'  <<< "$norm")" ""
+  assert_equal "$(text_at "$norm" .repo)" ""
 
   run __gitlab__project_path "$norm"
   assert_output "group/sub/repo"
@@ -588,7 +588,7 @@ setup() {
 @test "gitlab_list_labels: paginates when first page is full" {
   # First page returns 100 items -> client requests another page.
   local first
-  first="$(jq -nc 'reduce range(0;100) as $i ([]; . + [{"id":$i,"name":"l\($i)","color":"#000000","description":""}])')"
+  first="[$(seq 0 99 | sed 's/.*/{"id":&,"name":"l&","color":"#000000","description":""}/' | paste -sd, -)]"
   http_mock_enqueue "$first"
   http_mock_enqueue '[]'
 
@@ -1089,7 +1089,7 @@ gitlab_commit_with_pipeline() {
 
   local opts='{"owner":"g","repo":"r","sha":"abc","token":"t"}'
   local states
-  states="$(for _ in 1 2 3 4 5 6 7; do gitlab_run_status "$opts" | jq -r '.state'; done | paste -sd,)"
+  states="$(for _ in 1 2 3 4 5 6 7; do text_at "$(gitlab_run_status "$opts")" .state; done | paste -sd,)"
   assert_equal "$states" "success,failure,failure,pending,pending,none,none"
 }
 

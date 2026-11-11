@@ -135,5 +135,5 @@ write_node_stub() {
 }
 
 @test "strategies: node_test opts into the resolver's sibling and filename strategies" {
-  assert_equal "$(printf '%s' "$(node_test_strategies)" | jq -c '.')" '["sibling","filename"]'
+  assert_equal "$(json_of "$(node_test_strategies)")" '["sibling","filename"]'
 }
