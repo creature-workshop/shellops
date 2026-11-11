@@ -18,8 +18,15 @@ setup() {
 
 # A code-review record in the shape the forge layer hands back.
 review() {
-  jq -cn --arg iid "$1" --arg branch "$2" --argjson reviewers "$3" \
-    '{iid: $iid, url: ("https://forge/x/-/merge_requests/" + $iid), branch: $branch, draft: false, reviewers: $reviewers}'
+  @encode_string __review__iid "$1"
+  @encode_string __review__branch "$2"
+  @obj __review__out \
+    .iid "$__review__iid" \
+    .url "https://forge/x/-/merge_requests/$1" \
+    .branch "$__review__branch" \
+    .draft false \
+    .reviewers "$3"
+  json_of "$__review__out"
 }
 
 @test "target_branch: an explicit branch is used as given" {

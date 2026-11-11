@@ -19,14 +19,27 @@ setup() {
 
 # A GitLab merge-request node as the GraphQL query returns it.
 gitlab_node() {
-  jq -cn --arg iid "$1" --arg branch "$2" --argjson reviewers "$3" \
-    '{iid: $iid, webUrl: ("https://forge/x/-/merge_requests/" + $iid), sourceBranch: $branch, draft: false, reviewers: {nodes: $reviewers}}'
+  @encode_string __gitlab_node__iid "$1"
+  @encode_string __gitlab_node__branch "$2"
+  @obj __gitlab_node__reviewers .nodes "$3"
+  @obj __gitlab_node__out \
+    .iid "$__gitlab_node__iid" \
+    .webUrl "https://forge/x/-/merge_requests/$1" \
+    .sourceBranch "$__gitlab_node__branch" \
+    .draft false \
+    .reviewers "$__gitlab_node__reviewers"
+  json_of "$__gitlab_node__out"
 }
 
 # One GitLab reviewer node in the given review state.
 gitlab_reviewer() {
-  jq -cn --arg user "$1" --arg state "$2" \
-    '{username: $user, mergeRequestInteraction: {reviewState: $state}}'
+  @encode_string __gitlab_reviewer__user "$1"
+  @encode_string __gitlab_reviewer__state "$2"
+  @obj __gitlab_reviewer__interaction .reviewState "$__gitlab_reviewer__state"
+  @obj __gitlab_reviewer__out \
+    .username "$__gitlab_reviewer__user" \
+    .mergeRequestInteraction "$__gitlab_reviewer__interaction"
+  json_of "$__gitlab_reviewer__out"
 }
 
 flatten_gitlab() {

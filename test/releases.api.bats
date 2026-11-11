@@ -181,7 +181,7 @@ make_pr() {
   local review_number="$1" title="$2" author="$3"
   shift 3
   local labels
-  labels="$(printf '%s\n' "$@" | jq -R . | jq -sc .)"
+  @split labels "$(printf '%s\n' "$@")"
   @set __make_pr__out "{}" \
     '.review_number' "$review_number" \
     '.title' "$title" \

@@ -195,7 +195,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   @concat at11 "$(internal)" "$(staging)"
   run --separate-stderr pipelines__verdicts "$at11" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | [.repository, .forge, .state]]' <<< "$output")" '[["mirror","forgejo","success"],["staging-gitlab","gitlab","success"],["staging-github","github","success"]]'
+  assert_equal "$(picked_each "$output" repository forge state)" \
+    '[{"repository":"mirror","forge":"forgejo","state":"success"},{"repository":"staging-gitlab","forge":"gitlab","state":"success"},{"repository":"staging-github","forge":"github","state":"success"}]'
   assert_equal "$(head -2 "$REPORTS")" "staging-gitlab candidate abc123
 staging-github candidate abc123"
 }

@@ -39,7 +39,10 @@ load_fixture_ladders() {
   assert_equal "$(json_of "$(promotion__targets shellops alpha)")" "[]"
   assert_equal "$(json_of "$(promotion__targets shellops beta)")" '["origin-staging","staging-gitlab-main","staging-github-main"]'
   assert_equal "$(json_of "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
-  assert_equal "$(jq -c '[.[-2:][]]' <<< "$(promotion__targets shellops stable)")" '["public-github-preview","public-github-main"]'
+  targets="$(promotion__targets shellops stable)"
+  count="$(count_at "$targets")"
+  assert_equal "$(json_at "$targets" ".[$((count - 2))]")" '"public-github-preview"'
+  assert_equal "$(json_at "$targets" ".[$((count - 1))]")" '"public-github-main"'
   @len at2 "$(promotion__targets shellops stable)"
   assert_equal "$at2" 9
 }
@@ -69,7 +72,10 @@ load_fixture_ladders() {
 }
 
 @test "promotion__sites: the shellops ladder's nine sites are branches of its copies, each knowing its forge" {
-  assert_equal "$(jq -c 'map_values(.repository.forge)' <<< "$(promotion__sites shellops)")" '{"origin-staging":"gitlab","origin-preview":"gitlab","origin-released":"gitlab","staging-gitlab-main":"gitlab","staging-github-main":"github","public-gitlab-preview":"gitlab","public-gitlab-main":"gitlab","public-github-preview":"github","public-github-main":"github"}'
+  sites="$(promotion__sites shellops)"
+  assert_equal "$(shaped "$sites" origin-staging '."origin-staging".repository.forge' origin-preview '."origin-preview".repository.forge' origin-released '."origin-released".repository.forge' staging-gitlab-main '."staging-gitlab-main".repository.forge' staging-github-main '."staging-github-main".repository.forge' public-gitlab-preview '."public-gitlab-preview".repository.forge' public-gitlab-main '."public-gitlab-main".repository.forge' public-github-preview '."public-github-preview".repository.forge' public-github-main '."public-github-main".repository.forge')" \
+    '{"origin-staging":"gitlab","origin-preview":"gitlab","origin-released":"gitlab","staging-gitlab-main":"gitlab","staging-github-main":"github","public-gitlab-preview":"gitlab","public-gitlab-main":"gitlab","public-github-preview":"github","public-github-main":"github"}'
+  assert_equal "$(count_at "$sites")" 9
   assert_equal "$(text_at "$(promotion__sites shellops)" '."staging-github-main".repository.host')" https://github.com
 }
 

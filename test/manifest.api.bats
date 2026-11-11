@@ -66,8 +66,7 @@ JSON
 }
 
 @test "manifest__get: a manifest with no naming passes the schema, and the names read empty" {
-  __without="$(jq 'del(.naming)' "$TEST_PROJ/manifest.json")"
-  printf '%s\n' "$__without" > "$TEST_PROJ/manifest.json"
+  json_file_without "$TEST_PROJ/manifest.json" "$TEST_PROJ/manifest.json" naming
 
   run manifest__get major_name
   assert_success
@@ -223,7 +222,7 @@ JSON
 
 @test "manifest__get: bump__auto_promote_until reads the declared rung, stable included" {
   for value in rc stable; do
-    jq --arg v "$value" '."auto-promote-until" = $v' "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+    json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" '."auto-promote-until"' "\"$value\""
     mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
     @obj __manifest__API_CACHE
 
@@ -319,8 +318,8 @@ JSON
 }
 
 @test "manifest__get: a key that is null reads its default, as a key the manifest leaves out does" {
-  jq '."default-channel" = null | ."auto-promote-until" = null | ."version-format" = null' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    '."default-channel"' null '."auto-promote-until"' null '."version-format"' null
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get bump__default_channel
@@ -335,8 +334,9 @@ JSON
 }
 
 @test "manifest__get: a key with no default of its own reads empty when it is null and when it is left out" {
-  jq '."command-name" = null | .promotion = null | .naming = null | del(."linear-team")' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    '."command-name"' null .promotion null .naming null
+  json_file_without "$TEST_PROJ/m.json" "$TEST_PROJ/m.json" linear-team
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   for key in command_name promotion major_name linear_team; do
@@ -379,8 +379,8 @@ JSON
 }
 
 @test "manifest__get: null labels, testing, build-targets and blizz pass the schema" {
-  jq '.labels = null | .testing = null | ."build-targets" = null | .blizz = null' \
-    "$TEST_PROJ/manifest.json" > "$TEST_PROJ/m.json"
+  json_file_with "$TEST_PROJ/manifest.json" "$TEST_PROJ/m.json" \
+    .labels null .testing null '."build-targets"' null .blizz null
   mv "$TEST_PROJ/m.json" "$TEST_PROJ/manifest.json"
 
   run manifest__get org
