@@ -86,7 +86,7 @@ __tracker__REQUIRED="plan states tickets ticket update link unlink create delete
 # CONST: The plan file a repository with no tracker keeps, relative to its root: under .ops/data, the XDG data of the project, what a program writes and reads back and the repository keeps.
 __tracker__PLAN_FILE=".ops/data/plan.yaml"
 
-# CONST: The directory of this module's jq programs.
+# CONST: The directory of this module's awk programs.
 __tracker__DIR="$SHELLOPS_DIR/lib/tracker"
 
 : <<'PUB_FUN'
@@ -242,7 +242,7 @@ part of a filter its API cannot.
 Usage: tracker__filter_tickets "$tickets" "$filter"
 PUB_FUN
 tracker__filter_tickets() {
-  @jq __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.jq" "$1" --argjson filter "$2"
+  @run_awk __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.awk" "$1" --with "$2"
   println "$__tracker__filter_tickets__out"
 }
 
@@ -415,7 +415,7 @@ tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_plan__plans tracker__plan "$__tracker__declared_plan__scopes" || return 1
   @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
-  @jq __tracker__declared_plan__out "$__tracker__DIR/merge.jq" "$__tracker__declared_plan__obj_23"
+  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23"
   println "$__tracker__declared_plan__out"
 }
 
@@ -501,7 +501,7 @@ PUB_FUN
 tracker__declared_states() {
   __tracker__declared_states__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_states__read __tracker__declared_states__of_scope "$__tracker__declared_states__scopes" || return 1
-  @jq __tracker__declared_states__out "$__tracker__DIR/declared_states.jq" "$__tracker__declared_states__read"
+  @run_awk __tracker__declared_states__out "$__tracker__DIR/declared_states.awk" "$__tracker__declared_states__read"
   println "$__tracker__declared_states__out"
 }
 

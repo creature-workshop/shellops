@@ -26,12 +26,12 @@ A file that declares no states has the kind's default states, the six
 types named for themselves. A ticket with no state is in the file's first
 state of type todo, or its first state when none is of that type.
 
-Every write rewrites the whole file. The jq programs beside this file do
+Every write rewrites the whole file. The awk programs beside this file do
 the reading and the rewriting; the shell checks a key and a state before it
 runs one, so a failure names what was wrong.
 FRAGMENT
 
-# CONST: The directory of this module's jq programs.
+# CONST: The directory of this module's awk programs.
 __tracker__file__DIR="$SHELLOPS_DIR/lib/tracker"
 
 : <<'FUN'
@@ -139,10 +139,13 @@ __tracker__file__ticket() {
 Implements @plan: prints the plan the file of <scope> keeps.
 PUB_FUN
 tracker__file__plan() {
-  @jq __tracker__file__plan__out "$__tracker__file__DIR/file_plan.jq" "$(__tracker__file__document "$1")" \
-    --argjson scope "$1" \
-    --argjson states "$(tracker__file__states "$1")" \
-    --argjson default "$(__tracker__file__default_state "$1")"
+  @run_awk __tracker__file__plan__out \
+    "$__tracker__file__DIR/file_plan.awk" \
+    "$(__tracker__file__document "$1")" \
+    --with "$1" \
+    --with "$(tracker__file__states "$1")" \
+    --with "$(__tracker__file__default_state "$1")" \
+    || return 1
   println "$__tracker__file__plan__out"
 }
 
@@ -170,8 +173,13 @@ removes it from the blockers of every other ticket.
 PUB_FUN
 tracker__file__delete() {
   __tracker__file__ticket "$(tracker__file__plan "$1")" "$2" > /dev/null || return 1
-  @jq __tracker__file__delete__document "$__tracker__file__DIR/file_delete.jq" "$(__tracker__file__document "$1")" \
-    --arg key "$2" || return 1
+  @run_awk __tracker__file__delete__document \
+    "$__tracker__file__DIR/file_delete.awk" \
+    "$(__tracker__file__document "$1")" \
+    --load "$__tracker__file__DIR/plan_file.awk" \
+    --load "$__tracker__file__DIR/plan_blockers.awk" \
+    --arg key "$2" \
+    || return 1
   __tracker__file__write "$1" "$__tracker__file__delete__document"
 }
 
@@ -187,10 +195,14 @@ tracker__file__update() {
   fi
 
   __tracker__file__ticket "$(tracker__file__plan "$1")" "$2" > /dev/null || return 1
-  @jq __tracker__file__update__document "$__tracker__file__DIR/file_update.jq" "$(__tracker__file__document "$1")" \
+  @run_awk __tracker__file__update__document \
+    "$__tracker__file__DIR/file_update.awk" \
+    "$(__tracker__file__document "$1")" \
+    --load "$__tracker__file__DIR/plan_file.awk" \
     --arg key "$2" \
     --arg state "$__tracker__file__update__state" \
-    --arg milestone "$__tracker__file__update__milestone" || return 1
+    --arg milestone "$__tracker__file__update__milestone" \
+    || return 1
   __tracker__file__write "$1" "$__tracker__file__update__document"
   __tracker__file__ticket "$(tracker__file__plan "$1")" "$2"
 }
@@ -203,9 +215,14 @@ tracker__file__link() {
   __tracker__file__link__plan="$(tracker__file__plan "$1")"
   __tracker__file__ticket "$__tracker__file__link__plan" "$2" > /dev/null || return 1
   __tracker__file__ticket "$__tracker__file__link__plan" "$3" > /dev/null || return 1
-  @jq __tracker__file__link__document "$__tracker__file__DIR/file_link.jq" "$(__tracker__file__document "$1")" \
+  @run_awk __tracker__file__link__document \
+    "$__tracker__file__DIR/file_link.awk" \
+    "$(__tracker__file__document "$1")" \
+    --load "$__tracker__file__DIR/plan_file.awk" \
+    --load "$__tracker__file__DIR/plan_blockers.awk" \
     --arg blocker "$2" \
-    --arg blocked "$3" || return 1
+    --arg blocked "$3" \
+    || return 1
   __tracker__file__write "$1" "$__tracker__file__link__document"
   @wrap __tracker__file__link__wrap_7 "$2"
   @wrap __tracker__file__link__wrap_8 "$3"
@@ -219,9 +236,14 @@ of <scope>, when there is one.
 PUB_FUN
 tracker__file__unlink() {
   __tracker__file__ticket "$(tracker__file__plan "$1")" "$3" > /dev/null || return 1
-  @jq __tracker__file__unlink__document "$__tracker__file__DIR/file_unlink.jq" "$(__tracker__file__document "$1")" \
+  @run_awk __tracker__file__unlink__document \
+    "$__tracker__file__DIR/file_unlink.awk" \
+    "$(__tracker__file__document "$1")" \
+    --load "$__tracker__file__DIR/plan_file.awk" \
+    --load "$__tracker__file__DIR/plan_blockers.awk" \
     --arg blocker "$2" \
-    --arg blocked "$3" || return 1
+    --arg blocked "$3" \
+    || return 1
   __tracker__file__write "$1" "$__tracker__file__unlink__document"
 }
 
@@ -238,8 +260,12 @@ tracker__file__create() {
   __tracker__file__create__key="$(__tracker__file__next_key "$__tracker__file__create__document")"
   @wrap __tracker__file__create__wrap_10 "$__tracker__file__create__key"
   @set __tracker__file__create__entry "$__tracker__file__create__ticket" '.key' "$__tracker__file__create__wrap_10"
-  @jq __tracker__file__create__document "$__tracker__file__DIR/file_create.jq" "$__tracker__file__create__document" \
-    --argjson ticket "$__tracker__file__create__entry" || return 1
+  @run_awk __tracker__file__create__document \
+    "$__tracker__file__DIR/file_create.awk" \
+    "$__tracker__file__create__document" \
+    --load "$__tracker__file__DIR/plan_file.awk" \
+    --with "$__tracker__file__create__entry" \
+    || return 1
   __tracker__file__write "$1" "$__tracker__file__create__document"
   __tracker__file__ticket "$(tracker__file__plan "$1")" "$__tracker__file__create__key"
 }
@@ -269,7 +295,10 @@ carries.
 FUN
 __tracker__file__next_key() {
   @get __tracker__file__next_key__get_14 "$1" '.prefix' PLAN
-  @jq __tracker__file__next_key__jq_15 "$__tracker__file__DIR/file_next_key.jq" "$1" --arg prefix "$__tracker__file__next_key__get_14"
-  @unwrap __tracker__file__next_key__out "$__tracker__file__next_key__jq_15"
+  @run_awk __tracker__file__next_key__key \
+    "$__tracker__file__DIR/file_next_key.awk" \
+    "$1" \
+    --arg prefix "$__tracker__file__next_key__get_14"
+  @unwrap __tracker__file__next_key__out "$__tracker__file__next_key__key"
   println "$__tracker__file__next_key__out"
 }
