@@ -106,14 +106,18 @@ FUN
       return 0
     fi
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/run_status.jq" "$__gitlab_run_status__commit" -L "$__gitlab__GRAPHQL_DIR"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/run_status.awk" \
+      "$__gitlab_run_status__commit" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
+      --load "$__gitlab__GRAPHQL_DIR/runs.awk"
     println "$__at_out"
   }
 
   :<<'FUN'
 The landing at a commit: the merge request whose merge commit it is, with
 the head that was merged, GitLab's own ref for that head, and the run on
-the head as GitLab holds it (lib/gitlab/landed.jq). Prints null when the
+the head as GitLab holds it (lib/gitlab/landed.awk). Prints null when the
 commit is no merge request's merge commit. Fails when GitLab cannot be
 asked.
 
@@ -127,7 +131,7 @@ FUN
     __gitlab_landing_at__reviews="$(http__get "$__gitlab_landing_at__endpoint" "$__gitlab_landing_at__http_opts")" || return 1
     @get __at3 "$1" '.sha' ''
     @obj __gitlab_landing_at__read '.reviews' "$__gitlab_landing_at__reviews" '.sha' "$__at3"
-    @jq __gitlab_landing_at__iid "$__gitlab__GRAPHQL_DIR/landing_at.jq" "$__gitlab_landing_at__read"
+    @run_awk __gitlab_landing_at__iid "$__gitlab__GRAPHQL_DIR/landing_at.awk" "$__gitlab_landing_at__read"
     if @null __at4; [ "$__gitlab_landing_at__iid" = "$__at4" ]; then
       @null __at_out
       println "$__at_out"
@@ -138,7 +142,11 @@ FUN
     __gitlab_landing_at__review_endpoint="$(__gitlab__rest_url "$__gitlab_landing_at__review_options" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
     __gitlab_landing_at__review="$(http__get "$__gitlab_landing_at__review_endpoint" "$__gitlab_landing_at__http_opts")" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/landed.jq" "$__gitlab_landing_at__review" -L "$__gitlab__GRAPHQL_DIR"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/landed.awk" \
+      "$__gitlab_landing_at__review" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
+      --load "$__gitlab__GRAPHQL_DIR/runs.awk"
     println "$__at_out"
   }
 
@@ -321,7 +329,10 @@ FUN
       return 1
     fi
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_merge_request.jq" "$__gitlab_get_review__mr"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_merge_request.awk" \
+      "$__gitlab_get_review__mr" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -526,7 +537,7 @@ FUN
   @list_review_comments() {
     __gitlab_list_review_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.jq" "$__gitlab_list_review_comments__notes"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.awk" "$__gitlab_list_review_comments__notes"
     println "$__at_out"
   }
 
@@ -542,7 +553,7 @@ FUN
   @list_review_thread_comments() {
     __gitlab_list_review_thread_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/mr_thread_notes.jq" "$__gitlab_list_review_thread_comments__notes"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_thread_notes.awk" "$__gitlab_list_review_thread_comments__notes"
     println "$__at_out"
   }
 
@@ -641,7 +652,10 @@ FUN
 
     # Reshape to forgejo-compatible records so labels__diff_labels matches without
     # any forge-specific normalization.
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_labels.jq" "$__gitlab_list_labels__all_labels"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_labels.awk" \
+      "$__gitlab_list_labels__all_labels" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -719,7 +733,10 @@ FUN
         '.group.projects'
     )" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_group_projects.jq" "$__gitlab_list_org_repos__all_nodes"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_group_projects.awk" \
+      "$__gitlab_list_org_repos__all_nodes" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -819,7 +836,10 @@ FUN
         '.project.mergeRequests'
     )" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_merged_mrs.jq" "$__gitlab_merged_reviews_since__gitlab_merged_crs__nodes" \
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_merged_mrs.awk" \
+      "$__gitlab_merged_reviews_since__gitlab_merged_crs__nodes" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
       --arg since "$__gitlab_merged_reviews_since__gitlab_merged_crs__since"
     println "$__at_out"
   }
@@ -1016,7 +1036,10 @@ FUN
         '.project.mergeRequests'
     )" || return 1
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_mrs_awaiting_author.jq" "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_mrs_awaiting_author.awk" \
+      "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -1147,7 +1170,10 @@ FUN
       return 1
     fi
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_for_branch__mr"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_branch_review.awk" \
+      "$__gitlab_review_for_branch__mr" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -1190,7 +1216,10 @@ FUN
       return 1
     fi
 
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_branch_review.jq" "$__gitlab_review_pipeline__mr"
+    @run_awk __at_out \
+      "$__gitlab__GRAPHQL_DIR/flatten_branch_review.awk" \
+      "$__gitlab_review_pipeline__mr" \
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
     println "$__at_out"
   }
 
@@ -1297,7 +1326,7 @@ FUN
     __gitlab_running_runs__http_opts="$(__gitlab__http_opts "$__gitlab_running_runs__token")"
 
     __gitlab_running_runs__pipelines="$(http__get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
-    @jq __at_out "$__gitlab__GRAPHQL_DIR/flatten_pipelines.jq" "$__gitlab_running_runs__pipelines"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/flatten_pipelines.awk" "$__gitlab_running_runs__pipelines"
     println "$__at_out"
   }
 

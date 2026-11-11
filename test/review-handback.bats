@@ -30,7 +30,10 @@ gitlab_reviewer() {
 }
 
 flatten_gitlab() {
-  @jq __flatten_gitlab__out "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.jq" "$1"
+  @run_awk __flatten_gitlab__out \
+    "$SHELLOPS_DIR/lib/gitlab/flatten_mrs_awaiting_author.awk" \
+    "$1" \
+    --load "$SHELLOPS_DIR/lib/gitlab/shape.awk"
   println "$__flatten_gitlab__out"
 }
 
