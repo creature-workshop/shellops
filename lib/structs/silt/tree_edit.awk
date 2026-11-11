@@ -62,9 +62,14 @@ function put(map, name, value) {
 }
 
 # Puts what another node holds under a name of a map: its type, its value
-# and its children. The children are the other node's own, not copies.
+# and its children. The children are the other node's own, not copies. No
+# node puts a null.
 function put_node(map, name, node, __member) {
   __member = member_or_new(map, name)
+  if (node == 0) {
+    write_value(__member, "null")
+    return
+  }
 
   NODE_TYPE[__member] = NODE_TYPE[node]
   NODE_VALUE[__member] = NODE_VALUE[node]

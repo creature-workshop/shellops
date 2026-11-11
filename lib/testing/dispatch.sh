@@ -60,13 +60,10 @@ __testing__dispatch__NL='
 __testing__dispatch__FULL_SUITE_LABEL="testing/full-suite"
 
 : <<'CONST'
-Co-located filter that classifies a testing-config edit between a review's
-base and head as additive or remapping.
+The awk program that classifies an edit of the testing config between a
+review's base and head as additive or remapping.
 CONST
-__testing__dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.jq"
-
-# CONST: The testing jq module library, handed to jq with -L so the classifier can include "testing".
-__testing__dispatch__JQLIB="$SHELLOPS_DIR/lib/testing/jq"
+__testing__dispatch__CONFIG_EDIT="$SHELLOPS_DIR/lib/testing/config_edit.awk"
 
 :<<'FUN'
 Logs the decision announcement and prints the plan the caller will execute.
@@ -293,8 +290,9 @@ testing__config_edit() {
   @obj __testing__config_edit__obj_26 \
     '.base' "$__testing__config_edit__obj_24" \
     '.head' "$__testing__config_edit__obj_25"
-  @jq __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
-    -L "$__testing__dispatch__JQLIB"
+  @run_awk __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/tree_equal.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   println "$__testing__config_edit__out"
 }
 

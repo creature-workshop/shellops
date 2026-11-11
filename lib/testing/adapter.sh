@@ -84,11 +84,11 @@ CONST
 __testing__adapter__CONTRACT="${__testing__adapter__CONTRACT:-$__testing__adapter__contract}"
 
 : <<'CONST'
-Co-located caller that folds the per-runner fragments into one discriminated-
-union schema document via the jsonschema module's general primitive, resolved
-under $SHELLOPS_DIR.
+The awk program that puts the suite-config fragments of the runners
+together into one schema: a union of the runners, told apart by the runner
+field.
 CONST
-__testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.jq"
+__testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.awk"
 
 # CONST: Registry of adapter ids as a struct string array.
 @arr __at2
@@ -344,7 +344,10 @@ testing__suites_schema() {
   @obj __testing__suites_schema__obj_8
   @reduce __testing__suites_schema__fragments \
     __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__obj_8"
-  @jq __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" "$__testing__suites_schema__fragments"
+  @run_awk __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" \
+    "$__testing__suites_schema__fragments" \
+    --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   println "$__testing__suites_schema__out"
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers testing__config_edit (lib/testing/dispatch.sh, lib/testing/config_edit.jq):
+# Covers testing__config_edit (lib/testing/dispatch.sh, lib/testing/config_edit.awk):
 # which edits to a testing config only add or drop tests, which remap what an
 # existing area or suite selects, and how far a remapping reaches: the head
 # areas it changed, or the full suite.
