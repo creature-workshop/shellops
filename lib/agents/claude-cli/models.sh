@@ -21,7 +21,6 @@ FRAGMENT
 __agents__claude_cli__models__BASE="${ANTHROPIC_API_BASE:-https://api.anthropic.com}"
 __agents__claude_cli__models__PATH="/v1/models"
 __agents__claude_cli__models__API_VERSION="2023-06-01"
-__agents__claude_cli__models__FILTER="$SHELLOPS_DIR/lib/agents/claude-cli/models.jq"
 
 :<<'FUN'
 Prints the URL the models an account may use are listed at.
@@ -56,6 +55,8 @@ FUN
 __agents__claude_cli__models__list() {
   __agents__claude_cli__models__list__opts="$(__agents__claude_cli__models__request_opts "$1")" || return 1
   __agents__claude_cli__models__list__body="$(http__get "$(__agents__claude_cli__models__url)" "$__agents__claude_cli__models__list__opts")" || return 1
-  @jq __agents__claude_cli__models__list__out "$__agents__claude_cli__models__FILTER" "$__agents__claude_cli__models__list__body"
+  @arr __agents__claude_cli__models__list__none
+  @get __agents__claude_cli__models__list__listed "$__agents__claude_cli__models__list__body" '.data' "$__agents__claude_cli__models__list__none"
+  @project __agents__claude_cli__models__list__out "$__agents__claude_cli__models__list__listed" '{id}'
   println "$__agents__claude_cli__models__list__out"
 }
