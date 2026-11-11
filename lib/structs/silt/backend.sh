@@ -1203,6 +1203,16 @@ __structs__silt__sorted() {
 }
 
 : <<'FUN'
+The SILT half of @member: the value at the path $2 inside $1 as a struct,
+and null when the path holds nothing.
+FUN
+__structs__silt__member() {
+  __structs__normalized_path "$2"
+  __structs__silt__at "$1" "$__structs__normalized_path__value"
+  __structs__silt__element "$__structs__silt__at__doc"
+}
+
+: <<'FUN'
 Sets __structs__silt__keyed__doc to what SILT's verb <verb> answers for
 the list $2 and the paths after it. The verbs that order a list by the
 values at paths inside its elements run through this: @sort_by,

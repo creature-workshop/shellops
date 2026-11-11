@@ -382,3 +382,14 @@ still-here'
   run grep -c 'execve("[^"]*/jq"' "$BATS_TEST_TMPDIR/trace"
   assert_output 0
 }
+
+@test "@member returns the value at a path with its type, and null where the path holds nothing" {
+  run on_silt '
+    doc="{\"n\":\"12\",\"b\":false,\"list\":[1],\"none\":null}"
+    @member n "$doc" .n; @member b "$doc" .b; @member first "$doc" ".list[0]"; @member none "$doc" .none; @member missing "$doc" .missing
+    printf "%s|%s|%s|%s|%s\n" "$n" "$b" "$first" "$none" "$missing"
+    @obj copy .n "$n" .b "$b"; @typeof kind "$copy" .n; println "$kind"
+  '
+  assert_success
+  assert_output "$(printf '"12"|false|1|null|null\nstring')"
+}

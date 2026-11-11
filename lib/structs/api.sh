@@ -374,6 +374,26 @@ PUB_FUN
   __structs__answer_to "$__structs__get__out" "$__structs__RESULT"
 }
 
+:<<'PUB_FUN'
+Returns the value at a path as a struct, with its type: a string keeps its
+quotes, an object or an array is returned whole, and a path that holds
+nothing gives null. @get answers the text of a value, which loses its type:
+the string "12" and the number 12 have the same text. Use @member to carry
+a value into @obj, @set or @push as it is.
+
+Usage: @member <result> "$struct" '.name'
+
+  @member x '{"n":"12"}' .n  ->  x="12"
+  @get x '{"n":"12"}' .n     ->  x=12
+PUB_FUN
+@member() {
+  __structs__member__out="$1"
+  __structs__answer_to "$__structs__member__out" '' || return 1
+  shift
+  __structs__dispatch member "$@" || return $?
+  __structs__answer_to "$__structs__member__out" "$__structs__RESULT"
+}
+
 :<<'FUN'
 Fails, naming the caller and the offender, when <word> is not a key: one
 shell name, or several joined by dots to name a path into the struct. A
