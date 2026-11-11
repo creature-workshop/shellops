@@ -423,7 +423,7 @@ setup() {
   __system_packages__AVAILABLE="apt"
 
   # Remove the handler registration
-  __system_packages__CONFIG="$(jq 'del(.apt.add_repo)' <<<"$__system_packages__CONFIG")"
+  __system_packages__CONFIG="$(struct_without "$__system_packages__CONFIG" .apt add_repo)"
 
   local repo_json='{"apt":{"url":"https://example.com"}}'
   system_packages__add_repo "myrepo" "$repo_json"

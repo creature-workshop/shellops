@@ -298,7 +298,7 @@ make_untested_area_proj() {
   assert_equal "$(json_at "$scorecard" .gaps.untested_areas)" '["builtins"]'
   assert_equal "$(json_at "$scorecard" .summary.untested_areas)" '1'
   assert_equal "$(json_at "$scorecard" .summary.ready)" 'false'
-  assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
+  assert_equal "$(picked_each "$(json_at "$scorecard" .areas)" name inert)" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
 
   run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]

@@ -10,8 +10,8 @@ setup() {
   mkdir -p "$TMPDIR"
 
   # 40000 six-digit numbers: about 270 KB, twice the 128 KB argument cap.
-  BIG_JSON="$(jq -cn '[range(100000; 140000)]')"
-  BIG_TEXT="$(jq -rn '[range(100000; 140000) | "row \(.)"] | join(", ")')"
+  BIG_JSON="[$(seq 100000 139999 | paste -sd, -)]"
+  BIG_TEXT="$(seq 100000 139999 | sed 's/^/row /' | paste -sd, - | sed 's/,/, /g')"
 }
 
 @test "__structs__fits_argv: a value of exactly the safe length fits" {
@@ -36,7 +36,10 @@ setup() {
 
 @test "@set: a JSON value over the argument cap is set whole" {
   @set result '{"kept":1}' '.rows' "$BIG_JSON"
-  assert_equal "$(printf '%s\n' "$result" | jq -c '[.kept, (.rows | length), .rows[0], .rows[-1]]')" '[1,40000,100000,139999]'
+  assert_equal "$(json_at "$result" .kept)" 1
+  assert_equal "$(count_at "$result" .rows)" 40000
+  assert_equal "$(json_at "$result" '.rows[0]')" 100000
+  assert_equal "$(json_at "$result" '.rows[39999]')" 139999
 }
 
 @test "@set: a plain string over the argument cap stays a string, byte for byte" {
@@ -46,7 +49,8 @@ setup() {
 
 @test "@set: an oversized value and a small one land in the same call" {
   @set result '{}' '.name' alice '.rows' "$BIG_JSON" '.count' 3
-  assert_equal "$(printf '%s\n' "$result" | jq -c '[.name, (.rows | length), .count]')" '["alice",40000,3]'
+  assert_equal "$(shaped "$result" name .name count .count)" '{"name":"alice","count":3}'
+  assert_equal "$(count_at "$result" .rows)" 40000
 }
 
 @test "@obj: a JSON value over the argument cap is set whole" {
@@ -56,7 +60,9 @@ setup() {
 
 @test "@push: a JSON value over the argument cap is appended as one element" {
   @push result '[0]' '.' "$BIG_JSON" '"tail"'
-  assert_equal "$(printf '%s\n' "$result" | jq -c '[length, (.[1] | length), .[2]]')" '[3,40000,"tail"]'
+  assert_equal "$(count_at "$result")" 3
+  assert_equal "$(count_at "$result" '.[1]')" 40000
+  assert_equal "$(json_at "$result" '.[2]')" '"tail"'
 }
 
 @test "@push: a plain string over the argument cap is appended as a string" {

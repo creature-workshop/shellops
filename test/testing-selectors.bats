@@ -256,7 +256,7 @@ make_reaching_proj() {
   make_proj
   mkdir -p "$TEST_PROJ/e2e" "$TEST_PROJ/smoke" "$TEST_PROJ/docs"
   touch "$TEST_PROJ/e2e/one.bats" "$TEST_PROJ/e2e/two.bats" "$TEST_PROJ/smoke/s.bats" "$TEST_PROJ/docs/guide.md"
-  AREAS="$(jq -c '. + {docs: {paths: ["docs"], tests: {}, inert: true, full_suite: false}}' <<< "$AREAS")"
+  AREAS="$(struct_with "$AREAS" .docs '{"paths": ["docs"], "tests": {}, "inert": true, "full_suite": false}')"
   SUITES="$(testing__effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"e2e":{"runner":"sss","root":"e2e","glob":"*.bats","reach":"out_of_tree","depends_on":["beta"]},"smoke":{"runner":"sss","root":"smoke","glob":"*.bats","reach":"out_of_tree"}}')"
 }
 

@@ -175,7 +175,7 @@ map_with() {
 #!/bin/sh
 . ./lib/loaded.sh
 config="$(cat testmap.json manifest.json)"
-[ -f manifest.json ] && jq . testmap.json >/dev/null
+[ -f manifest.json ] && cat testmap.json >/dev/null
 sh "$RUNNER" "$2"
 exit $?
 SH
