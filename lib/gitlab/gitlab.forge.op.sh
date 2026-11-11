@@ -793,7 +793,7 @@ an ISO timestamp, flattened to records shaped:
   [{iid, merged_at, labels:[title...]}]
 
 GraphQL-first: paginate project.mergeRequests via graphql__paginate, then flatten
-with flatten_merged_mrs.jq. Token comes from the active forge admin token via the
+with flatten_merged_mrs.awk. Token comes from the active forge admin token via the
 options blob.
 
 Args:

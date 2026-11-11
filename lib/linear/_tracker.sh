@@ -18,10 +18,10 @@ unstarted, started, completed and canceled as backlog, todo, in_progress,
 done and cancelled, and a started state whose name says review as
 in_review. An update names a state as the team names it. Edges are
 Linear's blocks relations, and a related issue outside the scope is a stub.
-The jq programs beside this file do the reading of Linear's answers.
+The awk programs beside this file do the reading of Linear's answers.
 FRAGMENT
 
-# CONST: The directory of this module's jq programs, the tracker_*.jq files beside it.
+# CONST: The directory of this module's awk programs, the tracker_*.awk files beside it.
 __linear__tracker__DIR="$SHELLOPS_DIR/lib/linear"
 
 : <<'FUN'
@@ -142,7 +142,10 @@ linear__tracker__tickets() {
   __linear__tracker__tickets__filter="$(__linear__tracker__tickets_filter "$1" "$2")"
   @obj __linear__tracker__tickets__obj_24 '.filter' "$__linear__tracker__tickets__filter"
   __linear__tracker__tickets__issues="$(linear__paginate plan-tickets "$__linear__tracker__tickets__obj_24" '.issues' "$(__linear__tracker__options)")" || return 1
-  @jq __linear__tracker__tickets__tickets "$__linear__tracker__DIR/tracker_tickets.jq" "$__linear__tracker__tickets__issues" -L "$__linear__tracker__DIR"
+  @run_awk __linear__tracker__tickets__tickets \
+    "$__linear__tracker__DIR/tracker_tickets.awk" \
+    "$__linear__tracker__tickets__issues" \
+    --load "$__linear__tracker__DIR/tracker_issue.awk"
   tracker__filter_tickets "$__linear__tracker__tickets__tickets" "$2"
 }
 
@@ -174,7 +177,10 @@ Prints the states of the team record <team>, by position, each with its
 type.
 FUN
 __linear__tracker__states_of_team() {
-  @jq __linear__tracker__states_of_team__out "$__linear__tracker__DIR/tracker_states.jq" "$1" -L "$__linear__tracker__DIR"
+  @run_awk __linear__tracker__states_of_team__out \
+    "$__linear__tracker__DIR/tracker_states.awk" \
+    "$1" \
+    --load "$__linear__tracker__DIR/tracker_issue.awk"
   println "$__linear__tracker__states_of_team__out"
 }
 
@@ -183,8 +189,8 @@ Prints the id of the state of the team record <team> named <name>, failing,
 naming the team's states, when it has none of that name.
 FUN
 __linear__tracker__state_id() {
-  @jq __linear__tracker__state_id__jq_26 "$__linear__tracker__DIR/tracker_state_id.jq" "$1" --arg name "$2"
-  @unwrap __linear__tracker__state_id__id "$__linear__tracker__state_id__jq_26"
+  @run_awk __linear__tracker__state_id__found "$__linear__tracker__DIR/tracker_state_id.awk" "$1" --arg name "$2"
+  @unwrap __linear__tracker__state_id__id "$__linear__tracker__state_id__found"
   if ! @defined "$__linear__tracker__state_id__id"; then
     @pluck __linear__tracker__state_id__pluck_27 "$(__linear__tracker__states_of_team "$1")" '.name'
     @join __linear__tracker__state_id__join_28 "$__linear__tracker__state_id__pluck_27" ', '
@@ -200,7 +206,10 @@ Prints the issue record <issue>, as Linear answered a mutation with it, as a
 ticket of the plan.
 FUN
 __linear__tracker__ticket() {
-  @jq __linear__tracker__ticket__out "$__linear__tracker__DIR/tracker_ticket.jq" "$1" -L "$__linear__tracker__DIR"
+  @run_awk __linear__tracker__ticket__out \
+    "$__linear__tracker__DIR/tracker_ticket.awk" \
+    "$1" \
+    --load "$__linear__tracker__DIR/tracker_issue.awk"
   println "$__linear__tracker__ticket__out"
 }
 
@@ -220,7 +229,10 @@ linear__tracker__plan() {
     '.team' "$__linear__tracker__plan__team" \
     '.project' "$__linear__tracker__plan__project" \
     '.issues' "$__linear__tracker__plan__issues"
-  @jq __linear__tracker__plan__out "$__linear__tracker__DIR/tracker_plan.jq" "$__linear__tracker__plan__read" -L "$__linear__tracker__DIR"
+  @run_awk __linear__tracker__plan__out \
+    "$__linear__tracker__DIR/tracker_plan.awk" \
+    "$__linear__tracker__plan__read" \
+    --load "$__linear__tracker__DIR/tracker_issue.awk"
   println "$__linear__tracker__plan__out"
 }
 
@@ -319,8 +331,11 @@ linear__tracker__unlink() {
   @obj __linear__tracker__unlink__obj_46 '.id' "$__linear__tracker__unlink__wrap_45"
   __linear__tracker__unlink__answer="$(linear__request plan-relations "$__linear__tracker__unlink__obj_46" "$(__linear__tracker__options)")" || return 1
   @get __linear__tracker__unlink__get_47 "$__linear__tracker__unlink__answer" '.issue'
-  @jq __linear__tracker__unlink__jq_48 "$__linear__tracker__DIR/tracker_relation_id.jq" "$__linear__tracker__unlink__get_47" --arg blocker "$2"
-  @unwrap __linear__tracker__unlink__relation "$__linear__tracker__unlink__jq_48"
+  @run_awk __linear__tracker__unlink__found \
+    "$__linear__tracker__DIR/tracker_relation_id.awk" \
+    "$__linear__tracker__unlink__get_47" \
+    --arg blocker "$2"
+  @unwrap __linear__tracker__unlink__relation "$__linear__tracker__unlink__found"
   if ! @defined "$__linear__tracker__unlink__relation"; then
     return 0
   fi
