@@ -1203,6 +1203,83 @@ __structs__silt__sorted() {
 }
 
 : <<'FUN'
+Sets __structs__silt__keyed__doc to what SILT's verb <verb> answers for
+the list $2 and the paths after it. The verbs that order a list by the
+values at paths inside its elements run through this: @sort_by,
+@group_by, @min and @max.
+
+Usage: __structs__silt__keyed sort_by "$list" .ready_at .iid
+FUN
+__structs__silt__keyed() {
+  __structs__silt__keyed__verb="$1"
+  __structs__silt__read "@$1" "$2" || return 1
+  shift 2
+
+  "silt__$__structs__silt__keyed__verb" __structs__silt__keyed__doc "$__structs__silt__read__doc" "$@"
+}
+
+: <<'FUN'
+The SILT half of @sort_by.
+FUN
+__structs__silt__sort_by() {
+  __structs__silt__keyed sort_by "$@" || return 1
+  __structs__silt__struct "$__structs__silt__keyed__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+The SILT half of @group_by.
+FUN
+__structs__silt__group_by() {
+  __structs__silt__keyed group_by "$@" || return 1
+  __structs__silt__struct "$__structs__silt__keyed__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+The SILT half of @min: the element that orders first, and null for an
+empty list.
+FUN
+__structs__silt__min() {
+  __structs__silt__keyed min "$@" || return 1
+  __structs__silt__element "$__structs__silt__keyed__doc"
+}
+
+: <<'FUN'
+The SILT half of @max: the element that orders last, and null for an
+empty list.
+FUN
+__structs__silt__max() {
+  __structs__silt__keyed max "$@" || return 1
+  __structs__silt__element "$__structs__silt__keyed__doc"
+}
+
+: <<'FUN'
+The SILT half of @from_entries: a map from a list of its keys and
+values.
+FUN
+__structs__silt__from_entries() {
+  __structs__silt__read "@from_entries" "$1" || return 1
+  silt__from_entries __structs__silt__from_entries__doc "$__structs__silt__read__doc" || return 1
+  __structs__silt__struct "$__structs__silt__from_entries__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+The SILT half of @filter with a predicate: the members of $1 that the
+predicate $2 answers true for, called as SILT calls a predicate, with the
+extra arguments after it.
+FUN
+__structs__silt__filter() {
+  __structs__silt__read "@filter" "$1" || return 1
+  shift
+
+  silt__filter __structs__silt__filter__doc "$__structs__silt__read__doc" "$@" || return 1
+  __structs__silt__struct "$__structs__silt__filter__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
 The SILT half of @entries: one {key, value} map per member, in the
 map's order.
 FUN

@@ -1508,13 +1508,59 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Filters a struct array, keeping only elements that match a condition.
+Filters a struct array or object, keeping the members a predicate answers
+true for (ADR.35@strata). The predicate is a function. @filter calls it with
+the name of the variable to answer in, the member's key, the member's value
+and the extra arguments, and it assigns true or false to that variable.
+SILT provides the common predicates:
 
-Usage: @filter <result> "$array" '. != null'
-       @filter "$array" '.age > 18'
+  silt__text_is <path> <text>              the text at the path is the text
+  silt__text_is_not <path> <text>          the text at the path differs
+  silt__text_starts_with <path> <prefix>   the text at the path starts so
+
+Usage: @filter <result> "$reviews" silt__text_is .state merged
+       @filter <result> "$names" silt__text_is_not . ''
+       @filter <result> "$rows" my_module__is_stale "$cutoff"
+
+A third argument that is not a function name is a jq expression, which
+selects the elements it is true for.
 PUB_FUN
 @filter() {
   __structs__answer_to "$1" '' || return 1
+
+  case "$3" in
+    # structs-lint: allow -- a function name's spelling, which tells a predicate from a jq expression
+    '' | *[!A-Za-z0-9_]*) __structs__filter__by_expression "$@" ;;
+    *) __structs__filter__by_predicate "$@" ;;
+  esac
+}
+
+:<<'FUN'
+The half of @filter that takes a predicate function: runs the backend's
+filter and answers its result into <result>. A predicate may call @filter
+itself.
+
+Usage: __structs__filter__by_predicate <result> "$array" <predicate> [extras...]
+FUN
+__structs__filter__by_predicate() {
+  __structs__hold_out filter "$1"
+  shift
+
+  __structs__RESULT=''
+  __structs__filter__by_predicate__status=0
+  __structs__dispatch filter "$@" || __structs__filter__by_predicate__status=$?
+  __structs__release_out filter "$__structs__RESULT"
+
+  return "$__structs__filter__by_predicate__status"
+}
+
+:<<'FUN'
+The half of @filter that takes a jq expression: keeps the elements the
+expression is true for.
+
+Usage: __structs__filter__by_expression <result> "$array" '.age > 18'
+FUN
+__structs__filter__by_expression() {
   __structs__filter__json="$(println "$2" | jq -c "[.[] | select($3)]")" || return $?
   __structs__answer_to "$1" "$__structs__filter__json"
 }
@@ -1570,6 +1616,96 @@ PUB_FUN
   shift
   __structs__dispatch unique "$@" || return $?
   __structs__answer_to "$__structs__unique__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Orders a struct array by the value at a path inside each element. Given
+several paths, orders by the value at the first path, and orders the
+elements that tie there by the value at the next. Given no path, orders by
+the elements themselves. Elements that tie at every path keep their order.
+
+Values are ordered by kind first: a null or a path that holds nothing, then
+false, then true, then a number, then a string. Fails when the value at a
+path is an object or an array.
+
+Usage: @sort_by <result> "$array" '.created_at'
+       @sort_by <result> "$queue" '.ready_at' '.iid'
+       @sort_by <result> "$names"
+PUB_FUN
+@sort_by() {
+  __structs__sort_by__out="$1"
+  __structs__answer_to "$__structs__sort_by__out" '' || return 1
+  shift
+  __structs__dispatch sort_by "$@" || return $?
+  __structs__answer_to "$__structs__sort_by__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Groups the elements of a struct array: returns an array of arrays, one for
+each distinct value at the path, holding the elements that have that value
+in their order. The groups are in the order @sort_by gives those values.
+Given several paths, two elements are in the same group when their values
+are the same at every path. Given no path, the elements themselves are
+compared.
+
+Usage: @group_by <result> "$rows" '.suite'
+
+  @group_by x '["b","a","b"]'  ->  x=[["a"],["b","b"]]
+PUB_FUN
+@group_by() {
+  __structs__group_by__out="$1"
+  __structs__answer_to "$__structs__group_by__out" '' || return 1
+  shift
+  __structs__dispatch group_by "$@" || return $?
+  __structs__answer_to "$__structs__group_by__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Returns the element of a struct array that @sort_by orders first, or null
+for an empty array. Of several elements that tie, returns the first.
+
+Usage: @min <result> "$numbers"
+       @min <result> "$shards" '.run.started_at'
+PUB_FUN
+@min() {
+  __structs__min__out="$1"
+  __structs__answer_to "$__structs__min__out" '' || return 1
+  shift
+  __structs__dispatch min "$@" || return $?
+  __structs__answer_to "$__structs__min__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Returns the element of a struct array that @sort_by orders last, or null
+for an empty array. Of several elements that tie, returns the last.
+
+Usage: @max <result> "$numbers"
+       @max <result> "$areas" '.length'
+PUB_FUN
+@max() {
+  __structs__max__out="$1"
+  __structs__answer_to "$__structs__max__out" '' || return 1
+  shift
+  __structs__dispatch max "$@" || return $?
+  __structs__answer_to "$__structs__max__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Builds a struct object from an array of its keys and values, the reverse of
+@entries. Each element is an object with the member's key under "key" and
+its value under "value". When two elements have the same key, the member
+has the value of the last.
+
+Usage: @from_entries <result> "$entries"
+
+  @from_entries x '[{"key":"a","value":1}]'  ->  x={"a":1}
+PUB_FUN
+@from_entries() {
+  __structs__from_entries__out="$1"
+  __structs__answer_to "$__structs__from_entries__out" '' || return 1
+  shift
+  __structs__dispatch from_entries "$@" || return $?
+  __structs__answer_to "$__structs__from_entries__out" "$__structs__RESULT"
 }
 
 :<<'PUB_FUN'
