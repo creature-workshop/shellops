@@ -21,6 +21,7 @@ import \
   "$SHELLOPS_DIR/lib/forgejo/options.sh" \
   "$SHELLOPS_DIR/lib/forgejo/payloads.sh" \
   "$SHELLOPS_DIR/lib/forgejo/packages.sh" \
+  "$SHELLOPS_DIR/lib/forgejo/run_status.sh" \
   "$SHELLOPS_DIR/lib/forgejo/_review_threads.sh"
 
 :<<'DOC'
@@ -73,8 +74,7 @@ FUN
     __forgejo_run_status__runs_endpoint="$(__forgejo__render_endpoint "$__forgejo__ACTION_RUNS_ENDPOINT" "$1")"
     __forgejo_run_status__runs="$(http__get "$__forgejo_run_status__runs_endpoint" "$__forgejo_run_status__http_opts")" || return 1
 
-    @jq __at_out "$__forgejo__JQ_DIR/run_status.jq" "$__forgejo_run_status__runs"
-    println "$__at_out"
+    __forgejo__run_state "$__forgejo_run_status__runs"
   }
 
   :<<'FUN'
@@ -307,7 +307,7 @@ FUN
       "$__forgejo_list_review_thread_comments__http_opts" \
       || return 1
 
-    @jq __at_out "$__forgejo__JQ_DIR/oldest_first.jq" "$__forgejo_list_review_thread_comments__comments"
+    @sort_by __at_out "$__forgejo_list_review_thread_comments__comments" '.created_at'
     println "$__at_out"
   }
 

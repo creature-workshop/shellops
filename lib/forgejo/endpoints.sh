@@ -74,9 +74,6 @@ project need not exist for its files to be published here.
 CONST
 __forgejo__GENERIC_PACKAGE_FILE_ENDPOINT="/api/packages/:owner:/generic/:package:/:version:/:filename:"
 
-# CONST: The directory of this adaptor's jq programs.
-__forgejo__JQ_DIR="$SHELLOPS_DIR/lib/forgejo"
-
 :<<'FUN'
 Renders an endpoint template against an options struct. Every :marker: in
 the template is filled from the options key of the same name, read with
