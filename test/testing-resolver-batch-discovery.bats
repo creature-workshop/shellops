@@ -43,8 +43,8 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["pkg/a.rs"]'
-  assert_equal "$(jq -c '.b.tests.rust' <<< "$output")" '["pkg/b.rs"]'
+  assert_equal "$(json_at "$output" .a.tests.rust)" '["pkg/a.rs"]'
+  assert_equal "$(json_at "$output" .b.tests.rust)" '["pkg/b.rs"]'
 }
 
 @test "attach_tests: calls discover_all exactly once, with every area's paths" {
@@ -63,7 +63,7 @@ teardown() {
   run testing__attach_tests "$areas" "$suites"
   assert_success
   # An empty answer attaches nothing...
-  assert_equal "$(jq -c '.a.tests' <<< "$output")" '{}'
+  assert_equal "$(json_at "$output" .a.tests)" '{}'
   # ...and the one call carried the strategy, both areas' paths, and the
   # suite's patterns.
   assert_equal "$(wc -l < "$TEST_PROJ/calls")" 1
@@ -88,7 +88,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["x/one.rs","x/two.rs"]'
+  assert_equal "$(json_at "$output" .a.tests.rust)" '["x/one.rs","x/two.rs"]'
 }
 
 @test "attach_tests: falls back to per-area discover when the runner has no discover_all" {
@@ -101,7 +101,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["y/f.rs"]'
+  assert_equal "$(json_at "$output" .a.tests.rust)" '["y/f.rs"]'
 }
 
 @test "attach_tests: drops files a runner returns for an area that does not exist" {
@@ -114,7 +114,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.a.tests.rust' <<< "$output")" '["pkg/a.rs"]'
+  assert_equal "$(json_at "$output" .a.tests.rust)" '["pkg/a.rs"]'
   assert_equal "$(jq -r '.ghost // "absent"' <<< "$output")" "absent"
 }
 
@@ -133,8 +133,8 @@ teardown() {
 
   run testing__glob_files_by_area '{"outer":["src"],"inner":["src/sub"]}' '["*.rs"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.outer' <<< "$output")" '["src/sub/x.rs"]'
-  assert_equal "$(jq -c '.inner' <<< "$output")" '["src/sub/x.rs"]'
+  assert_equal "$(json_at "$output" .outer)" '["src/sub/x.rs"]'
+  assert_equal "$(json_at "$output" .inner)" '["src/sub/x.rs"]'
 }
 
 @test "glob_files_by_area: applies the excludes and omits areas with no matches" {

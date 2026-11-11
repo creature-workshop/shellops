@@ -70,7 +70,7 @@ require_4k_pages() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/wide.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.unit)" '["test/wide.bats"]'
 }
 
 @test "areas_for_paths: a changed-file list too large for a jq argument fails loudly" {
@@ -130,7 +130,7 @@ wide_tree() {
 
   run __testing__scorecard__unmapped "$areas" "$suites" "$files"
   assert_success
-  assert_equal "$(jq '.files | length' <<< "$output")" "$(jq 'length' <<< "$files")"
+  assert_equal "$(count_at "$output" .files)" "$(count_at "$files")"
 }
 
 @test "scorecard: a tracked tree wider than a jq argument still judges the dead tests" {
@@ -152,5 +152,5 @@ wide_tree() {
 
   run __testing__scorecard__orphans "$areas" "$suites" "$files"
   assert_success
-  assert_equal "$(jq '.unit | length' <<< "$output")" "$(jq 'length' <<< "$files")"
+  assert_equal "$(count_at "$output" .unit)" "$(count_at "$files")"
 }

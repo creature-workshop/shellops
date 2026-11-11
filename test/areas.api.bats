@@ -32,7 +32,7 @@ write_manifest() {
   assert_success
 
   local source
-  source="$(jq -r '.areas.engine.source' <<< "$output")"
+  source="$(text_at "$output" .areas.engine.source)"
   assert_equal "$source" "engine"
 }
 
@@ -42,7 +42,7 @@ write_manifest() {
 
   run areas__load_areas_config
   assert_success
-  assert_equal "$(jq -r '.areas.engine.source' <<< "$output")" "engine"
+  assert_equal "$(text_at "$output" .areas.engine.source)" "engine"
 }
 
 @test "areas__load_areas_config: the .testing string path is honored verbatim, not hardcoded" {
@@ -51,7 +51,7 @@ write_manifest() {
 
   run areas__load_areas_config
   assert_success
-  assert_equal "$(jq -r '.areas.lib.source' <<< "$output")" "lib"
+  assert_equal "$(text_at "$output" .areas.lib.source)" "lib"
 }
 
 @test "areas__load_areas_config: a sibling testmap.json is used when .testing is absent" {
@@ -60,7 +60,7 @@ write_manifest() {
 
   run areas__load_areas_config
   assert_success
-  assert_equal "$(jq -r '.areas.engine.source' <<< "$output")" "engine"
+  assert_equal "$(text_at "$output" .areas.engine.source)" "engine"
 }
 
 @test "areas__load_areas_config: an inline .testing object wins over a sibling testmap.json" {
@@ -117,11 +117,11 @@ write_manifest() {
   assert_equal "$paths" "engine"
 
   local tests
-  tests="$(jq '.engine.tests | length' <<< "$output")"
+  tests="$(count_at "$output" .engine.tests)"
   assert_equal "$tests" "0"
 
   local full_suite
-  full_suite="$(jq -r '.engine.full_suite' <<< "$output")"
+  full_suite="$(text_at "$output" .engine.full_suite)"
   assert_equal "$full_suite" "false"
 }
 
@@ -233,7 +233,7 @@ write_manifest() {
   run areas__compute_areas "$config"
   assert_success
 
-  assert_equal "$(jq -r '."engine.ast".full_suite' <<< "$output")" "true"
+  assert_equal "$(text_at "$output" '."engine.ast".full_suite')" "true"
   assert_equal "$(jq -cS '."engine.ast".coverage' <<< "$output")" '{"min":90,"mode":"line"}'
 }
 
@@ -254,8 +254,8 @@ write_manifest() {
   assert_success
 
   local parent child
-  parent="$(jq -r '.engine.full_suite' <<< "$output")"
-  child="$(jq -r '."engine.parser".full_suite' <<< "$output")"
+  parent="$(text_at "$output" .engine.full_suite)"
+  child="$(text_at "$output" '."engine.parser".full_suite')"
   assert_equal "$parent" "true"
   assert_equal "$child" "true"
 }
@@ -267,8 +267,8 @@ write_manifest() {
   assert_success
 
   local parent child
-  parent="$(jq -r '.engine.full_suite' <<< "$output")"
-  child="$(jq -r '."engine.ast".full_suite' <<< "$output")"
+  parent="$(text_at "$output" .engine.full_suite)"
+  child="$(text_at "$output" '."engine.ast".full_suite')"
   assert_equal "$parent" "true"
   assert_equal "$child" "false"
 }
@@ -280,9 +280,9 @@ write_manifest() {
   assert_success
 
   local a b c
-  a="$(jq -r '.a.full_suite' <<< "$output")"
-  b="$(jq -r '."a.b".full_suite' <<< "$output")"
-  c="$(jq -r '."a.b.c".full_suite' <<< "$output")"
+  a="$(text_at "$output" .a.full_suite)"
+  b="$(text_at "$output" '."a.b".full_suite')"
+  c="$(text_at "$output" '."a.b.c".full_suite')"
   assert_equal "$a" "true"
   assert_equal "$b" "true"
   assert_equal "$c" "false"
@@ -295,8 +295,8 @@ write_manifest() {
   assert_success
 
   local parent child
-  parent="$(jq -r '.engine.full_suite' <<< "$output")"
-  child="$(jq -r '."engine.parser".full_suite' <<< "$output")"
+  parent="$(text_at "$output" .engine.full_suite)"
+  child="$(text_at "$output" '."engine.parser".full_suite')"
   assert_equal "$parent" "false"
   assert_equal "$child" "false"
 }
@@ -356,7 +356,7 @@ write_manifest() {
   assert_success
 
   local len
-  len="$(jq '.dispatchers.paths | length' <<< "$output")"
+  len="$(count_at "$output" .dispatchers.paths)"
   assert_equal "$len" "0"
 }
 
@@ -367,14 +367,14 @@ write_manifest() {
   assert_success
 
   local parent_paths_len child_path
-  parent_paths_len="$(jq '.group.paths | length' <<< "$output")"
+  parent_paths_len="$(count_at "$output" .group.paths)"
   child_path="$(jq -r '."group.child".paths | join(",")' <<< "$output")"
   assert_equal "$parent_paths_len" "0"
   assert_equal "$child_path" "lib/child"
 
   local parent_fs child_fs
-  parent_fs="$(jq -r '.group.full_suite' <<< "$output")"
-  child_fs="$(jq -r '."group.child".full_suite' <<< "$output")"
+  parent_fs="$(text_at "$output" .group.full_suite)"
+  child_fs="$(text_at "$output" '."group.child".full_suite')"
   assert_equal "$parent_fs" "true"
   assert_equal "$child_fs" "true"
 
@@ -390,7 +390,7 @@ write_manifest() {
   assert_success
 
   local cli_desc
-  cli_desc="$(jq -r '.cli' <<< "$output")"
+  cli_desc="$(text_at "$output" .cli)"
   assert_equal "$cli_desc" "Source: cli"
 }
 
@@ -405,7 +405,7 @@ write_manifest() {
   assert_equal "$keys" "engine,engine.parser"
 
   local parser_desc
-  parser_desc="$(jq -r '."engine.parser"' <<< "$output")"
+  parser_desc="$(text_at "$output" '."engine.parser"')"
   assert_equal "$parser_desc" "Source: engine/parser"
 }
 
@@ -416,7 +416,7 @@ write_manifest() {
   assert_success
 
   local desc
-  desc="$(jq -r '.dispatchers' <<< "$output")"
+  desc="$(text_at "$output" .dispatchers)"
   assert_equal "$desc" "Virtual area (no source path)"
 }
 
@@ -430,9 +430,9 @@ write_manifest() {
   assert_success
 
   local engine_desc parser_desc dispatch_desc
-  engine_desc="$(jq -r '.engine' <<< "$output")"
-  parser_desc="$(jq -r '."engine.parser"' <<< "$output")"
-  dispatch_desc="$(jq -r '.dispatchers' <<< "$output")"
+  engine_desc="$(text_at "$output" .engine)"
+  parser_desc="$(text_at "$output" '."engine.parser"')"
+  dispatch_desc="$(text_at "$output" .dispatchers)"
   assert_equal "$engine_desc" "Source: engine"
   assert_equal "$parser_desc" "Source: engine/parser"
   assert_equal "$dispatch_desc" "Virtual area (no source path)"

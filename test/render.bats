@@ -55,7 +55,7 @@ setup() {
   @arr at4 "$SRC"
   run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$at4")"
   assert_success
-  assert_equal "$(printf '%s\n' "$output" | jq -c .)" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
+  assert_equal "$(json_of "$output")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   [ -f "$OUT/one-pager.pdf" ]
   [ -f "$OUT/report.pdf" ]
   [ -f "$OUT/.tex/one-pager.tex" ]

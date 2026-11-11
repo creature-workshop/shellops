@@ -157,7 +157,7 @@ setup() {
 @test "forge__stale__REASON: the reasons, in the order they are judged" {
   run printing @enum_values forge__stale__REASON
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["closed","superseded","base-moved","duplicate"]'
+  assert_equal "$(json_of "$output")" '["closed","superseded","base-moved","duplicate"]'
 }
 
 @test "forge__stale__reason: a merge request the forge cannot answer for is no verdict" {

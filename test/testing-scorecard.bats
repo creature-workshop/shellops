@@ -185,8 +185,8 @@ make_untracked_specs_proj() {
 
   run testing__scorecard__scorecard
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.gaps.dead_tests[0].entry' <<<"$output")" = "spec/untracked_spec.sh" ]
-  [ "$(jq -r '.gaps.orphans' <<<"$output")" = "{}" ]
+  [ "$(text_at "$output" '.gaps.dead_tests[0].entry')" = "spec/untracked_spec.sh" ]
+  [ "$(text_at "$output" .gaps.orphans)" = "{}" ]
 }
 
 @test "an invalid suites config fails" {
@@ -237,7 +237,7 @@ make_untracked_specs_proj() {
 
   run "$SHELLOPS_DIR/cli/test" scorecard --json
   [ "$status" -eq 0 ]
-  [ "$(jq -r '.configured' <<<"$output")" = "true" ]
+  [ "$(text_at "$output" .configured)" = "true" ]
 }
 
 @test "cli/test rejects an unknown verb" {
@@ -295,9 +295,9 @@ make_untested_area_proj() {
   make_untested_area_proj
   scorecard="$(testing__scorecard__scorecard)"
 
-  assert_equal "$(jq -c '.gaps.untested_areas' <<< "$scorecard")" '["builtins"]'
-  assert_equal "$(jq -c '.summary.untested_areas' <<< "$scorecard")" '1'
-  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'false'
+  assert_equal "$(json_at "$scorecard" .gaps.untested_areas)" '["builtins"]'
+  assert_equal "$(json_at "$scorecard" .summary.untested_areas)" '1'
+  assert_equal "$(json_at "$scorecard" .summary.ready)" 'false'
   assert_equal "$(jq -c '[.areas[] | {name, inert}]' <<< "$scorecard")" '[{"name":"lib","inert":false},{"name":"builtins","inert":false},{"name":"docs","inert":true},{"name":"manifest","inert":true}]'
 
   run testing__scorecard__render "$scorecard"
@@ -313,9 +313,9 @@ make_untested_area_proj() {
   load_fixture
   scorecard="$(testing__scorecard__scorecard)"
 
-  assert_equal "$(jq -c '.gaps.undeclared_dirs' <<< "$scorecard")" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
-  assert_equal "$(jq -c '.summary.undeclared_dirs' <<< "$scorecard")" '2'
-  assert_equal "$(jq -c '.summary.ready' <<< "$scorecard")" 'true'
+  assert_equal "$(json_at "$scorecard" .gaps.undeclared_dirs)" '[{"area":"lib","path":"lib/beta"},{"area":"lib","path":"lib/gamma"}]'
+  assert_equal "$(json_at "$scorecard" .summary.undeclared_dirs)" '2'
+  assert_equal "$(json_at "$scorecard" .summary.ready)" 'true'
 
   run testing__scorecard__render "$scorecard"
   [ "$status" -eq 0 ]

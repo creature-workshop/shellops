@@ -36,7 +36,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":false,"state":"","url":""}'
 
   run http_mock_request_log
   assert_output "GET https://api.github.com/repos/a/b/commits/abc"
@@ -47,7 +47,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"none","url":""}'
 
   run http_mock_request_log
   assert_line --index 1 "GET https://api.github.com/repos/a/b/actions/runs?head_sha=abc&per_page=100"
@@ -66,7 +66,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"pending","url":"https://github.com/a/b/actions/runs/1"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"pending","url":"https://github.com/a/b/actions/runs/1"}'
 }
 
 @test "github_run_status: every run passed is success, with the first run's page" {
@@ -74,7 +74,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"success","url":"https://github.com/a/b/actions/runs/1"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"success","url":"https://github.com/a/b/actions/runs/1"}'
 }
 
 @test "github_run_status: one failed run is failure while others still run, with the failed run's page" {
@@ -82,7 +82,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://github.com/a/b/actions/runs/3"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"failure","url":"https://github.com/a/b/actions/runs/3"}'
 }
 
 @test "github_run_status: skipped runs are no run at all" {
@@ -90,7 +90,7 @@ carries_runs() {
 
   run --separate-stderr github_run_status "$OPTS"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"none","url":""}'
 }
 
 REVIEW='{"owner":"a","repo":"b","review_number":"7","token":"t"}'
@@ -123,7 +123,7 @@ page_of() {
   http_mock_enqueue '{"number":9}'
   run --separate-stderr github_create_review '{"owner":"a","repo":"b","title":"T","head":"h","base":"main","body":"","assignees":["jerrod"],"labels":["type/fix"],"token":"t"}'
   assert_success
-  assert_equal "$(jq -r .number <<< "$output")" 9
+  assert_equal "$(text_at "$output" .number)" 9
   run http_mock_request_log
   assert_line --index 1 "PATCH https://api.github.com/repos/a/b/issues/9"
   run http_mock_body_log
@@ -147,7 +147,7 @@ page_of() {
   http_mock_enqueue "$(page_of 3)"
   run --separate-stderr github_list_comments "$REVIEW"
   assert_success
-  assert_equal "$(jq length <<< "$output")" 103
+  assert_equal "$(count_at "$output")" 103
   run http_mock_request_log
   assert_line --index 0 "GET https://api.github.com/repos/a/b/issues/7/comments?per_page=100&page=1"
   assert_line --index 1 "GET https://api.github.com/repos/a/b/issues/7/comments?per_page=100&page=2"
@@ -158,7 +158,7 @@ page_of() {
   http_mock_enqueue "$(page_of 2)"
   run --separate-stderr github_list_review_thread_comments "$REVIEW"
   assert_success
-  assert_equal "$(jq length <<< "$output")" 102
+  assert_equal "$(count_at "$output")" 102
   run http_mock_request_log
   assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls/7/comments?per_page=100&page=1&sort=created&direction=asc"
   assert_line --index 1 "GET https://api.github.com/repos/a/b/pulls/7/comments?per_page=100&page=2&sort=created&direction=asc"
@@ -262,7 +262,7 @@ page_of() {
   http_mock_enqueue '[{"number":3,"merged_at":"2026-09-10T00:00:00Z","updated_at":"2026-09-10T00:00:00Z","labels":[{"name":"type/fix"}]},{"number":2,"merged_at":null,"updated_at":"2026-09-09T00:00:00Z","labels":[]},{"number":1,"merged_at":"2026-08-01T00:00:00Z","updated_at":"2026-08-01T00:00:00Z","labels":[{"name":"type/feature"}]}]'
   run --separate-stderr github_merged_reviews_since "2026-09-01T00:00:00Z" main
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"iid":3,"merged_at":"2026-09-10T00:00:00Z","labels":["type/fix"]}]'
+  assert_equal "$(json_of "$output")" '[{"iid":3,"merged_at":"2026-09-10T00:00:00Z","labels":["type/fix"]}]'
   run http_mock_request_log
   assert_output "GET https://api.github.com/repos/a/b/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page=1"
 }
@@ -284,7 +284,7 @@ page_of() {
 
   run github_review_labels
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["type/fix","role/platform"]'
+  assert_equal "$(json_of "$output")" '["type/fix","role/platform"]'
 
   run github_pushed_range
   assert_success
@@ -298,7 +298,7 @@ page_of() {
   assert_output ""
   run github_review_labels
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[]'
+  assert_equal "$(json_of "$output")" '[]'
 }
 
 @test "github_reconcile_review_labels: adds in one call and removes one by one, encoded" {
@@ -335,7 +335,7 @@ page_of() {
   http_mock_enqueue '[{"user":{"login":"jerrod"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T01:00:00Z"},{"user":{"login":"settled"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T01:00:00Z"},{"user":{"login":"settled"},"state":"APPROVED","submitted_at":"2026-09-10T02:00:00Z"},{"user":{"login":"asked-again"},"state":"CHANGES_REQUESTED","submitted_at":"2026-09-10T03:00:00Z"}]'
   run --separate-stderr github_reviews_awaiting_author '{"owner":"a","repo":"b","branch":"","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"iid":7,"url":"https://github.com/a/b/pull/7","branch":"feat/x","draft":false,"reviewers":["jerrod"]}]'
+  assert_equal "$(json_of "$output")" '[{"iid":7,"url":"https://github.com/a/b/pull/7","branch":"feat/x","draft":false,"reviewers":["jerrod"]}]'
   run http_mock_request_log
   assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls?per_page=100&page=1&state=open"
   assert_line --index 1 "GET https://api.github.com/repos/a/b/pulls/7/reviews?per_page=100&page=1"
@@ -346,7 +346,7 @@ page_of() {
   http_mock_enqueue '[{"user":{"login":"jerrod"},"state":"APPROVED","submitted_at":"2026-09-10T01:00:00Z"}]'
   run --separate-stderr github_reviews_awaiting_author '{"owner":"a","repo":"b","branch":"feat/y","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[]'
+  assert_equal "$(json_of "$output")" '[]'
   run http_mock_request_log
   assert_line --index 0 "GET https://api.github.com/repos/a/b/pulls?per_page=100&page=1&state=open&head=a%3Afeat%2Fy"
 }

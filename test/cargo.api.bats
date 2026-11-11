@@ -279,7 +279,7 @@ TOML
   write_engine_workspace_metadata
 
   result="$(cargo__workspace_get_internal_deps)"
-  count="$(echo "$result" | jq 'length')"
+  count="$(count_at "$result")"
 
   # parser depends on ast + errors, cli depends on parser + errors = 4 internal deps
   assert_equal "$count" "4"
@@ -297,7 +297,7 @@ TOML
   write_single_crate_metadata
 
   result="$(cargo__workspace_get_internal_deps)"
-  count="$(echo "$result" | jq 'length')"
+  count="$(count_at "$result")"
   assert_equal "$count" "0"
 }
 
@@ -308,8 +308,8 @@ TOML
   result="$(cargo__workspace_sync_manifests)"
 
   # parser and cli each pin two internal deps; each manifest appears once.
-  assert_equal "$(echo "$result" | jq 'length')" "3"
-  assert_equal "$(echo "$result" | jq -r '.[0]')" "$TEST_TMPDIR/Cargo.toml"
+  assert_equal "$(count_at "$result")" "3"
+  assert_equal "$(text_at "$result" '.[0]')" "$TEST_TMPDIR/Cargo.toml"
   assert_equal "$(echo "$result" | jq -r 'sort | join(",")')" \
     "$TEST_TMPDIR/Cargo.toml,$TEST_TMPDIR/cli/Cargo.toml,$TEST_TMPDIR/parser/Cargo.toml"
 }

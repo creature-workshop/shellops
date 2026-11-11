@@ -86,7 +86,7 @@ a_map_at() {
   run testing__trace__note_emit "$(a_map_at "\"$M\"")"
   assert_success
   assert_line "$M"
-  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M" | jq -r .commit)" "$M"
+  assert_equal "$(text_at "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M")" .commit)" "$M"
 }
 
 @test "note_emit: refuses a map that names no commit" {
@@ -209,7 +209,7 @@ a_map_at() {
   run testing__trace__keep "$(a_map_at "\"$M\"")"
   assert_success
   assert_output ""
-  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M" | jq -r .commit)" "$M"
+  assert_equal "$(text_at "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$M")" .commit)" "$M"
 }
 
 @test "keep: refuses a map the schema rejects, and the map kept before it stands" {

@@ -40,31 +40,31 @@ flatten_gitlab() {
 @test "forge__base__with_budget: a caller's ceiling reaches the http options" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":3,"retries":1}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":3,"retries":1}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","max_time":3,"retries":1}'
 }
 
 @test "forge__base__with_budget: no ceiling asked for leaves the http defaults alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":""}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x"}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x"}'
 }
 
 @test "forge__base__with_budget: a ceiling with no retry count travels alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":5,"retries":""}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","max_time":5}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","max_time":5}'
 }
 
 @test "forge__base__with_budget: a retry count with no ceiling travels alone" {
   run forge__base__with_budget '{"auth":"Bearer x"}' '{"max_time":"","retries":2}'
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '{"auth":"Bearer x","retries":2}'
+  assert_equal "$(json_of "$output")" '{"auth":"Bearer x","retries":2}'
 }
 
 @test "__gitlab__branches_var: a named branch becomes a one-element list" {
   run __gitlab__branches_var "feat/x"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.')" '["feat/x"]'
+  assert_equal "$(json_of "$output")" '["feat/x"]'
 }
 
 @test "__gitlab__branches_var: no branch is null, not a list holding nothing" {
@@ -110,7 +110,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.[0].reviewers')" '["jerrod"]'
+  assert_equal "$(json_at "$output" '.[0].reviewers')" '["jerrod"]'
 }
 
 @test "flatten (gitlab): a review with no reviewers at all is not waiting" {

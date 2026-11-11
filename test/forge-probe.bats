@@ -31,7 +31,7 @@ setup() {
 @test "probe: asks about the manifest's repository with the active forge's token, and prints the answers" {
   run --separate-stderr main --sha abc
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"forge":"gitlab","default_branch":"main","carried":true,"state":"success","url":"https://forge/run/1"}'
+  assert_equal "$(json_of "$output")" '{"forge":"gitlab","default_branch":"main","carried":true,"state":"success","url":"https://forge/run/1"}'
   assert_equal "$(jq -c '{owner, repo, sha, token}' <<< "$(sed -n 1p "$ASKED")")" '{"owner":"ksoft","repo":"docs","sha":"abc","token":"admin"}'
 }
 
@@ -44,7 +44,7 @@ setup() {
 @test "probe: --forge names the forge asked, which answers with its own token" {
   run --separate-stderr main --sha abc --forge github
   assert_success
-  assert_equal "$(jq -r '.forge' <<< "$output")" github
+  assert_equal "$(text_at "$output" .forge)" github
   assert_equal "$(jq -c '{forge, token}' <<< "$(sed -n 1p "$ASKED")")" '{"forge":"github","token":"gh"}'
 }
 

@@ -146,7 +146,7 @@ lib/types/seconds.type.op.sh"
   cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" lib/greet.sh
   __args="$(compile__tree_text lib/greet.sh | jq -c '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload')"
   assert_equal "$(printf '%s' "$__args" | jq -r '[.[].name] | join(" ")')" '$1 $@'
-  assert_equal "$(printf '%s' "$__args" | jq -r '.[0].payload[0].payload')" "The name to greet, which may run on to a second line"
+  assert_equal "$(text_at "$__args" '.[0].payload[0].payload')" "The name to greet, which may run on to a second line"
 
   cp "$SHELLOPS_DIR/lib/time/api.sh" lib/time.sh
   assert_equal "$(compile__tree_text lib/time.sh | jq -r '.payload[] | select(.name=="time__backoff") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload | map(.name) | join(" ")')" '$1 $2'

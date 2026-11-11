@@ -201,7 +201,7 @@ make_pr() {
 
   @len at11 "$entries"
   assert_equal "$at11" "1"
-  @get at12 "$(jq -c '.[0]' <<< "$entries")" '.title'
+  @get at12 "$(json_at "$entries" '.[0]')" '.title'
   assert_equal "$at12" "Hotfix"
 }
 
@@ -216,7 +216,7 @@ make_pr() {
 
   @len at13 "$entries"
   assert_equal "$at13" "1"
-  @get at14 "$(jq -c '.[0]' <<< "$entries")" '.title'
+  @get at14 "$(json_at "$entries" '.[0]')" '.title'
   assert_equal "$at14" "Fix crash"
 }
 
@@ -278,8 +278,8 @@ make_pr() {
 
   local result entry inline_labels
   result="$(releases__group_prs "$prs")"
-  entry="$(jq -c '.Features[0]' <<< "$result")"
-  inline_labels="$(jq -c '.inline_labels' <<< "$entry")"
+  entry="$(json_at "$result" '.Features[0]')"
+  inline_labels="$(json_at "$entry" .inline_labels)"
 
   assert_equal "$(json_of "$inline_labels")" '["godot"]'
 }
@@ -464,7 +464,7 @@ make_pr() {
   assert_equal "$at43"     "Add feature"
   @get at44 "$output" '.author'
   assert_equal "$at44"    "alice"
-  assert_equal "$(jq -c '.labels' <<< "$output")" '["enhancement","godot"]'
+  assert_equal "$(json_at "$output" .labels)" '["enhancement","godot"]'
 }
 
 @test "releases__fetch_review_metadata: reads every review number off the forge, a quoted element unquoted" {
@@ -488,8 +488,8 @@ make_pr() {
   assert_equal "$count" "2"
 
   local first second
-  first="$(jq -c '.[0]' <<< "$output")"
-  second="$(jq -c '.[1]' <<< "$output")"
+  first="$(json_at "$output" '.[0]')"
+  second="$(json_at "$output" '.[1]')"
 
   @get at45 "$first" '.review_number'
   assert_equal "$at45" "10"

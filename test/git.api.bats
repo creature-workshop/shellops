@@ -341,7 +341,7 @@ record() {
 
   run git__differing_files t1 HEAD
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["manifest.json","x"]'
+  assert_equal "$(json_of "$output")" '["manifest.json","x"]'
 
   run git__differing_files HEAD HEAD
   assert_struct "[]"

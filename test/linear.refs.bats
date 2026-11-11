@@ -534,7 +534,7 @@ OPS_ISSUE_PREFIX="https://linear.app/example/issue"
 
 # Prints the mention records of $1 read at $2 as compact JSON.
 records() {
-  linear__mention_records "$1" "$2" "OPS" | jq -c .
+  json_of "$(linear__mention_records "$1" "$2" "OPS")"
 }
 
 @test "linear__mention_records: a clause, a list and a mention, each with its where and how" {
@@ -639,13 +639,13 @@ Fixes:
 # Prints the sources linear__sources_at writes for $1 and the texts $2, as
 # compact JSON.
 sources_at() {
-  linear__sources_at "$1" "$2" | jq -c .
+  json_of "$(linear__sources_at "$1" "$2")"
 }
 
 # Prints the records linear__mention_records_in reads from the sources $1
 # for the team keys $2, as compact JSON.
 mention_records_in() {
-  linear__mention_records_in "$1" "$2" | jq -c .
+  json_of "$(linear__mention_records_in "$1" "$2")"
 }
 
 @test "linear__sources_at: one source per text, all written at the same where" {

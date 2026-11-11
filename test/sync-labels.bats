@@ -24,16 +24,16 @@ write_manifest() {
   assert_success
 
   local count name color desc
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "1"
 
-  name="$(jq -r '.[0].name' <<< "$output")"
+  name="$(text_at "$output" '.[0].name')"
   assert_equal "$name" "crit/breaking"
 
-  color="$(jq -r '.[0].color' <<< "$output")"
+  color="$(text_at "$output" '.[0].color')"
   assert_equal "$color" "#aa2222"
 
-  desc="$(jq -r '.[0].description' <<< "$output")"
+  desc="$(text_at "$output" '.[0].description')"
   assert_equal "$desc" "Breaking changes"
 }
 
@@ -44,7 +44,7 @@ write_manifest() {
   assert_success
 
   local count
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "2"
 
   local names
@@ -59,7 +59,7 @@ write_manifest() {
   assert_success
 
   local count
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "2"
 
   local names
@@ -74,7 +74,7 @@ write_manifest() {
   assert_success
 
   local count
-  count="$(jq 'length' <<< "$output")"
+  count="$(count_at "$output")"
   assert_equal "$count" "0"
 }
 
@@ -97,11 +97,11 @@ write_manifest() {
   assert_success
 
   local create_count
-  create_count="$(jq '.create | length' <<< "$output")"
+  create_count="$(count_at "$output" .create)"
   assert_equal "$create_count" "1"
 
   local name
-  name="$(jq -r '.create[0].name' <<< "$output")"
+  name="$(text_at "$output" '.create[0].name')"
   assert_equal "$name" "crit/breaking"
 }
 
@@ -125,7 +125,7 @@ write_manifest() {
   assert_success
 
   local update_count
-  update_count="$(jq '.update | length' <<< "$output")"
+  update_count="$(count_at "$output" .update)"
   assert_equal "$update_count" "1"
 
   local update_id
@@ -141,7 +141,7 @@ write_manifest() {
   assert_success
 
   local update_count
-  update_count="$(jq '.update | length' <<< "$output")"
+  update_count="$(count_at "$output" .update)"
   assert_equal "$update_count" "1"
 }
 
@@ -165,11 +165,11 @@ write_manifest() {
   assert_success
 
   local archive_count
-  archive_count="$(jq '.archive | length' <<< "$output")"
+  archive_count="$(count_at "$output" .archive)"
   assert_equal "$archive_count" "1"
 
   local name
-  name="$(jq -r '.archive[0].name' <<< "$output")"
+  name="$(text_at "$output" '.archive[0].name')"
   assert_equal "$name" "old/stale"
 }
 
@@ -181,7 +181,7 @@ write_manifest() {
   assert_success
 
   local archive_count
-  archive_count="$(jq '.archive | length' <<< "$output")"
+  archive_count="$(count_at "$output" .archive)"
   assert_equal "$archive_count" "0"
 }
 
@@ -199,18 +199,18 @@ write_manifest() {
   assert_success
 
   local create_count update_count archive_count
-  create_count="$(jq '.create | length' <<< "$output")"
-  update_count="$(jq '.update | length' <<< "$output")"
-  archive_count="$(jq '.archive | length' <<< "$output")"
+  create_count="$(count_at "$output" .create)"
+  update_count="$(count_at "$output" .update)"
+  archive_count="$(count_at "$output" .archive)"
 
   assert_equal "$create_count" "1"
   assert_equal "$update_count" "1"
   assert_equal "$archive_count" "1"
 
   local created updated archived
-  created="$(jq -r '.create[0].name' <<< "$output")"
-  updated="$(jq -r '.update[0].name' <<< "$output")"
-  archived="$(jq -r '.archive[0].name' <<< "$output")"
+  created="$(text_at "$output" '.create[0].name')"
+  updated="$(text_at "$output" '.update[0].name')"
+  archived="$(text_at "$output" '.archive[0].name')"
 
   assert_equal "$created" "crit/breaking"
   assert_equal "$updated" "type/feature"

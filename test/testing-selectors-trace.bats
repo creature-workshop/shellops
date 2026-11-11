@@ -91,10 +91,10 @@ select_for() {
 
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
-  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '[]'
-  assert_equal "$(jq -c '.known' <<< "$output")" '{"unit":["test/a.bats","test/b.bats","test/d.bats","test/e.bats"]}'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/a.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/a.sh"]'
+  assert_equal "$(json_at "$output" .unclaimed)" '[]'
+  assert_equal "$(json_at "$output" .known)" '{"unit":["test/a.bats","test/b.bats","test/d.bats","test/e.bats"]}'
 }
 
 @test "trace: an added file a test probed for selects that test; one nothing probed for is unclaimed" {
@@ -106,9 +106,9 @@ select_for() {
 
   run --separate-stderr select_for '["lib/new.sh","lib/zzz.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/new.sh"]'
-  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '["lib/zzz.sh"]'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/a.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/new.sh"]'
+  assert_equal "$(json_at "$output" .unclaimed)" '["lib/zzz.sh"]'
 }
 
 @test "trace: a deleted read selects the test that read it" {
@@ -119,8 +119,8 @@ select_for() {
 
   run --separate-stderr select_for '["lib/d.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/d.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/d.sh"]'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/d.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/d.sh"]'
 }
 
 @test "trace: a changed test file selects itself, and a new test file under a suite root is selected and claimed" {
@@ -132,8 +132,8 @@ select_for() {
 
   run --separate-stderr select_for '["test/b.bats","test/c.bats"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/b.bats","test/c.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["test/b.bats","test/c.bats"]'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/b.bats","test/c.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["test/b.bats","test/c.bats"]'
 }
 
 @test "trace: a file the map has no record of is unclaimed and selects nothing" {
@@ -144,8 +144,8 @@ select_for() {
 
   run --separate-stderr select_for '["docs/guide.md"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{}'
-  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '["docs/guide.md"]'
+  assert_equal "$(json_at "$output" .tests)" '{}'
+  assert_equal "$(json_at "$output" .unclaimed)" '["docs/guide.md"]'
 }
 
 @test "trace: the diff is against the map's commit, so a change that landed between it and the review's base is selected too" {
@@ -161,8 +161,8 @@ select_for() {
 
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats","test/e.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/a.bats","test/e.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/a.sh"]'
 }
 
 @test "trace: a suite marked out_of_tree is never selected by the map nor a ground for a claim" {
@@ -198,7 +198,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"older than 7 days"* ]]
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .claimed)" '[]'
 }
 
 @test "trace: a map recorded off the head's history is passed over for an older one on it" {
@@ -216,7 +216,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"is not in the head's history"* ]]
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/a.bats"]}'
 }
 
 @test "trace: a map recorded outside CI names no commit and claims nothing" {
@@ -228,7 +228,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"names no commit"* ]]
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .claimed)" '[]'
 }
 
 # A map at M, recorded now, noted on M in git rather than staged in the
@@ -262,7 +262,7 @@ note_current_map() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"older than 7 days"* ]]
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/a.sh"]'
 }
 
 @test "trace: a shallow clone whose history stops short of the age limit selects by no map and says how to fetch it, and selects by the map once the history is fetched" {
@@ -287,15 +287,15 @@ note_current_map() {
 
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{}'
-  assert_equal "$(jq -c '.unclaimed' <<< "$output")" '["lib/a.sh"]'
+  assert_equal "$(json_at "$output" .tests)" '{}'
+  assert_equal "$(json_at "$output" .unclaimed)" '["lib/a.sh"]'
   [[ "$stderr" == *"stops short of the map age limit"* ]]
   [[ "$stderr" == *"git fetch --unshallow origin"* ]]
 
   testing__trace__history_fetch
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
-  assert_equal "$(jq -c '.tests' <<< "$output")" '{"unit":["test/a.bats"]}'
-  assert_equal "$(jq -c '.claimed' <<< "$output")" '["lib/a.sh"]'
+  assert_equal "$(json_at "$output" .tests)" '{"unit":["test/a.bats"]}'
+  assert_equal "$(json_at "$output" .claimed)" '["lib/a.sh"]'
   refute_line --partial "no usable map"
 }

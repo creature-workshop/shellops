@@ -152,7 +152,7 @@ expected_ticket() {
 @test "report-run: the outcome is printed for the caller" {
   run --separate-stderr main --forge forgejo --workflow site --sha abc
   assert_success
-  assert_equal "$(jq -r '.url' <<< "$output")" "https://forgejo/runs/468"
+  assert_equal "$(text_at "$output" .url)" "https://forgejo/runs/468"
 }
 
 @test "report-run: a red run opens one ticket, titled for the forge and the workflow" {
@@ -164,8 +164,8 @@ expected_ticket() {
   run --separate-stderr main --forge forgejo --workflow site --sha abc --ticket-team OPS
   assert_success
   assert_equal "$(json_of "$(variables_of 1)")" '{"title":"Red run on forgejo/site","teamKey":"OPS"}'
-  assert_equal "$(variables_of 3 | jq -r .title)" "Red run on forgejo/site"
-  assert_equal "$(variables_of 3 | jq -r .teamId)" "team-1"
+  assert_equal "$(text_at "$(variables_of 3)" .title)" "Red run on forgejo/site"
+  assert_equal "$(text_at "$(variables_of 3)" .teamId)" "team-1"
   assert_equal "$(variables_of 3 | jq -r .description | head -1)" "forgejo failed its run on commit abc: https://forgejo/runs/469"
 }
 

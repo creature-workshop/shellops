@@ -20,8 +20,8 @@ setup() {
       {"properties":{"kind":{"const":"b"}},"additionalProperties":false}
     ])')"
 
-  assert_equal "$(jq -c '.required' <<< "$out")" '["kind"]'
-  assert_equal "$(jq -c '.properties.kind.enum' <<< "$out")" '["a","b"]'
+  assert_equal "$(json_at "$out" .required)" '["kind"]'
+  assert_equal "$(json_at "$out" .properties.kind.enum)" '["a","b"]'
   assert_equal "$(jq -c '.oneOf | length' <<< "$out")" "2"
   # The primitive is general: it adds no description or domain vocabulary, and the
   # discriminator is whatever the caller named (here "kind", not "runner").
@@ -35,7 +35,7 @@ setup() {
   # Base layer: an object map whose values carry a runner drawn from a known enum.
   @get at1 "$schema" '.type'
   assert_equal "$at1" "object"
-  assert_equal "$(printf '%s' "$schema" | jq -c '.additionalProperties.properties.runner.enum')" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
+  assert_equal "$(json_at "$schema" .additionalProperties.properties.runner.enum)" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
 
   # One oneOf branch per registered runner.
   @get at2 "$schema" '.additionalProperties.oneOf'

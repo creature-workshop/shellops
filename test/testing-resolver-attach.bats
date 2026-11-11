@@ -29,7 +29,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.bats)" '["test/string.api.bats"]'
 }
 
 @test "attach_tests: filename strategy matches an extensionless source file" {
@@ -42,7 +42,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.shell.tests.bats' <<< "$output")" '["test/pr-hygiene.bats"]'
+  assert_equal "$(json_at "$output" .shell.tests.bats)" '["test/pr-hygiene.bats"]'
 }
 
 @test "attach_tests: sibling strategy finds tests under the area paths" {
@@ -55,7 +55,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
+  assert_equal "$(json_at "$output" .parser.tests.go)" '["pkg/parser/parser_test.go"]'
 }
 
 @test "attach_tests: preserves explicit overrides and unions derived tests" {
@@ -68,7 +68,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/manual.bats","test/string.api.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.bats)" '["test/manual.bats","test/string.api.bats"]'
 }
 
 @test "attach_tests: derives each suite independently" {
@@ -83,8 +83,8 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.bats' <<< "$output")" '["test/string.api.bats"]'
-  assert_equal "$(jq -c '.parser.tests.go' <<< "$output")" '["pkg/parser/parser_test.go"]'
+  assert_equal "$(json_at "$output" .lib.tests.bats)" '["test/string.api.bats"]'
+  assert_equal "$(json_at "$output" .parser.tests.go)" '["pkg/parser/parser_test.go"]'
   assert_equal "$(jq -r '.lib.tests.go // "absent"' <<< "$output")" "absent"
 }
 
@@ -97,7 +97,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
+  assert_equal "$(json_at "$output" .lib.tests)" '{}'
 }
 
 @test "attach_tests: sibling unions matches across an array of globs" {
@@ -111,7 +111,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/a_test.go","pkg/a_test.rs"]'
+  assert_equal "$(json_at "$output" .pkg.tests.t)" '["pkg/a_test.go","pkg/a_test.rs"]'
 }
 
 @test "attach_tests: exclude drops matched files by basename pattern" {
@@ -124,7 +124,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/real_test.go"]'
+  assert_equal "$(json_at "$output" .pkg.tests.t)" '["pkg/real_test.go"]'
 }
 
 @test "attach_tests: exclude accepts an array of patterns" {
@@ -138,7 +138,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/keep_test.go"]'
+  assert_equal "$(json_at "$output" .pkg.tests.t)" '["pkg/keep_test.go"]'
 }
 
 @test "attach_tests: \"default\" expands to the runner's own default discovery" {
@@ -154,7 +154,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/string.api.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.unit)" '["test/string.api.bats"]'
 }
 
 @test "attach_tests: a glob's ? and character class match the way the shell's do" {
@@ -168,7 +168,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.pkg.tests.t' <<< "$output")" '["pkg/a1_test.go"]'
+  assert_equal "$(json_at "$output" .pkg.tests.t)" '["pkg/a1_test.go"]'
 }
 
 @test "attach_tests: hidden paths are not discovered" {
@@ -182,7 +182,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.unit)" '["test/foo.bats"]'
 }
 
 @test "attach_tests: an untracked test file is not discovered" {
@@ -198,7 +198,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests.unit' <<< "$output")" '["test/foo.bats"]'
+  assert_equal "$(json_at "$output" .lib.tests.unit)" '["test/foo.bats"]'
 }
 
 @test "attach_tests: an untracked build artifact is not attached as a test" {
@@ -212,7 +212,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.engine.tests.rust' <<< "$output")" '["engine/src/lib.rs"]'
+  assert_equal "$(json_at "$output" .engine.tests.rust)" '["engine/src/lib.rs"]'
 }
 
 @test "attach_tests: an untracked source file claims no test" {
@@ -226,7 +226,7 @@ teardown() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.lib.tests' <<< "$output")" '{}'
+  assert_equal "$(json_at "$output" .lib.tests)" '{}'
 }
 
 # Writes one load line to <path> under the project, so the file loads <target>.
@@ -248,10 +248,10 @@ make_loader() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/lexer.bats","test/parser.bats"]'
-  assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" 2
-  assert_equal "$(jq -c '.lexer.tests.unit' <<< "$output")" '["test/lexer.bats","test/parser.bats"]'
-  assert_equal "$(jq -c '.parser.importer_tests' <<< "$output")" 0
+  assert_equal "$(json_at "$output" .chars.tests.unit)" '["test/lexer.bats","test/parser.bats"]'
+  assert_equal "$(json_at "$output" .chars.importer_tests)" 2
+  assert_equal "$(json_at "$output" .lexer.tests.unit)" '["test/lexer.bats","test/parser.bats"]'
+  assert_equal "$(json_at "$output" .parser.importer_tests)" 0
 }
 
 @test "attach_tests: an area that runs the full suite gains no importers' tests" {
@@ -265,8 +265,8 @@ make_loader() {
 
   run testing__attach_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.core.tests' <<< "$output")" '{}'
-  assert_equal "$(jq -c '.core.importer_tests' <<< "$output")" 0
+  assert_equal "$(json_at "$output" .core.tests)" '{}'
+  assert_equal "$(json_at "$output" .core.importer_tests)" 0
 }
 
 @test "attach_own_tests: an area keeps its own tests and gains none of its importers'" {
@@ -283,9 +283,9 @@ make_loader() {
 
   run testing__attach_own_tests "$areas" "$suites"
   assert_success
-  assert_equal "$(jq -c '.chars.tests.unit' <<< "$output")" '["test/chars.bats"]'
-  assert_equal "$(jq -c '.chars.importer_tests' <<< "$output")" null
-  assert_equal "$(jq -c '.lexer.tests.unit' <<< "$output")" '["test/lexer.bats"]'
+  assert_equal "$(json_at "$output" .chars.tests.unit)" '["test/chars.bats"]'
+  assert_equal "$(json_at "$output" .chars.importer_tests)" null
+  assert_equal "$(json_at "$output" .lexer.tests.unit)" '["test/lexer.bats"]'
 }
 
 @test "with_importers: the named areas plus every area that loads one of them, however many hops away" {

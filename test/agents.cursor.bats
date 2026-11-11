@@ -22,13 +22,13 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   http_mock_enqueue "$created"
   run cursor_run "$OPTS" "Add a README"
   assert_success
-  assert_equal "$(jq -r .agent_id <<< "$output")" "bc-1"
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-1"
-  assert_equal "$(jq -r .url <<< "$output")" "https://cursor.com/agents/bc-1"
+  assert_equal "$(text_at "$output" .agent_id)" "bc-1"
+  assert_equal "$(text_at "$output" .run_id)" "run-1"
+  assert_equal "$(text_at "$output" .url)" "https://cursor.com/agents/bc-1"
   run http_mock_request_log
   assert_output "POST https://api.cursor.com/v1/agents"
   run http_mock_body_log
-  assert_equal "$(jq -c . <<< "$output")" '{"prompt":{"text":"Add a README"},"autoCreatePR":false}'
+  assert_equal "$(json_of "$output")" '{"prompt":{"text":"Add a README"},"autoCreatePR":false}'
 }
 
 @test "cursor_run: a repository, its ref, a model, a name and a pool all reach the body" {
@@ -37,12 +37,12 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   run cursor_run "$opts" "sweep"
   assert_success
   body="$(http_mock_body_log)"
-  assert_equal "$(jq -r '.repos[0].url' <<< "$body")" "https://gitlab.example/ksoft/x"
-  assert_equal "$(jq -r '.repos[0].startingRef' <<< "$body")" "feat/y"
-  assert_equal "$(jq -r '.model.id' <<< "$body")" "composer-2"
-  assert_equal "$(jq -r '.name' <<< "$body")" "janitor"
-  assert_equal "$(jq -c '.env' <<< "$body")" '{"type":"pool","name":"workers"}'
-  assert_equal "$(jq -r '.autoCreatePR' <<< "$body")" "true"
+  assert_equal "$(text_at "$body" '.repos[0].url')" "https://gitlab.example/ksoft/x"
+  assert_equal "$(text_at "$body" '.repos[0].startingRef')" "feat/y"
+  assert_equal "$(text_at "$body" .model.id)" "composer-2"
+  assert_equal "$(text_at "$body" .name)" "janitor"
+  assert_equal "$(json_at "$body" .env)" '{"type":"pool","name":"workers"}'
+  assert_equal "$(text_at "$body" .autoCreatePR)" "true"
 }
 
 @test "cursor_run: a pool with no name sends the type alone; the cloud default sends no env" {
@@ -50,11 +50,11 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   @set at1 "$OPTS" '.cursor.env.type' pool
   run cursor_run "$at1" "x"
   assert_success
-  assert_equal "$(http_mock_body_log | jq -c '.env')" '{"type":"pool"}'
+  assert_equal "$(json_at "$(http_mock_body_log)" .env)" '{"type":"pool"}'
   http_mock_reset
   http_mock_enqueue "$created"
   run cursor_run "$OPTS" "x"
-  assert_equal "$(http_mock_body_log | jq -c '.env')" 'null'
+  assert_equal "$(json_at "$(http_mock_body_log)" .env)" 'null'
 }
 
 @test "cursor_run: a key cursor does not understand is refused before anything is sent" {
@@ -80,19 +80,19 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   http_mock_enqueue '{"run":{"id":"run-2","status":"CREATING"}}'
   run cursor_followup "$OPTS" bc-1 "Also add tests"
   assert_success
-  assert_equal "$(jq -r .run_id <<< "$output")" "run-2"
+  assert_equal "$(text_at "$output" .run_id)" "run-2"
   run http_mock_request_log
   assert_output "POST https://api.cursor.com/v1/agents/bc-1/runs"
-  assert_equal "$(http_mock_body_log | jq -r '.prompt.text')" "Also add tests"
+  assert_equal "$(text_at "$(http_mock_body_log)" .prompt.text)" "Also add tests"
 }
 
 @test "cursor_get_run: reads the run and prints the record with the reviews it opened" {
   http_mock_enqueue '{"id":"run-1","agentId":"bc-1","status":"FINISHED","result":"Added README.md","git":{"branches":[{"branch":"b","prUrl":"https://x/-/merge_requests/7"},{"branch":"c"}]}}'
   run cursor_get_run "$OPTS" bc-1 run-1
   assert_success
-  assert_equal "$(jq -r .result <<< "$output")" "Added README.md"
-  assert_equal "$(jq -c .reviews <<< "$output")" '["https://x/-/merge_requests/7"]'
-  assert_equal "$(jq -r '.git.branches | length' <<< "$output")" "2"
+  assert_equal "$(text_at "$output" .result)" "Added README.md"
+  assert_equal "$(json_at "$output" .reviews)" '["https://x/-/merge_requests/7"]'
+  assert_equal "$(count_at "$output" .git.branches)" "2"
   run http_mock_request_log
   assert_output "GET https://api.cursor.com/v1/agents/bc-1/runs/run-1"
 }
@@ -102,7 +102,7 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   @set at4 "$OPTS" '.list_limit' 5
   run cursor_list_agents "$at4"
   assert_success
-  assert_equal "$(jq length <<< "$output")" 2
+  assert_equal "$(count_at "$output")" 2
   run http_mock_request_log
   assert_output "GET https://api.cursor.com/v1/agents?limit=5&includeArchived=false"
 }
@@ -111,7 +111,7 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   http_mock_enqueue '{"items":[{"id":"run-1"}]}'
   run cursor_list_runs "$OPTS" bc-1
   assert_success
-  assert_equal "$(jq -r '.[0].id' <<< "$output")" "run-1"
+  assert_equal "$(text_at "$output" '.[0].id')" "run-1"
   run http_mock_request_log
   assert_output "GET https://api.cursor.com/v1/agents/bc-1/runs"
 }
@@ -133,10 +133,10 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   http_mock_enqueue '{"items":[{"id":"composer-2"}]}'
   run cursor_artifacts "$OPTS" bc-1
   assert_success
-  assert_equal "$(jq -r '.[0].path' <<< "$output")" "report.pdf"
+  assert_equal "$(text_at "$output" '.[0].path')" "report.pdf"
   run cursor_list_models "$OPTS"
   assert_success
-  assert_equal "$(jq -r '.[0].id' <<< "$output")" "composer-2"
+  assert_equal "$(text_at "$output" '.[0].id')" "composer-2"
   run http_mock_request_log
   assert_line --index 0 "GET https://api.cursor.com/v1/agents/bc-1/artifacts"
   assert_line --index 1 "GET https://api.cursor.com/v1/models"

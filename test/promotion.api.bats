@@ -21,7 +21,7 @@ load_fixture_ladders() {
 @test "promotion__names: the project's own ladders, and none from lib" {
   run promotion__names
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '["shellops"]'
+  assert_equal "$(json_of "$output")" '["shellops"]'
 }
 
 @test "every ladder answers the required role, targets" {
@@ -142,7 +142,7 @@ __named() {
 
   assert_equal "$(jq -c . <<< "$(promotion__targets cloud stable)")" '["production"]'
   assert_equal "$(jq -c . <<< "$(promotion__site cloud production)")" '{"approvers":["sre","cto"],"datacenter":"fra1","platform":"digitalocean"}'
-  assert_equal "$(promotion__site cloud staging | jq -r .platform)" aws
+  assert_equal "$(text_at "$(promotion__site cloud staging)" .platform)" aws
 }
 
 @test "a site carries its repository as a struct, and the kind reads nothing into it" {

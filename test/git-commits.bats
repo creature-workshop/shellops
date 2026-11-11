@@ -126,7 +126,7 @@ side_commit_without_trailer() {
 @test "git__commits__with_parent: the commits in the range on the parent named, the empty array for none" {
   run git__commits__with_parent "$(git_w rev-parse main~1)" main ^released
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" "[\"$(git_w rev-parse main)\"]"
+  assert_equal "$(json_of "$output")" "[\"$(git_w rev-parse main)\"]"
 
   run git__commits__with_parent "$(git_w rev-parse main)" main ^released
   assert_struct "[]"

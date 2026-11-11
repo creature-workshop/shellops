@@ -125,7 +125,7 @@ JSON
   assert_success
 
   local area_cli
-  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  area_cli="$(text_at "$output" .area.items.cli)"
   assert_equal "$area_cli" "CLI tools"
 }
 
@@ -134,7 +134,7 @@ JSON
   assert_success
 
   local crit_color
-  crit_color="$(jq -r '.crit.color' <<< "$output")"
+  crit_color="$(text_at "$output" .crit.color)"
   assert_equal "$crit_color" "#aa2222"
 }
 
@@ -147,7 +147,7 @@ JSON
   assert_success
 
   local area_cli
-  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  area_cli="$(text_at "$output" .area.items.cli)"
   assert_equal "$area_cli" "CLI tools"
 }
 

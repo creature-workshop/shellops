@@ -25,7 +25,7 @@ OPTS='{"owner":"a","repo":"b","tag":"v1","token":"t","timeout":60,"interval":10}
 
   run --separate-stderr github__release_for_tag "$OPTS"
   assert_success
-  assert_equal "$(jq -r .id <<< "$output")" 7
+  assert_equal "$(text_at "$output" .id)" 7
 
   run http_mock_request_log
   assert_output "GET https://api.github.com/repos/a/b/releases/tags/v1"

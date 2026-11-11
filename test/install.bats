@@ -231,7 +231,7 @@ stub_go() {
   export SHELLOPS_DEPLOY_TARGET=vercel
 
   __tools_api__add_needs deployment
-  assert_equal "$(jq -c '.tools' <<< "$resolver")" '["vercel"]'
+  assert_equal "$(json_at "$resolver" .tools)" '["vercel"]'
 
   reset_state
   write_lockfile "$FAKE_SHELLOPS" '{}'
@@ -265,8 +265,8 @@ stub_go() {
   assert_equal "$at10" "script"
   @get at11 "$resolver" '.registry."rustup".version'
   assert_equal "$at11" "1.28.2"
-  assert_equal "$(jq -c '.registry."rustup".needs' <<< "$resolver")" '["build-essential"]'
-  assert_equal "$(jq -c '.registry."mytool".needs' <<< "$resolver")" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."rustup".needs')" '["build-essential"]'
+  assert_equal "$(json_at "$resolver" '.registry."mytool".needs')" '["rustup"]'
 }
 
 @test "inject_channel_dependencies: cargo-binstall injects toolchain chain in order" {
@@ -295,8 +295,8 @@ stub_go() {
   assert_equal "$at13" "cargo-install"
   @get at14 "$resolver" '.registry."cargo-binstall".version'
   assert_equal "$at14" "1.18.0"
-  assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
-  assert_equal "$(jq -c '.registry."eza".needs' <<< "$resolver")" '["cargo-binstall"]'
+  assert_equal "$(json_at "$resolver" '.registry."cargo-binstall".needs')" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."eza".needs')" '["cargo-binstall"]'
   @get at15 "$resolver" '.order[0]'
   assert_equal "$at15" "build-essential"
   @get at16 "$resolver" '.order[1]'
@@ -323,7 +323,7 @@ stub_go() {
   assert_equal "$at19" "script"
   @get at20 "$resolver" '.registry."go".version'
   assert_equal "$at20" "1.25.5"
-  assert_equal "$(jq -c '.registry."lefthook".needs' <<< "$resolver")" '["go"]'
+  assert_equal "$(json_at "$resolver" '.registry."lefthook".needs')" '["go"]'
 }
 
 @test "inject_channel_dependencies: explicit channel dependencies are not overwritten" {
@@ -348,7 +348,7 @@ stub_go() {
 
   @get at21 "$resolver" '.registry."cargo-binstall".version'
   assert_equal "$at21" "9.9.9"
-  assert_equal "$(jq -c '.registry."cargo-binstall".needs' <<< "$resolver")" '["rustup"]'
+  assert_equal "$(json_at "$resolver" '.registry."cargo-binstall".needs')" '["rustup"]'
 }
 
 # An installer or uninstaller script under $FAKE_PROJ/plugins/tools whose

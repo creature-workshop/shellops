@@ -307,7 +307,7 @@ build() {
 @test "raw jq: flags a raw jq call in command position" {
   __f="$(fixture raw.sh <<'FIX'
 read_name() {
-  printf '%s' "$1" | jq -r '.name'
+  text_at "$(printf '%s' "$1")" .name
 }
 FIX
 )"
@@ -349,7 +349,7 @@ FIX
 @test "cli: --check empty-literals ignores a raw jq violation" {
   __f="$(cli_fixture only_raw.sh <<'FIX'
 read_name() {
-  printf '%s' "$1" | jq -r '.name'
+  text_at "$(printf '%s' "$1")" .name
 }
 FIX
 )"
@@ -375,7 +375,7 @@ FIX
   __f="$(cli_fixture both.sh <<'FIX'
 build() {
   acc='{}'
-  printf '%s' "$acc" | jq -r '.'
+  text_at "$acc" .
 }
 FIX
 )"

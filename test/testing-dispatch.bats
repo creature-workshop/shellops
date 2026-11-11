@@ -1288,7 +1288,7 @@ JSON
 
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
   assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
-  assert_equal "$(jq -c '.selectors' <<< "$plan")" '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"active","claimed":[],"tests":{}}]'
+  assert_equal "$(json_at "$plan" .selectors)" '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"active","claimed":[],"tests":{}}]'
 }
 
 @test "plan: a file a ground_truth selector claims is not mapping drift, and its tests join the union" {
@@ -1327,7 +1327,7 @@ JSON
 
   # Its tests stay out of the union too.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/one.bats"]}'
+  assert_equal "$(json_at "$plan" .selected)" '{"unit":["test/one.bats"]}'
 }
 
 @test "plan: a selector set to a mode outside the set fails the plan, naming the word" {
@@ -1385,7 +1385,7 @@ JSON
 
   # Nothing unclaimed: the advisory tests join the union.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '.selected' <<< "$plan")" '{"unit":["test/adv.bats","test/one.bats"]}'
+  assert_equal "$(json_at "$plan" .selected)" '{"unit":["test/adv.bats","test/one.bats"]}'
 }
 
 @test "run_suite: runs the named suite in full through its runner and nothing else" {

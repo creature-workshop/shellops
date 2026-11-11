@@ -123,21 +123,21 @@ setup() {
   local json='{"nodes":[1,2],"edges":[3,4]}'
   local result
   @get result "$json" '.nodes' '.edges' '[]'
-  assert_equal "$(jq -c '.' <<< "$result")" '[1,2]'
+  assert_equal "$(json_of "$result")" '[1,2]'
 }
 
 @test "@get: variadic falls through to second path" {
   local json='{"edges":[3,4]}'
   local result
   @get result "$json" '.nodes' '.edges' '[]'
-  assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
+  assert_equal "$(json_of "$result")" '[3,4]'
 }
 
 @test "@get: variadic falls through null to second path" {
   local json='{"nodes":null,"edges":[3,4]}'
   local result
   @get result "$json" '.nodes' '.edges' '[]'
-  assert_equal "$(jq -c '.' <<< "$result")" '[3,4]'
+  assert_equal "$(json_of "$result")" '[3,4]'
 }
 
 @test "@get: variadic falls through to default when all paths miss" {
@@ -296,20 +296,20 @@ setup() {
 @test "@set: sets JSON array as value" {
   run printing @set '{}' '.tags' '["a","b"]'
   assert_success
-  assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
+  assert_equal "$(json_at "$output" .tags)" '["a","b"]'
 }
 
 @test "@set: dynamic bare key" {
   run printing @set '{}' "Impact" '[]'
   assert_success
-  assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .Impact)" '[]'
 }
 
 @test "@set: multiple dynamic bare keys (variadic)" {
   run printing @set '{}' "Impact" '[]' "Quality" '[]'
   assert_success
-  assert_equal "$(jq -c '.Impact' <<< "$output")" '[]'
-  assert_equal "$(jq -c '.Quality' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .Impact)" '[]'
+  assert_equal "$(json_at "$output" .Quality)" '[]'
 }
 
 @test "@set: type guard rejects setting field on string" {
@@ -365,7 +365,7 @@ setup() {
 @test "@patch: an omitted value is not written as empty" {
   run printing @patch '{}' '.name' ""
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{}'
+  assert_equal "$(json_of "$output")" '{}'
 }
 
 @test "@patch: an omitted value leaves the field as it was" {
@@ -378,19 +378,19 @@ setup() {
 @test "@patch: each pair is judged on its own" {
   run printing @patch '{}' '.name' "alice" '.nick' "" '.age' '25'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice","age":25}'
+  assert_equal "$(json_of "$output")" '{"name":"alice","age":25}'
 }
 
 @test "@patch: no pairs at all is the struct unchanged" {
   run printing @patch '{"name":"alice"}'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"name":"alice"}'
+  assert_equal "$(json_of "$output")" '{"name":"alice"}'
 }
 
 @test "@patch: a JSON value is set as JSON, not as a string" {
   run printing @patch '{}' '.tags' '["a","b"]'
   assert_success
-  assert_equal "$(jq -c '.tags' <<< "$output")" '["a","b"]'
+  assert_equal "$(json_at "$output" .tags)" '["a","b"]'
 }
 
 @test "@patch: it inherits @set's type guard" {
@@ -467,25 +467,25 @@ setup() {
 @test "@obj: no args yields an empty object" {
   run printing @obj
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{}'
+  assert_equal "$(json_of "$output")" '{}'
 }
 
 @test "@obj: single key/value pair" {
   run printing @obj '.runner' "bats"
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"runner":"bats"}'
+  assert_equal "$(json_of "$output")" '{"runner":"bats"}'
 }
 
 @test "@arr: no args yields an empty array" {
   run printing @arr
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[]'
+  assert_equal "$(json_of "$output")" '[]'
 }
 
 @test "@set: no pairs returns the input unchanged" {
   run printing @set '{"a":1}'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
+  assert_equal "$(json_of "$output")" '{"a":1}'
 }
 
 @test "@arr: single element" {
@@ -593,19 +593,19 @@ setup() {
 @test "@dump: outputs formatted json" {
   local result
   @dump result '{"a":1}'
-  assert_equal "$(jq -c '.' <<< "$result")" '{"a":1}'
+  assert_equal "$(json_of "$result")" '{"a":1}'
 }
 
 @test "@dump: applies filter" {
   run printing @dump '{"a":1,"b":2}' '{a}'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"a":1}'
+  assert_equal "$(json_of "$output")" '{"a":1}'
 }
 
 @test "@dump: default filter is identity" {
   run printing @dump '{"a":1,"b":2}'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '{"a":1,"b":2}'
+  assert_equal "$(json_of "$output")" '{"a":1,"b":2}'
 }
 
 double_value() {

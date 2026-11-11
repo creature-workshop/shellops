@@ -134,7 +134,7 @@ staging-github candidate abc123"
 
   run --separate-stderr __pipelines__verdicts "$(staging)" abc123
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"repository":"staging-gitlab","forge":"gitlab","state":"success","url":"https://gl/1"},{"repository":"staging-github","forge":"github","state":"success","url":"https://gh/1"}]'
+  assert_equal "$(json_of "$output")" '[{"repository":"staging-gitlab","forge":"gitlab","state":"success","url":"https://gl/1"},{"repository":"staging-github","forge":"github","state":"success","url":"https://gh/1"}]'
   assert_equal "$(cat "$REPORTS")" "staging-gitlab gitlab abc123 creature-workshop/staging shellops https://gitlab.com GITLAB_PROMOTION_TOKEN
 staging-github github abc123 creature-workshop shellops-staging https://github.com GITHUB_PROMOTION_TOKEN"
 }
@@ -154,7 +154,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(internal)" abc123
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"repository":"mirror","forge":"forgejo","state":"success","url":"https://fj/7"}]'
+  assert_equal "$(json_of "$output")" '[{"repository":"mirror","forge":"forgejo","state":"success","url":"https://fj/7"}]'
   assert_equal "$(cat "$REPORTS")" "mirror forgejo abc123 null null null null"
 }
 

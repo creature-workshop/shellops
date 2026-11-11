@@ -41,7 +41,7 @@ setup() {
 
 @test "@set: a plain string over the argument cap stays a string, byte for byte" {
   @set result '{}' '.text' "$BIG_TEXT"
-  assert_equal "$(printf '%s\n' "$result" | jq -r '.text')" "$BIG_TEXT"
+  assert_equal "$(text_at "$result" .text)" "$BIG_TEXT"
 }
 
 @test "@set: an oversized value and a small one land in the same call" {
@@ -61,7 +61,7 @@ setup() {
 
 @test "@push: a plain string over the argument cap is appended as a string" {
   @push result '[]' "$BIG_TEXT"
-  assert_equal "$(printf '%s\n' "$result" | jq -r '.[0]')" "$BIG_TEXT"
+  assert_equal "$(text_at "$result" '.[0]')" "$BIG_TEXT"
 }
 
 @test "@set: leaves no spill file behind after an oversized value" {

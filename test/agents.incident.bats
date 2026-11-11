@@ -28,18 +28,18 @@ variables_of() {
   http_mock_enqueue '{"data":{"issueCreate":{"success":true,"issue":{"id":"iss-2","identifier":"OPS-10","url":"https://linear/OPS-10","title":"janitor: cannot run"}}}}'
   run --separate-stderr agents__incident_open OPS "janitor: cannot run" "the provider refused" "$OPTS"
   assert_success
-  assert_equal "$(jq -r .identifier <<< "$output")" "OPS-10"
+  assert_equal "$(text_at "$output" .identifier)" "OPS-10"
   [ "$(http_mock_request_log | wc -l)" -eq 3 ]
   assert_equal "$(json_of "$(variables_of 1)")" '{"title":"janitor: cannot run","teamKey":"OPS"}'
-  assert_equal "$(variables_of 3 | jq -r .teamId)" "team-1"
-  assert_equal "$(variables_of 3 | jq -r .description)" "the provider refused"
+  assert_equal "$(text_at "$(variables_of 3)" .teamId)" "team-1"
+  assert_equal "$(text_at "$(variables_of 3)" .description)" "the provider refused"
 }
 
 @test "agents__incident_open: with one open, prints it and creates nothing" {
   http_mock_enqueue "$open_one"
   run --separate-stderr agents__incident_open OPS "janitor: cannot run" "again" "$OPTS"
   assert_success
-  assert_equal "$(jq -r .identifier <<< "$output")" "OPS-9"
+  assert_equal "$(text_at "$output" .identifier)" "OPS-9"
   [ "$(http_mock_request_log | wc -l)" -eq 1 ]
 }
 
@@ -66,10 +66,10 @@ variables_of() {
   http_mock_enqueue '{"data":{"issueUpdate":{"success":true}}}'
   run --separate-stderr agents__incident_close OPS "janitor: cannot run" "$OPTS"
   assert_success
-  assert_equal "$(jq -r .identifier <<< "$output")" "OPS-9"
+  assert_equal "$(text_at "$output" .identifier)" "OPS-9"
   [ "$(http_mock_request_log | wc -l)" -eq 4 ]
-  assert_equal "$(variables_of 3 | jq -r .issueId)" "iss-1"
-  comment="$(variables_of 3 | jq -r .body)"
+  assert_equal "$(text_at "$(variables_of 3)" .issueId)" "iss-1"
+  comment="$(text_at "$(variables_of 3)" .body)"
   [[ "$comment" == Resolved:*"the first since the failure of 2026-09-10T02:00:00.000Z." ]]
   assert_equal "$(json_of "$(variables_of 4)")" '{"id":"iss-1","stateId":"st-done"}'
 }

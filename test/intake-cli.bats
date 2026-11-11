@@ -58,8 +58,8 @@ with_key() {
 STUBS='
 linear__intake__team() { @obj __linear__intake__team__obj_1 ".id" "tpl-1" ".name" "Docs feedback"; @arr __linear__intake__team__arr_2 "$__linear__intake__team__obj_1"; @obj __linear__intake__team__obj_3 ".nodes" "$__linear__intake__team__arr_2"; printf "team %s\n" "$1" >> "$LOG"; @obj __linear__intake__team__out ".id" "team-1" ".key" "$1" ".templates" "$__linear__intake__team__obj_3"; println "$__linear__intake__team__out"; }
 linear__intake__get() { @obj __linear__intake__get__obj_1 ".id" "team-1"; @obj __linear__intake__get__obj_2 ".id" "tpl-1"; printf "get %s\n" "$1" >> "$LOG"; @obj __linear__intake__get__out ".id" "$1" ".address" "abc@intake.linear.app" ".enabled" true ".forwardingEmailAddress" "docs@example.com" ".repliesEnabled" true ".team" "$__linear__intake__get__obj_1" ".template" "$__linear__intake__get__obj_2"; println "$__linear__intake__get__out"; }
-linear__intake__create() { printf "create %s\n" "$(printf "%s" "$1" | jq -c .)" >> "$LOG"; @obj __linear__intake__create__out ".id" "in-1" ".address" "abc@intake.linear.app"; println "$__linear__intake__create__out"; }
-linear__intake__update() { printf "update %s %s\n" "$1" "$(printf "%s" "$2" | jq -c .)" >> "$LOG"; @obj __linear__intake__update__out ".id" "$1" ".address" "abc@intake.linear.app"; println "$__linear__intake__update__out"; }
+linear__intake__create() { printf "create %s\n" "$(json_of "$(printf "%s" "$1")")" >> "$LOG"; @obj __linear__intake__create__out ".id" "in-1" ".address" "abc@intake.linear.app"; println "$__linear__intake__create__out"; }
+linear__intake__update() { printf "update %s %s\n" "$1" "$(json_of "$(printf "%s" "$2")")" >> "$LOG"; @obj __linear__intake__update__out ".id" "$1" ".address" "abc@intake.linear.app"; println "$__linear__intake__update__out"; }
 '
 
 @test "intake: refuses without LINEAR_API_KEY, before reaching Linear" {

@@ -67,8 +67,8 @@ review() {
   # noise rather than part of the answer.
   run --separate-stderr review_options
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -r '.max_time')" "$__request_review__CHECK_MAX_TIME"
-  assert_equal "$(printf '%s' "$output" | jq -r '.retries')" "$__request_review__CHECK_RETRIES"
+  assert_equal "$(text_at "$output" .max_time)" "$__request_review__CHECK_MAX_TIME"
+  assert_equal "$(text_at "$output" .retries)" "$__request_review__CHECK_RETRIES"
 }
 
 @test "review_options: outside check mode the http defaults stand" {
@@ -77,8 +77,8 @@ review() {
 
   run --separate-stderr review_options
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -r '.max_time')" ""
-  assert_equal "$(printf '%s' "$output" | jq -r '.branch')" "feat/x"
+  assert_equal "$(text_at "$output" .max_time)" ""
+  assert_equal "$(text_at "$output" .branch)" "feat/x"
 }
 
 @test "review_options: no token is refused with the names that would fix it" {

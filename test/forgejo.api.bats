@@ -208,7 +208,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":false,"state":"","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":false,"state":"","url":""}'
 
   run http_mock_request_log
   assert_output "GET https://staging.creature-workshop.com/api/v1/repos/a/b/git/commits/abc"
@@ -220,7 +220,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"none","url":""}'
 
   run http_mock_request_log
   assert_line --index 1 "GET https://staging.creature-workshop.com/api/v1/repos/a/b/actions/runs?head_sha=abc&limit=100"
@@ -232,7 +232,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"success","url":"https://fj/a/b/actions/runs/1"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"success","url":"https://fj/a/b/actions/runs/1"}'
 }
 
 @test "forgejo_run_status: a run still going is pending" {
@@ -241,7 +241,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -r .state <<< "$output")" pending
+  assert_equal "$(text_at "$output" .state)" pending
 }
 
 @test "forgejo_run_status: one cancelled run is failure while others still run, with that run's page" {
@@ -250,7 +250,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"failure","url":"https://fj/a/b/actions/runs/2"}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"failure","url":"https://fj/a/b/actions/runs/2"}'
 }
 
 @test "forgejo_run_status: skipped runs alone are no run at all" {
@@ -259,7 +259,7 @@ forgejo_run() {
 
   run --separate-stderr forgejo_run_status '{"owner":"a","repo":"b","sha":"abc","token":"t"}'
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"carried":true,"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"carried":true,"state":"none","url":""}'
 }
 
 @test "forgejo_token_env: names the variable a token for Forgejo arrives in" {

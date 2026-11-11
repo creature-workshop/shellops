@@ -69,7 +69,7 @@ setup() {
   @arr at1 "$FILE" "$OTHER"
   run --separate-stderr forgejo__publish_package_files "$(jq -c 'del(.filename, .filepath)' <<< "$OPTS")" "$at1"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"uploaded":1,"present":1}'
+  assert_equal "$(json_of "$output")" '{"uploaded":1,"present":1}'
   grep -q "tool-1.0.0-other.tar.gz is already in the registry" <<< "$stderr"
 
   run http_mock_request_log

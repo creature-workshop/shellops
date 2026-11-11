@@ -70,7 +70,7 @@ write_legacy_manifest() {
   write_legacy_lock
   run self__config__load tools
   assert_success
-  [ "$(printf '%s' "$output" | jq -r .system.jq.version)" = "1.7.1" ]
+  [ "$(text_at "$output" .system.jq.version)" = "1.7.1" ]
 }
 
 @test "self__config__load: prefers the YAML file when both exist" {
@@ -78,21 +78,21 @@ write_legacy_manifest() {
   write_legacy_lock
   run self__config__load tools
   assert_success
-  [ "$(printf '%s' "$output" | jq -r .system.jq.version)" = "1.6" ]
+  [ "$(text_at "$output" .system.jq.version)" = "1.6" ]
 }
 
 @test "self__config__load: the ecosystems declaration falls back to the ecosystems member of manifest.json" {
   write_legacy_manifest
   run self__config__load ecosystems
   assert_success
-  [ "$(printf '%s' "$output" | jq -c .)" = '{"cargo":{}}' ]
+  [ "$(json_of "$output")" = '{"cargo":{}}' ]
 }
 
 @test "self__config__load: the manifest declaration falls back to manifest.json whole" {
   write_legacy_manifest
   run self__config__load manifest
   assert_success
-  [ "$(printf '%s' "$output" | jq -r .name)" = "tool" ]
+  [ "$(text_at "$output" .name)" = "tool" ]
 }
 
 @test "self__config__load: fails naming both files when neither exists" {
@@ -115,7 +115,7 @@ write_legacy_manifest() {
   run self__config__load tools "$OTHER"
   rm -rf "$OTHER"
   assert_success
-  [ "$(printf '%s' "$output" | jq -r .system.jq.version)" = "1.6" ]
+  [ "$(text_at "$output" .system.jq.version)" = "1.6" ]
 }
 
 @test "self__config__get: the value at the path when the declaration has it" {

@@ -51,7 +51,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://x/run/1"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://x/run/1"}'
   grep -q "^sleep 10$" <<< "$stderr"
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 2 ]
 }
@@ -61,7 +61,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"failure","url":"https://x/run/2"}'
+  assert_equal "$(json_of "$output")" '{"state":"failure","url":"https://x/run/2"}'
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 0 ]
 }
 
@@ -71,7 +71,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"none","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"none","url":""}'
   [ "$(grep -c '^sleep' <<< "$stderr")" -eq 1 ]
 }
 
@@ -80,7 +80,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://x/run/3"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://x/run/3"}'
 }
 
 @test "forge__wait_for_run: looks before the forge holds the commit do not count toward the grace" {
@@ -88,7 +88,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(opts gitlab)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":""}'
 }
 
 @test "forge__wait_for_run: a timeout while the forge does not hold the commit says so" {
@@ -128,7 +128,7 @@ opts() {
 
   run --separate-stderr wait_on github "$(opts github)"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":"https://github/run"}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":"https://github/run"}'
 }
 
 @test "forge__wait_for_run: with no forge named it asks the active one" {
@@ -136,7 +136,7 @@ opts() {
 
   run --separate-stderr wait_on gitlab "$(jq -c 'del(.forge)' <<< "$(opts gitlab)")"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"state":"success","url":""}'
+  assert_equal "$(json_of "$output")" '{"state":"success","url":""}'
 }
 
 @test "forge__wait_for_run: refuses a forge it does not know" {

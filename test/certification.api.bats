@@ -46,7 +46,7 @@ load_fixture_certifications() {
 
   run --separate-stderr certification__certify checks abc123
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '[{"check":"checks","state":"success","url":"https://checks/abc123"}]'
+  assert_equal "$(json_of "$output")" '[{"check":"checks","state":"success","url":"https://checks/abc123"}]'
 }
 
 @test "certification__certify: an unknown certification is refused, naming the ones there are" {

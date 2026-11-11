@@ -57,7 +57,7 @@ side_commit_without_trailer() {
 @test "git__provenance: clean with no side commits" {
   run git__provenance released main
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":0}'
+  assert_equal "$(json_of "$output")" '{"clean":true,"commits":0}'
 }
 
 @test "git__provenance: a -x pick of a commit the target holds is vouched for" {
@@ -67,7 +67,7 @@ side_commit_without_trailer() {
 
   run git__provenance released main
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
+  assert_equal "$(json_of "$output")" '{"clean":true,"commits":1}'
 }
 
 @test "git__provenance: a pick without -x passes on its patch when the target carries it" {
@@ -77,7 +77,7 @@ side_commit_without_trailer() {
 
   run git__provenance released main
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
+  assert_equal "$(json_of "$output")" '{"clean":true,"commits":1}'
 }
 
 @test "git__provenance: work the target never received stops the move and is named" {
@@ -152,7 +152,7 @@ rewritten_record() {
   @arr at9 manifest.json
   run git__provenance released main "$at9"
   assert_success
-  assert_equal "$(jq -c . <<< "$output")" '{"clean":true,"commits":1}'
+  assert_equal "$(json_of "$output")" '{"clean":true,"commits":1}'
 }
 
 @test "git__provenance: a twin vouches for nothing when no file is masked" {

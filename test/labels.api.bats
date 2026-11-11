@@ -24,7 +24,7 @@ write_manifest() {
   assert_success
 
   local area_items
-  area_items="$(jq '.area.items | length' <<< "$output")"
+  area_items="$(count_at "$output" .area.items)"
   assert_equal "$area_items" "1"
 
   local has_new
@@ -32,7 +32,7 @@ write_manifest() {
   assert_equal "$has_new" "true"
 
   local crit_color
-  crit_color="$(jq -r '.crit.color' <<< "$output")"
+  crit_color="$(text_at "$output" .crit.color)"
   assert_equal "$crit_color" "#aa2222"
 }
 
@@ -72,11 +72,11 @@ write_manifest() {
   assert_success
 
   local cli_desc
-  cli_desc="$(jq -r '.area.items.cli' <<< "$output")"
+  cli_desc="$(text_at "$output" .area.items.cli)"
   assert_equal "$cli_desc" "CLI subcommands"
 
   local lib_desc
-  lib_desc="$(jq -r '.area.items.lib' <<< "$output")"
+  lib_desc="$(text_at "$output" .area.items.lib)"
   assert_equal "$lib_desc" "Shared libraries"
 }
 
@@ -87,7 +87,7 @@ write_manifest() {
   assert_success
 
   local color
-  color="$(jq -r '.area.color' <<< "$output")"
+  color="$(text_at "$output" .area.color)"
   assert_equal "$color" "#4477aa"
 }
 
@@ -98,7 +98,7 @@ write_manifest() {
   assert_success
 
   local desc
-  desc="$(jq -r '.quality.items.test' <<< "$output")"
+  desc="$(text_at "$output" .quality.items.test)"
   assert_equal "$desc" "Repo-specific test description"
 }
 
@@ -109,11 +109,11 @@ write_manifest() {
   assert_success
 
   local perf_desc
-  perf_desc="$(jq -r '.quality.items.perf' <<< "$output")"
+  perf_desc="$(text_at "$output" .quality.items.perf)"
   assert_equal "$perf_desc" "Performance improvement"
 
   local coverage_desc
-  coverage_desc="$(jq -r '.quality.items.coverage' <<< "$output")"
+  coverage_desc="$(text_at "$output" .quality.items.coverage)"
   assert_equal "$coverage_desc" "Test coverage metrics"
 }
 
@@ -124,11 +124,11 @@ write_manifest() {
   assert_success
 
   local color
-  color="$(jq -r '.platform.color' <<< "$output")"
+  color="$(text_at "$output" .platform.color)"
   assert_equal "$color" "#33aa88"
 
   local linux_desc
-  linux_desc="$(jq -r '.platform.items.linux' <<< "$output")"
+  linux_desc="$(text_at "$output" .platform.items.linux)"
   assert_equal "$linux_desc" "Linux support"
 }
 
@@ -139,11 +139,11 @@ write_manifest() {
   assert_success
 
   local color
-  color="$(jq -r '.crit.color' <<< "$output")"
+  color="$(text_at "$output" .crit.color)"
   assert_equal "$color" "#aa2222"
 
   local sec_desc
-  sec_desc="$(jq -r '.crit.items.security' <<< "$output")"
+  sec_desc="$(text_at "$output" .crit.items.security)"
   assert_equal "$sec_desc" "Critical security issue"
 }
 
@@ -154,11 +154,11 @@ write_manifest() {
   assert_success
 
   local area_cli
-  area_cli="$(jq -r '.area.items.cli' <<< "$output")"
+  area_cli="$(text_at "$output" .area.items.cli)"
   assert_equal "$area_cli" "CLI"
 
   local plat_color
-  plat_color="$(jq -r '.platform.color' <<< "$output")"
+  plat_color="$(text_at "$output" .platform.color)"
   assert_equal "$plat_color" "#33aa88"
 }
 
@@ -188,7 +188,7 @@ write_manifest() {
   assert_success
 
   local parser_desc
-  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  parser_desc="$(text_at "$output" .area.items.parser)"
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
@@ -199,11 +199,11 @@ write_manifest() {
   assert_success
 
   local docs_desc
-  docs_desc="$(jq -r '.area.items.docs' <<< "$output")"
+  docs_desc="$(text_at "$output" .area.items.docs)"
   assert_equal "$docs_desc" "Documentation"
 
   local parser_desc
-  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  parser_desc="$(text_at "$output" .area.items.parser)"
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
@@ -214,7 +214,7 @@ write_manifest() {
   assert_success
 
   local parser_desc
-  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  parser_desc="$(text_at "$output" .area.items.parser)"
   [[ "$parser_desc" == *"src/parser"* ]]
 }
 
@@ -225,12 +225,12 @@ write_manifest() {
   assert_success
 
   local cli_desc
-  cli_desc="$(jq -r '.area.items.cli' <<< "$output")"
+  cli_desc="$(text_at "$output" .area.items.cli)"
   assert_equal "$cli_desc" "CLI tools"
 
   # cli (from manifest) plus the universal "new" seeded by the base schema
   local area_count
-  area_count="$(jq '.area.items | length' <<< "$output")"
+  area_count="$(count_at "$output" .area.items)"
   assert_equal "$area_count" "2"
 
   local has_new
@@ -245,7 +245,7 @@ write_manifest() {
   assert_success
 
   local color
-  color="$(jq -r '.area.color' <<< "$output")"
+  color="$(text_at "$output" .area.color)"
   assert_equal "$color" "#4477aa"
 }
 
@@ -256,10 +256,10 @@ write_manifest() {
   assert_success
 
   local disp_desc
-  disp_desc="$(jq -r '.area.items.dispatchers' <<< "$output")"
+  disp_desc="$(text_at "$output" .area.items.dispatchers)"
   [[ "$disp_desc" == *"shell/ops"* ]]
 
   local parser_desc
-  parser_desc="$(jq -r '.area.items.parser' <<< "$output")"
+  parser_desc="$(text_at "$output" .area.items.parser)"
   assert_equal "$parser_desc" "Virtual area (no source path)"
 }

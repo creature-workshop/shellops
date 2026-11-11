@@ -44,8 +44,8 @@ make_crate() {
 
   run cargo_discover_all "native" '{"a":["crates"],"b":["docs"]}' '["*.rs"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.a' <<< "$output")" '["crates/foo/src/lib.rs"]'
-  assert_equal "$(jq -c '.b' <<< "$output")" '[]'
+  assert_equal "$(json_at "$output" .a)" '["crates/foo/src/lib.rs"]'
+  assert_equal "$(json_at "$output" .b)" '[]'
 }
 
 @test "discover_all: a crate with its own [workspace] still owns its files" {
@@ -53,7 +53,7 @@ make_crate() {
 
   run cargo_discover_all "native" '{"engine":["engine"]}' '["*.rs"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.engine' <<< "$output")" '["engine/lowering/fuzz/src/lib.rs"]'
+  assert_equal "$(json_at "$output" .engine)" '["engine/lowering/fuzz/src/lib.rs"]'
 }
 
 @test "discover_all: a package at the repo root owns files anywhere in the repo" {
@@ -61,7 +61,7 @@ make_crate() {
 
   run cargo_discover_all "native" '{"src":["src"]}' '["*.rs"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.src' <<< "$output")" '["src/lib.rs"]'
+  assert_equal "$(json_at "$output" .src)" '["src/lib.rs"]'
 }
 
 @test "discover_all: returns {} for any strategy other than native" {
@@ -82,7 +82,7 @@ make_crate() {
 
   run cargo_discover_all "native" '{"a":["crates"]}' '["*.rs"]' '[]'
   assert_success
-  assert_equal "$(jq -c '.a' <<< "$output")" '["crates/foo/src/lib.rs"]'
+  assert_equal "$(json_at "$output" .a)" '["crates/foo/src/lib.rs"]'
 }
 
 @test "discover: finds the area's package-owned Rust sources" {
@@ -129,5 +129,5 @@ make_crate() {
 
   run testing__attach_tests '{"rust":{"paths":["crates"]}}' "$suites"
   assert_success
-  assert_equal "$(jq -c '.rust.tests.cargo' <<< "$output")" '["crates/foo/src/lib.rs"]'
+  assert_equal "$(json_at "$output" .rust.tests.cargo)" '["crates/foo/src/lib.rs"]'
 }

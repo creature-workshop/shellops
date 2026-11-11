@@ -131,7 +131,7 @@ write_node_stub() {
   assert_equal "$at5" "."
   @get at6 "$d" '.glob'
   assert_equal "$at6" "*.test.js"
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+  assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 
 @test "strategies: node_test opts into the resolver's sibling and filename strategies" {

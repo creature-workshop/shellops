@@ -88,7 +88,7 @@ function __http_mock__dispatch() {
   printf '%s\n' "$method $url" >> "$__http_mock__REQUEST_LOG"
   # One line per request so the two logs stay index-aligned; a body that is not
   # valid JSON is logged as-is with newlines squeezed out.
-  printf '%s\n' "$(jq -c . <<< "$body" 2>/dev/null || printf '%s' "$body" | tr -d '\n')" >> "$__http_mock__BODY_LOG"
+  printf '%s\n' "$(json_of "$body" 2>/dev/null || printf '%s' "$body" | tr -d '\n')" >> "$__http_mock__BODY_LOG"
 
   if [[ ! -s "$__http_mock__QUEUE_FILE" ]]; then
     error "http_mock: empty queue (unexpected $method $url)"
@@ -105,8 +105,8 @@ function __http_mock__dispatch() {
   fi
 
   if [[ "$first" == '{"__http_mock_error__":'* ]]; then
-    __http__LAST_HTTP_CODE="$(jq -r '.__http_mock_error__.status' <<< "$first")"
-    __http__LAST_BODY="$(jq -r '.__http_mock_error__.body' <<< "$first")"
+    __http__LAST_HTTP_CODE="$(text_at "$first" .__http_mock_error__.status)"
+    __http__LAST_BODY="$(text_at "$first" .__http_mock_error__.body)"
     error "HTTP $method $url failed after retries (last status $__http__LAST_HTTP_CODE)"
     return 1
   fi

@@ -44,8 +44,8 @@ graphql_nth_request_body() {
   local body
   body="$(graphql_nth_request_body 1)"
   assert_equal "$(jq -r '.variables | type' <<< "$body")" "object"
-  assert_equal "$(jq -r '.variables | length' <<< "$body")" "0"
-  assert_equal "$(jq -r '.query' <<< "$body")" "query { viewer { login } }"
+  assert_equal "$(count_at "$body" .variables)" "0"
+  assert_equal "$(text_at "$body" .query)" "query { viewer { login } }"
 }
 
 @test "graphql__request: explicit '{}' variables stay an empty object (not mangled to {}})" {
@@ -60,7 +60,7 @@ graphql_nth_request_body() {
   local body
   body="$(graphql_nth_request_body 1)"
   assert_equal "$(jq -r '.variables | type' <<< "$body")" "object"
-  assert_equal "$(jq -r '.variables | length' <<< "$body")" "0"
+  assert_equal "$(count_at "$body" .variables)" "0"
 }
 
 @test "graphql__request: serializes caller-supplied variables into the body" {
@@ -72,8 +72,8 @@ graphql_nth_request_body() {
 
   local body
   body="$(graphql_nth_request_body 1)"
-  assert_equal "$(jq -r '.variables.owner' <<< "$body")" "kernelle"
-  assert_equal "$(jq -r '.variables.name' <<< "$body")" "shellops"
+  assert_equal "$(text_at "$body" .variables.owner)" "kernelle"
+  assert_equal "$(text_at "$body" .variables.name)" "shellops"
 }
 
 @test "graphql__request: returns the .data portion of a successful response" {
@@ -81,7 +81,7 @@ graphql_nth_request_body() {
 
   run graphql__request "https://api.test/graphql" '{}' 'query { viewer { login } }'
   assert_success
-  assert_equal "$(jq -r '.viewer.login' <<< "$output")" "octocat"
+  assert_equal "$(text_at "$output" .viewer.login)" "octocat"
 
   run http_mock_request_log
   assert_output --partial "POST https://api.test/graphql"
@@ -135,7 +135,7 @@ graphql_nth_request_body() {
 
   run graphql__paginate "https://api.test/graphql" '{}' 'query { repos { edges { node { id } } } }' '{}' '.repos'
   assert_success
-  assert_equal "$(jq -c '.' <<< "$output")" '[{"node":{"id":7}}]'
+  assert_equal "$(json_of "$output")" '[{"node":{"id":7}}]'
 }
 
 @test "graphql__paginate: preserves caller variables alongside the injected cursor" {
@@ -146,8 +146,8 @@ graphql_nth_request_body() {
 
   local body
   body="$(graphql_nth_request_body 1)"
-  assert_equal "$(jq -r '.variables.q' <<< "$body")" "is:open"
-  assert_equal "$(jq -r '.variables.cursor' <<< "$body")" "null"
+  assert_equal "$(text_at "$body" .variables.q)" "is:open"
+  assert_equal "$(text_at "$body" .variables.cursor)" "null"
 }
 
 @test "graphql__paginate: aborts when a later page request fails" {

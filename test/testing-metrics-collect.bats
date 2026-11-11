@@ -112,7 +112,7 @@ collect() {
 }
 
 tally() {
-  jq -c . <<< "$output"
+  json_of "$output"
 }
 
 @test "testing__metrics__collect: copies each merged review's record into the metrics directory and tallies them" {
@@ -128,7 +128,7 @@ tally() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":2,"held":0,"skipped":0}'
   assert collected 201
   assert collected 202
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: records already in the directory stay beside the collected ones" {
@@ -140,7 +140,7 @@ tally() {
   run --separate-stderr collect
   assert_success
   assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: a review whose pipeline cannot be read is skipped, counted and named" {
@@ -239,7 +239,7 @@ hold_review() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":2,"records":1,"held":1,"skipped":0}'
   refute collected 201
   assert collected 202
-  assert_equal "$(testing__metrics__records | jq 'length')" 2
+  assert_equal "$(count_at "$(testing__metrics__records)")" 2
 }
 
 @test "testing__metrics__collect: a held record naming no review holds nothing" {

@@ -271,7 +271,7 @@ write_slow_fixture() {
   assert_equal "$at8" "test"
   @get at9 "$d" '.glob'
   assert_equal "$at9" "*.bats"
-  assert_equal "$(printf '%s' "$d" | jq -c '.discovery')" '["sibling","filename"]'
+  assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 
 @test "strategies: bats opts into the resolver-owned sibling and filename strategies" {

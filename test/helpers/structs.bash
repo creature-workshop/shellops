@@ -5,7 +5,8 @@ Comparing a struct with the JSON it spells, whichever backend printed it.
 DOC
 
 : <<'DOC'
-Print the compact JSON spelling of the struct "$1".
+Print the compact JSON spelling of the struct "$1". Fails, printing nothing,
+for text that is not a struct.
 
 A struct's text belongs to the live backend: JSON under jq and awk, a SILT
 document under silt. A test that compares a struct to a JSON literal reads
@@ -14,8 +15,53 @@ the struct through this function, so the comparison holds on every backend.
   json_of "$(@arr a b)"  ->  ["a","b"]
 DOC
 json_of() {
-  @dump __json_of__out "$1"
-  println "$__json_of__out" | jq -c '.'
+  @to_json __json_of__out "$1" 2>/dev/null || return 1
+  println "$__json_of__out"
+}
+
+: <<'DOC'
+Print the compact JSON spelling of the value at the path "$2" of the struct
+"$1", and null where the path holds nothing. The path is one a structs verb
+reads: keys and list indexes, with no jq expression.
+
+  json_at '{"tests":{"unit":["a.bats"]}}' .tests  ->  {"unit":["a.bats"]}
+  json_at '{"name":"lib"}' .name                  ->  "lib"
+DOC
+json_at() {
+  @member __json_at__value "$1" "$2" || return 1
+  @to_json __json_at__out "$__json_at__value" || return 1
+  println "$__json_at__out"
+}
+
+: <<'DOC'
+Print the value at the path "$2" of the struct "$1" as text: a string
+without its quotes, a number or a boolean as written, null where the path
+holds nothing, and a list or an object as compact JSON.
+
+  text_at '{"name":"lib","n":2}' .name  ->  lib
+  text_at '{"name":"lib","n":2}' .n     ->  2
+DOC
+text_at() {
+  @member __text_at__value "$1" "$2" || return 1
+  @typeof __text_at__type "$__text_at__value"
+  case "$__text_at__type" in
+    array | object) @to_json __text_at__out "$__text_at__value" ;;
+    *) @get __text_at__out "$1" "$2" ;;
+  esac
+  println "$__text_at__out"
+}
+
+: <<'DOC'
+Print how many elements the list, or members the object, at the path "$2"
+of the struct "$1" has. The path defaults to the struct itself.
+
+  count_at '[1,2,3]'           ->  3
+  count_at '{"a":[1,2]}' .a    ->  2
+DOC
+count_at() {
+  @member __count_at__value "$1" "${2:-.}" || return 1
+  @len __count_at__out "$__count_at__value" || return 1
+  println "$__count_at__out"
 }
 
 : <<'DOC'
