@@ -108,7 +108,7 @@ jobs:
       # runner image carries none of them; without GNU parallel bats runs
       # nothing at all.
       - name: install-tools
-        run: cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel yq unzip
+        run: cli/install sudo git ca-certificates curl build-essential openssh-client parallel yq unzip
 
       - name: shell-tests
         run: cli/test site lib.forgejo

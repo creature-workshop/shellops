@@ -305,7 +305,7 @@ Prints what every loaded channel obliges its tools to, as a struct object
 keyed by every name and alias a lock may use: the dependency and the
 dependency default each declares, and an empty object for a channel that
 declares neither. The resolver carries this under .channels, so the
-toolchain's jq programs join a tool to its channel's needs in one read.
+toolchain's awk programs join a tool to its channel's needs in one read.
 
     toolchain__channel__table
       ->  {"npm":{"dependency":"node"},"script":{},"local":{}, ...}

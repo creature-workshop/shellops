@@ -5,8 +5,6 @@ system:
     version: latest
   curl:
     version: latest
-  jq:
-    version: "1.6"
   sudo:
     version: latest
   shellcheck:

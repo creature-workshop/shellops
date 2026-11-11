@@ -318,7 +318,8 @@ FIX
   assert_output --partial "jq -r"
 }
 
-@test "raw jq: accepts the @jq escape hatch" {
+@test "raw jq: leaves a call of the jq verb to the jq-program check" {
+  # jq-program-check: allow -- the sample is the call that the raw-jq check leaves alone
   __f="$(fixture hatch.sh <<'FIX'
 read_name() {
   @jq "$1" '.name'

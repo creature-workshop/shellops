@@ -1102,44 +1102,6 @@ ENV
   [ -z "$output" ]
 }
 
-@test "bootstrap: without jq, installs the version the locks pin and starts the run over" {
-  reset_state
-  write_lockfile "$FAKE_SHELLOPS" '{"system":{"jq":{"version":"1.6"}}}'
-  write_lockfile "$FAKE_PROJ" '{"system":{"jq":{"version":"1.7.1"}}}'
-  system_packages__install() { printf '%s %s\n' "$1" "$2" > "$FAKE_PROJ/installed"; }
-  __tools_api__start_over() { printf '%s\n' "$*" > "$FAKE_PROJ/restarted"; }
-
-  # The shell loads one backend, so a run without jq is a backend that
-  # answers it has none, not a switch to a backend that is not loaded.
-  __structs__backend_has_jq() { println false; }
-  run __tools_api__bootstrap_jq --check
-  assert_success
-  assert_equal "$(cat "$FAKE_PROJ/installed")" "jq 1.7.1"
-  assert_equal "$(cat "$FAKE_PROJ/restarted")" "--check"
-}
-
-@test "bootstrap: with the jq backend loaded, nothing is installed and the run goes on" {
-  reset_state
-  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
-
-  run __tools_api__bootstrap_jq --check
-  assert_success
-  [ ! -f "$FAKE_PROJ/installed" ]
-}
-
-@test "bootstrap: a restart that still has no jq fails instead of restarting again" {
-  reset_state
-  system_packages__install() { printf 'ran\n' > "$FAKE_PROJ/installed"; }
-
-  export SHELLOPS_INSTALL_BOOTSTRAPPED=1
-  __structs__backend_has_jq() { __structs__RESULT=false; }
-  run __tools_api__bootstrap_jq --check
-  unset SHELLOPS_INSTALL_BOOTSTRAPPED
-  assert_failure
-  assert_output --partial "jq is still missing"
-  [ ! -f "$FAKE_PROJ/installed" ]
-}
-
 @test "cargo_binstall: passes GITHUB_TOKEN to cargo binstall when the variable is set, and no token flag without it" {
   function cargo() { echo "cargo $*"; }
 

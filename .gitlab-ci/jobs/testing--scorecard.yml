@@ -36,7 +36,7 @@
 # a report without the audit, not a failure. GIT_DEPTH 0 keeps the history
 # the newest noted commit is found on.
 #
-# bash + jq only (the scorecard runs no suites), so .shellops rather than
+# bash only (the scorecard runs no suites), so .shellops rather than
 # .shellops-rust. unzip opens the archives the records are collected from.
 
 "shellops/testing/scorecard":

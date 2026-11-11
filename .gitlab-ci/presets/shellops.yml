@@ -93,7 +93,8 @@ default:
     - !reference [.memory-cap, before_script]
     - !reference [.git-present, before_script]
     - ./cli/fingerprint-env
-    - ./cli/install jq sudo git ca-certificates curl build-essential openssh-client parallel yq
+    - ./cli/install sudo git ca-certificates curl build-essential openssh-client parallel yq
+    - ./.scripts/jq-absent
     # Activate provisioned tools (go-install bins such as yq) for every step below.
     - '[ -f "$CI_PROJECT_DIR/.ops/cache/env.sh" ] && . "$CI_PROJECT_DIR/.ops/cache/env.sh"'
     - ./.scripts/cache-coverage-check
@@ -130,7 +131,8 @@ default:
     - !reference [.memory-cap, before_script]
     - !reference [.git-present, before_script]
     - ./cli/fingerprint-env
-    - ./cli/install jq sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup parallel yq
+    - ./cli/install sudo git ca-certificates curl openssh-client pkg-config libssl-dev rustup parallel yq
+    - ./.scripts/jq-absent
     # Activate provisioned tools (cargo, rustup, yq) for every step below.
     - '[ -f "$CI_PROJECT_DIR/.ops/cache/env.sh" ] && . "$CI_PROJECT_DIR/.ops/cache/env.sh"'
     - ./.scripts/cache-coverage-check

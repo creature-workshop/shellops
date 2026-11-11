@@ -1289,6 +1289,7 @@
           "tests": {
             "unit": [
               "test/ci-git-present.bats",
+              "test/ci-jq-absent.bats",
               "test/install.bats",
               "test/promotion.api.bats",
               "test/releases.candidate.bats",
@@ -1511,7 +1512,8 @@
               "full_suite": false,
               "tests": {
                 "unit": [
-                  "test/ci-git-present.bats"
+                  "test/ci-git-present.bats",
+                  "test/ci-jq-absent.bats"
                 ]
               }
             },

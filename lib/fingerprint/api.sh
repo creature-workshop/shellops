@@ -34,8 +34,8 @@ resolved to it, however late the module declaring that chain was sourced.
 A declaration is a struct object and a report a struct array of lines, folded up
 and returned through stdout, so nothing here accumulates in a string. A secret's
 value is the one exception: it reaches sha256sum and cut down a pipe and never
-becomes a jq argument, because argv is readable from outside the process and the
-value is the one thing that must not be.
+becomes an argument of a command, because argv is readable from outside the
+process and the value is the one thing that must not be.
 
 Environment:
   FINGERPRINT_OUT    A file every report is appended to. Setting it puts the
