@@ -28,7 +28,7 @@ write_manifest() {
   assert_equal "$area_items" "1"
 
   local has_new
-  has_new="$(jq -r '.area.items | has("new")' <<< "$output")"
+  has_new="$(has_member "$output" .area.items new)"
   assert_equal "$has_new" "true"
 
   local crit_color
@@ -61,7 +61,7 @@ write_manifest() {
   assert_success
 
   local meta_labels
-  meta_labels="$(jq -r '.meta.items | keys | sort | join(",")' <<< "$output")"
+  meta_labels="$(key_names "$output" .meta.items)"
   assert_equal "$meta_labels" "experimental,promote,release,skip-changelog"
 }
 
@@ -234,7 +234,7 @@ write_manifest() {
   assert_equal "$area_count" "2"
 
   local has_new
-  has_new="$(jq -r '.area.items | has("new")' <<< "$output")"
+  has_new="$(has_member "$output" .area.items new)"
   assert_equal "$has_new" "true"
 }
 

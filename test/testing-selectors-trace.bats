@@ -175,7 +175,7 @@ select_for() {
 
   run --separate-stderr select_for '["lib/a.sh","test/c.bats"]'
   assert_success
-  assert_equal "$(jq -c '{tests, claimed, unclaimed}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh","test/c.bats"]}'
+  assert_equal "$(picked "$output" tests claimed unclaimed)" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh","test/c.bats"]}'
 }
 
 @test "trace: no map claims nothing" {
@@ -186,7 +186,7 @@ select_for() {
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
   [[ "$stderr" == *"no usable map; claiming nothing"* ]]
-  assert_equal "$(jq -c '{tests, claimed, unclaimed, known}' <<< "$output")" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"],"known":{}}'
+  assert_equal "$(picked "$output" tests claimed unclaimed known)" '{"tests":{},"claimed":[],"unclaimed":["lib/a.sh"],"known":{}}'
 }
 
 @test "trace: a map older than the age limit claims nothing" {
@@ -247,7 +247,7 @@ note_current_map() {
 
   run --separate-stderr select_for '["lib/a.sh"]'
   assert_success
-  assert_equal "$(jq -c '{tests, claimed}' <<< "$output")" '{"tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"]}'
+  assert_equal "$(picked "$output" tests claimed)" '{"tests":{"unit":["test/a.bats"]},"claimed":["lib/a.sh"]}'
 }
 
 @test "trace: a noted map older than the age limit is passed over for the directory" {

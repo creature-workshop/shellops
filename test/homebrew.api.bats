@@ -283,7 +283,7 @@ end'
   assert_equal "$at16" "MIT"
 
   local has_desc
-  has_desc="$(echo "$result" | jq 'has("description")')"
+  has_desc="$(has_member "$result" . description)"
   assert_equal "$has_desc" "false"
 }
 
@@ -295,7 +295,7 @@ end'
   assert_equal "$at17" "Apache-2.0"
 
   local keys
-  keys="$(echo "$result" | jq -r 'keys | join(",")')"
+  keys="$(key_names "$result")"
   assert_equal "$keys" "license,name,version"
 }
 

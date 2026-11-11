@@ -73,9 +73,9 @@ JSON
   make_mapped_proj
   run testing__scorecard__scorecard
   assert_success
-  assert_equal "$(jq -c '.gaps | has("trace_gaps")' <<< "$output")" false
-  assert_equal "$(jq -c '.summary | has("trace_gaps")' <<< "$output")" false
-  assert_equal "$(jq -c '.gaps | has("reach_gaps")' <<< "$output")" false
+  assert_equal "$(has_member "$output" .gaps trace_gaps)" false
+  assert_equal "$(has_member "$output" .summary trace_gaps)" false
+  assert_equal "$(has_member "$output" .gaps reach_gaps)" false
 }
 
 @test "scorecard: a suite seen reaching out of tree and not marked so is a reach gap, advisory, on the report, the summary and the findings" {

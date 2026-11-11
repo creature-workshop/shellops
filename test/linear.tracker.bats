@@ -132,7 +132,7 @@ issues_answer() {
   assert_equal "$at21" T-4
   @get at22 "$output" '.state.type'
   assert_equal "$at22" backlog
-  assert_equal "$(sed -n 3p "$__http_mock__BODY_LOG" | jq -c '.variables.input | keys')" '["description","projectId","teamId","title"]'
+  assert_equal "$(keys_at "$(sed -n 3p "$__http_mock__BODY_LOG")" .variables.input)" '["description","projectId","teamId","title"]'
 
   team_answer
   project_answer

@@ -65,6 +65,129 @@ count_at() {
 }
 
 : <<'DOC'
+Print the compact JSON spelling of the struct "$1" with the members of
+every object in the order of their keys, so two structs that hold the same
+members print the same text.
+
+  sorted_json_of '{"b":1,"a":{"d":2,"c":3}}'  ->  {"a":{"c":3,"d":2},"b":1}
+DOC
+sorted_json_of() {
+  @to_json __sorted_json_of__json "$1" 2>/dev/null || return 1
+  silt__from_json --sort __sorted_json_of__doc <<< "$__sorted_json_of__json" || return 1
+  silt__to_json __sorted_json_of__out "$__sorted_json_of__doc" || return 1
+  println "$__sorted_json_of__out"
+}
+
+: <<'DOC'
+Print the value at the path "$2" of the struct "$1" as sorted_json_of
+prints a struct.
+
+  sorted_json_at '{"cov":{"mode":"line","min":90}}' .cov  ->  {"min":90,"mode":"line"}
+DOC
+sorted_json_at() {
+  @member __sorted_json_at__value "$1" "$2" || return 1
+  sorted_json_of "$__sorted_json_at__value"
+}
+
+: <<'DOC'
+Print the elements of the list at the path "$2" of the struct "$1" as
+text, with the separator "$3" between them.
+
+  joined_at '{"paths":["lib","cli"]}' .paths ,  ->  lib,cli
+DOC
+joined_at() {
+  @member __joined_at__list "$1" "$2" || return 1
+  @join __joined_at__out "$__joined_at__list" "$3" || return 1
+  println "$__joined_at__out"
+}
+
+: <<'DOC'
+Print the keys of the object at the path "$2" of the struct "$1", in the
+order of the keys, as a JSON list. The path defaults to the struct itself.
+
+  keys_at '{"b":1,"a":2}'  ->  ["a","b"]
+DOC
+keys_at() {
+  @member __keys_at__object "$1" "${2:-.}" || return 1
+  @keys __keys_at__keys "$__keys_at__object" || return 1
+  json_of "$__keys_at__keys"
+}
+
+: <<'DOC'
+Print the keys of the object at the path "$2" of the struct "$1", in the
+order of the keys, with a comma between them. The path defaults to the
+struct itself.
+
+  key_names '{"b":1,"a":2}'  ->  a,b
+DOC
+key_names() {
+  @member __key_names__object "$1" "${2:-.}" || return 1
+  @keys __key_names__keys "$__key_names__object" || return 1
+  @join __key_names__out "$__key_names__keys" , || return 1
+  println "$__key_names__out"
+}
+
+: <<'DOC'
+Print true when the object at the path "$2" of the struct "$1" has a
+member under the key "$3", whatever its value, and false otherwise.
+
+  has_member '{"engine":{"coverage":null}}' .engine coverage  ->  true
+DOC
+has_member() {
+  @member __has_member__object "$1" "$2" || return 1
+  @keys __has_member__keys "$__has_member__object" || return 1
+  @join __has_member__lines "$__has_member__keys" '
+' || return 1
+  if printf '%s\n' "$__has_member__lines" | grep -qxF -- "$3"; then
+    println true
+  else
+    println false
+  fi
+}
+
+: <<'DOC'
+Print, as a JSON list, the value at the path "$2" inside each element of
+the list that the struct "$1" is, null where an element holds nothing
+there.
+
+  plucked '[{"id":1},{"id":2}]' .id  ->  [1,2]
+DOC
+plucked() {
+  @pluck __plucked__values "$1" "$2" || return 1
+  json_of "$__plucked__values"
+}
+
+: <<'DOC'
+Print, as compact JSON, an object of the members of the struct "$1" under
+the keys after it, in the order the keys are given, a member the struct
+does not have as null.
+
+  picked '{"reason":"x","mode":"selected","extra":1}' mode reason  ->  {"mode":"selected","reason":"x"}
+DOC
+picked() {
+  __picked__struct="$1"
+  shift
+  @obj __picked__object
+  for __picked__key in "$@"; do
+    @member __picked__value "$__picked__struct" ".\"$__picked__key\"" || return 1
+    @set __picked__object "$__picked__object" ".\"$__picked__key\"" "$__picked__value" || return 1
+  done
+  json_of "$__picked__object"
+}
+
+: <<'DOC'
+Print the name of the type of the value at the path "$2" of the struct
+"$1": object, array, string, number, boolean or null.
+
+  type_at '{"variables":{}}' .variables  ->  object
+DOC
+type_at() {
+  @member __type_at__value "$1" "$2" || return 1
+  @typeof __type_at__out "$__type_at__value"
+  println "$__type_at__out"
+}
+
+: <<'DOC'
 Write the JSON file "$1" to the file "$2" with values put in it. Each pair
 after the two files is a path and the JSON value to put there. The two
 files may be the same file.

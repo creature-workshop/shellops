@@ -214,7 +214,7 @@ last_command() {
   assert_equal "$(count_at "$output")" "1"
   run cursor_cli_list_runs "$OPTS" chat-1
   assert_success
-  assert_equal "$(jq -r 'map(.id) | join(" ")' <<< "$output")" "run-2 run-1"
+  assert_equal "$(joined_at "$(plucked "$output" .id)" . " ")" "run-2 run-1"
 }
 
 @test "cursor_cli_archive: forgets the agent and its runs; cursor_cli_artifacts lists each run's output and errors" {
@@ -222,7 +222,7 @@ last_command() {
   settled chat-1 run-1 >/dev/null
   run cursor_cli_artifacts "$OPTS" chat-1
   assert_success
-  assert_equal "$(jq -r 'map(.path) | join(" ")' <<< "$output")" "$STATE/chat-1/run-1/out $STATE/chat-1/run-1/err"
+  assert_equal "$(joined_at "$(plucked "$output" .path)" . " ")" "$STATE/chat-1/run-1/out $STATE/chat-1/run-1/err"
   assert_equal "$(text_at "$output" '.[0].size')" "5"
   run cursor_cli_archive "$OPTS" chat-1
   assert_success
@@ -237,7 +237,7 @@ last_command() {
   export AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["composer-2","sonnet-4"]'
+  assert_equal "$(plucked "$output" .id)" '["composer-2","sonnet-4"]'
   unset AGENT_STUB_MODELS
   run cursor_cli_list_models "$OPTS"
   assert_struct "[]"

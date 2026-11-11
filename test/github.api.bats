@@ -228,7 +228,7 @@ page_of() {
   http_mock_enqueue '[{"name":"one","archived":false},{"name":"old","archived":true}]'
   run --separate-stderr github_list_org_repos '{"org":"creature-workshop","token":"t"}'
   assert_success
-  assert_equal "$(jq -c 'map(.name)' <<< "$output")" '["one"]'
+  assert_equal "$(plucked "$output" .name)" '["one"]'
   run http_mock_request_log
   assert_output "GET https://api.github.com/orgs/creature-workshop/repos?per_page=100&page=1"
 }

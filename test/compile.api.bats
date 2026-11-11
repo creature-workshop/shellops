@@ -145,7 +145,7 @@ lib/types/seconds.type.op.sh"
 @test "compile__tree_text: the contract's args come from the doc's args section, one per parameter line, a deeper-indented line continuing the meaning above it" {
   cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" lib/greet.sh
   __args="$(compile__tree_text lib/greet.sh | jq -c '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload')"
-  assert_equal "$(printf '%s' "$__args" | jq -r '[.[].name] | join(" ")')" '$1 $@'
+  assert_equal "$(joined_at "$(plucked "$__args" .name)" . " ")" '$1 $@'
   assert_equal "$(text_at "$__args" '.[0].payload[0].payload')" "The name to greet, which may run on to a second line"
 
   cp "$SHELLOPS_DIR/lib/time/api.sh" lib/time.sh

@@ -245,8 +245,8 @@ write_slow_fixture() {
   @get at3 "$frag" '.properties.root.type'
   assert_equal "$at3" "string"
   # glob and exclude each accept a single pattern or an array of patterns.
-  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.glob.oneOf | map(.type)')" '["string","array"]'
-  assert_equal "$(printf '%s' "$frag" | jq -c '.properties.exclude.oneOf | map(.type)')" '["string","array"]'
+  assert_equal "$(plucked "$(json_at "$frag" .properties.glob.oneOf)" .type)" '["string","array"]'
+  assert_equal "$(plucked "$(json_at "$frag" .properties.exclude.oneOf)" .type)" '["string","array"]'
   # jobs is the count of tests run at once; one is the serial path.
   @get at4 "$frag" '.properties.jobs.type'
   assert_equal "$at4" "integer"

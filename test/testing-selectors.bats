@@ -119,9 +119,9 @@ make_proj() {
   @obj at8 '.names' "$at4" '.added' "$at5" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$at7"
   run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$at8"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["areas","trace","demo","inline"]'
-  assert_equal "$(jq -c 'map(.confidence)' <<< "$output")" '["prior","ground_truth","prior","advisory"]'
-  assert_equal "$(jq -c 'map(.mode)' <<< "$output")" '["active","active","active","shadow"]'
+  assert_equal "$(plucked "$output" .id)" '["areas","trace","demo","inline"]'
+  assert_equal "$(plucked "$output" .confidence)" '["prior","ground_truth","prior","advisory"]'
+  assert_equal "$(plucked "$output" .mode)" '["active","active","active","shadow"]'
   assert_equal "$(json_at "$output" '.[0].claimed')" '["lib/alpha/a.sh"]'
   assert_equal "$(json_at "$output" '.[3].tests')" '{"unit":["test/z.bats"]}'
 }
@@ -280,7 +280,7 @@ make_reaching_proj() {
   run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$at28"
   assert_success
   assert_equal "$(json_at "$output" .tests.smoke)" '["smoke/s.bats"]'
-  assert_equal "$(jq -c '.tests | has("e2e")' <<< "$output")" false
+  assert_equal "$(has_member "$output" .tests e2e)" false
 
   @arr at29 docs
   @arr at30
@@ -299,7 +299,7 @@ make_reaching_proj() {
   @obj at34 '.names' "$at32" '.added' "$at33" '.areas' "$AREAS" '.suites' "$rootless"
   run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$at34"
   assert_success
-  assert_equal "$(jq -c '.tests | has("smoke")' <<< "$output")" false
+  assert_equal "$(has_member "$output" .tests smoke)" false
   [[ "$stderr" == *"out-of-tree suite 'smoke' has no root"* ]]
 }
 

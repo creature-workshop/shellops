@@ -320,7 +320,7 @@ TOML
   # shellcheck disable=SC2119  # the bare call exercises the default manifest path
   result="$(cargo__workspace_sync_manifests)"
 
-  assert_equal "$(echo "$result" | jq -r 'join(",")')" "$TEST_TMPDIR/Cargo.toml"
+  assert_equal "$(joined_at "$result" . ",")" "$TEST_TMPDIR/Cargo.toml"
 }
 
 @test "publishable_members: returns both members of blizz workspace" {

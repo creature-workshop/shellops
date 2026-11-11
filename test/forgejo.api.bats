@@ -76,7 +76,7 @@ setup() {
 
   run --separate-stderr forgejo_list_review_thread_comments '{"owner":"a","repo":"b","review_number":"7","token":"x"}'
   assert_success
-  assert_equal "$(jq -c '[.[].id]' <<< "$output")" '[102,101]'
+  assert_equal "$(plucked "$output" .id)" '[102,101]'
 
   run http_mock_request_log
   assert_line --index 0 --partial "GET https://staging.creature-workshop.com/api/v1/repos/a/b/pulls/7/reviews?page=1"

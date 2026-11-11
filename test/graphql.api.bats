@@ -43,7 +43,7 @@ graphql_nth_request_body() {
   # alongside it.
   local body
   body="$(graphql_nth_request_body 1)"
-  assert_equal "$(jq -r '.variables | type' <<< "$body")" "object"
+  assert_equal "$(type_at "$body" .variables)" "object"
   assert_equal "$(count_at "$body" .variables)" "0"
   assert_equal "$(text_at "$body" .query)" "query { viewer { login } }"
 }
@@ -59,7 +59,7 @@ graphql_nth_request_body() {
   # object instead.
   local body
   body="$(graphql_nth_request_body 1)"
-  assert_equal "$(jq -r '.variables | type' <<< "$body")" "object"
+  assert_equal "$(type_at "$body" .variables)" "object"
   assert_equal "$(count_at "$body" .variables)" "0"
 }
 
@@ -111,7 +111,7 @@ graphql_nth_request_body() {
 
   run graphql__paginate "https://api.test/graphql" '{}' 'query($cursor:String){...}' '{}' '.search'
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" "[1,2,3]"
+  assert_equal "$(plucked "$output" .id)" "[1,2,3]"
 
   # First request seeds the cursor as null; the second threads page 1's endCursor.
   assert_equal "$(jq -r '.variables.cursor' <<< "$(graphql_nth_request_body 1)")" "null"
@@ -123,7 +123,7 @@ graphql_nth_request_body() {
 
   run graphql__paginate "https://api.test/graphql" '{}' 'query { search { nodes { id } } }' '{}' '.search'
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" "[1]"
+  assert_equal "$(plucked "$output" .id)" "[1]"
 
   # Exactly one POST means pagination did not loop past the last page.
   run http_mock_request_log

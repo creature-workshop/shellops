@@ -112,7 +112,7 @@ coverage() {
 
   @len at6 "$suites"
   assert_equal "$at6" "2"
-  assert_equal "$(printf '%s' "$suites" | jq -c '[.[].suite]')" '["unit","api"]'
+  assert_equal "$(plucked "$suites" .suite)" '["unit","api"]'
 }
 
 @test "threshold_of: the flag first, then the config's coverage.min, then 0" {

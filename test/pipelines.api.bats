@@ -144,7 +144,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(staging)" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .state]' <<< "$output")" '["unanswered","failure"]'
+  assert_equal "$(plucked "$output" .state)" '["unanswered","failure"]'
   assert_equal "$(wc -l < "$REPORTS")" "2"
 }
 
@@ -164,7 +164,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 
   run --separate-stderr __pipelines__verdicts "$(internal)" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .repository]' <<< "$output")" '["origin"]'
+  assert_equal "$(plucked "$output" .repository)" '["origin"]'
 }
 
 @test "verdicts: a repository on no forge is not asked, and the others are" {
@@ -173,7 +173,7 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   @arr at9 "$(named plain "$(plain)")" "$(named staging-github "$(github)")"
   run --separate-stderr __pipelines__verdicts "$at9" abc123
   assert_success
-  assert_equal "$(jq -c '[.[] | .repository]' <<< "$output")" '["staging-github"]'
+  assert_equal "$(plucked "$output" .repository)" '["staging-github"]'
   assert_equal "$(wc -l < "$REPORTS")" "1"
 }
 

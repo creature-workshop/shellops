@@ -211,14 +211,14 @@ started() {
   assert_equal "$(count_at "$output")" "1"
   run claude_cli_list_runs "$OPTS" "$first"
   assert_success
-  assert_equal "$(jq -r 'map(.id) | join(" ")' <<< "$output")" "run-2 run-1"
+  assert_equal "$(joined_at "$(plucked "$output" .id)" . " ")" "run-2 run-1"
 }
 
 @test "claude_cli_archive: forgets the agent and its runs; claude_cli_artifacts lists each run's output and errors" {
   agent="$(started "$OPTS" "a")"
   run claude_cli_artifacts "$OPTS" "$agent"
   assert_success
-  assert_equal "$(jq -r 'map(.path) | join(" ")' <<< "$output")" "$STATE/$agent/run-1/out $STATE/$agent/run-1/err"
+  assert_equal "$(joined_at "$(plucked "$output" .path)" . " ")" "$STATE/$agent/run-1/out $STATE/$agent/run-1/err"
   assert_equal "$(text_at "$output" '.[0].size')" "5"
   run claude_cli_archive "$OPTS" "$agent"
   assert_success
@@ -232,7 +232,7 @@ started() {
   http_mock_enqueue '{"data":[{"id":"claude-opus-4-5"},{"id":"claude-sonnet-4-5"}],"has_more":false}'
   run claude_cli_list_models "$OPTS"
   assert_success
-  assert_equal "$(jq -c 'map(.id)' <<< "$output")" '["claude-opus-4-5","claude-sonnet-4-5"]'
+  assert_equal "$(plucked "$output" .id)" '["claude-opus-4-5","claude-sonnet-4-5"]'
   run http_mock_request_log
   assert_output "GET https://api.anthropic.com/v1/models"
   assert_equal "$(wc -l < "$CLAUDE_STUB_LOG" | tr -d ' ')" "0"

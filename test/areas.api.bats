@@ -113,7 +113,7 @@ write_manifest() {
   assert_success
 
   local paths
-  paths="$(jq -r '.engine.paths | join(",")' <<< "$output")"
+  paths="$(joined_at "$output" .engine.paths ",")"
   assert_equal "$paths" "engine"
 
   local tests
@@ -132,8 +132,8 @@ write_manifest() {
   assert_success
 
   local engine_path runtime_path
-  engine_path="$(jq -r '.engine.paths | join(",")' <<< "$output")"
-  runtime_path="$(jq -r '.runtime.paths | join(",")' <<< "$output")"
+  engine_path="$(joined_at "$output" .engine.paths ",")"
+  runtime_path="$(joined_at "$output" .runtime.paths ",")"
   assert_equal "$engine_path" "engine"
   assert_equal "$runtime_path" "lib/runtime"
 }
@@ -145,7 +145,7 @@ write_manifest() {
   assert_success
 
   local tests
-  tests="$(jq -r '.engine.tests.unit | join(",")' <<< "$output")"
+  tests="$(joined_at "$output" .engine.tests.unit ",")"
   assert_equal "$tests" "test/engine.bats"
 }
 
@@ -156,7 +156,7 @@ write_manifest() {
   assert_success
 
   local has_coverage
-  has_coverage="$(jq -r '.engine | has("coverage")' <<< "$output")"
+  has_coverage="$(has_member "$output" .engine coverage)"
   assert_equal "$has_coverage" "false"
 }
 
@@ -167,7 +167,7 @@ write_manifest() {
   assert_success
 
   local keys
-  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  keys="$(key_names "$output")"
   assert_equal "$keys" "engine,engine.ast,engine.parser"
 }
 
@@ -178,7 +178,7 @@ write_manifest() {
   assert_success
 
   local keys
-  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  keys="$(key_names "$output")"
   assert_equal "$keys" "a,a.b,a.b.c"
 }
 
@@ -189,9 +189,9 @@ write_manifest() {
   assert_success
 
   local a_path b_path c_path
-  a_path="$(jq -r '.a.paths | join(",")' <<< "$output")"
-  b_path="$(jq -r '."a.b".paths | join(",")' <<< "$output")"
-  c_path="$(jq -r '."a.b.c".paths | join(",")' <<< "$output")"
+  a_path="$(joined_at "$output" .a.paths ",")"
+  b_path="$(joined_at "$output" '."a.b".paths' ",")"
+  c_path="$(joined_at "$output" '."a.b.c".paths' ",")"
   assert_equal "$a_path" "lib/a"
   assert_equal "$b_path" "lib/a/b"
   assert_equal "$c_path" "lib/a/b/c"
@@ -204,7 +204,7 @@ write_manifest() {
   assert_success
 
   local path
-  path="$(jq -r '."engine.ast".paths | join(",")' <<< "$output")"
+  path="$(joined_at "$output" '."engine.ast".paths' ",")"
   assert_equal "$path" "engine/ast"
 }
 
@@ -222,9 +222,9 @@ write_manifest() {
   run areas__compute_areas "$config"
   assert_success
 
-  assert_equal "$(jq -r '."engine.ast".paths | join(",")' <<< "$output")" "engine/ast"
-  assert_equal "$(jq -r '."engine.parser".paths | join(",")' <<< "$output")" "engine/parser"
-  assert_equal "$(jq -r '."engine.parser".tests.unit | join(",")' <<< "$output")" "test/p.bats"
+  assert_equal "$(joined_at "$output" '."engine.ast".paths' ",")" "engine/ast"
+  assert_equal "$(joined_at "$output" '."engine.parser".paths' ",")" "engine/parser"
+  assert_equal "$(joined_at "$output" '."engine.parser".tests.unit' ",")" "test/p.bats"
 }
 
 @test "areas__compute_areas: a shorthand child inherits full_suite and coverage" {
@@ -234,7 +234,7 @@ write_manifest() {
   assert_success
 
   assert_equal "$(text_at "$output" '."engine.ast".full_suite')" "true"
-  assert_equal "$(jq -cS '."engine.ast".coverage' <<< "$output")" '{"min":90,"mode":"line"}'
+  assert_equal "$(sorted_json_at "$output" '."engine.ast".coverage')" '{"min":90,"mode":"line"}'
 }
 
 @test "areas__compute_areas: shorthand nests at every level (a.b.c)" {
@@ -243,8 +243,8 @@ write_manifest() {
   run areas__compute_areas "$config"
   assert_success
 
-  assert_equal "$(jq -r 'keys | sort | join(",")' <<< "$output")" "a,a.b,a.b.c"
-  assert_equal "$(jq -r '."a.b.c".paths | join(",")' <<< "$output")" "lib/a/b/c"
+  assert_equal "$(key_names "$output")" "a,a.b,a.b.c"
+  assert_equal "$(joined_at "$output" '."a.b.c".paths' ",")" "lib/a/b/c"
 }
 
 @test "areas__compute_areas: full_suite cascades from parent to children" {
@@ -308,8 +308,8 @@ write_manifest() {
   assert_success
 
   local parent child
-  parent="$(jq -cS '.engine.coverage' <<< "$output")"
-  child="$(jq -cS '."engine.parser".coverage' <<< "$output")"
+  parent="$(sorted_json_at "$output" .engine.coverage)"
+  child="$(sorted_json_at "$output" '."engine.parser".coverage')"
   assert_equal "$(json_of "$parent")" '{"min":90,"mode":"line"}'
   assert_equal "$(json_of "$child")" '{"min":90,"mode":"line"}'
 }
@@ -321,7 +321,7 @@ write_manifest() {
   assert_success
 
   local cov
-  cov="$(jq -cS '."engine.ast".coverage' <<< "$output")"
+  cov="$(sorted_json_at "$output" '."engine.ast".coverage')"
   assert_equal "$(json_of "$cov")" '{"min":95,"mode":"line"}'
 }
 
@@ -332,7 +332,7 @@ write_manifest() {
   assert_success
 
   local cov
-  cov="$(jq -cS '.engine.coverage' <<< "$output")"
+  cov="$(sorted_json_at "$output" .engine.coverage)"
   assert_equal "$(json_of "$cov")" '{"min":99,"mode":"branch"}'
 }
 
@@ -343,8 +343,8 @@ write_manifest() {
   assert_success
 
   local parent_has_cov child_cov
-  parent_has_cov="$(jq -r '.engine | has("coverage")' <<< "$output")"
-  child_cov="$(jq -cS '."engine.ast".coverage' <<< "$output")"
+  parent_has_cov="$(has_member "$output" .engine coverage)"
+  child_cov="$(sorted_json_at "$output" '."engine.ast".coverage')"
   assert_equal "$parent_has_cov" "false"
   assert_equal "$(json_of "$child_cov")" '{"min":80,"mode":"branch"}'
 }
@@ -368,7 +368,7 @@ write_manifest() {
 
   local parent_paths_len child_path
   parent_paths_len="$(count_at "$output" .group.paths)"
-  child_path="$(jq -r '."group.child".paths | join(",")' <<< "$output")"
+  child_path="$(joined_at "$output" '."group.child".paths' ",")"
   assert_equal "$parent_paths_len" "0"
   assert_equal "$child_path" "lib/child"
 
@@ -379,7 +379,7 @@ write_manifest() {
   assert_equal "$child_fs" "true"
 
   local child_cov
-  child_cov="$(jq -cS '."group.child".coverage' <<< "$output")"
+  child_cov="$(sorted_json_at "$output" '."group.child".coverage')"
   assert_equal "$(json_of "$child_cov")" '{"min":90,"mode":"line"}'
 }
 
@@ -401,7 +401,7 @@ write_manifest() {
   assert_success
 
   local keys
-  keys="$(jq -r 'keys | sort | join(",")' <<< "$output")"
+  keys="$(key_names "$output")"
   assert_equal "$keys" "engine,engine.parser"
 
   local parser_desc

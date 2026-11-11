@@ -22,10 +22,10 @@ setup() {
 
   assert_equal "$(json_at "$out" .required)" '["kind"]'
   assert_equal "$(json_at "$out" .properties.kind.enum)" '["a","b"]'
-  assert_equal "$(jq -c '.oneOf | length' <<< "$out")" "2"
+  assert_equal "$(count_at "$out" .oneOf)" "2"
   # The primitive is general: it adds no description or domain vocabulary, and the
   # discriminator is whatever the caller named (here "kind", not "runner").
-  assert_equal "$(jq -r 'has("description")' <<< "$out")" "false"
+  assert_equal "$(has_member "$out" . description)" "false"
 }
 
 @test "suites_schema: composes a discriminated union over the registered runners" {

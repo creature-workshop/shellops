@@ -1287,7 +1287,7 @@ load_advisory_selector() {
 JSON
 
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
+  assert_equal "$(picked "$plan" mode reason selected)" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats"]}}'
   assert_equal "$(json_at "$plan" .selectors)" '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/alpha/one.sh"],"tests":{"unit":["test/one.bats"]}},{"id":"trace","confidence":"ground_truth","mode":"active","claimed":[],"tests":{}}]'
 }
 
@@ -1304,8 +1304,8 @@ JSON
   load_claiming_selector
 
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
-  assert_equal "$(jq -c '.selectors | map(.id)' <<< "$plan")" '["areas","trace","ggg"]'
+  assert_equal "$(picked "$plan" mode reason selected)" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/one.bats","test/z.bats"]}}'
+  assert_equal "$(plucked "$(json_at "$plan" .selectors)" .id)" '["areas","trace","ggg"]'
 }
 
 @test "plan: a selector the config sets to shadow is recorded and composed into nothing" {
@@ -1322,7 +1322,7 @@ JSON
 
   # ggg claims stray.sh, but in shadow, so the edit is still drift.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
+  assert_equal "$(picked "$plan" mode reason)" '{"mode":"full_suite","reason":"mapping_drift"}'
   assert_equal "$(jq -c '.selectors | map(select(.id == "ggg")) | .[0] | {mode, claimed}' <<< "$plan")" '{"mode":"shadow","claimed":["stray.sh"]}'
 
   # Its tests stay out of the union too.
@@ -1364,7 +1364,7 @@ JSON
   testing__selectors__load hhh
 
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '{mode, reason, selected}' <<< "$plan")" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/z.bats"]}}'
+  assert_equal "$(picked "$plan" mode reason selected)" '{"mode":"selected","reason":"impacted_areas","selected":{"unit":["test/z.bats"]}}'
 }
 
 @test "plan: an advisory selector adds its tests and is never the reason a file counts as claimed" {
@@ -1381,7 +1381,7 @@ JSON
 
   # stray.sh edited: only the advisory selector claims it, so it is drift.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
-  assert_equal "$(jq -c '{mode, reason}' <<< "$plan")" '{"mode":"full_suite","reason":"mapping_drift"}'
+  assert_equal "$(picked "$plan" mode reason)" '{"mode":"full_suite","reason":"mapping_drift"}'
 
   # Nothing unclaimed: the advisory tests join the union.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"

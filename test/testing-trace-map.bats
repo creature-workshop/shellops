@@ -323,7 +323,7 @@ SH
   @get at16 "$kept" '.commit'
   assert_equal "$at16" "$head"
   assert_equal "$(json_of "$(array_at "$kept" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
-  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(keys_at "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head")" .suites.unit.tests)" '["spec/a.spec"]'
 }
 
 @test "map: refuses a budget that is not a whole number of seconds" {
@@ -380,5 +380,5 @@ SH
 
   kept="$(testing__trace__latest_map)"
   assert_equal "$(json_of "$(array_at "$kept" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
-  assert_equal "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head" | jq -c '.suites.unit.tests | keys')" '["spec/a.spec"]'
+  assert_equal "$(keys_at "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head")" .suites.unit.tests)" '["spec/a.spec"]'
 }

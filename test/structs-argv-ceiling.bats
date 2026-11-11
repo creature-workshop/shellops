@@ -51,7 +51,7 @@ setup() {
 
 @test "@obj: a JSON value over the argument cap is set whole" {
   @obj result '.values' "$BIG_JSON"
-  assert_equal "$(printf '%s\n' "$result" | jq -c '.values | length')" 40000
+  assert_equal "$(count_at "$result" .values)" 40000
 }
 
 @test "@push: a JSON value over the argument cap is appended as one element" {

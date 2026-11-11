@@ -81,7 +81,7 @@ flatten_gitlab() {
 
   run flatten_gitlab "$nodes"
   assert_success
-  assert_equal "$(printf '%s' "$output" | jq -c '.[0] | {iid, branch, reviewers}')" \
+  assert_equal "$(picked "$(json_at "$output" '.[0]')" iid branch reviewers)" \
     '{"iid":"128","branch":"feat/x","reviewers":["jerrod"]}'
 }
 

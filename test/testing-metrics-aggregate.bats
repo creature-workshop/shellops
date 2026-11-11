@@ -41,7 +41,7 @@ rollup_field() {
 
 rollup_no_records() {
   @arr __rollup_no_records__arr_1
-  testing__metrics__rollup "$__rollup_no_records__arr_1" | jq -c '{runs, selection_ratio, top_reason}'
+  picked "$(testing__metrics__rollup "$__rollup_no_records__arr_1")" runs selection_ratio top_reason
 }
 
 @test "records: an absent directory yields no records" {

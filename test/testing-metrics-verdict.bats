@@ -62,7 +62,7 @@ record_file() {
 
   run testing__metrics__records
   assert_success
-  assert_equal "$(jq -c 'map(.escapes)' <<< "$output")" '[["test/a.bats"]]'
+  assert_equal "$(plucked "$output" .escapes)" '[["test/a.bats"]]'
 }
 
 @test "testing__metrics__record_verdict: a missing record is a warning, not a failure" {

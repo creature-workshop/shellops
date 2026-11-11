@@ -30,7 +30,7 @@ setup() {
   opts="$(forge__new_release_options)"
 
   local keys
-  keys="$(jq -r 'to_entries | map(.key) | sort | join(",")' <<< "$opts")"
+  keys="$(key_names "$opts")"
   assert_equal "$keys" "body,name,owner,prerelease,ref,repo,tag_name,token"
 }
 
@@ -236,7 +236,7 @@ setup() {
   # --argjson, which GitLab rejects ("Variable \$iid of type String!").
   local vars
   @set vars '{}' '.iid' "$(__gitlab__iid_var 42)"
-  assert_equal "$(jq -r '.iid | type' <<< "$vars")" "string"
+  assert_equal "$(type_at "$vars" .iid)" "string"
   assert_equal "$(text_at "$vars" .iid)" "42"
 }
 
@@ -395,7 +395,7 @@ setup() {
   local notes
   notes="$(gitlab_list_comments '{"issue_number":"12","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" "gid://gitlab/Note/4607,gid://gitlab/Note/4608"
 }
 
 @test "gitlab_list_review_comments: a note anchored to the diff is not part of the conversation" {
@@ -404,7 +404,7 @@ setup() {
   local notes
   notes="$(gitlab_list_review_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" "gid://gitlab/Note/2001"
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" "gid://gitlab/Note/2001"
 }
 
 @test "gitlab_list_review_thread_comments: keeps the notes anchored to the diff, with their position and type" {
@@ -413,7 +413,7 @@ setup() {
   local notes
   notes="$(gitlab_list_review_thread_comments '{"review_number":"7","token":"gl-xxx"}')"
 
-  assert_equal "$(jq -r '[.[].id] | join(",")' <<< "$notes")" \
+  assert_equal "$(joined_at "$(plucked "$notes" .id)" . ",")" \
     "gid://gitlab/DiffNote/2002,gid://gitlab/DiffNote/2003,gid://gitlab/DiffNote/2004"
   assert_equal "$(text_at "$notes" '.[0].type')" "DiffNote"
   assert_equal "$(json_at "$notes" '.[0].position')" '{"filePath":"lib/linear/refs.sh","newLine":27,"oldLine":null}'
@@ -890,7 +890,7 @@ EOF
 
   local count iids
   count="$(count_at "$output")"
-  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  iids="$(plucked "$output" .iid)"
   assert_equal "$count" "1"
   assert_equal "$(json_of "$iids")" '["42"]'
 }
@@ -907,7 +907,7 @@ EOF
 
   local count iids
   count="$(count_at "$output")"
-  iids="$(jq -rc '[.[].iid]' <<< "$output")"
+  iids="$(plucked "$output" .iid)"
   assert_equal "$count" "2"
   assert_equal "$(json_of "$iids")" '["1","2"]'
 }

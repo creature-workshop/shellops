@@ -73,7 +73,7 @@ REACHING_MAP='{"commit":"9fa43442","recorded_at":"2026-09-18T20:00:00Z","tracer"
 @test "audit: findings are grouped by file and sorted" {
   run testing__trace__audit "$MAP" "$AREAS"
   assert_success
-  assert_equal "$(jq -c 'map(.file)' <<< "$output")" '[".envrc","docs/guide.md","lib/alpha/a.sh","test/beta.bats"]'
+  assert_equal "$(plucked "$output" .file)" '[".envrc","docs/guide.md","lib/alpha/a.sh","test/beta.bats"]'
 }
 
 @test "audit: a map with no suites has no findings" {

@@ -169,7 +169,7 @@ tally() {
   assert_equal "$(json_of "$(tally)")" '{"reviews":1,"records":1,"held":0,"skipped":0}'
   assert collected 301
   refute collected 201
-  assert_equal "$(testing__metrics__records | jq -c 'map(.escapes)')" '[[]]'
+  assert_equal "$(plucked "$(testing__metrics__records)" .escapes)" '[[]]'
 }
 
 @test "testing__metrics__collect: a review whose escapes job kept no archive is read from its impacted job's" {
