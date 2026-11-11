@@ -52,11 +52,6 @@ function widens(area) {
   return WIDENS[area]
 }
 
-# Whether a node holds a value other than a null and false.
-function is_truthy(node) {
-  return is_present(node) && !(NODE_TYPE[node] == "bool" && text_of(node) == "false")
-}
-
 # How many tests an area lists, over every suite.
 function test_count(area, __suite, __count) {
   __count = 0

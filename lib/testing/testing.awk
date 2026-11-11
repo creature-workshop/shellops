@@ -5,6 +5,12 @@
 # cover that file?" differently. It holds functions alone. Loaded after
 # tree.awk.
 
+# Whether a node holds a value that counts as true: any value but a null
+# and false. No node holds none.
+function is_truthy(node) {
+  return is_present(node) && !(NODE_TYPE[node] == "bool" && text_of(node) == "false")
+}
+
 # Everything after the last slash of a path.
 function base_name(path) {
   sub(/^.*\//, "", path)
