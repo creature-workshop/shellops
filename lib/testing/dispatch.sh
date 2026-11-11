@@ -97,7 +97,7 @@ encode: keeps only the area/* labels and strips the prefix.
 Usage: testing__areas_from_labels "$labels"
 PUB_FUN
 testing__areas_from_labels() {
-  @filter __testing__areas_from_labels__filter_3 "$1" 'startswith("area/")'
+  @filter __testing__areas_from_labels__filter_3 "$1" silt__text_starts_with . area/
   @map __testing__areas_from_labels__map_4 __testing__dispatch__strip_area_prefix "$__testing__areas_from_labels__filter_3"
   @unique __testing__areas_from_labels__out "$__testing__areas_from_labels__map_4"
   println "$__testing__areas_from_labels__out"
@@ -171,7 +171,7 @@ so a path-scoped selection would under-test it.
 FUN
 __testing__dispatch__any_full_suite() {
   @values __testing__dispatch__any_full_suite__values_12 "$1"
-  @filter __testing__dispatch__any_full_suite__filter_13 "$__testing__dispatch__any_full_suite__values_12" '.full_suite == true'
+  @filter __testing__dispatch__any_full_suite__filter_13 "$__testing__dispatch__any_full_suite__values_12" silt__text_is .full_suite true
   @len __testing__dispatch__any_full_suite__len_14 "$__testing__dispatch__any_full_suite__filter_13"
   @succeeds __testing__dispatch__any_full_suite__out [ "$__testing__dispatch__any_full_suite__len_14" -gt 0 ]
   println "$__testing__dispatch__any_full_suite__out"

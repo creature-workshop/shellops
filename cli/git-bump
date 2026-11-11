@@ -182,7 +182,7 @@ prerelease_flags_valid() {
 FUN
 at_most_one_set() {
   @arr __at_most_one_set__arr_11 "$@"
-  @filter __at_most_one_set__on "$__at_most_one_set__arr_11" '. == true'
+  @filter __at_most_one_set__on "$__at_most_one_set__arr_11" silt__text_is . true
   @len __at_most_one_set__len_12 "$__at_most_one_set__on"
   @succeeds __at_most_one_set__out [ "$__at_most_one_set__len_12" -le 1 ]
   println "$__at_most_one_set__out"

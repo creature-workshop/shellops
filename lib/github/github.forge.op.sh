@@ -335,7 +335,7 @@ FUN
     __github_list_org_repos__endpoint="$(__github__endpoint "$1" "$__github__ORG_REPOS_ENDPOINT" org)" || return 1
 
     __github_list_org_repos__all="$(__github__paginate "$__github_list_org_repos__endpoint" "$(__github__http_opts "$__github_list_org_repos__token")")" || return 1
-    @filter __at_out "$__github_list_org_repos__all" '.archived == false'
+    @filter __at_out "$__github_list_org_repos__all" silt__text_is .archived false
     println "$__at_out"
   }
 

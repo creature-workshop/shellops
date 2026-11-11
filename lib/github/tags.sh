@@ -35,7 +35,7 @@ github__list_tags() {
   @unlet __github__list_tags__ owner repo
 
   @pluck __github__list_tags__pluck_1 "$__github__list_tags__response" '.name'
-  @filter __github__list_tags__filter_2 "$__github__list_tags__pluck_1" 'startswith("v")'
+  @filter __github__list_tags__filter_2 "$__github__list_tags__pluck_1" silt__text_starts_with . v
   @join __github__list_tags__out "$__github__list_tags__filter_2" "$__github__NL"
   println "$__github__list_tags__out"
 }

@@ -40,6 +40,16 @@ __scheduler__landing__PRIORITIES="$__scheduler__landing__priorities"
 # CONST: What the marks a merge request carries are read by.
 __scheduler__landing__MARKS="$SHELLOPS_DIR/lib/scheduler/marks.jq"
 
+: <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the entry $3
+carries .unread, the reason its merge request could not be read, and false
+otherwise.
+FUN
+__scheduler__landing__is_unread() {
+  @get __scheduler__landing__is_unread__reason "$3" '.unread'
+  @succeeds "$1" @defined "$__scheduler__landing__is_unread__reason"
+}
+
 : <<'PUB_FUN'
 Prints the snapshot of the repository <options> names, as lib/scheduler/api.sh
 says a snapshot carries it. Fetches the remote first, so the clone holds the
@@ -60,7 +70,7 @@ scheduler__landing__read() {
   __scheduler__landing__read__trunk="$(scheduler__landing__trunk "$1" "$__scheduler__landing__read__branch")" || return 1
   __scheduler__landing__read__reviews="$(forge__open_reviews "$1" "$__scheduler__landing__read__branch")" || return 1
   @map __scheduler__landing__read__entries __scheduler__landing__entry "$__scheduler__landing__read__reviews" "$1" "$__scheduler__landing__read__trunk"
-  @filter __scheduler__landing__read__unread "$__scheduler__landing__read__entries" '.unread != null'
+  @filter __scheduler__landing__read__unread "$__scheduler__landing__read__entries" __scheduler__landing__is_unread
   if @len __scheduler__landing__read__len_2 "$__scheduler__landing__read__unread"; ! @is_zero "$__scheduler__landing__read__len_2"; then
     @foreach __scheduler__landing__unread_report "$__scheduler__landing__read__unread"
     return 1

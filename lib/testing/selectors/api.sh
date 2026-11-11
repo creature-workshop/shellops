@@ -235,9 +235,12 @@ args:
   $1  The selections (from testing__selectors__selections)
 FUN
 __testing__selectors__claims() {
-  @filter __testing__selectors__claims__claiming \
+  @filter __testing__selectors__claims__confident \
     "$1" \
-    ".confidence != \"$testing__selectors__CONFIDENCE_ADVISORY\" and .mode != \"$testing__selectors__MODE_SHADOW\""
+    silt__text_is_not .confidence "$testing__selectors__CONFIDENCE_ADVISORY"
+  @filter __testing__selectors__claims__claiming \
+    "$__testing__selectors__claims__confident" \
+    silt__text_is_not .mode "$testing__selectors__MODE_SHADOW"
   @pluck __testing__selectors__claims__pluck_11 "$__testing__selectors__claims__claiming" '.claimed[]'
   @unique __testing__selectors__claims__out "$__testing__selectors__claims__pluck_11"
   println "$__testing__selectors__claims__out"

@@ -214,7 +214,7 @@ FUN
 __testing__adapter__missing_contract() {
   @map __testing__adapter__missing_contract__fns \
     __testing__adapter__missing_fn "$__testing__adapter__CONTRACT" "$1"
-  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" '. != ""'
+  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" silt__text_is_not . ''
   @join __testing__adapter__missing_contract__out "$__testing__adapter__missing_contract__filter_5" ", "
   println "$__testing__adapter__missing_contract__out"
 }

@@ -492,12 +492,13 @@ Returns the state ID, or fails if no completed state is found.
 Usage: linear__find_done_state "$teams_json" "$team_key"
 PUB_FUN
 linear__find_done_state() {
-  @filter __linear__find_done_state__matched_teams "$1" ".key == \"$2\""
+  @filter __linear__find_done_state__matched_teams "$1" silt__text_is .key "$2"
   @first __linear__find_done_state__team "$__linear__find_done_state__matched_teams"
   @defined "$__linear__find_done_state__team" || return 0
 
   @get __linear__find_done_state__states "$__linear__find_done_state__team" '.states.nodes'
-  @filter __linear__find_done_state__matched_states "$__linear__find_done_state__states" '.type == "completed" and .name == "Done"'
+  @filter __linear__find_done_state__completed "$__linear__find_done_state__states" silt__text_is .type completed
+  @filter __linear__find_done_state__matched_states "$__linear__find_done_state__completed" silt__text_is .name Done
   @first __linear__find_done_state__done_state "$__linear__find_done_state__matched_states"
   @get __linear__find_done_state__out "$__linear__find_done_state__done_state" '.id'
   println "$__linear__find_done_state__out"

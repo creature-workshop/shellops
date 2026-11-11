@@ -45,15 +45,25 @@ engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
   testing__frameworks__cargo__package_roots  ->  ["engine/cache", "engine/opgen"]
 PUB_FUN
 testing__frameworks__cargo__package_roots() {
-  @split __testing__frameworks__cargo__package_roots__files "$(git__tracked_files "$PROJ")"
-  @filter __testing__frameworks__cargo__package_roots__manifests \
-    "$__testing__frameworks__cargo__package_roots__files" \
-    'test("(^|/)Cargo\\.toml$")'
+  @split __testing__frameworks__cargo__package_roots__manifests "$(__testing__frameworks__cargo__tracked_manifests)"
   @map __testing__frameworks__cargo__package_roots__map_2 __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests"
   @filter __testing__frameworks__cargo__package_roots__out \
     "$__testing__frameworks__cargo__package_roots__map_2" \
-    '. != ""'
+    silt__text_is_not . ''
   println "$__testing__frameworks__cargo__package_roots__out"
+}
+
+:<<'FUN'
+Prints the path of every Cargo.toml that git tracks under $PROJ, one on each
+line, and nothing when it tracks none.
+
+  __testing__frameworks__cargo__tracked_manifests  ->  engine/Cargo.toml
+                                                       engine/cache/Cargo.toml
+FUN
+__testing__frameworks__cargo__tracked_manifests() {
+  git__tracked_files "$PROJ" \
+    | grep -E '(^|/)Cargo\.toml$' \
+    || true
 }
 
 :<<'FUN'
@@ -219,7 +229,7 @@ args:
   $1  The effective suite config
 PUB_FUN
 testing__frameworks__cargo__ignore_patterns() {
-  @filter __testing__frameworks__cargo__ignore_patterns__out "$(testing__suite_patterns "$1" '.ignore')" '. != ""'
+  @filter __testing__frameworks__cargo__ignore_patterns__out "$(testing__suite_patterns "$1" '.ignore')" silt__text_is_not . ''
   println "$__testing__frameworks__cargo__ignore_patterns__out"
 }
 

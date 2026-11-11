@@ -144,6 +144,19 @@ repository_path() {
 }
 
 : <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the code
+review link $3 is to the repository at the path $4, and false otherwise.
+
+  link_is_to_repository yes 0 '{"owner":"org","repo":"tool"}' org/tool  ->  yes=true
+FUN
+link_is_to_repository() {
+  @get __link_is_to_repository__owner "$3" '.owner' ''
+  @get __link_is_to_repository__repo "$3" '.repo' ''
+
+  @equals "$1" "$__link_is_to_repository__owner/$__link_is_to_repository__repo" "$4"
+}
+
+: <<'FUN'
 @reduce callback: adds the issue $2 to the array $1 when one of its links is
 a code review of the repository at the path $3, and leaves the array as it
 is otherwise.
@@ -151,7 +164,7 @@ FUN
 keep_issue_of() {
   @get __keep_issue_of__attachments "$2" '.attachments.nodes'
   __keep_issue_of__links="$(linear__reviews__links "$__keep_issue_of__attachments")"
-  @filter __keep_issue_of__ours "$__keep_issue_of__links" ".owner + \"/\" + .repo == \"$3\""
+  @filter __keep_issue_of__ours "$__keep_issue_of__links" link_is_to_repository "$3"
   if @empty "$__keep_issue_of__ours"; then
     println "$1"
     return 0
@@ -266,7 +279,7 @@ Prints the judged issues $1 whose status is $2, as a struct array.
 Usage: with_status "$judged" "$status"
 FUN
 with_status() {
-  @filter __with_status__out "$1" ".status == \"$2\""
+  @filter __with_status__out "$1" silt__text_is .status "$2"
   println "$__with_status__out"
 }
 

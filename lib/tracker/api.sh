@@ -180,7 +180,7 @@ the states there are, when none has that name.
 Usage: tracker__state_named "$(tracker__states "$scope")" "In Review"
 PUB_FUN
 tracker__state_named() {
-  @filter __tracker__state_named__found "$1" ".name == \"$2\""
+  @filter __tracker__state_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__state_named__found"; then
     @pluck __tracker__state_named__pluck_6 "$1" '.name'
     @join __tracker__state_named__join_7 "$__tracker__state_named__pluck_6" ', '
@@ -390,7 +390,7 @@ the scopes there are, when none has that name.
 Usage: tracker__scope_named "$(tracker__scopes)" public
 PUB_FUN
 tracker__scope_named() {
-  @filter __tracker__scope_named__found "$1" ".name == \"$2\""
+  @filter __tracker__scope_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__scope_named__found"; then
     @pluck __tracker__scope_named__pluck_21 "$1" '.name'
     @join __tracker__scope_named__join_22 "$__tracker__scope_named__pluck_21" ', '
@@ -429,7 +429,8 @@ PUB_FUN
 tracker__scope_of_ticket() {
   __tracker__scope_of_ticket__plan="$(tracker__declared_plan "${2:-}")" || return 1
   @get __tracker__scope_of_ticket__get_24 "$__tracker__scope_of_ticket__plan" '.tickets'
-  @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__get_24" ".key == \"$1\" and (.stub | not)"
+  @filter __tracker__scope_of_ticket__keyed "$__tracker__scope_of_ticket__get_24" silt__text_is .key "$1"
+  @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__keyed" silt__text_is_not .stub true
   if @empty "$__tracker__scope_of_ticket__found"; then
     error "no ticket $1 in the plan of any declared tracker"
     return 1

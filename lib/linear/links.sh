@@ -164,7 +164,7 @@ joined by a semicolon.
 Usage: __linear__links__mention_phrases "$records" "OPS-51"
 FUN
 __linear__links__mention_phrases() {
-  @filter __linear__links__mention_phrases__mine "$1" ".id == \"$2\""
+  @filter __linear__links__mention_phrases__mine "$1" silt__text_is .id "$2"
   @map __linear__links__mention_phrases__phrases __linear__links__phrase "$__linear__links__mention_phrases__mine"
 
   @join __linear__links__mention_phrases__out "$__linear__links__mention_phrases__phrases" "; "
@@ -272,7 +272,7 @@ __linear__links__issue_url() {
 The issue among ISSUES that IDENTIFIER names, or nothing.
 FUN
 __linear__links__issue_by_identifier() {
-  @filter __linear__links__issue_by_identifier__matching "$1" ".identifier == \"$2\""
+  @filter __linear__links__issue_by_identifier__matching "$1" silt__text_is .identifier "$2"
   if @len __linear__links__issue_by_identifier__len_3 "$__linear__links__issue_by_identifier__matching"; [ "$__linear__links__issue_by_identifier__len_3" -eq 0 ]; then
     return 0
   fi

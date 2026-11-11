@@ -24,6 +24,37 @@ __hats__PREFIX="hat/"
 __hats__ROLE_PREFIX="role/"
 __hats__UNKNOWN="unknown"
 
+:<<'FUN'
+A predicate for @filter: answers true in the variable $1 when the Linear
+label $3 is under the `hat` group or under the `role` group, and false
+otherwise.
+
+  __hats__is_in_a_hat_group yes 0 '{"name":"ktlo","parent":{"name":"hat"}}'  ->  yes=true
+FUN
+__hats__is_in_a_hat_group() {
+  @get __hats__is_in_a_hat_group__group "$3" '.parent.name' ''
+
+  case "$__hats__is_in_a_hat_group__group" in
+    "$__hats__GROUP" | "$__hats__ROLE_GROUP") @true "$1" ;;
+    *) @false "$1" ;;
+  esac
+}
+
+:<<'FUN'
+A predicate for @filter: answers true in the variable $1 when the label
+name $3 is a hat/* or a role/* label, and false otherwise.
+
+  __hats__is_a_lane_label yes 0 '"hat/ktlo"'  ->  yes=true
+FUN
+__hats__is_a_lane_label() {
+  @get __hats__is_a_lane_label__name "$3" '.' ''
+
+  case "$__hats__is_a_lane_label__name" in
+    "$__hats__PREFIX"* | "$__hats__ROLE_PREFIX"*) @true "$1" ;;
+    *) @false "$1" ;;
+  esac
+}
+
 :<<'PUB_FUN'
 Prints the hats an issue carries, as a struct array: the names of its labels
 under the `hat` group, or under the `role` group. Usually one or none. A
@@ -37,8 +68,7 @@ PUB_FUN
 hats__of_issue() {
   @arr __hats__of_issue__arr_1
   @get __hats__of_issue__labels "$1" '.labels.nodes' "$__hats__of_issue__arr_1"
-  @filter __hats__of_issue__grouped "$__hats__of_issue__labels" \
-      ".parent.name == \"$__hats__GROUP\" or .parent.name == \"$__hats__ROLE_GROUP\""
+  @filter __hats__of_issue__grouped "$__hats__of_issue__labels" __hats__is_in_a_hat_group
 
   @pluck __hats__of_issue__out "$__hats__of_issue__grouped" '.name'
   println "$__hats__of_issue__out"
@@ -104,6 +134,6 @@ ones that no longer apply.
 Usage: hats__hat_labels_among "$labels"
 PUB_FUN
 hats__hat_labels_among() {
-  @filter __hats__hat_labels_among__out "$1" "startswith(\"$__hats__PREFIX\") or startswith(\"$__hats__ROLE_PREFIX\")"
+  @filter __hats__hat_labels_among__out "$1" __hats__is_a_lane_label
   println "$__hats__hat_labels_among__out"
 }

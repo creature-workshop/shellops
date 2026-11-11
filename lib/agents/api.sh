@@ -54,7 +54,7 @@ separated; nothing when it defines them all.
 FUN
 __agents__missing_contract() {
   @map __agents__missing_contract__fns __agents__missing_fn "$__agents__CONTRACT" "$1"
-  @filter __agents__missing_contract__filter_2 "$__agents__missing_contract__fns" '. != ""'
+  @filter __agents__missing_contract__filter_2 "$__agents__missing_contract__fns" silt__text_is_not . ''
   @join __agents__missing_contract__out "$__agents__missing_contract__filter_2" ", "
   println "$__agents__missing_contract__out"
 }

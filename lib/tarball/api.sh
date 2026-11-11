@@ -132,6 +132,22 @@ tarball__artifacts_dir() {
   printf '.\n'
 }
 
+: <<'FUN'
+A predicate for @filter: answers false in the variable $1 when the base
+name of the path $3 is SHA256SUMS, and true otherwise.
+
+  __tarball__is_not_the_checksums_file yes 0 '"./dist/SHA256SUMS"'  ->  yes=false
+FUN
+__tarball__is_not_the_checksums_file() {
+  @get __tarball__is_not_the_checksums_file__path "$3" '.' ''
+
+  if [ "${__tarball__is_not_the_checksums_file__path##*/}" = SHA256SUMS ]; then
+    @false "$1"
+  else
+    @true "$1"
+  fi
+}
+
 : <<'PUB_FUN'
 Writes <outdir>/SHA256SUMS for the files the struct array $2 names, one line
 per file in sha256sum's own form against the file's base name, so a reader
@@ -142,7 +158,7 @@ already in the array is left out of its own listing.
 PUB_FUN
 tarball__write_checksums() {
   __tarball__write_checksums__path="$1/SHA256SUMS"
-  @filter __tarball__write_checksums__files "$2" '(sub(".*/"; "")) != "SHA256SUMS"'
+  @filter __tarball__write_checksums__files "$2" __tarball__is_not_the_checksums_file
 
   mkdir -p "$1"
   @foreach __tarball__checksum_line "$__tarball__write_checksums__files" > "$__tarball__write_checksums__path"

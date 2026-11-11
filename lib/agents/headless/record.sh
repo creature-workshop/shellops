@@ -39,7 +39,7 @@ __agents__headless__reviews() {
   done <<EOF
 $(grep -oE "$__agents__headless__REVIEW_URL" "$1/out" | sort -u)
 EOF
-  @filter __agents__headless__reviews__urls "$__agents__headless__reviews__urls" '. != ""'
+  @filter __agents__headless__reviews__urls "$__agents__headless__reviews__urls" silt__text_is_not . ''
   println "$__agents__headless__reviews__urls"
 }
 

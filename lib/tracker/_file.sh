@@ -100,7 +100,7 @@ first state of type todo, or its first state when none is of that type.
 FUN
 __tracker__file__default_state() {
   __tracker__file__default_state__states="$(tracker__file__states "$1")"
-  @filter __tracker__file__default_state__todo "$__tracker__file__default_state__states" '.type == "todo"'
+  @filter __tracker__file__default_state__todo "$__tracker__file__default_state__states" silt__text_is .type todo
   if @empty "$__tracker__file__default_state__todo"; then
     @first __tracker__file__default_state__out "$__tracker__file__default_state__states"
     println "$__tracker__file__default_state__out"
@@ -125,7 +125,7 @@ the plan has none.
 FUN
 __tracker__file__ticket() {
   @get __tracker__file__ticket__get_5 "$1" '.tickets'
-  @filter __tracker__file__ticket__found "$__tracker__file__ticket__get_5" ".key == \"$2\""
+  @filter __tracker__file__ticket__found "$__tracker__file__ticket__get_5" silt__text_is .key "$2"
   if @empty "$__tracker__file__ticket__found"; then
     error "no ticket $2 in the plan"
     return 1

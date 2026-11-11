@@ -451,7 +451,7 @@ FUN
         http__get "${__forgejo_list_org_repos__endpoint}?page=${__forgejo_list_org_repos__page}&limit=${__forgejo_list_org_repos__limit}" "$__forgejo_list_org_repos__http_opts"
       )" || return 1
 
-      @filter __forgejo_list_org_repos__filtered "$__forgejo_list_org_repos__result" '.archived == false'
+      @filter __forgejo_list_org_repos__filtered "$__forgejo_list_org_repos__result" silt__text_is .archived false
       @concat __forgejo_list_org_repos__all_repos "$__forgejo_list_org_repos__all_repos" "$__forgejo_list_org_repos__filtered"
       @len __forgejo_list_org_repos__count "$__forgejo_list_org_repos__result"
 

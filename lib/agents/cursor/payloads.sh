@@ -90,7 +90,7 @@ __agents__cursor__payloads__reviews() {
   @arr __agents__cursor__payloads__reviews__arr_5
   @get __agents__cursor__payloads__reviews__branches "$1" '.git.branches' "$__agents__cursor__payloads__reviews__arr_5"
   @map __agents__cursor__payloads__reviews__map_6 __agents__cursor__payloads__branch_review "$__agents__cursor__payloads__reviews__branches"
-  @filter __agents__cursor__payloads__reviews__out "$__agents__cursor__payloads__reviews__map_6" '. != ""'
+  @filter __agents__cursor__payloads__reviews__out "$__agents__cursor__payloads__reviews__map_6" silt__text_is_not . ''
   println "$__agents__cursor__payloads__reviews__out"
 }
 

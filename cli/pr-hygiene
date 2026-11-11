@@ -156,7 +156,7 @@ check_area_label() {
   @arr __check_area_label__arr_4
   @get __check_area_label__get_5 "$1" '.labels' "$__check_area_label__arr_4"
   @pluck __check_area_label__names "$__check_area_label__get_5" '.name'
-  @filter __check_area_label__area "$__check_area_label__names" 'startswith("area/")'
+  @filter __check_area_label__area "$__check_area_label__names" silt__text_starts_with . area/
 
   if @len __check_area_label__len_6 "$__check_area_label__area"; [ "$__check_area_label__len_6" -eq 0 ]; then
     fatal "PR has no area/* label, but the manifest declares a testing block -- apply-labels should have applied one. Check the labeling automation."
@@ -183,7 +183,7 @@ check_area_new_mapped() {
   @arr __check_area_new_mapped__arr_7
   @get __check_area_new_mapped__get_8 "$1" '.labels' "$__check_area_new_mapped__arr_7"
   @pluck __check_area_new_mapped__names "$__check_area_new_mapped__get_8" '.name'
-  if @filter __check_area_new_mapped__filter_9 "$__check_area_new_mapped__names" '. == "area/new"'; @len __check_area_new_mapped__len_10 "$__check_area_new_mapped__filter_9"; [ "$__check_area_new_mapped__len_10" -eq 0 ]; then
+  if @filter __check_area_new_mapped__filter_9 "$__check_area_new_mapped__names" silt__text_is . area/new; @len __check_area_new_mapped__len_10 "$__check_area_new_mapped__filter_9"; [ "$__check_area_new_mapped__len_10" -eq 0 ]; then
     return 0
   fi
 
