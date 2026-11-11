@@ -52,10 +52,20 @@ transitions_from() {
   assert_equal "$at4" "$at6"
 }
 
+# @filter predicate: true for a row of the table whose event is not behind.
+row_is_not_behind() {
+  @get __row_is_not_behind__event "$3" .event ''
+  if [ "$__row_is_not_behind__event" != behind ]; then
+    @true "$1"
+  else
+    @false "$1"
+  fi
+}
+
 @test "scheduler__landing__transitions: a table with an event's row missing fails naming the event" {
   table="$(scheduler__landing__transitions)"
   @get at7 "$table" '.transitions'
-  @filter at8 "$at7" '.event != "behind"'
+  @filter at8 "$at7" row_is_not_behind
   @set at9 "$table" '.transitions' "$at8"
   transitions_from "$at9"
 

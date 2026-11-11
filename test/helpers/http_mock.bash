@@ -47,7 +47,7 @@ function http_mock_reset() {
 
 function http_mock_enqueue() {
   local compact
-  if compact="$(json_of "$1")"; then
+  if @to_json compact "$1" 2>/dev/null; then
     printf '%s\n' "$compact" >> "$__http_mock__QUEUE_FILE"
     return 0
   fi
@@ -71,7 +71,8 @@ function http_mock_enqueue_error() {
     .status "$__http_mock_enqueue_error__status" \
     .body "$__http_mock_enqueue_error__body"
   @obj __http_mock_enqueue_error__out .__http_mock_error__ "$__http_mock_enqueue_error__error"
-  json_of "$__http_mock_enqueue_error__out" >> "$__http_mock__QUEUE_FILE"
+  @to_json __http_mock_enqueue_error__json "$__http_mock_enqueue_error__out"
+  printf '%s\n' "$__http_mock_enqueue_error__json" >> "$__http_mock__QUEUE_FILE"
 }
 
 function http_mock_enqueue_file() {
@@ -94,7 +95,11 @@ function __http_mock__dispatch() {
   printf '%s\n' "$method $url" >> "$__http_mock__REQUEST_LOG"
   # One line per request so the two logs stay index-aligned; a body that is not
   # valid JSON is logged as-is with newlines squeezed out.
-  printf '%s\n' "$(json_of "$body" 2>/dev/null || printf '%s' "$body" | tr -d '\n')" >> "$__http_mock__BODY_LOG"
+  local logged
+  if ! @to_json logged "$body" 2>/dev/null; then
+    logged="$(printf '%s' "$body" | tr -d '\n')"
+  fi
+  printf '%s\n' "$logged" >> "$__http_mock__BODY_LOG"
 
   if [[ ! -s "$__http_mock__QUEUE_FILE" ]]; then
     error "http_mock: empty queue (unexpected $method $url)"
@@ -111,8 +116,8 @@ function __http_mock__dispatch() {
   fi
 
   if [[ "$first" == '{"__http_mock_error__":'* ]]; then
-    __http__LAST_HTTP_CODE="$(text_at "$first" .__http_mock_error__.status)"
-    __http__LAST_BODY="$(text_at "$first" .__http_mock_error__.body)"
+    @get __http__LAST_HTTP_CODE "$first" .__http_mock_error__.status ''
+    @get __http__LAST_BODY "$first" .__http_mock_error__.body ''
     error "HTTP $method $url failed after retries (last status $__http__LAST_HTTP_CODE)"
     return 1
   fi

@@ -271,8 +271,8 @@ TOML
 
   run cargo__workspace_get_internal_deps
   assert_success
-  assert_output --partial '"dep":"blizz-derive"'
-  assert_output --partial '"consumer"'
+  assert_equal "$(text_at "$output" '.[0].dep')" blizz-derive
+  assert_equal "$(has_member "$output" '.[0]' consumer)" true
 }
 
 @test "internal_deps: detects multi-level deps in engine workspace" {

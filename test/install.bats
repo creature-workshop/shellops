@@ -165,7 +165,7 @@ stub_go() {
   __tools_api__parse_manifest
 
   local count
-  @get count "$resolver" '.registry|length'
+  count="$(count_at "$resolver" .registry)"
   assert_equal "$count" "1"
   @get at5 "$resolver" '.registry."self-tool".version'
   assert_equal "$at5" "1.0.0"
@@ -214,7 +214,7 @@ stub_go() {
   assert_equal "$at9" "cargo-install"
 
   local count
-  @get count "$resolver" '.registry|length'
+  count="$(count_at "$resolver" .registry)"
   assert_equal "$count" "3"
 }
 

@@ -1077,9 +1077,9 @@ findi_at_index_two() {
   assert_struct '[1,2]'
 }
 
-@test "@pluck: dynamic bare key" {
+@test "@pluck: a key with a space in it, written as a quoted key" {
   local arr='[{"My Key":"x"},{"My Key":"y"}]'
-  run printing @pluck "$arr" "My Key"
+  run printing @pluck "$arr" '."My Key"'
   assert_success
   assert_struct '["x","y"]'
 }
@@ -1118,11 +1118,11 @@ findi_at_index_two() {
   assert_struct '[{"name":"a","color":"red"},{"name":"b","color":"blue"}]'
 }
 
-@test "@project: supports field renaming" {
+@test "@project: refuses a constructor that renames a member" {
   local input='[{"name":"a","color":"red"}]'
   run printing @project "$input" '{label: .name, hex: .color}'
-  assert_success
-  assert_struct '[{"label":"a","hex":"red"}]'
+  assert_failure
+  assert_output --partial "expected the names of members"
 }
 
 @test "@project: empty array returns empty array" {

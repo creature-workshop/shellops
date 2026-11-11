@@ -240,13 +240,13 @@ run_args_prefix() {
 
   @get at8 "$schema" '.properties.runner.const'
   assert_equal "$at8" "nextest"
-  @get at9 "$schema" '.properties | has("manifest")'
+  at9="$(has_member "$schema" .properties manifest)"
   assert_equal "$at9" "true"
-  @get at10 "$schema" '.properties | has("profile")'
+  at10="$(has_member "$schema" .properties profile)"
   assert_equal "$at10" "true"
-  @get at11 "$schema" '.properties | has("cargo_args")'
+  at11="$(has_member "$schema" .properties cargo_args)"
   assert_equal "$at11" "true"
-  @get at12 "$schema" '.properties | has("report_dir")'
+  at12="$(has_member "$schema" .properties report_dir)"
   assert_equal "$at12" "false"
   @get at13 "$schema" '.additionalProperties'
   assert_equal "$at13" "false"

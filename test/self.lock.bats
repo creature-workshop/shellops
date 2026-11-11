@@ -95,9 +95,9 @@ setup() {
   self__lock__set_seeds 42 43 "$OWNER"
   run self__lock__get_section intake "$OWNER"
   assert_success
-  @get at8 "$output" '.["docs@example.com"].id'
+  @get at8 "$output" '."docs@example.com".id'
   assert_equal "$at8" "in-1"
-  @get at9 "$output" '.["docs@example.com"].address'
+  @get at9 "$output" '."docs@example.com".address'
   assert_equal "$at9" "abc@intake.linear.app"
 
   run cat "$OWNER/.ops/lock"
