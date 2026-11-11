@@ -29,14 +29,10 @@ stage_record() {
   testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" "$@"
 }
 
-# jq over what the module read back, and over the rollup of it: both run in the
-# test's own shell, where the module is imported.
-records_field() {
-  testing__metrics__records | jq -c "$1"
-}
-
-rollup_field() {
-  testing__metrics__rollup "$(testing__metrics__records)" | jq -c "$1"
+# The rollup of the records the module reads back, in the test's own shell,
+# where the module is imported.
+the_rollup() {
+  testing__metrics__rollup "$(testing__metrics__records)"
 }
 
 rollup_no_records() {
@@ -53,7 +49,7 @@ rollup_no_records() {
 @test "records: reads the records it wrote" {
   write_record selected impacted_areas 3 40 12 passed
 
-  run records_field 'map(.selection.reason)'
+  run plucked "$(testing__metrics__records)" .selection.reason
   assert_success
   assert_struct '["impacted_areas"]'
 }
@@ -62,7 +58,7 @@ rollup_no_records() {
   stage_record one selected impacted_areas 3 40 12
   printf '%s\n' '{"run":{}}' > "$TESTING_METRICS_DIR/20260816T120000Z-bad.json"
 
-  run --separate-stderr records_field 'length'
+  run --separate-stderr count_at "$(testing__metrics__records)"
   assert_success
   assert_output '1'
 }
@@ -71,7 +67,7 @@ rollup_no_records() {
   stage_record one selected impacted_areas 3 40 12
   printf '%s\n' 'not json {' > "$TESTING_METRICS_DIR/20260816T120000Z-broken.json"
 
-  run --separate-stderr records_field 'length'
+  run --separate-stderr count_at "$(testing__metrics__records)"
   assert_success
   assert_output '1'
 }
@@ -80,7 +76,7 @@ rollup_no_records() {
   stage_record b-second selected impacted_areas 4 40 30
   stage_record a-first full_suite no_labels 40 40 100
 
-  run records_field 'map(.run.id)'
+  run plucked "$(testing__metrics__records)" .run.id
   assert_success
   assert_struct '["a-first","b-second"]'
 }
@@ -88,7 +84,7 @@ rollup_no_records() {
 @test "rollup: a run that selected nothing counts as a run, not in the ratio" {
   stage_record nothing none no_impacted_tests 0 40 1
 
-  run rollup_field '{runs, selection_ratio}'
+  run picked "$(the_rollup)" runs selection_ratio
   assert_success
   assert_struct '{"runs":1,"selection_ratio":null}'
 }
@@ -97,7 +93,7 @@ rollup_no_records() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
 
-  run rollup_field '{runs, selected_runs, full_suite_runs}'
+  run picked "$(the_rollup)" runs selected_runs full_suite_runs
   assert_success
   assert_struct '{"runs":2,"selected_runs":1,"full_suite_runs":1}'
 }
@@ -106,7 +102,7 @@ rollup_no_records() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
 
-  run rollup_field '{selected_tests, selectable_tests, selection_ratio}'
+  run picked "$(the_rollup)" selected_tests selectable_tests selection_ratio
   assert_success
   assert_struct '{"selected_tests":4,"selectable_tests":40,"selection_ratio":0.1}'
 }
@@ -114,7 +110,7 @@ rollup_no_records() {
 @test "rollup: with no narrowed run the ratio is unmeasured, not zero" {
   stage_record wide full_suite no_labels 40 40 100
 
-  run rollup_field '.selection_ratio'
+  run json_at "$(the_rollup)" .selection_ratio
   assert_success
   assert_output 'null'
 }
@@ -123,7 +119,7 @@ rollup_no_records() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
 
-  run rollup_field '{full_suite_baseline_seconds, seconds_saved}'
+  run picked "$(the_rollup)" full_suite_baseline_seconds seconds_saved
   assert_success
   assert_struct '{"full_suite_baseline_seconds":100,"seconds_saved":70}'
 }
@@ -131,7 +127,7 @@ rollup_no_records() {
 @test "rollup: with no full-suite baseline time saved is unmeasured" {
   stage_record narrow selected impacted_areas 4 40 30
 
-  run rollup_field '.seconds_saved'
+  run json_at "$(the_rollup)" .seconds_saved
   assert_success
   assert_output 'null'
 }
@@ -140,7 +136,7 @@ rollup_no_records() {
   stage_record narrow selected impacted_areas 4 40 120
   stage_record wide full_suite no_labels 40 40 100
 
-  run rollup_field '.seconds_saved'
+  run json_at "$(the_rollup)" .seconds_saved
   assert_success
   assert_output '0'
 }
@@ -150,7 +146,7 @@ rollup_no_records() {
   stage_record wide-two full_suite no_labels 40 40 100 failed
   stage_record narrow selected impacted_areas 4 40 30
 
-  run rollup_field '{top_reason, failed_runs}'
+  run picked "$(the_rollup)" top_reason failed_runs
   assert_success
   assert_struct '{"top_reason":{"reason":"no_labels","runs":2},"failed_runs":1}'
 }
@@ -171,7 +167,7 @@ mark_additive() {
   stage_record c full_suite no_labels 10 10 90
   mark_additive c
 
-  run rollup_field '{additive_config_runs, reasons}'
+  run picked "$(the_rollup)" additive_config_runs reasons
   assert_success
   assert_struct '{"additive_config_runs":2,"reasons":{"config_changed":1,"impacted_areas":1,"no_labels":1}}'
 }
@@ -184,7 +180,7 @@ mark_additive() {
     mv "$f.tmp" "$f"
   done
 
-  run rollup_field '.flaky_tests'
+  run json_at "$(the_rollup)" .flaky_tests
   assert_success
   assert_output '4'
 }
@@ -218,7 +214,7 @@ judge() {
   judge e "$at7"
   stage_record f selected impacted_areas 3 10 40
 
-  run rollup_field '{clean_streak, escapes, escape_runs, unverdicted_runs, last_escape_at}'
+  run picked "$(the_rollup)" clean_streak escapes escape_runs unverdicted_runs last_escape_at
   assert_success
   assert_struct '{"clean_streak":2,"escapes":1,"escape_runs":1,"unverdicted_runs":1,"last_escape_at":"2026-08-16T12:00:00Z"}'
 }
@@ -232,7 +228,7 @@ judge() {
   @arr at9
   judge c "$at9"
 
-  run rollup_field '{clean_streak, escape_runs, last_escape_at}'
+  run picked "$(the_rollup)" clean_streak escape_runs last_escape_at
   assert_success
   assert_struct '{"clean_streak":2,"escape_runs":0,"last_escape_at":null}'
 }
@@ -241,7 +237,7 @@ judge() {
   stage_record a selected impacted_areas 3 10 40
   stage_record b selected impacted_areas 3 10 40
 
-  run rollup_field '{clean_streak, unverdicted_runs}'
+  run picked "$(the_rollup)" clean_streak unverdicted_runs
   assert_success
   assert_struct '{"clean_streak":0,"unverdicted_runs":2}'
 }
@@ -264,7 +260,7 @@ judge() {
   judge e "$at14"
   stage_record f none no_impacted_tests 0 10 1
 
-  run rollup_field '{clean_streak, escape_runs, unverdicted_runs, selected_runs, full_suite_runs}'
+  run picked "$(the_rollup)" clean_streak escape_runs unverdicted_runs selected_runs full_suite_runs
   assert_success
   assert_struct '{"clean_streak":2,"escape_runs":1,"unverdicted_runs":1,"selected_runs":2,"full_suite_runs":0}'
 }
@@ -272,8 +268,9 @@ judge() {
 # A staged record of run $1 that names review $2.
 stage_review_record() {
   stage_record "$1" selected impacted_areas 3 10 40
-  jq --arg review "$2" '.run.review = $review' "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" > "$TEST_TMP/named.json"
-  mv "$TEST_TMP/named.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+  @encode_string __stage_review_record__review "$2"
+  json_file_with "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" \
+    .run.review "$__stage_review_record__review"
 }
 
 # A shard's record: run $1 as shard $3 of $4 of pipeline $2, with $5 tests
@@ -281,10 +278,18 @@ stage_review_record() {
 # of status $7 (passed unless given).
 stage_shard() {
   stage_record "$1" selected impacted_areas "$5" 10 40 "${7:-passed}"
-  jq --arg pipeline "$2" --argjson index "$3" --argjson total "$4" --argjson selected "$5" --arg tests "$6" --arg status "${7:-passed}" \
-    '.run.review = "42" | .run.pipeline = $pipeline | .run.shard = {index: $index, total: $total} | .suites = [{suite: "unit", runner: "bats", selected: $selected, total: 10, duration_seconds: 40, status: $status, escape_key: "file-path", tests: ($tests | split(","))}]' \
-    "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" > "$TEST_TMP/shard.json"
-  mv "$TEST_TMP/shard.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
+  @encode_string __stage_shard__pipeline "$2"
+  @obj __stage_shard__shard .index "$3" .total "$4"
+  @split __stage_shard__tests "$(printf '%s\n' "$6" | tr ',' '\n')"
+  @obj __stage_shard__row \
+    .suite unit .runner bats .selected "$5" .total 10 .duration_seconds 40 \
+    .status "${7:-passed}" .escape_key file-path .tests "$__stage_shard__tests"
+  @arr __stage_shard__suites "$__stage_shard__row"
+  json_file_with "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" "$TESTING_METRICS_DIR/20260816T120000Z-$1.json" \
+    .run.review '"42"' \
+    .run.pipeline "$__stage_shard__pipeline" \
+    .run.shard "$__stage_shard__shard" \
+    .suites "$__stage_shard__suites"
 }
 
 @test "records: the shards of one pipeline fold into one run, beside the runs that were one job" {
@@ -293,20 +298,22 @@ stage_shard() {
   stage_shard c 7 2 2 1 "test/c.bats" failed
   stage_record d full_suite no_config 10 10 60
 
-  run records_field 'map(.run.id)'
+  run plucked "$(testing__metrics__records)" .run.id
   assert_success
   assert_struct '["a","b","d"]'
 
-  run records_field '.[1] | {shard: .run.shard, status: .run.status, selected: .selection.selected, total: .selection.total, suites: (.suites | length), tests: .suites[0].tests, row_status: .suites[0].status, row_selected: .suites[0].selected}'
+  folded="$(json_at "$(testing__metrics__records)" '.[1]')"
+  run shaped "$folded" shard .run.shard status .run.status selected .selection.selected total .selection.total tests '.suites[0].tests' row_status '.suites[0].status' row_selected '.suites[0].selected'
   assert_success
-  assert_struct '{"shard":null,"status":"failed","selected":3,"total":10,"suites":1,"tests":["test/a.bats","test/b.bats","test/c.bats"],"row_status":"failed","row_selected":3}'
+  assert_struct '{"shard":null,"status":"failed","selected":3,"total":10,"tests":["test/a.bats","test/b.bats","test/c.bats"],"row_status":"failed","row_selected":3}'
+  assert_equal "$(count_at "$folded" .suites)" 1
 }
 
 @test "records: a folded run counts once in the rollup" {
   stage_shard b 7 1 2 2 "test/a.bats,test/b.bats"
   stage_shard c 7 2 2 1 "test/c.bats"
 
-  run rollup_field '{runs, selected_runs, selected_tests, selectable_tests}'
+  run picked "$(the_rollup)" runs selected_runs selected_tests selectable_tests
   assert_success
   assert_struct '{"runs":1,"selected_runs":1,"selected_tests":3,"selectable_tests":10}'
 }
@@ -316,7 +323,7 @@ stage_shard() {
   stage_shard c 7 2 2 1 "test/c.bats"
   testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b '["test/x.bats"]'
 
-  run records_field '.[0].escapes'
+  run json_at "$(testing__metrics__records)" '.[0].escapes'
   assert_success
   assert_struct '["test/x.bats"]'
 }

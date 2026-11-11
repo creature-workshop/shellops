@@ -23,18 +23,9 @@ write_record() {
   testing__metrics__fixture_record "$TESTING_METRICS_DIR" "$@"
 }
 
-# jq over the single record the case wrote, and over every record it wrote:
-# both run in the test's own shell, where the module is imported.
-record_field() {
-  jq -c "$1" "$TESTING_METRICS_DIR"/*.json
-}
-
-record_text() {
-  jq -r "$1" "$TESTING_METRICS_DIR"/*.json
-}
-
-records_field() {
-  testing__metrics__records | jq -c "$1"
+# The single record the case wrote.
+the_record() {
+  cat "$TESTING_METRICS_DIR"/*.json
 }
 
 # Points the metrics directory at a path that cannot be created, by making its
@@ -52,7 +43,7 @@ deny_metrics_dir() {
 @test "emit: writes one schema-valid record naming the decision" {
   write_record selected impacted_areas 3 40 12 passed
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, total: .selection.total, areas: .selection.areas}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason selected .selection.selected total .selection.total areas .selection.areas
   assert_success
   assert_struct '{"mode":"selected","reason":"impacted_areas","selected":3,"total":40,"areas":["lib"]}'
 }
@@ -67,7 +58,7 @@ deny_metrics_dir() {
 @test "emit: records the suite row's runner, counts, duration, and status" {
   write_record selected impacted_areas 2 40 7 failed
 
-  run record_field '.suites[0] | {suite, runner, selected, total, duration_seconds, status}'
+  run picked "$(json_at "$(the_record)" '.suites[0]')" suite runner selected total duration_seconds status
   assert_success
   assert_struct '{"suite":"unit","runner":"bats","selected":2,"total":40,"duration_seconds":7,"status":"failed"}'
 }
@@ -92,7 +83,7 @@ deny_metrics_dir() {
     "$at4" \
     > /dev/null
 
-  run record_field '.suites[0].tests'
+  run json_at "$(the_record)" '.suites[0].tests'
   assert_success
   assert_struct '["test/a.bats","test/b.bats"]'
 }
@@ -100,7 +91,7 @@ deny_metrics_dir() {
 @test "emit: a full-suite run records no file list" {
   write_record full_suite forced 40 40 30 passed
 
-  run record_field '.suites[0] | has("tests")'
+  run has_member "$(the_record)" '.suites[0]' tests
   assert_success
   assert_output 'false'
 }
@@ -128,7 +119,7 @@ deny_metrics_dir() {
     "$at11" \
     > /dev/null
 
-  run record_field '.selection.widened_by'
+  run json_at "$(the_record)" .selection.widened_by
   assert_success
   assert_struct '[{"area":"lib","files":["lib/log/api.sh"]}]'
 }
@@ -161,7 +152,7 @@ deny_metrics_dir() {
     "$at23" \
     > /dev/null
 
-  run record_field '.selection.selectors'
+  run json_at "$(the_record)" .selection.selectors
   assert_success
   assert_struct '[{"id":"areas","confidence":"prior","mode":"active","claimed":["lib/a.sh"],"tests":{"unit":["test/a.bats"]}}]'
 }
@@ -184,7 +175,7 @@ deny_metrics_dir() {
     "$at26" \
     > /dev/null
 
-  run record_field '{suite: .suites[0].selected, run: .selection.selected}'
+  run shaped "$(the_record)" suite '.suites[0].selected' run .selection.selected
   assert_success
   assert_struct '{"suite":null,"run":null}'
 }
@@ -193,7 +184,7 @@ deny_metrics_dir() {
   unset FORGE_REVIEW_IID CI_MERGE_REQUEST_IID CI_COMMIT_SHA CI_PIPELINE_ID
   write_record full_suite no_config 40 40 5 passed
 
-  run record_field '{r: .run.review, c: .run.commit, p: .run.pipeline}'
+  run shaped "$(the_record)" r .run.review c .run.commit p .run.pipeline
   assert_success
   assert_struct '{"r":null,"c":null,"p":null}'
 }
@@ -202,7 +193,7 @@ deny_metrics_dir() {
   export CI_MERGE_REQUEST_IID=217 CI_COMMIT_SHA=abc123 CI_PIPELINE_ID=1401
   write_record selected impacted_areas 3 40 5 passed
 
-  run record_field '{r: .run.review, c: .run.commit, p: .run.pipeline}'
+  run shaped "$(the_record)" r .run.review c .run.commit p .run.pipeline
   assert_success
   assert_struct '{"r":"217","c":"abc123","p":"1401"}'
 }
@@ -211,7 +202,7 @@ deny_metrics_dir() {
   unset CI_NODE_INDEX CI_NODE_TOTAL
   write_record selected impacted_areas 3 40 5 passed
 
-  run record_field '.run.shard'
+  run json_at "$(the_record)" .run.shard
   assert_success
   assert_struct 'null'
 
@@ -219,7 +210,7 @@ deny_metrics_dir() {
   export CI_NODE_INDEX=2 CI_NODE_TOTAL=4
   write_record selected impacted_areas 3 40 5 passed
 
-  run record_field '.run.shard'
+  run json_at "$(the_record)" .run.shard
   assert_success
   assert_struct '{"index":2,"total":4}'
 }
@@ -227,7 +218,7 @@ deny_metrics_dir() {
 @test "emit: dispatch being off is recorded, not omitted" {
   write_record full_suite no_labels 40 40 5 passed
 
-  run record_field '.run.dispatch'
+  run json_at "$(the_record)" .run.dispatch
   assert_success
   assert_output 'false'
 }
@@ -290,15 +281,15 @@ deny_metrics_dir() {
     "$at35" \
     > /dev/null
 
-  run records_field 'map(.suites | length)'
-  assert_success
-  assert_struct '[1,0]'
+  records="$(testing__metrics__records)"
+  assert_equal "$(count_at "$records" '.[0].suites')" 1
+  assert_equal "$(count_at "$records" '.[1].suites')" 0
 }
 
 @test "emit: started_at is an ISO-8601 UTC timestamp" {
   write_record full_suite forced 40 40 5 passed
 
-  run record_text '.run.started_at'
+  run text_at "$(the_record)" .run.started_at
   assert_success
   assert_output --regexp '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 }

@@ -176,6 +176,83 @@ picked() {
 }
 
 : <<'DOC'
+Print, as compact JSON, an object built from the struct "$1": each pair
+after it is the name of a member and the path of its value in the struct,
+null where the path holds nothing.
+
+  shaped '{"run":{"status":"passed"},"suites":[{"status":"failed"}]}' run .run.status suite '.suites[0].status'
+    ->  {"run":"passed","suite":"failed"}
+DOC
+shaped() {
+  __shaped__struct="$1"
+  shift
+  @obj __shaped__object
+  while [ "$#" -ge 2 ]; do
+    @member __shaped__value "$__shaped__struct" "$2" || return 1
+    @set __shaped__object "$__shaped__object" ".\"$1\"" "$__shaped__value" || return 1
+    shift 2
+  done
+  json_of "$__shaped__object"
+}
+
+: <<'DOC'
+Print, as compact JSON, the struct "$1" with values put in it. Each pair
+after it is a path and the JSON value to put there.
+
+  struct_with '{"a":1}' .b '"x"' .c.d 2  ->  {"a":1,"b":"x","c":{"d":2}}
+DOC
+struct_with() {
+  __struct_with__struct="$1"
+  shift
+  while [ "$#" -ge 2 ]; do
+    @set __struct_with__struct "$__struct_with__struct" "$1" "$2" || return 1
+    shift 2
+  done
+  json_of "$__struct_with__struct"
+}
+
+: <<'DOC'
+Print, as compact JSON, the struct "$1" without the member under the key
+"$3" of the object at the path "$2".
+
+  struct_without '{"areas":{"docs":{},"lib":{}}}' .areas docs  ->  {"areas":{"lib":{}}}
+  struct_without '{"a":1,"b":2}' . b                           ->  {"a":1}
+DOC
+struct_without() {
+  if [ "$2" = . ]; then
+    @without __struct_without__out "$1" "$3" || return 1
+  else
+    @member __struct_without__parent "$1" "$2" || return 1
+    @without __struct_without__parent "$__struct_without__parent" "$3" || return 1
+    @set __struct_without__out "$1" "$2" "$__struct_without__parent" || return 1
+  fi
+  json_of "$__struct_without__out"
+}
+
+: <<'DOC'
+Print, as compact JSON, an object for each element of the list that the
+struct "$1" is, as picked prints one: its members under the keys after the
+list, in the order the keys are given.
+
+  picked_each '[{"suite":"unit","n":1,"x":0},{"suite":"e2e","n":2}]' suite n
+    ->  [{"suite":"unit","n":1},{"suite":"e2e","n":2}]
+DOC
+picked_each() {
+  __picked_each__list="$1"
+  shift
+  @len __picked_each__count "$__picked_each__list" || return 1
+  @arr __picked_each__out
+  __picked_each__at=0
+  while [ "$__picked_each__at" -lt "$__picked_each__count" ]; do
+    @member __picked_each__element "$__picked_each__list" ".[$__picked_each__at]" || return 1
+    __picked_each__one="$(picked "$__picked_each__element" "$@")" || return 1
+    @push __picked_each__out "$__picked_each__out" "$__picked_each__one" || return 1
+    __picked_each__at=$((__picked_each__at + 1))
+  done
+  json_of "$__picked_each__out"
+}
+
+: <<'DOC'
 Print the name of the type of the value at the path "$2" of the struct
 "$1": object, array, string, number, boolean or null.
 

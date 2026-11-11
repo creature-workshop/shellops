@@ -345,7 +345,7 @@ JSON
   assert_success
   assert_output --partial "area lib is tagged full_suite, reached through lib/log/api.sh -- running the full suite"
 
-  run record_field '{reason: .selection.reason, widened_by: .selection.widened_by}'
+  run shaped "$(the_record)" reason .selection.reason widened_by .selection.widened_by
   assert_success
   assert_struct '{"reason":"full_suite_area","widened_by":[{"area":"lib","files":["lib/log/api.sh"]}]}'
 }
@@ -364,7 +364,7 @@ JSON
   assert_success
   assert_output --partial "area lib is tagged full_suite, reached by its label alone"
 
-  run record_field '.selection.widened_by'
+  run json_at "$(the_record)" .selection.widened_by
   assert_success
   assert_struct '[{"area":"lib","files":[]}]'
 }
@@ -629,8 +629,8 @@ JSON
   assert_output --partial "testing config (manifest.json) remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
   assert_equal "$(cat "$BBB_LOG")" "RUN_ALL"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"config_changed","config_edit":"remapping"}'
-  assert_equal "$(record_field '.selection.remapped[0]')" "\"the config at the review's base is unknown\""
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit)")" '{"reason":"config_changed","config_edit":"remapping"}'
+  assert_equal "$(json_at "$(the_record)" '.selection.remapped[0]')" "\"the config at the review's base is unknown\""
 }
 
 @test "run_impacted: a non-config change selects per-area, never run_all" {
@@ -677,8 +677,9 @@ base_config_options() {
   println "$__base_config_options__out"
 }
 
+# Writes the manifest of the review's head, whose testing config is $1.
 write_head_config() {
-  printf '{ "testing": %s }\n' "$(printf '%s\n' "$BASE_CONFIG" | jq -c "$1")" > "$TEST_PROJ/manifest.json"
+  printf '{ "testing": %s }\n' "$1" > "$TEST_PROJ/manifest.json"
 }
 
 @test "run_impacted: a config edit that only adds an area selects, with the added area's tests joined in" {
@@ -687,52 +688,52 @@ write_head_config() {
   make_file "lib/beta/two.sh"
   make_file "test/one.bats"
   make_file "test/two.bats"
-  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.beta '{ "source": "lib/beta", "full_suite": false }')"
 
   run testing__run_impacted '["testmap"]' '["lib/beta/two.sh","manifest.json"]' '["lib/beta/two.sh"]' "$(base_config_options)"
   assert_success
   assert_output --partial "changed additively, adding area(s) beta"
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"impacted_areas","config_edit":"additive"}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit)")" '{"reason":"impacted_areas","config_edit":"additive"}'
 }
 
 @test "run_impacted: a config edit that remaps an area selects that area with the labels, and the record names the remapping" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config '.areas.alpha.source = "lib"'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.alpha.source '"lib"')"
 
   run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_output --partial "remapped: area alpha remapped -- selecting the remapped areas"
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit, remapped}')")" '{"reason":"impacted_areas","config_edit":"remapping","remapped":["area alpha remapped"]}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit remapped)")" '{"reason":"impacted_areas","config_edit":"remapping","remapped":["area alpha remapped"]}'
 }
 
 @test "run_impacted: a removed area's paths select the area that claims them at head" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config 'del(.areas.alpha) | .areas.lib = { source: "lib", full_suite: false }'
+  write_head_config "$(struct_with "$(struct_without "$BASE_CONFIG" .areas alpha)" .areas.lib '{ "source": "lib", "full_suite": false }')"
 
   run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_output --partial "remapped: area alpha removed -- selecting the remapped areas"
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats"
-  assert_equal "$(json_of "$(record_field '.selection | {config_edit, remapped}')")" '{"config_edit":"remapping","remapped":["area alpha removed"]}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" config_edit remapped)")" '{"config_edit":"remapping","remapped":["area alpha removed"]}'
 }
 
 @test "run_impacted: a config edit that changes a suite keeps the full suite, and the record names the edit" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config '.suites.unit.glob = "*.sh"'
+  write_head_config "$(struct_with "$BASE_CONFIG" .suites.unit.glob '"*.sh"')"
 
   run testing__run_impacted '["testmap"]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_output --partial "remapped: suite unit changed -- running the full suite"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit, remapped}')")" '{"reason":"config_changed","config_edit":"remapping","remapped":["suite unit changed"]}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit remapped)")" '{"reason":"config_changed","config_edit":"remapping","remapped":["suite unit changed"]}'
 }
 
 @test "run_impacted: an added area still gains the tests of the existing areas that load it" {
@@ -742,7 +743,7 @@ write_head_config() {
   make_file "lib/beta/two.sh"
   make_file "test/one.bats"
   make_file "test/two.bats"
-  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.beta '{ "source": "lib/beta", "full_suite": false }')"
 
   # Only the new module and the config are in the diff; alpha loads beta, so
   # beta's selection carries alpha's tests through the import graph.
@@ -767,7 +768,7 @@ JSON
   run testing__run_impacted '["beta"]' '["lib/beta/two.sh"]'
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/one.bats test/two.bats"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, areas}')")" '{"reason":"impacted_areas","areas":["beta"]}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason areas)")" '{"reason":"impacted_areas","areas":["beta"]}'
 }
 
 @test "run_impacted: an untested importer does not widen the run; only the impacted area's own gap does" {
@@ -829,7 +830,7 @@ JSON
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config '.areas.alpha.source = "lib/alpha2"'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.alpha.source '"lib/alpha2"')"
 
   # The remapping reaches alpha alone, so the run selects it; alpha's new
   # source has no files, so the untested-area invariant widens the run, and
@@ -838,43 +839,39 @@ JSON
   assert_success
   assert_output --partial "remapped: area alpha remapped"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"untested_area","config_edit":"remapping"}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit)")" '{"reason":"untested_area","config_edit":"remapping"}'
 }
 
 @test "run_impacted: a config edit with no base to compare against runs every suite in full" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config '.areas.beta = { source: "lib/beta", full_suite: false }'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.beta '{ "source": "lib/beta", "full_suite": false }')"
 
   run testing__run_impacted '["alpha"]' '["manifest.json"]'
   assert_success
   assert_output --partial "the config at the review's base is unknown"
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(record_field '.selection.reason')" '"config_changed"'
+  assert_equal "$(json_at "$(the_record)" .selection.reason)" '"config_changed"'
 }
 
 @test "run_impacted: an additive config edit still widens on the invariants that follow it" {
   setup_proj
   make_file "lib/alpha/one.sh"
   make_file "test/one.bats"
-  write_head_config '.areas.alpha.tests = { unit: ["test/one.bats"] }'
+  write_head_config "$(struct_with "$BASE_CONFIG" .areas.alpha.tests '{ "unit": ["test/one.bats"] }')"
 
   # A test added to an existing area is additive and joins no area in, so with
   # no area/* labels the run still widens: zero labels never means zero tests.
   run testing__run_impacted '[]' '["manifest.json"]' '[]' "$(base_config_options)"
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "RUN_ALL"
-  assert_equal "$(json_of "$(record_field '.selection | {reason, config_edit}')")" '{"reason":"no_labels","config_edit":"additive"}'
+  assert_equal "$(json_of "$(picked "$(json_at "$(the_record)" .selection)" reason config_edit)")" '{"reason":"no_labels","config_edit":"additive"}'
 }
 
-# jq over the record the run under test wrote.
-record_field() {
-  jq -c "$1" "$TESTING_METRICS_DIR"/*.json
-}
-
-records_field() {
-  testing__metrics__records | jq -c "$1"
+# The record the run under test wrote.
+the_record() {
+  cat "$TESTING_METRICS_DIR"/*.json
 }
 
 no_record_written() {
@@ -934,9 +931,10 @@ JSON
   run as_shard 2 2 testing__run_impacted '["new"]'
   assert_success
 
-  run record_field '{shard: .run.shard, rows: [.suites[] | {suite, selected, total, status}]}'
-  assert_success
-  assert_struct '{"shard":{"index":2,"total":2},"rows":[{"suite":"crate","selected":null,"total":null,"status":"passed"},{"suite":"unit","selected":1,"total":2,"status":"passed"}]}'
+  record="$(the_record)"
+  assert_equal "$(json_at "$record" .run.shard)" '{"index":2,"total":2}'
+  assert_equal "$(picked_each "$(json_at "$record" .suites)" suite selected total status)" \
+    '[{"suite":"crate","selected":null,"total":null,"status":"passed"},{"suite":"unit","selected":1,"total":2,"status":"passed"}]'
 }
 
 @test "run_impacted: one of several shards runs its share of a narrowed selection, and a shard dealt nothing records that it ran nothing" {
@@ -955,7 +953,7 @@ JSON
   assert_success
   assert_equal "$(cat "$AAA_LOG")" "test/two.bats"
 
-  run record_field '{selected: .selection.selected, tests: .suites[0].tests}'
+  run shaped "$(the_record)" selected .selection.selected tests '.suites[0].tests'
   assert_success
   assert_struct '{"selected":1,"tests":["test/two.bats"]}'
 
@@ -965,7 +963,7 @@ JSON
   assert_output --partial "has no selected tests; skipping"
   [ ! -f "$AAA_LOG" ]
 
-  run record_field '{selected: .selection.selected, tests: .suites[0].tests}'
+  run shaped "$(the_record)" selected .selection.selected tests '.suites[0].tests'
   assert_success
   assert_struct '{"selected":0,"tests":[]}'
 }
@@ -983,7 +981,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, areas: .selection.areas, selected: .selection.selected, total: .selection.total, tests: .suites[0].tests}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason areas .selection.areas selected .selection.selected total .selection.total tests '.suites[0].tests'
   assert_success
   assert_struct '{"mode":"selected","reason":"impacted_areas","areas":["alpha"],"selected":1,"total":1,"tests":["test/one.bats"]}'
 }
@@ -1000,7 +998,7 @@ JSON
   run testing__run_impacted '[]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason
   assert_success
   assert_struct '{"mode":"full_suite","reason":"no_labels"}'
 }
@@ -1012,7 +1010,7 @@ JSON
   run testing__run_impacted '[]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, dispatch: .run.dispatch}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason dispatch .run.dispatch
   assert_success
   assert_struct '{"mode":"full_suite","reason":"no_config","dispatch":false}'
 }
@@ -1029,9 +1027,11 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected, suites: [.suites[] | {suite, selected, tests, escape_key}]}'
-  assert_success
-  assert_struct '{"mode":"none","reason":"no_impacted_tests","selected":0,"suites":[{"suite":"unit","selected":0,"tests":[],"escape_key":"file-path"}]}'
+  record="$(the_record)"
+  assert_equal "$(shaped "$record" mode .selection.mode reason .selection.reason selected .selection.selected)" \
+    '{"mode":"none","reason":"no_impacted_tests","selected":0}'
+  assert_equal "$(picked_each "$(json_at "$record" .suites)" suite selected tests escape_key)" \
+    '[{"suite":"unit","selected":0,"tests":[],"escape_key":"file-path"}]'
 }
 
 # The record exists to prove selection was measured before it was trusted, so
@@ -1049,7 +1049,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '.run.dispatch'
+  run json_at "$(the_record)" .run.dispatch
   assert_success
   assert_output 'true'
 }
@@ -1068,7 +1068,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_failure
 
-  run record_field '{run: .run.status, suite: .suites[0].status}'
+  run shaped "$(the_record)" run .run.status suite '.suites[0].status'
   assert_success
   assert_struct '{"run":"failed","suite":"failed"}'
 }
@@ -1086,9 +1086,10 @@ JSON
   CI_JOB_ID=1 testing__run_impacted '["alpha"]'
   CI_JOB_ID=2 testing__run_impacted '[]'
 
-  run records_field 'map({mode: .selection.mode, suites: (.suites | length)})'
-  assert_success
-  assert_struct '[{"mode":"selected","suites":1},{"mode":"full_suite","suites":1}]'
+  records="$(testing__metrics__records)"
+  assert_equal "$(plucked "$records" .selection.mode)" '["selected","full_suite"]'
+  assert_equal "$(count_at "$records" '.[0].suites')" 1
+  assert_equal "$(count_at "$records" '.[1].suites')" 1
 }
 
 @test "run_impacted: a config it could not validate is not recorded as a run" {
@@ -1163,7 +1164,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '.suites[0] | {escape_key, packages}'
+  run picked "$(json_at "$(the_record)" '.suites[0]')" escape_key packages
   assert_success
   assert_struct '{"escape_key":"file-path","packages":null}'
 }
@@ -1182,7 +1183,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '.suites[0] | {suite, escape_key, packages, tests}'
+  run picked "$(json_at "$(the_record)" '.suites[0]')" suite escape_key packages tests
   assert_success
   assert_struct '{"suite":"engine","escape_key":"package","packages":["pkg_one"],"tests":["crates/one.rs"]}'
 }
@@ -1205,7 +1206,7 @@ JSON
   run cat "$AAA_LOG"
   assert_output "test/one.bats"
 
-  run record_field '.suites | map({suite, selected, status, tests, escape_key})'
+  run picked_each "$(json_at "$(the_record)" .suites)" suite selected status tests escape_key
   assert_success
   assert_struct '[{"suite":"spec","selected":0,"status":"passed","tests":[],"escape_key":"file-path"},{"suite":"unit","selected":1,"status":"passed","tests":["test/one.bats"],"escape_key":"file-path"}]'
 }
@@ -1234,7 +1235,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '.suites[0] | {flaky, status}'
+  run picked "$(json_at "$(the_record)" '.suites[0]')" flaky status
   assert_success
   assert_struct '{"flaky":2,"status":"passed"}'
 }
@@ -1253,7 +1254,7 @@ JSON
   run testing__run_impacted '["alpha"]'
   assert_success
 
-  run record_field '.suites[0] | has("flaky")'
+  run has_member "$(the_record)" '.suites[0]' flaky
   assert_output 'false'
 }
 
@@ -1323,7 +1324,9 @@ JSON
   # ggg claims stray.sh, but in shadow, so the edit is still drift.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh","stray.sh"]' 2>/dev/null)"
   assert_equal "$(picked "$plan" mode reason)" '{"mode":"full_suite","reason":"mapping_drift"}'
-  assert_equal "$(jq -c '.selectors | map(select(.id == "ggg")) | .[0] | {mode, claimed}' <<< "$plan")" '{"mode":"shadow","claimed":["stray.sh"]}'
+  @member selectors "$plan" .selectors
+  @filter of_ggg "$selectors" silt__text_is .id ggg
+  assert_equal "$(picked "$(json_at "$of_ggg" '.[0]')" mode claimed)" '{"mode":"shadow","claimed":["stray.sh"]}'
 
   # Its tests stay out of the union too.
   plan="$(testing__plan '["alpha"]' '["lib/alpha/one.sh"]' 2>/dev/null)"
@@ -1465,7 +1468,7 @@ JSON
   assert_success
   assert_output --partial "untested area(s) builtins"
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason
   assert_success
   assert_struct '{"mode":"full_suite","reason":"untested_area"}'
 }
@@ -1484,7 +1487,7 @@ JSON
   run testing__run_impacted '["alpha","docs"]'
   assert_success
 
-  run record_field '{mode: .selection.mode, reason: .selection.reason, selected: .selection.selected}'
+  run shaped "$(the_record)" mode .selection.mode reason .selection.reason selected .selection.selected
   assert_success
   assert_struct '{"mode":"selected","reason":"impacted_areas","selected":1}'
 }
