@@ -60,14 +60,10 @@ stage_record() {
   testing__metrics__fixture_staged_record "$TESTING_METRICS_DIR" "$@"
 }
 
-scorecard_field() {
-  testing__scorecard__scorecard | jq -c "$1"
-}
-
 @test "scorecard: a repo with no recorded run carries no rollout block" {
   make_mapped_proj
 
-  run scorecard_field 'has("rollout")'
+  run has_member "$(testing__scorecard__scorecard)" . rollout
   assert_success
   assert_output 'false'
 }
@@ -77,7 +73,7 @@ scorecard_field() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
 
-  run scorecard_field '.rollout | {runs, selection_ratio, seconds_saved}'
+  run picked "$(json_at "$(testing__scorecard__scorecard)" .rollout)" runs selection_ratio seconds_saved
   assert_success
   assert_struct '{"runs":2,"selection_ratio":0.1,"seconds_saved":70}'
 }
@@ -120,7 +116,7 @@ scorecard_field() {
   make_mapped_proj
   stage_record narrow selected impacted_areas 4 40 30
 
-  run scorecard_field '.rollout.clean_streak_goal'
+  run json_at "$(testing__scorecard__scorecard)" .rollout.clean_streak_goal
   assert_success
   assert_output '20'
 }
@@ -134,7 +130,7 @@ scorecard_field() {
   @obj at10 '.clean_streak_goal' 5
   run testing__scorecard__scorecard "$at10"
   assert_success
-  assert_equal "$(jq '.rollout.clean_streak_goal' <<< "$output")" '5'
+  assert_equal "$(json_at "$output" .rollout.clean_streak_goal)" '5'
 
   @obj at11 '.clean_streak_goal' 5
   run testing__scorecard__render "$(testing__scorecard__scorecard "$at11")"
