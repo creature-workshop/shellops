@@ -18,6 +18,10 @@ MODULE
 # PUB_CONST: The file cargo steers a crate by; paths into a crate default to it.
 CARGO_MANIFEST_FILE='Cargo.toml'
 
+# CONST: One newline, which separates the ids in a list of ids kept as text.
+__cargo__NL="
+"
+
 : <<'PUB_FUN'
 Print true when $1 is a name cargo accepts for a binary target -- letters,
 digits, hyphen and underscore only -- and false otherwise. The whole value is
@@ -538,8 +542,86 @@ cargo__workspace_get_publishable_count() {
   __cargo__PUB_COUNT_MANIFEST_PATH="${1:-}"
 
   __cargo__PUB_COUNT_METADATA="$(cargo__metadata "$__cargo__PUB_COUNT_MANIFEST_PATH")"
-  @jq __cargo__workspace_get_publishable_count__out "$SHELLOPS_DIR/lib/cargo/get_publishable_count.jq" "$__cargo__PUB_COUNT_METADATA"
+  @len __cargo__workspace_get_publishable_count__out "$(__cargo__publishable_packages "$__cargo__PUB_COUNT_METADATA")"
   println "$__cargo__workspace_get_publishable_count__out"
+}
+
+: <<'FUN'
+Prints the packages of the cargo metadata $1 that are workspace members and
+may be published, as a struct array in the order cargo lists them. A package
+may not be published when its manifest says publish = false or publish = [].
+
+  __cargo__publishable_packages "$metadata"  ->  [{"name":"blizz","id":"...",...}]
+FUN
+__cargo__publishable_packages() {
+  @arr __cargo__publishable_packages__none
+  @get __cargo__publishable_packages__members "$1" '.workspace_members' "$__cargo__publishable_packages__none"
+  @join __cargo__publishable_packages__ids "$__cargo__publishable_packages__members" "$__cargo__NL"
+  @get __cargo__publishable_packages__packages "$1" '.packages' "$__cargo__publishable_packages__none"
+
+  @filter __cargo__publishable_packages__out \
+    "$__cargo__publishable_packages__packages" \
+    __cargo__is_publishable_member \
+    "$__cargo__publishable_packages__ids"
+  println "$__cargo__publishable_packages__out"
+}
+
+: <<'FUN'
+A predicate for @filter: answers true in the variable $1 when the package $3
+is a workspace member and may be published, and false otherwise. The ids of
+the workspace members are $4, one on each line.
+FUN
+__cargo__is_publishable_member() {
+  @get __cargo__is_publishable_member__id "$3" '.id' ''
+
+  case "$__cargo__NL$4$__cargo__NL" in
+    # structs-lint: allow -- whether an id is among ids kept one on each line, in plain text
+    *"$__cargo__NL$__cargo__is_publishable_member__id$__cargo__NL"*) __cargo__may_publish "$1" "$3" ;;
+    *) @false "$1" ;;
+  esac
+}
+
+: <<'FUN'
+Answers in the variable $1 whether the manifest of the package $2 lets it be
+published: false when its publish is false, the empty array or the array
+that holds the one string "false", and true otherwise.
+FUN
+__cargo__may_publish() {
+  @typeof __cargo__may_publish__kind "$2" '.publish'
+
+  case "$__cargo__may_publish__kind" in
+    boolean) __cargo__publish_flag_allows "$1" "$2" ;;
+    array) __cargo__publish_list_allows "$1" "$2" ;;
+    *) @true "$1" ;;
+  esac
+}
+
+: <<'FUN'
+Answers in the variable $1 whether the boolean publish of the package $2 is
+true.
+FUN
+__cargo__publish_flag_allows() {
+  @get __cargo__publish_flag_allows__flag "$2" '.publish'
+  @equals "$1" "$__cargo__publish_flag_allows__flag" true
+}
+
+: <<'FUN'
+Answers in the variable $1 whether the publish list of the package $2 names
+a registry: false for the empty list and for the list that holds the one
+string "false", and true otherwise.
+FUN
+__cargo__publish_list_allows() {
+  @get __cargo__publish_list_allows__list "$2" '.publish'
+  @len __cargo__publish_list_allows__count "$__cargo__publish_list_allows__list"
+  @get __cargo__publish_list_allows__first "$__cargo__publish_list_allows__list" '.[0]' ''
+
+  if [ "$__cargo__publish_list_allows__count" -eq 0 ]; then
+    @false "$1"
+  elif [ "$__cargo__publish_list_allows__count" -eq 1 ] && [ "$__cargo__publish_list_allows__first" = false ]; then
+    @false "$1"
+  else
+    @true "$1"
+  fi
 }
 
 : <<'PUB_FUN'
@@ -555,7 +637,7 @@ PUB_FUN
 cargo__workspace_get_publishable_members() {
   __cargo__PUB_MEMBERS_MANIFEST_PATH="${1:-}"
   __cargo__PUB_MEMBERS_METADATA="$(cargo__metadata "$__cargo__PUB_MEMBERS_MANIFEST_PATH")"
-  @jq __cargo__workspace_get_publishable_members__out "$SHELLOPS_DIR/lib/cargo/get_publishable_members.jq" "$__cargo__PUB_MEMBERS_METADATA"
+  @pluck __cargo__workspace_get_publishable_members__out "$(__cargo__publishable_packages "$__cargo__PUB_MEMBERS_METADATA")" '.name'
   println "$__cargo__workspace_get_publishable_members__out"
 }
 
