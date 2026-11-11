@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 
-# TODO(OPS-236): replace raw jq once the JSON API is POSIX.
 @type.object() {
   @is() {
-    printf '%s' "$1" | jq -ce 'type == "object"' >/dev/null || {
+    @typeof __at_type "$1"
+    if [ "$__at_type" != object ]; then
       @throw "'$1' is not a valid JSON object"
       return 1
-    }
-    printf '%s' "$1" | jq -c .
+    fi
+
+    @to_json __at_out "$1"
+    println "$__at_out"
   }
 
   @default() {

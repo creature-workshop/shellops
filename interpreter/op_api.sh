@@ -7,9 +7,16 @@
 
 @result.get() {
   local path="$1"
+  local value kind text
 
   __shellops_interpreter__ensure_output_scope
-  jq -cr ".$path" <<< "$__current_result"
+  @member value "$__current_result" ".$path"
+  @typeof kind "$value"
+  case "$kind" in
+    object | array) @to_json text "$value" ;;
+    *) @get text "$__current_result" ".$path" ;;
+  esac
+  println "$text"
 }
 
 @in() {
