@@ -76,7 +76,8 @@ __testing__trace__observation() {
   [ "$__testing__trace__observation__status" -eq 0 ] || return 1
 
   @split __testing__trace__observation__split_1 "$__testing__trace__observation__facts"
-  @jq __testing__trace__observation__out "$__testing__trace__DIR/observation.jq" \
-    "$__testing__trace__observation__split_1"
+  @run_awk __testing__trace__observation__out "$__testing__trace__DIR/observation.awk" \
+    "$__testing__trace__observation__split_1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   println "$__testing__trace__observation__out"
 }

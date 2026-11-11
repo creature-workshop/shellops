@@ -38,7 +38,7 @@ CONST
 The program that plans a run from the prior map: which entries carry
 forward, and which files are left to trace.
 CONST
-__testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.jq"
+__testing__trace__map__PLAN="$SHELLOPS_DIR/lib/testing/trace/plan.awk"
 
 : <<'PUB_FUN'
 Records the map for the effective <suites>: every test file of every
@@ -234,7 +234,7 @@ __testing__trace__map__files() {
 Prints the plan a run starts from, {suites, work, carried}: the map's
 suites with the prior's carried entries in place, the {suite, file} pairs
 left to trace in sorted order, and how many entries were carried. See
-plan.jq for what carries.
+plan.awk for what carries.
 
 args:
   $1  The traceable suites ({<name>: {runner, files}})
@@ -247,9 +247,10 @@ __testing__trace__map__plan() {
   if ! @defined "$__testing__trace__map__plan__prior"; then
     @null __testing__trace__map__plan__prior
   fi
-  @jq __testing__trace__map__plan__out "$__testing__trace__map__PLAN" "$__testing__trace__map__plan__prior" \
-    --argjson suites "$1" \
-    --argjson diffs "$__testing__trace__map__plan__diffs"
+  @run_awk __testing__trace__map__plan__out "$__testing__trace__map__PLAN" "$__testing__trace__map__plan__prior" \
+    --with "$1" \
+    --with "$__testing__trace__map__plan__diffs" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   println "$__testing__trace__map__plan__out"
 }
 

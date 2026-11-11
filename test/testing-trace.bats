@@ -4,7 +4,7 @@
 # __testing__trace__facts): the files it read and probed for, the programs it
 # started and the addresses it reached for, over the fixture trace of a
 # repository at /proj beside the library; the facts shaped into the one
-# struct a test's observation is (observation.jq); and a command recorded
+# struct a test's observation is (observation.awk); and a command recorded
 # under the tracer and read back, which skips where the host cannot trace.
 
 setup() {
@@ -153,9 +153,10 @@ runner_facts() {
   refute_line "$(printf 'exec\tjq')"
 }
 
-@test "observation.jq: the facts as one struct of sorted arrays" {
+@test "observation.awk: the facts as one struct of sorted arrays" {
   @split at1 "$(fixture_facts)"
-  run printing @jq "$FIXTURES/observation.jq" "$at1"
+  run printing @run_awk "$FIXTURES/observation.awk" "$at1" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   assert_success
   assert_equal "$(json_of "$(field '.reads')")" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
   assert_equal "$(json_of "$(field '.probes')")" '["lib/missing.sh"]'
@@ -163,9 +164,10 @@ runner_facts() {
   assert_equal "$(json_of "$(field '.connects')")" '["93.184.216.34","::1"]'
 }
 
-@test "observation.jq: no facts is four empty arrays" {
+@test "observation.awk: no facts is four empty arrays" {
   @arr at2
-  run printing @jq "$FIXTURES/observation.jq" "$at2"
+  run printing @run_awk "$FIXTURES/observation.awk" "$at2" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   assert_struct '{"reads":[],"probes":[],"execs":[],"connects":[]}'
 }
 
