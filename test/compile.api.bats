@@ -20,6 +20,13 @@ setup() {
   cd "$PROJ" || exit 1
 }
 
+# Prints the payload of the first node in the list of nodes $1 whose member
+# $2 is $3, as compact JSON.
+payload_where() {
+  @filter __payload_where__found "$1" silt__text_is ".$2" "$3"
+  json_at "$__payload_where__found" '.[0].payload'
+}
+
 # Writes stdin to <path> under PROJ, tracked.
 tracked() {
   mkdir -p "$(dirname "$PROJ/$1")"
@@ -135,22 +142,28 @@ lib/types/seconds.type.op.sh"
   assert_success
   assert_output "$(cat "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.json")"
 
-  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.role=="reach") | .payload')" module
-  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '[.payload[] | select(.role=="function") | .name] | join(" ")')" "greet __greet__lower undocumented"
-  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[0].payload')" public
-  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.name=="undocumented") | [.payload[].role] | join(" ")')" "line contract"
-  assert_equal "$(compile__tree_text lib/greet.sh | jq -r '.payload[] | select(.role=="constant") | .name')" __greet__WORD
+  nodes="$(json_at "$(compile__tree_text lib/greet.sh)" .payload)"
+  assert_equal "$(payload_where "$nodes" role reach)" '"module"'
+  @filter functions "$nodes" silt__text_is .role function
+  assert_equal "$(joined_at "$(plucked "$functions" .name)" . " ")" "greet __greet__lower undocumented"
+  assert_equal "$(text_at "$(payload_where "$(payload_where "$nodes" name greet)" role contract)" '.[0].payload')" public
+  assert_equal "$(joined_at "$(plucked "$(payload_where "$nodes" name undocumented)" .role)" . " ")" "line contract"
+  @filter constants "$nodes" silt__text_is .role constant
+  assert_equal "$(text_at "$constants" '.[0].name')" __greet__WORD
 }
 
 @test "compile__tree_text: the contract's args come from the doc's args section, one per parameter line, a deeper-indented line continuing the meaning above it" {
   cp "$SHELLOPS_DIR/test/fixtures/compile/greet.tree.fixture.sh" lib/greet.sh
-  __args="$(compile__tree_text lib/greet.sh | jq -c '.payload[] | select(.name=="greet") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload')"
+  nodes="$(json_at "$(compile__tree_text lib/greet.sh)" .payload)"
+  __args="$(payload_where "$(payload_where "$(payload_where "$nodes" name greet)" role contract)" role args)"
   assert_equal "$(joined_at "$(plucked "$__args" .name)" . " ")" '$1 $@'
   assert_equal "$(text_at "$__args" '.[0].payload[0].payload')" "The name to greet, which may run on to a second line"
 
   cp "$SHELLOPS_DIR/lib/time/api.sh" lib/time.sh
-  assert_equal "$(compile__tree_text lib/time.sh | jq -r '.payload[] | select(.name=="time__backoff") | .payload[] | select(.role=="contract") | .payload[] | select(.role=="args") | .payload | map(.name) | join(" ")')" '$1 $2'
-  assert_equal "$(compile__tree_text lib/time.sh | jq -r '.payload[] | select(.name=="__time__ampm") | .payload[] | select(.role=="contract") | [.payload[].role] | join(" ")')" visibility
+  nodes="$(json_at "$(compile__tree_text lib/time.sh)" .payload)"
+  backoff_args="$(payload_where "$(payload_where "$(payload_where "$nodes" name time__backoff)" role contract)" role args)"
+  assert_equal "$(joined_at "$(plucked "$backoff_args" .name)" . " ")" '$1 $2'
+  assert_equal "$(joined_at "$(plucked "$(payload_where "$(payload_where "$nodes" name __time__ampm)" role contract)" .role)" . " ")" visibility
 }
 
 @test "compile__tree_path and compile__has_tree: a module's tree sits beside its compiled copy, and a type plugin has none" {

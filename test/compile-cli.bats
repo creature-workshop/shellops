@@ -155,7 +155,8 @@ FIX
   assert_success
   assert_output --partial "compiled lib/greet.sh -> lib/greet.tree.json"
   assert_equal "$(tree_paths)" "lib/greet.tree.json"
-  assert_equal "$(jq -r '.payload[] | select(.role=="function") | .name' "$TREE/lib/greet.tree.json")" hello
+  @filter functions "$(json_at "$(cat "$TREE/lib/greet.tree.json")" .payload)" silt__text_is .role function
+  assert_equal "$(joined_at "$(plucked "$functions" .name)" . " ")" hello
 
   rm "$PROJ_DIR/lib/greet.sh"
   git -C "$PROJ_DIR" rm -q --cached lib/greet.sh
