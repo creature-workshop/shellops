@@ -14,7 +14,7 @@ declared and derived, never observed, so it is never the reason a test is
 left out.
 DOC
 
-__testing__selectors__areas__REACHING="$SHELLOPS_DIR/lib/testing/selectors/areas/reaching.jq"
+__testing__selectors__areas__REACHING="$SHELLOPS_DIR/lib/testing/selectors/areas/reaching.awk"
 @selector.areas() {
   :<<'FUN'
 The map is a prior.
@@ -81,9 +81,10 @@ args:
   $4  The flat area map
 FUN
 __testing__selectors__areas__with_reaching_suites() {
-  @jq __testing__selectors__areas__with_reaching_suites__names "$__testing__selectors__areas__REACHING" "$2" \
-    --argjson impacted "$3" \
-    --argjson areas "$4" || return 1
+  @run_awk __testing__selectors__areas__with_reaching_suites__names "$__testing__selectors__areas__REACHING" "$2" \
+    --with "$3" \
+    --with "$4" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   @len __testing__selectors__areas__with_reaching_suites__count "$__testing__selectors__areas__with_reaching_suites__names"
   __testing__selectors__areas__with_reaching_suites__acc="$1"
   __testing__selectors__areas__with_reaching_suites__i=0

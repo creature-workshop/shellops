@@ -1,14 +1,14 @@
 #!/usr/bin/env bats
 
-# The trace selector's jq (lib/testing/selectors/trace/select.jq): what the
-# map fixture beside it selects and claims for a diff against the map's
-# commit. The diff is handed in as the "<status>TAB<path>" lines
+# The trace selector's program (lib/testing/selectors/trace/select.awk):
+# what the map fixture beside it selects and claims for a diff against the
+# map's commit. The diff is handed in as the "<status>TAB<path>" lines
 # git_diff_name_status prints.
 
 setup() {
   load helpers/setup.bash
 
-  SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.jq"
+  SELECT="$SHELLOPS_DIR/lib/testing/selectors/trace/select.awk"
   MAP="$SHELLOPS_DIR/lib/testing/selectors/trace/map.fixture.json"
   SUITES='{"unit":{"runner":"bats","root":"test","glob":"*.bats"}}'
 }
@@ -17,13 +17,12 @@ setup() {
 # and the changed files ($2, a JSON array), under the suites ($3, the
 # default set when omitted).
 select_for() {
-  jq -c \
-    -L "$SHELLOPS_DIR/lib/testing/jq" \
-    --argjson diff "$1" \
-    --argjson changed "$2" \
-    --argjson suites "${3:-$SUITES}" \
-    -f "$SELECT" \
-    "$MAP"
+  @run_awk __select_for__out "$SELECT" "$(cat "$MAP")" \
+    --with "$1" \
+    --with "$2" \
+    --with "${3:-$SUITES}" \
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
+  println "$__select_for__out"
 }
 
 @test "select: a modified read selects the test that read it, and the file is claimed" {
