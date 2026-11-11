@@ -30,12 +30,15 @@ EOT
   run with_stubbed_linear '
 graphql__request() { @arr __graphql__request__arr_1 "$team"; @obj __graphql__request__obj_2 ".nodes" "$__graphql__request__arr_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".teams" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
-linear__intake__team ASK "$options" | jq -c "{id, key, templates: [.templates.nodes[].name]}"
+found="$(linear__intake__team ASK "$options")"
+@pick named "$found" id key; @to_json __shown "$named"; println "$__shown"
+@member nodes "$found" .templates.nodes; @pluck names "$nodes" .name; @to_json __shown "$names"; println "$__shown"
 @to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 '
   assert_success
-  assert_line --index 0 '{"id":"team-1","key":"ASK","templates":["Docs feedback"]}'
-  assert_line --index 1 '{"key":"ASK"}'
+  assert_line --index 0 '{"id":"team-1","key":"ASK"}'
+  assert_line --index 1 '["Docs feedback"]'
+  assert_line --index 2 '{"key":"ASK"}'
 }
 
 @test "linear__intake__team: fails naming the key when Linear has no such team" {
@@ -63,9 +66,9 @@ linear__intake__template_id "$team" "Bug report" || echo "failed: $?"
   run with_stubbed_linear '
 @obj declared ".address" "docs@example.com" ".team" "ASK"
 @set declined "$declared" ".replies" false
-linear__intake__input "$declared" team-1 "" | jq -c .
-linear__intake__input "$declared" team-1 tpl-1 | jq -c .
-linear__intake__input "$declined" team-1 "" | jq -c .repliesEnabled
+@to_json __shown "$(linear__intake__input "$declared" team-1 "")"; println "$__shown"
+@to_json __shown "$(linear__intake__input "$declared" team-1 tpl-1)"; println "$__shown"
+@member __member "$(linear__intake__input "$declined" team-1 "")" .repliesEnabled; @to_json __shown "$__member"; println "$__shown"
 '
   assert_success
   assert_line --index 0 '{"forwardingEmailAddress":"docs@example.com","teamId":"team-1","repliesEnabled":true}'
@@ -78,7 +81,7 @@ linear__intake__input "$declined" team-1 "" | jq -c .repliesEnabled
 graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @obj __graphql__request__obj_2 ".success" true ".emailIntakeAddress" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddressCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 @obj input ".forwardingEmailAddress" "docs@example.com" ".teamId" "team-1" ".repliesEnabled" true
-linear__intake__create "$input" "$options" | jq -c .
+@to_json __shown "$(linear__intake__create "$input" "$options")"; println "$__shown"
 @member __input "$(cat "$BATS_TEST_TMPDIR/variables")" .input; @to_json __sent "$__input"; println "$__sent"
 '
   assert_success
@@ -101,7 +104,7 @@ linear__intake__create "$input" "$options"
 graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @obj __graphql__request__obj_2 ".success" true ".emailIntakeAddress" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddressUpdate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
 
 @obj input ".teamId" "team-2"
-linear__intake__update in-1 "$input" "$options" | jq -c .
+@to_json __shown "$(linear__intake__update in-1 "$input" "$options")"; println "$__shown"
 @to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 '
   assert_success
@@ -112,7 +115,7 @@ linear__intake__update in-1 "$input" "$options" | jq -c .
 @test "linear__intake__get: answers the intake, and fails naming the id when Linear has none" {
   run with_stubbed_linear '
 graphql__request() { @obj __graphql__request__obj_1 ".id" "in-1" ".address" "abc@intake.linear.app"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".emailIntakeAddress" "$__graphql__request__obj_1"; println "$__graphql__request__out"; }
-linear__intake__get in-1 "$options" | jq -c .
+@to_json __shown "$(linear__intake__get in-1 "$options")"; println "$__shown"
 @to_json __sent "$(cat "$BATS_TEST_TMPDIR/variables")"; println "$__sent"
 graphql__request() { @obj __graphql__request__out ".emailIntakeAddress" null; println "$__graphql__request__out"; }
 linear__intake__get in-9 "$options" || echo "failed: $?"
@@ -154,7 +157,7 @@ linear__intake__drift "$disabled" "$input"
   run with_stubbed_linear '
 @obj team_ref ".id" "team-1"
 @obj intake ".id" "in-1" ".address" "abc@intake.linear.app" ".enabled" true ".team" "$team_ref"
-linear__intake__lock_entry "$intake" | jq -c .
+@to_json __shown "$(linear__intake__lock_entry "$intake")"; println "$__shown"
 '
   assert_success
   assert_struct '{"id":"in-1","address":"abc@intake.linear.app"}'
@@ -166,8 +169,8 @@ graphql__request() { @arr __graphql__request__arr_1 "$team"; @obj __graphql__req
 @obj with_template ".address" "docs@example.com" ".team" "ASK" ".template" "Docs feedback"
 @obj without_template ".address" "docs@example.com" ".team" "ASK"
 @obj unknown_template ".address" "docs@example.com" ".team" "ASK" ".template" "Bug report"
-linear__intake__resolve "$with_template" "$options" | jq -c .
-linear__intake__resolve "$without_template" "$options" | jq -c .
+@to_json __shown "$(linear__intake__resolve "$with_template" "$options")"; println "$__shown"
+@to_json __shown "$(linear__intake__resolve "$without_template" "$options")"; println "$__shown"
 linear__intake__resolve "$unknown_template" "$options" || echo "failed: $?"
 '
   assert_success
@@ -180,7 +183,7 @@ linear__intake__resolve "$unknown_template" "$options" || echo "failed: $?"
 @test "linear__intake__ready and linear__intake__options: the key from LINEAR_API_KEY, and a refusal naming it when unset" {
   run with_stubbed_linear '
 export LINEAR_API_KEY=lin_x
-linear__intake__options | jq -r .token
+@get __shown "$(linear__intake__options)" .token; println "$__shown"
 linear__intake__ready && echo "ready"
 env -u LINEAR_API_KEY bash -c "source \"\$SHELLOPS_DIR/.envrc\"; import \"\$SHELLOPS_DIR/lib/linear/intake.sh\"; linear__intake__ready" || echo "failed: $?"
 '

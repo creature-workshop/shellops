@@ -18,7 +18,7 @@ export CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feat/ops-99-branch"
 @obj human '.body' 'OPS-84'
 @arr comments "$managed" "$human"
 
-linear__review_mentions "$review" "$comments" "OPS" | jq -c .
+@to_json __shown "$(linear__review_mentions "$review" "$comments" "OPS")"; println "$__shown"
 EOF
   assert_success
   assert_struct '["OPS-10","OPS-51","OPS-84","OPS-99"]'
@@ -40,7 +40,7 @@ http_mock_enqueue_file "$TEST_DIR/fixtures/linear/gitlab-mr-notes-conversation.j
 comments="\$(forge__list_review_comments "\$options")"
 @obj review '.title' 'Rename prompt-refs' '.body' 'Closes OPS-322'
 
-linear__review_mentions "\$review" "\$comments" "OPS" | jq -c .
+@to_json __shown \"\$(linear__review_mentions "\$review" "\$comments" "OPS")\"; println \"\$__shown\"
 find_prompt="\$(forge__find_managed_comment "\$comments" "\$(linear__prompt_marker)")"
 @get prompt_id "\$find_prompt" '.id'
 println "\$prompt_id"
@@ -66,7 +66,7 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 @obj prose '.body' 'Filed OPS-342 for the repo-wide move; see also OPS-343.'
 @arr comments "$prose"
 
-linear__review_mentions "$review" "$comments" "OPS" | jq -c .
+@to_json __shown "$(linear__review_mentions "$review" "$comments" "OPS")"; println "$__shown"
 EOF
   assert_success
   assert_struct '["OPS-322","OPS-342","OPS-343"]'
@@ -83,7 +83,7 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 @obj answer '.body' 'OPS-51, OPS-84'
 @arr comments "$answer"
 
-linear__review_mentions "$review" "$comments" "OPS" | jq -c .
+@to_json __shown "$(linear__review_mentions "$review" "$comments" "OPS")"; println "$__shown"
 EOF
   assert_success
   assert_struct '["OPS-51","OPS-84"]'
@@ -100,7 +100,7 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 @obj declared '.body' 'This also closes OPS-84 as a side effect.'
 @arr comments "$declared"
 
-linear__review_mentions "$review" "$comments" "OPS" | jq -c .
+@to_json __shown "$(linear__review_mentions "$review" "$comments" "OPS")"; println "$__shown"
 EOF
   assert_success
   # Whether the review closes it is linear/close-mentioned-issues' question. Here
@@ -117,7 +117,7 @@ unset GITHUB_HEAD_REF CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
 
 @obj review '.title' 'feat' '.body' 'Write `OPS-51` as an example. Refs OPS-10.'
 @arr none
-linear__review_mentions "$review" "$none" "OPS" | jq -c .
+@to_json __shown "$(linear__review_mentions "$review" "$none" "OPS")"; println "$__shown"
 EOF
   assert_success
   assert_struct '["OPS-10"]'
@@ -143,7 +143,14 @@ export CI_MERGE_REQUEST_SOURCE_BRANCH_NAME="feat/ops-99-branch"
 Closes:
 - OPS-13"
 
-linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS" | jq -r '.[] | [.id, .where, .how] | join(" ")'
+records="$(linear__review_mention_records "$review" "$comments" "$threads" "$commits" "OPS")"
+@len count "$records"
+at=0
+while [ "$at" -lt "$count" ]; do
+  @get id "$records" ".[$at].id"; @get where "$records" ".[$at].where"; @get how "$records" ".[$at].how"
+  println "$id $where $how"
+  at=$((at + 1))
+done
 EOF
   assert_success
   assert_line "OPS-10 title mention"
@@ -163,7 +170,7 @@ source "$SHELLOPS_DIR/.envrc"
 import "$SHELLOPS_DIR/lib/linear/mentions.sh"
 @obj review '.title' 'touch OPS-10' '.body' 'Closes OPS-51'
 @arr none
-linear__review_mention_records "$review" "$none" "$none" "$none" "" | jq -c .
+@to_json __shown "$(linear__review_mention_records "$review" "$none" "$none" "$none" "")"; println "$__shown"
 EOF
   assert_success
   assert_struct '[]'

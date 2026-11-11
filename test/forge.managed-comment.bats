@@ -91,7 +91,7 @@ first"
 @obj second ".id" "1002" ".body" "$marker
 racer"
 @arr all "$first" "$second"
-forge__find_managed_comment "$all" "$marker" | jq -r ".id"
+@get __shown "$(forge__find_managed_comment "$all" "$marker")" .id; println "$__shown"
 '
   assert_success
   assert_output "1001"
@@ -103,7 +103,7 @@ forge__find_managed_comment "$all" "$marker" | jq -r ".id"
 @obj second ".id" "1002" ".body" "$marker
 listing"
 @arr all "$first" "$second"
-forge__find_managed_comment "$all" "$marker" | jq -r ".id"
+@get __shown "$(forge__find_managed_comment "$all" "$marker")" .id; println "$__shown"
 '
   assert_success
   assert_output "1002"

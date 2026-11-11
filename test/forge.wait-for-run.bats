@@ -172,7 +172,7 @@ sleep() { :; }
 http_mock_enqueue_error 422 '{"message":"No commit found for SHA: abc"}'
 http_mock_enqueue '{"sha":"abc"}'
 http_mock_enqueue '{"total_count":1,"workflow_runs":[{"status":"completed","conclusion":"success","html_url":"https://github.com/a/b/actions/runs/1"}]}'
-forge__wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}' | jq -c .
+@to_json __shown "$(forge__wait_for_run '{"forge":"github","owner":"a","repo":"b","sha":"abc","timeout_seconds":60,"interval_seconds":10,"grace_seconds":20,"token":"t"}')"; println "$__shown"
 http_mock_request_log
 EOF
   assert_success
