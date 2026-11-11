@@ -219,7 +219,7 @@
           ]
         },
         "shell-docs": {
-          "version": "f8e0ce7198a580971b0933fa20680d39a80ea1ae",
+          "version": "141d7fa151b9f0a27cb60b13f5f1c93b850350af",
           "needs": [
             "git"
           ]
