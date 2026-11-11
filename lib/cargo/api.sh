@@ -447,7 +447,7 @@ cargo__workspace_get_internal_deps() {
   __cargo__GET_INT_DEPS_MANIFEST_PATH="${1:-}"
 
   __cargo__GET_INT_DEPS_METADATA="$(cargo__metadata "$__cargo__GET_INT_DEPS_MANIFEST_PATH")"
-  @jq __cargo__workspace_get_internal_deps__out "$SHELLOPS_DIR/lib/cargo/get_internal_deps.jq" "$__cargo__GET_INT_DEPS_METADATA"
+  @run_awk __cargo__workspace_get_internal_deps__out "$SHELLOPS_DIR/lib/cargo/get_internal_deps.awk" "$__cargo__GET_INT_DEPS_METADATA"
   println "$__cargo__workspace_get_internal_deps__out"
 }
 
