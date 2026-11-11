@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # lib/self/cache: self__cache__ensure fetches a commit of a repository into
 # the cache as plain files, with the submodules it pins listed beside it;
-# asked again it fetches nothing; a second commit sits beside the first,
+# asked again it fetches nothing, and self__cache__present prints whether
+# a tree is there; a second commit sits beside the first,
 # and self__cache__prune removes the trees a caller no longer names; a
 # commit the forge does not hold fails, naming it, and leaves nothing
 # behind; and a mount links one tree into another by a relative path.
@@ -51,6 +52,15 @@ sorted() {
   assert_success
   assert_output ""
   assert [ -f "$CACHE/strata/$COMMIT/marker" ]
+}
+
+@test "self__cache__present: true for a commit whose tree is in the cache, and false for one that is not" {
+  assert_equal "$(self__cache__present "$CACHE" strata "$COMMIT")" false
+
+  self__cache__ensure "$CACHE" strata "$FORGE/strata.git" "$COMMIT"
+
+  assert_equal "$(self__cache__present "$CACHE" strata "$COMMIT")" true
+  assert_equal "$(self__cache__present "$CACHE" shell-logs "$COMMIT")" false
 }
 
 @test "self__cache__ensure: a second commit is fetched beside the first, and self__cache__prune keeps the commits it names and another shell's fetch in flight" {

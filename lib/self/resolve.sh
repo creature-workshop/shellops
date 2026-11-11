@@ -164,7 +164,7 @@ __self__resolve__take() {
 
   __self__resolve__take__url="$(self__pins__url "$__self__resolve__ROOT" "$__self__resolve__take__name" "$__self__resolve__take__repository" "$__self__resolve__take__via")" || return 1
   self__cache__ensure "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__take__name" "$__self__resolve__take__url" "$__self__resolve__take__commit" || return 1
-  self__pins__remember "$__self__resolve__take__name" "$__self__resolve__take__url" "$__self__resolve__take__commit"
+  self__pins__remember "$__self__resolve__take__name" "$__self__resolve__take__commit" "$__self__resolve__take__repository" "$__self__resolve__take__via"
 
   __self__resolve__record "$1"
   __self__resolve__queue_pins_of "$1"

@@ -13,7 +13,10 @@
 # shellops' lock names, and self__pins__own reads the tree shellops' own
 # lock names whatever the host pins. A dependency's repository resolves beside the one
 # that named it, or from <NAME>_URL, and its variable is its name in upper
-# case with _DIR after it.
+# case with _DIR after it. The pins file records each tree relative to its
+# own directory, so a copy of a host with its cache, in a directory that is
+# no git repository, boots with no forge and writes nothing, and a
+# repository is resolved only for a tree that is absent.
 
 setup() {
   load helpers/setup.bash
@@ -29,11 +32,20 @@ setup() {
   git__trees__fixture_host "$HOST" "$FORGE"
   CACHE="$HOST/.ops/cache"
   unset STRATA_URL SHELL_LOGS_URL
+  export GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR"
 }
 
 # The names of the entries under the cache directory $1, one per line.
 entries_under() {
   find "$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort
+}
+
+# A copy of the host's lock and cache at $1, a directory that is no git
+# repository, after which the host and the forge are gone.
+copy_host_without_git() {
+  mkdir -p "$1"
+  cp -a "$HOST/.ops" "$1/.ops"
+  rm -rf "$HOST" "$FORGE"
 }
 
 # The lock of a host that pins strata, and shell-logs through it.
@@ -109,18 +121,19 @@ write_host_lock() {
   assert [ -f "$STRATA_DIR/shell/.logs/shell/log/api.sh" ]
   assert_equal "$(readlink "$STRATA_DIR/shell/.logs")" "../../../shell-logs/$LOGS"
   run cat "$CACHE/pins.sh"
-  assert_line "export STRATA_DIR=\"$CACHE/strata/$STRATA\""
-  assert_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+  assert_line "export STRATA_DIR=\"\$__self__pins__TREES/strata/$STRATA\""
+  assert_line "export SHELL_LOGS_DIR=\"\$__self__pins__TREES/shell-logs/$LOGS\""
 }
 
 @test "self__pins__ensure: boots a cold cache for a caller with IFS unset under set -u" {
   export PROJ="$HOST"
   write_host_lock
 
-  run bash -uc 'unset IFS; source "$SHELLOPS_DIR/.envrc"; cat "$PROJ/.ops/cache/pins.sh"'
+  run bash -uc 'unset IFS; source "$SHELLOPS_DIR/.envrc"; cat "$PROJ/.ops/cache/pins.sh"; printf "%s\n" "$STRATA_DIR"'
   assert_success
-  assert_line "export STRATA_DIR=\"$CACHE/strata/$STRATA\""
-  assert_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+  assert_line "export STRATA_DIR=\"\$__self__pins__TREES/strata/$STRATA\""
+  assert_line "export SHELL_LOGS_DIR=\"\$__self__pins__TREES/shell-logs/$LOGS\""
+  assert_line "$CACHE/strata/$STRATA"
 }
 
 @test "self__pins__ensure: a second shell fetches nothing and rewrites nothing, and a tree the cache lost is fetched again" {
@@ -140,7 +153,48 @@ write_host_lock() {
   rm -rf "$CACHE/shell-logs"
   run self__pins__ensure
   assert_failure
-  assert_output --partial "shell-logs at $LOGS could not be fetched"
+  assert_output --partial "shell-logs at $LOGS could not be fetched from $FORGE/shell-logs.git"
+}
+
+@test "self__pins__ensure: a copy of the host with its cache, in a directory that is no git repository, boots on the pins file it has with no forge and no <NAME>_URL, and rewrites nothing" {
+  export PROJ="$HOST"
+  write_host_lock
+  self__pins__ensure
+  __copy="$BATS_TEST_TMPDIR/copy"
+  copy_host_without_git "$__copy"
+  touch "$__copy/marker"
+
+  export PROJ="$__copy"
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$__copy/.ops/cache/strata/$STRATA"
+  assert_equal "$SHELL_LOGS_DIR" "$__copy/.ops/cache/shell-logs/$LOGS"
+  assert [ -f "$STRATA_DIR/shell/.logs/shell/log/api.sh" ]
+  assert [ ! "$__copy/.ops/cache/pins.sh" -nt "$__copy/marker" ]
+  run self__pins__trees "$__copy/.ops/cache/pins.sh"
+  assert_line --index 0 "$__copy/.ops/cache/strata/$STRATA"
+  assert_line --index 1 "$__copy/.ops/cache/shell-logs/$LOGS"
+}
+
+@test "self__pins__ensure: a stale pins file is written again with no origin when every tree is present, and a tree that is absent fails, naming the directory that has no origin" {
+  export PROJ="$HOST"
+  write_host_lock
+  self__pins__ensure
+  __copy="$BATS_TEST_TMPDIR/copy"
+  copy_host_without_git "$__copy"
+  touch -t 200001010000 "$__copy/.ops/cache/pins.sh"
+
+  export PROJ="$__copy"
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$__copy/.ops/cache/strata/$STRATA"
+  assert_equal "$SHELL_LOGS_DIR" "$__copy/.ops/cache/shell-logs/$LOGS"
+  assert [ "$__copy/.ops/cache/pins.sh" -nt "$__copy/.ops/lock" ]
+
+  rm -rf "$__copy/.ops/cache/shell-logs"
+  run self__pins__ensure
+  assert_failure
+  assert_output --partial "$__copy has no origin to find its dependencies beside"
 }
 
 @test "self__pins__ensure: a dependency the lock names twice, as a tool and through strata, keeps both trees, the tool's takes the variable and the other is a mounted line a boot checks, a second shell rewrites nothing, and the tree of a pin the lock drops goes" {
@@ -158,8 +212,8 @@ write_host_lock() {
   assert_equal "$(readlink "$CACHE/strata/$STRATA/shell/.logs")" "../../../shell-logs/$LOGS"
   assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$__later"
   run cat "$CACHE/pins.sh"
-  assert_line "# mounted: $CACHE/shell-logs/$LOGS"
-  refute_line "export SHELL_LOGS_DIR=\"$CACHE/shell-logs/$LOGS\""
+  assert_line "# mounted: \$__self__pins__TREES/shell-logs/$LOGS"
+  refute_line "export SHELL_LOGS_DIR=\"\$__self__pins__TREES/shell-logs/$LOGS\""
   assert_equal "$(self__pins__trees "$CACHE/pins.sh" | grep -c '/shell-logs/')" 2
 
   touch -t 200001010000 "$HOST/.ops/lock"
@@ -243,7 +297,7 @@ write_host_lock() {
   run cat "$CACHE/pins.sh"
   refute_line --partial "STRATA_DIR"
   run cat "$SHELLOPS_DIR/.ops/cache/pins.sh"
-  assert_line "export STRATA_DIR=\"$SHELLOPS_DIR/.ops/cache/strata/$STRATA\""
+  assert_line "export STRATA_DIR=\"\$__self__pins__TREES/strata/$STRATA\""
 }
 
 @test "self__pins__own: the tree shellops' own lock names for a dependency, whatever the host's lock names under the same name, and nothing for one it does not name" {
@@ -270,12 +324,12 @@ write_host_lock() {
   assert_equal "$__self__pins__own__dir" ""
 }
 
-@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a dependency reached through a parent is beside the parent's whatever it declared, and one with no repository is beside the host's origin" {
+@test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a dependency reached through a parent is beside the parent's whatever it declared, and one with no repository is beside the host's origin, as is one reached through a parent that names none" {
   assert_equal "$(self__pins__url "$HOST" strata '' '')" "$FORGE/strata.git"
   assert_equal "$(STRATA_URL=/elsewhere/strata.git self__pins__url "$HOST" strata '' '')" "/elsewhere/strata.git"
 
   self__pins__forget
-  self__pins__remember strata "https://forge/ksoft/strata.git" "$STRATA"
+  self__pins__remember strata "$STRATA" "https://forge/ksoft/strata.git" ''
   assert_equal "$(self__pins__url "$HOST" shell-logs ../shell-logs.git strata)" "https://forge/ksoft/shell-logs.git"
   assert_equal "$(self__pins__url "$HOST" shell-goldens https://forge/ksoft/libraries/shell-goldens.git strata)" "https://forge/ksoft/shell-goldens.git"
   assert_equal "$(self__pins__url "$HOST" shell-goldens '' strata)" "https://forge/ksoft/shell-goldens.git"
@@ -284,6 +338,21 @@ write_host_lock() {
   assert_failure
   assert_output --partial "has no origin"
   assert_equal "$(self__pins__url "$BATS_TEST_TMPDIR/noorigin" tool https://forge/libraries/tool.git '')" "https://forge/libraries/tool.git"
+
+  self__pins__forget
+  self__pins__remember strata "$STRATA" '' ''
+  assert_equal "$(self__pins__url "$HOST" shell-logs ../shell-logs.git strata)" "$FORGE/shell-logs.git"
+  run self__pins__url "$BATS_TEST_TMPDIR/noorigin" shell-logs ../shell-logs.git strata
+  assert_failure
+  assert_output --partial "has no origin"
+}
+
+@test "__self__pins__located: a tree recorded relative to the pins file is under the file's directory, and one recorded as an absolute path is as recorded" {
+  __self__pins__located /p/.ops/cache "\$__self__pins__TREES/strata/73e6"
+  assert_equal "$__self__pins__located__dir" "/p/.ops/cache/strata/73e6"
+
+  __self__pins__located /p/.ops/cache /q/.ops/cache/strata/73e6
+  assert_equal "$__self__pins__located__dir" "/q/.ops/cache/strata/73e6"
 }
 
 @test "self__pins__trees and self__pins__command: the trees a pins file names in order, and the executable cli/<name> of the first tree the pins name, the host's before shellops', and nothing when none carries one" {

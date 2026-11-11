@@ -47,6 +47,21 @@ self__cache__dir() {
 }
 
 : <<'PUB_FUN'
+Prints true when the tree of the commit <commit> of the dependency <name>
+is present under the cache <cache>, false otherwise.
+
+Usage: self__cache__present <cache> <name> <commit>
+PUB_FUN
+self__cache__present() {
+  self__cache__entry "$1" "$2" "$3"
+  if [ -d "$__self__cache__entry__dir" ]; then
+    println true
+  else
+    println false
+  fi
+}
+
+: <<'PUB_FUN'
 Makes the tree of the commit <commit> of the dependency <name>, fetched
 from <url>, present under the cache <cache>, and sets
 __self__cache__entry__dir to it. Fetches the tree when it is absent, and
@@ -59,7 +74,7 @@ Usage: self__cache__ensure <cache> <name> <url> <commit>
 PUB_FUN
 self__cache__ensure() {
   self__cache__entry "$1" "$2" "$4"
-  if [ -d "$__self__cache__entry__dir" ]; then
+  if [ "$(self__cache__present "$1" "$2" "$4")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
     return 0
   fi
   __self__cache__install "$2" "$3" "$4"
