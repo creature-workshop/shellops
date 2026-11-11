@@ -1729,6 +1729,38 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
+Returns a struct object with only the members under the keys given, in the
+object's own order. A key that the object does not have is left out.
+
+Usage: @pick <result> "$object" <key>...
+
+  @pick x '{"title":"t","token":"s","body":"b"}' title body  ->  x={"title":"t","body":"b"}
+PUB_FUN
+@pick() {
+  __structs__pick__out="$1"
+  __structs__answer_to "$__structs__pick__out" '' || return 1
+  shift
+  __structs__dispatch pick "$@" || return $?
+  __structs__answer_to "$__structs__pick__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
+Returns a struct object without the members under the keys given. Use it to
+take a secret out of an object before the object is logged.
+
+Usage: @without <result> "$object" <key>...
+
+  @without x '{"title":"t","token":"s"}' token  ->  x={"title":"t"}
+PUB_FUN
+@without() {
+  __structs__without__out="$1"
+  __structs__answer_to "$__structs__without__out" '' || return 1
+  shift
+  __structs__dispatch without "$@" || return $?
+  __structs__answer_to "$__structs__without__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
 Shallow-merges two struct objects. Right-side wins on key conflicts.
 
 An optional options object tunes how same-key arrays combine via its "arrays"

@@ -342,6 +342,17 @@ still-here'
   assert_output "$(printf '0."a":int=3\n0."b":list\n1.0:int=2\n{}')"
 }
 
+@test "@pick keeps the members under the keys given, and @without leaves them out" {
+  run on_silt '
+    options="{\"title\":\"t\",\"token\":\"s\",\"body\":null}"
+    @pick picked "$options" body title missing; println "$picked"
+    @without shown "$options" token missing; println "$shown"
+    @pick none "$options" missing; println "$none"
+  '
+  assert_success
+  assert_output "$(printf '0."title":str="t"\n0."body":null\n0."title":str="t"\n0."body":null\n{}')"
+}
+
 @test "@filter with a predicate keeps the members the predicate answers true for, in an array and in an object" {
   run on_silt '
     reviews="[{\"n\":\"a\",\"state\":\"merged\"},{\"n\":\"b\",\"state\":\"open\"},{\"n\":\"c\",\"state\":\"merged\"}]"

@@ -1315,6 +1315,32 @@ __structs__silt__from_entries() {
 }
 
 : <<'FUN'
+The SILT half of @pick: the map $1 with only the members under the keys
+$2... .
+FUN
+__structs__silt__pick() {
+  __structs__silt__read "@pick" "$1" || return 1
+  shift
+
+  silt__pick __structs__silt__pick__doc "$__structs__silt__read__doc" "$@" || return 1
+  __structs__silt__struct "$__structs__silt__pick__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
+The SILT half of @without: the map $1 without the members under the keys
+$2... .
+FUN
+__structs__silt__without() {
+  __structs__silt__read "@without" "$1" || return 1
+  shift
+
+  silt__without __structs__silt__without__doc "$__structs__silt__read__doc" "$@" || return 1
+  __structs__silt__struct "$__structs__silt__without__doc"
+  __structs__RESULT="$__structs__silt__struct__text"
+}
+
+: <<'FUN'
 The SILT half of @filter with a predicate: the members of $1 that the
 predicate $2 answers true for, called as SILT calls a predicate, with the
 extra arguments after it.
