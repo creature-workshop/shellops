@@ -292,7 +292,7 @@ testing__config_edit() {
     '.head' "$__testing__config_edit__obj_25"
   @run_awk __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
     --load "$SHELLOPS_DIR/lib/structs/silt/tree_equal.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__config_edit__out"
 }
 
@@ -1298,7 +1298,7 @@ FUN
 __testing__dispatch__merge_selected() {
   @run_awk __testing__dispatch__merge_selected__out "$__testing__dispatch__MERGE_SELECTED" "$1" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__dispatch__merge_selected__out"
 }
 

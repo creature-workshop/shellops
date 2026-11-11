@@ -346,7 +346,7 @@ FUN
     @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/cargo/owned_files.awk" \
       "$__cargo_discover_all__candidates" \
       --with "$__cargo_discover_all__roots" \
-      --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+      --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
     println "$__at_out"
   }
 

@@ -80,7 +80,7 @@ testing__escapes_failed_keys() {
     "$__testing__escapes__DIR/escape_keys.awk" \
     "$(testing__escapes_failed_tests "$1")" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --arg key "$2"
+    --arg key "$2" || return 1
   println "$__testing__escapes_failed_keys__out"
 }
 
@@ -205,7 +205,7 @@ testing__escapes() {
     "$__testing__escapes__DIR/escapes.awk" \
     "$1" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__escapes__out"
 }
 
@@ -228,7 +228,7 @@ testing__escapes_by_selector() {
     "$__testing__escapes__DIR/selector_escapes.awk" \
     "$1" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__escapes_by_selector__out"
 }
 
@@ -244,6 +244,6 @@ they belong to that branch's own review, not this one.
   $1 failed keys by suite   $2 the target branch's failed keys by suite
 PUB_FUN
 testing__escapes_own_failures() {
-  @run_awk __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.awk" "$1" --with "$2"
+  @run_awk __testing__escapes_own_failures__out "$__testing__escapes__DIR/own_failures.awk" "$1" --with "$2" || return 1
   println "$__testing__escapes_own_failures__out"
 }

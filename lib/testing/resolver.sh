@@ -68,7 +68,7 @@ testing__areas_for_paths() {
     "$__testing__resolver__DIR/areas_for_paths.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__areas_for_paths__out"
 }
 
@@ -93,7 +93,7 @@ testing__widened_by() {
     "$1" \
     --load "$__testing__resolver__RULES" \
     --with "$2" \
-    --with "$3"
+    --with "$3" || return 1
   println "$__testing__widened_by__out"
 }
 
@@ -112,7 +112,7 @@ testing__unmapped_for_paths() {
     "$__testing__resolver__DIR/unmapped_for_paths.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__unmapped_for_paths__out"
 }
 
@@ -132,7 +132,7 @@ testing__files_by_area() {
     "$__testing__resolver__DIR/files_by_area.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__files_by_area__out"
 }
 
@@ -152,7 +152,7 @@ testing__tests_for_areas() {
     "$__testing__resolver__DIR/tests_for_areas.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__tests_for_areas__out"
 }
 
@@ -192,7 +192,7 @@ it for all areas and selecting afterwards.
 Usage: testing__pick_areas "$areas" "$area_names"
 PUB_FUN
 testing__pick_areas() {
-  @run_awk __testing__pick_areas__out "$__testing__resolver__DIR/pick_areas.awk" "$1" --with "$2"
+  @run_awk __testing__pick_areas__out "$__testing__resolver__DIR/pick_areas.awk" "$1" --with "$2" || return 1
   println "$__testing__pick_areas__out"
 }
 
@@ -247,7 +247,7 @@ testing__attach_own_tests() {
     "$__testing__resolver__DIR/attach_merge.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$__testing__attach_own_tests__derived"
+    --with "$__testing__attach_own_tests__derived" || return 1
   println "$__testing__attach_own_tests__out"
 }
 
@@ -282,7 +282,7 @@ __testing__resolver__attach_importers() {
     "$__testing__resolver__DIR/attach_importers.awk" \
     "$1" \
     --load "$__testing__resolver__RULES" \
-    --with "$__testing__resolver__attach_importers__edges"
+    --with "$__testing__resolver__attach_importers__edges" || return 1
   println "$__testing__resolver__attach_importers__out"
 }
 
@@ -320,7 +320,7 @@ testing__with_importers() {
     "$1" \
     --load "$__testing__resolver__RULES" \
     --with "$__testing__with_importers__edges" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__testing__with_importers__out"
 }
 
@@ -343,7 +343,7 @@ __testing__resolver__derive_all() {
     --load "$__testing__resolver__RULES" \
     --with "$1" \
     --with "$__testing__resolver__derive_all__resolved" \
-    --with "$__testing__resolver__derive_all__runner"
+    --with "$__testing__resolver__derive_all__runner" || return 1
   println "$__testing__resolver__derive_all__out"
 }
 
@@ -369,7 +369,7 @@ __testing__resolver__runner_derived() {
   @entries __testing__resolver__runner_derived__entries_2 "$2"
   @obj __testing__resolver__runner_derived__obj_3
   @entries __testing__resolver__runner_derived__entries_4 "$1"
-  @run_awk __testing__resolver__runner_derived__paths "$__testing__resolver__DIR/paths_by_area.awk" "$1"
+  @run_awk __testing__resolver__runner_derived__paths "$__testing__resolver__DIR/paths_by_area.awk" "$1" || return 1
   @reduce __testing__resolver__runner_derived__out __testing__resolver__runner_derived_suite \
     "$__testing__resolver__runner_derived__entries_2" "$__testing__resolver__runner_derived__obj_3" \
     "$__testing__resolver__runner_derived__entries_4" \
@@ -552,7 +552,7 @@ __testing__resolver__runner_batch_strategy() {
     "$__testing__resolver__runner_batch_strategy__acc" \
     --load "$__testing__resolver__RULES" \
     --with "$__testing__resolver__runner_batch_strategy__derived" \
-    --arg suite "$__testing__resolver__runner_batch_strategy__suite"
+    --arg suite "$__testing__resolver__runner_batch_strategy__suite" || return 1
   println "$__testing__resolver__runner_batch_strategy__out"
   __testing__resolver__runner_batch_strategy__status=$?
   @unlet __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
@@ -706,7 +706,7 @@ testing__glob_files() {
     --load "$__testing__resolver__RULES" \
     --with "$1" \
     --with "$2" \
-    --with "$3"
+    --with "$3" || return 1
   println "$__testing__glob_files__out"
 }
 
@@ -729,7 +729,7 @@ testing__glob_files_by_area() {
     --load "$__testing__resolver__RULES" \
     --with "$2" \
     --with "$3" \
-    --with "$1"
+    --with "$1" || return 1
   println "$__testing__glob_files_by_area__out"
 }
 
@@ -748,6 +748,6 @@ testing__untested_areas() {
   @run_awk __testing__untested_areas__out \
     "$__testing__resolver__DIR/untested_areas.awk" \
     "$1" \
-    --load "$__testing__resolver__RULES"
+    --load "$__testing__resolver__RULES" || return 1
   println "$__testing__untested_areas__out"
 }

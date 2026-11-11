@@ -29,7 +29,7 @@ PUB_FUN
 testing__trace__audit() {
   @run_awk __testing__trace__audit__out "$__testing__trace__AUDIT" "$1" \
     --with "$2" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__trace__audit__out"
 }
 
@@ -49,6 +49,6 @@ PUB_FUN
 testing__trace__reach() {
   @run_awk __testing__trace__reach__out "$__testing__trace__REACH" "$1" \
     --with "$2" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__trace__reach__out"
 }

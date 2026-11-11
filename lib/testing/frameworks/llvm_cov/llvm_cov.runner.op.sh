@@ -160,7 +160,7 @@ FUN
       "$(cat "$__llvm_cov_coverage_summary__report")" \
       --arg root "$PROJ" \
       --arg suite "$__at2" \
-      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk"
+      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }
 }

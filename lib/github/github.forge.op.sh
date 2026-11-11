@@ -404,7 +404,7 @@ FUN
       __github_merged_reviews_since__page=$((__github_merged_reviews_since__page + 1))
     done
 
-    @run_awk __at_out "$SHELLOPS_DIR/lib/github/merged_pulls.awk" "$__github_merged_reviews_since__all" --arg since "$1"
+    @run_awk __at_out "$SHELLOPS_DIR/lib/github/merged_pulls.awk" "$__github_merged_reviews_since__all" --arg since "$1" || return 1
     println "$__at_out"
   }
 

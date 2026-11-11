@@ -32,7 +32,7 @@ toolchain__with_lock() {
   @run_awk __toolchain__with_lock__out "$__toolchain__DIR/with_lock.awk" "$1" \
     --load "$__toolchain__DIR/resolver.awk" \
     --with "$2" \
-    --arg origin_dir "$3"
+    --arg origin_dir "$3" || return 1
   println "$__toolchain__with_lock__out"
 }
 
@@ -45,7 +45,7 @@ unregistered need the walk meets.
 PUB_FUN
 toolchain__order() {
   @run_awk __toolchain__order__out "$__toolchain__DIR/order.awk" "$1" \
-    --load "$__toolchain__DIR/names.awk"
+    --load "$__toolchain__DIR/names.awk" || return 1
   println "$__toolchain__order__out"
 }
 
@@ -71,7 +71,7 @@ toolchain__with_scripts() {
     --with "$2" \
     --arg installers "$3" \
     --arg uninstallers "$4" \
-    --arg scripts_dir "$5"
+    --arg scripts_dir "$5" || return 1
   println "$__toolchain__with_scripts__out"
 }
 
@@ -88,7 +88,7 @@ toolchain__with_need() {
   @run_awk __toolchain__with_need__out "$__toolchain__DIR/with_need.awk" "$1" \
     --load "$__toolchain__DIR/resolver.awk" \
     --arg tool "$2" \
-    --arg need "$3"
+    --arg need "$3" || return 1
   println "$__toolchain__with_need__out"
 }
 
@@ -104,7 +104,7 @@ args:
   $2  The tool
 PUB_FUN
 toolchain__row() {
-  @run_awk __toolchain__row__out "$__toolchain__DIR/row.awk" "$1" --arg tool "$2"
+  @run_awk __toolchain__row__out "$__toolchain__DIR/row.awk" "$1" --arg tool "$2" || return 1
   println "$__toolchain__row__out"
 }
 
@@ -117,6 +117,6 @@ paired with the tool that dependency is, in the registry's key order.
 PUB_FUN
 toolchain__channel_needs() {
   @run_awk __toolchain__channel_needs__out "$__toolchain__DIR/channel_needs.awk" "$1" \
-    --load "$__toolchain__DIR/names.awk"
+    --load "$__toolchain__DIR/names.awk" || return 1
   println "$__toolchain__channel_needs__out"
 }

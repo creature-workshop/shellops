@@ -51,7 +51,7 @@ testing__imports__import_edges() {
     "$__testing__imports__TESTING_IMPORT_EDGES_READ" \
     --with "$1" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk"
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk" || return 1
   println "$__testing__imports__import_edges__out"
 }
 

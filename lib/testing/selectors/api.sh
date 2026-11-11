@@ -238,7 +238,7 @@ __testing__selectors__claims() {
   @run_awk __testing__selectors__claims__out "$__testing__selectors__DIR/claims.awk" "$1" \
     --arg advisory "$testing__selectors__CONFIDENCE_ADVISORY" \
     --arg shadow "$testing__selectors__MODE_SHADOW" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__selectors__claims__out"
 }
 
@@ -261,7 +261,7 @@ testing__selectors__union() {
     --arg prior "$testing__selectors__CONFIDENCE_PRIOR" \
     --arg ground_truth "$testing__selectors__CONFIDENCE_GROUND_TRUTH" \
     --arg shadow "$testing__selectors__MODE_SHADOW" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__selectors__union__out"
 }
 
@@ -276,7 +276,7 @@ args:
   $1  The selections (from testing__selectors__selections)
 PUB_FUN
 testing__selectors__attribution() {
-  @run_awk __testing__selectors__attribution__out "$__testing__selectors__DIR/attribution.awk" "$1"
+  @run_awk __testing__selectors__attribution__out "$__testing__selectors__DIR/attribution.awk" "$1" || return 1
   println "$__testing__selectors__attribution__out"
 }
 

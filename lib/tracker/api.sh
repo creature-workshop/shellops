@@ -242,7 +242,7 @@ part of a filter its API cannot.
 Usage: tracker__filter_tickets "$tickets" "$filter"
 PUB_FUN
 tracker__filter_tickets() {
-  @run_awk __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.awk" "$1" --with "$2"
+  @run_awk __tracker__filter_tickets__out "$__tracker__DIR/filter_tickets.awk" "$1" --with "$2" || return 1
   println "$__tracker__filter_tickets__out"
 }
 
@@ -415,7 +415,7 @@ tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_plan__plans tracker__plan "$__tracker__declared_plan__scopes" || return 1
   @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
-  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23"
+  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23" || return 1
   println "$__tracker__declared_plan__out"
 }
 
@@ -501,7 +501,7 @@ PUB_FUN
 tracker__declared_states() {
   __tracker__declared_states__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_states__read __tracker__declared_states__of_scope "$__tracker__declared_states__scopes" || return 1
-  @run_awk __tracker__declared_states__out "$__tracker__DIR/declared_states.awk" "$__tracker__declared_states__read"
+  @run_awk __tracker__declared_states__out "$__tracker__DIR/declared_states.awk" "$__tracker__declared_states__read" || return 1
   println "$__tracker__declared_states__out"
 }
 

@@ -20,6 +20,6 @@ Prints <entries> ordered by the highest .priority first, then the earliest
 PUB_FUN
 queue__priority__order() {
   @run_awk __queue__priority__order__out "$SHELLOPS_DIR/lib/queue/priority.awk" "$1" \
-    --load "$SHELLOPS_DIR/lib/queue/order.awk"
+    --load "$SHELLOPS_DIR/lib/queue/order.awk" || return 1
   println "$__queue__priority__order__out"
 }

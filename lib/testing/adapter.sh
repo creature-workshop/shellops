@@ -347,7 +347,7 @@ testing__suites_schema() {
   @run_awk __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" \
     "$__testing__suites_schema__fragments" \
     --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__suites_schema__out"
 }
 

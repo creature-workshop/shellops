@@ -105,6 +105,6 @@ __github__awaiting_record() {
   @run_awk __github__awaiting_record__out \
     "$SHELLOPS_DIR/lib/github/awaiting_author.awk" \
     "$1" \
-    --with "$__github__awaiting_record__reviews"
+    --with "$__github__awaiting_record__reviews" || return 1
   println "$__github__awaiting_record__out"
 }

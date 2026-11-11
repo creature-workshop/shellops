@@ -70,7 +70,7 @@ __testing__metrics__fold_files() {
     "$__testing__metrics__fold_files__records" \
     --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
     --load "$SHELLOPS_DIR/lib/structs/silt/numbers.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__metrics__fold_files__out"
 }
 
@@ -265,6 +265,6 @@ PUB_FUN
 testing__metrics__rollup() {
   @run_awk __testing__metrics__rollup__out "$__testing__metrics__ROLLUP" "$1" \
     --load "$SHELLOPS_DIR/lib/structs/silt/numbers.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__metrics__rollup__out"
 }

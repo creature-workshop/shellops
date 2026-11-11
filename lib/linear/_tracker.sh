@@ -145,7 +145,7 @@ linear__tracker__tickets() {
   @run_awk __linear__tracker__tickets__tickets \
     "$__linear__tracker__DIR/tracker_tickets.awk" \
     "$__linear__tracker__tickets__issues" \
-    --load "$__linear__tracker__DIR/tracker_issue.awk"
+    --load "$__linear__tracker__DIR/tracker_issue.awk" || return 1
   tracker__filter_tickets "$__linear__tracker__tickets__tickets" "$2"
 }
 
@@ -180,7 +180,7 @@ __linear__tracker__states_of_team() {
   @run_awk __linear__tracker__states_of_team__out \
     "$__linear__tracker__DIR/tracker_states.awk" \
     "$1" \
-    --load "$__linear__tracker__DIR/tracker_issue.awk"
+    --load "$__linear__tracker__DIR/tracker_issue.awk" || return 1
   println "$__linear__tracker__states_of_team__out"
 }
 
@@ -189,7 +189,7 @@ Prints the id of the state of the team record <team> named <name>, failing,
 naming the team's states, when it has none of that name.
 FUN
 __linear__tracker__state_id() {
-  @run_awk __linear__tracker__state_id__found "$__linear__tracker__DIR/tracker_state_id.awk" "$1" --arg name "$2"
+  @run_awk __linear__tracker__state_id__found "$__linear__tracker__DIR/tracker_state_id.awk" "$1" --arg name "$2" || return 1
   @unwrap __linear__tracker__state_id__id "$__linear__tracker__state_id__found"
   if ! @defined "$__linear__tracker__state_id__id"; then
     @pluck __linear__tracker__state_id__pluck_27 "$(__linear__tracker__states_of_team "$1")" '.name'
@@ -209,7 +209,7 @@ __linear__tracker__ticket() {
   @run_awk __linear__tracker__ticket__out \
     "$__linear__tracker__DIR/tracker_ticket.awk" \
     "$1" \
-    --load "$__linear__tracker__DIR/tracker_issue.awk"
+    --load "$__linear__tracker__DIR/tracker_issue.awk" || return 1
   println "$__linear__tracker__ticket__out"
 }
 
@@ -232,7 +232,7 @@ linear__tracker__plan() {
   @run_awk __linear__tracker__plan__out \
     "$__linear__tracker__DIR/tracker_plan.awk" \
     "$__linear__tracker__plan__read" \
-    --load "$__linear__tracker__DIR/tracker_issue.awk"
+    --load "$__linear__tracker__DIR/tracker_issue.awk" || return 1
   println "$__linear__tracker__plan__out"
 }
 
@@ -334,7 +334,7 @@ linear__tracker__unlink() {
   @run_awk __linear__tracker__unlink__found \
     "$__linear__tracker__DIR/tracker_relation_id.awk" \
     "$__linear__tracker__unlink__get_47" \
-    --arg blocker "$2"
+    --arg blocker "$2" || return 1
   @unwrap __linear__tracker__unlink__relation "$__linear__tracker__unlink__found"
   if ! @defined "$__linear__tracker__unlink__relation"; then
     return 0

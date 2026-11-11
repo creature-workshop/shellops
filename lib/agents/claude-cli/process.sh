@@ -138,6 +138,6 @@ FUN
 __agents__claude_cli__argv() {
   @run_awk __agents__claude_cli__argv__out "$__agents__claude_cli__ARGV" "$1" \
     --with "$(__agents__claude_cli__new_options)" \
-    --with "$2"
+    --with "$2" || return 1
   println "$__agents__claude_cli__argv__out"
 }

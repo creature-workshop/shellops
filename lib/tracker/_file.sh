@@ -298,7 +298,7 @@ __tracker__file__next_key() {
   @run_awk __tracker__file__next_key__key \
     "$__tracker__file__DIR/file_next_key.awk" \
     "$1" \
-    --arg prefix "$__tracker__file__next_key__get_14"
+    --arg prefix "$__tracker__file__next_key__get_14" || return 1
   @unwrap __tracker__file__next_key__out "$__tracker__file__next_key__key"
   println "$__tracker__file__next_key__out"
 }

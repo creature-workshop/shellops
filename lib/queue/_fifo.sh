@@ -17,6 +17,6 @@ Prints <entries> ordered by the earliest .ready_at first, then the lowest
 PUB_FUN
 queue__fifo__order() {
   @run_awk __queue__fifo__order__out "$SHELLOPS_DIR/lib/queue/fifo.awk" "$1" \
-    --load "$SHELLOPS_DIR/lib/queue/order.awk"
+    --load "$SHELLOPS_DIR/lib/queue/order.awk" || return 1
   println "$__queue__fifo__order__out"
 }

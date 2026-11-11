@@ -199,7 +199,7 @@ Each object has {name, color, description} where name is "category/item".
 Usage: labels__flatten_labels "$merged_labels_json"
 PUB_FUN
 labels__flatten_labels() {
-  @run_awk __labels__flatten_labels__out "$SHELLOPS_DIR/lib/labels/flatten_labels.awk" "$1"
+  @run_awk __labels__flatten_labels__out "$SHELLOPS_DIR/lib/labels/flatten_labels.awk" "$1" || return 1
   println "$__labels__flatten_labels__out"
 }
 
@@ -217,6 +217,6 @@ Normalization is handled internally.
 Usage: labels__diff_labels "$desired_flat" "$actual_forgejo"
 PUB_FUN
 labels__diff_labels() {
-  @run_awk __labels__diff_labels__out "$SHELLOPS_DIR/lib/labels/diff_labels.awk" "$1" --with "$2"
+  @run_awk __labels__diff_labels__out "$SHELLOPS_DIR/lib/labels/diff_labels.awk" "$1" --with "$2" || return 1
   println "$__labels__diff_labels__out"
 }

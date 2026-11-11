@@ -266,7 +266,7 @@ ticket() {
     --arg forge "$ARG_FORGE" \
     --arg sha "$ARG_SHA" \
     --arg url "$__ticket__get_8" \
-    --arg status_name "$(status_name)"
+    --arg status_name "$(status_name)" || return 1
   println "$__ticket__out"
 }
 

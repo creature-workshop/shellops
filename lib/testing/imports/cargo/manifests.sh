@@ -38,7 +38,7 @@ testing__imports__cargo__edges() {
   @run_awk __testing__imports__cargo__edges__out "$__testing__imports__cargo__DIR/edges.awk" \
     "$__testing__imports__cargo__IMPORTS_CARGO_EDGES_LINES" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk"
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk" || return 1
   println "$__testing__imports__cargo__edges__out"
 }
 

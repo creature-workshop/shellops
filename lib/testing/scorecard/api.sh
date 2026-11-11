@@ -305,7 +305,7 @@ FUN
 __testing__scorecard__untested_areas() {
   @run_awk __testing__scorecard__untested_areas__out "$__testing__scorecard__UNTESTED_AREAS" \
     "$(__testing__scorecard__area_rows "$1")" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__untested_areas__out"
 }
 
@@ -326,7 +326,7 @@ __testing__scorecard__undeclared_dirs() {
   @run_awk __testing__scorecard__undeclared_dirs__out "$__testing__scorecard__UNDECLARED_DIRS" \
     "$1" \
     --with "$2" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__undeclared_dirs__out"
 }
 
@@ -481,7 +481,7 @@ __testing__scorecard__unmapped() {
     "$1" \
     --with "$3" \
     --with "$2" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__unmapped__out"
 }
 
@@ -529,7 +529,7 @@ __testing__scorecard__dead_tests() {
   @run_awk __testing__scorecard__dead_tests__out "$__testing__scorecard__DEAD_TESTS" \
     "$1" \
     --with "$2" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__dead_tests__out"
 }
 
@@ -550,7 +550,7 @@ __testing__scorecard__orphans() {
     "$1" \
     --with "$3" \
     --with "$2" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__orphans__out"
 }
 
@@ -563,7 +563,7 @@ FUN
 __testing__scorecard__area_rows() {
   @run_awk __testing__scorecard__area_rows__out "$__testing__scorecard__AREA_ROWS" \
     "$1" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__area_rows__out"
 }
 

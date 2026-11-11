@@ -44,7 +44,7 @@ __gitlab__review_notes() {
   @run_awk __gitlab__review_notes__out \
     "$__gitlab__GRAPHQL_DIR/flatten_mr_notes.awk" \
     "$__gitlab__review_notes__notes" \
-    --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+    --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
   println "$__gitlab__review_notes__out"
 }
 

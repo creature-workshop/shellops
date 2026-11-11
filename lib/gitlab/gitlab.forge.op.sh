@@ -110,7 +110,7 @@ FUN
       "$__gitlab__GRAPHQL_DIR/run_status.awk" \
       "$__gitlab_run_status__commit" \
       --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
-      --load "$__gitlab__GRAPHQL_DIR/runs.awk"
+      --load "$__gitlab__GRAPHQL_DIR/runs.awk" || return 1
     println "$__at_out"
   }
 
@@ -131,7 +131,7 @@ FUN
     __gitlab_landing_at__reviews="$(http__get "$__gitlab_landing_at__endpoint" "$__gitlab_landing_at__http_opts")" || return 1
     @get __at3 "$1" '.sha' ''
     @obj __gitlab_landing_at__read '.reviews' "$__gitlab_landing_at__reviews" '.sha' "$__at3"
-    @run_awk __gitlab_landing_at__iid "$__gitlab__GRAPHQL_DIR/landing_at.awk" "$__gitlab_landing_at__read"
+    @run_awk __gitlab_landing_at__iid "$__gitlab__GRAPHQL_DIR/landing_at.awk" "$__gitlab_landing_at__read" || return 1
     if @null __at4; [ "$__gitlab_landing_at__iid" = "$__at4" ]; then
       @null __at_out
       println "$__at_out"
@@ -146,7 +146,7 @@ FUN
       "$__gitlab__GRAPHQL_DIR/landed.awk" \
       "$__gitlab_landing_at__review" \
       --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
-      --load "$__gitlab__GRAPHQL_DIR/runs.awk"
+      --load "$__gitlab__GRAPHQL_DIR/runs.awk" || return 1
     println "$__at_out"
   }
 
@@ -332,7 +332,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_merge_request.awk" \
       "$__gitlab_get_review__mr" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -537,7 +537,7 @@ FUN
   @list_review_comments() {
     __gitlab_list_review_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.awk" "$__gitlab_list_review_comments__notes"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_conversation_notes.awk" "$__gitlab_list_review_comments__notes" || return 1
     println "$__at_out"
   }
 
@@ -553,7 +553,7 @@ FUN
   @list_review_thread_comments() {
     __gitlab_list_review_thread_comments__notes="$(__gitlab__review_notes "$1")" || return 1
 
-    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_thread_notes.awk" "$__gitlab_list_review_thread_comments__notes"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/mr_thread_notes.awk" "$__gitlab_list_review_thread_comments__notes" || return 1
     println "$__at_out"
   }
 
@@ -655,7 +655,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_labels.awk" \
       "$__gitlab_list_labels__all_labels" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -736,7 +736,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_group_projects.awk" \
       "$__gitlab_list_org_repos__all_nodes" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -840,7 +840,7 @@ FUN
       "$__gitlab__GRAPHQL_DIR/flatten_merged_mrs.awk" \
       "$__gitlab_merged_reviews_since__gitlab_merged_crs__nodes" \
       --load "$__gitlab__GRAPHQL_DIR/shape.awk" \
-      --arg since "$__gitlab_merged_reviews_since__gitlab_merged_crs__since"
+      --arg since "$__gitlab_merged_reviews_since__gitlab_merged_crs__since" || return 1
     println "$__at_out"
   }
 
@@ -1039,7 +1039,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_mrs_awaiting_author.awk" \
       "$__gitlab_reviews_awaiting_author__gitlab_awaiting_author__nodes" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -1173,7 +1173,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_branch_review.awk" \
       "$__gitlab_review_for_branch__mr" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -1219,7 +1219,7 @@ FUN
     @run_awk __at_out \
       "$__gitlab__GRAPHQL_DIR/flatten_branch_review.awk" \
       "$__gitlab_review_pipeline__mr" \
-      --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+      --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
     println "$__at_out"
   }
 
@@ -1326,7 +1326,7 @@ FUN
     __gitlab_running_runs__http_opts="$(__gitlab__http_opts "$__gitlab_running_runs__token")"
 
     __gitlab_running_runs__pipelines="$(http__get "${__gitlab_running_runs__endpoint}?${__gitlab_running_runs__query}" "$__gitlab_running_runs__http_opts")" || return 1
-    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/flatten_pipelines.awk" "$__gitlab_running_runs__pipelines"
+    @run_awk __at_out "$__gitlab__GRAPHQL_DIR/flatten_pipelines.awk" "$__gitlab_running_runs__pipelines" || return 1
     println "$__at_out"
   }
 

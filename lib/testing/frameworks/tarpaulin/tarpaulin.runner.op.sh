@@ -159,7 +159,7 @@ FUN
       "$(cat "$__tarpaulin_coverage_summary__report")" \
       --arg root "$PROJ" \
       --arg suite "$__at4" \
-      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk"
+      --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }
 }

@@ -78,6 +78,6 @@ __testing__trace__observation() {
   @split __testing__trace__observation__split_1 "$__testing__trace__observation__facts"
   @run_awk __testing__trace__observation__out "$__testing__trace__DIR/observation.awk" \
     "$__testing__trace__observation__split_1" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__trace__observation__out"
 }

@@ -84,7 +84,7 @@ carries: every value percent-encoded, the pairs joined with &.
     -> q=name%20%3D%20%27a%27&fields=id%2Cname
 PUB_FUN
 http__query_string() {
-  @run_awk __http__query_string__out "$__http__DIR/query_string.awk" "$1" --load "$__http__DIR/uri.awk"
+  @run_awk __http__query_string__out "$__http__DIR/query_string.awk" "$1" --load "$__http__DIR/uri.awk" || return 1
   println "$__http__query_string__out"
 }
 
@@ -496,7 +496,7 @@ array; empty when the options name none.
   __http__header_flags '{"headers":{"x-api-key":"k"}}'  ->  ["-H","x-api-key: k"]
 FUN
 __http__header_flags() {
-  @run_awk __http__header_flags__out "$__http__DIR/header_flags.awk" "$1"
+  @run_awk __http__header_flags__out "$__http__DIR/header_flags.awk" "$1" || return 1
   println "$__http__header_flags__out"
 }
 

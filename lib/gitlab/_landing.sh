@@ -40,7 +40,7 @@ __gitlab__landing__open_reviews() {
   @run_awk __gitlab__landing__open_reviews__out \
     "$__gitlab__GRAPHQL_DIR/open_reviews.awk" \
     "$__gitlab__landing__open_reviews__open" \
-    --load "$__gitlab__GRAPHQL_DIR/shape.awk"
+    --load "$__gitlab__GRAPHQL_DIR/shape.awk" || return 1
   println "$__gitlab__landing__open_reviews__out"
 }
 
@@ -125,7 +125,7 @@ __gitlab__landing__start() {
   @run_awk __gitlab__landing__start__out \
     "$__gitlab__GRAPHQL_DIR/started_run.awk" \
     "$__gitlab__landing__start__pipeline" \
-    --load "$__gitlab__GRAPHQL_DIR/runs.awk"
+    --load "$__gitlab__GRAPHQL_DIR/runs.awk" || return 1
   println "$__gitlab__landing__start__out"
 }
 

@@ -60,7 +60,7 @@ FUN
       --with "$__at1" \
       --with "$1" \
       --with "$__at3" \
-      --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+      --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
     println "$__at_out"
   }
 }

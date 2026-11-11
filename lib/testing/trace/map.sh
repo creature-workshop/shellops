@@ -250,7 +250,7 @@ __testing__trace__map__plan() {
   @run_awk __testing__trace__map__plan__out "$__testing__trace__map__PLAN" "$__testing__trace__map__plan__prior" \
     --with "$1" \
     --with "$__testing__trace__map__plan__diffs" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__trace__map__plan__out"
 }
 
@@ -276,7 +276,7 @@ __testing__trace__map__diffs() {
     return 0
   fi
   @run_awk __testing__trace__map__diffs__commits "$SHELLOPS_DIR/lib/testing/trace/entry_commits.awk" "$1" \
-    --load "$SHELLOPS_DIR/lib/testing/testing.awk"
+    --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   @obj __testing__trace__map__diffs__obj_17
   @unwrap __testing__trace__map__diffs__unwrap_18 "$2"
   @reduce __testing__trace__map__diffs__out __testing__trace__map__diff \

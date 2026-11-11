@@ -50,7 +50,7 @@ args:
   $1  The repository's root; $PROJ when omitted
 PUB_FUN
 self__dependencies__imports() {
-  @run_awk __self__dependencies__imports__out "$__self__dependencies__IMPORTS" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")"
+  @run_awk __self__dependencies__imports__out "$__self__dependencies__IMPORTS" "$(self__lock__get_section "$__self__dependencies__SECTION" "${1:-}")" || return 1
   println "$__self__dependencies__imports__out"
 }
 
@@ -69,7 +69,7 @@ PUB_FUN
 self__dependencies__set_imports() {
   __self__dependencies__set_imports__section="$(self__lock__get_section "$__self__dependencies__SECTION" "${2:-}")"
   @obj __self__dependencies__set_imports__input '.section' "$__self__dependencies__set_imports__section" '.imports' "$1"
-  @run_awk __self__dependencies__set_imports__section "$__self__dependencies__WITH_IMPORTS" "$__self__dependencies__set_imports__input"
+  @run_awk __self__dependencies__set_imports__section "$__self__dependencies__WITH_IMPORTS" "$__self__dependencies__set_imports__input" || return 1
   self__lock__set_section "$__self__dependencies__SECTION" "$__self__dependencies__set_imports__section" "${2:-}"
 }
 
@@ -108,6 +108,6 @@ args:
   $1  The resolver's registry: {<tool>: {channel, version, origin_dir, ...}}
 PUB_FUN
 self__dependencies__tools_of_registry() {
-  @run_awk __self__dependencies__tools_of_registry__out "$__self__dependencies__TOOLS" "$1"
+  @run_awk __self__dependencies__tools_of_registry__out "$__self__dependencies__TOOLS" "$1" || return 1
   println "$__self__dependencies__tools_of_registry__out"
 }

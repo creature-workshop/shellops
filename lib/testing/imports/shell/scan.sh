@@ -42,7 +42,7 @@ testing__imports__shell__edges() {
     --with "$2" \
     --arg proj "$PROJ" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" \
-    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk"
+    --load "$SHELLOPS_DIR/lib/testing/imports/edges.awk" || return 1
   println "$__testing__imports__shell__edges__out"
 }
 

@@ -203,7 +203,7 @@ args:
 PUB_FUN
 testing__scorecard__findings() {
   @run_awk __testing__scorecard__findings__out "$__testing__scorecard__summary__FINDINGS" "$1" \
-    --load "$__testing__scorecard__RULES"
+    --load "$__testing__scorecard__RULES" || return 1
   println "$__testing__scorecard__findings__out"
 }
 
