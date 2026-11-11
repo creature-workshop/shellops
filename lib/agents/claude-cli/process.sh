@@ -11,7 +11,7 @@ sees the checkout as its working directory the way a person at a terminal
 there would.
 FRAGMENT
 
-__agents__claude_cli__ARGV="$SHELLOPS_DIR/lib/agents/claude-cli/argv.jq"
+__agents__claude_cli__ARGV="$SHELLOPS_DIR/lib/agents/claude-cli/argv.awk"
 __agents__claude_cli__KERNEL_UUID="/proc/sys/kernel/random/uuid"
 
 :<<'FUN'
@@ -123,7 +123,7 @@ Prints the headless command line the run options $1 take for the start $2, as
 an array: the CLI, the flags that make it answer without a terminal, what the
 options add, the session the run belongs to, and the prompt last.
 
-The whole line is one pass of argv.jq over the options laid on the defaults
+The whole line is one pass of argv.awk over the options laid on the defaults
 __agents__claude_cli__new_options names, rather than a call per flag: this CLI takes
 seven optional flags, and asking the options once costs one read however many
 of them a caller named.
@@ -136,8 +136,8 @@ args:
   $2  The start ({agent, run, prompt, key, session_flag})
 FUN
 __agents__claude_cli__argv() {
-  @jq __agents__claude_cli__argv__out "$__agents__claude_cli__ARGV" "$1" \
-    --argjson defaults "$(__agents__claude_cli__new_options)" \
-    --argjson start "$2"
+  @run_awk __agents__claude_cli__argv__out "$__agents__claude_cli__ARGV" "$1" \
+    --with "$(__agents__claude_cli__new_options)" \
+    --with "$2"
   println "$__agents__claude_cli__argv__out"
 }
