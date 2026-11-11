@@ -80,8 +80,7 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testing_kind() {
-  @jq __areas__testing_kind__jq_3 "$SHELLOPS_DIR/lib/areas/testing_kind.jq" "$1"
-  @unwrap __areas__testing_kind__out "$__areas__testing_kind__jq_3"
+  @typeof __areas__testing_kind__out "$1" '.testing'
   println "$__areas__testing_kind__out"
 }
 
