@@ -342,6 +342,17 @@ still-here'
   assert_output "$(printf '0."a":int=3\n0."b":list\n1.0:int=2\n{}')"
 }
 
+@test "@to_json prints a struct as one line of JSON, a scalar and an empty collection among them" {
+  run on_silt '
+    @to_json object "{\"a\": [1, \"two\", null], \"b\": {\"c\": true}, \"d\": {}, \"e\": []}"; println "$object"
+    @obj built .name lib; @to_json built_text "$built"; println "$built_text"
+    @to_json text "\"a b\""; println "$text"
+    @to_json nothing null; println "$nothing"
+  '
+  assert_success
+  assert_output "$(printf '%s\n' '{"a":[1,"two",null],"b":{"c":true},"d":{},"e":[]}' '{"name":"lib"}' '"a b"' 'null')"
+}
+
 @test "@pick keeps the members under the keys given, and @without leaves them out" {
   run on_silt '
     options="{\"title\":\"t\",\"token\":\"s\",\"body\":null}"

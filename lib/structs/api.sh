@@ -1060,6 +1060,23 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
+Returns a struct as one line of JSON, for a value that leaves the process:
+the body of a request, a file another program reads, or a line of a log.
+@dump returns the same JSON over several lines, for a person to read.
+
+Usage: @to_json <result> "$struct"
+
+  @to_json text "$(@obj '.name' lib '.paths' "$(@arr lib)")"  ->  text={"name":"lib","paths":["lib"]}
+PUB_FUN
+@to_json() {
+  __structs__to_json__out="$1"
+  __structs__answer_to "$__structs__to_json__out" '' || return 1
+  shift
+  __structs__dispatch to_json "$@" || return $?
+  __structs__answer_to "$__structs__to_json__out" "$__structs__RESULT"
+}
+
+:<<'PUB_FUN'
 Returns compact single-line form. Fails if the input is not a valid struct.
 
 Usage: @compact <result> "$struct"

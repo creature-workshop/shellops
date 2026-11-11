@@ -1315,6 +1315,15 @@ __structs__silt__from_entries() {
 }
 
 : <<'FUN'
+The SILT half of @to_json: the struct $1 as one line of JSON.
+FUN
+__structs__silt__to_json() {
+  __structs__silt__read "@to_json" "$1" || return 1
+  silt__to_json __structs__silt__to_json__text "$__structs__silt__read__doc" || return 1
+  __structs__RESULT="$__structs__silt__to_json__text"
+}
+
+: <<'FUN'
 The SILT half of @pick: the map $1 with only the members under the keys
 $2... .
 FUN
