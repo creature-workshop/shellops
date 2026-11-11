@@ -1,66 +1,74 @@
 #!/usr/bin/env bats
 
-# Glob matching (lib/testing/jq/testing.jq, glob_regex / matches_any). The
-# construct cases and the sh-case parity sweep share this file: parity is
-# the same matcher held against its reference, not a separate concern.
+# Glob matching (lib/testing/testing.awk, glob_matches / matches_any). The
+# cases for each part of a glob and the sweep against sh case share this
+# file: the sweep is the same matcher compared with its reference, not a
+# separate concern.
 
 setup() {
   load helpers/json_setup.bash
+  load helpers/testing_rules.bash
 }
 
-# Runs one testing.jq def over a JSON input and prints the compact result,
-# through the same -L wiring a production caller uses.
-path_jq() {
-  printf '%s' "$2" | jq -c -L "$SHELLOPS_DIR/lib/testing/jq" "include \"testing\"; $1"
+@test "glob_matches: a literal name matches itself, and its dot is not a wildcard" {
+  run testing_rule glob_matches '["api.sh", "api.sh"]'
+  assert_output 'true'
+  run testing_rule glob_matches '["apixsh", "api.sh"]'
+  assert_output 'false'
 }
 
-@test "glob_regex: a literal name anchors and escapes the dot" {
-  run path_jq 'glob_regex' '"api.sh"'
-  assert_output '"^api\\.sh$"'
+@test "glob_matches: a star matches any run of characters" {
+  run testing_rule glob_matches '["string.api.bats", "*.bats"]'
+  assert_output 'true'
+  run testing_rule glob_matches '[".bats", "*.bats"]'
+  assert_output 'true'
 }
 
-@test "glob_regex: star becomes the any-run wildcard" {
-  run path_jq 'glob_regex' '"*.bats"'
-  assert_output '"^.*\\.bats$"'
+@test "glob_matches: a question mark matches one character" {
+  run testing_rule glob_matches '["a.sh", "?.sh"]'
+  assert_output 'true'
+  run testing_rule glob_matches '["ab.sh", "?.sh"]'
+  assert_output 'false'
 }
 
-@test "glob_regex: question mark matches one character" {
-  run path_jq 'glob_regex' '"?.sh"'
-  assert_output '"^.\\.sh$"'
+@test "glob_matches: a character class keeps its range" {
+  run testing_rule glob_matches '["b.sh", "[a-c].sh"]'
+  assert_output 'true'
+  run testing_rule glob_matches '["d.sh", "[a-c].sh"]'
+  assert_output 'false'
 }
 
-@test "glob_regex: a character class keeps its range" {
-  run path_jq 'glob_regex' '"[a-c].sh"'
-  assert_output '"^[a-c]\\.sh$"'
+@test "glob_matches: a leading bang in a class negates it" {
+  run testing_rule glob_matches '["b.sh", "[!a].sh"]'
+  assert_output 'true'
+  run testing_rule glob_matches '["a.sh", "[!a].sh"]'
+  assert_output 'false'
 }
 
-@test "glob_regex: a leading bang in a class becomes negation" {
-  run path_jq 'glob_regex' '"[!a].sh"'
-  assert_output '"^[^a]\\.sh$"'
-}
-
-@test "glob_regex: an unclosed class is re-read as literal text" {
-  run path_jq 'glob_regex' '"[abc.sh"'
-  assert_output '"^\\[abc\\.sh$"'
+@test "glob_matches: a class that never closes is literal text" {
+  run testing_rule glob_matches '["[abc.sh", "[abc.sh"]'
+  assert_output 'true'
+  run testing_rule glob_matches '["a.sh", "[abc.sh"]'
+  assert_output 'false'
 }
 
 @test "matches_any: true when one glob matches" {
-  run path_jq 'matches_any(["*.go", "*.bats"])' '"string.api.bats"'
+  run testing_rule matches_any '["string.api.bats", ["*.go", "*.bats"]]'
   assert_output 'true'
 }
 
 @test "matches_any: false when none matches" {
-  run path_jq 'matches_any(["*.go", "*.rs"])' '"string.api.bats"'
+  run testing_rule matches_any '["string.api.bats", ["*.go", "*.rs"]]'
   assert_output 'false'
 }
 
 @test "matches_any: an empty glob list never matches" {
-  run path_jq 'matches_any([])' '"string.api.bats"'
+  run testing_rule matches_any '["string.api.bats", []]'
   assert_output 'false'
 }
 
-@test "matches_any: a glob anchors, so a partial name does not match" {
-  run path_jq 'matches_any(["*.bats"])' '"string.api.bats.orig"'
+@test "matches_any: a glob matches the whole name, so a partial name does not match" {
+  run testing_rule matches_any '["string.api.bats.orig", ["*.bats"]]'
   assert_output 'false'
 }
 
@@ -77,11 +85,9 @@ path_jq() {
         $glob) want='true' ;;
         *) want='false' ;;
       esac
-      got="$(jq -cn -L "$SHELLOPS_DIR/lib/testing/jq" --arg n "$name" --arg g "$glob" \
-        'include "testing"; $n | matches_any([$g])'
-      )"
+      got="$(testing_rule matches_any "[\"$name\", [\"$glob\"]]")"
       [ "$got" = "$want" ] ||
-        fail "case and matches_any disagree on name=$name glob=$glob: case=$want jq=$got"
+        fail "case and matches_any disagree on name=$name glob=$glob: case=$want awk=$got"
     done
   done
 }

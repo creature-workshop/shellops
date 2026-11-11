@@ -803,7 +803,6 @@
               "test/testing-frameworks.bats",
               "test/testing-fuzz-commands.bats",
               "test/testing-imports.bats",
-              "test/testing-jq-filters.bats",
               "test/testing-llvm-cov-framework.bats",
               "test/testing-metrics-aggregate.bats",
               "test/testing-metrics-collect.bats",

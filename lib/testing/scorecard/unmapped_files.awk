@@ -35,11 +35,10 @@ function note_covering_paths(__area, __path, __suite, __root) {
 }
 
 # Whether a file, or a directory above it, is one of the covering paths.
-function is_covered(file, __parts, __count, __i, __ancestor) {
-  __count = split(file, __parts, "/")
+function is_covered(file, __above, __count, __i) {
+  __count = ancestors(file, __above)
   for (__i = 1; __i <= __count; __i++) {
-    __ancestor = (__i == 1) ? __parts[1] : __ancestor "/" __parts[__i]
-    if (__ancestor in COVERS) {
+    if (__above[__i] in COVERS) {
       return 1
     }
   }

@@ -21,15 +21,14 @@ function note_package_roots(__root) {
 
 # Whether a package owns a file: the file, or a directory above it, is a
 # package root.
-function owned(file, __parts, __count, __i, __ancestor) {
+function owned(file, __above, __count, __i) {
   if ("." in IS_PACKAGE_ROOT) {
     return 1
   }
 
-  __count = split(file, __parts, "/")
+  __count = ancestors(file, __above)
   for (__i = 1; __i <= __count; __i++) {
-    __ancestor = (__i == 1) ? __parts[1] : __ancestor "/" __parts[__i]
-    if (__ancestor in IS_PACKAGE_ROOT) {
+    if (__above[__i] in IS_PACKAGE_ROOT) {
       return 1
     }
   }

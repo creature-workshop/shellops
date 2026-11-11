@@ -23,13 +23,11 @@ function note_areas_by_path(__area, __path) {
 
 # Files one file under every area that declares the file or a directory
 # above it, the outermost directory first.
-function file_under_areas(file, __parts, __count, __i, __ancestor, __names, __areas, __j) {
-  __count = split(file, __parts, "/")
-  __ancestor = ""
+function file_under_areas(file, __above, __count, __i, __names, __areas, __j) {
+  __count = ancestors(file, __above)
 
   for (__i = 1; __i <= __count; __i++) {
-    __ancestor = (__i == 1) ? __parts[1] : __ancestor "/" __parts[__i]
-    __areas = split(AREAS_AT[__ancestor], __names, "\n")
+    __areas = split(AREAS_AT[__above[__i]], __names, "\n")
     for (__j = 1; __j < __areas; __j++) {
       file_under(__names[__j], file)
     }

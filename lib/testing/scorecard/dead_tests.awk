@@ -17,16 +17,15 @@ function main(line) {
 
 # Reads the tracked files into FILE[1..FILES], and notes each file and
 # every directory above it in IS_TRACKED.
-function read_files(__file, __parts, __count, __i, __ancestor) {
+function read_files(__file, __above, __count, __i) {
   FILES = 0
 
   for (__file = NODE_FIRST[TRACKED]; __file != 0; __file = NODE_NEXT[__file]) {
     FILE[++FILES] = text_of(__file)
 
-    __count = split(FILE[FILES], __parts, "/")
+    __count = ancestors(FILE[FILES], __above)
     for (__i = 1; __i <= __count; __i++) {
-      __ancestor = (__i == 1) ? __parts[1] : __ancestor "/" __parts[__i]
-      IS_TRACKED[__ancestor] = 1
+      IS_TRACKED[__above[__i]] = 1
     }
   }
 }

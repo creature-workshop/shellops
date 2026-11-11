@@ -17,15 +17,6 @@ function main(line) {
   tree_line(line)
 }
 
-# A base name without its last extension: lib/string/api.sh is api, and a
-# name with no extension is itself.
-function stem(path) {
-  path = base_name(path)
-  sub(/\.[^.]*$/, "", path)
-
-  return path
-}
-
 # Notes which areas declare each path, with a newline after each area's
 # name.
 function note_areas_by_path(__area, __path) {
@@ -52,13 +43,11 @@ function read_files(__file, __path) {
 
 # Adds a file to the files of every area that declares it or a directory
 # above it, and its stem to the stems of each.
-function file_under_areas(file, __parts, __count, __i, __ancestor, __names, __areas, __j) {
-  __count = split(file, __parts, "/")
-  __ancestor = ""
+function file_under_areas(file, __above, __count, __i, __names, __areas, __j) {
+  __count = ancestors(file, __above)
 
   for (__i = 1; __i <= __count; __i++) {
-    __ancestor = (__i == 1) ? __parts[1] : __ancestor "/" __parts[__i]
-    __areas = split(AREAS_AT[__ancestor], __names, "\n")
+    __areas = split(AREAS_AT[__above[__i]], __names, "\n")
     for (__j = 1; __j < __areas; __j++) {
       FILES_OF[__names[__j]] = FILES_OF[__names[__j]] file "\n"
       STEMS_OF[__names[__j]] = STEMS_OF[__names[__j]] stem(file) "\n"

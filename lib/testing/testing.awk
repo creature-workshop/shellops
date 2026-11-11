@@ -18,6 +18,29 @@ function base_name(path) {
   return path
 }
 
+# A base name without its last extension: lib/string/api.sh is api, and a
+# name with no extension is itself.
+function stem(path) {
+  path = base_name(path)
+  sub(/\.[^.]*$/, "", path)
+
+  return path
+}
+
+# Fills list with a path and every directory above it, the one nearest
+# the root first. Returns how many there are.
+#
+#   ancestors("lib/string/api.sh", list)
+#   ->  3, and list is lib, lib/string, lib/string/api.sh
+function ancestors(path, list, __parts, __count, __i) {
+  __count = split(path, __parts, "/")
+  for (__i = 1; __i <= __count; __i++) {
+    list[__i] = (__i == 1) ? __parts[1] : list[__i - 1] "/" __parts[__i]
+  }
+
+  return __count
+}
+
 # Whether a path is a file or a directory above it.
 #
 #   covers("lib/string", "lib/string/api.sh")  ->  1
