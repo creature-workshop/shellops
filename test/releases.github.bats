@@ -10,7 +10,7 @@ setup() {
   load helpers/json_setup.bash
 
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$PROJ/manifest.json" .org '"ksoft"' .repo '"tool"'
   source "$SHELLOPS_DIR/lib/releases/github.sh"
 
   # One line per call: the verb and what it was handed.

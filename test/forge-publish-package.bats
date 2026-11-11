@@ -10,7 +10,7 @@ setup() {
 
   cd "$BATS_TEST_TMPDIR" || exit 1
   export PROJ="$BATS_TEST_TMPDIR"
-  jq '.org = "ksoft" | .repo = "tool"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$PROJ/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$PROJ/manifest.json" .org '"ksoft"' .repo '"tool"'
   export FORGEJO_PACKAGE_TOKEN=tok
 
   # One line per upload: the owner, package, version, file name, path and token.

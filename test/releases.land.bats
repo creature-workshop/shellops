@@ -42,7 +42,7 @@ git_w() {
 # A manifest the schema accepts, declaring the counter format and no
 # ecosystem: the manifest fixture with the format added.
 write_manifest() {
-  jq '."version-format" = "counter"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json" '."version-format"' '"counter"'
   @obj __manifest__API_CACHE
 }
 
@@ -95,7 +95,7 @@ origin_tags() {
 }
 
 @test "releases__land__manifest_version: a repository writing the increment format has no trunk name to hold" {
-  jq 'del(."version-format")' "$WORK/manifest.json" > "$WORK/m.json"
+  json_file_without "$WORK/manifest.json" "$WORK/m.json" version-format
   mv "$WORK/m.json" "$WORK/manifest.json"
   @obj __manifest__API_CACHE
 

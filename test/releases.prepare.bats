@@ -131,7 +131,7 @@ write_record_at() {
 # commit sits on top of that tag leaving the tree where it was.
 make_promoted_rc_tree() {
   make_manifest_tree
-  jq 'del(."default-channel")' "$WORK/manifest.json" > "$WORK/manifest.next"
+  json_file_without "$WORK/manifest.json" "$WORK/manifest.next" default-channel
   mv "$WORK/manifest.next" "$WORK/manifest.json"
   releases__record__set_latest 1.2.3-rc.1 "$WORK"
   git -C "$WORK" add manifest.json .ops/lock

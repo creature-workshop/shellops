@@ -180,7 +180,7 @@ mark_additive() {
   stage_record narrow selected impacted_areas 4 40 30
   stage_record wide full_suite no_labels 40 40 100
   for f in "$TESTING_METRICS_DIR"/*.json; do
-    jq '.suites = [{"suite":"engine","runner":"nextest","selected":null,"total":null,"duration_seconds":1,"status":"passed","flaky":2},{"suite":"unit","runner":"bats","selected":null,"total":null,"duration_seconds":1,"status":"passed"}]' "$f" > "$f.tmp"
+    json_file_with "$f" "$f.tmp" .suites '[{"suite":"engine","runner":"nextest","selected":null,"total":null,"duration_seconds":1,"status":"passed","flaky":2},{"suite":"unit","runner":"bats","selected":null,"total":null,"duration_seconds":1,"status":"passed"}]'
     mv "$f.tmp" "$f"
   done
 

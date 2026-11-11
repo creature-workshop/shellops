@@ -65,6 +65,42 @@ count_at() {
 }
 
 : <<'DOC'
+Write the JSON file "$1" to the file "$2" with values put in it. Each pair
+after the two files is a path and the JSON value to put there. The two
+files may be the same file.
+
+  json_file_with manifest.fixture.json "$PROJ/manifest.json" .org '"ksoft"' '."version-format"' '"counter"'
+DOC
+json_file_with() {
+  __json_file_with__to="$2"
+  __json_file_with__struct="$(cat "$1")" || return 1
+  shift 2
+
+  while [ "$#" -ge 2 ]; do
+    @set __json_file_with__struct "$__json_file_with__struct" "$1" "$2" || return 1
+    shift 2
+  done
+  @dump __json_file_with__text "$__json_file_with__struct" || return 1
+  printf '%s\n' "$__json_file_with__text" > "$__json_file_with__to"
+}
+
+: <<'DOC'
+Write the JSON file "$1" to the file "$2" without the members under the
+keys after them. The two files may be the same file.
+
+  json_file_without "$WORK/manifest.json" "$WORK/manifest.json" latest default-channel
+DOC
+json_file_without() {
+  __json_file_without__to="$2"
+  __json_file_without__struct="$(cat "$1")" || return 1
+  shift 2
+
+  @without __json_file_without__struct "$__json_file_without__struct" "$@" || return 1
+  @dump __json_file_without__text "$__json_file_without__struct" || return 1
+  printf '%s\n' "$__json_file_without__text" > "$__json_file_without__to"
+}
+
+: <<'DOC'
 Assert that $output, read as a struct, spells the JSON "$1".
 
   run @arr a b

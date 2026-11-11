@@ -46,7 +46,7 @@ git_w() {
 # one commit on main.
 make_repo() {
   git init -q -b main "$WORK"
-  jq '.org = "ksoft" | .repo = "tool" | ."command-name" = "tool" | .description = "A tool" | .latest = "0.0.1"' "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" > "$WORK/manifest.json"
+  json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$WORK/manifest.json" .org '"ksoft"' .repo '"tool"' '."command-name"' '"tool"' .description '"A tool"' .latest '"0.0.1"'
   git_w add manifest.json
   git_w commit -q -m "manifest"
 }
@@ -108,7 +108,7 @@ tap_target() {
 }
 
 @test "homebrew-tap: a v-prefixed tag keeps the v in the download URL and drops it from the version" {
-  jq '.latest = "2.0.0"' "$WORK/manifest.json" > "$WORK/manifest.next" && mv "$WORK/manifest.next" "$WORK/manifest.json"
+  json_file_with "$WORK/manifest.json" "$WORK/manifest.next" .latest '"2.0.0"' && mv "$WORK/manifest.next" "$WORK/manifest.json"
   git_w add manifest.json
   git_w commit -q -m "chore: release 2.0.0"
   git_w tag -a -m v2.0.0 v2.0.0
