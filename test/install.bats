@@ -5,7 +5,6 @@ setup() {
   load helpers/setup.bash
   REAL_SHELLOPS_DIR="$SHELLOPS_DIR"
   source "$SHELLOPS_DIR/cli/install"
-  import "$SHELLOPS_DIR/lib/toolchain/fixtures.sh"
 
   @obj resolver \
     '.registry' '{}' \
@@ -539,85 +538,50 @@ load_demo_plugin() {
   assert_output false
 }
 
-@test "script channel: a decoy on PATH is not the pinned tool, so the library's answer wins" {
+@test "script channel: a project's installer script provisions the tool even when a plugin is registered for it" {
   reset_state
-  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { printf 'false\n'; }
-API
-  decoy="$(mktemp -d)"
-  printf '#!/bin/sh\n' > "$decoy/faketool"
-  chmod +x "$decoy/faketool"
-  PATH="$decoy:$PATH"
+  load_demo_plugin
+  write_tool_script demo.installer.sh 0
+  write_tool_script demo.uninstaller.sh 0
+  @obj requirements \
+    '.version' 1.2.3 \
+    '.installer_path' "$FAKE_PROJ/plugins/tools/demo.installer.sh" \
+    '.uninstaller_path' "$FAKE_PROJ/plugins/tools/demo.uninstaller.sh"
 
-  @obj at31 '.version' 1.0.0
-  run __toolchain__script_channel__installed faketool "$at31"
+  run __toolchain__script_channel__install demo "$requirements"
   assert_success
-  assert_output "false"
-  rm -rf "$decoy"
+  assert_output "ran demo.installer.sh"
+
+  run __toolchain__script_channel__uninstall demo "$requirements"
+  assert_success
+  assert_output "ran demo.uninstaller.sh"
 }
 
-@test "script channel: the library's answer is the tool's, version and all" {
+@test "script channel probe: a tool the project's installer script provisions is judged by PATH, not by its plugin" {
   reset_state
-  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { [ "$1" = 1.0.0 ] && printf 'true\n' || printf 'false\n'; }
-API
+  load_demo_plugin
+  touch "$FAKE_PROJ/marker"
+  @obj requirements \
+    '.version' 1.2.3 \
+    '.marker' "$FAKE_PROJ/marker" \
+    '.installer_path' "$FAKE_PROJ/plugins/tools/demo.installer.sh"
 
-  @obj at32 '.version' 1.0.0
-  run __toolchain__script_channel__installed faketool "$at32"
-  assert_output "true"
-
-  @obj at33 '.version' 2.0.0
-  run __toolchain__script_channel__installed faketool "$at33"
-  assert_output "false"
+  run __toolchain__script_channel__installed demo "$requirements"
+  assert_output false
 }
 
-@test "script channel: the library's predicate reads what else the tool pins from the requirements" {
+@test "script channel: activating a tool its plugin judges runs the plugin's install, a tool judged by PATH nothing" {
   reset_state
-  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { @get __faketool__installed__get_1 "$2" '.toolchain' ''; [ "$__faketool__installed__get_1" = 1.95.0 ] && printf 'true\n' || printf 'false\n'; }
-API
+  load_demo_plugin
+  @obj requirements '.version' 1.2.3 '.marker' "$FAKE_PROJ/marker"
 
-  @obj at34 '.version' 1.0.0 '.toolchain' 1.95.0
-  run __toolchain__script_channel__installed faketool "$at34"
-  assert_output "true"
+  run __toolchain__script_channel__activate libless "$requirements"
+  assert_success
+  assert_output ""
 
-  @obj at35 '.version' 1.0.0 '.toolchain' nightly
-  run __toolchain__script_channel__installed faketool "$at35"
-  assert_output "false"
-}
-
-@test "script channel: a tool with no library falls back to PATH" {
-  reset_state
-  decoy="$(mktemp -d)"
-  printf '#!/bin/sh\n' > "$decoy/libless"
-  chmod +x "$decoy/libless"
-  PATH="$decoy:$PATH"
-
-  @obj at36 '.version' 1.0.0
-  run __toolchain__script_channel__installed libless "$at36"
-  assert_output "true"
-
-  @obj at37 '.version' 1.0.0
-  run __toolchain__script_channel__installed absent-everywhere "$at37"
-  assert_output "false"
-  rm -rf "$decoy"
-}
-
-@test "script channel: activating a library-backed tool runs its installer, a libless one nothing" {
-  reset_state
-  export INSTALLED_MARK="$BATS_TEST_TMPDIR/installed"
-  mkdir -p "$FAKE_PROJ/plugins/tools"
-  toolchain__fixture_tool_library "$FAKE_SHELLOPS" faketool <<'API'
-faketool__installed() { @true __faketool__installed__out; println "$__faketool__installed__out"; }
-API
-  printf 'touch "$INSTALLED_MARK"\n' > "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
-  @obj requirements '.version' 1.0.0 '.installer_path' "$FAKE_PROJ/plugins/tools/faketool.installer.sh"
-
-  __toolchain__script_channel__activate libless "$requirements"
-  [[ ! -e "$INSTALLED_MARK" ]]
-
-  __toolchain__script_channel__activate faketool "$requirements"
-  [[ -e "$INSTALLED_MARK" ]]
+  run __toolchain__script_channel__activate demo "$requirements"
+  assert_success
+  assert_output "installed demo 1.2.3"
 }
 
 # The demo channel plugin, loaded from a copied-in path the way a project's are.

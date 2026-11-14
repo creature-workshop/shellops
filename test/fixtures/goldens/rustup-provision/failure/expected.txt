@@ -1,0 +1,2 @@
+## stubbing rustup,shell_rc__offer_line failing __rustup__ensure @obj requirements .toolchain 1.95.0; rustup__provision "$requirements"
+!! 1 

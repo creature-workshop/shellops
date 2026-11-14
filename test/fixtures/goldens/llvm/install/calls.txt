@@ -1,0 +1,10 @@
+# The directory the link goes in, in place of /usr/local/bin
+mkdir "$SCENE/bin"
+
+# The package cannot be installed: the install fails and links nothing
+answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip failing system_packages__install llvm__tool__install_strip 14
+ls "$SCENE/bin"
+
+# The package of the major version, and llvm-strip-<version> linked under the plain name
+answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip stubbing system_packages__install llvm__tool__install_strip 14
+readlink "$SCENE/bin/llvm-strip"

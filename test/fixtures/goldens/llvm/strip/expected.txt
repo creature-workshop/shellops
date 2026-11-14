@@ -1,0 +1,2 @@
+## stubbing llvm-strip llvm__strip target/release/mybin
+llvm-strip target/release/mybin

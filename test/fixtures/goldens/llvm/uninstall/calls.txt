@@ -1,0 +1,7 @@
+# llvm-strip as an install leaves it
+mkdir "$SCENE/bin"
+ln -s /usr/bin/llvm-strip-14 "$SCENE/bin/llvm-strip"
+
+# The link is removed, and the system's packages are asked to remove the package
+answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip stubbing system_packages__remove llvm__tool__uninstall_strip 14
+ls "$SCENE/bin"

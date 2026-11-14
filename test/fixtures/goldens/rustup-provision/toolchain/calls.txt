@@ -1,0 +1,8 @@
+# The toolchain with its components, made the default, and cargo's environment offered to the shell rc file
+stubbing __rustup__ensure,rustup,shell_rc__offer_line @arr components rustfmt clippy; @obj requirements .toolchain 1.95.0 .components "$components"; rustup__provision "$requirements"
+
+# The override in place of the toolchain
+stubbing __rustup__ensure,rustup,shell_rc__offer_line @obj requirements .toolchain 1.95.0 .override nightly; rustup__provision "$requirements"
+
+# Stable with no components when the requirements name neither
+stubbing __rustup__ensure,rustup,shell_rc__offer_line @obj requirements .version 1.28.2; rustup__provision "$requirements"

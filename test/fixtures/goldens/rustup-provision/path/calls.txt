@@ -1,0 +1,6 @@
+# Nothing is recorded for later job steps before the install
+ls "$PROJ"
+
+# The install records cargo's bin directory, inside the tools home
+stubbing __rustup__ensure,rustup,shell_rc__offer_line @obj requirements .toolchain 1.95.0; rustup__provision "$requirements"
+cat "$PROJ/.ops/cache/env.sh"

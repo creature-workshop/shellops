@@ -1,0 +1,1 @@
+cargo's bin directory recorded for the job steps after the install

@@ -104,8 +104,6 @@ action              # Action dispatcher (copied to shell/action by init)
 cli/                # Subcommands (standalone executables)
 actions/            # CI actions, resolved recursively by `action`
 lib/                # Sourceable libraries: a module's api.sh, its concerns beside it, and its plugins (*.op.sh)
-plugins/
-  tools/            # Built-in .installer.sh/.uninstaller.sh for the script channel
 builtins/           # Global @type declarations for the .op.sh interpreter
 interpreter/        # Bash .op.sh interpreter + registry emitter
 engine/             # Rust workspace: compiles .ops sources to POSIX sh
@@ -182,13 +180,13 @@ name the same tool. Channels are top-level keys — `system`, `script` (aliased
 ```
 
 The `script` channel provisions a tool through its `<tool>.tool.op.sh`
-plugin when one answers `@install`: one shellops ships under `lib/`, beside
-the module that installs it, or one the project keeps under
-`$TOOLS_PLUGINS_DIR` (default `$PROJ/shell/tools`); `lib/toolchain/tool.sh`
-says what the roles are. Otherwise it runs the tool's `<tool>.installer.sh`
-/ `<tool>.uninstaller.sh` pair, searching shellops' `plugins/tools/` first
-and then `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`), with the
-project's winning. Project-specific channels live beside them in
+plugin: one shellops ships under `lib/`, beside the module that installs
+it, or one the project keeps under `$TOOLS_PLUGINS_DIR` (default
+`$PROJ/shell/tools`); `lib/toolchain/tool.sh` says what the roles are. A
+project that keeps a `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair
+for the tool under `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`) has
+the tool provisioned by that pair instead, whether or not a plugin is
+registered for it. Project-specific channels live beside them in
 `shell/channels/`.
 The `flatpak` channel installs a Flathub application, named by its
 application id, into the user's own Flatpak installation, and puts the

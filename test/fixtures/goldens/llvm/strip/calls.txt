@@ -1,0 +1,2 @@
+# llvm-strip is run on the binary
+stubbing llvm-strip llvm__strip target/release/mybin

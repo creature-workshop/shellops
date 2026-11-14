@@ -545,11 +545,12 @@ The tools declaration:
 Channels:
   A channel is a <name>.channel.op.sh plugin defining @channel.<name>, taken
   from shellops' lib and then from the project's channels directory
-  (lib/toolchain/channel.sh). The "script" channel provisions a tool through its
-  <tool>.tool.op.sh plugin, one shellops ships under lib or one the project
-  keeps in its tools directory (TOOLS_PLUGINS_DIR, default shell/tools), when
-  the plugin answers @install, and otherwise runs its .installer.sh and
-  .uninstaller.sh pair from plugins/tools, project scripts first.
+  (lib/toolchain/channel.sh). The "script" channel runs a tool's .installer.sh
+  and .uninstaller.sh pair when the project keeps one in its scripts directory
+  (TOOLS_SCRIPTS_DIR, default shell/scripts). Otherwise it provisions the tool
+  through its <tool>.tool.op.sh plugin, one shellops ships under lib or one
+  the project keeps in its tools directory (TOOLS_PLUGINS_DIR, default
+  shell/tools).
   The "npm" channel installs a package under a home of its own with Node's
   bundled npm and counts it installed by the version there, so a library with
   nothing on PATH is a tool like any other.
@@ -634,9 +635,8 @@ __tools_api__layer_tools() {
 }
 
 : <<'FUN'
-Records on every tool the installer and uninstaller script it runs, taken
-from shellops' own plugins/tools and then from the project's scripts
-directory, the project's winning. A tool a registered tool plugin
+Records on every tool the installer and uninstaller script the project
+keeps for it in its scripts directory. A tool a registered tool plugin
 provisions needs none. Fails, naming each one, when a tool of the script
 channel has neither a plugin nor its scripts or a script has no
 counterpart; the registry is left untouched then.
@@ -669,18 +669,12 @@ __tools_api__register_script_paths() {
 }
 
 : <<'FUN'
-The paths of every script matching <glob>, from shellops' own plugins/tools
-and then from the project's scripts directory, one per line. The project's
-come last, which is what makes them win.
+The paths of every script matching <glob> in the project's scripts
+directory, one per line. Prints nothing when the project has no scripts
+directory.
 FUN
 __tools_api__script_files() {
-  __tools_api__script_files__shellops_dir="$SHELLOPS_DIR/plugins/tools"
-
-  if [ -d "$__tools_api__script_files__shellops_dir" ]; then
-    find "$__tools_api__script_files__shellops_dir" -name "$1" -print 2>/dev/null
-  fi
-
-  if [ -d "$__tools_api__scripts_dir" ] && [ "$__tools_api__scripts_dir" != "$__tools_api__script_files__shellops_dir" ]; then
+  if [ -d "$__tools_api__scripts_dir" ]; then
     find "$__tools_api__scripts_dir" -name "$1" -print 2>/dev/null
   fi
 }

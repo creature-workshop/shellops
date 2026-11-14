@@ -1,0 +1,1 @@
+llvm__tool__install_strip asks the system's packages for llvm-<version>-tools and links /usr/bin/llvm-strip-<version> at the path llvm-strip is found under. When the package cannot be installed, it fails and links nothing.

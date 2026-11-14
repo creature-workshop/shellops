@@ -1,0 +1,1 @@
+rustup__provision fails when the toolchain cannot be installed. It does not ask rustup to make that toolchain the default, and it offers nothing to the shell rc file.

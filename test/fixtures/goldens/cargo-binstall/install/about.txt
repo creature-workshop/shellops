@@ -1,0 +1,1 @@
+cargo__binstall__tool__install asks for the cargo-binstall release archive of the version, built for the machine's architecture and statically linked against musl, to be installed into cargo's bin directory. It fails when the archive cannot be installed.

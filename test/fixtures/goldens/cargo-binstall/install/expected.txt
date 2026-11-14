@@ -1,0 +1,4 @@
+## answering xplat__arch_uname=aarch64 stubbing cargo__prebuilt__install cargo__binstall__tool__install 1.18.0
+cargo__prebuilt__install cargo-binstall https://github.com/cargo-bins/cargo-binstall/releases/download/v1.18.0/cargo-binstall-aarch64-unknown-linux-musl.tgz <scene>/tools/cargo/bin
+## answering xplat__arch_uname=aarch64 failing cargo__prebuilt__install cargo__binstall__tool__install 1.18.0
+!! 1 

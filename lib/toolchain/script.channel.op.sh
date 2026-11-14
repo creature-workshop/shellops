@@ -3,65 +3,63 @@
 import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
 
 : <<'DOC'
-Channel plugin for the tools shellops and a project provision themselves:
-through the tool's plugin (lib/toolchain/tool.sh) when one is registered
-under its name and answers @install, and otherwise through its installer script pair from
-`plugins/tools` and the project's scripts directory, whose exit status is
-the tool's: an installer that ends in a failing command fails the install,
-and `ops install` reports the tool as failed.
+Channel plugin for the tools shellops and a project provision themselves.
+A project that keeps an installer script pair for a tool in its scripts
+directory has the tool provisioned by that pair, and the script's exit
+status is the tool's: an installer that ends in a failing command fails
+the install, and `ops install` reports the tool as failed. Every other tool
+is provisioned by the tool plugin registered under its name
+(lib/toolchain/tool.sh).
 
 Requirements:
   version           the pinned version, which a plugin reads
-  installer_path    path to the installer script, for a tool with no plugin
-  uninstaller_path  path to the uninstaller script, likewise
+  installer_path    path to the project's installer script, when it keeps one
+  uninstaller_path  path to the project's uninstaller script, likewise
 DOC
 
 : <<'FUN'
-Provisions the tool $1 from its requirements $2: by its plugin when one is
-registered and answers @install, by its installer script otherwise.
+Provisions the tool $1 from its requirements $2: by the project's
+installer script when the requirements name one, by the tool's plugin
+otherwise.
 FUN
 __toolchain__script_channel__install() {
-  if @is_true "$(toolchain__tool__answers "$1" install)"; then
-    toolchain__tool__install "$1" "$2"
+  @get __toolchain__script_channel__install__script "$2" '.installer_path' ''
+
+  if @defined "$__toolchain__script_channel__install__script"; then
+    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__install__script"
   else
-    @get __toolchain__script_channel__install__get_1 "$2" '.installer_path'
-    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__install__get_1"
+    toolchain__tool__install "$1" "$2"
   fi
 }
 
 : <<'FUN'
-Removes the tool $1 from its requirements $2: by its plugin when one is
-registered and answers @uninstall, by its uninstaller script otherwise.
+Removes the tool $1 from its requirements $2: by the project's uninstaller
+script when the requirements name one, by the tool's plugin otherwise.
 FUN
 __toolchain__script_channel__uninstall() {
-  if @is_true "$(toolchain__tool__answers "$1" uninstall)"; then
-    toolchain__tool__uninstall "$1" "$2"
+  @get __toolchain__script_channel__uninstall__script "$2" '.uninstaller_path' ''
+
+  if @defined "$__toolchain__script_channel__uninstall__script"; then
+    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__uninstall__script"
   else
-    @get __toolchain__script_channel__uninstall__get_2 "$2" '.uninstaller_path'
-    __toolchain__script_channel__run_script "$1" "$2" "$__toolchain__script_channel__uninstall__get_2"
+    toolchain__tool__uninstall "$1" "$2"
   fi
 }
 
 : <<'FUN'
 Prints true when the tool $1 with requirements $2 is installed: as its
-plugin judges when it has one answering @installed, as its library judges
-when lib/<tool>/api.sh answers <tool>__installed <version> <requirements>,
-and otherwise by whether a command of its name is on PATH.
+plugin judges when the plugin provisions it and answers @installed, and
+otherwise by whether a command of its name is on PATH.
 
-The library's answer is the difference between "the pinned build is
+The plugin's answer is the difference between "the pinned build is
 installed" and "a command of that name is on PATH", which a snap or a
-distro package satisfies just as well. The library reads the version from
-its first argument and anything else it pins, such as a toolchain and its
-components, from the requirements.
+distro package satisfies just as well.
 
   __toolchain__script_channel__installed tectonic '{"version":"0.15.0"}'  ->  true
 FUN
 __toolchain__script_channel__installed() {
-  if @is_true "$(toolchain__tool__answers "$1" installed)"; then
+  if @is_true "$(__toolchain__script_channel__plugin_judges "$1" "$2")"; then
     toolchain__tool__installed "$1" "$2"
-  elif __toolchain__script_channel__library_answers "$1"; then
-    @get __toolchain__script_channel__installed__get_3 "$2" '.version' ''
-    "${1}__installed" "$__toolchain__script_channel__installed__get_3" "$2"
   else
     @succeeds __toolchain__script_channel__installed__out __toolchain__script_channel__on_path "$1"
     println "$__toolchain__script_channel__installed__out"
@@ -70,34 +68,32 @@ __toolchain__script_channel__installed() {
 
 : <<'FUN'
 Records an installed tool's environment in the checkout by running its
-installer, for a tool whose plugin or library can say it is installed: such
-an install on a version already in the tools home puts it on PATH and into
-the env fragment and does nothing else, which is what a checkout that
-skipped the install is missing. A tool judged installed from PATH alone has
-no environment to record and runs nothing.
+installer, for a tool whose plugin can say it is installed: such an install
+on a version already in the tools home puts it on PATH and into the env
+fragment and does nothing else, which is what a checkout that skipped the
+install is missing. A tool judged installed from PATH alone has no
+environment to record and runs nothing.
 FUN
 __toolchain__script_channel__activate() {
-  if @is_true "$(toolchain__tool__answers "$1" installed)"; then
-    __toolchain__script_channel__install "$1" "$2"
-  elif __toolchain__script_channel__library_answers "$1"; then
+  if @is_true "$(__toolchain__script_channel__plugin_judges "$1" "$2")"; then
     __toolchain__script_channel__install "$1" "$2"
   fi
 }
 
 : <<'FUN'
-Succeeds when lib/<tool>/api.sh exists and defines <tool>__installed, with
-the library imported into this shell so the caller can call it. The import
-happens here rather than in a command substitution, which would load the
-library into a subshell and leave the caller a name it cannot call.
+Prints true when the plugin of the tool $1 decides whether the tool is
+installed, false otherwise: the requirements $2 name no installer script
+of the project's, and the plugin answers @installed.
 FUN
-__toolchain__script_channel__library_answers() {
-  __toolchain__script_channel__library_answers__api="$SHELLOPS_DIR/lib/$1/api.sh"
+__toolchain__script_channel__plugin_judges() {
+  @get __toolchain__script_channel__plugin_judges__script "$2" '.installer_path' ''
 
-  if [ -f "$__toolchain__script_channel__library_answers__api" ]; then
-    import "$__toolchain__script_channel__library_answers__api"
+  if @defined "$__toolchain__script_channel__plugin_judges__script"; then
+    @false __toolchain__script_channel__plugin_judges__out
+    println "$__toolchain__script_channel__plugin_judges__out"
+  else
+    toolchain__tool__answers "$1" installed
   fi
-
-  __toolchain__script_channel__on_path "${1}__installed"
 }
 
 : <<'FUN'
@@ -128,7 +124,7 @@ dependency: sh is the one thing it needs, so it is always installed.
 DOC
 @channel.script() {
   @summary() {
-    println "The tools shellops and a project provision themselves, by plugin or installer script."
+    println "The tools shellops and a project provision themselves, by plugin or by the project's installer script."
   }
 
   @aliases() {

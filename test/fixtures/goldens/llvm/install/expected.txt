@@ -1,0 +1,10 @@
+## mkdir "$SCENE/bin"
+
+## answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip failing system_packages__install llvm__tool__install_strip 14
+!! 1 
+## ls "$SCENE/bin"
+
+## answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip stubbing system_packages__install llvm__tool__install_strip 14
+system_packages__install llvm-14-tools
+## readlink "$SCENE/bin/llvm-strip"
+/usr/bin/llvm-strip-14

@@ -1,0 +1,1 @@
+cargo__binstall__tool__uninstall removes cargo-binstall from cargo's bin directory and nothing else there. It succeeds when cargo-binstall is not installed.

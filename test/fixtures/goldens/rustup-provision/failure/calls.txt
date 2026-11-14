@@ -1,0 +1,2 @@
+# The toolchain cannot be installed: rustup is not asked for a default, and nothing is offered
+stubbing rustup,shell_rc__offer_line failing __rustup__ensure @obj requirements .toolchain 1.95.0; rustup__provision "$requirements"
