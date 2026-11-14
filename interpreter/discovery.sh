@@ -3,17 +3,25 @@
 # TODO(OPS-281): POSIXify this loader -- drop local/[[ ]]/<<</process-subst from
 # the parts not touched by OPS-270.
 
+:<<'FUN'
+Prints one line for every function defined in the shell, the line ending in
+the function's name: a snapshot __shellops_interpreter__discover_new compares
+with a later one. Starts no program.
+
+    __shellops_interpreter__snap  ->  declare -f @do
+                                      declare -f println
+FUN
 __shellops_interpreter__snap() {
-  declare -F | awk '{print $3}'
+  declare -F
 }
 
 :<<'FUN'
-Prints the function names present in <after> and absent from <before> -- the
-functions a source added.
+Prints the lines present in <after> and absent from <before> -- one for each
+function a source added, as __shellops_interpreter__snap prints them.
 
 args:
-  $1  The function-name snapshot taken before the source
-  $2  The function-name snapshot taken after it
+  $1  The snapshot taken before the source
+  $2  The snapshot taken after it
 FUN
 __shellops_interpreter__discover_new() {
   local before="$1"
@@ -30,14 +38,15 @@ __shellops_interpreter__discover_new() {
 :<<'FUN'
 Re-homes a discovered function under a new name and drops the original. The
 function is global, so the eval'd copy outlives this call; the @-prefixed name is
-unset to keep it out of scope.
+unset to keep it out of scope. Starts no program.
 
 args:
   $1  The discovered function name (e.g. @do)
   $2  The name to re-home it under
 FUN
 __shellops_interpreter__rehome_fn() {
-  eval "$(declare -f "$1" | sed "1s/.*/${2} ()/")"
+  __interpreter__shellops_interpreter__rehome_fn__source="$(declare -f "$1")"
+  eval "$2 ()${__interpreter__shellops_interpreter__rehome_fn__source#*\)}"
   unset -f "$1"
 }
 
@@ -88,6 +97,7 @@ __shellops_interpreter__load_contract() {
 
   while IFS= read -r __shellops_interpreter__load_contract__fn; do
     [[ -z "$__shellops_interpreter__load_contract__fn" ]] && continue
+    __shellops_interpreter__load_contract__fn="${__shellops_interpreter__load_contract__fn##* }"  # private-name-check: allow -- every name in this file carries the shellops_ prefix
     __shellops_interpreter__load_contract__cname="${__shellops_interpreter__load_contract__fn#@}"
     case " $__shellops_interpreter__load_contract__roles " in
       *" $__shellops_interpreter__load_contract__cname "*) ;;
@@ -561,7 +571,8 @@ args:
   $1  The ops root
   $2  The .op.sh file just sourced
   $3  The tree's kind ("builtin" or "module")
-  $4  The function names the source added, one per line
+  $4  One line for each function the source added, as
+      __shellops_interpreter__snap prints it
 FUN
 __shellops_interpreter__register_file_types() {
   __shellops_interpreter__register_declared_types "$1" "$2" "$3"
@@ -587,13 +598,14 @@ __shellops_interpreter__register_declared_types() {
 }
 
 :<<'FUN'
-Succeeds when the function names $1, one per line, hold an @operation.*.
+Succeeds when one of the lines $1 ends in the name of an @operation.*. Each
+line is one function, as __shellops_interpreter__snap prints it.
 FUN
 __shellops_interpreter__declares_op() {
   local fn
 
   while IFS= read -r fn; do
-    case "$fn" in
+    case "${fn##* }" in
       @operation.*) return 0 ;;
     esac
   done <<< "$1"

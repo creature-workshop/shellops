@@ -1,0 +1,1 @@
+cargo-binstall removed from cargo's bin directory, and the other binaries left

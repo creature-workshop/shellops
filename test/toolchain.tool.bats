@@ -40,6 +40,23 @@ requirements() {
   assert_equal "$__missing" ""
 }
 
+@test "toolchain__tool__installers: includes every tool shellops installs through a plugin of its own" {
+  run toolchain__tool__installers
+  assert_success
+  for __name in cargo-binstall fnm go llvm-strip node rustup tectonic vercel zig; do
+    assert_output --partial "\"$__name\""
+  done
+}
+
+@test "import of lib/toolchain/tool.sh: a second import in one process does not read the plugin files again" {
+  unset -f @tool.go
+  import "$SHELLOPS_DIR/lib/toolchain/tool.sh"
+  run command -v @tool.go
+  assert_failure
+  run toolchain__tool__registered go
+  assert_output true
+}
+
 @test "toolchain__tool__load_all: a root that is no directory holds no plugins" {
   run toolchain__tool__load_all "$BATS_TEST_TMPDIR/absent"
   assert_success

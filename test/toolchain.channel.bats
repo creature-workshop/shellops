@@ -72,6 +72,13 @@ entry() {
   assert_equal "$__toolchain__channel__ALIASES" "$before"
 }
 
+@test "toolchain__channel__summary: the cargo-binstall channel's summary is the channel's own with the cargo-binstall tool plugin loaded" {
+  assert_equal "$(toolchain__tool__registered cargo-binstall)" true
+
+  run toolchain__channel__summary cargo-binstall
+  assert_output "Rust crates from their prebuilt binaries, with cargo binstall or from the release archive."
+}
+
 @test "toolchain__channel__summary: what the channel installs, in one line, by name or alias" {
   load_fixture_channel
   run toolchain__channel__summary demo

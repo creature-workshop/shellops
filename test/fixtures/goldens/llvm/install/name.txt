@@ -1,0 +1,1 @@
+llvm-strip installed from the system's LLVM tools package and linked under the plain name

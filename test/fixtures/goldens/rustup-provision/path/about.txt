@@ -1,0 +1,1 @@
+rustup__provision records cargo's bin directory, inside the tools home, in the project's .ops/cache/env.sh, which later job steps read.

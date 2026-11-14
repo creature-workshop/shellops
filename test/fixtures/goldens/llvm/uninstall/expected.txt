@@ -1,0 +1,7 @@
+## mkdir "$SCENE/bin"
+
+## ln -s /usr/bin/llvm-strip-14 "$SCENE/bin/llvm-strip"
+
+## answering __llvm__tool__strip_link=$SCENE/bin/llvm-strip stubbing system_packages__remove llvm__tool__uninstall_strip 14
+system_packages__remove llvm-14-tools
+## ls "$SCENE/bin"

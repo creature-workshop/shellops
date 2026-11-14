@@ -1,0 +1,10 @@
+## cargo__binstall__tool__uninstall
+
+## mkdir -p "$SCENE/tools/cargo/bin"
+
+## touch "$SCENE/tools/cargo/bin/cargo-binstall" "$SCENE/tools/cargo/bin/cargo"
+
+## cargo__binstall__tool__uninstall
+
+## ls "$SCENE/tools/cargo/bin"
+cargo

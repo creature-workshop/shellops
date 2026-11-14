@@ -1,0 +1,1 @@
+llvm__tool__uninstall_strip removes the link under the plain name and asks the system's packages to remove llvm-<version>-tools.

@@ -24,8 +24,7 @@ answers @uninstall too: it is an installer, and the script channel
 (lib/toolchain/script.channel.op.sh) provisions its tool through it. A
 plugin that answers neither is a project's own, carrying the roles the
 project's kind adds, and its tool is provisioned by its channel or by the
-installer script pair under plugins/tools and the project's scripts
-directory.
+installer script pair in the project's scripts directory.
 
 A plugin of shellops' own sits beside the module that installs its tool,
 lib/cursor_agent/cursor-agent.tool.op.sh for the Cursor CLI, and importing
@@ -69,8 +68,8 @@ toolchain__tool__names() {
 
 : <<'PUB_FUN'
 Prints the names of every tool plugin that answers @install, as a struct
-array, in load order: the tools the script channel provisions through a
-plugin rather than a script pair.
+array, in load order: the tools the script channel can provision without a
+script pair.
 
     toolchain__tool__installers  ->  ["cursor-agent","claude-code"]
 PUB_FUN
@@ -193,4 +192,20 @@ __toolchain__tool__assert_installer() {
   return 1
 }
 
-toolchain__tool__load_all "$SHELLOPS_DIR/lib"
+: <<'FUN'
+Loads the tool plugins under shellops' own lib/ the first time a process
+imports this module, and nothing on a later import: each plugin and the
+libraries it imports are read once, however many modules import this one.
+A process that moves SHELLOPS_DIR and imports the module again has the
+plugins under the new lib/ loaded as well.
+FUN
+__toolchain__tool__load_own() {
+  if [ "${__toolchain__tool__load_own__loaded_root:-}" = "$SHELLOPS_DIR/lib" ]; then
+    return 0
+  fi
+
+  __toolchain__tool__load_own__loaded_root="$SHELLOPS_DIR/lib"
+  toolchain__tool__load_all "$__toolchain__tool__load_own__loaded_root"
+}
+
+__toolchain__tool__load_own

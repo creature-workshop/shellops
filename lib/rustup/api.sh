@@ -1,6 +1,9 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/rustup/_toolchain.sh"
+import \
+  "$SHELLOPS_DIR/lib/rustup/_toolchain.sh" \
+  "$SHELLOPS_DIR/lib/self/api.sh" \
+  "$SHELLOPS_DIR/lib/shell_rc/api.sh"
 
 : <<'MODULE'
 Where the Rust toolchain lives and how it gets there: the cargo and rustup
@@ -125,6 +128,40 @@ rustup__install() {
 
   rustup__source_cargo_env
   __rustup__ensure_path
+}
+
+: <<'PUB_FUN'
+Installs the Rust toolchain the requirements name, with their components,
+makes it the default, and puts cargo on PATH for this process and for the
+steps after it. Installs rustup first when it is not on PATH. Offers to add
+cargo's environment to the user's shell rc file.
+
+The toolchain is the requirements' override when they have one, which
+`ops install rustup@<toolchain>` sets, and their toolchain otherwise.
+
+  rustup__provision '{"toolchain":"1.95.0","components":["rustfmt","clippy"]}'
+
+args:
+  $1  The requirements: .toolchain (stable when absent), .override and
+      .components (none when absent)
+PUB_FUN
+rustup__provision() {
+  rustup__source_cargo_env
+  @get __rustup__provision__default "$1" '.toolchain' 'stable'
+  @get __rustup__provision__toolchain "$1" '.override' "$__rustup__provision__default"
+  @arr __rustup__provision__none
+  @get __rustup__provision__component_list "$1" '.components' "$__rustup__provision__none"
+  @join __rustup__provision__components "$__rustup__provision__component_list" " "
+
+  # shellcheck disable=SC2086  # component names are single tokens, so the word split is intended
+  __rustup__ensure "$__rustup__provision__toolchain" $__rustup__provision__components || return 1
+  rustup default "$__rustup__provision__toolchain" || return 1
+  __rustup__ensure_path
+
+  # shellcheck disable=SC2016  # the rc file expands $HOME when a shell reads the line
+  shell_rc__offer_line \
+    "Rust's cargo environment" \
+    'source "$HOME/.cargo/env"'
 }
 
 : <<'PUB_FUN'

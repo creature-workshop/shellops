@@ -1,0 +1,10 @@
+# Not installed: there is nothing to remove, and the call succeeds
+cargo__binstall__tool__uninstall
+
+# cargo-binstall beside another binary in cargo's bin directory
+mkdir -p "$SCENE/tools/cargo/bin"
+touch "$SCENE/tools/cargo/bin/cargo-binstall" "$SCENE/tools/cargo/bin/cargo"
+
+# Only cargo-binstall is removed
+cargo__binstall__tool__uninstall
+ls "$SCENE/tools/cargo/bin"

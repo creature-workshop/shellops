@@ -1,0 +1,1 @@
+llvm__strip runs llvm-strip on the binary it is given.

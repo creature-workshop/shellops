@@ -1,0 +1,12 @@
+## stubbing __rustup__ensure,rustup,shell_rc__offer_line @arr components rustfmt clippy; @obj requirements .toolchain 1.95.0 .components "$components"; rustup__provision "$requirements"
+__rustup__ensure 1.95.0 rustfmt clippy
+rustup default 1.95.0
+shell_rc__offer_line Rust's cargo environment source "$HOME/.cargo/env"
+## stubbing __rustup__ensure,rustup,shell_rc__offer_line @obj requirements .toolchain 1.95.0 .override nightly; rustup__provision "$requirements"
+__rustup__ensure nightly
+rustup default nightly
+shell_rc__offer_line Rust's cargo environment source "$HOME/.cargo/env"
+## stubbing __rustup__ensure,rustup,shell_rc__offer_line @obj requirements .version 1.28.2; rustup__provision "$requirements"
+__rustup__ensure stable
+rustup default stable
+shell_rc__offer_line Rust's cargo environment source "$HOME/.cargo/env"

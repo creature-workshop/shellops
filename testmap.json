@@ -77,6 +77,18 @@
               "test/cargo.prebuilt.bats",
               "test/toolchain.channel.bats"
             ]
+          },
+          "areas": {
+            "binstall": {
+              "source": "lib/cargo/binstall",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/cargo.binstall.bats",
+                  "test/toolchain.tool.bats"
+                ]
+              }
+            }
           }
         },
         "certification": {
@@ -398,6 +410,16 @@
             ]
           }
         },
+        "llvm": {
+          "source": "lib/llvm",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/llvm.api.bats",
+              "test/toolchain.tool.bats"
+            ]
+          }
+        },
         "linear": {
           "source": "lib/linear",
           "full_suite": false,
@@ -494,7 +516,8 @@
           "tests": {
             "unit": [
               "test/golang.api.bats",
-              "test/install.bats"
+              "test/install.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -506,7 +529,8 @@
               "test/node.api.bats",
               "test/node.packages.bats",
               "test/install.bats",
-              "test/toolchain.channel.bats"
+              "test/toolchain.channel.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -666,7 +690,9 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/rust.api.bats"
+              "test/rust.api.bats",
+              "test/rustup.provision.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -902,7 +928,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/vercel.api.bats"
+              "test/vercel.api.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -934,7 +961,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/zigbuild.api.bats"
+              "test/zigbuild.api.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -944,7 +972,8 @@
           "tests": {
             "unit": [
               "test/tectonic.api.bats",
-              "test/render.bats"
+              "test/render.bats",
+              "test/toolchain.tool.bats"
             ]
           }
         },
@@ -1268,10 +1297,6 @@
     },
     "builtins": {
       "source": "builtins",
-      "full_suite": true
-    },
-    "tools": {
-      "source": "plugins/tools",
       "full_suite": true
     },
     "docs": {

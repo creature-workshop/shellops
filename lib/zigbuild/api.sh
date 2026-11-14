@@ -4,6 +4,7 @@ import "$SHELLOPS_DIR/lib/xplat/api.sh"
 import "$SHELLOPS_DIR/lib/rust/api.sh"
 import "$SHELLOPS_DIR/lib/http/api.sh"
 import "$SHELLOPS_DIR/lib/self/api.sh"
+import "$SHELLOPS_DIR/lib/llvm/api.sh"
 
 : <<'MODULE'
 Cross-compilation API built on Zig and cargo-zigbuild.
@@ -196,7 +197,7 @@ __zigbuild__is_darwin_triple() {
 
 __zigbuild__strip_macho() {
   if command -v llvm-strip >/dev/null 2>&1; then
-    llvm-strip "$1"
+    llvm__strip "$1"
     return
   fi
 
@@ -210,7 +211,7 @@ __zigbuild__strip_macho() {
 
 __zigbuild__strip_elf() {
   if command -v llvm-strip >/dev/null 2>&1; then
-    llvm-strip "$1"
+    llvm__strip "$1"
     return
   fi
 

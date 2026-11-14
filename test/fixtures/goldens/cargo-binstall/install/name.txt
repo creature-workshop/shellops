@@ -1,0 +1,1 @@
+cargo-binstall installed from the static musl release of the pinned version
