@@ -592,7 +592,7 @@ __tools_api__parse_manifest() {
   @false __tools_api__parse_manifest__found
 
   if [ "$SHELLOPS_DIR" != "$PROJ" ] && @is_true "$(self__config__present tools "$SHELLOPS_DIR")"; then
-    __tools_api__layer_tools "$SHELLOPS_DIR"
+    __tools_api__layer_tools "$SHELLOPS_DIR" "$self__pins__SHELLOPS"
     @true __tools_api__parse_manifest__found
   fi
 
@@ -616,6 +616,9 @@ nothing and is warned about.
 args:
   $1  The repository's root, whose .ops/config/tools.yaml, or ops.lock
       while it has not converted, is read
+  $2  The parent its git trees are reached through: self__pins__SHELLOPS
+      for shellops' own declaration in a consumer, so the consumer fetches
+      them as shellops does; empty for the project's own
 FUN
 __tools_api__layer_tools() {
   __tools_api__layer_tools__lock=$(self__config__load tools "$1")
@@ -630,7 +633,8 @@ __tools_api__layer_tools() {
   resolver=$(toolchain__with_lock \
     "$resolver" \
     "$__tools_api__layer_tools__lock" \
-    "$__tools_api__layer_tools__origin_dir"
+    "$__tools_api__layer_tools__origin_dir" \
+    "${2:-}"
   )
 }
 

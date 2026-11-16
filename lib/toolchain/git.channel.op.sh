@@ -18,16 +18,26 @@ Requirements:
   repository  optional, the URL of the repository; a path relative to
               this project's origin, as .gitmodules writes one, is joined
               to it; "../<tool>.git" when left out
+  via         set by ops install, not declared: self__pins__SHELLOPS on a
+              tree that shellops declares for a consumer, whose repository
+              then resolves as it does for shellops' own checkout
 DOC
 
 : <<'FUN'
 Fetches the tree of the tool $1 at the commit its requirements $2 pin into
-the project's cache, from the repository they name or the one beside this
-project's origin.
+the project's cache, from the repository self__pins__url resolves for it:
+the one they name, the one beside this project's origin, or, for a tree
+shellops declares, the one beside shellops' origin.
 FUN
 __toolchain__git_channel__install() {
-  @get __toolchain__git_channel__install__get_1 "$2" '.repository' ''
-  __toolchain__git_channel__install__url="$(self__pins__url "$PROJ" "$1" "$__toolchain__git_channel__install__get_1" '')" || return 1
+  @get __toolchain__git_channel__install__repository "$2" '.repository' ''
+  @get __toolchain__git_channel__install__via "$2" '.via' ''
+  __toolchain__git_channel__install__url="$(self__pins__url \
+    "$PROJ" \
+    "$1" \
+    "$__toolchain__git_channel__install__repository" \
+    "$__toolchain__git_channel__install__via"
+  )" || return 1
   @get __toolchain__git_channel__install__get_2 "$2" '.version'
   self__cache__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$__toolchain__git_channel__install__get_2"
 }

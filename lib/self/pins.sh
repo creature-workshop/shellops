@@ -19,9 +19,9 @@ shellops', and a name both locks carry is the consumer's.
 
 A dependency is fetched from beside the repository that reached it, as
 git resolves "../<name>.git": this repository's origin for a direct entry
-naming no repository, the parent's for one reached through it, whatever
-the parent declared. One lock then serves every host that holds the
-siblings. <NAME>_URL in the environment names the repository instead.
+naming no repository, the parent's for one reached through it, shellops'
+for a tree shellops declares. One lock then serves every host that holds
+the siblings. <NAME>_URL in the environment names the repository instead.
 
 Environment:
   The boot resolves a repository only for a tree that is absent, so a copy
@@ -76,6 +76,9 @@ __self__pins__SOURCES=""
 
 # CONST: The commits pinned so far in one run, as "<name>=<commit>" words, so a child finds its parent's tree.
 __self__pins__COMMITS=""
+
+# PUB_CONST: The parent a lock entry names for a tree that shellops declares as a tool of a consumer, which resolves against the shellops checkout the shell runs on.
+self__pins__SHELLOPS='shellops'
 
 : <<'PUB_FUN'
 Prints the cache the repository <root> keeps its git trees in.
@@ -404,17 +407,22 @@ __self__pins__variable() {
 
 : <<'PUB_FUN'
 Prints the repository the dependency <name> is fetched from: <NAME>_URL
-from the environment when set; else, for a dependency reached through the
-parent <via>, the repository beside the parent's, whatever <repository>
-says; else <repository> as it is when it names a repository on its own,
-or resolved against the origin of <root> when it is relative; else, with
-no <repository>, the repository beside the origin of <root>. The parent
-must have been remembered with self__pins__remember. Fails, saying so,
-when the repository is beside the origin of <root> and <root> has none.
+from the environment when set; else, for a tree that shellops declares,
+reached through self__pins__SHELLOPS when no dependency of that name was
+remembered, the repository shellops' own checkout resolves for it; else,
+for a dependency reached through the parent <via>, the repository beside
+the parent's, whatever <repository> says; else <repository> as it is when
+it names a repository on its own, or resolved against the origin of
+<root> when it is relative; else, with no <repository>, the repository
+beside the origin of <root>. The parent must have been remembered with
+self__pins__remember. Fails, saying so, when the repository is beside the
+origin of <root> and <root> has none.
 
   self__pins__url /p strata '' ''                                        ->  https://forge/ksoft/strata.git
   self__pins__url /p shell-logs https://elsewhere/shell-logs.git strata  ->  https://forge/ksoft/shell-logs.git
   self__pins__url /p shell-docs https://forge/x/shell-docs.git ''        ->  https://forge/x/shell-docs.git
+  self__pins__url /p shell-docs '' shellops                              ->  https://forge/ksoft/shell-docs.git
+                                                                             (shellops' origin: https://forge/ksoft/shellops.git)
 
 Usage: self__pins__url <root> <name> <repository> <via>
 PUB_FUN
@@ -423,6 +431,10 @@ self__pins__url() {
   if [ -n "$__self__pins__url__override" ]; then  # structs-lint: allow -- plain shell, loaded before structs
     println "$__self__pins__url__override"
     return 0
+  fi
+  if [ "$(__self__pins__declared_by_shellops "$4")" = true ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    self__pins__url "$SHELLOPS_DIR" "$2" "${3:-}" ''
+    return
   fi
   if [ -n "$4" ]; then
     __self__pins__url__parent="$(__self__pins__url_of "$1" "$4")" || return 1
@@ -435,6 +447,22 @@ self__pins__url() {
   fi
   __self__pins__url__base="$(git__trees__origin "$1")" || return 1
   git__trees__url "../$2.git" "$__self__pins__url__base"
+}
+
+: <<'FUN'
+Prints true when an entry reached through <via> is a tree that shellops
+declares: <via> is self__pins__SHELLOPS and no dependency of that name was
+remembered in this run. Prints false otherwise, so a lock that pins a
+dependency named shellops resolves its children beside it as any parent's.
+
+Usage: __self__pins__declared_by_shellops <via>
+FUN
+__self__pins__declared_by_shellops() {
+  if [ "$1" = "$self__pins__SHELLOPS" ] && [ -z "$(__self__pins__lookup "$__self__pins__SOURCES" "$1")" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    printf 'true\n'
+  else
+    printf 'false\n'
+  fi
 }
 
 : <<'FUN'

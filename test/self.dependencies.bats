@@ -76,7 +76,7 @@ setup() {
   assert_equal "$at19" "abc123"
 }
 
-@test "self__dependencies__tools_of_registry: the registry by channel, the git channel kept, without the channel and the origin of each entry" {
+@test "self__dependencies__tools_of_registry: the registry by channel, the git channel kept with the parent a tree is reached through, without the channel and the origin of each entry" {
   run self__dependencies__tools_of_registry "$(cat "$SHELLOPS_DIR/lib/self/dependencies/registry.fixture.json")"
   assert_success
   [ "$(sorted_json_of "$output")" = "$(sorted_json_of "$(cat "$SHELLOPS_DIR/lib/self/dependencies/tools.fixture.json")")" ]

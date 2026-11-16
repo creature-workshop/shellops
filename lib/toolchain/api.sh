@@ -20,19 +20,28 @@ __toolchain__DIR="$SHELLOPS_DIR/lib/toolchain"
 The resolver with the tools <lock> names layered onto its registry. Each
 entry gains the channel it was listed under and <origin_dir>, the directory
 the lock was read from, which is what a postinstall script's path is
-relative to. A tool the registry already holds takes the lock's entry
-whole, so a lock layered later wins the tools both name.
+relative to. Each tree of the git channel also gains <via>, when given:
+the parent it is reached through, which the lock records and which
+self__pins__url resolves its repository by. A tool the registry already
+holds takes the lock's entry whole, so a lock layered later wins the tools
+both name.
+
+  toolchain__with_lock "$resolver" "$shellops_tools" /p/shell/.ops shellops
+    ->  .registry."shell-docs" = {"version":"141d...","channel":"git","origin_dir":"/p/shell/.ops","via":"shellops"}
 
 args:
   $1  The resolver
   $2  The lock, as a struct
   $3  The directory the lock was read from
+  $4  The parent the lock's git trees are reached through; optional, and
+      empty for a project's own lock
 PUB_FUN
 toolchain__with_lock() {
   @run_awk __toolchain__with_lock__out "$__toolchain__DIR/with_lock.awk" "$1" \
     --load "$__toolchain__DIR/resolver.awk" \
     --with "$2" \
-    --arg origin_dir "$3" || return 1
+    --arg origin_dir "$3" \
+    --arg via "${4:-}" || return 1
   println "$__toolchain__with_lock__out"
 }
 

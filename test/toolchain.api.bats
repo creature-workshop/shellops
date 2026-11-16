@@ -38,6 +38,24 @@ setup() {
   assert_equal "$at7" /proj
 }
 
+@test "toolchain__with_lock: a git tree records the parent it is reached through when one is given, a tool of another channel does not, and a project's own lock records none" {
+  run toolchain__with_lock "$RESOLVER" \
+    '{"system":{"jq":{"version":"1.7.1"}},"git":{"shell-docs":{"version":"141d"}}}' \
+    /p/shell/.ops \
+    shellops
+
+  @get at10 "$output" '.registry."shell-docs".via' ''
+  assert_equal "$at10" shellops
+  @get at11 "$output" '.registry."shell-docs".origin_dir'
+  assert_equal "$at11" /p/shell/.ops
+  @get at12 "$output" '.registry."jq".via' ''
+  assert_equal "$at12" ''
+
+  run toolchain__with_lock "$RESOLVER" '{"git":{"shell-docs":{"version":"141d"}}}' /p
+  @get at13 "$output" '.registry."shell-docs".via' ''
+  assert_equal "$at13" ''
+}
+
 @test "toolchain__with_lock: an empty lock leaves the registry as it was" {
   run toolchain__with_lock "$RESOLVER" '{}' /repo
   @get at8 "$output" '.registry'
