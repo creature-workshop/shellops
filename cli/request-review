@@ -171,11 +171,13 @@ reviewer_mentions() {
 One username as a forge mention. @map hands each element over still JSON-encoded,
 so the name is unwrapped before the forge spells it.
 
-Usage: mention '"jerrod"'   # -> @jerrod
+Usage: mention result '"jerrod"'   # -> result=@jerrod
+
+The result is assigned to the variable that $1 names.
 FUN
 mention() {
-  @unwrap __mention__unwrap_7 "$1"
-  forge__mention "$__mention__unwrap_7"
+  @unwrap __mention__username "$2"
+  @copy "$1" "$(forge__mention "$__mention__username")"
 }
 
 : <<'FUN'

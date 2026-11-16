@@ -209,12 +209,13 @@ areas__to_label_items() {
 item.
 
 args:
-  $1  The accumulator (label items object)
-  $2  The entry (its key is the dotted area name, its value the area)
+  $1  The variable that receives the result
+  $2  The accumulator (label items object)
+  $3  The entry (its key is the dotted area name, its value the area)
 FUN
 __areas__area_to_label_item() {
-  @get __areas__area_to_label_item__name "$2" '.key'
-  @get __areas__area_to_label_item__paths "$2" '.value.paths'
+  @get __areas__area_to_label_item__name "$3" '.key'
+  @get __areas__area_to_label_item__paths "$3" '.value.paths'
   @join __areas__area_to_label_item__joined "$__areas__area_to_label_item__paths" ", "
 
   if ! @defined "$__areas__area_to_label_item__joined"; then
@@ -223,6 +224,5 @@ __areas__area_to_label_item() {
     __areas__area_to_label_item__desc="Source: $__areas__area_to_label_item__joined"
   fi
 
-  @set __areas__area_to_label_item__out "$1" ".\"$__areas__area_to_label_item__name\"" "$__areas__area_to_label_item__desc"
-  println "$__areas__area_to_label_item__out"
+  @set "$1" "$2" ".\"$__areas__area_to_label_item__name\"" "$__areas__area_to_label_item__desc"
 }

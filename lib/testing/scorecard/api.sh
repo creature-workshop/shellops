@@ -571,13 +571,14 @@ __testing__scorecard__area_rows() {
 @reduce callback: adds one array's length to a running count.
 
 args:
-  $1  The accumulator (running total)
-  $2  The array
+  $1  The variable that receives the result
+  $2  The accumulator (running total)
+  $3  The array
 FUN
 __testing__scorecard__add_len() {
-  __testing__scorecard__add_len__total="$1"
-  @len __testing__scorecard__add_len__len "$2" || return 1
-  echo "$(( __testing__scorecard__add_len__total + __testing__scorecard__add_len__len ))"
+  __testing__scorecard__add_len__total="$2"
+  @len __testing__scorecard__add_len__len "$3" || return 1
+  @copy "$1" "$(( __testing__scorecard__add_len__total + __testing__scorecard__add_len__len ))"
 }
 
 :<<'FUN'

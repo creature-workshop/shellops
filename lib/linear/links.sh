@@ -130,15 +130,17 @@ __linear__links__append_group() {
 }
 
 :<<'FUN'
-@reduce callback: the document $1 with the line for the wrapped id $2 added,
+@reduce callback: the document $2 with the line for the wrapped id $3 added,
 the id as a link titled by its issue, then where and how it was named, read
-from the panel's context $3.
+from the panel's context $4.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__links__append_issue_line() {
-  @unwrap __linear__links__append_issue_line__ref "$2"
-  @get __linear__links__append_issue_line__issues "$3" '.issues'
-  @get __linear__links__append_issue_line__records "$3" '.records'
-  @get __linear__links__append_issue_line__prefix "$3" '.prefix' ''
+  @unwrap __linear__links__append_issue_line__ref "$3"
+  @get __linear__links__append_issue_line__issues "$4" '.issues'
+  @get __linear__links__append_issue_line__records "$4" '.records'
+  @get __linear__links__append_issue_line__prefix "$4" '.prefix' ''
   __linear__links__append_issue_line__issue="$(
     __linear__links__issue_by_identifier "$__linear__links__append_issue_line__issues" "$__linear__links__append_issue_line__ref"
   )"
@@ -152,7 +154,7 @@ __linear__links__append_issue_line() {
     __linear__links__mention_phrases "$__linear__links__append_issue_line__records" "$__linear__links__append_issue_line__ref"
   )"
 
-  markdown__bullet "$1" "$__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)"
+  @copy "$1" "$(markdown__bullet "$2" "$__linear__links__append_issue_line__item ($__linear__links__append_issue_line__named)")"
 }
 
 :<<'FUN'
@@ -172,19 +174,20 @@ __linear__links__mention_phrases() {
 }
 
 :<<'FUN'
-@map callback: the phrase for the record $1, how it was named and where,
+@map callback: the phrase for the record $2, how it was named and where,
 wrapped for the array it joins.
 
-  __linear__links__phrase '{"id": "OPS-1", "where": "thread", "how": "mention"}'  ->  "named in a thread on the diff"
+  __linear__links__phrase result '{"id": "OPS-1", "where": "thread", "how": "mention"}'  ->  result="named in a thread on the diff"
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__links__phrase() {
-  @get __linear__links__phrase__get_1 "$1" '.how'
-  __linear__links__phrase__how="$(__linear__links__how_phrase "$__linear__links__phrase__get_1")"
-  @get __linear__links__phrase__get_2 "$1" '.where'
-  __linear__links__phrase__where="$(__linear__links__where_phrase "$__linear__links__phrase__get_2")"
+  @get __linear__links__phrase__how_code "$2" '.how'
+  __linear__links__phrase__how="$(__linear__links__how_phrase "$__linear__links__phrase__how_code")"
+  @get __linear__links__phrase__where_code "$2" '.where'
+  __linear__links__phrase__where="$(__linear__links__where_phrase "$__linear__links__phrase__where_code")"
 
-  @wrap __linear__links__phrase__out "$__linear__links__phrase__how $__linear__links__phrase__where"
-  println "$__linear__links__phrase__out"
+  @wrap "$1" "$__linear__links__phrase__how $__linear__links__phrase__where"
 }
 
 :<<'FUN'

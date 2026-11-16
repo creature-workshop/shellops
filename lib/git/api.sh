@@ -141,16 +141,16 @@ git__trees_match_outside() {
 }
 
 :<<'FUN'
-@map callback: the wrapped path $1 spelled from the repository root, with the
-root's own prefix dropped from an absolute one.
+@map callback: assigns to the variable $1 the wrapped path $2 spelled from the
+repository root, with the root's own prefix dropped from an absolute one.
 
-  __git__path_from_root '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (repository at /p)
+  __git__path_from_root path '"/p/engine/Cargo.toml"'  ->  path=engine/Cargo.toml   (repository at /p)
 FUN
 __git__path_from_root() {
-  @unwrap __git__path_from_root__path "$1"
+  @unwrap __git__path_from_root__path "$2"
   __git__path_from_root__root="$(__git__repo)"
 
-  printf '%s\n' "${__git__path_from_root__path#"$__git__path_from_root__root"/}"
+  @copy "$1" "${__git__path_from_root__path#"$__git__path_from_root__root"/}"
 }
 
 :<<'FUN'

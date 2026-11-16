@@ -223,15 +223,16 @@ __testing__adapter__missing_contract() {
 Maps one contract suffix to the function name "<id>_<suffix>" when that function
 is undefined, or to "" when it is defined.
 
-  $1 suffix (wrapped)   $2 id
+  $1 The variable that receives the result
+  $2 suffix (wrapped)   $3 id
 FUN
 __testing__adapter__missing_fn() {
-  @unwrap __testing__adapter__missing_fn__unwrap_6 "$1"
-  __testing__adapter__missing_fn__fn="${2}_$__testing__adapter__missing_fn__unwrap_6"
+  @unwrap __testing__adapter__missing_fn__suffix "$2"
+  __testing__adapter__missing_fn__fn="${3}_$__testing__adapter__missing_fn__suffix"
   if command -v "$__testing__adapter__missing_fn__fn" >/dev/null 2>&1; then
-    printf ''
+    @copy "$1" ''
   else
-    printf '%s' "$__testing__adapter__missing_fn__fn"
+    @copy "$1" "$__testing__adapter__missing_fn__fn"
   fi
 }
 
@@ -356,10 +357,11 @@ suite-config fragment plus the full ordered discovery enum ("default" followed
 by the runner's opted-in strategies). The schema composer generates the
 fragment's `discovery` property from this enum.
 
-  $1 acc (object)   $2 id (wrapped)
+  $1 The variable that receives the result
+  $2 acc (object)   $3 id (wrapped)
 FUN
 __testing__adapter__collect_fragment() {
-  @unwrap __testing__adapter__collect_fragment__id "$2"
+  @unwrap __testing__adapter__collect_fragment__id "$3"
 
   @arr __testing__adapter__collect_fragment__arr_9 default
   @concat __testing__adapter__collect_fragment__discovery \
@@ -370,9 +372,8 @@ __testing__adapter__collect_fragment() {
     '.schema' "$("${__testing__adapter__collect_fragment__id}_suite_schema")" \
     '.discovery' "$__testing__adapter__collect_fragment__discovery"
 
-  @set __testing__adapter__collect_fragment__out "$1" ".\"$__testing__adapter__collect_fragment__id\"" \
+  @set "$1" "$2" ".\"$__testing__adapter__collect_fragment__id\"" \
     "$__testing__adapter__collect_fragment__entry"
-  println "$__testing__adapter__collect_fragment__out"
 }
 
 :<<'PUB_FUN'
@@ -418,11 +419,12 @@ testing__effective_suites() {
 with the manifest overrides) into the accumulating object.
 
 args:
-  $1  The accumulator (effective-suites object)
-  $2  The suite entry ({key, value})
+  $1  The variable that receives the result
+  $2  The accumulator (effective-suites object)
+  $3  The suite entry ({key, value})
 FUN
 __testing__adapter__merge_effective() {
-  @let "$2" __testing__adapter__merge_effective__ key value
+  @let "$3" __testing__adapter__merge_effective__ key value
   __testing__adapter__merge_effective__suite="$__testing__adapter__merge_effective__key"
   __testing__adapter__merge_effective__cfg="$__testing__adapter__merge_effective__value"
   @unlet __testing__adapter__merge_effective__ key value
@@ -438,9 +440,8 @@ __testing__adapter__merge_effective() {
     "$__testing__adapter__merge_effective__runner")"
 
   @merge __testing__adapter__merge_effective__merge_12 "$__testing__adapter__merge_effective__defaults" "$__testing__adapter__merge_effective__cfg"
-  @set __testing__adapter__merge_effective__out "$1" ".\"$__testing__adapter__merge_effective__suite\"" \
+  @set "$1" "$2" ".\"$__testing__adapter__merge_effective__suite\"" \
     "$__testing__adapter__merge_effective__merge_12"
-  println "$__testing__adapter__merge_effective__out"
 }
 
 :<<'PUB_FUN'

@@ -157,21 +157,22 @@ link_is_to_repository() {
 }
 
 : <<'FUN'
-@reduce callback: adds the issue $2 to the array $1 when one of its links is
-a code review of the repository at the path $3, and leaves the array as it
+@reduce callback: adds the issue $3 to the array $2 when one of its links is
+a code review of the repository at the path $4, and leaves the array as it
 is otherwise.
+
+The result is assigned to the variable that $1 names.
 FUN
 keep_issue_of() {
-  @get __keep_issue_of__attachments "$2" '.attachments.nodes'
+  @get __keep_issue_of__attachments "$3" '.attachments.nodes'
   __keep_issue_of__links="$(linear__reviews__links "$__keep_issue_of__attachments")"
-  @filter __keep_issue_of__ours "$__keep_issue_of__links" link_is_to_repository "$3"
+  @filter __keep_issue_of__ours "$__keep_issue_of__links" link_is_to_repository "$4"
   if @empty "$__keep_issue_of__ours"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @push __keep_issue_of__out "$1" "$2"
-  println "$__keep_issue_of__out"
+  @push "$1" "$2" "$3"
 }
 
 : <<'FUN'
@@ -250,26 +251,27 @@ issue_filter() {
 }
 
 : <<'FUN'
-@map callback: judges the issue $1 by the code reviews its attachments link
-to on this forge, and prints the issue with its status, the refs of its
+@map callback: judges the issue $2 by the code reviews its attachments link
+to on this forge, and gives back the issue with its status, the refs of its
 merged code reviews and the state of each of the others.
 
-  judge_issue "$issue" "$forge_options"
-    -> {"status": "closed", "merged": ["org/tool!7"],
+  judge_issue result "$issue" "$forge_options"
+    -> result={"status": "closed", "merged": ["org/tool!7"],
         "unmerged": [{"ref": "org/tool!5", "state": "closed"}],
         "identifier": "OPS-12", "id": "...", "team": "OPS"}
 
-Usage: judge_issue "$issue" "$forge_options"
+Usage: judge_issue result "$issue" "$forge_options"
+
+The result is assigned to the variable that $1 names.
 FUN
 judge_issue() {
-  @let "$1" __judge_issue__ id identifier team.key attachments.nodes
-  __judge_issue__judgement="$(linear__reviews__judgement "$__judge_issue__attachments_nodes" "$2")"
+  @let "$2" __judge_issue__ id identifier team.key attachments.nodes
+  __judge_issue__judgement="$(linear__reviews__judgement "$__judge_issue__attachments_nodes" "$3")"
 
-  @set __judge_issue__out "$__judge_issue__judgement" \
+  @set "$1" "$__judge_issue__judgement" \
     '.identifier' "$__judge_issue__identifier" \
     '.id' "$__judge_issue__id" \
     '.team' "$__judge_issue__team_key"
-  println "$__judge_issue__out"
   @unlet __judge_issue__ id identifier team.key attachments.nodes
 }
 
@@ -307,14 +309,15 @@ refs_with_states() {
 }
 
 : <<'FUN'
-@map callback: prints the code review $1 as its ref and its state in one
+@map callback: gives back the code review $2 as its ref and its state in one
 word pair, wrapped for the array it joins.
+
+The result is assigned to the variable that $1 names.
 FUN
 ref_with_state() {
-  @get __ref_with_state__get_8 "$1" '.ref'
-  @get __ref_with_state__get_9 "$1" '.state'
-  @wrap __ref_with_state__out "$__ref_with_state__get_8 $__ref_with_state__get_9"
-  println "$__ref_with_state__out"
+  @get __ref_with_state__ref "$2" '.ref'
+  @get __ref_with_state__state "$2" '.state'
+  @wrap "$1" "$__ref_with_state__ref $__ref_with_state__state"
 }
 
 : <<'FUN'
@@ -385,12 +388,13 @@ comment_body() {
 }
 
 : <<'FUN'
-@map callback: wraps the ref $1 in backticks.
+@map callback: wraps the ref $2 in backticks.
+
+The result is assigned to the variable that $1 names.
 FUN
 quoted_ref() {
-  @unwrap __quoted_ref__unwrap_16 "$1"
-  @wrap __quoted_ref__out "\`$__quoted_ref__unwrap_16\`"
-  println "$__quoted_ref__out"
+  @unwrap __quoted_ref__ref "$2"
+  @wrap "$1" "\`$__quoted_ref__ref\`"
 }
 
 case "$0" in

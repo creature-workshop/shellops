@@ -123,11 +123,10 @@ xplat__build_triples() {
 }
 
 __xplat__concat_target_triples() {
-  __xplat__concat_target_triples__acc="$1"
-  __xplat__concat_target_triples__target="$2"
+  __xplat__concat_target_triples__acc="$2"
+  __xplat__concat_target_triples__target="$3"
   __xplat__concat_target_triples__triples="$(__xplat__expand_target "$__xplat__concat_target_triples__target")"
-  @concat __xplat__concat_target_triples__out "$__xplat__concat_target_triples__acc" "$__xplat__concat_target_triples__triples"
-  println "$__xplat__concat_target_triples__out"
+  @concat "$1" "$__xplat__concat_target_triples__acc" "$__xplat__concat_target_triples__triples"
 }
 
 __xplat__expand_target() {
@@ -143,11 +142,11 @@ __xplat__expand_target() {
 }
 
 __xplat__arch_to_triple() {
-  __xplat__arch_to_triple__vendor="$2"
-  __xplat__arch_to_triple__os="$3"
-  __xplat__arch_to_triple__abi="$4"
+  __xplat__arch_to_triple__vendor="$3"
+  __xplat__arch_to_triple__os="$4"
+  __xplat__arch_to_triple__abi="$5"
 
-  @get __xplat__arch_to_triple__arch "$1" '.'
+  @get __xplat__arch_to_triple__arch "$2" '.'
 
   if @defined "$__xplat__arch_to_triple__abi"; then
     __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os" "$__xplat__arch_to_triple__abi")"
@@ -155,8 +154,7 @@ __xplat__arch_to_triple() {
     __xplat__arch_to_triple__triple="$(xplat__target_triple "$__xplat__arch_to_triple__arch" "$__xplat__arch_to_triple__vendor" "$__xplat__arch_to_triple__os")"
   fi
 
-  @wrap __xplat__arch_to_triple__out "$__xplat__arch_to_triple__triple"
-  println "$__xplat__arch_to_triple__out"
+  @wrap "$1" "$__xplat__arch_to_triple__triple"
 }
 
 __xplat__resolve_build_target_config() {

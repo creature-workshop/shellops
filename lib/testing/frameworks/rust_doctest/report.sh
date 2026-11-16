@@ -52,13 +52,13 @@ __testing__frameworks__rust_doctest__package_roots_map() {
 @map callback: one package directory as its "<crate>=<dir>" pair.
 
 args:
-  $1  Package directory (wrapped)
+  $1  The variable that receives the result
+  $2  Package directory (wrapped)
 FUN
 __testing__frameworks__rust_doctest__root_pair() {
-  @unwrap __testing__frameworks__rust_doctest__root_pair__dir "$1"
-  printf '%s=%s' \
-    "$(toml__get "$PROJ/$__testing__frameworks__rust_doctest__root_pair__dir/Cargo.toml" package name)" \
-    "$__testing__frameworks__rust_doctest__root_pair__dir"
+  @unwrap __testing__frameworks__rust_doctest__root_pair__dir "$2"
+  __testing__frameworks__rust_doctest__root_pair__name="$(toml__get "$PROJ/$__testing__frameworks__rust_doctest__root_pair__dir/Cargo.toml" package name)"
+  @copy "$1" "$__testing__frameworks__rust_doctest__root_pair__name=$__testing__frameworks__rust_doctest__root_pair__dir"
 }
 
 :<<'FUN'

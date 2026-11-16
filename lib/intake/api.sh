@@ -108,16 +108,17 @@ intake__systems() {
 }
 
 : <<'FUN'
-@map callback: prints the tracker the wrapped declared intake names under
+@map callback: gives back the tracker the wrapped declared intake names under
 system, lowercased, or <default> when it names none.
 
 args:
-  $1  The declared intake
-  $2  The default tracker
+  $1  The variable that receives the result
+  $2  The declared intake
+  $3  The default tracker
 FUN
 __intake__system_of() {
-  @get __intake__system_of__out "$1" '.system' "$2"
-  println "$__intake__system_of__out" | tr '[:upper:]' '[:lower:]'
+  @get __intake__system_of__out "$2" '.system' "$3"
+  @copy "$1" "$(println "$__intake__system_of__out" | tr '[:upper:]' '[:lower:]')"
 }
 
 : <<'PUB_FUN'

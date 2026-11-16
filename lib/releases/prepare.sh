@@ -458,8 +458,8 @@ releases__release_refs() {
 }
 
 __releases__review_ref() {
-  @unwrap __releases__review_ref__unwrap_1 "$1"
-  forge__review_ref "$__releases__review_ref__unwrap_1"
+  @unwrap __releases__review_ref__number "$2"
+  @copy "$1" "$(forge__review_ref "$__releases__review_ref__number")"
 }
 
 : <<'PUB_FUN'
@@ -587,11 +587,13 @@ releases__push_release_commit() {
 : <<'FUN'
 @map callback: the git flag carrying the wrapped push option.
 
-  __releases__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+  __releases__push_option_flag result '"ci.skip"'  ->  result=--push-option=ci.skip
+
+The result is assigned to the variable that $1 names.
 FUN
 __releases__push_option_flag() {
-  @unwrap __releases__push_option_flag__unwrap_2 "$1"
-  printf -- '--push-option=%s\n' "$__releases__push_option_flag__unwrap_2"
+  @unwrap __releases__push_option_flag__option "$2"
+  @copy "$1" "--push-option=$__releases__push_option_flag__option"
 }
 
 : <<'PUB_FUN'

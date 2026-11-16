@@ -85,19 +85,20 @@ linear__reviews__links() {
 }
 
 : <<'FUN'
-@reduce callback: the links so far, plus the code review the wrapped URL $2
+@reduce callback: the links so far, plus the code review the wrapped URL $3
 points at on this forge, when it points at one.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__reviews__collect_link() {
-  @unwrap __linear__reviews__collect_link__url "$2"
+  @unwrap __linear__reviews__collect_link__url "$3"
   __linear__reviews__collect_link__link="$(__linear__reviews__link "$__linear__reviews__collect_link__url")"
   if ! @defined "$__linear__reviews__collect_link__link"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @push __linear__reviews__collect_link__out "$1" "$__linear__reviews__collect_link__link"
-  println "$__linear__reviews__collect_link__out"
+  @push "$1" "$2" "$__linear__reviews__collect_link__link"
 }
 
 : <<'FUN'
@@ -139,15 +140,16 @@ linear__reviews__states() {
 }
 
 : <<'FUN'
-@map callback: the code review $1 as {ref, state}, with the state the forge
-reports when asked with the options $2.
+@map callback: the code review $2 as {ref, state}, with the state the forge
+reports when asked with the options $3.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__reviews__with_state() {
-  @get __linear__reviews__with_state__get_2 "$1" '.ref'
-  @obj __linear__reviews__with_state__out \
-    '.ref' "$__linear__reviews__with_state__get_2" \
-    '.state' "$(__linear__reviews__state "$1" "$2")"
-  println "$__linear__reviews__with_state__out"
+  @get __linear__reviews__with_state__ref "$2" '.ref'
+  @obj "$1" \
+    '.ref' "$__linear__reviews__with_state__ref" \
+    '.state' "$(__linear__reviews__state "$2" "$3")"
 }
 
 : <<'FUN'

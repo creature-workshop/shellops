@@ -143,13 +143,12 @@ __releases__candidate__describe() {
 
 : <<'FUN'
 @map callback: one red verdict <element> as its check, state and run.
+
+The result is assigned to the variable that $1 names.
 FUN
 __releases__candidate__describe_one() {
-  @get __releases__candidate__describe_one__get_4 "$1" '.check' ''
-  @get __releases__candidate__describe_one__get_5 "$1" '.state' ''
-  @get __releases__candidate__describe_one__get_6 "$1" '.url' ''
-  printf '%s %s %s\n' \
-    "$__releases__candidate__describe_one__get_4" \
-    "$__releases__candidate__describe_one__get_5" \
-    "$__releases__candidate__describe_one__get_6"
+  @get __releases__candidate__describe_one__check "$2" '.check' ''
+  @get __releases__candidate__describe_one__state "$2" '.state' ''
+  @get __releases__candidate__describe_one__url "$2" '.url' ''
+  @copy "$1" "$__releases__candidate__describe_one__check $__releases__candidate__describe_one__state $__releases__candidate__describe_one__url"
 }

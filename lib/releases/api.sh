@@ -32,8 +32,16 @@ Usage: releases__fetch_review_metadata "\$review_numbers" "\$token"
   Returns a JSON array of {review_number, title, author, labels} objects.
 PUB_FUN
 releases__fetch_review_metadata() {
-  @map __releases__fetch_review_metadata__out releases__fetch_review "$1" "$2"
+  @map __releases__fetch_review_metadata__out __releases__fetched_review "$1" "$2"
   println "$__releases__fetch_review_metadata__out"
+}
+
+:<<'FUN'
+@map callback: assigns to the variable $1 what releases__fetch_review prints
+for the review number $2, read with the token $3.
+FUN
+__releases__fetched_review() {
+  @copy "$1" "$(releases__fetch_review "$2" "$3")"
 }
 
 :<<'PUB_FUN'
@@ -104,16 +112,16 @@ releases__group_prs() {
 }
 
 __releases__classify_pr() {
-  __releases__classify_pr__grouped="$1"
-  __releases__classify_pr__pr="$2"
-  __releases__classify_pr__groups="$3"
-  __releases__classify_pr__skip_labels="$4"
-  __releases__classify_pr__default_group="$5"
+  __releases__classify_pr__grouped="$2"
+  __releases__classify_pr__pr="$3"
+  __releases__classify_pr__groups="$4"
+  __releases__classify_pr__skip_labels="$5"
+  __releases__classify_pr__default_group="$6"
 
   @get __releases__classify_pr__pr_labels "$__releases__classify_pr__pr" '.labels'
 
   if @is_true "$(releases__should_skip_pr "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__skip_labels")"; then
-    echo "$__releases__classify_pr__grouped"
+    @copy "$1" "$__releases__classify_pr__grouped"
     return
   fi
 
@@ -134,8 +142,7 @@ __releases__classify_pr() {
 
   @set __releases__classify_pr__pr "$__releases__classify_pr__pr" '.inline_labels' "$__releases__classify_pr__inline_labels"
 
-  @push __releases__classify_pr__out "$__releases__classify_pr__grouped" "$__releases__classify_pr__matched_header" "$__releases__classify_pr__pr"
-  println "$__releases__classify_pr__out"
+  @push "$1" "$__releases__classify_pr__grouped" "$__releases__classify_pr__matched_header" "$__releases__classify_pr__pr"
 }
 
 releases__create_empty_groups() {
@@ -147,10 +154,9 @@ releases__create_empty_groups() {
 }
 
 __releases__add_empty_bucket() {
-  @get __releases__add_empty_bucket__header "$2" '.header'
-  @arr __releases__add_empty_bucket__arr_4
-  @set __releases__add_empty_bucket__out "$1" "$__releases__add_empty_bucket__header" "$__releases__add_empty_bucket__arr_4"
-  println "$__releases__add_empty_bucket__out"
+  @get __releases__add_empty_bucket__header "$3" '.header'
+  @arr __releases__add_empty_bucket__empty
+  @set "$1" "$2" "$__releases__add_empty_bucket__header" "$__releases__add_empty_bucket__empty"
 }
 
 releases__find_matching_group() {
@@ -220,25 +226,25 @@ releases__build_release_doc() {
 }
 
 __releases__render_group() {
-  __releases__render_group__doc="$1"
-  __releases__render_group__group="$2"
-  __releases__render_group__grouped="$3"
+  __releases__render_group__doc="$2"
+  __releases__render_group__group="$3"
+  __releases__render_group__grouped="$4"
 
   @get __releases__render_group__header "$__releases__render_group__group" '.header'
   @get __releases__render_group__entries "$__releases__render_group__grouped" "$__releases__render_group__header"
 
   if @len __releases__render_group__len_9 "$__releases__render_group__entries"; [ "$__releases__render_group__len_9" -eq 0 ]; then
-    echo "$__releases__render_group__doc"
+    @copy "$1" "$__releases__render_group__doc"
     return
   fi
 
   __releases__render_group__doc="$(markdown__h2 "$__releases__render_group__doc" "$__releases__render_group__header")"
   @reduce __releases__render_group__doc __releases__render_bullet "$__releases__render_group__entries" "$__releases__render_group__doc"
-  markdown__nl "$__releases__render_group__doc"
+  @copy "$1" "$(markdown__nl "$__releases__render_group__doc")"
 }
 
 __releases__render_bullet() {
-  markdown__bullet "$1" "$(releases__format_bullet "$2")"
+  @copy "$1" "$(markdown__bullet "$2" "$(releases__format_bullet "$3")")"
 }
 
 :<<'PUB_FUN'

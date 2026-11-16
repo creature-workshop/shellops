@@ -112,37 +112,38 @@ __pipelines__verdicts() {
 pipeline on <sha> appended, unless the repository is the one this run is on
 or lives on no forge.
 
-  $1 acc   $2 {name, repository}   $3 sha
+  $1 The variable that receives the result
+  $2 acc   $3 {name, repository}   $4 sha
 FUN
 __pipelines__collect_verdict() {
-  @get __pipelines__collect_verdict__name "$2" '.name'
-  @get __pipelines__collect_verdict__repository "$2" '.repository'
+  @get __pipelines__collect_verdict__name "$3" '.name'
+  @get __pipelines__collect_verdict__repository "$3" '.repository'
 
   if ! @is_true "$(git__forge__named "$__pipelines__collect_verdict__repository")"; then
     log "No pipeline to wait for at ${__pipelines__collect_verdict__name}: it lives on no forge."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
   if @is_true "$(git__forge__is_this_run "$__pipelines__collect_verdict__repository")"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
   __pipelines__collect_verdict__state="$__pipelines__UNANSWERED"
   __pipelines__collect_verdict__url=""
-  if __pipelines__collect_verdict__outcome="$(__pipelines__report "$__pipelines__collect_verdict__name" "$__pipelines__collect_verdict__repository" "$3")"; then
+  if __pipelines__collect_verdict__outcome="$(__pipelines__report "$__pipelines__collect_verdict__name" "$__pipelines__collect_verdict__repository" "$4")"; then
     @get __pipelines__collect_verdict__state "$__pipelines__collect_verdict__outcome" '.state' "$__pipelines__UNANSWERED"
     @get __pipelines__collect_verdict__url "$__pipelines__collect_verdict__outcome" '.url' ''
   fi
 
-  @obj __pipelines__collect_verdict__obj_7 \
+  @obj __pipelines__collect_verdict__verdict \
     '.repository' "$__pipelines__collect_verdict__name" \
     '.forge'      "$(git__forge__name "$__pipelines__collect_verdict__repository")" \
     '.state'      "$__pipelines__collect_verdict__state" \
     '.url'        "$__pipelines__collect_verdict__url"
-  @push __pipelines__collect_verdict__out "$1" "$__pipelines__collect_verdict__obj_7"
-  println "$__pipelines__collect_verdict__out"
+  @push __pipelines__collect_verdict__out "$2" "$__pipelines__collect_verdict__verdict"
+  @copy "$1" "$__pipelines__collect_verdict__out"
 }
 
 : <<'FUN'

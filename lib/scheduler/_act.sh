@@ -80,33 +80,35 @@ __scheduler__landing__act__leased() {
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with the <action> performed and recorded, and
+@reduce callback: gives back <acc> with the <action> performed and recorded, and
 <acc> untouched once a write has been refused, so the actions after the one
 that failed are left to the next tick.
 
 args:
-  $1  The accumulator ({performed, refused})
-  $2  The action
-  $3  The options
+  $1  The variable that receives the result
+  $2  The accumulator ({performed, refused})
+  $3  The action
+  $4  The options
 FUN
 __scheduler__landing__act__step() {
-  if @get __scheduler__landing__act__step__get_7 "$1" '.refused' ''; @defined "$__scheduler__landing__act__step__get_7"; then
-    println "$1"
+  @get __scheduler__landing__act__step__refused "$2" '.refused' ''
+  if @defined "$__scheduler__landing__act__step__refused"; then
+    @copy "$1" "$2"
     return 0
   fi
 
-  if ! __scheduler__landing__act__step__outcome="$(__scheduler__landing__act__perform "$3" "$2")"; then
-    @get __scheduler__landing__act__step__get_8 "$2" '.action'
-    @set __scheduler__landing__act__step__out "$1" '.refused' "$__scheduler__landing__act__step__get_8"
-    println "$__scheduler__landing__act__step__out"
+  if ! __scheduler__landing__act__step__outcome="$(__scheduler__landing__act__perform "$4" "$3")"; then
+    @get __scheduler__landing__act__step__action "$3" '.action'
+    @set __scheduler__landing__act__step__out "$2" '.refused' "$__scheduler__landing__act__step__action"
+    @copy "$1" "$__scheduler__landing__act__step__out"
     return 0
   fi
 
-  @get __scheduler__landing__act__step__get_9 "$1" '.performed'
-  @merge __scheduler__landing__act__step__merge_10 "$2" "$__scheduler__landing__act__step__outcome"
-  @push __scheduler__landing__act__step__push_11 "$__scheduler__landing__act__step__get_9" "$__scheduler__landing__act__step__merge_10"
-  @set __scheduler__landing__act__step__out "$1" '.performed' "$__scheduler__landing__act__step__push_11"
-  println "$__scheduler__landing__act__step__out"
+  @get __scheduler__landing__act__step__performed "$2" '.performed'
+  @merge __scheduler__landing__act__step__step_outcome "$3" "$__scheduler__landing__act__step__outcome"
+  @push __scheduler__landing__act__step__all_performed "$__scheduler__landing__act__step__performed" "$__scheduler__landing__act__step__step_outcome"
+  @set __scheduler__landing__act__step__out "$2" '.performed' "$__scheduler__landing__act__step__all_performed"
+  @copy "$1" "$__scheduler__landing__act__step__out"
 }
 
 : <<'FUN'

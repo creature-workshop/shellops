@@ -245,19 +245,20 @@ Adds the IDs EXTRACTOR reads out of one more text to the set so far, the text
 stripped of code first: both extractors want prose, and an identifier shown as
 an example is an example either way.
 
-Usage: __linear__refs__add_text_ids "$ids" "$text" "$keys" linear__extract_closing_ids
+Usage: __linear__refs__add_text_ids result "$ids" "$text" "$keys" linear__extract_closing_ids
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__refs__add_text_ids() {
-  @unwrap __linear__refs__add_text_ids__text "$2"
+  @unwrap __linear__refs__add_text_ids__text "$3"
   __linear__refs__add_text_ids__prose="$(
     println "$__linear__refs__add_text_ids__text" | markdown__strip_code
   )"
   __linear__refs__add_text_ids__ids="$(
-    "$4" "$__linear__refs__add_text_ids__prose" "$3"
+    "$5" "$__linear__refs__add_text_ids__prose" "$4"
   )"
 
-  @concat __linear__refs__add_text_ids__out "$1" "$__linear__refs__add_text_ids__ids"
-  println "$__linear__refs__add_text_ids__out"
+  @concat "$1" "$2" "$__linear__refs__add_text_ids__ids"
 }
 
 :<<'FUN'
@@ -471,16 +472,17 @@ __linear__refs__records_of() {
 }
 
 :<<'FUN'
-@map callback: the record for the wrapped id $1, from $2, named as $3.
+@map callback: the record for the wrapped id $2, from $3, named as $4.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__refs__record_of() {
-  @unwrap __linear__refs__record_of__id "$1"
+  @unwrap __linear__refs__record_of__id "$2"
 
-  @obj __linear__refs__record_of__out \
+  @obj "$1" \
     '.id' "$__linear__refs__record_of__id" \
-    '.where' "$2" \
-    '.how' "$3"
-  println "$__linear__refs__record_of__out"
+    '.where' "$3" \
+    '.how' "$4"
 }
 
 :<<'PUB_FUN'
@@ -514,11 +516,13 @@ linear__sources_at() {
 }
 
 :<<'FUN'
-@map callback: the source for the wrapped text $1, written at $2.
+@map callback: the source for the wrapped text $2, written at $3.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__refs__source_at() {
-  @unwrap __linear__refs__source_at__unwrap_5 "$1"
-  linear__source "$2" "$__linear__refs__source_at__unwrap_5"
+  @unwrap __linear__refs__source_at__text "$2"
+  @copy "$1" "$(linear__source "$3" "$__linear__refs__source_at__text")"
 }
 
 :<<'PUB_FUN'
@@ -540,18 +544,19 @@ linear__mention_records_in() {
 }
 
 :<<'FUN'
-@reduce callback: the records so far plus the source $2's, its text read at
-its where for the team keys $3, as linear__keys_pattern prints them.
+@reduce callback: the records so far plus the source $3's, its text read at
+its where for the team keys $4, as linear__keys_pattern prints them.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__refs__add_source_records() {
-  @let "$2" __linear__refs__add_source_records__ where text
+  @let "$3" __linear__refs__add_source_records__ where text
   __linear__refs__add_source_records__records="$(
-    linear__mention_records "$__linear__refs__add_source_records__text" "$__linear__refs__add_source_records__where" "$3"
+    linear__mention_records "$__linear__refs__add_source_records__text" "$__linear__refs__add_source_records__where" "$4"
   )"
   @unlet __linear__refs__add_source_records__ where text
 
-  @concat __linear__refs__add_source_records__out "$1" "$__linear__refs__add_source_records__records"
-  println "$__linear__refs__add_source_records__out"
+  @concat "$1" "$2" "$__linear__refs__add_source_records__records"
 }
 
 :<<'PUB_FUN'
@@ -618,16 +623,17 @@ linear__closing_ids() {
 
 :<<'FUN'
 @reduce callback: the ids so far plus the record's, when it closes on merge.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__refs__add_closing_id() {
-  if @is_true "$(linear__mention_closes "$2")"; then
-    @get __linear__refs__add_closing_id__id "$2" '.id'
-    @push __linear__refs__add_closing_id__out "$1" "$__linear__refs__add_closing_id__id"
-    println "$__linear__refs__add_closing_id__out"
+  if @is_true "$(linear__mention_closes "$3")"; then
+    @get __linear__refs__add_closing_id__id "$3" '.id'
+    @push "$1" "$2" "$__linear__refs__add_closing_id__id"
     return 0
   fi
 
-  println "$1"
+  @copy "$1" "$2"
 }
 
 :<<'PUB_FUN'

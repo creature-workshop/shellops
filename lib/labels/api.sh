@@ -104,27 +104,26 @@ __labels__validate() {
 }
 
 __labels__find_missing_colors() {
-  __labels__find_missing_colors__acc="$1"
-  __labels__find_missing_colors__entry="$2"
-  __labels__find_missing_colors__base="$3"
+  __labels__find_missing_colors__acc="$2"
+  __labels__find_missing_colors__entry="$3"
+  __labels__find_missing_colors__base="$4"
 
   @let "$__labels__find_missing_colors__entry" __labels__find_missing_colors__ key value
   @get __labels__find_missing_colors__base_cat "$__labels__find_missing_colors__base" ".\"$__labels__find_missing_colors__key\""
 
   if @defined "$__labels__find_missing_colors__base_cat"; then
-    echo "$__labels__find_missing_colors__acc"
+    @copy "$1" "$__labels__find_missing_colors__acc"
     return
   fi
 
   if @typeof __labels__find_missing_colors__typeof_5 "$__labels__find_missing_colors__value" '.items'; [ "$__labels__find_missing_colors__typeof_5" != "object" ] ||
   @typeof __labels__find_missing_colors__typeof_6 "$__labels__find_missing_colors__value" '.color'
   [ "$__labels__find_missing_colors__typeof_6" != "string" ]; then
-    @push __labels__find_missing_colors__out "$__labels__find_missing_colors__acc" "\"$__labels__find_missing_colors__key\""
-    println "$__labels__find_missing_colors__out"
+    @push "$1" "$__labels__find_missing_colors__acc" "\"$__labels__find_missing_colors__key\""
     return
   fi
 
-  echo "$__labels__find_missing_colors__acc"
+  @copy "$1" "$__labels__find_missing_colors__acc"
   @unlet __labels__find_missing_colors__ key value
 }
 
@@ -140,10 +139,14 @@ __labels__merge() {
 :<<'FUN'
 @reduce callback. Normalizes each repo category (flat vs full form),
 then either merges items into an existing base category or adds a net-new one.
+
+  $1 the variable that receives the merged set   $2 the merged set so far
+  $3 the repo category, as a {key, value} entry
 FUN
 __labels__merge_category() {
-  __labels__merge_category__acc="$1"
-  __labels__merge_category__entry="$2"
+  __labels__merge_category__out="$1"
+  __labels__merge_category__acc="$2"
+  __labels__merge_category__entry="$3"
 
   @let "$__labels__merge_category__entry" __labels__merge_category__ key value
 
@@ -157,9 +160,9 @@ __labels__merge_category() {
   @get __labels__merge_category__existing "$__labels__merge_category__acc" ".\"$__labels__merge_category__key\""
 
   if @defined "$__labels__merge_category__existing"; then
-    __labels__merge_existing "$__labels__merge_category__acc" "$__labels__merge_category__key" "$__labels__merge_category__existing" "$__labels__merge_category__items"
+    __labels__merge_existing "$__labels__merge_category__out" "$__labels__merge_category__acc" "$__labels__merge_category__key" "$__labels__merge_category__existing" "$__labels__merge_category__items"
   else
-    __labels__add_new "$__labels__merge_category__acc" "$__labels__merge_category__key" "$__labels__merge_category__color" "$__labels__merge_category__items"
+    __labels__add_new "$__labels__merge_category__out" "$__labels__merge_category__acc" "$__labels__merge_category__key" "$__labels__merge_category__color" "$__labels__merge_category__items"
   fi
   __labels__merge_category__status=$?
   @unlet __labels__merge_category__ key value
@@ -168,27 +171,25 @@ __labels__merge_category() {
 }
 
 __labels__merge_existing() {
-  __labels__merge_existing__acc="$1"
-  __labels__merge_existing__key="$2"
-  __labels__merge_existing__existing="$3"
-  __labels__merge_existing__items="$4"
+  __labels__merge_existing__acc="$2"
+  __labels__merge_existing__key="$3"
+  __labels__merge_existing__existing="$4"
+  __labels__merge_existing__items="$5"
 
   @get __labels__merge_existing__existing_items "$__labels__merge_existing__existing" '.items'
   @merge __labels__merge_existing__merged_items "$__labels__merge_existing__existing_items" "$__labels__merge_existing__items"
 
-  @set __labels__merge_existing__out "$__labels__merge_existing__acc" ".\"$__labels__merge_existing__key\".items" "$__labels__merge_existing__merged_items"
-  println "$__labels__merge_existing__out"
+  @set "$1" "$__labels__merge_existing__acc" ".\"$__labels__merge_existing__key\".items" "$__labels__merge_existing__merged_items"
 }
 
 __labels__add_new() {
-  __labels__add_new__acc="$1"
-  __labels__add_new__key="$2"
-  __labels__add_new__color="$3"
-  __labels__add_new__items="$4"
+  __labels__add_new__acc="$2"
+  __labels__add_new__key="$3"
+  __labels__add_new__color="$4"
+  __labels__add_new__items="$5"
 
   @obj __labels__add_new__new_cat '.color' "$__labels__add_new__color" '.items' "$__labels__add_new__items"
-  @set __labels__add_new__out "$__labels__add_new__acc" ".\"$__labels__add_new__key\"" "$__labels__add_new__new_cat"
-  println "$__labels__add_new__out"
+  @set "$1" "$__labels__add_new__acc" ".\"$__labels__add_new__key\"" "$__labels__add_new__new_cat"
 }
 
 :<<'PUB_FUN'

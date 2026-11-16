@@ -276,6 +276,47 @@ __structs__call_indexed() {
   "$__structs__call_indexed__func" "$__structs__call_indexed__element" "$__structs__call_indexed__index" "$@"
 }
 
+:<<'FUN'
+Calls a callback that gives a value back, in the caller's shell, and sets
+__structs__ASKED to that value.
+
+The callback receives the name of a variable first, and assigns its value
+there. Each call that is running has a variable of its own, numbered by
+__structs__ASKING, so a callback that runs one of these verbs in turn does
+not change the value of the call above it. __structs__ask returns the
+callback's status.
+
+Usage: __structs__ask callback [args...]
+
+  __structs__ask double 4   # calls: double __structs__asked_1 4
+  # __structs__ASKED=8
+FUN
+__structs__ask() {
+  __structs__ASKING=$((${__structs__ASKING:-0} + 1))
+  __structs__ask__func="$1"
+  shift
+  eval "__structs__asked_$__structs__ASKING=''"
+
+  "$__structs__ask__func" "__structs__asked_$__structs__ASKING" "$@"
+  __structs__ask__status=$?
+
+  eval "__structs__ASKED=\$__structs__asked_$__structs__ASKING"
+  __structs__ASKING=$((__structs__ASKING - 1))
+  return "$__structs__ask__status"
+}
+
+:<<'PUB_FUN'
+Copies a value, unchanged, into the variable named. A callback of @map or
+@reduce gives its result back with it.
+
+Usage: @copy <result> "$value"
+
+  @copy label "area/$name"  ->  label=area/lib
+PUB_FUN
+@copy() {
+  __structs__answer_to "$1" "${2-}"
+}
+
 :<<'PUB_FUN'
 Extracts a value from a struct by path, with optional fallback paths.
 
@@ -1019,31 +1060,65 @@ PUB_FUN
 :<<'PUB_FUN'
 Maps a bash function over each element of a struct array, returning a new array.
 
+@map calls the callback in the caller's shell, once for each element. The
+callback receives the name of a variable first, and assigns the transformed
+element to it. @map does not read the callback's status: a callback that
+fails gives back whatever it assigned, and the loop goes on.
+The same holds when the caller runs with errexit: a statement that fails
+inside the callback does not end the caller.
+
 Usage: @map <result> callback_func "$array" [extra_args...]
 
   Callback signature:
-    callback "$element" [extra_args...] -> transformed element
+    callback <result> "$element" [extra_args...]
+
+  double() { @copy "$1" "$(($2 * 2))"; }
+  @map doubled double "$(@arr 1 2)"  ->  doubled=[2,4]
+
+While the loop runs, @map keeps its state in its positional parameters, so
+that a callback that maps in turn cannot change it: $1 is the name of the
+result, $2 the transformed elements so far and $3 the callback, and the extra
+args follow.
 PUB_FUN
 @map() {
+  __structs__answer_to "$1" '' || return 1
   __structs__map__out="$1"
-  __structs__answer_to "$__structs__map__out" '' || return 1
-  shift
-  __structs__map__func="$1"
-  __structs__each "$2" || return $?
+  __structs__map__func="$2"
+  __structs__each "$3" || return $?
   __structs__map__each="$__structs__RESULT"
-  shift 2
+  shift 3
+  # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+  set -- "$__structs__map__out" "" "$__structs__map__func" "$@"
 
-  __structs__map__run=""
   while IFS= read -r __structs__map__element; do
     [ -n "$__structs__map__element" ] || continue
-    __structs__map__transformed="$("$__structs__map__func" "$__structs__map__element" "$@")"
-    __structs__map__run="${__structs__map__run}${__structs__RS}${__structs__map__transformed}"
+    __structs__map__ask "$__structs__map__element" "$@" || true
+    __structs__map__out="$1"
+    __structs__map__run="$2${__structs__RS}${__structs__ASKED}"
+    shift 2
+    # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+    set -- "$__structs__map__out" "$__structs__map__run" "$@"
   done <<EOF
 $__structs__map__each
 EOF
 
-  __structs__collect "$__structs__map__run" || return $?
+  __structs__map__out="$1"
+  __structs__collect "$2" || return $?
   __structs__answer_to "$__structs__map__out" "$__structs__RESULT"
+}
+
+:<<'FUN'
+Calls @map's callback on one element and sets __structs__ASKED to the
+transformed element.
+
+Usage: __structs__map__ask "$element" <result> "$run" callback [extra_args...]
+FUN
+__structs__map__ask() {
+  __structs__map__ask__element="$1"
+  __structs__map__ask__func="$4"
+  shift 4
+
+  __structs__ask "$__structs__map__ask__func" "$__structs__map__ask__element" "$@"
 }
 
 :<<'PUB_FUN'
@@ -1052,61 +1127,121 @@ Like @map, but passes the element index to the callback.
 Usage: @mapi <result> callback_func "$array" [extra_args...]
 
   Callback signature:
-    callback "$element" "$index" [extra_args...] -> transformed element
+    callback <result> "$element" "$index" [extra_args...]
+
+While the loop runs, @mapi keeps its state in its positional parameters: $1
+is the name of the result, $2 the transformed elements so far, $3 the index
+of the next element and $4 the callback, and the extra args follow.
 PUB_FUN
 @mapi() {
+  __structs__answer_to "$1" '' || return 1
   __structs__mapi__out="$1"
-  __structs__answer_to "$__structs__mapi__out" '' || return 1
-  shift
-  __structs__mapi__func="$1"
-  __structs__each "$2" || return $?
+  __structs__mapi__func="$2"
+  __structs__each "$3" || return $?
   __structs__mapi__each="$__structs__RESULT"
-  shift 2
+  shift 3
+  # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+  set -- "$__structs__mapi__out" "" 0 "$__structs__mapi__func" "$@"
 
-  __structs__mapi__run=""
-  __structs__mapi__index=0
   while IFS= read -r __structs__mapi__element; do
     [ -n "$__structs__mapi__element" ] || continue
-    __structs__mapi__transformed="$("$__structs__mapi__func" "$__structs__mapi__element" "$__structs__mapi__index" "$@")"
-    __structs__mapi__run="${__structs__mapi__run}${__structs__RS}${__structs__mapi__transformed}"
-    __structs__mapi__index=$((__structs__mapi__index + 1))
+    __structs__mapi__ask "$__structs__mapi__element" "$@" || true
+    __structs__mapi__out="$1"
+    __structs__mapi__run="$2${__structs__RS}${__structs__ASKED}"
+    __structs__mapi__index=$(($3 + 1))
+    shift 3
+    # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+    set -- "$__structs__mapi__out" "$__structs__mapi__run" "$__structs__mapi__index" "$@"
   done <<EOF
 $__structs__mapi__each
 EOF
 
-  __structs__collect "$__structs__mapi__run" || return $?
+  __structs__mapi__out="$1"
+  __structs__collect "$2" || return $?
   __structs__answer_to "$__structs__mapi__out" "$__structs__RESULT"
+}
+
+:<<'FUN'
+Calls @mapi's callback on one element and sets __structs__ASKED to the
+transformed element.
+
+Usage: __structs__mapi__ask "$element" <result> "$run" "$index" callback [extra_args...]
+FUN
+__structs__mapi__ask() {
+  __structs__mapi__ask__element="$1"
+  __structs__mapi__ask__index="$4"
+  __structs__mapi__ask__func="$5"
+  shift 5
+
+  __structs__ask "$__structs__mapi__ask__func" "$__structs__mapi__ask__element" "$__structs__mapi__ask__index" "$@"
 }
 
 :<<'PUB_FUN'
 Reduces a struct array through a bash function, threading an accumulator.
 
+@reduce calls the callback in the caller's shell, once for each element. The
+callback receives the name of a variable first, and assigns the new
+accumulator to it. @reduce does not read the callback's status: a callback
+that fails gives back whatever it assigned, and the loop goes on.
+The same holds when the caller runs with errexit: a statement that fails
+inside the callback does not end the caller.
+
 Usage: @reduce <result> callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
-    callback "$accumulator" "$element" [extra_args...] -> new accumulator
+    callback <result> "$accumulator" "$element" [extra_args...]
 
   Omitting the accumulator seeds it with an empty array. A reduce that folds
   into an object passes "$(@obj)" instead.
+
+  add() { @copy "$1" "$(($2 + $3))"; }
+  @reduce total add "$(@arr 1 2 3)" 0  ->  total=6
+
+While the loop runs, @reduce keeps its state in its positional parameters, so
+that a callback that reduces in turn cannot change it: $1 is the name of the
+result, $2 the accumulator and $3 the callback, and the extra args follow.
 PUB_FUN
 @reduce() {
+  __structs__answer_to "$1" '' || return 1
   __structs__reduce__out="$1"
-  __structs__answer_to "$__structs__reduce__out" '' || return 1
-  shift
-  __structs__reduce__func="$1"
-  __structs__each "$2" || return $?
+  __structs__reduce__func="$2"
+  __structs__each "$3" || return $?
   __structs__reduce__each="$__structs__RESULT"
-  __structs__reduce__accumulator="${3:-[]}"
-  shift 3 2>/dev/null || shift $#
+  __structs__reduce__accumulator="${4:-}"
+  if [ -z "$__structs__reduce__accumulator" ]; then
+    @arr __structs__reduce__accumulator
+  fi
+  shift 4 2>/dev/null || shift $#
+  # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+  set -- "$__structs__reduce__out" "$__structs__reduce__accumulator" "$__structs__reduce__func" "$@"
 
   while IFS= read -r __structs__reduce__element; do
     [ -n "$__structs__reduce__element" ] || continue
-    __structs__reduce__accumulator="$("$__structs__reduce__func" "$__structs__reduce__accumulator" "$__structs__reduce__element" "$@")"
+    __structs__reduce__ask "$__structs__reduce__element" "$@" || true
+    __structs__reduce__out="$1"
+    shift 2
+    # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+    set -- "$__structs__reduce__out" "$__structs__ASKED" "$@"
   done <<EOF
 $__structs__reduce__each
 EOF
 
-  __structs__answer_to "$__structs__reduce__out" "$__structs__reduce__accumulator"
+  __structs__answer_to "$1" "$2"
+}
+
+:<<'FUN'
+Calls @reduce's callback on one element and sets __structs__ASKED to the new
+accumulator.
+
+Usage: __structs__reduce__ask "$element" <result> "$accumulator" callback [extra_args...]
+FUN
+__structs__reduce__ask() {
+  __structs__reduce__ask__element="$1"
+  __structs__reduce__ask__accumulator="$3"
+  __structs__reduce__ask__func="$4"
+  shift 4
+
+  __structs__ask "$__structs__reduce__ask__func" "$__structs__reduce__ask__accumulator" "$__structs__reduce__ask__element" "$@"
 }
 
 :<<'PUB_FUN'
@@ -1115,31 +1250,58 @@ Like @reduce, but passes the element index to the callback.
 Usage: @reducei <result> callback_func "$array" [initial_accumulator] [extra_args...]
 
   Callback signature:
-    callback "$accumulator" "$element" "$index" [extra_args...] -> new accumulator
+    callback <result> "$accumulator" "$element" "$index" [extra_args...]
 
   Omitting the accumulator seeds it with an empty array. A reduce that folds
   into an object passes "$(@obj)" instead.
+
+While the loop runs, @reducei keeps its state in its positional parameters:
+$1 is the name of the result, $2 the accumulator, $3 the index of the next
+element and $4 the callback, and the extra args follow.
 PUB_FUN
 @reducei() {
+  __structs__answer_to "$1" '' || return 1
   __structs__reducei__out="$1"
-  __structs__answer_to "$__structs__reducei__out" '' || return 1
-  shift
-  __structs__reducei__func="$1"
-  __structs__each "$2" || return $?
+  __structs__reducei__func="$2"
+  __structs__each "$3" || return $?
   __structs__reducei__each="$__structs__RESULT"
-  __structs__reducei__accumulator="${3:-[]}"
-  shift 3 2>/dev/null || shift $#
+  __structs__reducei__accumulator="${4:-}"
+  if [ -z "$__structs__reducei__accumulator" ]; then
+    @arr __structs__reducei__accumulator
+  fi
+  shift 4 2>/dev/null || shift $#
+  # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+  set -- "$__structs__reducei__out" "$__structs__reducei__accumulator" 0 "$__structs__reducei__func" "$@"
 
-  __structs__reducei__index=0
   while IFS= read -r __structs__reducei__element; do
     [ -n "$__structs__reducei__element" ] || continue
-    __structs__reducei__accumulator="$("$__structs__reducei__func" "$__structs__reducei__accumulator" "$__structs__reducei__element" "$__structs__reducei__index" "$@")"
-    __structs__reducei__index=$((__structs__reducei__index + 1))
+    __structs__reducei__ask "$__structs__reducei__element" "$@" || true
+    __structs__reducei__out="$1"
+    __structs__reducei__index=$(($3 + 1))
+    shift 3
+    # structs-lint: allow -- the loop's state is held in the positionals, out of a nested call's reach
+    set -- "$__structs__reducei__out" "$__structs__ASKED" "$__structs__reducei__index" "$@"
   done <<EOF
 $__structs__reducei__each
 EOF
 
-  __structs__answer_to "$__structs__reducei__out" "$__structs__reducei__accumulator"
+  __structs__answer_to "$1" "$2"
+}
+
+:<<'FUN'
+Calls @reducei's callback on one element and sets __structs__ASKED to the
+new accumulator.
+
+Usage: __structs__reducei__ask "$element" <result> "$accumulator" "$index" callback [extra_args...]
+FUN
+__structs__reducei__ask() {
+  __structs__reducei__ask__element="$1"
+  __structs__reducei__ask__accumulator="$3"
+  __structs__reducei__ask__index="$4"
+  __structs__reducei__ask__func="$5"
+  shift 5
+
+  __structs__ask "$__structs__reducei__ask__func" "$__structs__reducei__ask__accumulator" "$__structs__reducei__ask__element" "$__structs__reducei__ask__index" "$@"
 }
 
 :<<'PUB_FUN'

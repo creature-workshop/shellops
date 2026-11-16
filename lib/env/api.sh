@@ -36,19 +36,19 @@ env__require() {
 environment leaves it unset or empty.
 
 args:
-  $1  The accumulator (array of missing variable names)
-  $2  The variable name (wrapped)
+  $1  The variable that receives the result
+  $2  The accumulator (array of missing variable names)
+  $3  The variable name (wrapped)
 FUN
 __env__collect_missing() {
-  @unwrap __env__collect_missing__name "$2"
+  @unwrap __env__collect_missing__name "$3"
 
   if @defined "$(printenv "$__env__collect_missing__name" || true)"; then
-    println "$1"
+    @copy "$1" "$2"
     return
   fi
 
-  @push __env__collect_missing__out "$1" "$2"
-  println "$__env__collect_missing__out"
+  @push "$1" "$2" "$3"
 }
 
 __env__report_missing() {

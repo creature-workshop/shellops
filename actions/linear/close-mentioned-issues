@@ -216,13 +216,15 @@ declaring_sources() {
 
 : <<'FUN'
 @reduce callback: the sources so far plus the description of the code review
-whose number is wrapped in $2, read from the forge with the options $3, when
+whose number is wrapped in $3, read from the forge with the options $4, when
 it is short enough to read.
+
+The result is assigned to the variable that $1 names.
 FUN
 collect_review_description() {
-  @unwrap __collect_review_description__number "$2"
+  @unwrap __collect_review_description__number "$3"
   __collect_review_description__body="$(
-    forge__code_review_description "$3" "$__collect_review_description__number"
+    forge__code_review_description "$4" "$__collect_review_description__number"
   )"
   __collect_review_description__text="$(
     scannable \
@@ -233,8 +235,7 @@ collect_review_description() {
     linear__source "$linear__refs__WHERE_DESCRIPTION" "$__collect_review_description__text"
   )"
 
-  @push __collect_review_description__out "$1" "$__collect_review_description__source"
-  println "$__collect_review_description__out"
+  @push "$1" "$2" "$__collect_review_description__source"
 }
 
 : <<'FUN'
@@ -272,15 +273,16 @@ comment_sources() {
 }
 
 : <<'FUN'
-@reduce callback: the sources so far plus the comment $2's, as its author
-wrote it, written at $3.
+@reduce callback: the sources so far plus the comment $3's, as its author
+wrote it, written at $4.
+
+The result is assigned to the variable that $1 names.
 FUN
 collect_comment_source() {
-  __collect_comment_source__text="$(authored_text "$2")"
-  __collect_comment_source__source="$(linear__source "$3" "$__collect_comment_source__text")"
+  __collect_comment_source__text="$(authored_text "$3")"
+  __collect_comment_source__source="$(linear__source "$4" "$__collect_comment_source__text")"
 
-  @push __collect_comment_source__out "$1" "$__collect_comment_source__source"
-  println "$__collect_comment_source__out"
+  @push "$1" "$2" "$__collect_comment_source__source"
 }
 
 : <<'FUN'
@@ -296,9 +298,8 @@ review_comments() {
 }
 
 collect_review_comments() {
-  @unwrap __collect_review_comments__unwrap_10 "$2"
-  @concat __collect_review_comments__out "$1" "$(forge__code_review_comments "$3" "$__collect_review_comments__unwrap_10")"
-  println "$__collect_review_comments__out"
+  @unwrap __collect_review_comments__review "$3"
+  @concat "$1" "$2" "$(forge__code_review_comments "$4" "$__collect_review_comments__review")"
 }
 
 : <<'FUN'
@@ -314,9 +315,8 @@ review_thread_comments() {
 }
 
 collect_review_thread_comments() {
-  @unwrap __collect_review_thread_comments__unwrap_12 "$2"
-  @concat __collect_review_thread_comments__out "$1" "$(forge__code_review_thread_comments "$3" "$__collect_review_thread_comments__unwrap_12")"
-  println "$__collect_review_thread_comments__out"
+  @unwrap __collect_review_thread_comments__review "$3"
+  @concat "$1" "$2" "$(forge__code_review_thread_comments "$4" "$__collect_review_thread_comments__review")"
 }
 
 : <<'FUN'

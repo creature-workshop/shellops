@@ -233,15 +233,15 @@ __coverage__metric_differs() {
 @reduce callback: folds one report's files into the merged files object.
 
 args:
-  $1  The merged files so far
-  $2  One report
+  $1  The variable that receives the result
+  $2  The merged files so far
+  $3  One report
 FUN
 __coverage__merge_report() {
-  @obj __coverage__merge_report__obj_4
-  @get __coverage__merge_report__get_5 "$2" '.files' "$__coverage__merge_report__obj_4"
-  @entries __coverage__merge_report__entries_6 "$__coverage__merge_report__get_5"
-  @reduce __coverage__merge_report__out __coverage__merge_file "$__coverage__merge_report__entries_6" "$1"
-  println "$__coverage__merge_report__out"
+  @obj __coverage__merge_report__no_files
+  @get __coverage__merge_report__files "$3" '.files' "$__coverage__merge_report__no_files"
+  @entries __coverage__merge_report__entries "$__coverage__merge_report__files"
+  @reduce "$1" __coverage__merge_file "$__coverage__merge_report__entries" "$2"
 }
 
 : <<'FUN'
@@ -249,19 +249,20 @@ __coverage__merge_report() {
 entry already there when it covers more.
 
 args:
-  $1  The merged files so far
-  $2  One file's entry of a report, as {key, value}
+  $1  The variable that receives the result
+  $2  The merged files so far
+  $3  One file's entry of a report, as {key, value}
 FUN
 __coverage__merge_file() {
-  @get __coverage__merge_file__key "$2" '.key'
-  @get __coverage__merge_file__kept "$1" ".\"$__coverage__merge_file__key\".covered" ""
-  if @get __coverage__merge_file__get_7 "$2" '.value.covered' 0; @defined "$__coverage__merge_file__kept" && [ "$__coverage__merge_file__kept" -ge "$__coverage__merge_file__get_7" ]; then
-    println "$1"
+  @get __coverage__merge_file__key "$3" '.key'
+  @get __coverage__merge_file__kept "$2" ".\"$__coverage__merge_file__key\".covered" ""
+  @get __coverage__merge_file__covered "$3" '.value.covered' 0
+  if @defined "$__coverage__merge_file__kept" && [ "$__coverage__merge_file__kept" -ge "$__coverage__merge_file__covered" ]; then
+    @copy "$1" "$2"
     return 0
   fi
-  @get __coverage__merge_file__get_8 "$2" '.value'
-  @set __coverage__merge_file__out "$1" ".\"$__coverage__merge_file__key\"" "$__coverage__merge_file__get_8"
-  println "$__coverage__merge_file__out"
+  @get __coverage__merge_file__value "$3" '.value'
+  @set "$1" "$2" ".\"$__coverage__merge_file__key\"" "$__coverage__merge_file__value"
 }
 
 : <<'FUN'
@@ -279,13 +280,14 @@ __coverage__sum() {
 @reduce callback: adds one file's count to the running sum.
 
 args:
-  $1  The sum so far
-  $2  One file's entry, as {key, value}
-  $3  The count, covered or total
+  $1  The variable that receives the result
+  $2  The sum so far
+  $3  One file's entry, as {key, value}
+  $4  The count, covered or total
 FUN
 __coverage__add() {
-  @get __coverage__add__get_10 "$2" ".value.$3" 0
-  println "$(( $1 + __coverage__add__get_10 ))"
+  @get __coverage__add__count "$3" ".value.$4" 0
+  @copy "$1" "$(( $2 + __coverage__add__count ))"
 }
 
 : <<'PUB_FUN'
@@ -312,19 +314,20 @@ coverage__under() {
 @reduce callback: keeps one file's entry when the file is under any of the paths.
 
 args:
-  $1  The files kept so far
-  $2  One file's entry, as {key, value}
-  $3  The paths, a struct array
+  $1  The variable that receives the result
+  $2  The files kept so far
+  $3  One file's entry, as {key, value}
+  $4  The paths, a struct array
 FUN
 __coverage__keep_under() {
-  if @get __coverage__keep_under__get_15 "$2" '.key'; @any __coverage__keep_under__any_16 __coverage__path_covers "$3" "$__coverage__keep_under__get_15"; @is_true "$__coverage__keep_under__any_16"; then
-    @get __coverage__keep_under__get_17 "$2" '.key'
-    @get __coverage__keep_under__get_18 "$2" '.value'
-    @set __coverage__keep_under__out "$1" ".\"$__coverage__keep_under__get_17\"" "$__coverage__keep_under__get_18"
-    println "$__coverage__keep_under__out"
+  @get __coverage__keep_under__key "$3" '.key'
+  @any __coverage__keep_under__covered __coverage__path_covers "$4" "$__coverage__keep_under__key"
+  if @is_true "$__coverage__keep_under__covered"; then
+    @get __coverage__keep_under__value "$3" '.value'
+    @set "$1" "$2" ".\"$__coverage__keep_under__key\"" "$__coverage__keep_under__value"
     return 0
   fi
-  println "$1"
+  @copy "$1" "$2"
 }
 
 : <<'FUN'
@@ -370,40 +373,111 @@ coverage__gate_areas() {
 }
 
 : <<'FUN'
-@reduce callback: gates one area and prints its line; the accumulator collects
+@reduce callback: gates one area and gives back its line; the accumulator collects
 the names of the areas below their floor.
 
 args:
-  $1  The names below their floor so far
-  $2  One area, as {key, value}
-  $3  The report
+  $1  The variable that receives the result
+  $2  The names below their floor so far
+  $3  One area, as {key, value}
+  $4  The report
 FUN
 __coverage__gate_area() {
-  @get __coverage__gate_area__name "$2" '.key'
-  @get __coverage__gate_area__floor "$2" '.value.coverage.min' ""
-  if @get __coverage__gate_area__get_22 "$2" '.value.inert' false; @is_true "$__coverage__gate_area__get_22" || ! @defined "$__coverage__gate_area__floor"; then
-    println "$1"
+  __coverage__area_has_floor __coverage__gate_area__gated "$3"
+  if @is_false "$__coverage__gate_area__gated"; then
+    @copy "$1" "$2"
     return 0
   fi
-  @get __coverage__gate_area__get_23 "$2" '.value.coverage.mode' line
-  __coverage__assert_mode_fits "$__coverage__gate_area__name" "$__coverage__gate_area__get_23" "$(coverage__metric "$3")" || return 1
-  @arr __coverage__gate_area__arr_24
-  @get __coverage__gate_area__get_25 "$2" '.value.paths' "$__coverage__gate_area__arr_24"
-  __coverage__gate_area__report="$(coverage__under "$3" "$__coverage__gate_area__get_25")"
-  if @get __coverage__gate_area__get_26 "$__coverage__gate_area__report" '.totals.total' 0; [ "$__coverage__gate_area__get_26" -eq 0 ]; then
-    println "$__coverage__gate_area__name: no measured files" >&2
-    println "$1"
+  __coverage__gate_area__metric="$(coverage__metric "$4")"
+  __coverage__assert_area_mode_fits "$3" "$__coverage__gate_area__metric" || return 1
+  __coverage__report_of_area __coverage__gate_area__report "$4" "$3"
+  __coverage__area_meets_floor \
+    __coverage__gate_area__meets \
+    "$3" \
+    "$__coverage__gate_area__report" \
+    "$__coverage__gate_area__metric"
+  if @is_true "$__coverage__gate_area__meets"; then
+    @copy "$1" "$2"
     return 0
   fi
-  __coverage__gate_area__percent="$(coverage__percent "$__coverage__gate_area__report")"
-  println "$__coverage__gate_area__name: $__coverage__gate_area__percent% ($(coverage__metric "$3")), floor $__coverage__gate_area__floor" >&2
-  if @is_true "$(coverage__meets_threshold "$__coverage__gate_area__percent" "$__coverage__gate_area__floor")"; then
-    println "$1"
+  @get __coverage__gate_area__name "$3" '.key'
+  @wrap __coverage__gate_area__wrapped_name "$__coverage__gate_area__name"
+  @push "$1" "$2" "$__coverage__gate_area__wrapped_name"
+}
+
+: <<'FUN'
+Assigns true to the variable <result> when the area is gated: it is not inert
+and it sets a floor. Assigns false otherwise.
+
+args:
+  $1  The variable that receives the result
+  $2  One area, as {key, value}
+FUN
+__coverage__area_has_floor() {
+  @get __coverage__area_has_floor__inert "$2" '.value.inert' false
+  @get __coverage__area_has_floor__floor "$2" '.value.coverage.min' ""
+  if @is_true "$__coverage__area_has_floor__inert" || ! @defined "$__coverage__area_has_floor__floor"; then
+    @false "$1"
+  else
+    @true "$1"
+  fi
+}
+
+: <<'FUN'
+Fails, naming the area, when the area's coverage mode does not fit the
+report's metric. An area with no mode is gated on lines.
+
+args:
+  $1  One area, as {key, value}
+  $2  The report's metric
+FUN
+__coverage__assert_area_mode_fits() {
+  @get __coverage__assert_area_mode_fits__name "$1" '.key'
+  @get __coverage__assert_area_mode_fits__mode "$1" '.value.coverage.mode' line
+  __coverage__assert_mode_fits \
+    "$__coverage__assert_area_mode_fits__name" \
+    "$__coverage__assert_area_mode_fits__mode" \
+    "$2"
+}
+
+: <<'FUN'
+Assigns to the variable <result> the part of the report that covers the files
+under the area's paths.
+
+args:
+  $1  The variable that receives the result
+  $2  The report
+  $3  One area, as {key, value}
+FUN
+__coverage__report_of_area() {
+  @arr __coverage__report_of_area__no_paths
+  @get __coverage__report_of_area__paths "$3" '.value.paths' "$__coverage__report_of_area__no_paths"
+  @copy "$1" "$(coverage__under "$2" "$__coverage__report_of_area__paths")"
+}
+
+: <<'FUN'
+Assigns true to the variable <result> when the area's coverage is at or above
+its floor, or when the area has no measured files. Assigns false otherwise.
+Writes the area's line to stderr in both cases.
+
+args:
+  $1  The variable that receives the result
+  $2  One area, as {key, value}
+  $3  The area's part of the report
+  $4  The report's metric
+FUN
+__coverage__area_meets_floor() {
+  @get __coverage__area_meets_floor__name "$2" '.key'
+  @get __coverage__area_meets_floor__total "$3" '.totals.total' 0
+  if [ "$__coverage__area_meets_floor__total" -eq 0 ]; then
+    println "$__coverage__area_meets_floor__name: no measured files" >&2
+    @true "$1"
     return 0
   fi
-  @wrap __coverage__gate_area__wrap_27 "$__coverage__gate_area__name"
-  @push __coverage__gate_area__out "$1" "$__coverage__gate_area__wrap_27"
-  println "$__coverage__gate_area__out"
+  @get __coverage__area_meets_floor__floor "$2" '.value.coverage.min' ""
+  __coverage__area_meets_floor__percent="$(coverage__percent "$3")"
+  println "$__coverage__area_meets_floor__name: $__coverage__area_meets_floor__percent% ($4), floor $__coverage__area_meets_floor__floor" >&2
+  @copy "$1" "$(coverage__meets_threshold "$__coverage__area_meets_floor__percent" "$__coverage__area_meets_floor__floor")"
 }
 
 : <<'FUN'
@@ -454,12 +528,12 @@ coverage__overlay() {
 @reduce callback: writes one of the run's files over the baseline's files.
 
 args:
-  $1  The files so far
-  $2  One file's entry of the run, as {key, value}
+  $1  The variable that receives the result
+  $2  The files so far
+  $3  One file's entry of the run, as {key, value}
 FUN
 __coverage__overlay_file() {
-  @get __coverage__overlay_file__get_33 "$2" '.key'
-  @get __coverage__overlay_file__get_34 "$2" '.value'
-  @set __coverage__overlay_file__out "$1" ".\"$__coverage__overlay_file__get_33\"" "$__coverage__overlay_file__get_34"
-  println "$__coverage__overlay_file__out"
+  @get __coverage__overlay_file__key "$3" '.key'
+  @get __coverage__overlay_file__value "$3" '.value'
+  @set "$1" "$2" ".\"$__coverage__overlay_file__key\"" "$__coverage__overlay_file__value"
 }

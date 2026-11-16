@@ -366,15 +366,20 @@ calls <runner>_discover_all once per strategy when the runner defines it, and
   $1 areas   $2 resolved suites
 FUN
 __testing__resolver__runner_derived() {
-  @entries __testing__resolver__runner_derived__entries_2 "$2"
-  @obj __testing__resolver__runner_derived__obj_3
-  @entries __testing__resolver__runner_derived__entries_4 "$1"
+  @entries __testing__resolver__runner_derived__suites "$2"
+  @obj __testing__resolver__runner_derived__nothing
+  @entries __testing__resolver__runner_derived__areas "$1"
   @run_awk __testing__resolver__runner_derived__paths "$__testing__resolver__DIR/paths_by_area.awk" "$1" || return 1
+  __testing__resolver__runner_derived__owned="$(__testing__resolver__resolver_owned)"
+  @obj __testing__resolver__runner_derived__context \
+    '.areas' "$__testing__resolver__runner_derived__areas" \
+    '.owned' "$__testing__resolver__runner_derived__owned" \
+    '.paths' "$__testing__resolver__runner_derived__paths"
+
   @reduce __testing__resolver__runner_derived__out __testing__resolver__runner_derived_suite \
-    "$__testing__resolver__runner_derived__entries_2" "$__testing__resolver__runner_derived__obj_3" \
-    "$__testing__resolver__runner_derived__entries_4" \
-    "$(__testing__resolver__resolver_owned)" \
-    "$__testing__resolver__runner_derived__paths"
+    "$__testing__resolver__runner_derived__suites" \
+    "$__testing__resolver__runner_derived__nothing" \
+    "$__testing__resolver__runner_derived__context"
   println "$__testing__resolver__runner_derived__out"
 }
 
@@ -384,43 +389,69 @@ which of the runner's two discovery entry points to use, then hands the work
 to that branch's helper. A suite with no runner-owned strategies contributes
 nothing.
 
-  $1 acc
-  $2 suite entry
-  $3 area entries
-  $4 resolver-owned strategies
-  $5 paths by area
+  $1 The variable that receives the result
+  $2 acc
+  $3 suite entry
+  $4 context ({areas: the area entries, owned: the resolver-owned
+     strategies, paths: the paths by area})
 FUN
 __testing__resolver__runner_derived_suite() {
-  @get __testing__resolver__runner_derived_suite__def "$2" '.value'
-
-  __testing__resolver__runner_derived_suite__strategies="$(__testing__resolver__runner_strategies \
-    "$__testing__resolver__runner_derived_suite__def" \
-    "$4"
-  )"
-  @len __testing__resolver__runner_derived_suite__count "$__testing__resolver__runner_derived_suite__strategies"
-  if [ "$__testing__resolver__runner_derived_suite__count" -eq 0 ]; then
-    println "$1"
+  __testing__resolver__runner_derived_suite__strategies="$(__testing__resolver__suite_runner_strategies "$3" "$4")"
+  if @empty "$__testing__resolver__runner_derived_suite__strategies"; then
+    @copy "$1" "$2"
     return 0
   fi
 
-  @get __testing__resolver__runner_derived_suite__runner \
-    "$__testing__resolver__runner_derived_suite__def" \
-    '.runner' \
-    ''
-  if command -v "${__testing__resolver__runner_derived_suite__runner}_discover_all" >/dev/null 2>&1; then
+  __testing__resolver__runner_derived_suite__batched="$(__testing__resolver__discovers_in_batch "$3")"
+  if @is_true "$__testing__resolver__runner_derived_suite__batched"; then
+    @get __testing__resolver__runner_derived_suite__paths "$4" '.paths'
     __testing__resolver__batch_derived \
       "$1" \
       "$2" \
+      "$3" \
       "$__testing__resolver__runner_derived_suite__strategies" \
-      "$5"
-    return 0
+      "$__testing__resolver__runner_derived_suite__paths"
+    return $?
   fi
 
+  @get __testing__resolver__runner_derived_suite__areas "$4" '.areas'
   __testing__resolver__area_derived \
     "$1" \
     "$2" \
+    "$3" \
     "$__testing__resolver__runner_derived_suite__strategies" \
-    "$3"
+    "$__testing__resolver__runner_derived_suite__areas"
+}
+
+:<<'FUN'
+Prints the runner-owned discovery strategies of one suite entry, given the
+context of __testing__resolver__runner_derived_suite.
+
+  $1 suite entry
+  $2 context
+FUN
+__testing__resolver__suite_runner_strategies() {
+  @get __testing__resolver__suite_runner_strategies__def "$1" '.value'
+  @get __testing__resolver__suite_runner_strategies__owned "$2" '.owned'
+  __testing__resolver__runner_strategies \
+    "$__testing__resolver__suite_runner_strategies__def" \
+    "$__testing__resolver__suite_runner_strategies__owned"
+}
+
+:<<'FUN'
+Prints true when the runner of one suite entry defines <runner>_discover_all,
+false otherwise.
+
+  $1 suite entry
+FUN
+__testing__resolver__discovers_in_batch() {
+  @get __testing__resolver__discovers_in_batch__runner "$1" '.value.runner' ''
+  if command -v "${__testing__resolver__discovers_in_batch__runner}_discover_all" >/dev/null 2>&1; then
+    @true __testing__resolver__discovers_in_batch__out
+  else
+    @false __testing__resolver__discovers_in_batch__out
+  fi
+  println "$__testing__resolver__discovers_in_batch__out"
 }
 
 :<<'FUN'
@@ -443,16 +474,18 @@ One suite's runner-derived files through the batch entry point: the resolver
 calls <runner>_discover_all once per strategy and merges each answer into
 the map.
 
-  $1 acc
-  $2 suite entry
-  $3 strategies
-  $4 paths by area
+  $1 The variable that receives the result
+  $2 acc
+  $3 suite entry
+  $4 strategies
+  $5 paths by area
 FUN
 __testing__resolver__batch_derived() {
-  __testing__resolver__batch_derived__acc="$1"
-  __testing__resolver__batch_derived__entry="$2"
-  __testing__resolver__batch_derived__strategies="$3"
-  __testing__resolver__batch_derived__areas="$4"
+  __testing__resolver__batch_derived__result="$1"
+  __testing__resolver__batch_derived__acc="$2"
+  __testing__resolver__batch_derived__entry="$3"
+  __testing__resolver__batch_derived__strategies="$4"
+  __testing__resolver__batch_derived__areas="$5"
 
   @let "$__testing__resolver__batch_derived__entry" __testing__resolver__batch_derived__ key value
   __testing__resolver__batch_derived__def="$__testing__resolver__batch_derived__value"
@@ -472,11 +505,10 @@ __testing__resolver__batch_derived() {
     '.globs' "$__testing__resolver__batch_derived__globs" \
     '.excludes' "$__testing__resolver__batch_derived__excludes"
 
-  @reduce __testing__resolver__batch_derived__out __testing__resolver__runner_batch_strategy \
+  @reduce "$__testing__resolver__batch_derived__result" __testing__resolver__runner_batch_strategy \
     "$__testing__resolver__batch_derived__strategies" \
     "$__testing__resolver__batch_derived__acc" \
     "$__testing__resolver__batch_derived__context"
-  println "$__testing__resolver__batch_derived__out"
   __testing__resolver__batch_derived__status=$?
   @unlet __testing__resolver__batch_derived__ runner globs excludes
   return "$__testing__resolver__batch_derived__status"
@@ -486,16 +518,18 @@ __testing__resolver__batch_derived() {
 One suite's runner-derived files through the per-area entry point: the
 resolver calls <runner>_discover once per area for each strategy.
 
-  $1 acc
-  $2 suite entry
-  $3 strategies
-  $4 area entries
+  $1 The variable that receives the result
+  $2 acc
+  $3 suite entry
+  $4 strategies
+  $5 area entries
 FUN
 __testing__resolver__area_derived() {
-  __testing__resolver__area_derived__acc="$1"
-  __testing__resolver__area_derived__entry="$2"
-  __testing__resolver__area_derived__strategies="$3"
-  __testing__resolver__area_derived__area_entries="$4"
+  __testing__resolver__area_derived__result="$1"
+  __testing__resolver__area_derived__acc="$2"
+  __testing__resolver__area_derived__entry="$3"
+  __testing__resolver__area_derived__strategies="$4"
+  __testing__resolver__area_derived__area_entries="$5"
 
   @let "$__testing__resolver__area_derived__entry" __testing__resolver__area_derived__ key value
   __testing__resolver__area_derived__def="$__testing__resolver__area_derived__value"
@@ -508,15 +542,17 @@ __testing__resolver__area_derived() {
     @defined "$__testing__resolver__area_derived__excludes" \
     || @arr __testing__resolver__area_derived__excludes
 
-  @reduce __testing__resolver__area_derived__out __testing__resolver__runner_derived_area \
+  @obj __testing__resolver__area_derived__context \
+    '.suite' "$__testing__resolver__area_derived__suite" \
+    '.runner' "$__testing__resolver__area_derived__runner" \
+    '.strategies' "$__testing__resolver__area_derived__strategies" \
+    '.globs' "$__testing__resolver__area_derived__globs" \
+    '.excludes' "$__testing__resolver__area_derived__excludes"
+
+  @reduce "$__testing__resolver__area_derived__result" __testing__resolver__runner_derived_area \
     "$__testing__resolver__area_derived__area_entries" \
     "$__testing__resolver__area_derived__acc" \
-    "$__testing__resolver__area_derived__suite" \
-    "$__testing__resolver__area_derived__runner" \
-    "$__testing__resolver__area_derived__strategies" \
-    "$__testing__resolver__area_derived__globs" \
-    "$__testing__resolver__area_derived__excludes"
-  println "$__testing__resolver__area_derived__out"
+    "$__testing__resolver__area_derived__context"
   __testing__resolver__area_derived__status=$?
   @unlet __testing__resolver__area_derived__ runner globs excludes
   return "$__testing__resolver__area_derived__status"
@@ -528,14 +564,15 @@ merges the answer into the map. The runner receives every area's paths in one
 call and returns {<area>: [files]}; runner_fold.awk places each area's files
 under the context's suite.
 
-  $1 acc ({<area>: {<suite>: [files]}})
-  $2 strategy (wrapped)
-  $3 batch context ({suite, runner, areas, globs, excludes})
+  $1 The variable that receives the result
+  $2 acc ({<area>: {<suite>: [files]}})
+  $3 strategy (wrapped)
+  $4 batch context ({suite, runner, areas, globs, excludes})
 FUN
 __testing__resolver__runner_batch_strategy() {
-  __testing__resolver__runner_batch_strategy__acc="$1"
-  @unwrap __testing__resolver__runner_batch_strategy__strategy "$2"
-  __testing__resolver__runner_batch_strategy__context="$3"
+  __testing__resolver__runner_batch_strategy__acc="$2"
+  @unwrap __testing__resolver__runner_batch_strategy__strategy "$3"
+  __testing__resolver__runner_batch_strategy__context="$4"
 
   @let "$__testing__resolver__runner_batch_strategy__context" __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
 
@@ -547,13 +584,12 @@ __testing__resolver__runner_batch_strategy() {
     "$__testing__resolver__runner_batch_strategy__excludes"
   )" || return 1
 
-  @run_awk __testing__resolver__runner_batch_strategy__out \
+  @run_awk "$1" \
     "$__testing__resolver__DIR/runner_fold.awk" \
     "$__testing__resolver__runner_batch_strategy__acc" \
     --load "$__testing__resolver__RULES" \
     --with "$__testing__resolver__runner_batch_strategy__derived" \
     --arg suite "$__testing__resolver__runner_batch_strategy__suite" || return 1
-  println "$__testing__resolver__runner_batch_strategy__out"
   __testing__resolver__runner_batch_strategy__status=$?
   @unlet __testing__resolver__runner_batch_strategy__ suite runner areas globs excludes
   return "$__testing__resolver__runner_batch_strategy__status"
@@ -562,18 +598,29 @@ __testing__resolver__runner_batch_strategy() {
 :<<'FUN'
 @reduce callback: one area's files for one suite, keyed under both names.
 
-  $1 acc   $2 area entry   $3 suite   $4 runner   $5 strategies   $6 globs
-  $7 excludes
+  $1 The variable that receives the result
+  $2 acc
+  $3 area entry
+  $4 context ({suite, runner, strategies, globs, excludes})
 FUN
 __testing__resolver__runner_derived_area() {
-  @arr __testing__resolver__runner_derived_area__arr_8
-  @get __testing__resolver__runner_derived_area__get_9 "$2" '.value.paths' "$__testing__resolver__runner_derived_area__arr_8"
+  @arr __testing__resolver__runner_derived_area__no_paths
+  @get __testing__resolver__runner_derived_area__paths "$3" '.value.paths' "$__testing__resolver__runner_derived_area__no_paths"
+  @let "$4" __testing__resolver__runner_derived_area__ suite runner strategies globs excludes
   __testing__resolver__runner_derived_area__files="$(__testing__resolver__derive_suite_tests \
-    "$4" "$5" "$__testing__resolver__runner_derived_area__get_9" "$6" "$7")"
-  @get __testing__resolver__runner_derived_area__get_10 "$2" '.key'
-  @set __testing__resolver__runner_derived_area__out "$1" ".\"$__testing__resolver__runner_derived_area__get_10\".\"$3\"" \
+    "$__testing__resolver__runner_derived_area__runner" \
+    "$__testing__resolver__runner_derived_area__strategies" \
+    "$__testing__resolver__runner_derived_area__paths" \
+    "$__testing__resolver__runner_derived_area__globs" \
+    "$__testing__resolver__runner_derived_area__excludes"
+  )"
+  @get __testing__resolver__runner_derived_area__area "$3" '.key'
+  @set "$1" "$2" \
+    ".\"$__testing__resolver__runner_derived_area__area\".\"$__testing__resolver__runner_derived_area__suite\"" \
     "$__testing__resolver__runner_derived_area__files"
-  println "$__testing__resolver__runner_derived_area__out"
+  __testing__resolver__runner_derived_area__status=$?
+  @unlet __testing__resolver__runner_derived_area__ suite runner strategies globs excludes
+  return "$__testing__resolver__runner_derived_area__status"
 }
 
 :<<'FUN'
@@ -594,10 +641,11 @@ __testing__resolver__resolve_suites() {
 @reduce callback: one suite's resolved context ({root, globs, excludes, runner,
 discovery}), keyed under the suite name.
 
-  $1 acc   $2 suite entry
+  $1 The variable that receives the result
+  $2 acc   $3 suite entry
 FUN
 __testing__resolver__resolve_suite() {
-  @let "$2" __testing__resolver__resolve_suite__ key value
+  @let "$3" __testing__resolver__resolve_suite__ key value
   __testing__resolver__resolve_suite__def="$__testing__resolver__resolve_suite__value"
   @let "$__testing__resolver__resolve_suite__def" __testing__resolver__resolve_suite__ root runner discovery
   @defined "$__testing__resolver__resolve_suite__discovery" \
@@ -609,8 +657,7 @@ __testing__resolver__resolve_suite() {
     '.excludes' "$(testing__suite_patterns "$__testing__resolver__resolve_suite__def" '.exclude')" \
     '.runner' "$__testing__resolver__resolve_suite__runner" \
     '.discovery' "$__testing__resolver__resolve_suite__discovery"
-  @set __testing__resolver__resolve_suite__out "$1" ".\"$__testing__resolver__resolve_suite__key\"" "$__testing__resolver__resolve_suite__resolved"
-  println "$__testing__resolver__resolve_suite__out"
+  @set "$1" "$2" ".\"$__testing__resolver__resolve_suite__key\"" "$__testing__resolver__resolve_suite__resolved"
   __testing__resolver__resolve_suite__status=$?
   @unlet __testing__resolver__resolve_suite__ key value
   @unlet __testing__resolver__resolve_suite__ root runner discovery
@@ -648,32 +695,32 @@ __testing__resolver__expand_discovery() {
 @reduce callback: appends one discovery entry, expanding "default" to the
 runner's default discovery list.
 
-  $1 acc   $2 strategy (wrapped)   $3 runner
+  $1 The variable that receives the result
+  $2 acc   $3 strategy (wrapped)   $4 runner
 FUN
 __testing__resolver__expand_strategy() {
-  if @unwrap __testing__resolver__expand_strategy__unwrap_16 "$2"; [ "$__testing__resolver__expand_strategy__unwrap_16" = "default" ]; then
-    @arr __testing__resolver__expand_strategy__arr_17
-    @get __testing__resolver__expand_strategy__get_18 "$(testing__suite_defaults "$3")" '.discovery' "$__testing__resolver__expand_strategy__arr_17"
-    @concat __testing__resolver__expand_strategy__out "$1" "$__testing__resolver__expand_strategy__get_18"
-    println "$__testing__resolver__expand_strategy__out"
+  @unwrap __testing__resolver__expand_strategy__strategy "$3"
+  if [ "$__testing__resolver__expand_strategy__strategy" = "default" ]; then
+    @arr __testing__resolver__expand_strategy__no_discovery
+    @get __testing__resolver__expand_strategy__discovery "$(testing__suite_defaults "$4")" '.discovery' "$__testing__resolver__expand_strategy__no_discovery"
+    @concat "$1" "$2" "$__testing__resolver__expand_strategy__discovery"
   else
-    @push __testing__resolver__expand_strategy__out "$1" "$2"
-    println "$__testing__resolver__expand_strategy__out"
+    @push "$1" "$2" "$3"
   fi
 }
 
 :<<'FUN'
 @reduce callback: unions one strategy's files into the accumulating array.
 
-  $1 acc   $2 strategy (wrapped)   $3 runner   $4 paths   $5 globs   $6 excludes
+  $1 The variable that receives the result
+  $2 acc   $3 strategy (wrapped)   $4 runner   $5 paths   $6 globs   $7 excludes
 FUN
 __testing__resolver__union_strategy() {
-  @unwrap __testing__resolver__union_strategy__unwrap_19 "$2"
+  @unwrap __testing__resolver__union_strategy__strategy "$3"
   __testing__resolver__union_strategy__files="$(__testing__resolver__runner_discover \
-    "$3" "$__testing__resolver__union_strategy__unwrap_19" "$4" "$5" "$6")"
-  @concat __testing__resolver__union_strategy__concat_20 "$1" "$__testing__resolver__union_strategy__files"
-  @unique __testing__resolver__union_strategy__out "$__testing__resolver__union_strategy__concat_20"
-  println "$__testing__resolver__union_strategy__out"
+    "$4" "$__testing__resolver__union_strategy__strategy" "$5" "$6" "$7")"
+  @concat __testing__resolver__union_strategy__combined "$2" "$__testing__resolver__union_strategy__files"
+  @unique "$1" "$__testing__resolver__union_strategy__combined"
 }
 
 :<<'FUN'

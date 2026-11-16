@@ -162,24 +162,26 @@ deployment__declared_needs() {
 : <<'FUN'
 @reduce callback: adds the programs the wrapped <target> runs to the
 accumulator, each once.
+
+The result is assigned to the variable that $1 names.
 FUN
 __deployment__collect_needs() {
-  @unwrap __deployment__collect_needs__unwrap_3 "$2"
-  @reduce __deployment__collect_needs__out __deployment__add_need "$(deployment__needs "$__deployment__collect_needs__unwrap_3")" "$1"
-  println "$__deployment__collect_needs__out"
+  @unwrap __deployment__collect_needs__target "$3"
+  @reduce "$1" __deployment__add_need "$(deployment__needs "$__deployment__collect_needs__target")" "$2"
 }
 
 : <<'FUN'
 @reduce callback: adds the wrapped <program> to the accumulator unless it
 is there already.
+
+The result is assigned to the variable that $1 names.
 FUN
 __deployment__add_need() {
-  @unwrap __deployment__add_need__program "$2"
-  if @println "$1" | grep -qFx -- "$__deployment__add_need__program"; then
-    println "$1"
+  @unwrap __deployment__add_need__program "$3"
+  if @println "$2" | grep -qFx -- "$__deployment__add_need__program"; then
+    @copy "$1" "$2"
   else
-    @push __deployment__add_need__out "$1" "$__deployment__add_need__program"
-    println "$__deployment__add_need__out"
+    @push "$1" "$2" "$__deployment__add_need__program"
   fi
 }
 

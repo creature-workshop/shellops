@@ -102,13 +102,12 @@ hats__hat_for_issues() {
 :<<'FUN'
 @reduce callback: the hats so far plus one more issue's.
 
-  $1 hats so far   $2 the issue
+  $1 the variable that receives the hats   $2 hats so far   $3 the issue
 FUN
 __hats__add_issue_hats() {
-  __hats__add_issue_hats__hats="$(hats__of_issue "$2")"
+  __hats__add_issue_hats__hats="$(hats__of_issue "$3")"
 
-  @concat __hats__add_issue_hats__out "$1" "$__hats__add_issue_hats__hats"
-  println "$__hats__add_issue_hats__out"
+  @concat "$1" "$2" "$__hats__add_issue_hats__hats"
 }
 
 :<<'PUB_FUN'

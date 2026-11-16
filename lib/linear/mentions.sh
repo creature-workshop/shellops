@@ -129,21 +129,22 @@ __linear__mentions__comment_sources() {
 
 :<<'FUN'
 @reduce callback: the sources so far plus one comment's, as its author wrote
-it, written at $3. The prompt comment adds nothing.
+it, written at $4. The prompt comment adds nothing.
+
+The result is assigned to the variable that $1 names.
 FUN
 __linear__mentions__add_comment_source() {
-  if forge__is_managed_comment "$2" "$__linear__mentions__PROMPT_MARKER"; then
-    println "$1"
+  if forge__is_managed_comment "$3" "$__linear__mentions__PROMPT_MARKER"; then
+    @copy "$1" "$2"
     return 0
   fi
 
-  __linear__mentions__add_comment_source__body="$(forge__comment_authored_body "$2")"
+  __linear__mentions__add_comment_source__body="$(forge__comment_authored_body "$3")"
   __linear__mentions__add_comment_source__source="$(
-    linear__source "$3" "$__linear__mentions__add_comment_source__body"
+    linear__source "$4" "$__linear__mentions__add_comment_source__body"
   )"
 
-  @push __linear__mentions__add_comment_source__out "$1" "$__linear__mentions__add_comment_source__source"
-  println "$__linear__mentions__add_comment_source__out"
+  @push "$1" "$2" "$__linear__mentions__add_comment_source__source"
 }
 
 :<<'PUB_FUN'
