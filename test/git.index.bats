@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # lib/git/index: a directory in a repository, its own or one above it, is
-# told from one in none with the shell's builtins alone; and the index's
-# files and entries under a path read back, with nothing where git cannot
-# read.
+# told from one in none with the shell's builtins alone; the index's files
+# and entries under a path read back, with nothing where git cannot read;
+# each entry is listed with how its file stands in the working tree; and a
+# file's text as it stands has the blob id git would record for it.
 
 setup() {
   load helpers/setup.bash
@@ -39,4 +40,35 @@ lib/deep/b.sh"
   run git__index__files "$BATS_TEST_TMPDIR/plain" lib
   assert_failure
   assert_output ""
+}
+
+@test "git__index__states: every entry under H, an edited file again under C, a removed file again under C and R, and nothing where git cannot read" {
+  printf 'edited\n' >> "$REPO/lib/a.sh"
+  rm "$REPO/lib/deep/b.sh"
+
+  run git__index__states "$REPO" lib
+  assert_success
+  assert_line --regexp '^H 100644 [0-9a-f]{40} 0	lib/a\.sh$'
+  assert_line --regexp '^C 100644 [0-9a-f]{40} 0	lib/a\.sh$'
+  assert_line --regexp '^H 100644 [0-9a-f]{40} 0	lib/deep/b\.sh$'
+  assert_line --regexp '^C 100644 [0-9a-f]{40} 0	lib/deep/b\.sh$'
+  assert_line --regexp '^R 100644 [0-9a-f]{40} 0	lib/deep/b\.sh$'
+  refute_line --partial 'loose.sh'
+
+  run git__index__states "$BATS_TEST_TMPDIR/plain" lib
+  assert_failure
+  assert_output ""
+}
+
+@test "git__index__blob_ids: the id git would record for each file's text as it stands, in the order asked, and nothing for no path" {
+  __staged="$(git -C "$REPO" hash-object "$REPO/lib/a.sh")"
+  printf 'edited\n' >> "$REPO/lib/a.sh"
+
+  __ids="$(printf 'lib/deep/b.sh\nlib/a.sh\n' | git__index__blob_ids "$REPO")"
+  assert_equal "$__ids" "$(git -C "$REPO" hash-object "$REPO/lib/deep/b.sh")
+$(git -C "$REPO" hash-object "$REPO/lib/a.sh")"
+  assert [ "${__ids##*
+}" != "$__staged" ]
+
+  assert_equal "$(printf '' | git__index__blob_ids "$REPO")" ""
 }

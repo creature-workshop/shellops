@@ -8,7 +8,8 @@ import \
 An owner's compiled tree, .ops/__compiled__/, derived from its sources and
 never tracked (ADR 000047): a link to the entry under .ops/cache/compiled/
 named by the source key, a checksum over the index entries of what the
-compile reads. .envrc asks this module on every shell, quietly. An owner
+compile reads and over the text of each source edited in place. .envrc
+asks this module on every shell, quietly. An owner
 whose tree stands at its key costs the key and nothing more; one whose key
 changed takes the entry the cache holds for it, or compiles one there,
 about three seconds, and links it, pruning the entries of other keys. An

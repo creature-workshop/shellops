@@ -25,8 +25,21 @@ __compile__sources__KIND_PLUGIN=plugin
 # CONST: What a source is to the compile: a library module, which writes its tree.
 __compile__sources__KIND_MODULE=module
 
-# CONST: The filter over an index or a file listing that keeps the sources the compile reads.
-__compile__sources__FILTER="$SHELLOPS_DIR/lib/compile/sources.awk"
+# CONST: A newline, for finding the start of a line inside a listing.
+__compile__sources__NEWLINE='
+'
+
+: <<'FUN'
+Runs the awk program <name> of this module over stdin, after the functions
+the module's programs share: sources, entries or edited.
+
+Usage: __compile__sources__awk <name>
+FUN
+__compile__sources__awk() {
+  awk \
+    -f "$SHELLOPS_DIR/lib/compile/source_paths.awk" \
+    -f "$SHELLOPS_DIR/lib/compile/$1.awk"
+}
 
 : <<'PUB_FUN'
 Prints what the source <file> is to the compile: type for a type plugin,
@@ -52,7 +65,7 @@ the index does not hold is not compiled, and from its tree otherwise.
 Usage: compile__sources <owner>
 PUB_FUN
 compile__sources() {
-  __compile__sources__listing "$1" | awk -v paths_only=1 -f "$__compile__sources__FILTER"
+  __compile__sources__listing "$1" | __compile__sources__awk sources
 }
 
 : <<'FUN'
@@ -72,12 +85,14 @@ __compile__sources__listing() {
 
 : <<'PUB_FUN'
 Sets __compile__key__key to the key of what the owner <dir>'s sources
-compile to: a checksum over their index entries, paths and blob ids, so
-the key changes when a source is staged, added or removed and not when a
-file is edited in place. Sets it empty when the owner has no index, or
-when its index holds no source, and __compile__key__indexed to true or
-false for which. Sets variables rather than printing, so a shell can ask
-without a fork of its own.
+compile to: a checksum over their index entries, paths and blob ids, and
+over the text of each source that is edited in place. So the key changes
+when a source is staged, added, removed or edited, and is the same again
+once an edit is undone. A source whose file is gone and whose removal is
+not staged leaves the key as it is. Sets it empty when the owner has no
+index, or when its index holds no source, and __compile__key__indexed to
+true or false for which. Sets variables rather than printing, so a shell
+can ask without a fork of its own.
 
   compile__key "$SHELLOPS_DIR"  ->  __compile__key__key=892558680, __compile__key__indexed=true
 
@@ -86,12 +101,49 @@ PUB_FUN
 compile__key() {
   __compile__key__key=""
   __compile__key__indexed=false
-  __compile__key__entries="$(git__index__entries "$1" lib)" || return 0
+  __compile__key__states="$(git__index__states "$1" lib)" || return 0
   __compile__key__indexed=true
+  __compile__key__edited=""
+  case "$__compile__key__states" in
+    *"${__compile__sources__NEWLINE}C "*) __compile__key__edited="$(__compile__sources__edited "$1" "$__compile__key__states")" ;;
+  esac
   # shellcheck disable=SC2046  # cksum's two words are what set splits
-  set -- $(println "$__compile__key__entries" | awk -f "$__compile__sources__FILTER" | cksum)
+  set -- $(__compile__sources__key_text "$__compile__key__states" "$__compile__key__edited" | cksum)
   [ "$2" -gt 0 ] || return 0
   __compile__key__key="$1"
+}
+
+: <<'FUN'
+Prints the sources of the owner <dir> that the index listing <states> marks
+as edited in place and still there: their paths, one per line, and then the
+blob id of each one's text as it stands, in the same order. Prints nothing
+when no source is edited.
+
+  __compile__sources__edited "$PROJ" "$states"  ->  lib/greet.sh
+                                                    223b7836...
+
+Usage: __compile__sources__edited <owner> <states>
+FUN
+__compile__sources__edited() {
+  __compile__sources__edited__paths="$(println "$2" | __compile__sources__awk edited)"
+  [ -n "$__compile__sources__edited__paths" ] || return 0  # structs-lint: allow -- plain shell, loaded before structs
+  println "$__compile__sources__edited__paths"
+  println "$__compile__sources__edited__paths" | git__index__blob_ids "$1" || true
+}
+
+: <<'FUN'
+Prints what the key is a checksum of: the index entry of each source in
+the listing <states>, and then <edited>, what __compile__sources__edited
+printed, when there is any. Prints nothing when the listing names no
+source.
+
+Usage: __compile__sources__key_text <states> <edited>
+FUN
+__compile__sources__key_text() {
+  println "$1" | __compile__sources__awk entries
+  if [ -n "$2" ]; then  # structs-lint: allow -- plain shell, loaded before structs
+    println "$2"
+  fi
 }
 
 : <<'PUB_FUN'

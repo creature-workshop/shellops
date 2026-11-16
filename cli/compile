@@ -10,9 +10,9 @@ USAGE="$(cat <<HELP
 Writes .ops/__compiled__, the compiled tree, by hand: every type plugin git
 tracks under \$PROJ/lib lowered to its plain functions, and every library
 module's tree, compiled afresh and linked as the tree for the sources' key
-(ADR 000047). .envrc derives the same tree on its own whenever the sources'
-index entries change; this command is for a change the index does not see,
-an edit not yet staged, and for a file named by hand.
+(ADR 000047). .envrc derives the same tree on its own whenever a source is
+staged or edited in place (ADR 000062); this command compiles the tree
+afresh, and compiles a file named by hand that the index does not hold.
 
 A type plugin, <name>.type.op.sh, declares @type.<name>() with its methods as
 inner @<method>() functions, and lowers to <name>_<method>() at its own path

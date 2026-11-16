@@ -3,12 +3,15 @@
 : <<'MODULE'
 A directory's git index, read in plain shell so a shell can ask before the
 structs library loads (ADR 000047): whether the directory sits in a
-repository at all, and the files and entries its index holds under a path.
+repository at all, the files and entries its index holds under a path, and
+how each entry's file stands in the working tree.
 
   git__index__present "$PROJ"       ->  succeeds in a checkout
   git__index__files "$PROJ" lib     ->  lib/git/api.sh
                                         ...
   git__index__entries "$PROJ" lib   ->  100644 3f1c... 0	lib/git/api.sh
+                                        ...
+  git__index__states "$PROJ" lib    ->  H 100644 3f1c... 0	lib/git/api.sh
                                         ...
 MODULE
 
@@ -52,4 +55,35 @@ Usage: git__index__entries <dir> <path>
 PUB_FUN
 git__index__entries() {
   git -C "$1" ls-files -s -- "$2" 2>/dev/null
+}
+
+: <<'PUB_FUN'
+Prints the entries the index of the repository at <dir> holds under <path>,
+each after a letter that says how its file stands in the working tree. Every
+entry is printed once under H. An entry whose file differs from it, or is
+gone, is printed again under C, and one whose file is gone is printed again
+under R. Fails, printing nothing, where git cannot read the index.
+
+  git__index__states "$PROJ" lib  ->  H 100644 3f1c... 0	lib/git/api.sh
+                                      C 100644 3f1c... 0	lib/git/api.sh
+                                      H 100644 9a02... 0	lib/git/index.sh
+
+Usage: git__index__states <dir> <path>
+PUB_FUN
+git__index__states() {
+  git -C "$1" -c core.quotePath=false ls-files -s -t -c -m -d -- "$2" 2>/dev/null
+}
+
+: <<'PUB_FUN'
+Reads paths from stdin, one per line and relative to <dir>, and prints the
+blob id git would record for the text of each file as it stands, one per
+line in the same order. Prints nothing for no path. Fails at the first path
+that names no file.
+
+  println lib/git/api.sh | git__index__blob_ids "$PROJ"  ->  3f1c...
+
+Usage: git__index__blob_ids <dir>
+PUB_FUN
+git__index__blob_ids() {
+  git -C "$1" hash-object --stdin-paths 2>/dev/null
 }
