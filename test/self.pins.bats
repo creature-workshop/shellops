@@ -324,6 +324,38 @@ write_host_lock() {
   assert_equal "$__self__pins__own__dir" ""
 }
 
+@test "self__pins__url: a tree shellops declares resolves as shellops' own checkout resolves it, beside shellops' origin wherever the host is, unless the lock pins a dependency named shellops" {
+  export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
+  git init -q -b main "$SHELLOPS_DIR"
+  git -C "$SHELLOPS_DIR" remote add origin https://forge/ksoft/shellops.git
+  git -C "$HOST" remote set-url origin https://forge/ksoft/operations/host.git
+
+  self__pins__forget
+  assert_equal "$(self__pins__url "$HOST" shell-docs '' shellops)" "https://forge/ksoft/shell-docs.git"
+  assert_equal "$(self__pins__url "$HOST" shell-docs ../libraries/shell-docs.git shellops)" "https://forge/ksoft/libraries/shell-docs.git"
+  assert_equal "$(SHELL_DOCS_URL=/elsewhere/shell-docs.git self__pins__url "$HOST" shell-docs '' shellops)" "/elsewhere/shell-docs.git"
+
+  self__pins__remember shellops 57bc https://forge/ksoft/operations/shellops.git ''
+  assert_equal "$(self__pins__url "$HOST" shell-docs '' shellops)" "https://forge/ksoft/operations/shell-docs.git"
+}
+
+@test "self__pins__ensure: a host in another group than shellops fetches the tool trees shellops declares from beside shellops' origin" {
+  export SHELLOPS_DIR="$BATS_TEST_TMPDIR/shellops"
+  git init -q -b main "$SHELLOPS_DIR"
+  git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
+  git -C "$HOST" remote set-url origin "$FORGE/operations/host.git"
+  export PROJ="$HOST"
+  @obj at40 '.version' "$LOGS" '.via' shellops
+  @obj at41 '."shell-logs"' "$at40"
+  @obj at42 '.git' "$at41"
+  self__dependencies__set_tools "$at42" "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$LOGS"
+  assert [ -f "$SHELL_LOGS_DIR/shell/log/api.sh" ]
+}
+
 @test "self__pins__url: <NAME>_URL wins, an absolute repository needs no origin, a dependency reached through a parent is beside the parent's whatever it declared, and one with no repository is beside the host's origin, as is one reached through a parent that names none" {
   assert_equal "$(self__pins__url "$HOST" strata '' '')" "$FORGE/strata.git"
   assert_equal "$(STRATA_URL=/elsewhere/strata.git self__pins__url "$HOST" strata '' '')" "/elsewhere/strata.git"

@@ -14,6 +14,10 @@
     "shell-scan": {
       "version": "da3ddd31b8dd705898931470d675ca4c35aaf730",
       "repository": "https://forge/libraries/shell-scan.git"
+    },
+    "shell-docs": {
+      "version": "141d7fa151b9f0a27cb60b13f5f1c93b850350af",
+      "via": "shellops"
     }
   }
 }
