@@ -102,31 +102,57 @@ __releases__attempt__outcome() {
 }
 
 : <<'FUN'
-@reduce callback. Runs <tier> and prints the outcome with the tier's tag
+@reduce callback. Runs <tier> and gives back the outcome with the tier's tag
 added to earned, or with stopped set to the tier when it fails. Runs
 nothing once the outcome has stopped. <top> is the attempt's last tier.
-  $1 outcome   $2 tier   $3 top
+  $1 The variable that receives the result
+  $2 outcome   $3 tier   $4 top
 FUN
 __releases__attempt__earn() {
-  @unwrap __releases__attempt__earn__tier "$2"
-  if ! @is_true "$(__releases__attempt__running "$1")"; then
-    println "$1"
+  __releases__attempt__earn__running="$(__releases__attempt__running "$2")"
+  if ! @is_true "$__releases__attempt__earn__running"; then
+    @copy "$1" "$2"
     return 0
   fi
-  if @succeeds __releases__attempt__earn__succeeds_5 [ "$__releases__attempt__earn__tier" = "$3" ]; @get __releases__attempt__earn__get_4 "$1" '.version'; @get __releases__attempt__earn__get_3 "$1" '.candidate'; __releases__attempt__earn__name="$(releases__attempt__tier \
-    "$__releases__attempt__earn__get_3" \
-    "$__releases__attempt__earn__get_4" \
+
+  @unwrap __releases__attempt__earn__tier "$3"
+  if __releases__attempt__earn__name="$(__releases__attempt__run_tier \
+    "$2" \
     "$__releases__attempt__earn__tier" \
-    "$__releases__attempt__earn__succeeds_5"
+    "$4"
   )"; then
-    @get __releases__attempt__earn__get_6 "$1" '.earned'
-    @push __releases__attempt__earn__push_7 "$__releases__attempt__earn__get_6" "$__releases__attempt__earn__name"
-    @set __releases__attempt__earn__out "$1" '.earned' "$__releases__attempt__earn__push_7"
-    println "$__releases__attempt__earn__out"
-    return 0
+    __releases__attempt__add_earned "$1" "$2" "$__releases__attempt__earn__name"
+    return $?
   fi
-  @set __releases__attempt__earn__out "$1" '.stopped' "$__releases__attempt__earn__tier"
-  println "$__releases__attempt__earn__out"
+  @set "$1" "$2" '.stopped' "$__releases__attempt__earn__tier"
+}
+
+: <<'FUN'
+Runs <tier> for the candidate and the version of <outcome>, and prints the
+tier's tag. Fails when the tier fails. <top> is the attempt's last tier.
+  $1 outcome   $2 tier   $3 top
+FUN
+__releases__attempt__run_tier() {
+  @succeeds __releases__attempt__run_tier__is_top [ "$2" = "$3" ]
+  @get __releases__attempt__run_tier__candidate "$1" '.candidate'
+  @get __releases__attempt__run_tier__version "$1" '.version'
+  releases__attempt__tier \
+    "$__releases__attempt__run_tier__candidate" \
+    "$__releases__attempt__run_tier__version" \
+    "$2" \
+    "$__releases__attempt__run_tier__is_top"
+}
+
+: <<'FUN'
+Assigns to the variable <result> the <outcome> with the tag <name> added to
+earned.
+  $1 The variable that receives the result
+  $2 outcome   $3 name
+FUN
+__releases__attempt__add_earned() {
+  @get __releases__attempt__add_earned__earned "$2" '.earned'
+  @push __releases__attempt__add_earned__grown "$__releases__attempt__add_earned__earned" "$3"
+  @set "$1" "$2" '.earned' "$__releases__attempt__add_earned__grown"
 }
 
 : <<'FUN'
@@ -186,22 +212,22 @@ releases__attempt__tiers() {
 }
 
 : <<'FUN'
-@reduce callback. Prints <acc> with <tier> added when an attempt runs that
+@reduce callback. Gives back <acc> with <tier> added when an attempt runs that
 tier, and unchanged for dev or a tier above auto-promote-until.
-  $1 acc   $2 tier
+  $1 The variable that receives the result
+  $2 acc   $3 tier
 FUN
 __releases__attempt__keep_automatic() {
-  @unwrap __releases__attempt__keep_automatic__tier "$2"
+  @unwrap __releases__attempt__keep_automatic__tier "$3"
   if [ "$(versions__tier_rank "$__releases__attempt__keep_automatic__tier")" -eq 0 ]; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
   if @is_true "$(bump__rung_is_automatic "$__releases__attempt__keep_automatic__tier")"; then
-    @push __releases__attempt__keep_automatic__out "$1" "$__releases__attempt__keep_automatic__tier"
-    println "$__releases__attempt__keep_automatic__out"
+    @push "$1" "$2" "$__releases__attempt__keep_automatic__tier"
     return 0
   fi
-  println "$1"
+  @copy "$1" "$2"
 }
 
 : <<'PUB_FUN'
@@ -360,18 +386,18 @@ releases__attempt__earned() {
 }
 
 : <<'FUN'
-@reduce callback. Prints <acc> with <tag> added when it is the tag of
+@reduce callback. Gives back <acc> with <tag> added when it is the tag of
 <tier> for <candidate>, and unchanged otherwise.
-  $1 acc   $2 tag   $3 candidate   $4 tier
+  $1 The variable that receives the result
+  $2 acc   $3 tag   $4 candidate   $5 tier
 FUN
 __releases__attempt__pick_record() {
-  @unwrap __releases__attempt__pick_record__tag "$2"
-  if @is_true "$(__releases__attempt__is_record_of "$__releases__attempt__pick_record__tag" "$3" "$4")"; then
-    @push __releases__attempt__pick_record__out "$1" "$__releases__attempt__pick_record__tag"
-    println "$__releases__attempt__pick_record__out"
+  @unwrap __releases__attempt__pick_record__tag "$3"
+  if @is_true "$(__releases__attempt__is_record_of "$__releases__attempt__pick_record__tag" "$4" "$5")"; then
+    @push "$1" "$2" "$__releases__attempt__pick_record__tag"
     return 0
   fi
-  println "$1"
+  @copy "$1" "$2"
 }
 
 : <<'FUN'

@@ -68,10 +68,11 @@ bump__aggregate_code_review_labels() {
 
 : <<'FUN'
 @reduce callback: appends one code review's label array onto the running union.
+
+The result is assigned to the variable that $1 names.
 FUN
 __bump__concat_labels() {
-  @concat __bump__concat_labels__out "$1" "$2"
-  println "$__bump__concat_labels__out"
+  @concat "$1" "$2" "$3"
 }
 
 :<<'FUN'

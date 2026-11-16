@@ -232,19 +232,19 @@ __testing__metrics__record_files() {
 @reduce callback: appends one record file's contents, skipping what it cannot
 trust.
 
-  $1 accumulator (records)   $2 file path (wrapped)
+  $1 The variable that receives the result
+  $2 accumulator (records)   $3 file path (wrapped)
 FUN
 __testing__metrics__absorb_record() {
-  @unwrap __testing__metrics__absorb_record__file "$2"
+  @unwrap __testing__metrics__absorb_record__file "$3"
   __testing__metrics__absorb_record__json="$(__testing__metrics__read \
     "$__testing__metrics__absorb_record__file")" || {
     warn "testing/metrics: skipping unreadable record $__testing__metrics__absorb_record__file"
-    echo "$1"
+    @copy "$1" "$2"
     return 0
   }
 
-  @push __testing__metrics__absorb_record__out "$1" "$__testing__metrics__absorb_record__json"
-  println "$__testing__metrics__absorb_record__out"
+  @push "$1" "$2" "$__testing__metrics__absorb_record__json"
 }
 
 :<<'PUB_FUN'

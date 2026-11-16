@@ -60,17 +60,18 @@ testing__imports__import_edges() {
 provider reads them, to the accumulator.
 
 args:
-  $1  The accumulator (the edges so far)
-  $2  The language (wrapped)
-  $3  The language lines (from language__of_paths)
+  $1  The variable that receives the result
+  $2  The accumulator (the edges so far)
+  $3  The language (wrapped)
+  $4  The language lines (from language__of_paths)
 FUN
 __testing__imports__edges_of_language() {
-  @unwrap __testing__imports__edges_of_language__language "$2"
+  @unwrap __testing__imports__edges_of_language__language "$3"
   __testing__imports__edges_of_language__provider="$(testing__imports__provider_for \
     "$__testing__imports__edges_of_language__language"
   )"
   __testing__imports__edges_of_language__files="$(__testing__imports__files_of_language \
-    "$3" \
+    "$4" \
     "$__testing__imports__edges_of_language__language"
   )"
   __testing__imports__edges_of_language__edges="$(testing__imports__provider_edges \
@@ -78,8 +79,7 @@ __testing__imports__edges_of_language() {
     "$__testing__imports__edges_of_language__files"
   )" || return 1
 
-  @concat __testing__imports__edges_of_language__out "$1" "$__testing__imports__edges_of_language__edges"
-  println "$__testing__imports__edges_of_language__out"
+  @concat "$1" "$2" "$__testing__imports__edges_of_language__edges"
 }
 
 : <<'FUN'

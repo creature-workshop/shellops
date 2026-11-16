@@ -34,14 +34,15 @@ __pipelines_certification__verdicts() {
 : <<'FUN'
 @map callback: the wrapped pipeline verdict <verdict>, {repository, forge,
 state, url}, as the certification's, {check, state, url}.
+
+The result is assigned to the variable that $1 names.
 FUN
 __pipelines_certification__verdict() {
-  @get __pipelines_certification__verdict__get_1 "$1" '.repository' ''
-  @get __pipelines_certification__verdict__get_2 "$1" '.state' ''
-  @get __pipelines_certification__verdict__get_3 "$1" '.url' ''
-  @obj __pipelines_certification__verdict__out \
-    '.check' "$__pipelines_certification__verdict__get_1" \
-    '.state' "$__pipelines_certification__verdict__get_2" \
-    '.url'   "$__pipelines_certification__verdict__get_3"
-  println "$__pipelines_certification__verdict__out"
+  @get __pipelines_certification__verdict__repository "$2" '.repository' ''
+  @get __pipelines_certification__verdict__state "$2" '.state' ''
+  @get __pipelines_certification__verdict__url "$2" '.url' ''
+  @obj "$1" \
+    '.check' "$__pipelines_certification__verdict__repository" \
+    '.state' "$__pipelines_certification__verdict__state" \
+    '.url'   "$__pipelines_certification__verdict__url"
 }

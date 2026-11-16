@@ -129,34 +129,35 @@ scheduler__landing__decide() {
 }
 
 : <<'FUN'
-@map callback: prints the merge request <mr> judged against <snapshot>, with
+@map callback: gives back the merge request <mr> judged against <snapshot>, with
 .event the membership event that puts it out of the queue, or empty when it
 is in, and .ready_at, when it became ready, for the discipline to order by.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__judge() {
-  __scheduler__landing__judge__event="$(__scheduler__landing__membership "$1" "$2")"
-  @get __scheduler__landing__judge__get_6 "$1" '.approved_at' 0
-  @set __scheduler__landing__judge__out "$1" \
+  __scheduler__landing__judge__event="$(__scheduler__landing__membership "$2" "$3")"
+  @get __scheduler__landing__judge__approved_at "$2" '.approved_at' 0
+  @set "$1" "$2" \
     '.event' "$__scheduler__landing__judge__event" \
-    '.ready_at' "$__scheduler__landing__judge__get_6"
-  println "$__scheduler__landing__judge__out"
+    '.ready_at' "$__scheduler__landing__judge__approved_at"
 }
 
 : <<'FUN'
-@mapi callback: prints the queued merge request <mr> at <index> with its
+@mapi callback: gives back the queued merge request <mr> at <index> with its
 event: the head's run event for the first, against <snapshot>, and behind
 for the rest.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__place() {
-  if @is_zero "$2"; then
-    __scheduler__landing__place__event="$(__scheduler__landing__head_event "$1" "$3")" || return 1
-    @set __scheduler__landing__place__out "$1" '.event' "$__scheduler__landing__place__event"
-    println "$__scheduler__landing__place__out"
+  if @is_zero "$3"; then
+    __scheduler__landing__place__event="$(__scheduler__landing__head_event "$2" "$4")" || return 1
+    @set "$1" "$2" '.event' "$__scheduler__landing__place__event"
     return 0
   fi
 
-  @set __scheduler__landing__place__out "$1" '.event' "$scheduler__landing__EVENT_BEHIND"
-  println "$__scheduler__landing__place__out"
+  @set "$1" "$2" '.event' "$scheduler__landing__EVENT_BEHIND"
 }
 
 : <<'FUN'
@@ -296,21 +297,22 @@ __scheduler__landing__run_on_head() {
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with the actions the transitions <table>
+@reduce callback: gives back <acc> with the actions the transitions <table>
 give the judged merge request <mr> against <snapshot>: the label when its
 state changes, its leaving reported when a state in the queue goes to
 reviewing, then the row's actions.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__step() {
-  @get __scheduler__landing__step__event "$2" '.event'
-  __scheduler__landing__step__row="$(__scheduler__landing__row "$3" "$__scheduler__landing__step__event")"
+  @get __scheduler__landing__step__event "$3" '.event'
+  __scheduler__landing__step__row="$(__scheduler__landing__row "$4" "$__scheduler__landing__step__event")"
   @get __scheduler__landing__step__to "$__scheduler__landing__step__row" '.to'
 
-  __scheduler__landing__step__acc="$(__scheduler__landing__label_action "$1" "$2" "$__scheduler__landing__step__to" "$__scheduler__landing__step__event")"
-  __scheduler__landing__step__acc="$(__scheduler__landing__leave_action "$__scheduler__landing__step__acc" "$2" "$__scheduler__landing__step__to" "$__scheduler__landing__step__event")"
-  @get __scheduler__landing__step__get_24 "$__scheduler__landing__step__row" '.actions'
-  @reduce __scheduler__landing__step__out __scheduler__landing__perform "$__scheduler__landing__step__get_24" "$__scheduler__landing__step__acc" "$2" "$4" "$__scheduler__landing__step__event"
-  println "$__scheduler__landing__step__out"
+  __scheduler__landing__step__acc="$(__scheduler__landing__label_action "$2" "$3" "$__scheduler__landing__step__to" "$__scheduler__landing__step__event")"
+  __scheduler__landing__step__acc="$(__scheduler__landing__leave_action "$__scheduler__landing__step__acc" "$3" "$__scheduler__landing__step__to" "$__scheduler__landing__step__event")"
+  @get __scheduler__landing__step__actions "$__scheduler__landing__step__row" '.actions'
+  @reduce "$1" __scheduler__landing__perform "$__scheduler__landing__step__actions" "$__scheduler__landing__step__acc" "$3" "$5" "$__scheduler__landing__step__event"
 }
 
 : <<'FUN'
@@ -331,19 +333,21 @@ __scheduler__landing__row_for() {
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with the action a row names as <name> built
+@reduce callback: gives back <acc> with the action a row names as <name> built
 for the merge request <mr> against <snapshot>, under the rule <event>. Fails
 naming an action no row may name.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__perform() {
-  @unwrap __scheduler__landing__perform__name "$2"
+  @unwrap __scheduler__landing__perform__name "$3"
   case "$__scheduler__landing__perform__name" in
-    "$scheduler__landing__ACTION_CANCEL_STALE_RUN") __scheduler__landing__cancel_stale_action "$1" "$3" "$4" "$5" ;;
-    "$scheduler__landing__ACTION_CANCEL_RUN") __scheduler__landing__cancel_action "$1" "$3" "$5" ;;
-    "$scheduler__landing__ACTION_REBASE") __scheduler__landing__rebase_action "$1" "$3" "$4" "$5" ;;
-    "$scheduler__landing__ACTION_START_RUN") __scheduler__landing__start_action "$1" "$3" "$5" ;;
-    "$scheduler__landing__ACTION_MERGE") __scheduler__landing__merge_action "$1" "$3" "$5" ;;
-    *) __scheduler__landing__unknown_action "$__scheduler__landing__perform__name" "$5" ;;
+    "$scheduler__landing__ACTION_CANCEL_STALE_RUN") @copy "$1" "$(__scheduler__landing__cancel_stale_action "$2" "$4" "$5" "$6")" ;;
+    "$scheduler__landing__ACTION_CANCEL_RUN") @copy "$1" "$(__scheduler__landing__cancel_action "$2" "$4" "$6")" ;;
+    "$scheduler__landing__ACTION_REBASE") @copy "$1" "$(__scheduler__landing__rebase_action "$2" "$4" "$5" "$6")" ;;
+    "$scheduler__landing__ACTION_START_RUN") @copy "$1" "$(__scheduler__landing__start_action "$2" "$4" "$6")" ;;
+    "$scheduler__landing__ACTION_MERGE") @copy "$1" "$(__scheduler__landing__merge_action "$2" "$4" "$6")" ;;
+    *) @copy "$1" "$(__scheduler__landing__unknown_action "$__scheduler__landing__perform__name" "$6")" ;;
   esac
 }
 
@@ -567,44 +571,50 @@ __scheduler__landing__is_word() {
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with a problem when the wrapped <event> has
+@reduce callback: gives back <acc> with a problem when the wrapped <event> has
 no row in <table>, or more than one.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__event_problem() {
-  @unwrap __scheduler__landing__event_problem__event "$2"
-  @get __scheduler__landing__event_problem__get_56 "$3" '.transitions'
-  @reduce __scheduler__landing__event_problem__count __scheduler__landing__count_rows "$__scheduler__landing__event_problem__get_56" 0 "$__scheduler__landing__event_problem__event"
+  @unwrap __scheduler__landing__event_problem__event "$3"
+  @get __scheduler__landing__event_problem__transitions "$4" '.transitions'
+  @reduce __scheduler__landing__event_problem__count __scheduler__landing__count_rows "$__scheduler__landing__event_problem__transitions" 0 "$__scheduler__landing__event_problem__event"
   if [ "$__scheduler__landing__event_problem__count" -eq 1 ]; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @wrap __scheduler__landing__event_problem__wrap_57 "the event $__scheduler__landing__event_problem__event has $__scheduler__landing__event_problem__count rows, not one"
-  @push __scheduler__landing__event_problem__out "$1" "$__scheduler__landing__event_problem__wrap_57"
-  println "$__scheduler__landing__event_problem__out"
+  @wrap __scheduler__landing__event_problem__problem "the event $__scheduler__landing__event_problem__event has $__scheduler__landing__event_problem__count rows, not one"
+  @push "$1" "$2" "$__scheduler__landing__event_problem__problem"
 }
 
 : <<'FUN'
-@reduce callback: prints <count> plus one when the row <row> answers
+@reduce callback: gives back <count> plus one when the row <row> answers
 <event>.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__count_rows() {
-  if @get __scheduler__landing__count_rows__get_58 "$2" '.event' ''; [ "$__scheduler__landing__count_rows__get_58" = "$3" ]; then
-    println "$(( $1 + 1 ))"
+  @get __scheduler__landing__count_rows__row_event "$3" '.event' ''
+  if [ "$__scheduler__landing__count_rows__row_event" = "$4" ]; then
+    @copy "$1" "$(( $2 + 1 ))"
     return 0
   fi
 
-  println "$1"
+  @copy "$1" "$2"
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with a problem for each of the row <row>'s
+@reduce callback: gives back <acc> with a problem for each of the row <row>'s
 event and state that the queue does not have.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__row_problem() {
-  __scheduler__landing__row_problem__acc="$1"
-  @get __scheduler__landing__row_problem__event "$2" '.event' ''
-  @get __scheduler__landing__row_problem__to "$2" '.to' ''
+  __scheduler__landing__row_problem__acc="$2"
+  @get __scheduler__landing__row_problem__event "$3" '.event' ''
+  @get __scheduler__landing__row_problem__to "$3" '.to' ''
   if ! @enum_check __scheduler__landing__row_problem__event_checked scheduler__landing__EVENT "$__scheduler__landing__row_problem__event" >/dev/null 2>&1; then
     @wrap __scheduler__landing__row_problem__wrap_59 "a row names an event the queue does not judge: $__scheduler__landing__row_problem__event"
     @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_59"
@@ -614,47 +624,48 @@ __scheduler__landing__row_problem() {
     @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_60"
   fi
 
-  @arr __scheduler__landing__row_problem__arr_61
-  @get __scheduler__landing__row_problem__get_62 "$2" '.actions' "$__scheduler__landing__row_problem__arr_61"
-  @reduce __scheduler__landing__row_problem__out __scheduler__landing__action_problem "$__scheduler__landing__row_problem__get_62" "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__event"
-  println "$__scheduler__landing__row_problem__out"
+  @arr __scheduler__landing__row_problem__no_actions
+  @get __scheduler__landing__row_problem__actions "$3" '.actions' "$__scheduler__landing__row_problem__no_actions"
+  @reduce "$1" __scheduler__landing__action_problem "$__scheduler__landing__row_problem__actions" "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__event"
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with a problem when the wrapped action
+@reduce callback: gives back <acc> with a problem when the wrapped action
 <name> in the row for <event> is not one the tick can build.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__action_problem() {
-  @unwrap __scheduler__landing__action_problem__name "$2"
+  @unwrap __scheduler__landing__action_problem__name "$3"
   if @enum_check __scheduler__landing__action_problem__name_checked scheduler__landing__ACTION "$__scheduler__landing__action_problem__name" >/dev/null 2>&1; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @wrap __scheduler__landing__action_problem__wrap_63 "the row for $3 names an action the tick cannot build: $__scheduler__landing__action_problem__name"
-  @push __scheduler__landing__action_problem__out "$1" "$__scheduler__landing__action_problem__wrap_63"
-  println "$__scheduler__landing__action_problem__out"
+  @wrap __scheduler__landing__action_problem__problem "the row for $4 names an action the tick cannot build: $__scheduler__landing__action_problem__name"
+  @push "$1" "$2" "$__scheduler__landing__action_problem__problem"
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with a problem when the merge request <mr>
+@reduce callback: gives back <acc> with a problem when the merge request <mr>
 has a landing run in a status the tick does not know.
+
+The result is assigned to the variable that $1 names.
 FUN
 __scheduler__landing__status_problem() {
-  @get __scheduler__landing__status_problem__status "$2" '.run.status' ''
-  if ! @is_true "$(__scheduler__landing__has_run "$2")"; then
-    println "$1"
+  @get __scheduler__landing__status_problem__status "$3" '.run.status' ''
+  if ! @is_true "$(__scheduler__landing__has_run "$3")"; then
+    @copy "$1" "$2"
     return 0
   fi
   if @enum_check __scheduler__landing__status_problem__status_checked scheduler__landing__STATUS "$__scheduler__landing__status_problem__status" >/dev/null 2>&1; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @get __scheduler__landing__status_problem__get_64 "$2" '.iid'
-  @wrap __scheduler__landing__status_problem__wrap_65 "the run of $__scheduler__landing__status_problem__get_64 has a status the tick does not know: $__scheduler__landing__status_problem__status"
-  @push __scheduler__landing__status_problem__out "$1" "$__scheduler__landing__status_problem__wrap_65"
-  println "$__scheduler__landing__status_problem__out"
+  @get __scheduler__landing__status_problem__iid "$3" '.iid'
+  @wrap __scheduler__landing__status_problem__problem "the run of $__scheduler__landing__status_problem__iid has a status the tick does not know: $__scheduler__landing__status_problem__status"
+  @push "$1" "$2" "$__scheduler__landing__status_problem__problem"
 }
 
 : <<'FUN'

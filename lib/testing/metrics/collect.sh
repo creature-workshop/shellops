@@ -89,17 +89,17 @@ __testing__metrics__collect__held_reviews() {
 :<<'FUN'
 @reduce callback: appends the review a record belongs to, when it names one.
 
-  $1 reviews   $2 record
+  $1 The variable that receives the result
+  $2 reviews   $3 record
 FUN
 __testing__metrics__collect__note_review() {
-  @get __testing__metrics__collect__note_review__review "$2" '.run.review' ''
+  @get __testing__metrics__collect__note_review__review "$3" '.run.review' ''
   if ! @defined "$__testing__metrics__collect__note_review__review"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
-  @wrap __testing__metrics__collect__note_review__wrap_3 "$__testing__metrics__collect__note_review__review"
-  @push __testing__metrics__collect__note_review__out "$1" "$__testing__metrics__collect__note_review__wrap_3"
-  println "$__testing__metrics__collect__note_review__out"
+  @wrap __testing__metrics__collect__note_review__wrapped_review "$__testing__metrics__collect__note_review__review"
+  @push "$1" "$2" "$__testing__metrics__collect__note_review__wrapped_review"
 }
 
 :<<'FUN'
@@ -107,19 +107,21 @@ __testing__metrics__collect__note_review() {
 review as held when the directory already has its record, or as skipped when
 none can be read from it.
 
-  $1 tally   $2 review ({iid, merged_at, labels})   $3 forge options
-  $4 the reviews already held (struct array of review numbers)
+  $1 The variable that receives the result
+  $2 tally   $3 review ({iid, merged_at, labels})   $4 forge options
+  $5 the reviews already held (struct array of review numbers)
 FUN
 __testing__metrics__collect__absorb_review() {
-  @get __testing__metrics__collect__absorb_review__iid "$2" '.iid'
-  __testing__metrics__collect__absorb_review__tally="$(__testing__metrics__collect__add "$1" '.reviews' 1)"
-  if @any __testing__metrics__collect__absorb_review__any_4 __testing__metrics__collect__is_review "$4" "$__testing__metrics__collect__absorb_review__iid"; @is_true "$__testing__metrics__collect__absorb_review__any_4"; then
-    __testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.held' 1
+  @get __testing__metrics__collect__absorb_review__iid "$3" '.iid'
+  __testing__metrics__collect__absorb_review__tally="$(__testing__metrics__collect__add "$2" '.reviews' 1)"
+  @any __testing__metrics__collect__absorb_review__seen __testing__metrics__collect__is_review "$5" "$__testing__metrics__collect__absorb_review__iid"
+  if @is_true "$__testing__metrics__collect__absorb_review__seen"; then
+    @copy "$1" "$(__testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.held' 1)"
     return 0
   fi
 
   @set __testing__metrics__collect__absorb_review__options \
-    "$3" \
+    "$4" \
     '.review_number' \
     "$__testing__metrics__collect__absorb_review__iid"
 
@@ -127,14 +129,15 @@ __testing__metrics__collect__absorb_review() {
     "$__testing__metrics__collect__absorb_review__options" \
     "$__testing__metrics__collect__absorb_review__iid"
   )" || {
-    __testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.skipped' 1
+    @copy "$1" "$(__testing__metrics__collect__add "$__testing__metrics__collect__absorb_review__tally" '.skipped' 1)"
     return 0
   }
 
-  __testing__metrics__collect__add \
+  @copy "$1" "$(__testing__metrics__collect__add \
     "$__testing__metrics__collect__absorb_review__tally" \
     '.records' \
     "$__testing__metrics__collect__absorb_review__copied"
+  )"
 }
 
 :<<'FUN'
@@ -283,16 +286,16 @@ __testing__metrics__collect__archived_jobs() {
 @reduce callback: appends a job's id to the ids when the job runs under
 <name>.
 
-  $1 ids   $2 job ({id, name, status, archive})   $3 the job's name
+  $1 The variable that receives the result
+  $2 ids   $3 job ({id, name, status, archive})   $4 the job's name
 FUN
 __testing__metrics__collect__note_job() {
-  if ! __testing__metrics__collect__is_job "$2" "$3"; then
-    println "$1"
+  if ! __testing__metrics__collect__is_job "$3" "$4"; then
+    @copy "$1" "$2"
     return 0
   fi
-  @get __testing__metrics__collect__note_job__id "$2" '.id'
-  @push __testing__metrics__collect__note_job__out "$1" "$__testing__metrics__collect__note_job__id"
-  println "$__testing__metrics__collect__note_job__out"
+  @get __testing__metrics__collect__note_job__id "$3" '.id'
+  @push "$1" "$2" "$__testing__metrics__collect__note_job__id"
 }
 
 :<<'FUN'
@@ -353,10 +356,11 @@ __testing__metrics__collect__copy_records() {
 @reduce callback: copies one record file into the metrics directory and
 counts it.
 
-  $1 count   $2 file path (wrapped)
+  $1 The variable that receives the result
+  $2 count   $3 file path (wrapped)
 FUN
 __testing__metrics__collect__copy_record() {
-  @unwrap __testing__metrics__collect__copy_record__unwrap_10 "$2"
-  cp "$__testing__metrics__collect__copy_record__unwrap_10" "$(testing__metrics__dir)/"
-  println "$(($1 + 1))"
+  @unwrap __testing__metrics__collect__copy_record__file "$3"
+  cp "$__testing__metrics__collect__copy_record__file" "$(testing__metrics__dir)/"
+  @copy "$1" "$(($2 + 1))"
 }

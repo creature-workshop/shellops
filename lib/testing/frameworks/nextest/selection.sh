@@ -12,11 +12,12 @@ MODULE
 @map callback: one package name as the nextest filterset term selecting it.
 
 args:
-  $1  Package name (wrapped)
+  $1  The variable that receives the result
+  $2  Package name (wrapped)
 FUN
 __testing__frameworks__nextest__package_term() {
-  @unwrap __testing__frameworks__nextest__package_term__unwrap_1 "$1"
-  printf 'package(%s)' "$__testing__frameworks__nextest__package_term__unwrap_1"
+  @unwrap __testing__frameworks__nextest__package_term__package "$2"
+  @copy "$1" "package($__testing__frameworks__nextest__package_term__package)"
 }
 
 :<<'FUN'

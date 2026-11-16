@@ -91,7 +91,7 @@ setup() {
   function profile__totals() { printf '{"forks":10,"starts":3}\n'; }
   export -f profile__run profile__totals
 
-  __profile__measure__UNDER=STRUCTS_BACKEND=silt run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
+  __profile__measure__UNDER=STRUCTS_BACKEND=silt run printing __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
   assert_success
   @get at8 "$output" '.status'
   assert_equal "$at8" 3
@@ -99,13 +99,13 @@ setup() {
   assert_equal "$at9" lint
   assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "STRUCTS_BACKEND=silt"
 
-  __profile__measure__UNDER="" run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
+  __profile__measure__UNDER="" run printing __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
   assert_success
   assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$BATS_TEST_TMPDIR"
 
   mkdir -p "$BATS_TEST_TMPDIR/consumer"
   printf '[submodule "shell/.ops"]\n\tpath = shell/.ops\n\turl = ../../shellops.git\n' > "$BATS_TEST_TMPDIR/consumer/.gitmodules"
-  __profile__measure__UNDER="" run __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR/consumer"
+  __profile__measure__UNDER="" run printing __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR/consumer"
   assert_success
   assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "SHELLOPS_DIR=$BATS_TEST_TMPDIR/consumer/shell/.ops"
 }

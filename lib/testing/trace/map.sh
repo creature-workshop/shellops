@@ -153,11 +153,12 @@ suites under its name, or the suites unchanged for a suite the trace
 cannot key.
 
 args:
-  $1  The traceable suites so far ({<name>: {runner, files}})
-  $2  The suite entry ({key, value})
+  $1  The variable that receives the result
+  $2  The traceable suites so far ({<name>: {runner, files}})
+  $3  The suite entry ({key, value})
 FUN
 __testing__trace__map__suite() {
-  @let "$2" __testing__trace__map__suite__ key value
+  @let "$3" __testing__trace__map__suite__ key value
   __testing__trace__map__suite__name="$__testing__trace__map__suite__key"
   __testing__trace__map__suite__cfg="$__testing__trace__map__suite__value"
   @unlet __testing__trace__map__suite__ key value
@@ -172,7 +173,7 @@ __testing__trace__map__suite() {
   )"
   if @is_false "$__testing__trace__map__suite__traceable"; then
     log "testing/trace: suite '$__testing__trace__map__suite__name' is not keyed by file path; not traced."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
@@ -182,11 +183,10 @@ __testing__trace__map__suite() {
   @len __testing__trace__map__suite__len_11 "$__testing__trace__map__suite__files"
   log "testing/trace: suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' has $__testing__trace__map__suite__len_11 file(s)."
   @wrap __testing__trace__map__suite__wrap_12 "$__testing__trace__map__suite__runner"
-  @obj __testing__trace__map__suite__obj_13 \
+  @obj __testing__trace__map__suite__entry \
     '.runner' "$__testing__trace__map__suite__wrap_12" \
     '.files' "$__testing__trace__map__suite__files"
-  @set __testing__trace__map__suite__out "$1" ".\"$__testing__trace__map__suite__name\"" "$__testing__trace__map__suite__obj_13"
-  println "$__testing__trace__map__suite__out"
+  @set "$1" "$2" ".\"$__testing__trace__map__suite__name\"" "$__testing__trace__map__suite__entry"
 }
 
 : <<'FUN'
@@ -292,23 +292,23 @@ run's added to the diffs under that commit, or the diffs unchanged, with a
 note, when this clone does not hold the commit.
 
 args:
-  $1  The diffs so far
-  $2  The prior commit (wrapped)
-  $3  The commit this run records
+  $1  The variable that receives the result
+  $2  The diffs so far
+  $3  The prior commit (wrapped)
+  $4  The commit this run records
 FUN
 __testing__trace__map__diff() {
-  @unwrap __testing__trace__map__diff__commit "$2"
+  @unwrap __testing__trace__map__diff__commit "$3"
   __testing__trace__map__diff__files="$(git__differing_files \
     "$__testing__trace__map__diff__commit" \
-    "$3" \
+    "$4" \
     2>/dev/null
   )" || {
     log "testing/trace: the commit $(printf '%s' "$__testing__trace__map__diff__commit" | cut -c1-8) is not in this clone; the entries traced there are traced again."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   }
-  @set __testing__trace__map__diff__out "$1" ".\"$__testing__trace__map__diff__commit\"" "$__testing__trace__map__diff__files"
-  println "$__testing__trace__map__diff__out"
+  @set "$1" "$2" ".\"$__testing__trace__map__diff__commit\"" "$__testing__trace__map__diff__files"
 }
 
 : <<'FUN'

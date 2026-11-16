@@ -263,21 +263,21 @@ __self__lock__seeds_first() {
 
 : <<'FUN'
 @reduce callback: copies the section named <key> from <source> onto
-<lock> and prints the result. The seeds are skipped, because the canonical
+<lock> and gives back the result. The seeds are skipped, because the canonical
 lock already starts with them.
 
 args:
-  $1  The lock being built, as a struct
-  $2  The key, wrapped
-  $3  The lock the section is read from, as a struct
+  $1  The variable that receives the result
+  $2  The lock being built, as a struct
+  $3  The key, wrapped
+  $4  The lock the section is read from, as a struct
 FUN
 __self__lock__copy_section() {
-  @unwrap __self__lock__copy_section__key "$2"
+  @unwrap __self__lock__copy_section__key "$3"
   if [ "$__self__lock__copy_section__key" = "$__self__lock__SEEDS" ]; then
-    println "$1"
+    @copy "$1" "$2"
   else
-    @get __self__lock__copy_section__get_4 "$3" ".$__self__lock__copy_section__key"
-    @set __self__lock__copy_section__out "$1" ".$__self__lock__copy_section__key" "$__self__lock__copy_section__get_4"
-    println "$__self__lock__copy_section__out"
+    @get __self__lock__copy_section__section "$4" ".$__self__lock__copy_section__key"
+    @set "$1" "$2" ".$__self__lock__copy_section__key" "$__self__lock__copy_section__section"
   fi
 }

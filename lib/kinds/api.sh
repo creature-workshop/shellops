@@ -370,15 +370,16 @@ __kinds__needs() {
 : <<'FUN'
 @reduce callback: adds the wrapped <program> to the accumulator unless it is
 on the PATH.
+
+The result is assigned to the variable that $1 names.
 FUN
 __kinds__collect_missing() {
-  @unwrap __kinds__collect_missing__program "$2"
+  @unwrap __kinds__collect_missing__program "$3"
 
   if command -v "$__kinds__collect_missing__program" >/dev/null 2>&1; then
-    println "$1"
+    @copy "$1" "$2"
   else
-    @push __kinds__collect_missing__out "$1" "$__kinds__collect_missing__program"
-    println "$__kinds__collect_missing__out"
+    @push "$1" "$2" "$__kinds__collect_missing__program"
   fi
 }
 

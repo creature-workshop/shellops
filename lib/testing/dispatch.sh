@@ -103,11 +103,12 @@ testing__areas_from_labels() {
 :<<'FUN'
 @map callback: one area/* label (wrapped) to its bare area name.
 
-  $1 label (wrapped)
+  $1 The variable that receives the result
+  $2 label (wrapped)
 FUN
 __testing__dispatch__strip_area_prefix() {
-  @unwrap __testing__dispatch__strip_area_prefix__label "$1"
-  printf '%s' "${__testing__dispatch__strip_area_prefix__label#area/}"
+  @unwrap __testing__dispatch__strip_area_prefix__label "$2"
+  @copy "$1" "${__testing__dispatch__strip_area_prefix__label#area/}"
 }
 
 :<<'PUB_FUN'
@@ -193,10 +194,11 @@ __testing__dispatch__widened_line() {
 @map callback: one widened area as its phrase. An area no changed file
 reached was picked by its label alone, and the phrase says so.
 
-  $1 {area, files}
+  $1 The variable that receives the result
+  $2 {area, files}
 FUN
 __testing__dispatch__widened_area() {
-  @let "$1" __testing__dispatch__widened_area__ area files
+  @let "$2" __testing__dispatch__widened_area__ area files
   if @empty "$__testing__dispatch__widened_area__files"; then
     __testing__dispatch__widened_area__phrase="area $__testing__dispatch__widened_area__area is tagged full_suite, reached by its label alone"
   else
@@ -204,8 +206,7 @@ __testing__dispatch__widened_area() {
     __testing__dispatch__widened_area__phrase="area $__testing__dispatch__widened_area__area is tagged full_suite, reached through $__testing__dispatch__widened_area__join_16"
   fi
   @unlet __testing__dispatch__widened_area__ area files
-  @wrap __testing__dispatch__widened_area__out "$__testing__dispatch__widened_area__phrase"
-  println "$__testing__dispatch__widened_area__out"
+  @wrap "$1" "$__testing__dispatch__widened_area__phrase"
 }
 
 :<<'FUN'

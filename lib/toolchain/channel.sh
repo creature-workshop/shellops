@@ -318,9 +318,11 @@ toolchain__channel__table() {
 
 : <<'FUN'
 @reduce callback: adds the wrapped channel <name>'s row to the table.
+
+The result is assigned to the variable that $1 names.
 FUN
 __toolchain__channel__table_row() {
-  @unwrap __toolchain__channel__table_row__name "$2"
+  @unwrap __toolchain__channel__table_row__name "$3"
   @obj __toolchain__channel__table_row__row
   __toolchain__channel__table_row__dependency="$(toolchain__channel__dependency "$__toolchain__channel__table_row__name")"
   __toolchain__channel__table_row__default="$(toolchain__channel__dependency_default "$__toolchain__channel__table_row__name")"
@@ -335,8 +337,7 @@ __toolchain__channel__table_row() {
       '.dependency_default' "$__toolchain__channel__table_row__default"
   fi
 
-  @set __toolchain__channel__table_row__out "$1" ".\"$__toolchain__channel__table_row__name\"" "$__toolchain__channel__table_row__row"
-  println "$__toolchain__channel__table_row__out"
+  @set "$1" "$2" ".\"$__toolchain__channel__table_row__name\"" "$__toolchain__channel__table_row__row"
 }
 
 toolchain__channel__load_all "$SHELLOPS_DIR/lib"

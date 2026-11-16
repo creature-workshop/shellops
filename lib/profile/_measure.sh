@@ -156,23 +156,23 @@ command that fails measures as cheap. The words are the declaration's, and
 splitting them into the command's arguments is the point; the command runs
 under the assignment profile__measure__tree was given, when one was.
 
-  $1  The command's cli words, wrapped   $2  The profiler   $3  The tree
+  $1  The variable that receives the result
+  $2  The command's cli words, wrapped   $3  The profiler   $4  The tree
 FUN
 __profile__measure__command() {
-  @unwrap __profile__measure__command__words "$1"
+  @unwrap __profile__measure__command__words "$2"
   __profile__measure__command__trace="$(mktemp)"
-  __profile__measure__command__shellops="$(self__shellops__of "$3")"
+  __profile__measure__command__shellops="$(self__shellops__of "$4")"
   __profile__measure__command__status=0
 
   # shellcheck disable=SC2086  # the words split into the command's arguments, and the assignment is one word or none
-  profile__run "$2" "$__profile__measure__command__trace" \
-    env $__profile__measure__UNDER SHELLOPS_DIR="$__profile__measure__command__shellops" PROJ="$3" "$__profile__measure__command__shellops/cli/"$__profile__measure__command__words \
+  profile__run "$3" "$__profile__measure__command__trace" \
+    env $__profile__measure__UNDER SHELLOPS_DIR="$__profile__measure__command__shellops" PROJ="$4" "$__profile__measure__command__shellops/cli/"$__profile__measure__command__words \
     2>/dev/null || __profile__measure__command__status=$?
 
-  __profile__measure__command__totals="$(profile__totals "$2" "$__profile__measure__command__trace")"
+  __profile__measure__command__totals="$(profile__totals "$3" "$__profile__measure__command__trace")"
   rm -f "$__profile__measure__command__trace"
-  @set __profile__measure__command__out "$__profile__measure__command__totals" \
+  @set "$1" "$__profile__measure__command__totals" \
     '.command' "$__profile__measure__command__words" \
     '.status' "$__profile__measure__command__status"
-  println "$__profile__measure__command__out"
 }

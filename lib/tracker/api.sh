@@ -164,13 +164,14 @@ tracker__default_states() {
 }
 
 : <<'FUN'
-Prints the state named for the struct string <type>, of that type; the
+Gives back the state named for the struct string <type>, of that type; the
 callback @map runs over the types.
+
+The result is assigned to the variable that $1 names.
 FUN
 __tracker__default_state() {
-  @unwrap __tracker__default_state__unwrap_4 "$1"
-  @unwrap __tracker__default_state__unwrap_5 "$1"
-  tracker__new_state "$__tracker__default_state__unwrap_4" "$__tracker__default_state__unwrap_5"
+  @unwrap __tracker__default_state__type "$2"
+  @copy "$1" "$(tracker__new_state "$__tracker__default_state__type" "$__tracker__default_state__type")"
 }
 
 : <<'PUB_FUN'
@@ -352,22 +353,24 @@ __tracker__scopes__fallback() {
 }
 
 : <<'FUN'
-Prints the scope a declared block <declared> names, with its name, org,
+Gives back the scope a declared block <declared> names, with its name, org,
 key and project present even when the block leaves them out.
+
+The result is assigned to the variable that $1 names.
 FUN
 __tracker__scopes__declared_scope() {
-  @get __tracker__scopes__declared_scope__get_15 "$1" '.kind'
-  @get __tracker__scopes__declared_scope__get_16 "$1" '.key' ''
-  @get __tracker__scopes__declared_scope__get_17 "$1" '.project' ''
-  @get __tracker__scopes__declared_scope__get_18 "$1" '.kind'
-  @get __tracker__scopes__declared_scope__get_19 "$1" '.name' "$__tracker__scopes__declared_scope__get_18"
-  @get __tracker__scopes__declared_scope__get_20 "$1" '.org' ''
-  tracker__new_scope \
-    "$__tracker__scopes__declared_scope__get_15" \
-    "$__tracker__scopes__declared_scope__get_16" \
-    "$__tracker__scopes__declared_scope__get_17" \
-    "$__tracker__scopes__declared_scope__get_19" \
-    "$__tracker__scopes__declared_scope__get_20"
+  @get __tracker__scopes__declared_scope__kind "$2" '.kind'
+  @get __tracker__scopes__declared_scope__key "$2" '.key' ''
+  @get __tracker__scopes__declared_scope__project "$2" '.project' ''
+  @get __tracker__scopes__declared_scope__name "$2" '.name' "$__tracker__scopes__declared_scope__kind"
+  @get __tracker__scopes__declared_scope__org "$2" '.org' ''
+  @copy "$1" "$(tracker__new_scope \
+    "$__tracker__scopes__declared_scope__kind" \
+    "$__tracker__scopes__declared_scope__key" \
+    "$__tracker__scopes__declared_scope__project" \
+    "$__tracker__scopes__declared_scope__name" \
+    "$__tracker__scopes__declared_scope__org"
+  )"
 }
 
 : <<'PUB_FUN'
@@ -413,7 +416,7 @@ args:
 PUB_FUN
 tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
-  @map __tracker__declared_plan__plans tracker__plan "$__tracker__declared_plan__scopes" || return 1
+  @map __tracker__declared_plan__plans __tracker__plan_of_scope "$__tracker__declared_plan__scopes" || return 1
   @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
   @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23" || return 1
   println "$__tracker__declared_plan__out"
@@ -458,6 +461,14 @@ tracker__plan() {
   kinds__call tracker "$(__tracker__kind_of "$1")" plan "$1"
 }
 
+: <<'FUN'
+@map callback: assigns to the variable $1 the plan that tracker__plan prints
+for the scope $2.
+FUN
+__tracker__plan_of_scope() {
+  @copy "$1" "$(tracker__plan "$2")"
+}
+
 : <<'PUB_FUN'
 Runs the scope's tracker's @tickets: prints the tickets of <scope> that the
 filter <filter> keeps, every ticket when the filter is omitted, each
@@ -474,11 +485,13 @@ tracker__tickets() {
 }
 
 : <<'FUN'
-Prints the ticket <ticket> carrying the name of the scope <scope> as its
+Gives back the ticket <ticket> carrying the name of the scope <scope> as its
 tracker; the callback @map runs over a tracker's tickets, the scope after.
+
+The result is assigned to the variable that $1 names.
 FUN
 __tracker__with_tracker_of() {
-  __tracker__with_tracker "$2" "$1"
+  @copy "$1" "$(__tracker__with_tracker "$3" "$2")"
 }
 
 : <<'PUB_FUN'
@@ -506,13 +519,14 @@ tracker__declared_states() {
 }
 
 : <<'FUN'
-Prints the scope <scope> with its states, {scope, states}; the callback
+Gives back the scope <scope> with its states, {scope, states}; the callback
 @map runs over the declared scopes.
+
+The result is assigned to the variable that $1 names.
 FUN
 __tracker__declared_states__of_scope() {
-  __tracker__declared_states__of_scope__states="$(tracker__states "$1")" || return 1
-  @obj __tracker__declared_states__of_scope__out '.scope' "$1" '.states' "$__tracker__declared_states__of_scope__states"
-  println "$__tracker__declared_states__of_scope__out"
+  __tracker__declared_states__of_scope__states="$(tracker__states "$2")" || return 1
+  @obj "$1" '.scope' "$2" '.states' "$__tracker__declared_states__of_scope__states"
 }
 
 : <<'PUB_FUN'

@@ -85,13 +85,15 @@ tracker__file__states() {
 }
 
 : <<'FUN'
-Prints the state the declared entry <entry> names, its name and type as
+Gives back the state the declared entry <entry> names, its name and type as
 strings; the callback @map runs over the file's states.
+
+The result is assigned to the variable that $1 names.
 FUN
 __tracker__file__state() {
-  @get __tracker__file__state__get_3 "$1" '.name'
-  @get __tracker__file__state__get_4 "$1" '.type'
-  tracker__new_state "$__tracker__file__state__get_3" "$__tracker__file__state__get_4"
+  @get __tracker__file__state__name "$2" '.name'
+  @get __tracker__file__state__type "$2" '.type'
+  @copy "$1" "$(tracker__new_state "$__tracker__file__state__name" "$__tracker__file__state__type")"
 }
 
 : <<'FUN'

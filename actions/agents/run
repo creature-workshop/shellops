@@ -157,21 +157,23 @@ in_flight_count() {
 }
 
 : <<'FUN'
-Adds one to the count $1 when the agent $2's latest run is still going, read
-with the options $3.
+Adds one to the count $2 when the agent $3's latest run is still going, read
+with the options $4.
+
+The result is assigned to the variable that $1 names.
 FUN
 count_in_flight() {
-  @get __count_in_flight__run_id "$2" '.latestRunId' ''
+  @get __count_in_flight__run_id "$3" '.latestRunId' ''
   if ! @defined "$__count_in_flight__run_id"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
-  @get __count_in_flight__get_1 "$2" '.id'
-  __count_in_flight__run="$(agents__get_run "$3" "$__count_in_flight__get_1" "$__count_in_flight__run_id")" || return 1
+  @get __count_in_flight__id "$3" '.id'
+  __count_in_flight__run="$(agents__get_run "$4" "$__count_in_flight__id" "$__count_in_flight__run_id")" || return 1
   if @get __count_in_flight__get_2 "$__count_in_flight__run" '.status' ''; @is_true "$(agents__run_is_terminal "$__count_in_flight__get_2")"; then
-    println "$1"
+    @copy "$1" "$2"
   else
-    println "$(( $1 + 1 ))"
+    @copy "$1" "$(( $2 + 1 ))"
   fi
 }
 

@@ -87,31 +87,31 @@ __labels__establish__missing() {
 }
 
 :<<'FUN'
-@reduce callback: creates the label $2 on the project and prints the
-established set $1 with it added; prints $1 unchanged when the label has no
-record in the merged set or the create fails.
+@reduce callback: creates the label $3 on the project and assigns the
+established set $2 with it added to the variable $1. It assigns $2 unchanged
+when the label has no record in the merged set or the create fails.
 
-  $1 accumulator (established labels)   $2 the label name (wrapped)
-  $3 the flat label records   $4 api_base   $5 project_id   $6 token
+  $1 the variable that receives the established labels
+  $2 accumulator (established labels)   $3 the label name (wrapped)
+  $4 the flat label records   $5 api_base   $6 project_id   $7 token
 FUN
 __labels__establish__create_one() {
-  @unwrap __labels__establish__create_one__name "$2"
-  @find __labels__establish__create_one__record __labels__establish__named "$3" "$__labels__establish__create_one__name"
+  @unwrap __labels__establish__create_one__name "$3"
+  @find __labels__establish__create_one__record __labels__establish__named "$4" "$__labels__establish__create_one__name"
   if ! @defined "$__labels__establish__create_one__record"; then
     log "labels/apply: $__labels__establish__create_one__name has no record in the label set; leaving it to area/new."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  if ! __labels__establish__send_create "$4" "$5" "$6" "$__labels__establish__create_one__record" >/dev/null; then
+  if ! __labels__establish__send_create "$5" "$6" "$7" "$__labels__establish__create_one__record" >/dev/null; then
     log "labels/apply: could not create $__labels__establish__create_one__name on the project; leaving it to area/new."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
   log "labels/apply: created $__labels__establish__create_one__name on the project."
-  @push __labels__establish__create_one__out "$1" "$__labels__establish__create_one__name"
-  println "$__labels__establish__create_one__out"
+  @push "$1" "$2" "$__labels__establish__create_one__name"
 }
 
 :<<'FUN'

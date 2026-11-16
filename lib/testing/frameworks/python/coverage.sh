@@ -91,25 +91,25 @@ files object, keyed by its workspace-relative path, as a coverage__file_entry
 attributed to the suite and this runner.
 
 args:
-  $1  The files object so far
-  $2  One entry of coverage.py's files: {key: <path>, value: {summary: {covered_lines, num_statements}}}
-  $3  The suite's project dir
-  $4  The suite's name
-  $5  The runner's id, unittest or pytest
+  $1  The variable that receives the result
+  $2  The files object so far
+  $3  One entry of coverage.py's files: {key: <path>, value: {summary: {covered_lines, num_statements}}}
+  $4  The suite's project dir
+  $5  The suite's name
+  $6  The runner's id, unittest or pytest
 FUN
 __testing__frameworks__python__file_entry() {
-  @get __testing__frameworks__python__file_entry__get_8 "$2" '.key'
-  __testing__frameworks__python__file_entry__path="$(__testing__frameworks__python__rooted "$3" "$__testing__frameworks__python__file_entry__get_8")"
-  @get __testing__frameworks__python__file_entry__get_9 "$2" '.value.summary.covered_lines' 0
-  @get __testing__frameworks__python__file_entry__get_10 "$2" '.value.summary.num_statements' 0
+  @get __testing__frameworks__python__file_entry__reported_path "$3" '.key'
+  __testing__frameworks__python__file_entry__path="$(__testing__frameworks__python__rooted "$4" "$__testing__frameworks__python__file_entry__reported_path")"
+  @get __testing__frameworks__python__file_entry__covered "$3" '.value.summary.covered_lines' 0
+  @get __testing__frameworks__python__file_entry__total "$3" '.value.summary.num_statements' 0
   __testing__frameworks__python__file_entry__entry="$(coverage__file_entry \
-    "$__testing__frameworks__python__file_entry__get_9" \
-    "$__testing__frameworks__python__file_entry__get_10" \
-    "$4" \
-    "$5"
+    "$__testing__frameworks__python__file_entry__covered" \
+    "$__testing__frameworks__python__file_entry__total" \
+    "$5" \
+    "$6"
   )"
-  @set __testing__frameworks__python__file_entry__out "$1" ".\"$__testing__frameworks__python__file_entry__path\"" "$__testing__frameworks__python__file_entry__entry"
-  println "$__testing__frameworks__python__file_entry__out"
+  @set "$1" "$2" ".\"$__testing__frameworks__python__file_entry__path\"" "$__testing__frameworks__python__file_entry__entry"
 }
 
 :<<'FUN'

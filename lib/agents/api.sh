@@ -60,15 +60,17 @@ __agents__missing_contract() {
 }
 
 :<<'FUN'
-Prints the function <$2>_<$1> when it is not defined, nothing when it is.
+Gives back the function <$3>_<$2> when it is not defined, nothing when it is.
+
+The result is assigned to the variable that $1 names.
 FUN
 __agents__missing_fn() {
-  @unwrap __agents__missing_fn__unwrap_3 "$1"
-  __agents__missing_fn__fn="$(__agents__fn "$2" "$__agents__missing_fn__unwrap_3")"
+  @unwrap __agents__missing_fn__suffix "$2"
+  __agents__missing_fn__fn="$(__agents__fn "$3" "$__agents__missing_fn__suffix")"
   if command -v "$__agents__missing_fn__fn" >/dev/null 2>&1; then
-    printf ''
+    @copy "$1" ''
   else
-    printf '%s' "$__agents__missing_fn__fn"
+    @copy "$1" "$__agents__missing_fn__fn"
   fi
 }
 

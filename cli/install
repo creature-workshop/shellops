@@ -832,21 +832,23 @@ __tools_api__mark_needed() {
 }
 
 : <<'FUN'
-Echoes the accumulator $1 with the install-order entry $2 appended when the
-needed set $3 contains it, and unchanged when it does not, so an @reduce over
+Echoes the accumulator $2 with the install-order entry $3 appended when the
+needed set $4 contains it, and unchanged when it does not, so an @reduce over
 the full order narrows it to the needed tools while keeping their order.
 
 args:
-  $1  The accumulator (an array of wrapped tool names)
-  $2  The tool name from the install order, wrapped
-  $3  The needed set ({<tool>: true})
+  $1  The variable that receives the result
+  $2  The accumulator (an array of wrapped tool names)
+  $3  The tool name from the install order, wrapped
+  $4  The needed set ({<tool>: true})
 FUN
 __tools_api__collect_needed_in_order() {
-  if @unwrap __tools_api__collect_needed_in_order__unwrap_24 "$2"; @get __tools_api__collect_needed_in_order__get_25 "$3" ".\"$__tools_api__collect_needed_in_order__unwrap_24\""; @defined "$__tools_api__collect_needed_in_order__get_25"; then
-    @push __tools_api__collect_needed_in_order__out "$1" "$2"
-    println "$__tools_api__collect_needed_in_order__out"
+  @unwrap __tools_api__collect_needed_in_order__tool "$3"
+  @get __tools_api__collect_needed_in_order__needed "$4" ".\"$__tools_api__collect_needed_in_order__tool\""
+  if @defined "$__tools_api__collect_needed_in_order__needed"; then
+    @push "$1" "$2" "$3"
   else
-    echo "$1"
+    @copy "$1" "$2"
   fi
 }
 

@@ -124,60 +124,61 @@ scheduler__landing__trunk() {
 }
 
 : <<'FUN'
-@map callback: prints the open merge request <review> as a snapshot entry,
+@map callback: gives back the open merge request <review> as a snapshot entry,
 asking the forge its approval and its landing run, and the clone the commit
 its head is rebased on, whether it rebases onto the trunk's base, and the
-base of that run. Prints an entry carrying .unread instead when either would
+base of that run. Gives back an entry carrying .unread instead when either would
 not answer, since a callback's failure does not reach the caller of @map.
 
 args:
-  $1  The merge request (iid, head, target, labels)
-  $2  The options
-  $3  The trunk
+  $1  The variable that receives the result
+  $2  The merge request (iid, head, target, labels)
+  $3  The options
+  $4  The trunk
 FUN
 __scheduler__landing__entry() {
-  @get __scheduler__landing__entry__iid "$1" '.iid'
-  @get __scheduler__landing__entry__head "$1" '.head' ''
-  @set __scheduler__landing__entry__options "$2" '.review_number' "$__scheduler__landing__entry__iid"
+  @get __scheduler__landing__entry__iid "$2" '.iid'
+  @get __scheduler__landing__entry__head "$2" '.head' ''
+  @set __scheduler__landing__entry__options "$3" '.review_number' "$__scheduler__landing__entry__iid"
 
   if ! __scheduler__landing__entry__approval="$(forge__review_approval "$__scheduler__landing__entry__options")"; then
-    __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its approval'
+    @copy "$1" "$(__scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its approval')"
     return 0
   fi
   if ! __scheduler__landing__entry__run="$(forge__landing_run "$__scheduler__landing__entry__options")"; then
-    __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its landing run'
+    @copy "$1" "$(__scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the forge would not answer its landing run')"
     return 0
   fi
-  if @get __scheduler__landing__entry__get_4 "$3" '.head'; ! __scheduler__landing__entry__base="$(git__commits__fork_point "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__get_4")"; then
-    __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the clone does not hold its head'
+  @get __scheduler__landing__entry__trunk_head "$4" '.head'
+  if ! __scheduler__landing__entry__base="$(git__commits__fork_point "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__trunk_head")"; then
+    @copy "$1" "$(__scheduler__landing__unread "$__scheduler__landing__entry__iid" 'the clone does not hold its head')"
     return 0
   fi
-  @get __scheduler__landing__entry__get_5 "$3" '.base'
-  __scheduler__landing__entry__clean="$(git__rebase__clean "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__get_5")" || {
-    __scheduler__landing__unread "$__scheduler__landing__entry__iid" 'whether its head rebases onto the trunk'
+  @get __scheduler__landing__entry__trunk_base "$4" '.base'
+  __scheduler__landing__entry__clean="$(git__rebase__clean "$__scheduler__landing__entry__head" "$__scheduler__landing__entry__trunk_base")" || {
+    @copy "$1" "$(__scheduler__landing__unread "$__scheduler__landing__entry__iid" 'whether its head rebases onto the trunk')"
     return 0
   }
-  @arr __scheduler__landing__entry__arr_6
-  @get __scheduler__landing__entry__get_7 "$1" '.labels' "$__scheduler__landing__entry__arr_6"
-  __scheduler__landing__entry__marks="$(scheduler__landing__marks "$__scheduler__landing__entry__get_7")" || return 1
+  @arr __scheduler__landing__entry__no_labels
+  @get __scheduler__landing__entry__labels "$2" '.labels' "$__scheduler__landing__entry__no_labels"
+  __scheduler__landing__entry__marks="$(scheduler__landing__marks "$__scheduler__landing__entry__labels")" || return 1
 
-  @get __scheduler__landing__entry__get_8 "$1" '.target' ''
+  @get __scheduler__landing__entry__target "$2" '.target' ''
   @get __scheduler__landing__entry__get_9 "$__scheduler__landing__entry__approval" '.approved' false
   @get __scheduler__landing__entry__get_10 "$__scheduler__landing__entry__approval" '.approved_at' 0
   @get __scheduler__landing__entry__get_11 "$__scheduler__landing__entry__marks" '.priority' 0
   @get __scheduler__landing__entry__get_12 "$__scheduler__landing__entry__marks" '.label' ''
-  @obj __scheduler__landing__entry__out \
+  @obj "$1" \
     '.iid' "$__scheduler__landing__entry__iid" \
     '.head' "$__scheduler__landing__entry__head" \
-    '.target' "$__scheduler__landing__entry__get_8" \
+    '.target' "$__scheduler__landing__entry__target" \
     '.base' "$__scheduler__landing__entry__base" \
     '.approved' "$__scheduler__landing__entry__get_9" \
     '.approved_at' "$__scheduler__landing__entry__get_10" \
     '.priority' "$__scheduler__landing__entry__get_11" \
     '.label' "$__scheduler__landing__entry__get_12" \
-    '.run' "$(__scheduler__landing__run "$__scheduler__landing__entry__run" "$3")" \
+    '.run' "$(__scheduler__landing__run "$__scheduler__landing__entry__run" "$4")" \
     '.rebases_cleanly' "$__scheduler__landing__entry__clean"
-  println "$__scheduler__landing__entry__out"
 }
 
 : <<'FUN'

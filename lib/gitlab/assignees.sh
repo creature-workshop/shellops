@@ -36,9 +36,11 @@ One username as the mention GitLab resolves to that user. @map hands each
 element over still JSON-encoded, so the name is unwrapped before the mention
 is spelled.
 
-Usage: __gitlab__mention_of '"blizz"'   # -> @blizz
+Usage: __gitlab__mention_of result '"blizz"'   # -> result=@blizz
+
+The result is assigned to the variable that $1 names.
 FUN
 __gitlab__mention_of() {
-  @unwrap __gitlab__mention_of__unwrap_3 "$1"
-  printf '@%s\n' "$__gitlab__mention_of__unwrap_3"
+  @unwrap __gitlab__mention_of__username "$2"
+  @copy "$1" "@$__gitlab__mention_of__username"
 }

@@ -566,18 +566,17 @@ setup() {
 }
 
 double_value() {
-  local elem="$1"
-  echo $(( elem * 2 ))
+  local elem="$2"
+  @copy "$1" "$(( elem * 2 ))"
 }
 
 add_offset() {
-  local elem="$1" offset="$2"
-  echo $(( elem + offset ))
+  local elem="$2" offset="$3"
+  @copy "$1" "$(( elem + offset ))"
 }
 
 extract_name() {
-  @get __extract_name__out "$1" '.name'
-  println "$__extract_name__out"
+  @get "$1" "$2" '.name'
 }
 
 @test "@map: transforms each element" {
@@ -605,8 +604,8 @@ extract_name() {
 }
 
 element_with_index() {
-  local elem="$1" idx="$2"
-  echo "$(( elem + idx ))"
+  local elem="$2" idx="$3"
+  @copy "$1" "$(( elem + idx ))"
 }
 
 @test "@mapi: passes index to callback" {
@@ -616,9 +615,8 @@ element_with_index() {
 }
 
 tag_with_position() {
-  local elem="$1" idx="$2"
-  @set __tag_with_position__out "$elem" '.position' "$idx"
-  println "$__tag_with_position__out"
+  local elem="$2" idx="$3"
+  @set "$1" "$elem" '.position' "$idx"
 }
 
 @test "@mapi: index and extra_args both forwarded" {
@@ -628,56 +626,140 @@ tag_with_position() {
 }
 
 tag_here() {
-  @unwrap __tag_here__unwrap_19 "$1"
-  printf '%s here\n' "$__tag_here__unwrap_19"
+  @unwrap __tag_here__element "$2"
+  @copy "$1" "$__tag_here__element here"
 }
 
-@test "@map: a callback's bare string joins the array as a string" {
+@test "@map: a bare string from the callback joins the array as a string" {
   run printing @map tag_here '["ab","c"]'
   assert_success
   assert_struct '["ab here","c here"]'
 }
 
 pair_with_self() {
-  @arr __pair_with_self__out "$1" "$1"
-  println "$__pair_with_self__out"
+  @arr "$1" "$2" "$2"
 }
 
-@test "@map: a callback's nested array joins whole" {
+@test "@map: a nested array from the callback joins whole" {
   run printing @map pair_with_self '[1,2]'
   assert_success
   assert_struct '[[1,1],[2,2]]'
 }
 
 inner_object() {
-  @get __inner_object__out "$1" '.o'
-  println "$__inner_object__out"
+  @get "$1" "$2" '.o'
 }
 
-@test "@map: a pretty-printed object from the callback joins as one element" {
+@test "@map: an object from the callback joins as one element" {
   run printing @map inner_object '[{"o":{"a":1,"b":2}},{"o":{"c":[3]}}]'
   assert_success
   assert_struct '[{"a":1,"b":2},{"c":[3]}]'
 }
 
 empty_string() {
-  printf ''
+  @copy "$1" ''
 }
 
-@test "@map: a callback's empty output joins as the empty string" {
+@test "@map: an empty value from the callback joins as the empty string" {
   run printing @map empty_string '[1,2]'
   assert_success
   assert_struct '["",""]'
 }
 
+assigns_nothing_and_fails() {
+  return 1
+}
+
+@test "@map: a callback that fails and assigns nothing joins as the empty string, and @map succeeds" {
+  run printing @map assigns_nothing_and_fails '[1,2]'
+  assert_success
+  assert_struct '["",""]'
+}
+
+fails_then_doubles() {
+  false
+  @copy "$1" "$(($2 * 2))"
+}
+
+map_under_errexit() {
+  set -e
+  @map __map_under_errexit__out fails_then_doubles "$1"
+  println "$__map_under_errexit__out"
+}
+
+@test "@map: a statement that fails inside the callback does not end a caller that runs with errexit" {
+  run map_under_errexit '[1,2]'
+  assert_success
+  assert_struct '[2,4]'
+}
+
+fails_then_sums() {
+  false
+  @copy "$1" "$(($2 + $3))"
+}
+
+reduce_under_errexit() {
+  set -e
+  @reduce __reduce_under_errexit__out fails_then_sums "$1" 0
+  println "$__reduce_under_errexit__out"
+}
+
+@test "@reduce: a statement that fails inside the callback does not end a caller that runs with errexit" {
+  run reduce_under_errexit '[1,2,3]'
+  assert_success
+  assert_output 6
+}
+
+doubled_list() {
+  @map "$1" double_value "$2"
+}
+
+@test "@map: a callback that maps in turn does not change the outer map's result" {
+  run printing @map doubled_list '[[1,2],[3]]'
+  assert_success
+  assert_struct '[[2,4],[6]]'
+}
+
+count_call() {
+  CALLS=$((CALLS + 1))
+  @copy "$1" "$2"
+}
+
+@test "@map: calls the callback in the calling shell, so a variable the callback sets is still set afterwards" {
+  CALLS=0
+  @map __test__mapped count_call '[1,2,3]'
+  [ "$CALLS" -eq 3 ]
+}
+
+sum_of_list() {
+  @reduce "$1" sum_reducer "$3" "$2"
+}
+
+@test "@reduce: a callback that reduces in turn does not change the outer accumulator" {
+  run printing @reduce sum_of_list '[[1,2],[3,4]]' "0"
+  assert_success
+  assert_output "10"
+}
+
+@test "@reduce: calls the callback in the calling shell, so a variable the callback sets is still set afterwards" {
+  CALLS=0
+  @reduce __test__reduced count_reduction '[1,2,3]' "0"
+  [ "$CALLS" -eq 3 ]
+}
+
+count_reduction() {
+  CALLS=$((CALLS + 1))
+  @copy "$1" "$2"
+}
+
 sum_reducer() {
-  local acc="$1" elem="$2"
-  echo $(( acc + elem ))
+  local acc="$2" elem="$3"
+  @copy "$1" "$(( acc + elem ))"
 }
 
 sum_with_multiplier() {
-  local acc="$1" elem="$2" multiplier="$3"
-  echo $(( acc + elem * multiplier ))
+  local acc="$2" elem="$3" multiplier="$4"
+  @copy "$1" "$(( acc + elem * multiplier ))"
 }
 
 @test "@reduce: accumulates values" {
@@ -699,11 +781,10 @@ sum_with_multiplier() {
 }
 
 collect_keys() {
-  local acc="$1" elem="$2"
+  local acc="$2" elem="$3"
   local key
   @get key "$elem" '.k'
-  @push __collect_keys__out "$acc" "\"$key\""
-  println "$__collect_keys__out"
+  @push "$1" "$acc" "\"$key\""
 }
 
 @test "@reduce: builds up a JSON array accumulator" {
@@ -719,8 +800,8 @@ collect_keys() {
 }
 
 indexed_sum() {
-  local acc="$1" elem="$2" idx="$3"
-  echo $(( acc + elem * idx ))
+  local acc="$2" elem="$3" idx="$4"
+  @copy "$1" "$(( acc + elem * idx ))"
 }
 
 @test "@reducei: passes index to callback" {
@@ -731,11 +812,10 @@ indexed_sum() {
 }
 
 collect_indexed_keys() {
-  local acc="$1" elem="$2" idx="$3"
+  local acc="$2" elem="$3" idx="$4"
   local key
   @get key "$elem" '.k'
-  @push __collect_indexed_keys__out "$acc" "\"$idx:$key\""
-  println "$__collect_indexed_keys__out"
+  @push "$1" "$acc" "\"$idx:$key\""
 }
 
 @test "@reducei: omitted accumulator seeds an empty array" {

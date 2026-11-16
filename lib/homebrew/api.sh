@@ -243,10 +243,9 @@ __homebrew__ruby_class_name() {
 }
 
 __homebrew__capitalize() {
-  @unwrap __homebrew__capitalize__part "$1"
+  @unwrap __homebrew__capitalize__part "$2"
   __homebrew__capitalize__head="$(printf '%.1s' "$__homebrew__capitalize__part" | tr '[:lower:]' '[:upper:]')"
-  @wrap __homebrew__capitalize__out "${__homebrew__capitalize__head}${__homebrew__capitalize__part#?}"
-  println "$__homebrew__capitalize__out"
+  @wrap "$1" "${__homebrew__capitalize__head}${__homebrew__capitalize__part#?}"
 }
 
 : <<'PUB_FUN'

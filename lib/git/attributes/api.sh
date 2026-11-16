@@ -44,20 +44,21 @@ git__attributes__read() {
 }
 
 : <<'FUN'
-@map callback: the rule the wrapped line $1 spells, as the rules program
-prints one: the pattern, a tab, then the attributes joined by spaces.
+@map callback: assigns to the variable $1 the rule the wrapped line $2
+spells, as the rules program prints one: the pattern, a tab, then the
+attributes joined by spaces.
 
-  __git__attributes__rule_of_line '"*\tfilter=lfs -text"'
-    ->  {"pattern": "*", "attributes": ["filter=lfs", "-text"]}
+  __git__attributes__rule_of_line rule '"*\tfilter=lfs -text"'
+    ->  rule={"pattern": "*", "attributes": ["filter=lfs", "-text"]}
 FUN
 __git__attributes__rule_of_line() {
   __git__attributes__rule_of_line__tab="$(string__tab)"
-  @unwrap __git__attributes__rule_of_line__line "$1"
+  @unwrap __git__attributes__rule_of_line__line "$2"
   __git__attributes__rule_of_line__pattern="${__git__attributes__rule_of_line__line%%"$__git__attributes__rule_of_line__tab"*}"
   __git__attributes__rule_of_line__rest="${__git__attributes__rule_of_line__line#*"$__git__attributes__rule_of_line__tab"}"
   @split __git__attributes__rule_of_line__attributes "$__git__attributes__rule_of_line__rest" ' '
 
-  git__attributes__rule "$__git__attributes__rule_of_line__pattern" "$__git__attributes__rule_of_line__attributes"
+  @copy "$1" "$(git__attributes__rule "$__git__attributes__rule_of_line__pattern" "$__git__attributes__rule_of_line__attributes")"
 }
 
 : <<'PUB_FUN'

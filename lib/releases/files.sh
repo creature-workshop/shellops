@@ -63,30 +63,35 @@ releases__commits_mixing_version_files() {
 git names it, whether the ecosystem named it from the project's root or
 from the filesystem's.
 
-  __releases__files__relative '"/p/engine/Cargo.toml"'  ->  engine/Cargo.toml   (PROJ=/p)
+  __releases__files__relative result '"/p/engine/Cargo.toml"'  ->  result=engine/Cargo.toml   (PROJ=/p)
+
+The result is assigned to the variable that $1 names.
 FUN
 __releases__files__relative() {
-  @unwrap __releases__files__relative__path "$1"
-  println "${__releases__files__relative__path#"$PROJ"/}"
+  @unwrap __releases__files__relative__path "$2"
+  @copy "$1" "${__releases__files__relative__path#"$PROJ"/}"
 }
 
 : <<'FUN'
-@reduce callback: prints <acc> with {commit, files} for the wrapped commit
+@reduce callback: gives back <acc> with {commit, files} for the wrapped commit
 <sha> when it touches one of the version files <version_files> together
 with a file outside them, the files being those outside; <acc> unchanged
 otherwise.
+
+The result is assigned to the variable that $1 names.
 FUN
 __releases__files__mixing() {
-  @unwrap __releases__files__mixing__commit "$2"
+  @unwrap __releases__files__mixing__commit "$3"
   __releases__files__mixing__touched="$(git__commit_files "$__releases__files__mixing__commit")" || return 1
-  @difference __releases__files__mixing__outside "$__releases__files__mixing__touched" "$3"
+  @difference __releases__files__mixing__outside "$__releases__files__mixing__touched" "$4"
 
-  if @intersect __releases__files__mixing__intersect_3 "$__releases__files__mixing__touched" "$3"; @empty "$__releases__files__mixing__intersect_3" || @empty "$__releases__files__mixing__outside"; then
-    println "$1"
+  @intersect __releases__files__mixing__inside "$__releases__files__mixing__touched" "$4"
+  if @empty "$__releases__files__mixing__inside" || @empty "$__releases__files__mixing__outside"; then
+    @copy "$1" "$2"
     return 0
   fi
 
-  @obj __releases__files__mixing__obj_4 '.commit' "$__releases__files__mixing__commit" '.files' "$__releases__files__mixing__outside"
-  @push __releases__files__mixing__out "$1" "$__releases__files__mixing__obj_4"
-  println "$__releases__files__mixing__out"
+  @obj __releases__files__mixing__mix '.commit' "$__releases__files__mixing__commit" '.files' "$__releases__files__mixing__outside"
+  @push __releases__files__mixing__out "$2" "$__releases__files__mixing__mix"
+  @copy "$1" "$__releases__files__mixing__out"
 }

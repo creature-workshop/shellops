@@ -67,24 +67,25 @@ __testing__frameworks__cargo__tracked_manifests() {
 }
 
 :<<'FUN'
-@map callback: prints the directory of one tracked Cargo.toml when it declares
-a [package] name, and "" when it does not. The repo root's own manifest prints
+@map callback: gives back the directory of one tracked Cargo.toml when it declares
+a [package] name, and "" when it does not. The repo root's own manifest is given back
 as ".".
 
 args:
-  $1  Manifest path (wrapped)
+  $1  The variable that receives the result
+  $2  Manifest path (wrapped)
 FUN
 __testing__frameworks__cargo__package_root() {
-  @unwrap __testing__frameworks__cargo__package_root__manifest "$1"
+  @unwrap __testing__frameworks__cargo__package_root__manifest "$2"
   if ! @defined "$(toml__get "$PROJ/$__testing__frameworks__cargo__package_root__manifest" package name)"; then
-    printf ''
+    @copy "$1" ''
     return 0
   fi
   if [ "$__testing__frameworks__cargo__package_root__manifest" = "Cargo.toml" ]; then
-    printf '.'
+    @copy "$1" '.'
     return 0
   fi
-  printf '%s' "${__testing__frameworks__cargo__package_root__manifest%/Cargo.toml}"
+  @copy "$1" "${__testing__frameworks__cargo__package_root__manifest%/Cargo.toml}"
 }
 
 :<<'FUN'

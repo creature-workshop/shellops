@@ -43,18 +43,18 @@ __fingerprint__snapshot() {
 :<<'FUN'
 @reduce callback: adds the state of <name> to <seen>.
 
-  $1 the states so far
-  $2 the variable name (wrapped)
-  $3 the kind its declaration gave it
-  $4 the value its reader falls back to
+  $1 The variable that receives the result
+  $2 the states so far
+  $3 the variable name (wrapped)
+  $4 the kind its declaration gave it
+  $5 the value its reader falls back to
 FUN
 __fingerprint__fold_snapshot() {
-  @unwrap __fingerprint__fold_snapshot__name "$2"
+  @unwrap __fingerprint__fold_snapshot__name "$3"
 
-  @set __fingerprint__fold_snapshot__out "$1" \
+  @set "$1" "$2" \
     ".\"$__fingerprint__fold_snapshot__name\"" \
-    "$(__fingerprint__state "$3" "$__fingerprint__fold_snapshot__name" "$4")"
-  println "$__fingerprint__fold_snapshot__out"
+    "$(__fingerprint__state "$4" "$__fingerprint__fold_snapshot__name" "$5")"
 }
 
 :<<'FUN'

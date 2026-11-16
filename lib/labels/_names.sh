@@ -28,9 +28,10 @@ labels__from_areas() {
 :<<'FUN'
 @map callback: one area name (wrapped) to its "area/<name>" label.
 
-  $1 area name (wrapped)
+  $1 the variable that receives the label
+  $2 area name (wrapped)
 FUN
 __labels__names__to_label() {
-  @unwrap __labels__names__to_label__unwrap_2 "$1"
-  printf 'area/%s' "$__labels__names__to_label__unwrap_2"
+  @unwrap __labels__names__to_label__area "$2"
+  @copy "$1" "area/$__labels__names__to_label__area"
 }

@@ -95,11 +95,12 @@ __agents__cursor__payloads__reviews() {
 }
 
 :<<'FUN'
-Prints the review URL the pushed branch $1 opened, wrapped; wrapped empty
+Gives back the review URL the pushed branch $2 opened, wrapped; wrapped empty
 when it opened none.
+
+The result is assigned to the variable that $1 names.
 FUN
 __agents__cursor__payloads__branch_review() {
-  @get __agents__cursor__payloads__branch_review__get_7 "$1" '.prUrl' ''
-  @wrap __agents__cursor__payloads__branch_review__out "$__agents__cursor__payloads__branch_review__get_7"
-  println "$__agents__cursor__payloads__branch_review__out"
+  @get __agents__cursor__payloads__branch_review__url "$2" '.prUrl' ''
+  @wrap "$1" "$__agents__cursor__payloads__branch_review__url"
 }

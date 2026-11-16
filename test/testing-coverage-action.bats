@@ -86,7 +86,7 @@ coverage() {
 @test "suite_config: the named suite's effective config, with its name under .suite" {
   export PROJ="$TMP"
   @wrap at1 unit
-  cfg="$(suite_config "$at1" "$(cat "$TMP/testmap.json")")"
+  suite_config cfg "$at1" "$(cat "$TMP/testmap.json")"
 
   @get at2 "$cfg" '.runner'
   assert_equal "$at2" "unittest"
@@ -100,7 +100,7 @@ coverage() {
 @test "suite_config: a name the config lacks exits naming the suites it has" {
   export PROJ="$TMP"
   @wrap at5 nope
-  run suite_config "$at5" "$(cat "$TMP/testmap.json")"
+  run suite_config cfg "$at5" "$(cat "$TMP/testmap.json")"
   assert_failure
   assert_output --partial "no suite named 'nope'"
   assert_output --partial "api pane unit"

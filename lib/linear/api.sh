@@ -148,19 +148,18 @@ linear__get_issues() {
 }
 
 __linear__collect_issue() {
-  @unwrap __linear__collect_issue__ref "$2"
+  @unwrap __linear__collect_issue__ref "$3"
   __linear__collect_issue__issue="$(
-    linear__get_issue "$__linear__collect_issue__ref" "$3" 2>/dev/null || true
+    linear__get_issue "$__linear__collect_issue__ref" "$4" 2>/dev/null || true
   )"
 
   if ! @defined "$__linear__collect_issue__issue"; then
     log "  Could not fetch ${__linear__collect_issue__ref}, skipping."
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @push __linear__collect_issue__out "$1" "$__linear__collect_issue__issue"
-  println "$__linear__collect_issue__out"
+  @push "$1" "$2" "$__linear__collect_issue__issue"
 }
 
 :<<'PUB_FUN'

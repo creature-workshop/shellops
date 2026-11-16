@@ -94,11 +94,13 @@ append_bin_sources() {
 }
 
 : <<'FUN'
-@map callback: pair one wrapped binary name with the --bins input in $2.
+@map callback: pair one wrapped binary name with the --bins input in $3.
+
+The result is assigned to the variable that $1 names.
 FUN
 __build_release__name_source() {
-  @unwrap __build_release__name_source__unwrap_3 "$1"
-  bin_source "$__build_release__name_source__unwrap_3" "$2"
+  @unwrap __build_release__name_source__name "$2"
+  @copy "$1" "$(bin_source "$__build_release__name_source__name" "$3")"
 }
 
 : <<'FUN'

@@ -500,29 +500,29 @@ git__remotes__push_leased() {
 }
 
 : <<'FUN'
-@map callback: the git flag holding the write <write>'s ref at the commit the
-caller last read there.
+@map callback: assigns to the variable <result> the git flag holding the
+write <write>'s ref at the commit the caller last read there.
 
-  __git__remotes__lease_flag '{"ref":"refs/heads/feat","expected":"7d68"}'
-    ->  --force-with-lease=refs/heads/feat:7d68
+  __git__remotes__lease_flag flag '{"ref":"refs/heads/feat","expected":"7d68"}'
+    ->  flag=--force-with-lease=refs/heads/feat:7d68
 FUN
 __git__remotes__lease_flag() {
-  @get __git__remotes__lease_flag__get_3 "$1" '.ref'
-  @get __git__remotes__lease_flag__get_4 "$1" '.expected' ''
-  printf -- '--force-with-lease=%s:%s\n' "$__git__remotes__lease_flag__get_3" "$__git__remotes__lease_flag__get_4"
+  @get __git__remotes__lease_flag__ref "$2" '.ref'
+  @get __git__remotes__lease_flag__expected "$2" '.expected' ''
+  @copy "$1" "--force-with-lease=$__git__remotes__lease_flag__ref:$__git__remotes__lease_flag__expected"
 }
 
 : <<'FUN'
-@map callback: the refspec the write <write> pushes. The refspec carries no
-force mark of its own, since one would override the lease beside it and let
-the push land on a ref that moved.
+@map callback: assigns to the variable <result> the refspec the write
+<write> pushes. The refspec carries no force mark of its own, since one would
+override the lease beside it and let the push land on a ref that moved.
 
-  __git__remotes__lease_refspec '{"ref":"refs/heads/feat","commit":"9a02"}'  ->  9a02:refs/heads/feat
+  __git__remotes__lease_refspec refspec '{"ref":"refs/heads/feat","commit":"9a02"}'  ->  refspec=9a02:refs/heads/feat
 FUN
 __git__remotes__lease_refspec() {
-  @get __git__remotes__lease_refspec__get_5 "$1" '.commit'
-  @get __git__remotes__lease_refspec__get_6 "$1" '.ref'
-  printf '%s:%s\n' "$__git__remotes__lease_refspec__get_5" "$__git__remotes__lease_refspec__get_6"
+  @get __git__remotes__lease_refspec__commit "$2" '.commit'
+  @get __git__remotes__lease_refspec__ref "$2" '.ref'
+  @copy "$1" "$__git__remotes__lease_refspec__commit:$__git__remotes__lease_refspec__ref"
 }
 
 : <<'PUB_FUN'

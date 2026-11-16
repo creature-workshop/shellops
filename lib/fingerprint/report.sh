@@ -123,24 +123,24 @@ __fingerprint__marked() {
 :<<'FUN'
 @reduce callback: adds the name <chain> resolved to into <marked>.
 
-  $1 the marked names so far
-  $2 the chain, a struct array of variable names
+  $1 The variable that receives the result
+  $2 the marked names so far
+  $3 the chain, a struct array of variable names
 FUN
 __fingerprint__fold_marked() {
-  @let "$2" __fingerprint__fold_marked__ names winner
+  @let "$3" __fingerprint__fold_marked__ names winner
 
   if @is_false "$(__fingerprint__chain_falls_back "$__fingerprint__fold_marked__names")"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
   if ! @defined "$__fingerprint__fold_marked__winner"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @set __fingerprint__fold_marked__out "$1" ".\"$__fingerprint__fold_marked__winner\"" true
-  println "$__fingerprint__fold_marked__out"
+  @set "$1" "$2" ".\"$__fingerprint__fold_marked__winner\"" true
   __fingerprint__fold_marked__status=$?
   @unlet __fingerprint__fold_marked__ names winner
   return "$__fingerprint__fold_marked__status"
@@ -150,16 +150,16 @@ __fingerprint__fold_marked() {
 @reduce callback: folds a line per name in one declaration into <report>, in the
 order its reader falls back through them.
 
-  $1 the report so far
-  $2 the declaration
-  $3 the names some chain resolved to
+  $1 The variable that receives the result
+  $2 the report so far
+  $3 the declaration
+  $4 the names some chain resolved to
 FUN
 __fingerprint__fold_chain() {
-  @let "$2" __fingerprint__fold_chain__ names seen
-  @reduce __fingerprint__fold_chain__out __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$1" \
-    "$3" \
+  @let "$3" __fingerprint__fold_chain__ names seen
+  @reduce "$1" __fingerprint__fold_name "$__fingerprint__fold_chain__names" "$2" \
+    "$4" \
     "$__fingerprint__fold_chain__seen"
-  println "$__fingerprint__fold_chain__out"
   __fingerprint__fold_chain__status=$?
   @unlet __fingerprint__fold_chain__ names seen
   return "$__fingerprint__fold_chain__status"
@@ -169,51 +169,60 @@ __fingerprint__fold_chain() {
 @reduce callback: folds the line for one name into <report>, unless the report
 already carries that name.
 
-  $1 the report so far
-  $2 the variable name (wrapped)
-  $3 the names some chain resolved to
-  $4 the states taken when the name was declared
+  $1 The variable that receives the result
+  $2 the report so far
+  $3 the variable name (wrapped)
+  $4 the names some chain resolved to
+  $5 the states taken when the name was declared
 FUN
 __fingerprint__fold_name() {
-  @unwrap __fingerprint__fold_name__name "$2"
+  @unwrap __fingerprint__fold_name__name "$3"
   __fingerprint__fold_name__marker="$(__fingerprint__marker \
-    "$3" \
+    "$4" \
     "$__fingerprint__fold_name__name"
   )"
 
-  if @is_true "$(__fingerprint__name_says "$1" \
+  if @is_true "$(__fingerprint__name_says "$2" \
     "$__fingerprint__fold_name__name" \
     "$__fingerprint__fold_name__marker"
   )"; then
-    println "$1"
+    @copy "$1" "$2"
     return 0
   fi
 
-  @get __fingerprint__fold_name__get_3 "$4" ".\"$__fingerprint__fold_name__name\""
+  @get __fingerprint__fold_name__states "$5" ".\"$__fingerprint__fold_name__name\""
   __fingerprint__fold_name__line="$(__fingerprint__compose \
     "$__fingerprint__fold_name__name" \
-    "$__fingerprint__fold_name__get_3" \
+    "$__fingerprint__fold_name__states" \
     "$__fingerprint__fold_name__marker"
   )"
 
   __fingerprint__record \
     "$1" \
+    "$2" \
     "$__fingerprint__fold_name__name" \
     "$__fingerprint__fold_name__line" \
     "$__fingerprint__fold_name__marker"
 }
 
 :<<'FUN'
-Prints <report> with <line> appended and <name> reported as saying <marker>.
+Assigns to the variable <result> the <report> with <line> appended and
+<name> reported as saying <marker>.
+
+args:
+  $1  The variable that receives the result
+  $2  The report
+  $3  The name
+  $4  The line
+  $5  The marker
 FUN
 __fingerprint__record() {
-  @push __fingerprint__record__grown "$1" '.lines' "$3"
-  __fingerprint__record__said="$(__fingerprint__said "$4")"
+  @push __fingerprint__record__grown "$2" '.lines' "$4"
+  __fingerprint__record__said="$(__fingerprint__said "$5")"
 
-  @set __fingerprint__record__out "$__fingerprint__record__grown" \
-    ".reported.\"$2\"" \
+  @set "$1" "$__fingerprint__record__grown" \
+    ".reported.\"$3\"" \
     "$__fingerprint__record__said"
-  println "$__fingerprint__record__out"
 }
 
 :<<'FUN'

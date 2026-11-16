@@ -50,11 +50,12 @@ git__force_move_branch() {
 }
 
 : <<'FUN'
-@map callback: the git flag carrying the wrapped push option.
+@map callback: assigns to the variable $1 the git flag carrying the wrapped
+push option $2.
 
-  __git__branches__push_option_flag '"ci.skip"'  ->  --push-option=ci.skip
+  __git__branches__push_option_flag flag '"ci.skip"'  ->  flag=--push-option=ci.skip
 FUN
 __git__branches__push_option_flag() {
-  @unwrap __git__branches__push_option_flag__unwrap_1 "$1"
-  printf -- '--push-option=%s\n' "$__git__branches__push_option_flag__unwrap_1"
+  @unwrap __git__branches__push_option_flag__option "$2"
+  @copy "$1" "--push-option=$__git__branches__push_option_flag__option"
 }

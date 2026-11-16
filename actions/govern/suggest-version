@@ -136,8 +136,8 @@ labels_said() {
 }
 
 __suggest_version__code_span() {
-  @unwrap __suggest_version__code_span__unwrap_2 "$1"
-  printf '\140%s\140' "$__suggest_version__code_span__unwrap_2"
+  @unwrap __suggest_version__code_span__text "$2"
+  @copy "$1" '`'"$__suggest_version__code_span__text"'`'
 }
 
 : <<'FUN'
