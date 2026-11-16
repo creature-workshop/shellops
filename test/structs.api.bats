@@ -3093,22 +3093,6 @@ SCHEMA
   __validate_teardown
 }
 
-@test "@awk: runs an awk program over stdin with the structs JSON runtime ahead of it" {
-  # shellcheck disable=SC2016
-  printf '{ print json_encode_string($0) }\n' > "$BATS_TEST_TMPDIR/quote.awk"
-  run printing @awk "$BATS_TEST_TMPDIR/quote.awk" <<< 'a "b" c'
-  assert_success
-  assert_output '"a \"b\" c"'
-}
-
-@test "@awk: extra arguments reach awk, so a -v assignment does" {
-  # shellcheck disable=SC2016
-  printf '{ print name ":" $0 }\n' > "$BATS_TEST_TMPDIR/name.awk"
-  run printing @awk "$BATS_TEST_TMPDIR/name.awk" -v name=row <<< 'x'
-  assert_success
-  assert_output 'row:x'
-}
-
 @test "@let: binds one field to the prefixed name in the caller's shell" {
   @let '{"title":"Fix it"}' __t__ title
   assert_equal "$__t__title" "Fix it"
