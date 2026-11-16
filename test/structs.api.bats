@@ -1558,11 +1558,11 @@ is_above() {
   assert_struct '{"t":["c"]}'
 }
 
-@test "@merge: arrays union de-dupes and sorts on conflict" {
+@test "@merge: arrays union drops a repeated value and keeps the order of first appearance" {
   @obj at31 '.arrays' union
   run printing @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$at31"
   assert_success
-  assert_struct '{"t":["a","b","c"]}'
+  assert_struct '{"t":["b","a","c"]}'
 }
 
 @test "@merge: arrays concat keeps duplicates and order" {

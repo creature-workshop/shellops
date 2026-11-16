@@ -941,23 +941,14 @@ __structs__silt__concat() {
 }
 
 : <<'FUN'
-The SILT half of @unique: the distinct elements in the order of values
-that sort.awk beside this file gives.
+The SILT half of @unique: the distinct elements of the list, in the order
+of values that silt__sort gives.
 FUN
 __structs__silt__unique() {
   __structs__silt__read "@unique" "$1" || return 1
   silt__unique __structs__silt__unique__doc "$__structs__silt__read__doc" || return 1
-  __structs__silt__unique__sorted="$(__structs__silt__sorted "$__structs__silt__unique__doc")" || return 1
-  __structs__RESULT="$__structs__silt__unique__sorted"
-}
-
-: <<'FUN'
-Prints the SILT list $1 with its members in the order of values that
-sort.awk beside this file gives: null, false, true, numbers, strings,
-lists, then maps.
-FUN
-__structs__silt__sorted() {
-  println "$1" | LC_ALL=C awk -f "$__structs__DIR/silt/sort.awk"
+  silt__sort __structs__silt__unique__doc "$__structs__silt__unique__doc" || return 1
+  __structs__RESULT="$__structs__silt__unique__doc"  # private-name-check: allow -- the backend answers in the register
 }
 
 : <<'FUN'
@@ -1216,56 +1207,11 @@ level deep, two lists under one key combined as the options $3 say.
 FUN
 __structs__silt__merge() {
   __structs__silt__read "@merge" "$1" || return 1
-  __structs__silt__MERGED="$__structs__silt__read__doc"
+  __structs__silt__merge__under="$__structs__silt__read__doc"
   __structs__silt__read "@merge" "$2" || return 1
   __structs__silt__arrays "${3:-}"
-  silt__each "$__structs__silt__read__doc" __structs__silt__merge__lay "$__structs__silt__arrays__how" || return 1
-  __structs__RESULT="$__structs__silt__MERGED"
-}
-
-: <<'FUN'
-__structs__silt__merge's callback: lays the member <key> <value> of the
-second map on __structs__silt__MERGED, two lists under the key combined
-as <how> says.
-
-Usage: __structs__silt__merge__lay <key> <value> <how>
-FUN
-__structs__silt__merge__lay() {
-  silt__wrap __structs__silt__merge__lay__key "$1"
-  __structs__silt__merge__lay__path=".$__structs__silt__merge__lay__key"
-  __structs__silt__merge__combined "$__structs__silt__merge__lay__path" "$2" "$3"
-  silt__set __structs__silt__MERGED "$__structs__silt__MERGED" "$__structs__silt__merge__lay__path" "$__structs__silt__merge__combined__doc"
-}
-
-: <<'FUN'
-Sets __structs__silt__merge__combined__doc to the value to place at
-<path> of __structs__silt__MERGED: the list already there with the list
-<value> after it when both are lists and <how> is concat, the distinct
-values of both in the order @unique gives when <how> is union, and
-<value> otherwise.
-
-Usage: __structs__silt__merge__combined <path> <value> <how>
-FUN
-__structs__silt__merge__combined() {
-  __structs__silt__merge__combined__doc="$2"
-  if [ "$3" = replace ]; then
-    return 0
-  fi
-  silt__get __structs__silt__merge__combined__had "$__structs__silt__MERGED" "$1" 2>/dev/null || return 0
-  case "$__structs__silt__merge__combined__had" in
-    0.0* | 0.:list) ;;
-    *) return 0 ;;
-  esac
-  case "$2" in
-    0.0* | 0.:list) ;;
-    *) return 0 ;;
-  esac
-
-  silt__concat __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__had" "$2"
-  if [ "$3" = union ]; then
-    silt__unique __structs__silt__merge__combined__doc "$__structs__silt__merge__combined__doc"
-    __structs__silt__merge__combined__doc="$(__structs__silt__sorted "$__structs__silt__merge__combined__doc")"
-  fi
+  silt__merge __structs__silt__merge__doc "$__structs__silt__merge__under" "$__structs__silt__read__doc" --lists "$__structs__silt__arrays__how" || return 1
+  __structs__RESULT="$__structs__silt__merge__doc"  # private-name-check: allow -- the backend answers in the register
 }
 
 : <<'FUN'
@@ -1359,81 +1305,18 @@ __structs__silt__dump() {
 
 : <<'FUN'
 The SILT face of @validate: checks the struct $1 against the JSON Schema
-in the file $2 through strata's validator, with every schema document the
-schema refers to read from the file its reference names, relative to the
-schema file's directory. Returns 0 when the struct meets the schema, and
-1 with every error on stderr, one per line, when it does not.
+in the file $2 with silt__validate_file, which also reads every schema
+document the schema refers to. Returns 0 when the struct meets the schema,
+and 1 with every error on stderr, one per line, when it does not.
 FUN
 __structs__silt__validate() {
   __structs__silt__read "@validate" "$1" || return 1
-  __structs__silt__validate__doc="$__structs__silt__read__doc"
   if [ ! -f "$2" ]; then
     error "@validate: schema file not found: $2"
     return 1
   fi
-  silt__from_json __structs__silt__validate__schema < "$2" || return 1
-  __structs__silt__validate__dir="${2%/*}"
-  if [ "$__structs__silt__validate__dir" = "$2" ]; then
-    __structs__silt__validate__dir=.
-  fi
-
-  __structs__silt__check "$__structs__silt__validate__doc" "$__structs__silt__validate__schema" "$__structs__silt__validate__dir"
-}
-
-: <<'FUN'
-Validates the document <doc> against the schema document <schema> and
-the closure of the schema documents it refers to, each read from
-<dir>/<key> as the closure grows, and reports the errors as @validate
-does. A referenced file that is missing or holds no JSON is left out, so
-the validator reports the reference that names it.
-
-Usage: __structs__silt__check <doc> <schema> <dir>
-FUN
-__structs__silt__check() {
-  __structs__silt__check__dir="$3"
-  __structs__silt__KEYS_SEEN="$__structs__NL"
-  silt__references __structs__silt__check__pending "$2"
-  set -- "$1" "$2"
-
-  while [ "$__structs__silt__check__pending" != 0.:list ]; do
-    silt__shift __structs__silt__check__key __structs__silt__check__pending "$__structs__silt__check__pending"
-    silt__unwrap __structs__silt__check__key "${__structs__silt__check__key#0.:str=}"
-    __structs__silt__first_sight "$__structs__silt__check__key" || continue
-    __structs__silt__referenced "$__structs__silt__check__dir" "$__structs__silt__check__key" || continue
-    set -- "$@" "$__structs__silt__check__key" "$__structs__silt__referenced__doc"
-    silt__references __structs__silt__check__more "$__structs__silt__referenced__doc" "$__structs__silt__check__key"
-    silt__concat __structs__silt__check__pending "$__structs__silt__check__pending" "$__structs__silt__check__more"
-  done
-
-  silt__validate __structs__silt__check__errors "$@" || return 1
-  __structs__silt__report "$__structs__silt__check__errors"
-}
-
-: <<'FUN'
-Succeeds the first time it sees <key>, noting it in
-__structs__silt__KEYS_SEEN, and fails every time after, so a closure that
-refers to a document twice reads it once and one that refers back to a
-document it came from ends.
-FUN
-__structs__silt__first_sight() {
-  case "$__structs__silt__KEYS_SEEN" in
-    *"$__structs__NL$1$__structs__NL"*) return 1 ;;
-  esac
-  __structs__silt__KEYS_SEEN="$__structs__silt__KEYS_SEEN$1$__structs__NL"
-}
-
-: <<'FUN'
-Sets __structs__silt__referenced__doc to the schema document in the JSON
-file <dir>/<key>. Fails, quietly, when the file is missing or holds no
-JSON.
-
-Usage: __structs__silt__referenced <dir> <key>
-FUN
-__structs__silt__referenced() {
-  if [ ! -f "$1/$2" ]; then
-    return 1
-  fi
-  silt__from_json __structs__silt__referenced__doc < "$1/$2" 2>/dev/null
+  silt__validate_file __structs__silt__validate__errors "$__structs__silt__read__doc" "$2" || return 1
+  __structs__silt__report "$__structs__silt__validate__errors"
 }
 
 : <<'FUN'
