@@ -2061,33 +2061,6 @@ PUB_FUN
 }
 
 :<<'PUB_FUN'
-Runs awk program $1 over stdin with the structs JSON runtime loaded ahead of
-it, so a program that emits JSON spells a string with json_encode_string the
-way structs does and the two never disagree on an escape. Extra arguments
-reach awk as they are, so a -v assignment or an input file may follow.
-
-Usage:
-  @awk "$program_file" < input
-  @awk "$program_file" -v name=value < input
-PUB_FUN
-@awk() {
-  __structs__awk__out="$1"
-  __structs__answer_to "$__structs__awk__out" '' || return 1
-  __structs__AWK_RUN_PROGRAM="$2"
-  shift 2
-  __structs__awk__result="$(awk \
-    -f "$__structs__DIR/awk/runtime.awk" \
-    -f "$__structs__DIR/awk/nodes.awk" \
-    -f "$__structs__DIR/awk/parse.awk" \
-    -f "$__structs__DIR/awk/serialize.awk" \
-    -f "$__structs__DIR/awk/paths.awk" \
-    -f "$__structs__DIR/awk/ops.awk" \
-    -f "$__structs__AWK_RUN_PROGRAM" \
-    "$@")" || return $?
-  __structs__answer_to "$__structs__awk__out" "$__structs__awk__result"
-}
-
-:<<'PUB_FUN'
 Runs an awk program over a struct in one process, and returns what the
 program prints: a struct, or plain text. Use it for a transformation that
 loops over the members of a struct, where a callback for each member would
