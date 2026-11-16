@@ -346,7 +346,6 @@ testing__suites_schema() {
     __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__obj_8"
   @run_awk __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" \
     "$__testing__suites_schema__fragments" \
-    --load "$SHELLOPS_DIR/lib/structs/silt/tree_edit.awk" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__suites_schema__out"
 }

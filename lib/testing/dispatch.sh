@@ -291,7 +291,6 @@ testing__config_edit() {
     '.base' "$__testing__config_edit__obj_24" \
     '.head' "$__testing__config_edit__obj_25"
   @run_awk __testing__config_edit__out "$__testing__dispatch__CONFIG_EDIT" "$__testing__config_edit__obj_26" \
-    --load "$SHELLOPS_DIR/lib/structs/silt/tree_equal.awk" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__config_edit__out"
 }

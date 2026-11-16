@@ -6,7 +6,7 @@
   "dependencies": {
     "imports": {
       "strata": {
-        "commit": "2f73ac6d385b411144941791679262592cae1ea2"
+        "commit": "13ddbcacde8df3bd887bdb8a88dfdcdcaca61191"
       },
       "shell-goldens": {
         "commit": "5cbd5bcfdd1e9c3b08ae51ae0e36ffc6ac5debe7",
