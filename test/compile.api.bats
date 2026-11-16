@@ -4,8 +4,9 @@
 # kind, or a module; a type plugin's compiled path is its own with .op.sh as
 # .sh, relative to the tree, and reads back to its source; the sources of an
 # owner are the modules and type plugins its index holds, or its tree's when
-# it has no index; the key changes with the index and is empty without one
-# or without a source; each source writes what it compiles to under a tree,
+# it has no index; the key changes with the index and with a source edited
+# in place, and is empty without an index or without a source; each source
+# writes what it compiles to under a tree,
 # and a plugin that does not lower fails naming it after the rest are
 # written; and a module's tree is its module node with a node per root
 # function and per documented root assignment.
@@ -89,7 +90,7 @@ lib/types/seconds.type.op.sh"
   assert_line "lib/types/seconds.type.op.sh"
 }
 
-@test "compile__key: a checksum over the sources' index entries that changes when the index does, empty for an owner with no index or with no source" {
+@test "compile__key: a checksum over the sources' index entries and the text of each source edited in place, the same again once an edit is undone, empty for an owner with no index or with no source" {
   greet_module | tracked lib/greet.sh
   compile__key "$PROJ"
   assert_equal "$__compile__key__indexed" true
@@ -98,8 +99,19 @@ lib/types/seconds.type.op.sh"
 
   printf '\nbye() {\n  :\n}\n' >> lib/greet.sh
   compile__key "$PROJ"
+  __edited="$__compile__key__key"
+  assert [ "$__edited" != "$__first" ]
+
+  printf '\nlater() {\n  :\n}\n' >> lib/greet.sh
+  compile__key "$PROJ"
+  assert [ "$__compile__key__key" != "$__edited" ]
+  assert [ "$__compile__key__key" != "$__first" ]
+
+  git -C "$PROJ" checkout --quiet -- lib/greet.sh
+  compile__key "$PROJ"
   assert_equal "$__compile__key__key" "$__first"
 
+  printf '\nbye() {\n  :\n}\n' >> lib/greet.sh
   git -C "$PROJ" add lib/greet.sh
   compile__key "$PROJ"
   assert [ "$__compile__key__key" != "$__first" ]
@@ -112,6 +124,40 @@ lib/types/seconds.type.op.sh"
   compile__key "$PROJ"
   assert_equal "$__compile__key__indexed" true
   assert_equal "$__compile__key__key" ""
+}
+
+@test "compile__key: the same edit made to another source gives another key" {
+  greet_module | tracked lib/greet.sh
+  greet_module | tracked lib/other.sh
+
+  printf '\nbye() {\n  :\n}\n' >> lib/greet.sh
+  compile__key "$PROJ"
+  __greet_edited="$__compile__key__key"
+
+  git -C "$PROJ" checkout --quiet -- lib/greet.sh
+  printf '\nbye() {\n  :\n}\n' >> lib/other.sh
+  compile__key "$PROJ"
+  assert [ "$__compile__key__key" != "$__greet_edited" ]
+}
+
+@test "compile__key: a file the compile does not read that is edited, a source only touched, and a source removed without staging each leave the key as it is" {
+  greet_module | tracked lib/greet.sh
+  greet_module | tracked lib/other.sh
+  printf 'not compiled\n' | tracked lib/x.runner.op.sh
+  compile__key "$PROJ"
+  __first="$__compile__key__key"
+
+  printf 'edited\n' >> lib/x.runner.op.sh
+  compile__key "$PROJ"
+  assert_equal "$__compile__key__key" "$__first"
+
+  touch -t 203001010000 lib/greet.sh
+  compile__key "$PROJ"
+  assert_equal "$__compile__key__key" "$__first"
+
+  rm lib/other.sh
+  compile__key "$PROJ"
+  assert_equal "$__compile__key__key" "$__first"
 }
 
 @test "compile__each_source and compile__write: a type plugin lowers to its path, a module writes its tree, a plugin of another kind writes nothing, and a plugin that does not lower fails naming it after the rest are written" {

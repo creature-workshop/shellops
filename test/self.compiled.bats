@@ -2,7 +2,8 @@
 # lib/self/compiled: an owner's compiled tree is derived from its sources
 # and linked into its cache by the sources' key; asked again at the same
 # key, nothing is laid down; a changed index gets a new entry and the old
-# one is pruned; an entry the cache already holds is linked without
+# one is pruned; a source edited in place and not staged is compiled again;
+# an entry the cache already holds is linked without
 # compiling; an owner with no index compiles once, unkeyed, and one with
 # nothing to compile gets no tree; two shells asking at once end with one
 # tree; a rebuild compiles afresh; and a checkout carrying the boot modules,
@@ -90,6 +91,25 @@ copy_boot_modules() {
   assert_success
   assert [ -f "$TREE/held" ]
   assert [ ! -e "$TREE/lib/third.tree.json" ]
+}
+
+@test "self__compiled__ensure: a type plugin edited in place and not staged is lowered again, and once the edit is undone the tree is the one from before it" {
+  tracked lib/types/celsius.type.op.sh < "$SHELLOPS_DIR/test/fixtures/types/celsius.type.op.sh"
+  as_project self__compiled__ensure 2>/dev/null
+  __first="$(owner_key)"
+  refute grep -q 'edited in place' "$TREE/lib/types/celsius.type.sh"
+
+  printf '# edited in place\n' >> "$OWNER/lib/types/celsius.type.op.sh"
+  run as_project self__compiled__ensure
+  assert_success
+  assert [ "$(owner_key)" != "$__first" ]
+  assert_equal "$(readlink "$TREE")" "cache/compiled/$(owner_key)"
+  assert grep -q 'edited in place' "$TREE/lib/types/celsius.type.sh"
+
+  git -C "$OWNER" checkout --quiet -- lib/types/celsius.type.op.sh
+  as_project self__compiled__ensure 2>/dev/null
+  assert_equal "$(owner_key)" "$__first"
+  refute grep -q 'edited in place' "$TREE/lib/types/celsius.type.sh"
 }
 
 @test "self__compiled__ensure: an owner in no repository compiles once, unkeyed, and keeps that tree; one whose index holds nothing to compile gets no tree; one in a repository git cannot read is left as it stands" {
