@@ -12,7 +12,7 @@ loads its module, so it is shell alone and starts no subprocess: its private
 helpers hand a result back in a variable named for them, never on stdout.
 
 An enum is a type (type.sh): a declaration registers PREFIX as one, its
-from role @enum_check and its values @enum_values, so
+from method @enum_check and its values @enum_values, so
 kinds__call type PREFIX is <word> asks the set the way it asks any type.
 Sourced by api.sh after type.sh, which owns the kind, and the constructor
 @enum_values leans on.
@@ -68,7 +68,7 @@ PUB_FUN
 
 :<<'FUN'
 Registers the enum <prefix> as a type: defines its is, from and values
-roles as the plain functions the type kind reads, <prefix>_is holding a
+methods as the plain functions the type kind reads, <prefix>_is holding a
 word to the set quietly, <prefix>_from as @enum_check and <prefix>_values
 as @enum_values, then registers the name. The definitions are eval in the
 calling shell, so a declaration still starts no subprocess.
@@ -77,7 +77,7 @@ __structs__enum__declare_type() {
   eval "${1}_is() { __structs__enum__is $1 \"\$1\"; }
 ${1}_from() { @enum_check __structs__enum__from__out $1 \"\$1\"; println \"\$__structs__enum__from__out\"; }
 ${1}_values() { @enum_values __structs__enum__values__out $1; println \"\$__structs__enum__values__out\"; }"
-  kinds__register type "$1" "$__structs__roles__REQUIRED"
+  kinds__register type "$1" "$__structs__methods__REQUIRED"
 }
 
 :<<'FUN'

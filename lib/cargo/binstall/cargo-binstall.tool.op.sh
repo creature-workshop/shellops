@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/cargo/binstall/_tool.sh"
 :<<'DOC'
 cargo-binstall as a tool plugin: the version the tools declaration pins,
 installed from its prebuilt release into cargo's bin directory. See
-lib/toolchain/tool.sh for what the roles mean and _tool.sh beside this
+lib/toolchain/tool.sh for what the methods mean and _tool.sh beside this
 file for the install itself.
 DOC
 @tool.cargo-binstall() {

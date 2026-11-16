@@ -5,7 +5,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/coverage/api.sh"
 }
 
-# A normalized report as a coverage runner's coverage_summary role prints it.
+# A normalized report as a coverage runner's coverage_summary method prints it.
 report() {
   @obj __report__obj_1 '.covered' "$2" '.total' "$3" '.suite' unit '.runner' demo
   @obj __report__obj_2 '.src/lib.rs' "$__report__obj_1"

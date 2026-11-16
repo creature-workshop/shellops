@@ -47,7 +47,7 @@ __golang__install__uninstall() {
 
 :<<'DOC'
 The go-install channel: one channel plugin. See lib/toolchain/channel.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @channel.go-install() {
   @summary() {

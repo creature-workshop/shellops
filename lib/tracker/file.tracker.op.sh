@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/tracker/_file.sh"
 :<<'DOC'
 The file tracker: a plan kept in a YAML file under the repository.
 lib/tracker/_file.sh does the work; see lib/tracker/api.sh for what the
-roles mean.
+methods mean.
 DOC
 @tracker.file() {
   @plan() {

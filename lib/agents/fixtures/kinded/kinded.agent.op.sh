@@ -2,7 +2,7 @@
 
 :<<'DOC'
 A kinded adaptor for the agents tests: the full @agent contract with every
-role answering the least it can, so a suite can scan, load and register an
+method answering the least it can, so a suite can scan, load and register an
 adaptor with no provider behind it.
 DOC
 @agent.kinded() {

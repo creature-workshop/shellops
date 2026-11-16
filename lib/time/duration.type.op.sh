@@ -9,7 +9,7 @@ duration written as counts of hours, minutes and seconds run together:
 2h30m, 45m, 90s, 1h30s. A bare count after a unit (2h30), a unit with no
 count (h), a unit other than h, m and s (2d), a negative number and a
 fraction make none. The zero value is 0. lib/structs/type.sh says what the
-roles mean.
+methods mean.
 
   @duration 2h30m   ->  9000
   @duration 30      ->  30

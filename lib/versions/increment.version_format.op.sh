@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/versions/_increment.sh"
 :<<'DOC'
 The increment format: the tier, then a count of its own. lib/versions/_increment.sh
 says how it spells and moves a name; see lib/versions/_format.sh for what
-the roles mean.
+the methods mean.
 DOC
 @version_format.increment() {
   @summary() {

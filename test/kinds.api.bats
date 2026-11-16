@@ -22,7 +22,7 @@ setup() {
   assert_output println
 }
 
-@test "kinds__answers: true for a role the plugin defines, false for one it leaves out, refused for a plugin not registered" {
+@test "kinds__answers: true for a method the plugin defines, false for one it leaves out, refused for a plugin not registered" {
   @widget.demo-answers() {
     @summary() { printf 'A demo.\n'; }
   }
@@ -56,7 +56,7 @@ setup() {
   assert_output "ran 2"
 }
 
-@test "kinds__load: refuses a plugin missing a required role, naming it" {
+@test "kinds__load: refuses a plugin missing a required method, naming it" {
   @widget.gappy() {
     @run() { :; }
   }
@@ -67,7 +67,7 @@ setup() {
   assert_output false
 }
 
-@test "kinds__load: a role the kind knows but does not require may be absent" {
+@test "kinds__load: a method the kind knows but does not require may be absent" {
   @widget.lean() {
     @run() { :; }
   }
@@ -75,7 +75,7 @@ setup() {
   assert_success
 }
 
-@test "interpreter__load_kind: re-homes the inner @-roles away, leaving no @-named functions behind" {
+@test "interpreter__load_kind: re-homes the inner @-methods away, leaving no @-named functions behind" {
   @widget.tidy() {
     @run() { :; }
     @summary() { :; }
@@ -92,7 +92,7 @@ setup() {
   assert_output false
 }
 
-@test "kinds__call: runs a role by name with its arguments" {
+@test "kinds__call: runs a method by name with its arguments" {
   @widget.caller() {
     @run() { printf 'got %s and %s\n' "$1" "$2"; }
   }
@@ -177,7 +177,7 @@ setup() {
   assert_equal "$(forks__totals "$BATS_TEST_TMPDIR/registry.txt")" "$(forks__totals "$BATS_TEST_TMPDIR/contract.txt")"
 }
 
-@test "kinds__load_flat: a plugin spelling its roles as plain functions loads, registers once, and re-homes nothing" {
+@test "kinds__load_flat: a plugin spelling its methods as plain functions loads, registers once, and re-homes nothing" {
   @gadget.flat() {
     flat_summary() { printf 'Flat.\n'; }
     flat_run() { printf 'ran %s\n' "$#"; }
@@ -196,7 +196,7 @@ setup() {
   assert_output false
 }
 
-@test "kinds__load_flat: refuses a plugin nothing defines, and one missing a required role, naming each" {
+@test "kinds__load_flat: refuses a plugin nothing defines, and one missing a required method, naming each" {
   run kinds__load_flat gadget absent "run"
   assert_failure
   assert_output --partial "no plugin @gadget.absent is defined"
@@ -222,7 +222,7 @@ setup() {
   assert_output "declared"
 }
 
-@test "kinds__call: a role the plugin leaves out is refused naming it, not reached for as a command" {
+@test "kinds__call: a method the plugin leaves out is refused naming it, not reached for as a command" {
   @gadget.terse() {
     terse_run() { :; }
   }

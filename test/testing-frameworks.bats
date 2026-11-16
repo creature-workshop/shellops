@@ -58,7 +58,7 @@ PLUGIN
   assert_output "selected: {} a b"
 }
 
-@test "load_runners: a plugin missing a required role fails the load, naming it" {
+@test "load_runners: a plugin missing a required method fails the load, naming it" {
   make_plugin ppp partial
 
   run testing__load_runners "$TEST_TMP/frameworks"

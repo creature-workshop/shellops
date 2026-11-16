@@ -13,7 +13,7 @@ FRAGMENT
 :<<'FUN'
 The harness that drives the tests under coverage, from the suite config's
 `harness`: "cargo" (cargo test, the default) or "nextest". A top-level helper
-shared by the run roles and the escape join roles.
+shared by the run methods and the escape join methods.
 
 args:
   $1  The effective suite config

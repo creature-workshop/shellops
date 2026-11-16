@@ -10,7 +10,7 @@ FRAGMENT
 :<<'FUN'
 The absolute path cargo-llvm-cov writes its JSON export to: llvm-cov.json inside
 the suite's report_dir, joined under $PROJ. A top-level helper shared by the run
-roles and coverage_summary, so the writer and the reader agree on the location.
+methods and coverage_summary, so the writer and the reader agree on the location.
 
 args:
   $1  The effective suite config

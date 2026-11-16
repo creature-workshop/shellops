@@ -7,7 +7,7 @@ The homebrew-tap site: a Homebrew tap that gets the release's formula, the
 plain one at stable and the -pre one below it. A site names its `.tap`, and
 may name `.outdir`, `.asset_url` and `.artifact`; the version is
 {commit, tag}, the formula written for the commit's recorded tag.
-lib/sites/api.sh says what the roles mean; lib/homebrew/tap.sh does the
+lib/sites/api.sh says what the methods mean; lib/homebrew/tap.sh does the
 work.
 DOC
 @site.homebrew-tap() {

@@ -60,8 +60,8 @@ import \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
 :<<'DOC'
-The gitlab forge: the roles it implements are its inner @-functions, re-homed to
-gitlab_<role> when the forge facade loads the contract. The helpers live beside
+The gitlab forge: the methods it implements are its inner @-functions, re-homed to
+gitlab_<method> when the forge facade loads the contract. The helpers live beside
 this file, one per concern.
 DOC
 @forge.gitlab() {

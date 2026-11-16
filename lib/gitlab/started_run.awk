@@ -1,5 +1,5 @@
 # Prints the run GitLab answers a landing run's creation with, in the shape
-# the landing run role answers one in. Loaded after runs.awk.
+# the landing run method answers one in. Loaded after runs.awk.
 #
 # Input:  the pipeline, {id, sha, status}
 # Output: {id, sha, status}, the status as landing_status names it

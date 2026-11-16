@@ -3,7 +3,7 @@
 # whose pattern runs a character class across the value, a grep handed an
 # anchored pattern and no file, or a bash =~ against an anchored regex, is a
 # type written by hand. A class over one character, a glob without a class
-# and a grep over a file pass; a type plugin's own is role is exempt; heredoc
+# and a grep over a file pass; a type plugin's own is method is exempt; heredoc
 # bodies never count; the allow marker exempts a line; and the staged mode
 # reports only lines the diff added.
 # shellcheck disable=SC2016  # the staged fixtures are source text, expanded nowhere
@@ -86,7 +86,7 @@ FIX
   assert_output --partial "$__f:2:"
 }
 
-@test "a type plugin's own is role is exempt, and heredoc bodies never count" {
+@test "a type plugin's own is method is exempt, and heredoc bodies never count" {
   __plugin="$(fixture celsius.type.op.sh <<'FIX'
 @type.celsius() {
   celsius_is() {

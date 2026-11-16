@@ -11,7 +11,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/rust_doctest/run.sh"
 
 :<<'DOC'
-The rust_doctest runner; inner @-roles re-home to rust_doctest_<role> on load. Every run
+The rust_doctest runner; inner @-methods re-home to rust_doctest_<method> on load. Every run
 is the whole workspace's doctests, since stable Rust cannot select or filter
 them; what selection decides is whether the lane runs at all, and the record
 lists the Rust sources the selection touched. Discovery is cargo's package

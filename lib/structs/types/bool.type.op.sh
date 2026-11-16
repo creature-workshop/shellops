@@ -2,7 +2,7 @@
 
 :<<'DOC'
 The bool type: the struct booleans, true and false, and nothing else. The
-zero value is false. lib/structs/type.sh says what the roles mean.
+zero value is false. lib/structs/type.sh says what the methods mean.
 
   @bool true   ->  true
   @bool yes    ->  fails

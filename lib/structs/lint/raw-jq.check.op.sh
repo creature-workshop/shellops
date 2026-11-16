@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 :<<'DOC'
 The raw-jq check: one lint check plugin. See lib/lint/registry.sh for what
-the roles mean.
+the methods mean.
 DOC
 @check.raw-jq() {
   @summary() {

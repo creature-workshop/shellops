@@ -73,7 +73,7 @@ run_args_prefix() {
   assert_struct '["cargo","nextest"]'
 }
 
-@test "nextest: measures no coverage, so it defines no coverage_summary role" {
+@test "nextest: measures no coverage, so it defines no coverage_summary method" {
   run command -v nextest_coverage_summary
   assert_failure
 
@@ -275,7 +275,7 @@ run_args_prefix() {
   assert_struct '[]'
 }
 
-@test "junit_path: the role names the report the run leaves" {
+@test "junit_path: the method names the report the run leaves" {
   @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml'
 
   run nextest_junit_path "$cfg"

@@ -14,16 +14,16 @@ options.schema.json beside this file defines names the executable, the
 workspace and where state is kept.
 
 Authored as the @agent.cursor-cli structural contract below:
-agents__load_adaptor re-homes each inner role to cursor_cli_<role>, which
-lib/agents/api.sh dispatches to as agents_<role>. Everything a headless run
+agents__load_adaptor re-homes each inner method to cursor_cli_<method>, which
+lib/agents/api.sh dispatches to as agents_<method>. Everything a headless run
 shares with any other CLI is lib/agents/headless/api.sh; what is Cursor's own
 is process.sh beside this file. Implements the contract lib/agents/base.sh
 names.
 DOC
 
 :<<'DOC'
-The cursor-cli adaptor as a structural contract; inner @-roles re-home to
-cursor_cli_<role> on load, in the order lib/agents/base.sh lists them.
+The cursor-cli adaptor as a structural contract; inner @-methods re-home to
+cursor_cli_<method> on load, in the order lib/agents/base.sh lists them.
 DOC
 @agent.cursor-cli() {
   :<<'FUN'

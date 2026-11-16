@@ -24,8 +24,8 @@ import \
   "$SHELLOPS_DIR/lib/markdown/api.sh"
 
 :<<'DOC'
-The github forge: the roles it implements are its inner @-functions, re-homed to
-github_<role> when the forge facade loads the contract. The helpers live beside
+The github forge: the methods it implements are its inner @-functions, re-homed to
+github_<method> when the forge facade loads the contract. The helpers live beside
 this file, one per concern.
 DOC
 @forge.github() {
@@ -770,7 +770,7 @@ FUN
   :<<'FUN'
 The open merge requests targeting a branch, one's approval as the rules
 state it, one merge request's landing run, the run started on a marked head,
-and the merge that lands it: landing roles of the forge contract, which
+and the merge that lands it: landing methods of the forge contract, which
 GitHub does not answer yet.
 FUN
   @open_reviews() {

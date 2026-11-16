@@ -8,7 +8,7 @@ Queues: what waits, and in what order, by whichever discipline is named
 
 A discipline is a plugin of kind queue (lib/kinds/api.sh says how a kind
 loads), a file named <name>.queue.op.sh defining @queue.<name>() with these
-roles:
+methods:
 
   @summary            How the discipline orders, in one line.
   @order <entries>    Prints the struct array <entries> in the order the
@@ -24,7 +24,7 @@ priority first and readiness second (ADR.19@global). Importing this module
 loads every discipline under lib/.
 MODULE
 
-__queue__ROLES="summary order"
+__queue__METHODS="summary order"
 __queue__REQUIRED="summary order"
 
 : <<'PUB_FUN'
@@ -32,14 +32,14 @@ Loads and registers the discipline <name>, whose plugin file has been
 imported. See kinds__load.
 PUB_FUN
 queue__load() {
-  kinds__load queue "$1" "$__queue__ROLES" "$__queue__REQUIRED"
+  kinds__load queue "$1" "$__queue__METHODS" "$__queue__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every discipline under <root>. See kinds__scan.
 PUB_FUN
 queue__load_queues() {
-  kinds__scan queue "$1" "$__queue__ROLES" "$__queue__REQUIRED"
+  kinds__scan queue "$1" "$__queue__METHODS" "$__queue__REQUIRED"
 }
 
 : <<'PUB_FUN'

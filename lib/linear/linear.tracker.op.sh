@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/linear/_tracker.sh"
 :<<'DOC'
 The linear tracker: a Linear team and one of its projects, through Linear's
 API. lib/linear/_tracker.sh does the work; see lib/tracker/api.sh for what
-the roles mean.
+the methods mean.
 DOC
 @tracker.linear() {
   @plan() {

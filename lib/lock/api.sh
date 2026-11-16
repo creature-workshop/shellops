@@ -7,7 +7,7 @@ Locks: what keeps one tick writing to a queue at a time, by whichever
 discipline is named.
 
 A lock is a plugin of kind lock (lib/kinds/api.sh says how a kind loads), a
-file named <name>.lock.op.sh defining @lock.<name>() with these roles:
+file named <name>.lock.op.sh defining @lock.<name>() with these methods:
 
   @summary                 What the discipline admits, in one line.
   @acquire <options>       Tries to make the calling tick a holder. Prints
@@ -25,7 +25,7 @@ The mutex admits one holder at a time (lib/lock/_mutex.sh); a semaphore
 admits a counted number. Importing this module loads every lock under lib/.
 MODULE
 
-__lock__ROLES="summary acquire fence"
+__lock__METHODS="summary acquire fence"
 __lock__REQUIRED="summary acquire fence"
 
 : <<'PUB_FUN'
@@ -33,14 +33,14 @@ Loads and registers the lock <name>, whose plugin file has been imported.
 See kinds__load.
 PUB_FUN
 lock__load() {
-  kinds__load lock "$1" "$__lock__ROLES" "$__lock__REQUIRED"
+  kinds__load lock "$1" "$__lock__METHODS" "$__lock__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every lock under <root>. See kinds__scan.
 PUB_FUN
 lock__load_locks() {
-  kinds__scan lock "$1" "$__lock__ROLES" "$__lock__REQUIRED"
+  kinds__scan lock "$1" "$__lock__METHODS" "$__lock__REQUIRED"
 }
 
 : <<'PUB_FUN'

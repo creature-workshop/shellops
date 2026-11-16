@@ -13,7 +13,7 @@ landing climbs to rc on the ladder's own plumbing, so the public copies
 follow main, while the proofs behind alpha are rebuilt (OPS-1734,
 OPS-1724). The certifications themselves, <rung>.certification.op.sh,
 stay for the day they are asked for again. See lib/promotion/api.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @promotion.shellops() {
   @summary() {

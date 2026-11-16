@@ -66,7 +66,7 @@ __node__npm_channel__package() {
 
 :<<'DOC'
 The npm channel: one channel plugin. See lib/toolchain/channel.sh for what
-the roles mean.
+the methods mean.
 DOC
 @channel.npm() {
   @summary() {

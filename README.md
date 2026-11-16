@@ -182,7 +182,7 @@ name the same tool. Channels are top-level keys — `system`, `script` (aliased
 The `script` channel provisions a tool through its `<tool>.tool.op.sh`
 plugin: one shellops ships under `lib/`, beside the module that installs
 it, or one the project keeps under `$TOOLS_PLUGINS_DIR` (default
-`$PROJ/shell/tools`); `lib/toolchain/tool.sh` says what the roles are. A
+`$PROJ/shell/tools`); `lib/toolchain/tool.sh` says what the methods are. A
 project that keeps a `<tool>.installer.sh` / `<tool>.uninstaller.sh` pair
 for the tool under `$TOOLS_SCRIPTS_DIR` (default `$PROJ/shell/scripts`) has
 the tool provisioned by that pair instead, whether or not a plugin is
@@ -251,7 +251,7 @@ forge__selected() {
 
 A lint check is a plugin: a file named `<name>.check.op.sh` under `lib/`,
 next to the code it checks, holding one `@check.<name>()` function with five
-roles -- `@run <opts> <files...>`, `@languages`, `@scopes`, `@summary` and
+methods -- `@run <opts> <files...>`, `@languages`, `@scopes`, `@summary` and
 `@hint` (shell-lint's `shell/lint/registry.sh` explains each). `@run` prints
 findings only; the engine follows them with the summary and hint, and
 `ops lint --explain <name>` prints both on their own. A shell check's

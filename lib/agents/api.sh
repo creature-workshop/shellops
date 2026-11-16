@@ -17,7 +17,7 @@ name a provider.
 
 An adaptor is authored as an @agent.<id> structural contract in
 lib/agents/<id>/<id>.agent.op.sh and found by being there: on import this
-facade scans lib/agents for the kind, re-homes each contract's roles to
+facade scans lib/agents for the kind, re-homes each contract's methods to
 <id>_<op>, with a dash in the id spelled as an underscore the way every kind
 does, and registers it, fingerprinting the key variable it names. Every
 registered adaptor is also callable under its own name (ADR 000005): import
@@ -95,7 +95,7 @@ agents__register_adaptor() {
 
 :<<'PUB_FUN'
 Loads the @agent.<id> contract, whose plugin file this facade has imported,
-and registers it: the interpreter re-homes its roles to <id>_<role>, once,
+and registers it: the interpreter re-homes its methods to <id>_<method>, once,
 and the registry checks the contract. A second call is a no-op.
 
 Usage: agents__load_adaptors

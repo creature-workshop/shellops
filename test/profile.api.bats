@@ -14,13 +14,13 @@ setup() {
   assert_equal "$at2" forks
 }
 
-@test "every profiler answers each required role" {
+@test "every profiler answers each required method" {
   __missing=""
   @join at3 "$(profile__names)" ' '
   for __name in $at3; do
-    for __role in summary run report totals; do
-      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
-        || __missing="$__missing $__name:$__role"
+    for __method in summary run report totals; do
+      command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
+        || __missing="$__missing $__name:$__method"
     done
   done
   assert_equal "$__missing" ""
@@ -48,7 +48,7 @@ setup() {
   assert_equal "$(json_of "$(forks_needs)")" '["strace"]'
 }
 
-@test "profile__run / profile__report: the roles run by name" {
+@test "profile__run / profile__report: the methods run by name" {
   cp "$TEST_DIR/fixtures/profile/demo.profile.op.sh" "$BATS_TEST_TMPDIR/"
   profile__load_profilers "$BATS_TEST_TMPDIR"
 

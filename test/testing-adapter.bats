@@ -129,14 +129,14 @@ capped_suite_defaults() { echo '{"runner":"capped"}'; }
 }
 
 # A coverage-measuring adapter: the whole contract plus the optional
-# coverage_summary role.
+# coverage_summary method.
 measured_run_selected() { :; }
 measured_run_all() { :; }
 measured_suite_schema() { echo '{"properties":{"runner":{"const":"measured"}},"additionalProperties":false}'; }
 measured_suite_defaults() { echo '{"runner":"measured"}'; }
 measured_coverage_summary() { @get __measured_suite_defaults__get_1 "$1" '.suite'; echo "summary for $__measured_suite_defaults__get_1"; }
 
-@test "coverage_summary: dispatches to the runner's optional role with the suite config" {
+@test "coverage_summary: dispatches to the runner's optional method with the suite config" {
   testing__register_adapter measured
 
   @obj at2 '.runner' measured '.suite' unit
@@ -172,7 +172,7 @@ measured_coverage_summary() { @get __measured_suite_defaults__get_1 "$1" '.suite
   assert_equal "$at8" "demo"
 }
 
-# An adapter whose coverage_summary role fails, so the dispatch's status
+# An adapter whose coverage_summary method fails, so the dispatch's status
 # passthrough can be asserted.
 failing_run_selected() { :; }
 failing_run_all() { :; }
@@ -180,7 +180,7 @@ failing_suite_schema() { echo '{"properties":{"runner":{"const":"failing"}},"add
 failing_suite_defaults() { echo '{"runner":"failing"}'; }
 failing_coverage_summary() { echo "no report"; return 1; }
 
-@test "coverage_summary: a failing role fails the dispatch and keeps its output" {
+@test "coverage_summary: a failing method fails the dispatch and keeps its output" {
   testing__register_adapter failing
 
   @obj at9 '.runner' failing
@@ -227,7 +227,7 @@ failing_coverage_summary() { echo "no report"; return 1; }
 }
 
 # A runner keyed by package for the escape join, beside the file-keyed ones
-# above that define neither optional role.
+# above that define neither optional method.
 pkg_run_selected() { :; }
 pkg_run_all() { :; }
 pkg_suite_schema() { echo '{"properties":{"runner":{"const":"pkg"}},"additionalProperties":false}'; }
@@ -236,37 +236,37 @@ pkg_escape_key() { @get __pkg_suite_defaults__get_23 "$1" '.suite'; echo "packag
 pkg_selected_packages() { shift; echo "packages for: $*"; }
 pkg_junit_path() { @get __pkg_selected_packages__get_24 "$1" '.suite'; echo "/reports/$__pkg_selected_packages__get_24/junit.xml"; }
 
-@test "runner_escape_key: a runner without the role joins by file path" {
+@test "runner_escape_key: a runner without the method joins by file path" {
   run testing__runner_escape_key demo '{"suite":"unit"}'
   assert_success
   assert_output "file-path"
 }
 
-@test "runner_escape_key: a runner with the role names its own key, reading the suite config" {
+@test "runner_escape_key: a runner with the method names its own key, reading the suite config" {
   run testing__runner_escape_key pkg '{"suite":"engine"}'
   assert_success
   assert_output "package for engine"
 }
 
-@test "runner_selected_packages: a runner without the role has no packages" {
+@test "runner_selected_packages: a runner without the method has no packages" {
   run testing__runner_selected_packages demo '{}' test/a.bats
   assert_success
   assert_struct '[]'
 }
 
-@test "runner_selected_packages: a runner with the role answers for the suite config and files" {
+@test "runner_selected_packages: a runner with the method answers for the suite config and files" {
   run testing__runner_selected_packages pkg '{"runner":"pkg"}' crates/a/src/lib.rs crates/b/src/lib.rs
   assert_success
   assert_output "packages for: crates/a/src/lib.rs crates/b/src/lib.rs"
 }
 
-@test "runner_junit_path: a runner without the role leaves no report" {
+@test "runner_junit_path: a runner without the method leaves no report" {
   run testing__runner_junit_path demo '{"suite":"unit"}'
   assert_success
   assert_output ""
 }
 
-@test "runner_junit_path: a runner with the role names the suite's report" {
+@test "runner_junit_path: a runner with the method names the suite's report" {
   run testing__runner_junit_path pkg '{"suite":"engine"}'
   assert_success
   assert_output "/reports/engine/junit.xml"

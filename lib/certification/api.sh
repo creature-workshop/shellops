@@ -17,7 +17,7 @@ ladder's repositories for a green pipeline on the candidate.
 
 A certification is a plugin of kind certification (lib/kinds/api.sh says
 how a kind loads), a file named <name>.certification.op.sh defining
-@certification.<name>() with these roles:
+@certification.<name>() with these methods:
 
   @summary        What earns the certification, in one line.
   @certify <sha>  Checks <sha> and prints the verdicts: a struct array of
@@ -33,7 +33,7 @@ Importing this module loads every certification plugin under lib/, and
 the project's own under its .scripts/, beside its ladder.
 MODULE
 
-__certification__ROLES="summary certify"
+__certification__METHODS="summary certify"
 __certification__REQUIRED="certify"
 
 : <<'PUB_FUN'
@@ -41,14 +41,14 @@ Loads and registers the certification plugin <name>, whose file has been
 imported. See kinds__load.
 PUB_FUN
 certification__load() {
-  kinds__load certification "$1" "$__certification__ROLES" "$__certification__REQUIRED"
+  kinds__load certification "$1" "$__certification__METHODS" "$__certification__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every certification plugin under <root>. See kinds__scan.
 PUB_FUN
 certification__load_all() {
-  kinds__scan certification "$1" "$__certification__ROLES" "$__certification__REQUIRED"
+  kinds__scan certification "$1" "$__certification__METHODS" "$__certification__REQUIRED"
 }
 
 : <<'PUB_FUN'

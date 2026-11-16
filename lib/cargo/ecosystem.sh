@@ -65,7 +65,7 @@ __cargo__ecosystem__manifests() {
 
 : <<'FUN'
 Puts the provisioned toolchain on this process's PATH and fails, naming
-what to run, when cargo is still not there. A role never installs a tool:
+what to run, when cargo is still not there. A method never installs a tool:
 the job provisions cargo with `ops install rustup` before it calls a step
 that reads the workspace, and this check is where a job that did not finds
 out.

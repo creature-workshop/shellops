@@ -608,7 +608,7 @@ FIX
   assert_output ""
 }
 
-@test "let pairing: a plugin's inner role pairs on its own, and a @let outside any function is not read" {
+@test "let pairing: a plugin's inner method pairs on its own, and a @let outside any function is not read" {
   __f="$(fixture let_nested.sh <<'FIX'
 @check.demo() {
   @run() {
@@ -627,7 +627,7 @@ FIX
   assert_output ""
 }
 
-@test "let pairing: a plugin's role binds under the name the interpreter re-homes it to" {
+@test "let pairing: a plugin's method binds under the name the interpreter re-homes it to" {
   __f="$(fixture upload.forge.op.sh <<'FIX'
 @forge.gitlab() {
   @upload_artifact() {
@@ -644,7 +644,7 @@ FIX
   assert_output ""
 }
 
-@test "let pairing: a plugin's role is held to its re-homed prefix, not the bare role name" {
+@test "let pairing: a plugin's method is held to its re-homed prefix, not the bare method name" {
   __f="$(fixture bare.forge.op.sh <<'FIX'
 @forge.gitlab() {
   @upload_artifact() {

@@ -10,7 +10,7 @@ import \
 :<<'FUN'
 Echoes the bats binary to run: the project's vendored copy, then shellops'
 own, then any bats on PATH, per lib/testing/binary.sh. A top-level helper
-shared by the run_* roles, not a contract role.
+shared by the run_* methods, not a contract method.
 FUN
 __testing__frameworks__bats__binary() {
   testing__resolve_binary bats \
@@ -20,8 +20,8 @@ __testing__frameworks__bats__binary() {
 
 :<<'FUN'
 Echoes how many tests the suite runs at once, from the suite config's `jobs`,
-or 1 when it names none. A top-level helper shared by the run_* roles, not a
-contract role.
+or 1 when it names none. A top-level helper shared by the run_* methods, not a
+contract method.
 
   __testing__frameworks__bats__jobs '{"jobs":24}'  ->  24
   __testing__frameworks__bats__jobs '{}'           ->  1
@@ -73,7 +73,7 @@ __testing__frameworks__bats__run_files() {
 }
 
 :<<'DOC'
-The bats framework runner; inner @-roles re-home to bats_<role> on load.
+The bats framework runner; inner @-methods re-home to bats_<method> on load.
 DOC
 @runner.bats() {
   :<<'FUN'
@@ -150,7 +150,8 @@ FUN
   }
 }
 
-# Desugar @runner.bats into the flat bats_<role> functions, then register under
+# inline-comment-check: allow -- this says why the plugin loads and registers itself at the root of the file
+# Desugar @runner.bats into the flat bats_<method> functions, then register under
 # "bats". Guarded so a re-import sources the interpreter, desugars, and registers
 # at most once.
 command -v interpreter__load_runner >/dev/null 2>&1 \

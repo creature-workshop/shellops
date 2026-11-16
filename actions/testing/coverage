@@ -112,7 +112,7 @@ suites_to_run() {
 
 : <<'FUN'
 Prints the effective configs of every suite of the config whose runner has a
-coverage_summary role, as a struct array.
+coverage_summary method, as a struct array.
 
 args:
   $1  The testing config

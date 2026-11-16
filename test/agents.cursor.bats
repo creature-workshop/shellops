@@ -142,13 +142,13 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
   assert_line --index 1 "GET https://api.cursor.com/v1/models"
 }
 
-@test "@agent.cursor: every contract role is re-homed to cursor_<role> on import" {
-  for role in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
-    command -v "cursor_$role" >/dev/null || fail "cursor_$role is not defined"
+@test "@agent.cursor: every contract method is re-homed to cursor_<method> on import" {
+  for method in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
+    command -v "cursor_$method" >/dev/null || fail "cursor_$method is not defined"
   done
 }
 
-@test "interpreter__load_agent: a contract missing roles is refused naming them" {
+@test "interpreter__load_agent: a contract missing methods is refused naming them" {
   @agent.half() { @run() { :; }; @cancel() { :; }; }
   run interpreter__load_agent half @agent.half
   assert_failure

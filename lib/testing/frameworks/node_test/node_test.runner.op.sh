@@ -79,7 +79,7 @@ __testing__frameworks__node_test__all_files() {
 :<<'FUN'
 Runs the whole suite: every file under the suite's root that matches its
 glob. Fails when there is none, since a suite with no tests is a
-misconfiguration and not a pass. A top-level helper the run_all role calls.
+misconfiguration and not a pass. A top-level helper the run_all method calls.
 
 args:
   $1  The effective suite config
@@ -97,7 +97,7 @@ __testing__frameworks__node_test__run_whole() {
 }
 
 :<<'DOC'
-The node_test framework runner; inner @-roles re-home to node_test_<role> on load.
+The node_test framework runner; inner @-methods re-home to node_test_<method> on load.
 DOC
 @runner.node_test() {
   :<<'FUN'

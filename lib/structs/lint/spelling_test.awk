@@ -1,5 +1,5 @@
 # Detector for the structs-lint scanners: a comment-stripped line that holds a
-# value to a spelling by hand, where a type plugin's is role belongs. Three
+# value to a spelling by hand, where a type plugin's is method belongs. Three
 # shapes: a case arm whose pattern runs a character class naming a range or a
 # negation across the value (`*[!0-9]*`, `[0-9]*`), a grep handed a pattern
 # anchored at both ends and no file to read, so the value comes down a pipe,

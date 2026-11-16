@@ -10,7 +10,7 @@ the certification and the count, and how a plan moves one (ADR.17@global).
 
 A format is a plugin of kind version_format (lib/kinds/api.sh says how a
 kind loads), a file named <name>.version_format.op.sh defining
-@version_format.<name>() with these roles, <pre> being the part of a
+@version_format.<name>() with these methods, <pre> being the part of a
 release name after its version and the hyphen:
 
   @summary               The format in one line.
@@ -54,10 +54,10 @@ format's precedence before anything else. lib/versions/api.sh loads every
 format under lib/ when it is imported.
 FRAGMENT
 
-# CONST: The roles the kind knows, in the order the module doc lists them.
-__versions__format__ROLES="summary is tier count name order open bump dev tag trunk"
+# CONST: The methods the kind knows, in the order the module doc lists them.
+__versions__format__METHODS="summary is tier count name order open bump dev tag trunk"
 
-# CONST: The roles every format must answer: every one but summary and trunk.
+# CONST: The methods every format must answer: every one but summary and trunk.
 __versions__format__REQUIRED="is tier count name order open bump dev tag"
 
 # CONST: The format a repository writes when its manifest declares none.
@@ -73,7 +73,7 @@ __versions__format__NAMES=""
 Finds and loads every format under <root>. See kinds__scan.
 PUB_FUN
 versions__format__load_formats() {
-  kinds__scan version_format "$1" "$__versions__format__ROLES" "$__versions__format__REQUIRED" || return 1
+  kinds__scan version_format "$1" "$__versions__format__METHODS" "$__versions__format__REQUIRED" || return 1
   @join __versions__format__NAMES "$(kinds__names version_format)" ' '
 }
 
@@ -85,10 +85,10 @@ versions__format__names() {
 }
 
 : <<'PUB_FUN'
-Calls the role <role> of the format <name> with the arguments after them.
+Calls the method <method> of the format <name> with the arguments after them.
 See kinds__call.
 
-Usage: versions__format__call <name> <role> [args...]
+Usage: versions__format__call <name> <method> [args...]
 PUB_FUN
 versions__format__call() {
   kinds__call version_format "$@"

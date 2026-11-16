@@ -56,7 +56,7 @@ __testing__frameworks__python__sources() {
 
 :<<'FUN'
 The absolute path coverage.py writes the suite's JSON report to: coverage.json
-inside the suite's report_dir, joined under $PROJ. Shared by the run roles and
+inside the suite's report_dir, joined under $PROJ. Shared by the run methods and
 coverage_summary, so the writer and the reader agree on the location. The
 default keeps the runner's id in the path, so two suites of the two runners
 never write over each other's report.
@@ -189,7 +189,7 @@ testing__frameworks__python__run() {
 Prints the last run's coverage report, normalized to the shape lib/coverage/api.sh
 works on (metric "lines"), with every file attributed to the suite the config
 names, defaulting to the runner's id. Fails when no report exists yet, or when
-the suite names no sources and so measured nothing. The coverage_summary role
+the suite names no sources and so measured nothing. The coverage_summary method
 of both runners.
 
 args:

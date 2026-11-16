@@ -168,7 +168,7 @@ __cargo__binstall__musl_target() {
 
 :<<'DOC'
 The cargo-binstall channel: one channel plugin. See lib/toolchain/channel.sh
-for what the roles mean.
+for what the methods mean.
 DOC
 @channel.cargo-binstall() {
   @summary() {

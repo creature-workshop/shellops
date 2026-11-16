@@ -16,7 +16,7 @@ provider under its own id, holding only what that provider understands:
 the adaptor checks its block against its own schema and refuses a key it does
 not know, so a setting is never silently dropped.
 
-Adaptor contract -- every @agent.<id> contract implements these as its roles,
+Adaptor contract -- every @agent.<id> contract implements these as its methods,
 which agents__load_adaptor re-homes to <id>_<op>, a dash in the id spelled as
 an underscore, and the facade dispatches to as agents_<op>; the loader and
 the registry each refuse an adaptor missing any of them:

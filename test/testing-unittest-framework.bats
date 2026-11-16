@@ -2,7 +2,7 @@
 # shellcheck disable=SC2317
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 
-# Covers the unittest runner: registration, the unittest command each run role
+# Covers the unittest runner: registration, the unittest command each run method
 # builds, coverage.py around it when the suite names sources, the report
 # coverage_summary normalizes from coverage.py's JSON, and the schema and
 # defaults the suite config composes from.

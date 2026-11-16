@@ -3,7 +3,7 @@
 # files its version sync writes for a single crate and for a workspace, the
 # workspace case refusing when cargo is not on PATH rather than installing
 # it, and the sync handing the manifest's path and workspace flag to cargo
-# sync-version after provisioning rustup. The roles are reached the way the
+# sync-version after provisioning rustup. The methods are reached the way the
 # ecosystems library reaches them, through the ecosystem kind.
 # shellcheck disable=SC2317
 

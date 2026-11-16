@@ -9,7 +9,7 @@ Selectors: the plugins that answer "for these changed files, which tests",
 each with the confidence its answer carries.
 
 A selector is a plugin of kind selector (see lib/kinds/api.sh), a file
-<id>.selector.op.sh defining @selector.<id>() with two roles. @confidence
+<id>.selector.op.sh defining @selector.<id>() with two methods. @confidence
 prints one word of testing__selectors__CONFIDENCE: ground_truth may be the
 reason a test is left out, prior is selected as it stands but is never the
 last word on a file, advisory adds tests and claims nothing. @select takes
@@ -32,7 +32,7 @@ MODULE
 @enum testing__selectors__CONFIDENCE GROUND_TRUTH PRIOR ADVISORY
 @enum testing__selectors__MODE ACTIVE SHADOW
 
-__testing__selectors__ROLES="select confidence"
+__testing__selectors__METHODS="select confidence"
 __testing__selectors__REQUIRED="select confidence"
 __testing__selectors__DIR="$SHELLOPS_DIR/lib/testing/selectors"
 
@@ -44,7 +44,7 @@ testing__selectors__CONFIDENCE fails to load, naming the word. See kinds__load.
 Usage: testing__selectors__load <id>
 PUB_FUN
 testing__selectors__load() {
-  kinds__load selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  kinds__load selector "$1" "$__testing__selectors__METHODS" "$__testing__selectors__REQUIRED" || return 1
   __testing__selectors__hold_confidence "$1"
 }
 
@@ -60,7 +60,7 @@ testing__selectors__load_all() {
     return 0
   fi
 
-  kinds__scan selector "$1" "$__testing__selectors__ROLES" "$__testing__selectors__REQUIRED" || return 1
+  kinds__scan selector "$1" "$__testing__selectors__METHODS" "$__testing__selectors__REQUIRED" || return 1
   __testing__selectors__each_id __testing__selectors__hold_confidence
 }
 
@@ -124,7 +124,7 @@ testing__selectors__confidence() {
 
 : <<'PUB_FUN'
 Prints what the selector <id> selects for the changed files in the context:
-{tests, claimed, unclaimed}, as its @select role answers.
+{tests, claimed, unclaimed}, as its @select method answers.
 
 Usage: testing__selectors__select <id> <changed> <context>
 PUB_FUN

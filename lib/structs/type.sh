@@ -2,12 +2,12 @@
 
 import \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
-  "$SHELLOPS_DIR/lib/structs/roles.sh"
+  "$SHELLOPS_DIR/lib/structs/methods.sh"
 
 :<<'FRAGMENT'
 Types: a struct scalar is a plugin of kind type (lib/kinds/api.sh says how a
 kind loads), a file named <name>.type.op.sh declaring @type.<name>() whose
-inner functions are its roles:
+inner functions are its methods:
 
   @is <value>       Succeeds quietly when <value> spells a struct value of
                     the type, fails quietly otherwise. Required.
@@ -27,12 +27,12 @@ inner functions are its roles:
   @values           Prints the closed set of the type's values, as a struct
                     array; only a type over a closed set has it.
 
-A role calls a sibling by its @ name and another type's role by its plain
+A method calls a sibling by its @ name and another type's method by its plain
 name, int_is. What loads is the lowered form under the owner's
 .ops/__compiled__/, the tree .envrc derives from the sources
 (lib/kinds/lower.sh says how; ADR 000037 and ADR 000047 say where): the
-plain functions <name>_<role>, which @load_types reads for a library
-directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is role,
+plain functions <name>_<method>, which @load_types reads for a library
+directory and @load_type registers by name. A load binds two names a caller writes: @is_<name>, the is method,
 and @<name>, the constructor. With a value the constructor prints what
 from makes of it, naming the type when from makes nothing; with none it
 prints the default; a type with new answers every call through it. The
@@ -54,7 +54,7 @@ FRAGMENT
 Loads the type <name>, whose lowered file has been sourced, and binds
 @is_<name> and @<name>. A plugin that still spells its outer @type.<name>()
 with the plain functions inside is loaded through it. Loading a type twice
-is harmless. Fails, saying which, when the type leaves a required role out.
+is harmless. Fails, saying which, when the type leaves a required method out.
 
   . "$PROJ/.ops/__compiled__/lib/seconds.type.sh"
   @load_type seconds
@@ -64,9 +64,9 @@ Usage: @load_type <name>
 PUB_FUN
 @load_type() {
   if command -v "@type.$1" >/dev/null 2>&1; then
-    kinds__load_flat type "$1" "$__structs__roles__REQUIRED" || return 1
+    kinds__load_flat type "$1" "$__structs__methods__REQUIRED" || return 1
   else
-    kinds__register type "$1" "$__structs__roles__REQUIRED" || return 1
+    kinds__register type "$1" "$__structs__methods__REQUIRED" || return 1
   fi
   __structs__type_bind "$1"
 }
@@ -81,9 +81,9 @@ PUB_FUN
 }
 
 :<<'FUN'
-Defines @is_<name> as the type's is role and @<name> as its constructor, in
-the calling shell. Each reaches the role through kinds__call, which holds the
-name to the registry and names a role the type leaves out.
+Defines @is_<name> as the type's is method and @<name> as its constructor, in
+the calling shell. Each reaches the method through kinds__call, which holds the
+name to the registry and names a method the type leaves out.
 FUN
 __structs__type_bind() {
   eval "@is_$1() { kinds__call type $1 is \"\$@\"; }"

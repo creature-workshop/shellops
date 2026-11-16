@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/rustup/api.sh"
 :<<'DOC'
 rustup as a tool plugin: the Rust toolchain the tools declaration pins, with
 its components, made the default and with cargo on the recorded PATH. See
-lib/toolchain/tool.sh for what the roles mean and api.sh beside this file
+lib/toolchain/tool.sh for what the methods mean and api.sh beside this file
 for the install itself.
 DOC
 @tool.rustup() {

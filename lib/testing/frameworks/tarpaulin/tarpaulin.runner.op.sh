@@ -11,7 +11,7 @@ import \
 
 :<<'FUN'
 The absolute directory tarpaulin writes its JSON report into: the suite's
-report_dir joined under $PROJ. A top-level helper shared by the run roles and
+report_dir joined under $PROJ. A top-level helper shared by the run methods and
 coverage_summary, so the writer and the reader agree on the location.
 
 args:
@@ -28,7 +28,7 @@ or --workspace), after asserting the tool is provisioned. Tarpaulin's own output
 stays on stdout and stderr as the job log; its JSON report lands in the suite's
 report directory for coverage_summary to read. Each ignore pattern reaches
 tarpaulin as its own --exclude-files glob. Passes the exit code through. A
-top-level helper shared by the run roles.
+top-level helper shared by the run methods.
 
 args:
   $1  The effective suite config
@@ -60,7 +60,7 @@ __testing__frameworks__tarpaulin__run() {
 }
 
 :<<'DOC'
-The tarpaulin runner; inner @-roles re-home to tarpaulin_<role> on load. Package
+The tarpaulin runner; inner @-methods re-home to tarpaulin_<method> on load. Package
 selection and crate discovery are cargo's, so a tarpaulin suite selects and
 discovers exactly as a cargo suite does and differs only in how the run is
 instrumented and what it leaves behind.
@@ -164,7 +164,8 @@ FUN
   }
 }
 
-# Desugar @runner.tarpaulin into the flat tarpaulin_<role> functions, then
+# inline-comment-check: allow -- this says why the plugin loads and registers itself at the root of the file
+# Desugar @runner.tarpaulin into the flat tarpaulin_<method> functions, then
 # register under "tarpaulin". Guarded so a re-import sources the interpreter,
 # desugars, and registers at most once.
 command -v interpreter__load_runner >/dev/null 2>&1 \

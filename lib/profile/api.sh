@@ -9,7 +9,7 @@ Profilers: what one command costs, measured by whichever profiler is named.
 
 A profiler is a plugin of kind profile (lib/kinds/api.sh says how a kind
 loads), a file named <name>.profile.op.sh defining @profile.<name>() with
-these roles:
+these methods:
 
   @summary                 What the profiler measures, in one line. This is
                            what --list prints.
@@ -28,7 +28,7 @@ these roles:
 Importing this module loads every profiler under lib/.
 MODULE
 
-__profile__ROLES="summary needs run report totals"
+__profile__METHODS="summary needs run report totals"
 __profile__REQUIRED="summary run report totals"
 
 : <<'PUB_FUN'
@@ -36,14 +36,14 @@ Loads and registers the profiler <name>, whose plugin file has been
 imported. See kinds__load.
 PUB_FUN
 profile__load() {
-  kinds__load profile "$1" "$__profile__ROLES" "$__profile__REQUIRED"
+  kinds__load profile "$1" "$__profile__METHODS" "$__profile__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every profiler under <root>. See kinds__scan.
 PUB_FUN
 profile__load_profilers() {
-  kinds__scan profile "$1" "$__profile__ROLES" "$__profile__REQUIRED"
+  kinds__scan profile "$1" "$__profile__METHODS" "$__profile__REQUIRED"
 }
 
 : <<'PUB_FUN'

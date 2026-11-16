@@ -70,9 +70,9 @@ forks__by_program() {
 
 : <<'PUB_FUN'
 The trace at $1 as a table: each program with its starts and share, then
-the totals under a rule. Named apart from the profile roles on purpose: the
+the totals under a rule. Named apart from the profile methods on purpose: the
 forks profiler's @report re-homes to forks_report, and a library function of
-that name would be replaced by the role that calls it.
+that name would be replaced by the method that calls it.
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Program                       Starts       Share

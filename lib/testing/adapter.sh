@@ -13,7 +13,7 @@ the contract: for id <X>, the functions
   <X>_run_selected <suite_cfg> <file>...   run the named test files
   <X>_run_all      <suite_cfg>             run the whole suite
 
-Both run roles receive the effective suite config (the runner's defaults overlaid
+Both run methods receive the effective suite config (the runner's defaults overlaid
 with the manifest's overrides) as their first argument. A runner reads whatever
 layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
 (bats discovers its own files under $PROJ/test).
@@ -44,7 +44,7 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                reads a JUnit classname this suite's run wrote: "file-path",
                                a repo-relative test file matched against the
                                record's selected files (the default when the
-                               role is absent), or "package", a cargo package
+                               method is absent), or "package", a cargo package
                                with an optional ::binary suffix, matched against
                                the record's selected packages
   <X>_selected_packages        (optional) <suite_cfg> <file>... print the
@@ -57,9 +57,9 @@ layout it needs from it (e.g. cargo's workspace manifest path) or ignores it
                                the record counts the run's flaky tests from it
 
 A runner is authored as a @runner.<X> structural-contract plugin, in
-lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner roles (@run_selected,
+lib/testing/frameworks/<X>/<X>.runner.op.sh, whose inner methods (@run_selected,
 @run_all, @suite_schema, @suite_defaults, @strategies, @discover, @discover_all,
-@coverage_summary, @escape_key, @selected_packages, @junit_path) the interpreter desugars into the flat <X>_<role> functions
+@coverage_summary, @escape_key, @selected_packages, @junit_path) the interpreter desugars into the flat <X>_<method> functions
 above. A plugin holds the contract only; frameworks.sh finds and loads it.
 
 The two schema members make every runner a self-describing plugin: it owns its
@@ -115,10 +115,10 @@ testing__register_adapter() {
 
 :<<'PUB_FUN'
 Loads and registers the runner <id>, whose @runner.<id> plugin file has been
-imported: the interpreter desugars its inner roles into the flat <id>_<role>
+imported: the interpreter desugars its inner methods into the flat <id>_<method>
 functions, and the contract check registers it. Does nothing when the runner
 is already registered, so loading a runner twice is harmless. Fails, saying
-what is wrong, when the plugin is missing a required role.
+what is wrong, when the plugin is missing a required method.
 
 Usage: testing__load_runner <id>
 PUB_FUN
@@ -159,7 +159,7 @@ testing__adapter_ids() {
 
 :<<'PUB_FUN'
 Runs an adapter under the per-process memory cap (lib/process/memory_cap.sh),
-forwarding the suite config to its run role. With no files, invokes
+forwarding the suite config to its run method. With no files, invokes
 <id>_run_all "$suite_cfg"; with files, invokes <id>_run_selected "$suite_cfg"
 "$@". Fails (returns 1) when the id is not registered.
 
@@ -187,7 +187,7 @@ testing__run() {
 :<<'PUB_FUN'
 Prints a runner's coverage report for the suite's last run, normalized to the
 shape lib/coverage/api.sh gates on, by invoking its optional coverage_summary
-role. Fails (returns 1) when the id is not registered or the runner measures no
+method. Fails (returns 1) when the id is not registered or the runner measures no
 coverage.
 
 Usage: testing__coverage_summary "<id>" "<suite_cfg>"
@@ -198,7 +198,7 @@ testing__coverage_summary() {
     return 1
   fi
   if ! command -v "${1}_coverage_summary" >/dev/null 2>&1; then
-    error "testing__coverage_summary: runner '$1' measures no coverage (no ${1}_coverage_summary role)"
+    error "testing__coverage_summary: runner '$1' measures no coverage (no ${1}_coverage_summary method)"
     return 1
   fi
 
@@ -283,7 +283,7 @@ testing__runner_strategies() {
 
 :<<'PUB_FUN'
 How the escape join reads a JUnit classname a suite's run wrote, by its
-runner's optional <id>_escape_key role, which reads the suite config for a
+runner's optional <id>_escape_key method, which reads the suite config for a
 runner whose key depends on it: "file-path" when the runner defines none.
 
 Usage: testing__runner_escape_key "<runner>" "<suite_cfg>"
@@ -298,8 +298,8 @@ testing__runner_escape_key() {
 
 :<<'PUB_FUN'
 The packages a runner narrows a run to for the given test files, by its
-optional <id>_selected_packages role: [] when the runner defines none, since a
-runner without the role selects by file and has no packages to record.
+optional <id>_selected_packages method: [] when the runner defines none, since a
+runner without the method selects by file and has no packages to record.
 
 Usage: testing__runner_selected_packages "<runner>" "<suite_cfg>" file...
 PUB_FUN
@@ -316,8 +316,8 @@ testing__runner_selected_packages() {
 
 :<<'PUB_FUN'
 The absolute path of the JUnit report a run of the suite leaves behind, by its
-runner's optional <id>_junit_path role: nothing when the runner defines none,
-or when its role says the suite's run writes no report.
+runner's optional <id>_junit_path method: nothing when the runner defines none,
+or when its method says the suite's run writes no report.
 
 Usage: testing__runner_junit_path "<runner>" "<suite_cfg>"
 PUB_FUN

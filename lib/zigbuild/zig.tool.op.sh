@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/zigbuild/api.sh"
 :<<'DOC'
 Zig as a tool plugin: the version the tools declaration pins, fetched into
 the tools home with `zig` on the recorded PATH. See lib/toolchain/tool.sh
-for what the roles mean and api.sh beside this file for the install itself.
+for what the methods mean and api.sh beside this file for the install itself.
 DOC
 @tool.zig() {
   @summary() {

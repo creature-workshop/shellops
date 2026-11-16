@@ -20,7 +20,7 @@ that are identical across adaptors so they are written once:
     forge__new_review_options the branch, number and reviewer a lookup or a
     hand-back takes.
 
-Adaptor contract -- the roles an adaptor's @forge.<forge> structural contract
+Adaptor contract -- the methods an adaptor's @forge.<forge> structural contract
 declares, re-homed to these namespaced functions when it loads and dispatched
 to as forge_<op>:
 
@@ -478,10 +478,10 @@ forge__new_review_options() {
 
 :<<'PUB_FUN'
 Desugars the @forge.<id> contract whose plugin file has been imported: its
-inner roles become the flat <id>_<role> functions, through the interpreter's
+inner methods become the flat <id>_<method> functions, through the interpreter's
 forge binder. Does nothing when the adaptor's functions are already in the
 process, so importing a plugin twice is harmless. Fails, saying which, when
-the contract lacks a required role.
+the contract lacks a required method.
 
 Usage: forge__load_contract gitlab
 PUB_FUN

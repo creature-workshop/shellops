@@ -4,7 +4,7 @@
 The int type: a struct integer, an optional minus sign and digits with no
 leading zero but zero itself. Only that spelling is one; a fraction, an
 exponent, a space and the empty string are not. The zero value is 0.
-lib/structs/type.sh says what the roles mean.
+lib/structs/type.sh says what the methods mean.
 
   @int 12   ->  12
   @int -3   ->  -3

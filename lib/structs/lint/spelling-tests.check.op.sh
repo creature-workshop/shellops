@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 :<<'DOC'
 The spelling-tests check: one lint check plugin. See lib/lint/registry.sh
-for what the roles mean.
+for what the methods mean.
 DOC
 @check.spelling-tests() {
   @summary() {
@@ -25,7 +25,7 @@ DOC
     printf '%s\n' \
       "Declare the type once as a plugin, <name>.type.op.sh defining" \
       "@type.<name>() with <name>_is and <name>_from (lib/structs/type.sh" \
-      "says what the roles mean), load it with @load_type, and ask" \
+      "says what the methods mean), load it with @load_type, and ask" \
       "@is_<name> or construct with @<name>. A struct scalar already has" \
       "one: @is_int, @is_number, @is_bool, @is_string. If the pattern" \
       "genuinely holds no type's spelling, mark it with" \

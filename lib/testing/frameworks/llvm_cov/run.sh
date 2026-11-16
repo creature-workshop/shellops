@@ -20,7 +20,7 @@ pairs or --workspace; under nextest it is the nextest run arguments and a
 filterset. The test run reports on stderr as the job log; the JSON export
 lands at the suite's report path for coverage_summary to read. The ignore
 patterns are joined with | into one --ignore-filename-regex. Passes the exit
-code through. A top-level helper shared by the run roles.
+code through. A top-level helper shared by the run methods.
 
 args:
   $1  The effective suite config

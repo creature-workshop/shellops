@@ -9,7 +9,7 @@ FRAGMENT
 Prints every note on a merge request, oldest first and flattened, the ones on
 the conversation and the ones in threads on the diff together: GitLab serves
 them as one list, and which kind each is comes back with it as .position. The
-two listing roles each keep their half.
+two listing methods each keep their half.
 
 Usage: __gitlab__review_notes "$options"
 

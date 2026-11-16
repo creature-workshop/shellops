@@ -16,7 +16,7 @@ own refs, and what it knows about the forge it lives on
 
 A repository plugin is a plugin of kind repository (lib/kinds/api.sh says
 how a kind loads), a file named <name>.repository.op.sh defining
-@repository.<name>() with these roles:
+@repository.<name>() with these methods:
 
   @summary                            The kind of repository in one line.
   @checkout <repository> <ref> <dir>  Makes the files <ref> points at present
@@ -40,7 +40,7 @@ how a kind loads), a file named <name>.repository.op.sh defining
                                       Points <ref> at <commit> when the ref is
                                       still at <token>; fails when it moved.
                                       An empty token is the lease that the
-                                      ref does not exist yet. The role is
+                                      ref does not exist yet. The method is
                                       named for git update-ref, since @push
                                       is a structs verb.
   @force <repository> <ref> <commit>  Points <ref> at <commit> whatever it
@@ -62,7 +62,7 @@ commit.
 Importing this module loads every repository plugin under lib/.
 MODULE
 
-__git__repository__ROLES="summary checkout head tip commit update force tag archive remove prune"
+__git__repository__METHODS="summary checkout head tip commit update force tag archive remove prune"
 __git__repository__REQUIRED="checkout head tip commit update force tag archive remove prune"
 
 : <<'PUB_FUN'
@@ -70,14 +70,14 @@ Loads and registers the repository plugin <name>, whose file has been
 imported. See kinds__load.
 PUB_FUN
 git__repository__load() {
-  kinds__load repository "$1" "$__git__repository__ROLES" "$__git__repository__REQUIRED"
+  kinds__load repository "$1" "$__git__repository__METHODS" "$__git__repository__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every repository plugin under <root>. See kinds__scan.
 PUB_FUN
 git__repository__load_all() {
-  kinds__scan repository "$1" "$__git__repository__ROLES" "$__git__repository__REQUIRED"
+  kinds__scan repository "$1" "$__git__repository__METHODS" "$__git__repository__REQUIRED"
 }
 
 : <<'PUB_FUN'
@@ -116,18 +116,18 @@ git__repository__kind_of() {
 }
 
 : <<'FUN'
-Calls the role <role> of the plugin <repository> names, with the repository
+Calls the method <method> of the plugin <repository> names, with the repository
 and the arguments after them. Fails as git__repository__kind_of does.
 
-Usage: __git__repository__call <repository> <role> [args...]
+Usage: __git__repository__call <repository> <method> [args...]
 FUN
 __git__repository__call() {
   __git__repository__call__kind="$(git__repository__kind_of "$1")" || return 1
   __git__repository__call__repository="$1"
-  __git__repository__call__role="$2"
+  __git__repository__call__method="$2"
   shift 2
 
-  kinds__call repository "$__git__repository__call__kind" "$__git__repository__call__role" "$__git__repository__call__repository" "$@"
+  kinds__call repository "$__git__repository__call__kind" "$__git__repository__call__method" "$__git__repository__call__repository" "$@"
 }
 
 : <<'PUB_FUN'

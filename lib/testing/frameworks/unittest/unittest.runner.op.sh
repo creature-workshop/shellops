@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/python/coverage.sh"
 
 :<<'DOC'
-The unittest framework runner; inner @-roles re-home to unittest_<role> on load.
+The unittest framework runner; inner @-methods re-home to unittest_<method> on load.
 DOC
 @runner.unittest() {
   :<<'FUN'

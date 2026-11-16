@@ -2,9 +2,9 @@
 # Covers lib/ecosystems/api.sh and declaration.sh: the ecosystem kind, the
 # ids the repository declares in .ops/config/ecosystems.yaml or the
 # manifest, their settings, the version sync reaching every declared ecosystem by id, their
-# version files gathered with the ecosystems sorted by id, a role that fails
+# version files gathered with the ecosystems sorted by id, a method that fails
 # failing the list, and a declared ecosystem that is not registered refused
-# before any role runs.
+# before any method runs.
 # shellcheck disable=SC2317
 
 setup() {
@@ -30,7 +30,7 @@ declare_ecosystems() {
   fi
 }
 
-# The registered ecosystem $1, its roles replaced by ones that record what
+# The registered ecosystem $1, its methods replaced by ones that record what
 # they were asked and name a file of their own.
 stub_ecosystem() {
   eval "$(kinds__fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
@@ -46,13 +46,13 @@ stub_ecosystem() {
   assert_equal "$at2" cargo
 }
 
-@test "every ecosystem answers each required role" {
+@test "every ecosystem answers each required method" {
   __missing=""
   @join at3 "$(ecosystems__names)" ' '
   for __name in $at3; do
-    for __role in sync_version version_files; do
-      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
-        || __missing="$__missing $__name:$__role"
+    for __method in sync_version version_files; do
+      command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
+        || __missing="$__missing $__name:$__method"
     done
   done
   assert_equal "$__missing" ""
@@ -111,7 +111,7 @@ stub_ecosystem() {
   assert_struct '[]'
 }
 
-@test "ecosystems__version_files: a role that fails fails the list, so no file goes missing quietly" {
+@test "ecosystems__version_files: a method that fails fails the list, so no file goes missing quietly" {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
   eval "$(kinds__fn cargo version_files)() { error 'cargo ecosystem: cargo is not on PATH'; return 1; }"
@@ -122,7 +122,7 @@ stub_ecosystem() {
   refute_output --partial "cargo.lock"
 }
 
-@test "a declared ecosystem that is not registered is refused, before any role runs" {
+@test "a declared ecosystem that is not registered is refused, before any method runs" {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
   # Every ecosystem forgotten, as if none had loaded.

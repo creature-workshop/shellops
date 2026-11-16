@@ -93,7 +93,7 @@ make_proj() {
   assert_output --partial "selector 'untrusted' answers confidence 'guesswork', not one of ground_truth, prior, advisory"
 }
 
-@test "load: a plugin defined in the shell loads once, and a missing role is refused" {
+@test "load: a plugin defined in the shell loads once, and a missing method is refused" {
   load_inline_selector
   load_inline_selector
   run testing__selectors__names

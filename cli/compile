@@ -14,8 +14,8 @@ module's tree, compiled afresh and linked as the tree for the sources' key
 index entries change; this command is for a change the index does not see,
 an edit not yet staged, and for a file named by hand.
 
-A type plugin, <name>.type.op.sh, declares @type.<name>() with its roles as
-inner @<role>() functions, and lowers to <name>_<role>() at its own path
+A type plugin, <name>.type.op.sh, declares @type.<name>() with its methods as
+inner @<method>() functions, and lowers to <name>_<method>() at its own path
 with .op.sh as .sh. A library module lowers to its tree at the same path
 with .sh as .tree.json, and is still imported from its source until the
 engine compiles it. A plugin of another kind is loaded by its kind, so it

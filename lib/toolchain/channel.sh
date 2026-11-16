@@ -10,7 +10,7 @@ its ops.lock entry sits under.
 
 A channel is a tool that installs other tools, so the kind is a superset of
 the tool kind (lib/toolchain/tool.sh): a channel plugin answers the tool
-roles about itself, and these about the tools it installs. It is a file
+methods about itself, and these about the tools it installs. It is a file
 named <name>.channel.op.sh defining @channel.<name>() with:
 
   @summary                        What the channel installs, in one line.
@@ -32,7 +32,7 @@ named <name>.channel.op.sh defining @channel.<name>() with:
                                   of the channel needs it first.
   @dependency_default             The lock entry that registers the
                                   dependency when no lock names it.
-  @install, @uninstall,           The tool roles, about the channel itself.
+  @install, @uninstall,           The tool methods, about the channel itself.
   @installed <entry>              A channel that leaves @installed out is
                                   installed when its dependency is on PATH,
                                   and always when it names none: the
@@ -45,7 +45,7 @@ asks. A lock names a channel by its plugin name or by an alias the plugin
 declares, and every function here takes either.
 MODULE
 
-__toolchain__channel__ROLES="$__toolchain__tool__ROLES aliases install_tool uninstall_tool probe activate dependency dependency_default"
+__toolchain__channel__METHODS="$__toolchain__tool__METHODS aliases install_tool uninstall_tool probe activate dependency dependency_default"
 __toolchain__channel__REQUIRED="install_tool uninstall_tool"
 
 : <<'CONST'
@@ -60,7 +60,7 @@ Loads and registers the channel plugin <name>, whose file has been
 imported, and records the aliases it declares. See kinds__load.
 PUB_FUN
 toolchain__channel__load() {
-  kinds__load channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
+  kinds__load channel "$1" "$__toolchain__channel__METHODS" "$__toolchain__channel__REQUIRED" \
     || return 1
   __toolchain__channel__record_aliases "$1"
 }
@@ -74,7 +74,7 @@ toolchain__channel__load_all() {
     return 0
   fi
 
-  kinds__scan channel "$1" "$__toolchain__channel__ROLES" "$__toolchain__channel__REQUIRED" \
+  kinds__scan channel "$1" "$__toolchain__channel__METHODS" "$__toolchain__channel__REQUIRED" \
     || return 1
   @foreach __toolchain__channel__record_wrapped_aliases "$(kinds__names channel)"
 }
@@ -164,12 +164,12 @@ toolchain__channel__known() {
 }
 
 : <<'PUB_FUN'
-Prints true when the channel <name> is known and answers <role>, false when
-it is unknown or leaves that role out.
+Prints true when the channel <name> is known and answers <method>, false when
+it is unknown or leaves that method out.
 
     toolchain__channel__answers npm probe  ->  true
 
-Usage: toolchain__channel__answers <name> <role>
+Usage: toolchain__channel__answers <name> <method>
 PUB_FUN
 toolchain__channel__answers() {
   __toolchain__channel__answers__plugin="$(toolchain__channel__plugin_of "$1")"
@@ -258,7 +258,7 @@ __toolchain__channel__on_path() {
 
 : <<'PUB_FUN'
 Prints the channel <name>'s @probe over <tool> and <entry>: true when the
-tool is installed, false otherwise. Fails when the channel leaves the role
+tool is installed, false otherwise. Fails when the channel leaves the method
 out; ask toolchain__channel__answers first.
 
 Usage: toolchain__channel__probe <name> <tool> <entry>
@@ -269,7 +269,7 @@ toolchain__channel__probe() {
 
 : <<'PUB_FUN'
 Runs the channel <name>'s @activate over the installed <tool> and its
-<entry>, returning what it returns. Fails when the channel leaves the role
+<entry>, returning what it returns. Fails when the channel leaves the method
 out; ask toolchain__channel__answers first.
 
 Usage: toolchain__channel__activate <name> <tool> <entry>

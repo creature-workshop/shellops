@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/nextest/run.sh"
 
 :<<'DOC'
-The nextest runner; inner @-roles re-home to nextest_<role> on load. Package
+The nextest runner; inner @-methods re-home to nextest_<method> on load. Package
 selection and crate discovery are cargo's, so a nextest suite selects and
 discovers exactly as a cargo suite does and differs in how the run is narrowed
 and what it leaves behind: the whole workspace is built and the run filtered to

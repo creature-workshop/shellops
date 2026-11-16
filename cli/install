@@ -246,7 +246,7 @@ __tools_api__dispatch_tool() {
 Prints true when installing the tool is a no-op to skip: it is installed
 already, and neither --force nor a tool@variant override asks for the
 installer to run regardless. A skipped tool of a channel answering @activate
-is handed to that role first, so a checkout that never ran the installer
+is handed to that method first, so a checkout that never ran the installer
 still records the tool's environment.
 FUN
 __tools_api__skip_installed() {
@@ -274,7 +274,7 @@ __tools_api__skip_installed() {
 
 : <<'FUN'
 Runs the channel's @activate for the installed tool, handing it the tool and
-its entry. A channel that leaves the role out runs nothing.
+its entry. A channel that leaves the method out runs nothing.
 FUN
 __tools_api__activate_installed() {
   __tools_api__activate_installed__row=$(toolchain__row "$resolver" "$1")

@@ -2,7 +2,7 @@
 
 :<<'DOC'
 A minimal channel plugin the channel kind's tests load from a copied-in
-path: its roles say what they were handed, it counts a tool installed once
+path: its methods say what they were handed, it counts a tool installed once
 the marker file its entry names exists, and it declares an alias, a
 dependency and that dependency's default.
 DOC

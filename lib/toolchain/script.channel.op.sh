@@ -119,7 +119,7 @@ __toolchain__script_channel__on_path() {
 
 :<<'DOC'
 The script channel: one channel plugin, which a lock may also name local.
-See lib/toolchain/channel.sh for what the roles mean. It names no
+See lib/toolchain/channel.sh for what the methods mean. It names no
 dependency: sh is the one thing it needs, so it is always installed.
 DOC
 @channel.script() {

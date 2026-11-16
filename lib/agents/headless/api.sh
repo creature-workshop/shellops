@@ -7,7 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/agents/headless/argv.sh" \
   "$SHELLOPS_DIR/lib/agents/headless/process.sh" \
   "$SHELLOPS_DIR/lib/agents/headless/record.sh" \
-  "$SHELLOPS_DIR/lib/agents/headless/roles.sh"
+  "$SHELLOPS_DIR/lib/agents/headless/_methods.sh"
 
 :<<'DOC'
 The headless base an agent adaptor stands on when its provider is a command
@@ -33,8 +33,8 @@ everything here:
 
 What is left for the adaptor is what only it can say: the variable it names,
 the command line its CLI takes, and the models it accepts. Six of the ten
-roles lib/agents/base.sh lists -- the reads and the ends of a run -- this
-base answers whole, in roles.sh.
+methods lib/agents/base.sh lists -- the reads and the ends of a run -- this
+base answers whole, in methods.sh.
 
 The options block an adaptor reads is shared the same way: the executable,
 the workspace and the state directory mean the same for any CLI, so

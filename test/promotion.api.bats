@@ -24,7 +24,7 @@ load_fixture_ladders() {
   assert_equal "$(json_of "$output")" '["shellops"]'
 }
 
-@test "every ladder answers the required role, targets" {
+@test "every ladder answers the required method, targets" {
   __missing=""
   @join at1 "$(promotion__names)" ' '
   for __name in $at1; do
@@ -55,7 +55,7 @@ load_fixture_ladders() {
   assert_failure
 }
 
-@test "promotion__certifies: a ladder that leaves the role out needs no certification, and a rung it does not climb is refused" {
+@test "promotion__certifies: a ladder that leaves the method out needs no certification, and a rung it does not climb is refused" {
   load_fixture_ladders
 
   assert_equal "$(json_of "$(promotion__certifies short rc)")" "[]"

@@ -3,7 +3,7 @@
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 
 # Covers the node_test runner: registration, the `node --test` command each
-# run role builds, how the whole suite is found under the root, and the
+# run method builds, how the whole suite is found under the root, and the
 # schema and defaults the suite config composes from.
 
 setup() {

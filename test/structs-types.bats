@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The type kind: a struct scalar is a plugin whose roles are its plain
+# The type kind: a struct scalar is a plugin whose methods are its plain
 # functions, loaded at import with nothing re-homed and no subprocess, and
 # bound to the two names a caller writes, @<name> and @is_<name>. @types lists
 # the loaded types, @load_type loads one a caller imported, and @enum declares
@@ -57,7 +57,7 @@ setup() {
   assert_equal "$(@string)" '""'
 }
 
-@test "kinds__call: a type's roles answer by name, and a role the type leaves out is refused naming it" {
+@test "kinds__call: a type's methods answer by name, and a method the type leaves out is refused naming it" {
   run kinds__call type bool values
   assert_struct '[true,false]'
   run kinds__call type int is 12
@@ -129,7 +129,7 @@ setup() {
   assert_output --partial "/elsewhere/lib/types is under neither SHELLOPS_DIR nor PROJ"
 }
 
-@test "@load_type: a name nothing defines, or a plugin missing a required role, is refused naming it" {
+@test "@load_type: a name nothing defines, or a plugin missing a required method, is refused naming it" {
   run @load_type nothing
   assert_failure
   assert_output --partial "type nothing does not define is"

@@ -1,7 +1,7 @@
 #!/bin/sh
 
 : <<'FRAGMENT'
-The landing roles of the forge contract, answered from GitLab: the open merge
+The landing methods of the forge contract, answered from GitLab: the open merge
 requests targeting a branch, whether one's approval rules are met and since
 when, which of its pipelines is its landing run, the run started on a marked
 head, and the merge it ends with.

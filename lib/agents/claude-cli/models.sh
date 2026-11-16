@@ -12,7 +12,7 @@ retires.
 The key travels in the header Anthropic reads it from, and the version of the
 API this speaks travels beside it, because Anthropic dates its API rather than
 putting the version in the path. The key is read out of the run options the way
-every other role reads it, through the context options.sh names, which the
+every other method reads it, through the context options.sh names, which the
 adaptor's plugin imports beside this file.
 
 API reference: https://docs.anthropic.com/en/api/models-list

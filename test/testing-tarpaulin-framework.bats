@@ -78,7 +78,7 @@ run_args_prefix() {
   assert_equal "$(testing__adapter_registered tarpaulin)" true
 }
 
-@test "tarpaulin: defines the coverage_summary role" {
+@test "tarpaulin: defines the coverage_summary method" {
   run command -v tarpaulin_coverage_summary
   assert_success
 }

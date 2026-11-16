@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Covers lib/toolchain/tool.sh: the tool kind, the plugins shellops ships
-# under lib, and a plugin loaded from a fixture answering each role over a
+# under lib, and a plugin loaded from a fixture answering each method over a
 # lock entry.
 
 setup() {
@@ -28,13 +28,13 @@ requirements() {
   assert_output --partial '"terraform"'
 }
 
-@test "every shipped tool plugin answers the required roles, install and uninstall" {
+@test "every shipped tool plugin answers the required methods, install and uninstall" {
   __missing=""
   @join at2 "$(toolchain__tool__names)" ' '
   for __name in $at2; do
-    for __role in install uninstall; do
-      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
-        || __missing="$__missing $__name:$__role"
+    for __method in install uninstall; do
+      command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
+        || __missing="$__missing $__name:$__method"
     done
   done
   assert_equal "$__missing" ""
@@ -81,7 +81,7 @@ requirements() {
   assert_output --partial "tool gappy answers install without uninstall"
 }
 
-@test "toolchain__tool__load: a plugin answering neither install nor uninstall loads, carrying roles of its own, and is no installer" {
+@test "toolchain__tool__load: a plugin answering neither install nor uninstall loads, carrying methods of its own, and is no installer" {
   @tool.measured() {
     @summary() { printf 'measured\n'; }
     @version() { printf '1.2.3\n'; }
@@ -112,7 +112,7 @@ requirements() {
   assert_output "A demo tool."
 }
 
-@test "toolchain__tool__install / uninstall: the roles run by name over the lock entry" {
+@test "toolchain__tool__install / uninstall: the methods run by name over the lock entry" {
   load_fixture_tool
 
   run toolchain__tool__install demo "$(requirements)"
@@ -136,7 +136,7 @@ requirements() {
   assert_output true
 }
 
-@test "toolchain__tool__answers: false for an unregistered name or a role left out, true for one the plugin has" {
+@test "toolchain__tool__answers: false for an unregistered name or a method left out, true for one the plugin has" {
   run toolchain__tool__answers demo installed
   assert_output false
 
@@ -161,7 +161,7 @@ requirements() {
   assert_output --partial "demo"
 }
 
-@test "cursor-agent: its roles read the pinned version from the lock entry" {
+@test "cursor-agent: its methods read the pinned version from the lock entry" {
   export CURSOR_AGENT_HOME="$BATS_TEST_TMPDIR/cursor-agent"
 
   @obj at3 '.version' 9.9.9
@@ -176,7 +176,7 @@ requirements() {
   assert_output true
 }
 
-@test "claude-code: its roles read the pinned version from the lock entry" {
+@test "claude-code: its methods read the pinned version from the lock entry" {
   export CLAUDE_CODE_HOME="$BATS_TEST_TMPDIR/claude-code"
 
   run toolchain__tool__summary claude-code
@@ -194,7 +194,7 @@ requirements() {
   assert_output true
 }
 
-@test "terraform: its roles read the pinned version from the lock entry" {
+@test "terraform: its methods read the pinned version from the lock entry" {
   export TERRAFORM_HOME="$BATS_TEST_TMPDIR/terraform"
 
   run toolchain__tool__summary terraform
