@@ -121,7 +121,7 @@ lib/types/seconds.type.sh"
   assert_equal "$(tree_paths)" "lib/greet.tree.json"
 }
 
-@test "compile: a plugin that does not lower is refused naming the role, and no tree is written" {
+@test "compile: a plugin that does not lower is refused naming the method, and no tree is written" {
   tracked_file lib/types/half.type.op.sh >/dev/null <<'FIX'
 #!/bin/sh
 

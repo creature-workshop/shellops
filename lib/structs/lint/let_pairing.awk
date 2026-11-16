@@ -2,8 +2,8 @@
 # scan.awk / boundary_scan.awk). Inside one function body every @let needs an
 # @unlet before the closing brace naming the same prefix and the same keys,
 # every @unlet needs the @let it releases, and the prefix begins with the
-# function's own local prefix. A plugin's inner @<role> is known by the name
-# the interpreter re-homes it to, <plugin>_<role>. A @let outside any function is not read, and neither is
+# function's own local prefix. A plugin's inner @<method> is known by the name
+# the interpreter re-homes it to, <plugin>_<method>. A @let outside any function is not read, and neither is
 # an early return.
 #
 # Findings settle when a function closes, so the detector reports them itself
@@ -28,7 +28,7 @@ function lint_is_violation(line) {
 
 # True when LINE defines a function. The shared is_func_def stops at the
 # name class it knows, so a plugin's outer @<kind>.<name>() is recognized
-# here as well; the inner roles it holds are named after it.
+# here as well; the inner methods it holds are named after it.
 function opens_function(line) {
   return (is_func_def(line) || line ~ /^[[:space:]]*@[A-Za-z0-9_]+\.[A-Za-z0-9_-]+[[:space:]]*\(\)/)
 }
@@ -56,8 +56,8 @@ function defined_name(line, __definition) {
   return substr(__definition, 1, RLENGTH)
 }
 
-# The name a function is known by once loaded. A plugin's inner @<role> is
-# re-homed by the interpreter to <plugin>_<role>, so that is the name its
+# The name a function is known by once loaded. A plugin's inner @<method> is
+# re-homed by the interpreter to <plugin>_<method>, so that is the name its
 # locals carry; every other function is known by its own.
 #
 #     known_name("@upload_artifact", "@forge.gitlab") -> gitlab_upload_artifact
@@ -98,7 +98,7 @@ function indentation(line) {
 }
 
 # The local prefix the function NAME binds under: __<name>__, or <name>__
-# when the name already starts with __. A sigil or a dot in a role name
+# when the name already starts with __. A sigil or a dot in a method name
 # becomes an underscore, as a variable name allows neither.
 #
 #     local_prefix("hygiene_review")        ->  __hygiene_review__

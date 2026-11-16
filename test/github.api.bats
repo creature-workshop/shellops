@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Covers the GitHub adaptor's forge roles: the request each makes, the body it
+# Covers the GitHub adaptor's forge methods: the request each makes, the body it
 # sends, and the shape it answers with. The workflow and tag functions beside
 # the contract are exercised through the actions that drive them.
 #

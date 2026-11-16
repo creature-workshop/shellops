@@ -3,7 +3,7 @@
 # shellcheck disable=SC2030,SC2031  # bats runs each test in its own subshell
 
 # Covers the playwright runner: registration, the `playwright test` command
-# each run role builds from the project's own binary, the config the suite
+# each run method builds from the project's own binary, the config the suite
 # names, and the schema and defaults the suite config composes from.
 
 setup() {

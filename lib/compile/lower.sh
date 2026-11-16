@@ -4,7 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/compile/sources.sh" \
   "$SHELLOPS_DIR/lib/compile/tree.sh" \
   "$SHELLOPS_DIR/lib/kinds/lower.sh" \
-  "$SHELLOPS_DIR/lib/structs/roles.sh"
+  "$SHELLOPS_DIR/lib/structs/methods.sh"
 
 : <<'MODULE'
 Writing what an owner's sources compile to into a tree: a type plugin lowers
@@ -23,9 +23,9 @@ with the lowering's diagnostics when it does not lower.
 Usage: compile__compiled_text <owner> <file>
 PUB_FUN
 compile__compiled_text() {
-  @type_roles __compile__compiled_text__roles
+  @type_methods __compile__compiled_text__methods
   @type_required __compile__compiled_text__required
-  (cd "$1" && kinds__lower type "$(compile__plugin_name "$2")" "$__compile__compiled_text__roles" "$__compile__compiled_text__required" "$2")
+  (cd "$1" && kinds__lower type "$(compile__plugin_name "$2")" "$__compile__compiled_text__methods" "$__compile__compiled_text__required" "$2")
 }
 
 : <<'PUB_FUN'

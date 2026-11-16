@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/vercel/api.sh"
 
 :<<'DOC'
 Vercel as a deployment target: one deployment plugin, over the Vercel
-library (lib/vercel/api.sh). See lib/deployment/api.sh for what the roles
+library (lib/vercel/api.sh). See lib/deployment/api.sh for what the methods
 mean.
 DOC
 @deployment.vercel() {

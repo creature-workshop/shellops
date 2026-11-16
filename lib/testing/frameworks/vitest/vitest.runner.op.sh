@@ -24,7 +24,7 @@ __testing__frameworks__vitest__project_dir() {
 :<<'FUN'
 Echoes the vitest binary to run for a project dir: that dir's own installed
 copy, then any vitest on PATH, per lib/testing/binary.sh. A top-level helper
-shared by the run_* and discover roles, not a contract role.
+shared by the run_* and discover methods, not a contract method.
 
 usage: __testing__frameworks__vitest__binary "."
 FUN
@@ -57,7 +57,7 @@ __testing__frameworks__vitest__listed_files() {
 }
 
 :<<'DOC'
-The vitest framework runner; inner @-roles re-home to vitest_<role> on load.
+The vitest framework runner; inner @-methods re-home to vitest_<method> on load.
 DOC
 @runner.vitest() {
   :<<'FUN'
@@ -189,7 +189,8 @@ FUN
   }
 }
 
-# Desugar @runner.vitest into the flat vitest_<role> functions, then register
+# inline-comment-check: allow -- this says why the plugin loads and registers itself at the root of the file
+# Desugar @runner.vitest into the flat vitest_<method> functions, then register
 # under "vitest". Guarded so a re-import sources the interpreter, desugars, and
 # registers at most once.
 command -v interpreter__load_runner >/dev/null 2>&1 \

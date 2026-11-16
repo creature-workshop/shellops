@@ -10,7 +10,7 @@ import \
 The deployment kind: where a project is deployed, and how. A deployment
 target is a plugin of kind deployment (lib/kinds/api.sh says how a kind
 loads), a file named <name>.deployment.op.sh under lib/, beside the library
-it runs, defining @deployment.<name>() with these roles:
+it runs, defining @deployment.<name>() with these methods:
 
   @summary                   What the target is, in one line.
   @needs                     The programs the target runs, as a struct
@@ -52,10 +52,10 @@ on every read.
 CONST
 __deployment__DEFAULT_TARGET="vercel"
 
-# CONST: The roles the kind knows.
-__deployment__ROLES="summary needs preview production preview_url"
+# CONST: The methods the kind knows.
+__deployment__METHODS="summary needs preview production preview_url"
 
-# CONST: The roles a target must answer.
+# CONST: The methods a target must answer.
 __deployment__REQUIRED="summary preview production preview_url"
 
 : <<'PUB_FUN'
@@ -229,4 +229,4 @@ deployment__preview_url() {
 
 fingerprint__input SHELLOPS_DEPLOY_TARGET
 
-kinds__scan deployment "$SHELLOPS_DIR/lib" "$__deployment__ROLES" "$__deployment__REQUIRED"
+kinds__scan deployment "$SHELLOPS_DIR/lib" "$__deployment__METHODS" "$__deployment__REQUIRED"

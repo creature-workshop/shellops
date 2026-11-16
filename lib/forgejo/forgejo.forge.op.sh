@@ -25,8 +25,8 @@ import \
   "$SHELLOPS_DIR/lib/forgejo/_review_threads.sh"
 
 :<<'DOC'
-The forgejo forge: the roles it implements are its inner @-functions, re-homed to
-forgejo_<role> when the forge facade loads the contract. The helpers live beside
+The forgejo forge: the methods it implements are its inner @-functions, re-homed to
+forgejo_<method> when the forge facade loads the contract. The helpers live beside
 this file, one per concern.
 DOC
 @forge.forgejo() {
@@ -755,7 +755,7 @@ FUN
   :<<'FUN'
 The open merge requests targeting a branch, one's approval as the rules
 state it, one merge request's landing run, the run started on a marked head,
-and the merge that lands it: landing roles of the forge contract, which
+and the merge that lands it: landing methods of the forge contract, which
 Forgejo does not answer yet.
 FUN
   @open_reviews() {

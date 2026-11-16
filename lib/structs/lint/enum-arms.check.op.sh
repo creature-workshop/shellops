@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 :<<'DOC'
 The enum-arms check: one lint check plugin. See lib/lint/registry.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @check.enum-arms() {
   @summary() {

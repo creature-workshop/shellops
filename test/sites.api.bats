@@ -30,7 +30,7 @@ environment() {
   assert_output --partial '"homebrew-tap"'
 }
 
-@test "every site plugin answers the required role, put" {
+@test "every site plugin answers the required method, put" {
   __missing=""
   @join at2 "$(sites__names)" ' '
   for __name in $at2; do

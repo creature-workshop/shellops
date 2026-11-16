@@ -11,7 +11,7 @@ import \
 :<<'FUN'
 The sorted, unique set of cargo package names owning the given files, as a struct
 array; files with no owning package are skipped. A top-level helper shared by the
-run_selected role, not a contract role.
+run_selected method, not a contract method.
 
 args:
   $@  Test file paths, relative to $PROJ
@@ -92,7 +92,7 @@ __testing__frameworks__cargo__package_root() {
 The absolute path to the cargo workspace manifest named by the suite config's
 `manifest` field (joined under $PROJ), or empty when the field is absent -- in
 which case cargo runs against whatever workspace the working directory roots. A
-top-level helper shared by the run roles.
+top-level helper shared by the run methods.
 
 args:
   $1  The effective suite config
@@ -129,7 +129,7 @@ sources without joining it; passing such a name through would abort the run
 with "did not match any packages". With no manifest cargo resolves against
 whatever workspace the working directory roots, and with no names there is
 nothing to narrow, so both cases skip the metadata lookup and pass the names
-straight back. A top-level helper shared by the run_selected role.
+straight back. A top-level helper shared by the run_selected method.
 
 args:
   $1  Manifest path, or "" for the working directory's workspace
@@ -255,7 +255,7 @@ testing__frameworks__cargo__lines() {
 }
 
 :<<'DOC'
-The cargo framework runner; inner @-roles re-home to cargo_<role> on load.
+The cargo framework runner; inner @-methods re-home to cargo_<method> on load.
 DOC
 @runner.cargo() {
   :<<'FUN'
@@ -378,7 +378,8 @@ FUN
   }
 }
 
-# Desugar @runner.cargo into the flat cargo_<role> functions, then register under
+# inline-comment-check: allow -- this says why the plugin loads and registers itself at the root of the file
+# Desugar @runner.cargo into the flat cargo_<method> functions, then register under
 # "cargo". Guarded so a re-import sources the interpreter, desugars, and registers
 # at most once.
 command -v interpreter__load_runner >/dev/null 2>&1 \

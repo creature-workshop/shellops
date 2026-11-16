@@ -95,7 +95,7 @@
     "lib/agents/headless/argv.sh",
     "lib/agents/headless/process.sh",
     "lib/agents/headless/record.sh",
-    "lib/agents/headless/roles.sh",
+    "lib/agents/headless/_methods.sh",
     "lib/agents/headless/recorded",
     "lib/agents/incident.sh",
     "lib/toml/api.sh",

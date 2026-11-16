@@ -9,18 +9,18 @@ Plugin kinds: what every kind of plugin shares, so a kind is its name, its
 contract and nothing else.
 
 A plugin of kind <kind> is a file named <name>.<kind>.op.sh defining one
-function, @<kind>.<name>(), whose inner @-functions are its roles. Loading it
-(kinds__load) turns each role into a plain function <prefix>_<role>, where
+function, @<kind>.<name>(), whose inner @-functions are its methods. Loading it
+(kinds__load) turns each method into a plain function <prefix>_<method>, where
 <prefix> is the name with dashes turned to underscores, checks the required
-roles exist, and adds the name to the kind's list. kinds__scan finds every
+methods exist, and adds the name to the kind's list. kinds__scan finds every
 plugin of a kind under a root and loads it; nothing lists plugins anywhere.
 
-A plugin may spell its roles as those plain functions itself, <prefix>_<role>
+A plugin may spell its methods as those plain functions itself, <prefix>_<method>
 inside @<kind>.<name>(), and load with kinds__load_flat, which calls the
-outer, checks the required roles and adds the name, re-homing nothing: any
+outer, checks the required methods and adds the name, re-homing nothing: any
 POSIX shell, no subprocess. A module declaring a plugin at run time, as
 @enum declares a type, defines the plain functions and calls kinds__register;
-a plugin spelled with inner @<role>() functions is lowered to them first by
+a plugin spelled with inner @<method>() functions is lowered to them first by
 kinds__lower (lower.sh), which ops compile runs.
 
 Every plugin may declare @needs, the programs it runs, as a struct array; a
@@ -28,7 +28,7 @@ kind's contract need not mention it. kinds__assert_needs holds a plugin to
 them before it runs, naming what to install when one is off the PATH; the
 installing is a program boundary's work, never a plugin's or its kind's.
 
-A kind's own module names its roles, says what each means, and wraps these
+A kind's own module names its methods, says what each means, and wraps these
 in its own words (lib/profile/api.sh is one).
 
 The registry is one variable per kind, __kinds__NAMES__<kind>, its plugins'
@@ -37,7 +37,7 @@ and read splits with no subprocess; a scan costs the loads, a call the call.
 MODULE
 
 : <<'PUB_FUN'
-Prints the function prefix a plugin's roles live under: its name with dashes
+Prints the function prefix a plugin's methods live under: its name with dashes
 turned to underscores.
 
     kinds__prefix fork-tree  ->  fork_tree
@@ -63,11 +63,11 @@ __kinds__prefix() {
 }
 
 : <<'PUB_FUN'
-Prints the name of the plain function that is <role> for the plugin <name>.
+Prints the name of the plain function that is <method> for the plugin <name>.
 
     kinds__fn forks run  ->  forks_run
 
-Usage: kinds__fn <name> <role>
+Usage: kinds__fn <name> <method>
 PUB_FUN
 kinds__fn() {
   __kinds__fn "$1" "$2"
@@ -76,7 +76,7 @@ kinds__fn() {
 
 : <<'FUN'
 Sets __kinds__fn__name to what kinds__fn prints for the plugin <name> and
-<role>, without a subshell.
+<method>, without a subshell.
 FUN
 __kinds__fn() {
   __kinds__prefix "$1"
@@ -86,14 +86,14 @@ __kinds__fn() {
 : <<'PUB_FUN'
 Loads and registers the plugin <name> of kind <kind>, whose file has been
 imported. Does nothing when it is already registered, so importing a plugin
-twice is harmless. Fails, saying which role is missing, when the plugin does
-not answer the required roles.
+twice is harmless. Fails, saying which method is missing, when the plugin does
+not answer the required methods.
 
 args:
   $1  The kind
   $2  The plugin name
-  $3  The space-separated roles the kind knows
-  $4  The space-separated roles the kind requires
+  $3  The space-separated methods the kind knows
+  $4  The space-separated methods the kind requires
 PUB_FUN
 kinds__load() {
   if __kinds__is_registered "$1" "$2"; then
@@ -110,17 +110,17 @@ kinds__load() {
 
 : <<'PUB_FUN'
 Loads and registers the plugin <name> of kind <kind>, whose file has been
-imported and whose outer function @<kind>.<name>() defines its roles as the
-plain functions <prefix>_<role> itself. Calls the outer function, checks
-the required roles are defined and adds the name to the kind's list,
+imported and whose outer function @<kind>.<name>() defines its methods as the
+plain functions <prefix>_<method> itself. Calls the outer function, checks
+the required methods are defined and adds the name to the kind's list,
 re-homing nothing: the load runs in any POSIX shell and starts no
 subprocess. Does nothing when the plugin is already registered. Fails,
-saying which, when the plugin is not defined or leaves a required role out.
+saying which, when the plugin is not defined or leaves a required method out.
 
 args:
   $1  The kind
   $2  The plugin name
-  $3  The space-separated roles the kind requires
+  $3  The space-separated methods the kind requires
 PUB_FUN
 kinds__load_flat() {
   if __kinds__is_registered "$1" "$2"; then
@@ -137,16 +137,16 @@ kinds__load_flat() {
 }
 
 : <<'PUB_FUN'
-Registers <name> as a plugin of kind <kind> whose roles are defined already
-as the plain functions <prefix>_<role>: what a load ends with, for a plugin
+Registers <name> as a plugin of kind <kind> whose methods are defined already
+as the plain functions <prefix>_<method>: what a load ends with, for a plugin
 a module declares at run time (@enum declares a type this way). Does
-nothing when the name is registered. Fails, naming the role, when a
+nothing when the name is registered. Fails, naming the method, when a
 required one is not defined.
 
 args:
   $1  The kind
   $2  The plugin name
-  $3  The space-separated roles the kind requires
+  $3  The space-separated methods the kind requires
 PUB_FUN
 kinds__register() {
   if __kinds__is_registered "$1" "$2"; then
@@ -158,15 +158,15 @@ kinds__register() {
 }
 
 : <<'FUN'
-Succeeds quietly when the plugin <name> of kind <kind> defines every role in
-the space-separated <roles> as its plain function; otherwise says which is
+Succeeds quietly when the plugin <name> of kind <kind> defines every method in
+the space-separated <methods> as its plain function; otherwise says which is
 missing and returns 1.
 FUN
 __kinds__require_defined() {
-  for __kinds__require_defined__role in $3; do
-    __kinds__fn "$2" "$__kinds__require_defined__role"
+  for __kinds__require_defined__method in $3; do
+    __kinds__fn "$2" "$__kinds__require_defined__method"
     if ! __kinds__is_defined "$__kinds__fn__name"; then
-      error "kinds: $1 $2 does not define $__kinds__require_defined__role"
+      error "kinds: $1 $2 does not define $__kinds__require_defined__method"
       return 1
     fi
   done
@@ -250,37 +250,37 @@ kinds__names() {
 }
 
 : <<'PUB_FUN'
-Calls the role <role> of the plugin <name> of kind <kind> with the arguments
+Calls the method <method> of the plugin <name> of kind <kind> with the arguments
 after them, returning what it returns. Fails, naming the known plugins, when
-the kind or the plugin is unknown, and naming the role when the plugin
+the kind or the plugin is unknown, and naming the method when the plugin
 leaves it out, so a caller never reaches for a function that is not there.
 
-Usage: kinds__call <kind> <name> <role> [args...]
+Usage: kinds__call <kind> <name> <method> [args...]
 PUB_FUN
 kinds__call() {
   __kinds__call__kind="$1"
   __kinds__call__name="$2"
-  __kinds__call__role="$3"
+  __kinds__call__method="$3"
   shift 3
 
   kinds__require_known "$__kinds__call__kind" "$__kinds__call__name" || return 1
-  __kinds__fn "$__kinds__call__name" "$__kinds__call__role"
+  __kinds__fn "$__kinds__call__name" "$__kinds__call__method"
   if ! __kinds__is_defined "$__kinds__fn__name"; then
-    error "$__kinds__call__name does not answer $__kinds__call__role"
+    error "$__kinds__call__name does not answer $__kinds__call__method"
     return 1
   fi
   "$__kinds__fn__name" "$@"
 }
 
 : <<'PUB_FUN'
-Prints true when the registered plugin <name> of kind <kind> answers <role>,
-false when it leaves that role out; how a kind asks an optional role before
+Prints true when the registered plugin <name> of kind <kind> answers <method>,
+false when it leaves that method out; how a kind asks an optional method before
 calling it. Fails, saying which is unknown, when the plugin is not
 registered.
 
     kinds__answers promotion shellops sites  ->  true
 
-Usage: kinds__answers <kind> <name> <role>
+Usage: kinds__answers <kind> <name> <method>
 PUB_FUN
 kinds__answers() {
   kinds__require_known "$1" "$2" || return 1
@@ -391,8 +391,8 @@ so a list reads the same on every machine. Fails when a plugin does not load.
 args:
   $1  The kind
   $2  The root to search
-  $3  The space-separated roles the kind knows
-  $4  The space-separated roles the kind requires
+  $3  The space-separated methods the kind knows
+  $4  The space-separated methods the kind requires
 PUB_FUN
 kinds__scan() {
   __kinds__scan __kinds__load_one "$1" "$2" "$3" "$4"
@@ -406,7 +406,7 @@ plugin does not load.
 args:
   $1  The kind
   $2  The root to search
-  $3  The space-separated roles the kind requires
+  $3  The space-separated methods the kind requires
 PUB_FUN
 kinds__scan_flat() {
   __kinds__scan __kinds__load_one_flat "$1" "$2" "" "$3"
@@ -414,7 +414,7 @@ kinds__scan_flat() {
 
 : <<'FUN'
 Finds every plugin file of kind $2 under $3 and hands each to the loader
-$1 in sorted path order, with the roles $4 the kind knows and the roles $5
+$1 in sorted path order, with the methods $4 the kind knows and the methods $5
 it requires.
 FUN
 __kinds__scan() {
@@ -436,8 +436,8 @@ and never in a variable both scans would share.
 args:
   $1  The loader, __kinds__load_one or __kinds__load_one_flat
   $2  The kind
-  $3  The roles the kind knows
-  $4  The roles the kind requires
+  $3  The methods the kind knows
+  $4  The methods the kind requires
   $@  The plugin files
 FUN
 __kinds__load_each() {
@@ -449,20 +449,20 @@ __kinds__load_each() {
 
   __kinds__load_each__loader="$1"
   __kinds__load_each__kind="$2"
-  __kinds__load_each__roles="$3"
+  __kinds__load_each__methods="$3"
   __kinds__load_each__required="$4"
   shift 5
   __kinds__load_each \
     "$__kinds__load_each__loader" \
     "$__kinds__load_each__kind" \
-    "$__kinds__load_each__roles" \
+    "$__kinds__load_each__methods" \
     "$__kinds__load_each__required" \
     "$@"
 }
 
 : <<'FUN'
 Imports the plugin file $4 and loads the plugin it defines as kind $1, with
-the roles $2 the kind knows and the roles $3 it requires.
+the methods $2 the kind knows and the methods $3 it requires.
 FUN
 __kinds__load_one() {
   import "$4" || return 1
@@ -471,7 +471,7 @@ __kinds__load_one() {
 
 : <<'FUN'
 Imports the plugin file $4 and loads the plugin it defines as kind $1 with
-kinds__load_flat, with the roles $3 the kind requires; $2 is the roles the
+kinds__load_flat, with the methods $3 the kind requires; $2 is the methods the
 kind knows, which a plain-function plugin does not need.
 FUN
 __kinds__load_one_flat() {

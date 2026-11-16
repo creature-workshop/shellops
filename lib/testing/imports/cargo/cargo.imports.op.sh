@@ -11,7 +11,7 @@ workspace crates are declared in its Cargo.toml, as path dependencies or as
 the provider reads manifests rather than source: an edge runs from a
 crate's manifest to the manifest of each crate it depends on. `mod` and
 `use` inside a crate stay inside the crate's area and carry no edge. See
-lib/testing/imports/registry.sh for what the roles mean.
+lib/testing/imports/registry.sh for what the methods mean.
 DOC
 @imports.cargo() {
   :<<'FUN'

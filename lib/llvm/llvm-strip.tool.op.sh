@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/llvm/_tool.sh"
 :<<'DOC'
 llvm-strip as a tool plugin: the LLVM major version the tools declaration
 pins, installed from the system's packages with `llvm-strip` on PATH. See
-lib/toolchain/tool.sh for what the roles mean and _tool.sh beside this
+lib/toolchain/tool.sh for what the methods mean and _tool.sh beside this
 file for the install itself.
 DOC
 @tool.llvm-strip() {

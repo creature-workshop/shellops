@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/versions/_counter.sh"
 :<<'DOC'
 The counter format: one counter per version, then the tier (ADR.17@global).
 lib/versions/_counter.sh says how it spells and moves a name; see
-lib/versions/_format.sh for what the roles mean.
+lib/versions/_format.sh for what the methods mean.
 DOC
 @version_format.counter() {
   @summary() {

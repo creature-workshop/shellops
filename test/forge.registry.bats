@@ -118,7 +118,7 @@ forge__mention jerrod
   assert_output $'gitlab\nforgejo\ngithub'
 }
 
-@test "forge facade: an adaptor loads through its @forge contract, its roles re-homed" {
+@test "forge facade: an adaptor loads through its @forge contract, its methods re-homed" {
   # shellcheck disable=SC2016  # the $-expressions are for the child shell
   run on_forge gitlab '
 for f in github forgejo gitlab; do

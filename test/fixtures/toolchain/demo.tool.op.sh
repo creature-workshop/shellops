@@ -2,7 +2,7 @@
 
 :<<'DOC'
 A minimal tool plugin the tool kind's tests load from a copied-in path: its
-roles say what they were handed, and it counts itself installed once the
+methods say what they were handed, and it counts itself installed once the
 marker file its requirements name exists.
 DOC
 @tool.demo() {

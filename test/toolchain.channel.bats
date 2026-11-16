@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Covers lib/toolchain/channel.sh: the channel kind, the eight channels
 # shellops ships beside their modules under lib, and a plugin loaded from a fixture
-# answering each role over a tool and its lock entry, by its name and by
+# answering each method over a tool and its lock entry, by its name and by
 # the alias it declares.
 
 setup() {
@@ -29,13 +29,13 @@ entry() {
   done
 }
 
-@test "every shipped channel plugin answers the required roles, install_tool and uninstall_tool" {
+@test "every shipped channel plugin answers the required methods, install_tool and uninstall_tool" {
   __missing=""
   @join at2 "$(toolchain__channel__names)" ' '
   for __name in $at2; do
-    for __role in install_tool uninstall_tool; do
-      command -v "$(kinds__fn "$__name" "$__role")" > /dev/null 2>&1 \
-        || __missing="$__missing $__name:$__role"
+    for __method in install_tool uninstall_tool; do
+      command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
+        || __missing="$__missing $__name:$__method"
     done
   done
   assert_equal "$__missing" ""
@@ -56,7 +56,7 @@ entry() {
   assert_output false
 }
 
-@test "toolchain__channel__load: refuses a plugin missing a required role, naming it" {
+@test "toolchain__channel__load: refuses a plugin missing a required method, naming it" {
   @channel.gappy() {
     @install_tool() { :; }
   }
@@ -87,7 +87,7 @@ entry() {
   assert_output "A demo channel."
 }
 
-@test "toolchain__channel__install_tool / uninstall_tool: the roles run by name over the tool and its entry" {
+@test "toolchain__channel__install_tool / uninstall_tool: the methods run by name over the tool and its entry" {
   load_fixture_channel
 
   run toolchain__channel__install_tool demo-alias mytool "$(entry)"
@@ -114,7 +114,7 @@ entry() {
   assert_output "activated mytool 1.2.3"
 }
 
-@test "toolchain__channel__answers: false for an unknown name or a role left out, true for one the plugin has" {
+@test "toolchain__channel__answers: false for an unknown name or a method left out, true for one the plugin has" {
   run toolchain__channel__answers demo probe
   assert_output false
 

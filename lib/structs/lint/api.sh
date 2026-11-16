@@ -80,7 +80,7 @@ __structs__lint__is_exempt() {
 
 : <<'FUN'
 True when <file> is a type plugin, <name>.type.op.sh, or its lowered copy,
-<name>.type.sh: the is role is the one place a value is held to its
+<name>.type.sh: the is method is the one place a value is held to its
 spelling.
 FUN
 __structs__lint__is_type_plugin() {

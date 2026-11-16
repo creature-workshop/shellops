@@ -191,7 +191,7 @@ nextest_run_args() {
   assert_equal "$(testing__adapter_registered llvm_cov)" true
 }
 
-@test "llvm_cov: defines the coverage_summary role" {
+@test "llvm_cov: defines the coverage_summary method" {
   run command -v llvm_cov_coverage_summary
   assert_success
 }

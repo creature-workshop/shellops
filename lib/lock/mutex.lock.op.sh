@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/lock/_mutex.sh"
 :<<'DOC'
 The mutex lock: one holder at a time, a queue's lease as one ref on the
 forge. lib/lock/_mutex.sh says how a lease is taken and fenced; see
-lib/lock/api.sh for what the roles mean.
+lib/lock/api.sh for what the methods mean.
 DOC
 @lock.mutex() {
   @summary() {

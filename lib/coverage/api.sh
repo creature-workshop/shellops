@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/structs/api.sh"
 : <<'MODULE'
 Coverage reports and gates, independent of any language or tool.
 
-A coverage runner (a TIA runner with a coverage_summary role) normalizes what
+A coverage runner (a TIA runner with a coverage_summary method) normalizes what
 its tool measured into one report shape, and everything here works on that
 shape alone:
 

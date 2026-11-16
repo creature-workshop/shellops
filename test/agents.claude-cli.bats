@@ -78,9 +78,9 @@ started() {
   printf '%s\n' "$agent"
 }
 
-@test "@agent.claude-cli: every contract role is re-homed to claude_cli_<role> on import" {
-  for role in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
-    command -v "claude_cli_$role" >/dev/null || fail "claude_cli_$role is not defined"
+@test "@agent.claude-cli: every contract method is re-homed to claude_cli_<method> on import" {
+  for method in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
+    command -v "claude_cli_$method" >/dev/null || fail "claude_cli_$method is not defined"
   done
 }
 

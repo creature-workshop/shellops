@@ -75,7 +75,7 @@ __testing__frameworks__playwright__run() {
 }
 
 :<<'DOC'
-The playwright framework runner; inner @-roles re-home to playwright_<role> on load.
+The playwright framework runner; inner @-methods re-home to playwright_<method> on load.
 DOC
 @runner.playwright() {
   :<<'FUN'

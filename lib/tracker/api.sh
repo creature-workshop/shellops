@@ -18,7 +18,7 @@ and one for a plan file at .ops/data/plan.yaml (tracker__scopes).
 
 A tracker is a plugin of kind tracker (lib/kinds/api.sh says how a kind
 loads), a file named <name>.tracker.op.sh defining @tracker.<name>() with
-the roles below, each taking the scope first. A role fails, naming it, on a
+the methods below, each taking the scope first. A method fails, naming it, on a
 ticket it cannot find or a state the tracker does not have. The trackers: file, a
 plan kept in a YAML file under the repository, here, and linear, a team and
 one of its projects through Linear's API, kept with the Linear library under
@@ -31,7 +31,7 @@ ticket's description, the key prefixed with its tracker's name and a colon
 when the key alone could be read two ways. The union reads those lines,
 drops a stub another declared tracker holds, and keeps one no tracker holds.
 
-Roles:
+Methods:
   @plan <scope>                        Prints the scope's plan.
   @states <scope>                      Prints the tracker's states, in the
                                        tracker's order.
@@ -74,10 +74,10 @@ Returns:
   that an edge reaches, and tracker the name of the scope it came from. An edge is {blocker, blocked}, both keys.
 MODULE
 
-# CONST: The roles a tracker may declare.
-__tracker__ROLES="plan states tickets ticket update link unlink create delete"
+# CONST: The methods a tracker may declare.
+__tracker__METHODS="plan states tickets ticket update link unlink create delete"
 
-# CONST: The roles a tracker must declare.
+# CONST: The methods a tracker must declare.
 __tracker__REQUIRED="plan states tickets ticket update link unlink create delete"
 
 # CONST: The types a state of any tracker is of, as a struct string array.
@@ -94,14 +94,14 @@ Loads and registers the tracker <name>, whose plugin file has been imported.
 See kinds__load.
 PUB_FUN
 tracker__load() {
-  kinds__load tracker "$1" "$__tracker__ROLES" "$__tracker__REQUIRED"
+  kinds__load tracker "$1" "$__tracker__METHODS" "$__tracker__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every tracker under <root>. See kinds__scan.
 PUB_FUN
 tracker__load_trackers() {
-  kinds__scan tracker "$1" "$__tracker__ROLES" "$__tracker__REQUIRED"
+  kinds__scan tracker "$1" "$__tracker__METHODS" "$__tracker__REQUIRED"
 }
 
 : <<'PUB_FUN'
@@ -196,7 +196,7 @@ tracker__state_named() {
 : <<'PUB_FUN'
 Prints a scope: the tracker <kind>, the <key> of what owns the tickets, the
 <project> inside it when given, the scope's <name>, the kind when none is
-given, and the <org> when the tracker needs one. A scope is what every role
+given, and the <org> when the tracker needs one. A scope is what every method
 takes first.
 
 Usage: tracker__new_scope linear SHOP "Hermes Hackathon"

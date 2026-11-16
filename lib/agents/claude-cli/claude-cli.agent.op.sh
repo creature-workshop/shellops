@@ -19,8 +19,8 @@ options.sh beside it names what each of those does when the caller names
 nothing.
 
 Authored as the @agent.claude-cli structural contract below:
-agents__load_adaptor re-homes each inner role to claude_cli_<role>, which
-lib/agents/api.sh dispatches to as agents_<role>. Everything a headless run
+agents__load_adaptor re-homes each inner method to claude_cli_<method>, which
+lib/agents/api.sh dispatches to as agents_<method>. Everything a headless run
 shares with any other CLI is lib/agents/headless/api.sh; what is Claude's own
 sits beside this file -- options.sh for the block, process.sh for starting a
 run, models.sh for asking Anthropic what the account may use. Implements the
@@ -28,8 +28,8 @@ contract lib/agents/base.sh names.
 DOC
 
 :<<'DOC'
-The claude-cli adaptor as a structural contract; inner @-roles re-home to
-claude_cli_<role> on load, in the order lib/agents/base.sh lists them.
+The claude-cli adaptor as a structural contract; inner @-methods re-home to
+claude_cli_<method> on load, in the order lib/agents/base.sh lists them.
 DOC
 @agent.claude-cli() {
   :<<'FUN'

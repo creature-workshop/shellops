@@ -19,7 +19,7 @@ __testing__frameworks__nextest__TOOL_CONFIG="$SHELLOPS_DIR/lib/testing/framework
 :<<'FUN'
 The nextest profile the suite config names (`profile`), defaulting to "tia", the
 profile the runner's tool config defines. A top-level helper shared by the run
-roles and the report path.
+methods and the report path.
 
 args:
   $1  The effective suite config

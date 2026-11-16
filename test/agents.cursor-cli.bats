@@ -69,9 +69,9 @@ last_command() {
   tail -n 1 "$AGENT_STUB_LOG"
 }
 
-@test "@agent.cursor-cli: every contract role is re-homed to cursor_cli_<role> on import" {
-  for role in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
-    command -v "cursor_cli_$role" >/dev/null || fail "cursor_cli_$role is not defined"
+@test "@agent.cursor-cli: every contract method is re-homed to cursor_cli_<method> on import" {
+  for method in token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models; do
+    command -v "cursor_cli_$method" >/dev/null || fail "cursor_cli_$method is not defined"
   done
 }
 

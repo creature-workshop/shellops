@@ -12,7 +12,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/python/coverage.sh"
 
 :<<'DOC'
-The pytest framework runner; inner @-roles re-home to pytest_<role> on load.
+The pytest framework runner; inner @-methods re-home to pytest_<method> on load.
 DOC
 @runner.pytest() {
   :<<'FUN'

@@ -128,11 +128,11 @@ __self__lock__reconcile__on_system() {
 }
 
 : <<'FUN'
-Calls the function the context names for <role> with the context's with
-value and the arguments after the role.
+Calls the function the context names for <method> with the context's with
+value and the arguments after the method.
 
 args:
-  $1  The role: input, read, drift, create, update or entry
+  $1  The method: input, read, drift, create, update or entry
   $@  The arguments after it
 FUN
 __self__lock__reconcile__call() {

@@ -9,7 +9,7 @@ import \
 The import provider for shellops, the shell dialect this library is written
 in. `import` is a loop over `.`, so the dialect adds one word to plain
 shell's and one root, SHELLOPS_DIR, the directory nearly every import is
-written under. See lib/testing/imports/registry.sh for what the roles mean.
+written under. See lib/testing/imports/registry.sh for what the methods mean.
 
 `import__glob` loads whatever a find matches when it runs, which no static
 read can name, so those loads stay invisible here.

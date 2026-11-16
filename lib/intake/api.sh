@@ -10,7 +10,7 @@ The intake kind: the issue tracker that turns a mail to one of the
 repository's public addresses into an issue. A tracker is a plugin of kind
 intake (lib/kinds/api.sh says how a kind loads), a file named
 <name>.intake.op.sh under lib/, beside the library it runs, defining
-@intake.<name>() with these roles:
+@intake.<name>() with these methods:
 
   @summary                   What the tracker is, in one line.
   @ready                     Succeeds quietly when the tracker can be
@@ -57,10 +57,10 @@ MODULE
 # CONST: The tracker used when the declaration names none.
 __intake__DEFAULT_SYSTEM="linear"
 
-# CONST: The roles the kind knows.
-__intake__ROLES="summary ready input read drift create update entry"
+# CONST: The methods the kind knows.
+__intake__METHODS="summary ready input read drift create update entry"
 
-# CONST: The roles a tracker must answer.
+# CONST: The methods a tracker must answer.
 __intake__REQUIRED="ready input read drift create update entry"
 
 : <<'PUB_FUN'
@@ -206,4 +206,4 @@ intake__entry() {
   kinds__call intake "$1" entry "$2"
 }
 
-kinds__scan intake "$SHELLOPS_DIR/lib" "$__intake__ROLES" "$__intake__REQUIRED"
+kinds__scan intake "$SHELLOPS_DIR/lib" "$__intake__METHODS" "$__intake__REQUIRED"

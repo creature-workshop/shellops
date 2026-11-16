@@ -3,8 +3,8 @@
 import "$SHELLOPS_DIR/lib/cargo/ecosystem.sh"
 
 :<<'DOC'
-The cargo ecosystem: one ecosystem plugin, its release roles first (ADR
-000008). See lib/ecosystems/api.sh for what the roles mean.
+The cargo ecosystem: one ecosystem plugin, its release methods first (ADR
+000008). See lib/ecosystems/api.sh for what the methods mean.
 DOC
 @ecosystem.cargo() {
   @summary() {

@@ -16,7 +16,7 @@ names no kind is inert: nothing is put through a plugin.
 
 A site plugin is a plugin of kind site (lib/kinds/api.sh says how a kind
 loads), a file named <name>.site.op.sh defining @site.<name>() with these
-roles:
+methods:
 
   @summary                      The kind of site in one line.
   @put <name> <site> <version>  Makes <version> what the site shows. The
@@ -33,7 +33,7 @@ site's content out as files is the repository's (lib/git/repository.sh).
 Importing this module loads every site plugin under lib/.
 MODULE
 
-__sites__ROLES="summary put"
+__sites__METHODS="summary put"
 __sites__REQUIRED="put"
 
 : <<'PUB_FUN'
@@ -41,14 +41,14 @@ Loads and registers the site plugin <name>, whose file has been imported.
 See kinds__load.
 PUB_FUN
 sites__load() {
-  kinds__load site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+  kinds__load site "$1" "$__sites__METHODS" "$__sites__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every site plugin under <root>. See kinds__scan.
 PUB_FUN
 sites__load_sites() {
-  kinds__scan site "$1" "$__sites__ROLES" "$__sites__REQUIRED"
+  kinds__scan site "$1" "$__sites__METHODS" "$__sites__REQUIRED"
 }
 
 : <<'PUB_FUN'

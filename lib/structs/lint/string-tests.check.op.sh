@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/lint/api.sh"
 
 :<<'DOC'
 The string-tests check: one lint check plugin. See lib/lint/registry.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @check.string-tests() {
   @summary() {

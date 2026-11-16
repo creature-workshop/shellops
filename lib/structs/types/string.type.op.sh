@@ -4,7 +4,7 @@
 The string type: a struct string, a shell value wrapped the way @wrap does,
 so its struct spelling is quoted where its shell spelling is bare. Any
 shell value makes one; only the wrapped spelling is one. The zero value is
-the empty string. lib/structs/type.sh says what the roles mean.
+the empty string. lib/structs/type.sh says what the methods mean.
 
   @string a b            ->  "a b"
   @is_string "$(@wrap x)" ->  succeeds

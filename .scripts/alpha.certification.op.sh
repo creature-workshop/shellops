@@ -6,7 +6,7 @@ import "$SHELLOPS_DIR/.scripts/_pipelines_certification.sh"
 :<<'DOC'
 What earns shellops the alpha certification: the internal copies, origin and its mirror, ran the candidate's
 pipeline green, as _pipelines_certification.sh asks them. See
-lib/certification/api.sh for what the roles mean.
+lib/certification/api.sh for what the methods mean.
 DOC
 @certification.alpha() {
   @summary() {

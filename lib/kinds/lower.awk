@@ -1,14 +1,14 @@
 # Lowers one structural contract to its plain functions: the outer
-# @<kind>.<name>() is dropped, each inner @<role>() becomes <name>_<role>(),
-# a call to @<role> inside a body becomes a call to <name>_<role>, and every
+# @<kind>.<name>() is dropped, each inner @<method>() becomes <name>_<method>(),
+# a call to @<method> inside a body becomes a call to <name>_<method>, and every
 # other line inside the outer is written as it is, one indent level out. A
 # heredoc body passes through untouched. What is read off the file is held to
-# the kind: the outer must declare @<kind>.<name>, every role defined must be
-# one the kind declares, and every required role must be defined; a failure
-# is a diagnostic on stderr naming kind, plugin and role, and exit status 1.
+# the kind: the outer must declare @<kind>.<name>, every method defined must be
+# one the kind declares, and every required method must be defined; a failure
+# is a diagnostic on stderr naming kind, plugin and method, and exit status 1.
 #
-# Vars: -v kind=<kind> -v name=<name> -v roles="<role> ..."
-# -v required="<role> ..." -v source=<the path the header names>.
+# Vars: -v kind=<kind> -v name=<name> -v methods="<method> ..."
+# -v required="<method> ..." -v source=<the path the header names>.
 # Loaded after shell-scan's scan.awk, which supplies the heredoc tracking.
 
 # Prints the header that marks the lowered file as generated, loud enough
@@ -47,18 +47,18 @@ function read_after_outer(line) {
   note_heredoc(line)
 }
 
-# Reads LINE inside the outer: a brace at column zero closes it, a role
+# Reads LINE inside the outer: a brace at column zero closes it, a method
 # definition is held to the kind, and every line is written one indent
-# level out with the roles named for the plugin.
+# level out with the methods named for the plugin.
 function read_inside(line) {
   if (line ~ /^\}/) {
     outer_closed = 1
     return
   }
-  if (is_role_def(line)) {
-    require_declared(role_of(line))
+  if (is_method_def(line)) {
+    require_declared(method_of(line))
   }
-  print rewrite_roles(dedent(line))
+  print rewrite_methods(dedent(line))
   note_heredoc(line)
 }
 
@@ -83,29 +83,29 @@ function require_outer_name(line, __declared) {
   }
 }
 
-# True when LINE defines an inner role, @<role>() {.
-function is_role_def(line) {
+# True when LINE defines an inner method, @<method>() {.
+function is_method_def(line) {
   return line ~ /^[[:space:]]*@[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{/
 }
 
-# The role the definition on LINE names.
-function role_of(line, __role) {
-  __role = line
-  sub(/^[[:space:]]*@/, "", __role)
-  sub(/\(\).*$/, "", __role)
-  return __role
+# The method the definition on LINE names.
+function method_of(line, __method) {
+  __method = line
+  sub(/^[[:space:]]*@/, "", __method)
+  sub(/\(\).*$/, "", __method)
+  return __method
 }
 
-# Fails when ROLE is not one the kind declares; records it otherwise.
-function require_declared(role) {
-  if (!(role in declared)) {
-    fail("defines @" role ", which the kind does not declare")
+# Fails when METHOD is not one the kind declares; records it otherwise.
+function require_declared(method) {
+  if (!(method in declared)) {
+    fail("defines @" method ", which the kind does not declare")
     return
   }
-  defined[role] = 1
+  defined[method] = 1
 }
 
-# Fails once per required role the plugin left undefined.
+# Fails once per required method the plugin left undefined.
 function require_required(__n, __list, __i) {
   __n = split(required, __list, " ")
   for (__i = 1; __i <= __n; __i++) {
@@ -121,23 +121,23 @@ function dedent(line) {
   return line
 }
 
-# LINE with every @<role> the kind declares, at a word boundary, rewritten
-# to <name>_<role>: the definitions and the calls alike.
-function rewrite_roles(line, __i) {
-  for (__i = 1; __i <= role_count; __i++) {
-    line = rewrite_role(line, role_list[__i])
+# LINE with every @<method> the kind declares, at a word boundary, rewritten
+# to <name>_<method>: the definitions and the calls alike.
+function rewrite_methods(line, __i) {
+  for (__i = 1; __i <= method_count; __i++) {
+    line = rewrite_method(line, method_list[__i])
   }
   return line
 }
 
-# LINE with each @ROLE followed by a non-word character, or the end of the
-# line, rewritten to <name>_ROLE.
-function rewrite_role(line, role, __out, __at, __width) {
+# LINE with each @METHOD followed by a non-word character, or the end of the
+# line, rewritten to <name>_METHOD.
+function rewrite_method(line, method, __out, __at, __width) {
   __out = ""
-  while (match(line, "@" role "([^A-Za-z0-9_]|$)")) {
+  while (match(line, "@" method "([^A-Za-z0-9_]|$)")) {
     __at = RSTART
-    __width = length(role) + 1
-    __out = __out substr(line, 1, __at - 1) name "_" role
+    __width = length(method) + 1
+    __out = __out substr(line, 1, __at - 1) name "_" method
     line = substr(line, __at + __width)
   }
   return __out line
@@ -150,9 +150,9 @@ function fail(msg) {
 }
 
 BEGIN {
-  role_count = split(roles, role_list, " ")
-  for (__i = 1; __i <= role_count; __i++) {
-    declared[role_list[__i]] = 1
+  method_count = split(methods, method_list, " ")
+  for (__i = 1; __i <= method_count; __i++) {
+    declared[method_list[__i]] = 1
   }
   outer_open = 0
   outer_closed = 0

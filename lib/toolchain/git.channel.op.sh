@@ -70,7 +70,7 @@ __toolchain__git_channel__installed() {
 
 :<<'DOC'
 The git channel: one channel plugin. See lib/toolchain/channel.sh for what
-the roles mean.
+the methods mean.
 DOC
 @channel.git() {
   @summary() {

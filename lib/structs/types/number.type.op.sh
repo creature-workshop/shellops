@@ -6,7 +6,7 @@ with an optional fraction and an optional exponent. Only that spelling is
 one; a trailing point, a bare exponent, a space and the empty string are
 not. The zero value is 0. The integer part is read with the int type's is,
 int_is, so both types are loaded before a number is checked.
-lib/structs/type.sh says what the roles mean.
+lib/structs/type.sh says what the methods mean.
 
   @number 1.5    ->  1.5
   @number -2e-3  ->  -2e-3

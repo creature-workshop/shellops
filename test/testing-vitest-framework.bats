@@ -24,7 +24,7 @@ setup_proj() {
 }
 
 # Installs a fake vitest under $TEST_PROJ/$1/node_modules/.bin that echoes its
-# argv and working directory, then exits with $2 (default 0). The run roles
+# argv and working directory, then exits with $2 (default 0). The run methods
 # resolve the project dir's own binary first, so the stub is what they find.
 write_vitest_stub() {
   local dir="${1:-.}" exit_code="${2:-0}"

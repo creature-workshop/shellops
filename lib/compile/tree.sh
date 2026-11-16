@@ -56,7 +56,7 @@ __compile__tree__require_libraries() {
 
 : <<'PUB_FUN'
 Prints true when the source <file> has a tree, false otherwise: a module
-does; a type plugin does not, since its roles' docs are the kind's to carry,
+does; a type plugin does not, since its methods' docs are the kind's to carry,
 and a template for an entrypoint does not, since it is no module.
 PUB_FUN
 compile__has_tree() {

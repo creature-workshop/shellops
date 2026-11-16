@@ -25,7 +25,7 @@ load_fixture_certifications() {
   assert_output --partial '"rc"'
 }
 
-@test "every certification plugin answers the required role, certify" {
+@test "every certification plugin answers the required method, certify" {
   __missing=""
   @join at2 "$(certification__names)" ' '
   for __name in $at2; do

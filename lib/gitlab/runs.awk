@@ -47,7 +47,7 @@ function landing_status(status) {
   refuse("a run status the adaptor does not know: " status)
 }
 
-# Prints a pipeline as the landing run role answers one, {id, sha, status},
+# Prints a pipeline as the landing run method answers one, {id, sha, status},
 # as members at a depth: the id as a str, and the status as landing_status
 # names it.
 function print_run(pipeline, depth) {

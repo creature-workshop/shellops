@@ -6,7 +6,7 @@ import \
 
 : <<'FRAGMENT'
 The linear tracker's work, a plugin of the tracker kind (lib/tracker/api.sh
-says what the roles mean) kept with the Linear library it is built on: a
+says what the methods mean) kept with the Linear library it is built on: a
 scope's key is a Linear team's key, one of its projects the scope's
 project, and the plan is read and written through Linear's API with the
 plan-*.graphql documents beside this file. The key comes from

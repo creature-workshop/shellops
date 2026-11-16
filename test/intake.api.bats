@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # lib/intake: the tracker the declaration names, the declared list, and the
-# facade that forwards each role to the tracker's plugin, with linear's
+# facade that forwards each method to the tracker's plugin, with linear's
 # library stubbed.
 #
 # shellcheck disable=SC2317

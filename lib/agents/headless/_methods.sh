@@ -6,7 +6,7 @@ import \
   "$SHELLOPS_DIR/lib/agents/headless/record.sh"
 
 :<<'FRAGMENT'
-The contract roles that are the same for every headless adaptor: reading a
+The contract methods that are the same for every headless adaptor: reading a
 run, listing agents and runs, ending a run, forgetting an agent, and the
 files it produced. An adaptor's own @get_run, @list_agents, @list_runs,
 @cancel, @archive and @artifacts each hand their arguments straight to the

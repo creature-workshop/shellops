@@ -41,7 +41,7 @@ __system_packages__channel__installed() {
 
 :<<'DOC'
 The system channel: one channel plugin. See lib/toolchain/channel.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @channel.system() {
   @summary() {

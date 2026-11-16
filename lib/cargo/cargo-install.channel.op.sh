@@ -37,7 +37,7 @@ function __cargo__install__uninstall() {
 
 :<<'DOC'
 The cargo-install channel: one channel plugin. See lib/toolchain/channel.sh
-for what the roles mean.
+for what the methods mean.
 DOC
 @channel.cargo-install() {
   @summary() {

@@ -509,7 +509,7 @@ __versions__is_clean() {
 
 : <<'FUN'
 Prints the key ranking the release name <name> among the prereleases of
-its version, in the form the format role @order prints, what its format
+its version, in the form the format method @order prints, what its format
 gives its part; a clean version's empty part takes __versions__CLEAN_ORDER.
 
   __versions__order_key 1.2.0-beta.2  ->  1.0000000002.0000000002

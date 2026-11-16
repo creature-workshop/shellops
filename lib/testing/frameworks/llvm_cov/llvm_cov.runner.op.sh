@@ -13,7 +13,7 @@ import \
   "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/run.sh"
 
 :<<'DOC'
-The llvm-cov runner; inner @-roles re-home to llvm_cov_<role> on load. Package
+The llvm-cov runner; inner @-methods re-home to llvm_cov_<method> on load. Package
 selection and crate discovery are cargo's, so an llvm-cov suite selects and
 discovers exactly as a cargo suite does and differs only in how the run is
 instrumented and what it leaves behind. The suite's harness says which test

@@ -28,7 +28,7 @@ __testing__frameworks__rust_doctest__cargo_args() {
 Runs every doctest in the workspace named by the suite config. The run's
 output streams to stdout as the job log and is kept as run.log in the report
 directory; the JUnit report is translated from it once the run ends. Passes
-the cargo exit code through. A top-level helper shared by the run roles, which
+the cargo exit code through. A top-level helper shared by the run methods, which
 both run everything: a doctest cannot be selected on stable Rust.
 
 args:

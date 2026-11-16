@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/queue/_fifo.sh"
 
 :<<'DOC'
 The fifo discipline: readiness alone. lib/queue/_fifo.sh says how it
-orders; see lib/queue/api.sh for what the roles mean.
+orders; see lib/queue/api.sh for what the methods mean.
 DOC
 @queue.fifo() {
   @summary() {

@@ -1303,7 +1303,7 @@ __testing__dispatch__merge_selected() {
 }
 
 :<<'PUB_FUN'
-Runs every configured suite in full via its runner's run_all role -- the
+Runs every configured suite in full via its runner's run_all method -- the
 fail-safe path for area/new. testing__run with no files invokes <runner>_run_all
 (bats runs all of test/; cargo runs the whole workspace), so this never depends
 on the per-area mapping being complete.
@@ -1392,7 +1392,7 @@ __testing__dispatch__run_suite_in_full() {
 Runs this job's shard of a suite in full, when the job is one of several
 parallel jobs. The suite's files are dealt to the shards as
 lib/testing/shard.sh describes and this shard's share goes to the runner's
-run_selected role, so the shards together run the suite once and each
+run_selected method, so the shards together run the suite once and each
 records the share it ran. A shard dealt no file runs nothing and records
 that. A suite with no file layout cannot be dealt, so the first shard runs
 it in full and the other shards leave it, recording a row that counts

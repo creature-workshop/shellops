@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/linear/intake.sh"
 
 :<<'DOC'
 Linear as an intake tracker: one intake plugin, over the Linear intake
-library (lib/linear/intake.sh). See lib/intake/api.sh for what the roles
+library (lib/linear/intake.sh). See lib/intake/api.sh for what the methods
 mean.
 DOC
 @intake.linear() {

@@ -13,8 +13,8 @@ machine the caller hosts, through the options' cursor.env block, which
 options.schema.json beside this file defines.
 
 Authored as the @agent.cursor structural contract below: agents__load_adaptor
-re-homes each inner role to cursor_<role>, which lib/agents/api.sh
-dispatches to as agents_<role>. The request side is http.sh beside this
+re-homes each inner method to cursor_<method>, which lib/agents/api.sh
+dispatches to as agents_<method>. The request side is http.sh beside this
 file, the bodies and records payloads.sh. Implements the contract
 lib/agents/base.sh names.
 
@@ -22,8 +22,8 @@ API reference: https://cursor.com/docs-static/cloud-agents-openapi.yaml
 DOC
 
 :<<'DOC'
-The cursor adaptor as a structural contract; inner @-roles re-home to
-cursor_<role> on load, in the order lib/agents/base.sh lists them.
+The cursor adaptor as a structural contract; inner @-methods re-home to
+cursor_<method> on load, in the order lib/agents/base.sh lists them.
 DOC
 @agent.cursor() {
   :<<'FUN'

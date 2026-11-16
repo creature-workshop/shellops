@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/structs/lint/_jq_program.sh"
 
 :<<'DOC'
 The jq-program check: one lint check plugin. See shell-lint's
-shell/lint/registry.sh for what the roles mean.
+shell/lint/registry.sh for what the methods mean.
 DOC
 @check.jq-program() {
   @summary() {

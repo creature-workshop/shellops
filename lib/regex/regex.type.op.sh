@@ -5,7 +5,7 @@ The regex type: a POSIX extended regular expression as a struct string, one
 that grep -E compiles. Any expression that compiles makes one; one that
 does not, such as an unclosed group, is refused. A regex has no zero value,
 so the constructor with no argument refuses. lib/regex/api.sh composes one
-from parts; lib/structs/type.sh says what the roles mean.
+from parts; lib/structs/type.sh says what the methods mean.
 
   @regex '[0-9]+'             ->  "[0-9]+"
   @regex '('                  ->  fails

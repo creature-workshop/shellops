@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/git/_worktree_repository.sh"
 :<<'DOC'
 The worktree repository: a ref checked out as a linked worktree of the clone
 the program runs in. _worktree_repository.sh beside this file says how; see
-lib/git/repository.sh for what the roles mean.
+lib/git/repository.sh for what the methods mean.
 DOC
 @repository.worktree() {
   @summary() {

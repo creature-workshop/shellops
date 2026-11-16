@@ -225,7 +225,7 @@ registered_ids() {
   assert_equal "$(json_of "$output")" '["https://x/-/merge_requests/7"]'
 }
 
-@test "interpreter__load_agent: a dashed id binds its roles with underscores, and the facade finds them" {
+@test "interpreter__load_agent: a dashed id binds its methods with underscores, and the facade finds them" {
   @agent.two-words() {
     @token_env_name() { printf 'TWO_WORDS_KEY\n'; }
     @run() { @obj __run__out '.agent_id' t '.run_id' r '.url' ''; println "$__run__out"; }

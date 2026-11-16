@@ -13,7 +13,7 @@ write the version into its own files and to say which files that was.
 
 An ecosystem is a plugin of kind ecosystem (lib/kinds/api.sh says how a kind
 loads), a file named <id>.ecosystem.op.sh in the ecosystem's own module
-defining @ecosystem.<id>() with these roles, the release roles of ADR 000008
+defining @ecosystem.<id>() with these methods, the release methods of ADR 000008
 being its first:
 
   @summary                  The ecosystem in one line.
@@ -31,7 +31,7 @@ before anything is written or read. Importing this module loads every
 ecosystem under lib/.
 MODULE
 
-__ecosystems__ROLES="summary schema defaults version sync_version version_files"
+__ecosystems__METHODS="summary schema defaults version sync_version version_files"
 __ecosystems__REQUIRED="sync_version version_files"
 
 : <<'PUB_FUN'
@@ -39,14 +39,14 @@ Loads and registers the ecosystem <id>, whose plugin file has been imported.
 See kinds__load.
 PUB_FUN
 ecosystems__load() {
-  kinds__load ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+  kinds__load ecosystem "$1" "$__ecosystems__METHODS" "$__ecosystems__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every ecosystem under <root>. See kinds__scan.
 PUB_FUN
 ecosystems__load_ecosystems() {
-  kinds__scan ecosystem "$1" "$__ecosystems__ROLES" "$__ecosystems__REQUIRED"
+  kinds__scan ecosystem "$1" "$__ecosystems__METHODS" "$__ecosystems__REQUIRED"
 }
 
 : <<'PUB_FUN'
@@ -89,7 +89,7 @@ __ecosystems__sync_one() {
 : <<'PUB_FUN'
 Prints the files every declared ecosystem's sync writes, as one array, the
 ecosystems sorted by id; empty for a manifest declaring none. Non-zero, and
-prints nothing, when a declared ecosystem is not registered or its role
+prints nothing, when a declared ecosystem is not registered or its method
 fails, so a caller never reads a list with an ecosystem's files missing.
 
   ecosystems__version_files  ->  ["engine/Cargo.lock", "/p/engine/Cargo.toml"]
@@ -104,19 +104,19 @@ ecosystems__version_files() {
 : <<'FUN'
 @foreach callback: appends the files of the wrapped ecosystem $1 to the
 list in __ecosystems__append_files__files, which ecosystems__version_files
-starts empty and prints after the walk. Fails when the role does, and the
+starts empty and prints after the walk. Fails when the method does, and the
 walk stops there.
 FUN
 __ecosystems__append_files() {
   @unwrap __ecosystems__append_files__id "$1"
-  __ecosystems__append_files__role="$(kinds__call ecosystem "$__ecosystems__append_files__id" version_files)" || return 1
-  @concat __ecosystems__append_files__files "$__ecosystems__append_files__files" "$__ecosystems__append_files__role"
+  __ecosystems__append_files__method="$(kinds__call ecosystem "$__ecosystems__append_files__id" version_files)" || return 1
+  @concat __ecosystems__append_files__files "$__ecosystems__append_files__files" "$__ecosystems__append_files__method"
 }
 
 : <<'FUN'
 Succeeds quietly when every declared ecosystem is registered; otherwise
 names the first that is not, and the ecosystems there are, and returns 1
-before any role runs.
+before any method runs.
 FUN
 __ecosystems__require_registered() {
   @foreach __ecosystems__require_one "$(ecosystems__declared)"

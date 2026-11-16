@@ -12,8 +12,8 @@ machine the caller hosts, through the options' cursor.env block, which
 options.schema.json beside this file defines.
 
 Authored as the @agent.cursor structural contract at the bottom of this
-file: the interpreter re-homes each inner role to cursor_<role>, which
-lib/agents/api.sh dispatches to as agents_<role>, and which any caller may
+file: the interpreter re-homes each inner method to cursor_<method>, which
+lib/agents/api.sh dispatches to as agents_<method>, and which any caller may
 import and call by name (ADR 000005). Implements the contract
 lib/agents/base.sh names. Built on lib/http.
 

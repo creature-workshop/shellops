@@ -22,7 +22,7 @@ with the project's own scripts, `.scripts/<name>.promotion.op.sh`.
 
 A ladder is a plugin of kind promotion (lib/kinds/api.sh says how a kind
 loads), a file named <name>.promotion.op.sh defining @promotion.<name>() with
-these roles:
+these methods:
 
   @summary           The ladder in one line. This is what a listing prints.
   @sites             Where a version is put: a struct object keyed by site
@@ -44,7 +44,7 @@ Importing this module loads every ladder under lib/ and, when the project
 has one, every ladder under its .scripts/.
 MODULE
 
-__promotion__ROLES="summary sites targets certifies"
+__promotion__METHODS="summary sites targets certifies"
 __promotion__REQUIRED="targets"
 __promotion__STABLE="stable"
 
@@ -53,14 +53,14 @@ Loads and registers the ladder <name>, whose plugin file has been imported.
 See kinds__load.
 PUB_FUN
 promotion__load() {
-  kinds__load promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
+  kinds__load promotion "$1" "$__promotion__METHODS" "$__promotion__REQUIRED"
 }
 
 : <<'PUB_FUN'
 Finds and loads every ladder under <root>. See kinds__scan.
 PUB_FUN
 promotion__load_ladders() {
-  kinds__scan promotion "$1" "$__promotion__ROLES" "$__promotion__REQUIRED"
+  kinds__scan promotion "$1" "$__promotion__METHODS" "$__promotion__REQUIRED"
 }
 
 : <<'PUB_FUN'

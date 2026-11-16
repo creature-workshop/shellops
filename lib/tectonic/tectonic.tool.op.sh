@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/tectonic/api.sh"
 :<<'DOC'
 Tectonic as a tool plugin: the version the tools declaration pins, fetched
 into the tools home with `tectonic` on the recorded PATH. See
-lib/toolchain/tool.sh for what the roles mean and api.sh beside this file
+lib/toolchain/tool.sh for what the methods mean and api.sh beside this file
 for the install itself.
 DOC
 @tool.tectonic() {

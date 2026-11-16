@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/vercel/api.sh"
 :<<'DOC'
 The Vercel CLI as a tool plugin: the version the tools declaration pins,
 installed under the CLI home with `vercel` on the recorded PATH. See
-lib/toolchain/tool.sh for what the roles mean and api.sh beside this file
+lib/toolchain/tool.sh for what the methods mean and api.sh beside this file
 for the install itself.
 DOC
 @tool.vercel() {

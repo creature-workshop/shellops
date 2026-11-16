@@ -6,7 +6,7 @@ import "$SHELLOPS_DIR/.scripts/_pipelines_certification.sh"
 :<<'DOC'
 What earns shellops the beta certification: the internal and staging copies ran the candidate's
 pipeline green, as _pipelines_certification.sh asks them. See
-lib/certification/api.sh for what the roles mean.
+lib/certification/api.sh for what the methods mean.
 DOC
 @certification.beta() {
   @summary() {

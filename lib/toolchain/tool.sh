@@ -8,7 +8,7 @@ where an installer script pair would otherwise stand.
 
 A tool plugin is a plugin of kind tool (lib/kinds/api.sh says how a kind
 loads), a file named <name>.tool.op.sh defining @tool.<name>() with these
-roles, each handed the tool's ops.lock entry as a struct, the pinned
+methods, each handed the tool's ops.lock entry as a struct, the pinned
 version under .version (ADR 000007):
 
   @summary                   What the tool is, in one line.
@@ -19,10 +19,10 @@ version under .version (ADR 000007):
                              installed, false otherwise. A plugin that
                              leaves it out is judged by its channel.
 
-No role is required of every plugin. A plugin that answers @install
+No method is required of every plugin. A plugin that answers @install
 answers @uninstall too: it is an installer, and the script channel
 (lib/toolchain/script.channel.op.sh) provisions its tool through it. A
-plugin that answers neither is a project's own, carrying the roles the
+plugin that answers neither is a project's own, carrying the methods the
 project's kind adds, and its tool is provisioned by its channel or by the
 installer script pair in the project's scripts directory.
 
@@ -32,7 +32,7 @@ this module loads every one under lib/. ops install loads a project's own
 from its tools directory beside them.
 MODULE
 
-__toolchain__tool__ROLES="summary install uninstall installed"
+__toolchain__tool__METHODS="summary install uninstall installed"
 __toolchain__tool__REQUIRED=""
 
 : <<'PUB_FUN'
@@ -41,7 +41,7 @@ and refuses one that answers @install without @uninstall or the reverse.
 See kinds__load.
 PUB_FUN
 toolchain__tool__load() {
-  kinds__load tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED" || return 1
+  kinds__load tool "$1" "$__toolchain__tool__METHODS" "$__toolchain__tool__REQUIRED" || return 1
   __toolchain__tool__assert_installer "$1"
 }
 
@@ -55,7 +55,7 @@ toolchain__tool__load_all() {
     return 0
   fi
 
-  kinds__scan tool "$1" "$__toolchain__tool__ROLES" "$__toolchain__tool__REQUIRED" || return 1
+  kinds__scan tool "$1" "$__toolchain__tool__METHODS" "$__toolchain__tool__REQUIRED" || return 1
   __toolchain__tool__assert_installers
 }
 
@@ -98,11 +98,11 @@ toolchain__tool__registered() {
 
 : <<'PUB_FUN'
 Prints true when a tool plugin is registered under <name> and answers
-<role>, false when none is or it leaves that role out.
+<method>, false when none is or it leaves that method out.
 
     toolchain__tool__answers cursor-agent installed  ->  true
 
-Usage: toolchain__tool__answers <name> <role>
+Usage: toolchain__tool__answers <name> <method>
 PUB_FUN
 toolchain__tool__answers() {
   if @is_true "$(kinds__registered tool "$1")"; then
@@ -143,7 +143,7 @@ toolchain__tool__uninstall() {
 : <<'PUB_FUN'
 Prints the tool plugin <name>'s @installed over <requirements>: true when
 the pinned version is installed, false otherwise. Fails when the plugin
-leaves the role out; ask toolchain__tool__answers first.
+leaves the method out; ask toolchain__tool__answers first.
 
 Usage: toolchain__tool__installed <name> <requirements>
 PUB_FUN

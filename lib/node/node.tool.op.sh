@@ -5,7 +5,7 @@ import "$SHELLOPS_DIR/lib/node/api.sh"
 :<<'DOC'
 Node.js as a tool plugin: the version the tools declaration pins, installed
 through fnm and made the default, with `node` on the recorded PATH. See
-lib/toolchain/tool.sh for what the roles mean and api.sh beside this file
+lib/toolchain/tool.sh for what the methods mean and api.sh beside this file
 for the install itself.
 DOC
 @tool.node() {

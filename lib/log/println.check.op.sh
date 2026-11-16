@@ -4,7 +4,7 @@ import "$SHELLOPS_DIR/lib/log/check.sh"
 
 :<<'DOC'
 The println check: one lint check plugin. See shell-lint's shell/lint/registry.sh for
-what the roles mean.
+what the methods mean.
 DOC
 @check.println() {
   @summary() {
