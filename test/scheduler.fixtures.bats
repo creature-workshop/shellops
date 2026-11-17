@@ -13,53 +13,53 @@ setup() {
 @test "scheduler__fixture_snapshot: a forge at now whose trunk stands at a commit that is also the base, no merge requests" {
   run scheduler__fixture_snapshot 1790000000 t1
   assert_success
-  @get at1 "$output" '.now'
-  assert_equal "$at1" 1790000000
-  @get at2 "$output" '.trunk.branch'
-  assert_equal "$at2" main
-  @get at3 "$output" '.trunk.head'
-  assert_equal "$at3" t1
-  @get at4 "$output" '.trunk.base'
-  assert_equal "$at4" t1
-  @get at5 "$output" '.merge_requests'
-  @len at6 "$at5"
-  assert_equal "$at6" 0
+  @get now "$output" '.now'
+  assert_equal "$now" 1790000000
+  @get branch "$output" '.trunk.branch'
+  assert_equal "$branch" main
+  @get head "$output" '.trunk.head'
+  assert_equal "$head" t1
+  @get base "$output" '.trunk.base'
+  assert_equal "$base" t1
+  @get merge_requests "$output" '.merge_requests'
+  @len count "$merge_requests"
+  assert_equal "$count" 0
 }
 
 @test "scheduler__fixture_merge_request: approved on its head, targeting main, with no priority, label or run, rebasing cleanly" {
   run scheduler__fixture_merge_request 12 h1 t1 1789990000
   assert_success
-  @get at7 "$output" '.iid'
-  assert_equal "$at7" 12
-  @get at8 "$output" '.head'
-  assert_equal "$at8" h1
-  @get at9 "$output" '.target'
-  assert_equal "$at9" main
-  @get at10 "$output" '.base'
-  assert_equal "$at10" t1
-  @get at11 "$output" '.approved'
-  assert_equal "$at11" true
-  @get at12 "$output" '.approved_at'
-  assert_equal "$at12" 1789990000
-  @get at13 "$output" '.priority'
-  assert_equal "$at13" 0
-  @get at14 "$output" '.label'
-  assert_equal "$at14" ""
-  @get at15 "$output" '.run'
-  assert_equal "$at15" null
-  @get at16 "$output" '.rebases_cleanly'
-  assert_equal "$at16" true
+  @get iid "$output" '.iid'
+  assert_equal "$iid" 12
+  @get head "$output" '.head'
+  assert_equal "$head" h1
+  @get target "$output" '.target'
+  assert_equal "$target" main
+  @get base "$output" '.base'
+  assert_equal "$base" t1
+  @get approved "$output" '.approved'
+  assert_equal "$approved" true
+  @get approved_at "$output" '.approved_at'
+  assert_equal "$approved_at" 1789990000
+  @get priority "$output" '.priority'
+  assert_equal "$priority" 0
+  @get label "$output" '.label'
+  assert_equal "$label" ""
+  @get run "$output" '.run'
+  assert_equal "$run" null
+  @get rebases_cleanly "$output" '.rebases_cleanly'
+  assert_equal "$rebases_cleanly" true
 }
 
 @test "scheduler__fixture_run: a landing run of a commit on a base in a status" {
   run scheduler__fixture_run h1 t1 running
   assert_success
-  @get at17 "$output" '.sha'
-  assert_equal "$at17" h1
-  @get at18 "$output" '.base'
-  assert_equal "$at18" t1
-  @get at19 "$output" '.status'
-  assert_equal "$at19" running
+  @get sha "$output" '.sha'
+  assert_equal "$sha" h1
+  @get base "$output" '.base'
+  assert_equal "$base" t1
+  @get output_status "$output" '.status'
+  assert_equal "$output_status" running
 }
 
 @test "scheduler__fixture_with: adds a merge request to the snapshot's open ones, in order" {
@@ -68,7 +68,7 @@ setup() {
 
   run scheduler__fixture_with "$snapshot" "$(scheduler__fixture_merge_request 13 h2 t1 1789995000)"
   assert_success
-  @get at20 "$output" '.merge_requests'
-  @pluck at21 "$at20" '.iid'
-  assert_equal "$(json_of "$at21")" '[12,13]'
+  @get merge_requests "$output" '.merge_requests'
+  @pluck iid "$merge_requests" '.iid'
+  assert_equal "$(json_of "$iid")" '[12,13]'
 }

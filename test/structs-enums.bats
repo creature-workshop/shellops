@@ -15,16 +15,16 @@ setup() {
   assert_equal "$__t__TIP_TAGGED" 'tagged'
   assert_equal "$__t__TIP_RECORDED" 'recorded'
   assert_equal "$__t__TIP_UNRELEASED" 'unreleased'
-  @enum_values at1 __t__TIP
-  assert_equal "$(json_of "$at1")" '["tagged","recorded","unreleased"]'
+  @enum_values values __t__TIP
+  assert_equal "$(json_of "$values")" '["tagged","recorded","unreleased"]'
 }
 
 @test "@enum: MEMBER=value spells a value of its own beside the lower-cased ones" {
   @enum __t__TAG FUZZ=fuzz-runner LANDING
   assert_equal "$__t__TAG_FUZZ" 'fuzz-runner'
   assert_equal "$__t__TAG_LANDING" 'landing'
-  @enum_values at2 __t__TAG
-  assert_equal "$(json_of "$at2")" '["fuzz-runner","landing"]'
+  @enum_values values __t__TAG
+  assert_equal "$(json_of "$values")" '["fuzz-runner","landing"]'
 }
 
 @test "@enum: MEMBER=value may hold spaces, so a set of names from outside is an enum" {
@@ -32,12 +32,12 @@ setup() {
   assert_equal "$__t__STATE_IN_PROGRESS" 'In Progress'
   assert_equal "$__t__STATE_IN_REVIEW" 'In Review'
   assert_equal "$__t__STATE_LANDING" 'Landing'
-  @enum_values at3 __t__STATE
-  assert_equal "$(json_of "$at3")" '["In Progress","In Review","Landing"]'
-  @enum_check at4 __t__STATE "In Review"
-  assert_equal "$at4" 'In Review'
-  @enum_rank at5 __t__STATE Landing
-  assert_equal "$at5" 2
+  @enum_values values __t__STATE
+  assert_equal "$(json_of "$values")" '["In Progress","In Review","Landing"]'
+  @enum_check checked __t__STATE "In Review"
+  assert_equal "$checked" 'In Review'
+  @enum_rank rank __t__STATE Landing
+  assert_equal "$rank" 2
 
   run printing @enum_check __t__STATE Progress
   assert_failure
@@ -81,8 +81,8 @@ words"
 
 @test "@enum_check: a value of the set prints as itself, a word outside it fails naming the values" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
-  @enum_check at6 __t__TIP recorded
-  assert_equal "$at6" 'recorded'
+  @enum_check checked __t__TIP recorded
+  assert_equal "$checked" 'recorded'
   run printing @enum_check __t__TIP taged
   assert_failure
   assert_output --partial "not a value of __t__TIP: taged (values: tagged, recorded, unreleased)"
@@ -90,10 +90,10 @@ words"
 
 @test "@enum_rank: a member's place in declaration order, and a word outside the set fails naming the values" {
   @enum __t__TIER DEV ALPHA BETA RC
-  @enum_rank at7 __t__TIER dev
-  assert_equal "$at7" 0
-  @enum_rank at8 __t__TIER rc
-  assert_equal "$at8" 3
+  @enum_rank rank __t__TIER dev
+  assert_equal "$rank" 0
+  @enum_rank rank __t__TIER rc
+  assert_equal "$rank" 3
 
   run printing @enum_rank __t__TIER stable
   assert_failure
@@ -105,15 +105,15 @@ words"
 }
 
 @test "@enum_rank: a member's spelled word ranks by its place, digits, dashes and dots included" {
-  @enum __t__RUNNER FUZZ=fuzz-runner V2=v2 NIGHTLY=nightly.2026 PLUS=c++
-  @enum_rank at9 __t__RUNNER fuzz-runner
-  assert_equal "$at9" 0
-  @enum_rank at10 __t__RUNNER v2
-  assert_equal "$at10" 1
-  @enum_rank at11 __t__RUNNER nightly.2026
-  assert_equal "$at11" 2
-  @enum_rank at12 __t__RUNNER c++
-  assert_equal "$at12" 3
+  @enum __t__RUNNER FUZZ=fuzz-runner TWO=v2 NIGHTLY=nightly.2026 PLUS=c++
+  @enum_rank rank __t__RUNNER fuzz-runner
+  assert_equal "$rank" 0
+  @enum_rank rank __t__RUNNER v2
+  assert_equal "$rank" 1
+  @enum_rank rank __t__RUNNER nightly.2026
+  assert_equal "$rank" 2
+  @enum_rank rank __t__RUNNER c++
+  assert_equal "$rank" 3
 
   run printing @enum_rank __t__RUNNER v
   assert_failure
@@ -151,8 +151,8 @@ words"
 @test "two enums keep their own values" {
   @enum __t__TIP TAGGED RECORDED UNRELEASED
   @enum __t__DIRECTION UP DOWN
-  @enum_values at13 __t__DIRECTION
-  assert_equal "$(json_of "$at13")" '["up","down"]'
+  @enum_values values __t__DIRECTION
+  assert_equal "$(json_of "$values")" '["up","down"]'
   run printing @enum_check __t__TIP up
   assert_failure
 }

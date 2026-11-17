@@ -60,7 +60,7 @@ main() {
 
   __main__labels="$(resolve_labels)"
 
-  if @len __main__len_1 "$__main__labels"; [ "$__main__len_1" -eq 0 ]; then
+  if @len __main__count "$__main__labels"; [ "$__main__count" -eq 0 ]; then
     log "No labels to plan from; nothing to bump."
     exit 0
   fi
@@ -74,8 +74,8 @@ main() {
   __main__until="$(bump__auto_promote_until)" || exit 1
   __main__next_version="$(bump__compute_next_version "$__main__base_version" "$__main__labels" "$__main__channel")" || exit 1
 
-  @join __main__join_2 "$__main__labels" ","
-  log "Planned version: $__main__base_version -> $__main__next_version (labels: $__main__join_2; default channel: $__main__channel; auto-promote-until: $__main__until)"
+  @join __main__joined "$__main__labels" ","
+  log "Planned version: $__main__base_version -> $__main__next_version (labels: $__main__joined; default channel: $__main__channel; auto-promote-until: $__main__until)"
   echo "$__main__next_version"
 }
 
@@ -90,8 +90,8 @@ labels came back.
 FUN
 resolve_labels() {
   if [ -n "$FLAG_LABELS" ]; then
-    @split __resolve_labels__split_3 "$FLAG_LABELS" ","
-    @unique __resolve_labels__out "$__resolve_labels__split_3"
+    @split __resolve_labels__pieces "$FLAG_LABELS" ","
+    @unique __resolve_labels__out "$__resolve_labels__pieces"
     println "$__resolve_labels__out"
     return
   fi

@@ -18,8 +18,25 @@ FUNCTION_DEFINITION = re.compile(r"^(@?[A-Za-z_][A-Za-z0-9_.]*)\(\)\s*\{")
 # A shell variable name.
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 
-# A variable this migration names: an out variable, a temporary, or a bats test's at<n>.
-GENERATED_NAME = re.compile(r"(__\w+__out|__\w+_\d+|__at\d+|at\d+|at_out)$")
+# A variable this migration names: an out variable, a temporary whose
+# ordinal is a word (or, from a run before that, a number), or a bats
+# test's at_<ordinal> or at_out.
+_ONES = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth"
+_TEENS = "tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth"
+_TENS_STEMS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+_TENS_WORDS = "twentieth|thirtieth|fortieth|fiftieth|sixtieth|seventieth|eightieth|ninetieth"
+_UNDER_HUNDRED = f"(?:(?:{_TENS_STEMS})_(?:{_ONES})|{_TENS_WORDS}|{_TEENS}|{_ONES})"
+_HUNDRED = f"(?:(?:one|two|three|four|five|six|seven|eight|nine)_hundred(?:th|_{_UNDER_HUNDRED}))"
+ORDINAL_WORD = f"(?:{_HUNDRED}|{_UNDER_HUNDRED})"
+GENERATED_NAME = re.compile(
+  r"__\w+__out"
+  r"|__\w+_" + ORDINAL_WORD +
+  r"|__\w+_\d+"
+  r"|__at_" + ORDINAL_WORD +
+  r"|__at\d+"
+  r"|at_" + ORDINAL_WORD +
+  r"|at\d+"
+  r"|at_out")
 
 # What comes before `$(@verb` when the statement is an assignment: the indent, an optional condition keyword, an optional chain such as `[ -n "$x" ] ||`, an optional declaration such as `local`, the name and the opening quote.
 ASSIGNMENT_BEFORE = re.compile(

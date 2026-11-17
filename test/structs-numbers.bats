@@ -12,8 +12,8 @@ setup() {
   assert_equal "$(@int 12)" '12'
   assert_equal "$(@int -3)" '-3'
   assert_equal "$(@int 0)" '0'
-  @typeof at1 "$(@int 12)"
-  assert_equal "$at1" 'number'
+  @typeof type "$(@int 12)"
+  assert_equal "$type" 'number'
 }
 
 @test "@int: a fraction, letters, a leading zero, a space and the empty string fail, naming the value" {
@@ -28,10 +28,10 @@ setup() {
   assert_equal "$(@number 12)" '12'
   assert_equal "$(@number 1.5)" '1.5'
   assert_equal "$(@number -2e-3)" '-2e-3'
-  @typeof at2 "$(@number 1.5)"
-  assert_equal "$at2" 'number'
-  @typeof at3 "$(@number -2e-3)"
-  assert_equal "$at3" 'number'
+  @typeof type "$(@number 1.5)"
+  assert_equal "$type" 'number'
+  @typeof type "$(@number -2e-3)"
+  assert_equal "$type" 'number'
 }
 
 @test "@number: a trailing point, a bare exponent, letters and the empty string fail, naming the value" {
@@ -65,25 +65,25 @@ setup() {
 }
 
 @test "@is_zero: two or more arguments are a command, and its answer is tested" {
-  @arr at4
-  run @is_zero printing @len "$at4"
+  @arr empty
+  run @is_zero printing @len "$empty"
   assert_success
-  @arr at5 a b
-  run @is_zero printing @len "$at5"
+  @arr names a b
+  run @is_zero printing @len "$names"
   assert_failure
   run @is_zero printf '%s' 0
   assert_success
 }
 
 @test "a constructed number lands in a struct as a number, where a printed one lands as a string" {
-  @wrap at6 1
-  @obj record '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$at6"
-  @typeof at7 "$record" '.limit'
-  assert_equal "$at7" 'number'
-  @typeof at8 "$record" '.rate'
-  assert_equal "$at8" 'number'
-  @typeof at9 "$record" '.spelled'
-  assert_equal "$at9" 'string'
-  @get at10 "$record" '.limit'
-  assert_equal "$at10" '1'
+  @wrap release 1
+  @obj record '.limit' "$(@int 1)" '.rate' "$(@number 0.5)" '.spelled' "$release"
+  @typeof type "$record" '.limit'
+  assert_equal "$type" 'number'
+  @typeof type "$record" '.rate'
+  assert_equal "$type" 'number'
+  @typeof type "$record" '.spelled'
+  assert_equal "$type" 'string'
+  @get limit "$record" '.limit'
+  assert_equal "$limit" '1'
 }

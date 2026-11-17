@@ -47,8 +47,8 @@ mute_language() { printf 'mute\n'; }
   run shellops_loaders
   assert_struct '[".","source","import"]'
 
-  @get at1 "$(shellops_roots)" SHELLOPS_DIR
-  assert_equal "$at1" "$SHELLOPS_DIR"
+  @get shellops_dir "$(shellops_roots)" SHELLOPS_DIR
+  assert_equal "$shellops_dir" "$SHELLOPS_DIR"
 }
 
 @test "providers: a vocabulary names no language and is never registered; loading twice is harmless" {
@@ -97,8 +97,8 @@ mute_language() { printf 'mute\n'; }
 }
 
 @test "testing__imports__shell__scan_targets: reads continuations and wrappers, never quotes, comments or heredocs" {
-  @arr at2 . source import
-  run testing__imports__shell__scan_targets "$TEST_DIR/fixtures/imports" "$at2" loads.sh
+  @arr names . source import
+  run testing__imports__shell__scan_targets "$TEST_DIR/fixtures/imports" "$names" loads.sh
   assert_success
   assert_line --index 0 "$(printf 'loads.sh\tlib/one.sh')"
   assert_line --index 1 "$(printf 'loads.sh\tlib/two.sh')"
@@ -110,8 +110,8 @@ mute_language() { printf 'mute\n'; }
 }
 
 @test "testing__imports__shell__scan_targets: nothing for no files" {
-  @arr at3 . source
-  run testing__imports__shell__scan_targets "$TEST_DIR/fixtures/imports" "$at3" ""
+  @arr names . source
+  run testing__imports__shell__scan_targets "$TEST_DIR/fixtures/imports" "$names" ""
   assert_success
   assert_output ""
 }
@@ -135,8 +135,8 @@ mute_language() { printf 'mute\n'; }
 
   # six.sh is on disk but not in the tracked list; three.sh and four.sh are
   # written under a root no provider declares.
-  @arr at4 lib/loads.sh lib/one.sh lib/two.sh lib/five.sh README.md
-  run testing__imports__import_edges "$at4"
+  @arr paths lib/loads.sh lib/one.sh lib/two.sh lib/five.sh README.md
+  run testing__imports__import_edges "$paths"
   assert_success
   assert_struct '[{"from":"lib/loads.sh","to":"lib/five.sh"},{"from":"lib/loads.sh","to":"lib/one.sh"},{"from":"lib/loads.sh","to":"lib/two.sh"}]'
 }
@@ -145,8 +145,8 @@ mute_language() { printf 'mute\n'; }
   setup_proj
   make_file README.md
 
-  @arr at5 README.md
-  run testing__imports__import_edges "$at5"
+  @arr files README.md
+  run testing__imports__import_edges "$files"
   assert_success
   assert_struct '[]'
 }
@@ -155,8 +155,8 @@ mute_language() { printf 'mute\n'; }
 # the helper, so the export stays out of the tests' own subshells.
 repo_edges() {
   export PROJ="$SHELLOPS_DIR"
-  @split __repo_edges__split_6 "$(git__tracked_files "$SHELLOPS_DIR")"
-  testing__imports__import_edges "$__repo_edges__split_6"
+  @split __repo_edges__parts "$(git__tracked_files "$SHELLOPS_DIR")"
+  testing__imports__import_edges "$__repo_edges__parts"
 }
 
 @test "testing__imports__import_edges: reads this repo's own imports through SHELLOPS_DIR" {
@@ -185,8 +185,8 @@ make_workspace_proj() {
 @test "testing__imports__import_edges: a crate's path and workspace dependencies are edges to the manifests they name" {
   make_workspace_proj
 
-  @arr at7 Cargo.toml a/Cargo.toml b/Cargo.toml c/Cargo.toml d/Cargo.toml a/src/lib.rs b/src/lib.rs
-  run testing__imports__import_edges "$at7"
+  @arr paths Cargo.toml a/Cargo.toml b/Cargo.toml c/Cargo.toml d/Cargo.toml a/src/lib.rs b/src/lib.rs
+  run testing__imports__import_edges "$paths"
   assert_success
   assert_struct '[{"from":"b/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"a/Cargo.toml"},{"from":"c/Cargo.toml","to":"b/Cargo.toml"},{"from":"d/Cargo.toml","to":"a/Cargo.toml"}]'
 }

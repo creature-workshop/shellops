@@ -28,8 +28,8 @@ FUN
 __gitlab__landing__open_reviews() {
   __gitlab__landing__open_reviews__endpoint="$(__gitlab__rest_url "$1" "$__gitlab__MERGE_REQUESTS_ENDPOINT")" || return 1
   __gitlab__landing__open_reviews__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
-  @obj __gitlab__landing__open_reviews__obj_1 '.state' opened '.target_branch' "$2"
-  __gitlab__landing__open_reviews__query="$(http__query_string "$__gitlab__landing__open_reviews__obj_1")"
+  @obj __gitlab__landing__open_reviews__filter '.state' opened '.target_branch' "$2"
+  __gitlab__landing__open_reviews__query="$(http__query_string "$__gitlab__landing__open_reviews__filter")"
   __gitlab__landing__open_reviews__open="$(__gitlab__rest_paginate \
     "$__gitlab__landing__open_reviews__endpoint" \
     "$__gitlab__landing__open_reviews__http_opts" \
@@ -115,10 +115,10 @@ FUN
 __gitlab__landing__start() {
   __gitlab__landing__start__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_PIPELINES_ENDPOINT")" || return 1
   __gitlab__landing__start__http_opts="$(__gitlab__landing__http_opts "$1")" || return 1
-  @obj __gitlab__landing__start__obj_2
+  @obj __gitlab__landing__start__body
   __gitlab__landing__start__pipeline="$(http__post \
     "$__gitlab__landing__start__endpoint" \
-    "$__gitlab__landing__start__obj_2" \
+    "$__gitlab__landing__start__body" \
     "$__gitlab__landing__start__http_opts"
   )" || return 1
 
@@ -148,17 +148,17 @@ __gitlab__landing__merge() {
   __gitlab__landing__merge__review="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_ENDPOINT")" || return 1
   __gitlab__landing__merge__endpoint="$(__gitlab__landing__endpoint "$1" "$__gitlab__MERGE_REQUEST_MERGE_ENDPOINT")" || return 1
 
-  @obj __gitlab__landing__merge__obj_3 '.squash' false
+  @obj __gitlab__landing__merge__unsquashed '.squash' false
   http__put \
     "$__gitlab__landing__merge__review" \
-    "$__gitlab__landing__merge__obj_3" \
+    "$__gitlab__landing__merge__unsquashed" \
     "$__gitlab__landing__merge__http_opts" \
     > /dev/null || return 1
 
-  @obj __gitlab__landing__merge__obj_4 '.sha' "$2" '.squash' false
+  @obj __gitlab__landing__merge__body '.sha' "$2" '.squash' false
   __gitlab__landing__merge__merged="$(http__put \
     "$__gitlab__landing__merge__endpoint" \
-    "$__gitlab__landing__merge__obj_4" \
+    "$__gitlab__landing__merge__body" \
     "$__gitlab__landing__merge__http_opts"
   )" || return 1
 
@@ -172,7 +172,7 @@ Fails when the options name no merge request, or the project cannot be
 resolved.
 FUN
 __gitlab__landing__endpoint() {
-  if @get __gitlab__landing__endpoint__get_5 "$1" '.review_number' ''; ! @defined "$__gitlab__landing__endpoint__get_5"; then
+  if @get __gitlab__landing__endpoint__review_number "$1" '.review_number' ''; ! @defined "$__gitlab__landing__endpoint__review_number"; then
     error "gitlab landing: missing review_number (MR iid)"
     return 1
   fi

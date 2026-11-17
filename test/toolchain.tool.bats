@@ -21,8 +21,8 @@ requirements() {
 @test "toolchain__tool__names: every tool plugin under lib, cursor-agent, claude-code and terraform among them" {
   run toolchain__tool__names
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.tool.op.sh' | wc -l)"
+  @len count "$output"
+  assert_equal "$count" "$(find "$SHELLOPS_DIR/lib" -name '*.tool.op.sh' | wc -l)"
   assert_output --partial '"cursor-agent"'
   assert_output --partial '"claude-code"'
   assert_output --partial '"terraform"'
@@ -30,8 +30,8 @@ requirements() {
 
 @test "every shipped tool plugin answers the required methods, install and uninstall" {
   __missing=""
-  @join at2 "$(toolchain__tool__names)" ' '
-  for __name in $at2; do
+  @join joined "$(toolchain__tool__names)" ' '
+  for __name in $joined; do
     for __method in install uninstall; do
       command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__method"
@@ -164,15 +164,15 @@ requirements() {
 @test "cursor-agent: its methods read the pinned version from the lock entry" {
   export CURSOR_AGENT_HOME="$BATS_TEST_TMPDIR/cursor-agent"
 
-  @obj at3 '.version' 9.9.9
-  run toolchain__tool__installed cursor-agent "$at3"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed cursor-agent "$version"
   assert_output false
 
   mkdir -p "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin"
   printf '#!/bin/sh\n' > "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
   chmod +x "$CURSOR_AGENT_HOME/cursor-agent-9.9.9/bin/agent"
-  @obj at4 '.version' 9.9.9
-  run toolchain__tool__installed cursor-agent "$at4"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed cursor-agent "$version"
   assert_output true
 }
 
@@ -182,15 +182,15 @@ requirements() {
   run toolchain__tool__summary claude-code
   assert_output --partial "The Claude Code CLI"
 
-  @obj at5 '.version' 9.9.9
-  run toolchain__tool__installed claude-code "$at5"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed claude-code "$version"
   assert_output false
 
   mkdir -p "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin"
   printf '#!/bin/sh\n' > "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin/claude"
   chmod +x "$CLAUDE_CODE_HOME/claude-code-9.9.9/bin/claude"
-  @obj at6 '.version' 9.9.9
-  run toolchain__tool__installed claude-code "$at6"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed claude-code "$version"
   assert_output true
 }
 
@@ -200,14 +200,14 @@ requirements() {
   run toolchain__tool__summary terraform
   assert_output --partial "Terraform"
 
-  @obj at7 '.version' 9.9.9
-  run toolchain__tool__installed terraform "$at7"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed terraform "$version"
   assert_output false
 
   mkdir -p "$TERRAFORM_HOME/terraform-9.9.9"
   printf '#!/bin/sh\n' > "$TERRAFORM_HOME/terraform-9.9.9/terraform"
   chmod +x "$TERRAFORM_HOME/terraform-9.9.9/terraform"
-  @obj at8 '.version' 9.9.9
-  run toolchain__tool__installed terraform "$at8"
+  @obj version '.version' 9.9.9
+  run toolchain__tool__installed terraform "$version"
   assert_output true
 }

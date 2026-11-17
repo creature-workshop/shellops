@@ -147,8 +147,8 @@ PUB_FUN
 promotion__site() {
   __promotion__site__sites="$(promotion__sites "$1")" || return 1
 
-  @null __promotion__site__null_1
-  @get __promotion__site__out "$__promotion__site__sites" ".\"$2\"" "$__promotion__site__null_1"
+  @null __promotion__site__missing
+  @get __promotion__site__out "$__promotion__site__sites" ".\"$2\"" "$__promotion__site__missing"
   println "$__promotion__site__out"
 }
 

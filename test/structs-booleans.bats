@@ -8,44 +8,44 @@ setup() {
 }
 
 @test "@true / @false: the struct booleans" {
-  @true at1
-  assert_equal "$at1" 'true'
-  @false at2
-  assert_equal "$at2" 'false'
+  @true yes
+  assert_equal "$yes" 'true'
+  @false no
+  assert_equal "$no" 'false'
 }
 
 @test "@true / @false: structs reads them back as booleans" {
-  @true at3
-  @typeof at4 "$at3"
-  assert_equal "$at4" 'boolean'
-  @false at5
-  @typeof at6 "$at5"
-  assert_equal "$at6" 'boolean'
+  @true yes
+  @typeof type "$yes"
+  assert_equal "$type" 'boolean'
+  @false no
+  @typeof type "$no"
+  assert_equal "$type" 'boolean'
 }
 
 @test "@null: the struct null, read back as one" {
-  @null at7
-  assert_equal "$at7" 'null'
-  @null at8
-  @typeof at9 "$at8"
-  assert_equal "$at9" 'null'
+  @null nothing
+  assert_equal "$nothing" 'null'
+  @null nothing
+  @typeof type "$nothing"
+  assert_equal "$type" 'null'
 }
 
 @test "@null: a value @defined refuses" {
-  @null at10
-  run @defined "$at10"
+  @null nothing
+  run @defined "$nothing"
   assert_failure
 }
 
 @test "@is_true: the struct true succeeds" {
-  @true at11
-  run @is_true "$at11"
+  @true yes
+  run @is_true "$yes"
   assert_success
 }
 
 @test "@is_true: false, empty, and null fail" {
-  @false at12
-  run @is_true "$at12"
+  @false no
+  run @is_true "$no"
   assert_failure
   run @is_true ""
   assert_failure
@@ -63,14 +63,14 @@ setup() {
 }
 
 @test "@is_false: the struct false succeeds" {
-  @false at13
-  run @is_false "$at13"
+  @false no
+  run @is_false "$no"
   assert_success
 }
 
 @test "@is_false: true fails" {
-  @true at14
-  run @is_false "$at14"
+  @true yes
+  run @is_false "$yes"
   assert_failure
 }
 
@@ -84,21 +84,21 @@ setup() {
 }
 
 @test "@not: each struct boolean prints the other" {
-  @true at15
-  run printing @not "$at15"
+  @true yes
+  run printing @not "$yes"
   assert_success
   assert_output 'false'
-  @false at16
-  run printing @not "$at16"
+  @false no
+  run printing @not "$no"
   assert_success
   assert_output 'true'
 }
 
 @test "@not: the result is still a struct boolean" {
-  @false at17
-  @not at18 "$at17"
-  @typeof at19 "$at18"
-  assert_equal "$at19" 'boolean'
+  @false no
+  @not value "$no"
+  @typeof type "$value"
+  assert_equal "$type" 'boolean'
 }
 
 @test "@not: a value that is not a struct boolean fails" {
@@ -175,14 +175,14 @@ setup() {
   assert_success
   assert_output 'false'
 
-  @equals at20 alpha beta
-  @not at21 "$at20"
-  assert_equal "$at21" 'true'
+  @equals value alpha beta
+  @not first "$value"
+  assert_equal "$first" 'true'
 }
 
 @test "@equals: the empty string equals itself and nothing else" {
-  @equals at22 "" ""
-  assert_equal "$at22" 'true'
-  @equals at23 "" --json
-  assert_equal "$at23" 'false'
+  @equals value "" ""
+  assert_equal "$value" 'true'
+  @equals value "" --json
+  assert_equal "$value" 'false'
 }

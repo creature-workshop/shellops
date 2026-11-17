@@ -102,8 +102,8 @@ run_args_prefix() {
 }
 
 @test "run_all: hands each ignore pattern to tarpaulin as --exclude-files" {
-  @arr at1 'src/bin/*' 'src/main.rs'
-  @set cfg "$(defaults)" '.ignore' "$at1"
+  @arr ignore 'src/bin/*' 'src/main.rs'
+  @set cfg "$(defaults)" '.ignore' "$ignore"
 
   run tarpaulin_run_all "$cfg"
   assert_output "$(run_args_prefix) --exclude-files src/bin/* --exclude-files src/main.rs --workspace"
@@ -117,8 +117,8 @@ run_args_prefix() {
 }
 
 @test "run_all: cargo_args replaces the default instrumented-run arguments" {
-  @arr at2 --features ml-features
-  @set cfg "$(defaults)" '.cargo_args' "$at2"
+  @arr cargo_args --features ml-features
+  @set cfg "$(defaults)" '.cargo_args' "$cargo_args"
 
   run tarpaulin_run_all "$cfg"
   assert_output "cargo tarpaulin --engine llvm --features ml-features --out json --output-dir $TEST_PROJ/target/coverage/tarpaulin --workspace"
@@ -180,30 +180,30 @@ run_args_prefix() {
 @test "suite_defaults: cargo's defaults under the tarpaulin id, with report dir and cargo args" {
   cfg="$(defaults)"
 
-  @get at3 "$cfg" '.runner'
-  assert_equal "$at3" "tarpaulin"
-  @get at4 "$cfg" '.glob'
-  assert_equal "$at4" "*.rs"
-  @get at5 "$cfg" '.report_dir'
-  assert_equal "$at5" "target/coverage/tarpaulin"
-  @get at6 "$cfg" '.cargo_args'
-  @join at7 "$at6" ' '
-  assert_equal "$at7" "--no-default-features --locked"
+  @get runner "$cfg" '.runner'
+  assert_equal "$runner" "tarpaulin"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
+  @get report_dir "$cfg" '.report_dir'
+  assert_equal "$report_dir" "target/coverage/tarpaulin"
+  @get cargo_args "$cfg" '.cargo_args'
+  @join joined "$cargo_args" ' '
+  assert_equal "$joined" "--no-default-features --locked"
 }
 
 @test "suite_schema: pins the runner const and declares the coverage options" {
   schema="$(tarpaulin_suite_schema)"
 
-  @get at8 "$schema" '.properties.runner.const'
-  assert_equal "$at8" "tarpaulin"
-  at9="$(has_member "$schema" .properties ignore)"
-  assert_equal "$at9" "true"
-  at10="$(has_member "$schema" .properties report_dir)"
-  assert_equal "$at10" "true"
-  at11="$(has_member "$schema" .properties cargo_args)"
-  assert_equal "$at11" "true"
-  @get at12 "$schema" '.additionalProperties'
-  assert_equal "$at12" "false"
+  @get runner_const "$schema" '.properties.runner.const'
+  assert_equal "$runner_const" "tarpaulin"
+  has_ignore="$(has_member "$schema" .properties ignore)"
+  assert_equal "$has_ignore" "true"
+  has_report_dir="$(has_member "$schema" .properties report_dir)"
+  assert_equal "$has_report_dir" "true"
+  has_cargo_args="$(has_member "$schema" .properties cargo_args)"
+  assert_equal "$has_cargo_args" "true"
+  @get additional_properties "$schema" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
 }
 
 @test "strategies: delegates to cargo's" {
@@ -217,30 +217,30 @@ run_args_prefix() {
 
   report="$(tarpaulin_coverage_summary "$cfg")"
 
-  @get at13 "$report" '.metric'
-  assert_equal "$at13" "lines"
-  @get at14 "$report" '.totals.covered'
-  assert_equal "$at14" "8"
-  @get at15 "$report" '.totals.total'
-  assert_equal "$at15" "15"
-  @get at16 "$report" '.files."src/lib.rs".covered'
-  assert_equal "$at16" "8"
-  @get at17 "$report" '.files."src/lib.rs".total'
-  assert_equal "$at17" "10"
-  @get at18 "$report" '.files."src/cli.rs".covered'
-  assert_equal "$at18" "0"
-  @get at19 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at19" "unit"
-  @get at20 "$report" '.files."src/lib.rs".runner'
-  assert_equal "$at20" "tarpaulin"
+  @get metric "$report" '.metric'
+  assert_equal "$metric" "lines"
+  @get covered "$report" '.totals.covered'
+  assert_equal "$covered" "8"
+  @get total "$report" '.totals.total'
+  assert_equal "$total" "15"
+  @get src_covered "$report" '.files."src/lib.rs".covered'
+  assert_equal "$src_covered" "8"
+  @get src_total "$report" '.files."src/lib.rs".total'
+  assert_equal "$src_total" "10"
+  @get files_src_covered "$report" '.files."src/cli.rs".covered'
+  assert_equal "$files_src_covered" "0"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "unit"
+  @get runner "$report" '.files."src/lib.rs".runner'
+  assert_equal "$runner" "tarpaulin"
 }
 
 @test "coverage_summary: attributes to the runner id when the config names no suite" {
   write_report
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  @get at21 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at21" "tarpaulin"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "tarpaulin"
 }
 
 @test "coverage_summary: fails when the suite has not been run" {
@@ -285,8 +285,8 @@ write_outside_report() {
   write_report_to "$TEST_PROJ/target/coverage/tarpaulin" '{"files": [{"path": ["src", "lib.rs"], "covered": 1, "coverable": 2}], "covered": 1, "coverable": 2}'
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  at22="$(key_names "$report" .files)"
-  assert_equal "$at22" "src/lib.rs"
+  files="$(key_names "$report" .files)"
+  assert_equal "$files" "src/lib.rs"
 }
 
 @test "run_all: an ignore glob with a space stays one argument" {
@@ -299,21 +299,21 @@ write_outside_report() {
 }
 
 @test "run_all: an empty cargo_args list adds nothing" {
-  @arr at23
-  @set cfg "$(defaults)" '.cargo_args' "$at23"
+  @arr no_cargo_args
+  @set cfg "$(defaults)" '.cargo_args' "$no_cargo_args"
 
   run tarpaulin_run_all "$cfg"
   assert_output "$(no_args_prefix) --workspace"
 }
 
 @test "run_all: an empty ignore adds no exclusion" {
-  @set at24 "$(defaults)" '.ignore' ''
-  run tarpaulin_run_all "$at24"
+  @set no_ignore "$(defaults)" '.ignore' ''
+  run tarpaulin_run_all "$no_ignore"
   assert_output "$(run_args_prefix) --workspace"
 
-  @arr at25
-  @set at26 "$(defaults)" '.ignore' "$at25"
-  run tarpaulin_run_all "$at26"
+  @arr no_ignore
+  @set with_ignore "$(defaults)" '.ignore' "$no_ignore"
+  run tarpaulin_run_all "$with_ignore"
   assert_output "$(run_args_prefix) --workspace"
 }
 
@@ -349,11 +349,11 @@ write_outside_report() {
 @test "suite_defaults: keeps cargo's discovery and glob" {
   cfg="$(defaults)"
 
-  @get at27 "$cfg" '.discovery'
-  @join at28 "$at27" ','
-  assert_equal "$at28" "native"
-  @get at29 "$cfg" '.glob'
-  assert_equal "$at29" "*.rs"
+  @get discovery "$cfg" '.discovery'
+  @join joined "$discovery" ','
+  assert_equal "$joined" "native"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
 }
 
 @test "discover_all and discover: delegate to cargo's, arguments intact" {
@@ -371,35 +371,35 @@ write_outside_report() {
   write_empty_report
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  @get at30 "$report" '.files'
-  @len at31 "$at30"
-  assert_equal "$at31" "0"
-  @get at32 "$report" '.totals.covered'
-  assert_equal "$at32" "0"
-  @get at33 "$report" '.totals.total'
-  assert_equal "$at33" "0"
+  @get files "$report" '.files'
+  @len count "$files"
+  assert_equal "$count" "0"
+  @get covered "$report" '.totals.covered'
+  assert_equal "$covered" "0"
+  @get total "$report" '.totals.total'
+  assert_equal "$total" "0"
 }
 
 @test "coverage_summary: a file outside the workspace keeps its absolute path" {
   write_outside_report
 
   report="$(tarpaulin_coverage_summary "$(defaults)")"
-  at34="$(key_names "$report" .files)"
-  assert_equal "$at34" "/opt/dep/src/lib.rs"
+  files="$(key_names "$report" .files)"
+  assert_equal "$files" "/opt/dep/src/lib.rs"
 }
 
 @test "coverage_summary: attributes to the suite name an effective config carries" {
   write_report
-  @obj at35 '.runner' tarpaulin
-  @obj at36 '.cov' "$at35"
-  effective="$(testing__effective_suites "$at36")"
+  @obj first '.runner' tarpaulin
+  @obj second '.cov' "$first"
+  effective="$(testing__effective_suites "$second")"
 
-  @get at37 "$effective" '.cov'
-  report="$(tarpaulin_coverage_summary "$at37")"
-  @get at38 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at38" "cov"
-  @get at39 "$report" '.files."src/lib.rs".runner'
-  assert_equal "$at39" "tarpaulin"
+  @get cov "$effective" '.cov'
+  report="$(tarpaulin_coverage_summary "$cov")"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "cov"
+  @get runner "$report" '.files."src/lib.rs".runner'
+  assert_equal "$runner" "tarpaulin"
 }
 
 @test "coverage_summary: a report_dir override is where the summary reads from" {
@@ -412,8 +412,8 @@ write_outside_report() {
 }
 
 @test "run_all: an empty pattern inside the ignore list is dropped" {
-  @arr at40 'src/bin/*' ''
-  @set cfg "$(defaults)" '.ignore' "$at40"
+  @arr ignore 'src/bin/*' ''
+  @set cfg "$(defaults)" '.ignore' "$ignore"
 
   run tarpaulin_run_all "$cfg"
   assert_output "$(run_args_prefix) --exclude-files src/bin/* --workspace"

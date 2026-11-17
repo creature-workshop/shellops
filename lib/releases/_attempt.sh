@@ -91,13 +91,13 @@ __releases__attempt__announce() {
 Prints the outcome of an attempt that has not run a tier yet.
 FUN
 __releases__attempt__outcome() {
-  @arr __releases__attempt__outcome__arr_1
-  @null __releases__attempt__outcome__null_2
+  @arr __releases__attempt__outcome__earned
+  @null __releases__attempt__outcome__stopped
   @obj __releases__attempt__outcome__out \
     '.candidate' "$1" \
     '.version' "$2" \
-    '.earned' "$__releases__attempt__outcome__arr_1" \
-    '.stopped' "$__releases__attempt__outcome__null_2"
+    '.earned' "$__releases__attempt__outcome__earned" \
+    '.stopped' "$__releases__attempt__outcome__stopped"
   println "$__releases__attempt__outcome__out"
 }
 
@@ -159,9 +159,9 @@ __releases__attempt__add_earned() {
 Prints true while the <outcome> has not stopped, false once it has.
 FUN
 __releases__attempt__running() {
-  @get __releases__attempt__running__get_8 "$1" '.stopped'
-  @null __releases__attempt__running__null_9
-  @succeeds __releases__attempt__running__out [ "$__releases__attempt__running__get_8" = "$__releases__attempt__running__null_9" ]
+  @get __releases__attempt__running__stopped "$1" '.stopped'
+  @null __releases__attempt__running__absent
+  @succeeds __releases__attempt__running__out [ "$__releases__attempt__running__stopped" = "$__releases__attempt__running__absent" ]
   println "$__releases__attempt__running__out"
 }
 
@@ -204,9 +204,9 @@ Usage: releases__attempt__tiers
 PUB_FUN
 releases__attempt__tiers() {
   # shellcheck disable=SC2046  # the tier words split into one element each
-  @arr __releases__attempt__tiers__arr_10 $(versions__tier_words)
-  @arr __releases__attempt__tiers__arr_11
-  @reduce __releases__attempt__tiers__out __releases__attempt__keep_automatic "$__releases__attempt__tiers__arr_10" "$__releases__attempt__tiers__arr_11"
+  @arr __releases__attempt__tiers__words $(versions__tier_words)
+  @arr __releases__attempt__tiers__empty
+  @reduce __releases__attempt__tiers__out __releases__attempt__keep_automatic "$__releases__attempt__tiers__words" "$__releases__attempt__tiers__empty"
   # shellcheck disable=SC2046 # the tier words split into the array's elements on purpose
   println "$__releases__attempt__tiers__out"
 }
@@ -375,8 +375,8 @@ Usage: releases__attempt__earned <candidate> <tier>
 PUB_FUN
 releases__attempt__earned() {
   __releases__attempt__earned__tags="$(git__tags)" || return 1
-  @arr __releases__attempt__earned__arr_12
-  @reduce __releases__attempt__earned__records __releases__attempt__pick_record "$__releases__attempt__earned__tags" "$__releases__attempt__earned__arr_12" "$1" "$2"
+  @arr __releases__attempt__earned__empty
+  @reduce __releases__attempt__earned__records __releases__attempt__pick_record "$__releases__attempt__earned__tags" "$__releases__attempt__earned__empty" "$1" "$2"
   if @empty "$__releases__attempt__earned__records"; then
     printf '\n'
     return 0
@@ -411,7 +411,7 @@ __releases__attempt__is_record_of() {
     println "$__releases__attempt__is_record_of__out"
     return 0
   }
-  if @get __releases__attempt__is_record_of__get_13 "$__releases__attempt__is_record_of__parsed" '.pre_type' ''; [ "$__releases__attempt__is_record_of__get_13" != "$3" ]; then
+  if @get __releases__attempt__is_record_of__pre_type "$__releases__attempt__is_record_of__parsed" '.pre_type' ''; [ "$__releases__attempt__is_record_of__pre_type" != "$3" ]; then
     @false __releases__attempt__is_record_of__out
     println "$__releases__attempt__is_record_of__out"
     return 0

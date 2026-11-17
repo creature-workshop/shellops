@@ -94,8 +94,8 @@ graphql__paginate() {
     )" || return 1
 
     @get __graphql__paginate__connection "$__graphql__paginate__data" "$__graphql__paginate__data_path"
-    @arr __graphql__paginate__arr_1
-    @get __graphql__paginate__nodes "$__graphql__paginate__connection" '.nodes' '.edges' "$__graphql__paginate__arr_1"
+    @arr __graphql__paginate__edges
+    @get __graphql__paginate__nodes "$__graphql__paginate__connection" '.nodes' '.edges' "$__graphql__paginate__edges"
     @get __graphql__paginate__has_next "$__graphql__paginate__connection" '.pageInfo.hasNextPage'
     @get __graphql__paginate__end_cursor "$__graphql__paginate__connection" '.pageInfo.endCursor'
 
@@ -112,17 +112,17 @@ graphql__paginate() {
 }
 
 __graphql__has_errors() {
-  @arr __graphql__has_errors__arr_2
-  @get __graphql__has_errors__errors "$1" '.errors' "$__graphql__has_errors__arr_2"
-  @len __graphql__has_errors__len_3 "$__graphql__has_errors__errors"
-  @succeeds __graphql__has_errors__out [ "$__graphql__has_errors__len_3" -gt 0 ]
+  @arr __graphql__has_errors__no_errors
+  @get __graphql__has_errors__errors "$1" '.errors' "$__graphql__has_errors__no_errors"
+  @len __graphql__has_errors__count "$__graphql__has_errors__errors"
+  @succeeds __graphql__has_errors__out [ "$__graphql__has_errors__count" -gt 0 ]
   println "$__graphql__has_errors__out"
 }
 
 __graphql__log_errors() {
-  @arr __graphql__log_errors__arr_4
-  @get __graphql__log_errors__errors "$1" '.errors' "$__graphql__log_errors__arr_4"
-  @pluck __graphql__log_errors__pluck_5 "$__graphql__log_errors__errors" '.message'
-  @join __graphql__log_errors__messages "$__graphql__log_errors__pluck_5" "; "
+  @arr __graphql__log_errors__no_errors
+  @get __graphql__log_errors__errors "$1" '.errors' "$__graphql__log_errors__no_errors"
+  @pluck __graphql__log_errors__message "$__graphql__log_errors__errors" '.message'
+  @join __graphql__log_errors__messages "$__graphql__log_errors__message" "; "
   error "GraphQL query to $2 failed: $__graphql__log_errors__messages"
 }

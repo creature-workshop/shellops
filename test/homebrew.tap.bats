@@ -77,8 +77,8 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  @obj at1 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at1"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool 1.0.0"
   assert_output --partial "Wrote Formula/tool.rb 1.0.0 to https://git.test/ksoft/homebrew-tap.git."
@@ -97,8 +97,8 @@ tap_target() {
   release 1.1.0-rc.1
   write_tarballs tool 1.1.0-rc.1
 
-  @obj at2 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at2"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool-pre 1.1.0-rc.1"
 
@@ -115,8 +115,8 @@ tap_target() {
   git_w tag -a -m v2.0.0 v2.0.0
   write_tarballs tool 2.0.0
 
-  @obj at3 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at3"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool 2.0.0"
 
@@ -129,9 +129,9 @@ tap_target() {
   release 1.1.0-rc.1
   write_tarballs cli 1.1.0-rc.1
 
-  @set at4 "$(tap_target)" '.artifact' cli
-  @obj at5 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$at4" "$at5"
+  @set options "$(tap_target)" '.artifact' cli
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$options" "$commit"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://oauth2:tok@git.test/ksoft/homebrew-tap.git tool-pre 1.1.0-rc.1"
 
@@ -146,9 +146,9 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  @set at6 "$(tap_target)" '.asset_url' https://pkgs.test/tool/1.0.0
-  @obj at7 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$at6" "$at7"
+  @set options "$(tap_target)" '.asset_url' https://pkgs.test/tool/1.0.0
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$options" "$commit"
   assert_success
 
   run cat "$FORMULA"
@@ -160,8 +160,8 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  @obj at8 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at8"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_success
   assert_equal "$(cat "$PUSHES")" "https://git.test/ksoft/homebrew-tap.git tool 1.0.0"
 }
@@ -170,9 +170,9 @@ tap_target() {
   release 1.0.0
   write_tarballs tool 1.0.0
 
-  @obj at9 '.kind' homebrew-tap '.outdir' "$DIST"
-  @obj at10 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$at9" "$at10"
+  @obj homebrew '.kind' homebrew-tap '.outdir' "$DIST"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$homebrew" "$commit"
   assert_failure
   assert_output --partial "a site names its tap, and this one does not"
   assert_equal "$(cat "$PUSHES")" ""
@@ -185,8 +185,8 @@ tap_target() {
   tagged="$(git_w rev-parse HEAD)"
   git_w commit -q --allow-empty -m "after the tag"
 
-  @obj at11 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at11"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_failure
   assert_output --partial "the recorded tag 1.0.0 is at ${tagged}, not at"
   assert_equal "$(cat "$PUSHES")" ""
@@ -196,8 +196,8 @@ tap_target() {
   release 1.0.0
   printf 'x\n' > "$DIST/tool-1.0.0-x86_64-apple-darwin.tar.gz"
 
-  @obj at12 '.commit' "$(git_w rev-parse HEAD)"
-  run sites__put tap "$(tap_target)" "$at12"
+  @obj commit '.commit' "$(git_w rev-parse HEAD)"
+  run sites__put tap "$(tap_target)" "$commit"
   assert_failure
   assert_output --partial "tarball not found"
   assert_equal "$(cat "$PUSHES")" ""

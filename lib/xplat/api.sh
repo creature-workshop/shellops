@@ -117,8 +117,8 @@ PUB_FUN
 xplat__build_triples() {
   __xplat__build_triples__targets="$(__xplat__resolve_build_target_config)"
 
-  @arr __xplat__build_triples__arr_1
-  @reduce __xplat__build_triples__out __xplat__concat_target_triples "$__xplat__build_triples__targets" "$__xplat__build_triples__arr_1"
+  @arr __xplat__build_triples__empty
+  @reduce __xplat__build_triples__out __xplat__concat_target_triples "$__xplat__build_triples__targets" "$__xplat__build_triples__empty"
   println "$__xplat__build_triples__out"
 }
 

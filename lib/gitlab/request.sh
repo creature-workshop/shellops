@@ -100,13 +100,13 @@ payload (separate from the top-level GraphQL .errors that graphql__request
 already handles). Surface them with the operation name for debugging.
 FUN
 __gitlab__check_mutation_errors() {
-  @arr __gitlab__check_mutation_errors__arr_1
-  @get __gitlab__check_mutation_errors__errors "$1" ".${2}.errors" "$__gitlab__check_mutation_errors__arr_1"
+  @arr __gitlab__check_mutation_errors__no_errors
+  @get __gitlab__check_mutation_errors__errors "$1" ".${2}.errors" "$__gitlab__check_mutation_errors__no_errors"
   @len __gitlab__check_mutation_errors__count "$__gitlab__check_mutation_errors__errors"
 
   if [ "$__gitlab__check_mutation_errors__count" -gt 0 ]; then
-    @join __gitlab__check_mutation_errors__join_2 "$__gitlab__check_mutation_errors__errors" "; "
-    error "GitLab ${2} mutation failed: $__gitlab__check_mutation_errors__join_2"
+    @join __gitlab__check_mutation_errors__joined "$__gitlab__check_mutation_errors__errors" "; "
+    error "GitLab ${2} mutation failed: $__gitlab__check_mutation_errors__joined"
     return 1
   fi
 }

@@ -42,9 +42,9 @@ testing__metrics__emit() {
     return 0
   fi
 
-  @get __testing__metrics__emit__get_1 "$__testing__metrics__emit__run" '.started_at'
+  @get __testing__metrics__emit__started_at "$__testing__metrics__emit__run" '.started_at'
   __testing__metrics__emit__name="$(__testing__metrics__filename \
-    "$__testing__metrics__emit__get_1")"
+    "$__testing__metrics__emit__started_at")"
   __testing__metrics__emit__file="$__testing__metrics__emit__dir/$__testing__metrics__emit__name"
   if ! __testing__metrics__write "$__testing__metrics__emit__record" "$__testing__metrics__emit__file"; then
     warn "testing/metrics: cannot write $__testing__metrics__emit__file; no record written."
@@ -83,9 +83,9 @@ __testing__metrics__run_block() {
   @let "$1" __testing__metrics__run_block__ started started_at
   @let "$2" __testing__metrics__run_block__ status dispatch
 
-  @wrap __testing__metrics__run_block__wrap_2 "$__testing__metrics__run_block__id"
+  @wrap __testing__metrics__run_block__wrapped_id "$__testing__metrics__run_block__id"
   @obj __testing__metrics__run_block__out \
-    '.id' "$__testing__metrics__run_block__wrap_2" \
+    '.id' "$__testing__metrics__run_block__wrapped_id" \
     '.started_at' "$__testing__metrics__run_block__started_at" \
     '.duration_seconds' "$(__testing__metrics__elapsed "$__testing__metrics__run_block__started")" \
     '.status' "$__testing__metrics__run_block__status" \
@@ -192,9 +192,9 @@ count, and reporting 0 would read as "ran nothing".
   $1 suite rows   $2 field path
 FUN
 __testing__metrics__sum_counts() {
-  @pluck __testing__metrics__sum_counts__pluck_3 "$1" "$2"
-  @filter __testing__metrics__sum_counts__counted "$__testing__metrics__sum_counts__pluck_3" silt__text_is_not . null
-  if @len __testing__metrics__sum_counts__len_4 "$__testing__metrics__sum_counts__counted"; [ "$__testing__metrics__sum_counts__len_4" -eq 0 ]; then
+  @pluck __testing__metrics__sum_counts__values "$1" "$2"
+  @filter __testing__metrics__sum_counts__counted "$__testing__metrics__sum_counts__values" silt__text_is_not . null
+  if @len __testing__metrics__sum_counts__count "$__testing__metrics__sum_counts__counted"; [ "$__testing__metrics__sum_counts__count" -eq 0 ]; then
     @null __testing__metrics__sum_counts__out
     println "$__testing__metrics__sum_counts__out"
     return 0

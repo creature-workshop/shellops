@@ -32,7 +32,7 @@ __forgejo__paginate() {
   while :; do
     __forgejo__paginate__result="$(http__get "${1}?page=${__forgejo__paginate__page}&limit=${__forgejo__COMMENT_PAGE_LIMIT}" "$2")" || return 1
     @concat __forgejo__paginate__all "$__forgejo__paginate__all" "$__forgejo__paginate__result"
-    if @len __forgejo__paginate__len_1 "$__forgejo__paginate__result"; [ "$__forgejo__paginate__len_1" -lt "$__forgejo__COMMENT_PAGE_LIMIT" ]; then
+    if @len __forgejo__paginate__count "$__forgejo__paginate__result"; [ "$__forgejo__paginate__count" -lt "$__forgejo__COMMENT_PAGE_LIMIT" ]; then
       break
     fi
     __forgejo__paginate__page=$((__forgejo__paginate__page + 1))

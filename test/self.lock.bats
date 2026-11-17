@@ -62,15 +62,15 @@ setup() {
 }
 
 @test "self__lock__set_seeds: keeps the sections the lock already holds" {
-  @obj at1 '.first' true
-  self__lock__set_section alpha "$at1" "$OWNER"
+  @obj second '.first' true
+  self__lock__set_section alpha "$second" "$OWNER"
   self__lock__set_seeds 7 8 "$OWNER"
 
   run self__lock__read "$OWNER"
-  @get at2 "$output" '.seeds.doc'
-  assert_equal "$at2" "7"
-  @get at3 "$output" '.alpha.first'
-  assert_equal "$at3" "true"
+  @get doc "$output" '.seeds.doc'
+  assert_equal "$doc" "7"
+  @get first "$output" '.alpha.first'
+  assert_equal "$first" "true"
 }
 
 @test "self__lock__write: a lock that already reads so is left untouched" {
@@ -85,20 +85,20 @@ setup() {
   assert_success
   assert_struct "{}"
 
-  @obj at4 '.latest' 1.2.3
-  self__lock__set_section release "$at4" "$OWNER"
-  @obj at5 '.id' in-1 '.address' abc@intake.linear.app
-  @obj at6 '.["docs@example.com"]' "$at5"
-  self__lock__set_section intake "$at6" "$OWNER"
-  @obj at7 '.first' true
-  self__lock__set_section alpha "$at7" "$OWNER"
+  @obj first '.latest' 1.2.3
+  self__lock__set_section release "$first" "$OWNER"
+  @obj first '.id' in-1 '.address' abc@intake.linear.app
+  @obj value '.["docs@example.com"]' "$first"
+  self__lock__set_section intake "$value" "$OWNER"
+  @obj first '.first' true
+  self__lock__set_section alpha "$first" "$OWNER"
   self__lock__set_seeds 42 43 "$OWNER"
   run self__lock__get_section intake "$OWNER"
   assert_success
-  @get at8 "$output" '."docs@example.com".id'
-  assert_equal "$at8" "in-1"
-  @get at9 "$output" '."docs@example.com".address'
-  assert_equal "$at9" "abc@intake.linear.app"
+  @get id "$output" '."docs@example.com".id'
+  assert_equal "$id" "in-1"
+  @get address "$output" '."docs@example.com".address'
+  assert_equal "$address" "abc@intake.linear.app"
 
   run cat "$OWNER/.ops/lock"
   assert_line --index 1 '  "seeds": {'
@@ -107,6 +107,6 @@ setup() {
   assert_line --index 14 '  "release": {'
 
   run self__lock__get_section release "$OWNER"
-  @get at10 "$output" '.latest'
-  assert_equal "$at10" "1.2.3"
+  @get latest "$output" '.latest'
+  assert_equal "$latest" "1.2.3"
 }

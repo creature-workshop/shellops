@@ -30,15 +30,15 @@ setup() {
 }
 
 @test "@is_regex: a wrapped expression that compiles is one; a bare expression and an unclosed group are not" {
-  @wrap at1 'a|b'
-  run @is_regex "$at1"
+  @wrap wrapped 'a|b'
+  run @is_regex "$wrapped"
   assert_success
 
   run @is_regex 'a|b'
   assert_failure
 
-  @wrap at2 '('
-  run @is_regex "$at2"
+  @wrap wrapped '('
+  run @is_regex "$wrapped"
   assert_failure
 }
 
@@ -55,13 +55,13 @@ setup() {
 @test "regex__literal: every metacharacter is escaped, so the text matches itself and nothing else" {
   run regex__literal 'a.b*(c)[d]{1}+?|^$'
   assert_success
-  @wrap at3 'a\.b\*\(c\)\[d\]\{1\}\+\?\|\^\$'
-  assert_output "$at3"
+  @wrap release 'a\.b\*\(c\)\[d\]\{1\}\+\?\|\^\$'
+  assert_output "$release"
 
   run regex__literal 'x\y'
   assert_success
-  @wrap at4 'x\\y'
-  assert_output "$at4"
+  @wrap wrapped 'x\\y'
+  assert_output "$wrapped"
 
   literal="$(regex__literal 'a.b')"
   run regex__matches "$literal" 'a.b'
@@ -76,8 +76,8 @@ setup() {
   assert_success
   assert_output '"(OPS|BIZ)"'
 
-  @arr at5
-  run regex__any "$at5"
+  @arr empty
+  run regex__any "$empty"
   assert_failure
   assert_output --partial "at least one part"
 }
@@ -120,8 +120,8 @@ setup() {
 }
 
 @test "regex__matches: true when the text matches anywhere, false when it does not, and a failure for an expression that does not compile" {
-  @arr at6 "$(regex__literal OPS-)" "$(@regex '[0-9]+')"
-  pattern="$(regex__seq "$at6")"
+  @arr value "$(regex__literal OPS-)" "$(@regex '[0-9]+')"
+  pattern="$(regex__seq "$value")"
   run regex__matches "$pattern" 'see OPS-12'
   assert_success
   assert_output true
@@ -130,8 +130,8 @@ setup() {
   assert_success
   assert_output false
 
-  @wrap at7 '('
-  run regex__matches "$at7" 'anything'
+  @wrap wrapped '('
+  run regex__matches "$wrapped" 'anything'
   assert_failure
   assert_output --partial "does not compile"
 }

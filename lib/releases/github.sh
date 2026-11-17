@@ -40,12 +40,12 @@ manifest.json.
 Usage: releases__release_github_options
 PUB_FUN
 releases__release_github_options() {
-  @arr __releases__release_github_options__arr_1
+  @arr __releases__release_github_options__artifacts
   @obj __releases__release_github_options__out \
     '.tag'       "" \
     '.owner'     "$(manifest__get org)" \
     '.repo'      "$(manifest__get repo)" \
-    '.artifacts' "$__releases__release_github_options__arr_1" \
+    '.artifacts' "$__releases__release_github_options__artifacts" \
     '.outdir'    "." \
     '.gate'      "beta" \
     '.body'      "" \
@@ -124,9 +124,9 @@ releases__release_publish_github() {
   __releases__release_publish_github__artifacts="$(__releases__github__artifacts_with_checksums "$1")"
   __releases__release_publish_github__counts="$(releases__release_github_upload_missing "$1" "$__releases__release_publish_github__release" "$__releases__release_publish_github__artifacts")" || return 1
 
-  @get __releases__release_publish_github__get_2 "$__releases__release_publish_github__counts" '.uploaded'
-  @get __releases__release_publish_github__get_3 "$__releases__release_publish_github__counts" '.present'
-  log "Published GitHub release $__releases__release_publish_github__tag: $__releases__release_publish_github__get_2 uploaded, $__releases__release_publish_github__get_3 already there"
+  @get __releases__release_publish_github__uploaded "$__releases__release_publish_github__counts" '.uploaded'
+  @get __releases__release_publish_github__present "$__releases__release_publish_github__counts" '.present'
+  log "Published GitHub release $__releases__release_publish_github__tag: $__releases__release_publish_github__uploaded uploaded, $__releases__release_publish_github__present already there"
 }
 
 : <<'FUN'
@@ -164,8 +164,8 @@ __releases__github__release() {
   @get __releases__github__release__tag "$1" '.tag'
   __releases__github__release__existing="$(github__release_for_tag "$1")" || return 1
   if @defined "$__releases__github__release__existing"; then
-    @get __releases__github__release__get_4 "$__releases__github__release__existing" '.id'
-    log "GitHub already carries the release for $__releases__github__release__tag (id $__releases__github__release__get_4)"
+    @get __releases__github__release__existing_id "$__releases__github__release__existing" '.id'
+    log "GitHub already carries the release for $__releases__github__release__tag (id $__releases__github__release__existing_id)"
     println "$__releases__github__release__existing"
     return 0
   fi
@@ -174,8 +174,8 @@ __releases__github__release() {
   @get __releases__github__release__id "$__releases__github__release__created" '.id' ''
   if ! @defined "$__releases__github__release__id"; then
     error "Failed to create the GitHub release for $__releases__github__release__tag. Response:"
-    @dump __releases__github__release__dump_5 "$__releases__github__release__created"
-    error "$__releases__github__release__dump_5"
+    @dump __releases__github__release__response "$__releases__github__release__created"
+    error "$__releases__github__release__response"
     return 1
   fi
 
@@ -208,7 +208,7 @@ Prints the options' artifacts with their SHA256SUMS appended, written to the
 options' outdir.
 FUN
 __releases__github__artifacts_with_checksums() {
-  @get __releases__github__artifacts_with_checksums__get_6 "$1" '.outdir' '.'
-  @get __releases__github__artifacts_with_checksums__get_7 "$1" '.artifacts'
-  tarball__with_checksums "$__releases__github__artifacts_with_checksums__get_6" "$__releases__github__artifacts_with_checksums__get_7"
+  @get __releases__github__artifacts_with_checksums__outdir "$1" '.outdir' '.'
+  @get __releases__github__artifacts_with_checksums__artifacts "$1" '.artifacts'
+  tarball__with_checksums "$__releases__github__artifacts_with_checksums__outdir" "$__releases__github__artifacts_with_checksums__artifacts"
 }

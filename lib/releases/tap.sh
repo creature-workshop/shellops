@@ -95,8 +95,8 @@ FUN
 __releases__tap__site() {
   @let "$1" __releases__tap__site__ tap asset_url artifact outdir
 
-  @obj __releases__tap__site__obj_1 '.kind' homebrew-tap '.tap' "$__releases__tap__site__tap"
-  @patch __releases__tap__site__out "$__releases__tap__site__obj_1" \
+  @obj __releases__tap__site__base '.kind' homebrew-tap '.tap' "$__releases__tap__site__tap"
+  @patch __releases__tap__site__out "$__releases__tap__site__base" \
     '.asset_url' "$__releases__tap__site__asset_url" \
     '.artifact'  "$__releases__tap__site__artifact" \
     '.outdir'    "$__releases__tap__site__outdir"

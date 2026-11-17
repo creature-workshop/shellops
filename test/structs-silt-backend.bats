@@ -115,11 +115,11 @@ on_silt() {
 
 @test "merge: the right map wins a key, and the arrays option combines two lists" {
   run on_silt '
-    @merge m1 "{\"a\":1,\"b\":2}" "{\"b\":3,\"c\":4}"; println "$m1"
+    @merge merged "{\"a\":1,\"b\":2}" "{\"b\":3,\"c\":4}"; println "$merged"
     @obj concat ".arrays" concat
-    @merge m2 "{\"t\":[1]}" "{\"t\":[1,2]}" "$concat"; println "$m2"
+    @merge merged "{\"t\":[1]}" "{\"t\":[1,2]}" "$concat"; println "$merged"
     @obj union ".arrays" union
-    @merge m3 "{\"t\":[1]}" "{\"t\":[1,2]}" "$union"; println "$m3"
+    @merge merged "{\"t\":[1]}" "{\"t\":[1,2]}" "$union"; println "$merged"
   '
   assert_success
   assert_output "$(printf '0."a":int=1\n0."b":int=3\n0."c":int=4\n0."t":list\n1.0:int=1\n1.1:int=1\n1.2:int=2\n0."t":list\n1.0:int=1\n1.1:int=2')"
@@ -127,9 +127,9 @@ on_silt() {
 
 @test "deepmerge: nested maps merge, and the arrays option reaches every depth" {
   run on_silt '
-    @deepmerge m1 "{\"a\":{\"x\":1}}" "{\"a\":{\"y\":2}}"; println "$m1"
+    @deepmerge deep "{\"a\":{\"x\":1}}" "{\"a\":{\"y\":2}}"; println "$deep"
     @obj concat ".arrays" concat
-    @deepmerge m2 "{\"a\":{\"t\":[1]}}" "{\"a\":{\"t\":[2]}}" "$concat"; println "$m2"
+    @deepmerge deep "{\"a\":{\"t\":[1]}}" "{\"a\":{\"t\":[2]}}" "$concat"; println "$deep"
   '
   assert_success
   assert_output "$(printf '0."a":map\n1."x":int=1\n1."y":int=2\n0."a":map\n1."t":list\n2.0:int=1\n2.1:int=2')"

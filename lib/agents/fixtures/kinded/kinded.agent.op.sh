@@ -9,7 +9,7 @@ DOC
   @token_env_name() { printf 'KINDED_KEY\n'; }
   @run() { @obj __run__out '.agent_id' k1 '.run_id' r1 '.url' ''; println "$__run__out"; }
   @followup() { @obj __followup__out '.run_id' r2; println "$__followup__out"; }
-  @get_run() { @arr __agent_kinded__arr_1; @obj __get_run__out '.status' FINISHED '.result' 'done' '.reviews' "$__agent_kinded__arr_1"; println "$__get_run__out"; }
+  @get_run() { @arr __get_run__reviews; @obj __get_run__out '.status' FINISHED '.result' 'done' '.reviews' "$__get_run__reviews"; println "$__get_run__out"; }
   @list_agents() { @arr __list_agents__out; println "$__list_agents__out"; }
   @list_runs() { @arr __list_runs__out; println "$__list_runs__out"; }
   @cancel() { @obj __cancel__out '.id' "$3"; println "$__cancel__out"; }

@@ -51,9 +51,9 @@ to remove from, so area/new is dropped when no longer due.
 Usage: labels__universe "$areas"
 PUB_FUN
 labels__universe() {
-  @keys __labels__universe__keys_1 "$1"
-  @push __labels__universe__push_2 "$(labels__from_areas "$__labels__universe__keys_1")" "$__labels__apply__NEW_LABEL"
-  @unique __labels__universe__out "$__labels__universe__push_2"
+  @keys __labels__universe__keys "$1"
+  @push __labels__universe__with_new "$(labels__from_areas "$__labels__universe__keys")" "$__labels__apply__NEW_LABEL"
+  @unique __labels__universe__out "$__labels__universe__with_new"
   println "$__labels__universe__out"
 }
 
@@ -76,9 +76,9 @@ PUB_FUN
 labels__plan() {
   __labels__plan__config="$(areas__load_areas_config)"
   if ! @defined "$__labels__plan__config"; then
-    @arr __labels__plan__arr_3
-    @arr __labels__plan__arr_4
-    @obj __labels__plan__out '.add' "$__labels__plan__arr_3" '.remove' "$__labels__plan__arr_4"
+    @arr __labels__plan__empty_add
+    @arr __labels__plan__empty_remove
+    @obj __labels__plan__out '.add' "$__labels__plan__empty_add" '.remove' "$__labels__plan__empty_remove"
     println "$__labels__plan__out"
     return 0
   fi
@@ -98,9 +98,9 @@ labels__plan() {
   @intersect __labels__plan__unmapped_added "$__labels__plan__unmapped" "$2"
 
   __labels__plan__add="$__labels__plan__established"
-  if @len __labels__plan__len_5 "$__labels__plan__unestablished"; @len __labels__plan__len_6 "$__labels__plan__unmapped_added"; [ "$__labels__plan__len_5" -gt 0 ] || [ "$__labels__plan__len_6" -gt 0 ]; then
-    @push __labels__plan__push_7 "$__labels__plan__established" "$__labels__apply__NEW_LABEL"
-    @unique __labels__plan__add "$__labels__plan__push_7"
+  if @len __labels__plan__unestablished_count "$__labels__plan__unestablished"; @len __labels__plan__unmapped_added_count "$__labels__plan__unmapped_added"; [ "$__labels__plan__unestablished_count" -gt 0 ] || [ "$__labels__plan__unmapped_added_count" -gt 0 ]; then
+    @push __labels__plan__with_new "$__labels__plan__established" "$__labels__apply__NEW_LABEL"
+    @unique __labels__plan__add "$__labels__plan__with_new"
   fi
 
   __labels__plan__universe="$(labels__universe "$__labels__plan__areas")"
@@ -313,7 +313,7 @@ __labels__apply__read_label_pages() {
     @concat __labels__apply__read_label_pages__all \
       "$__labels__apply__read_label_pages__all" \
       "$__labels__apply__read_label_pages__result"
-    if @len __labels__apply__read_label_pages__len_8 "$__labels__apply__read_label_pages__result"; [ "$__labels__apply__read_label_pages__len_8" -lt "$__labels__apply__PAGE_SIZE" ]; then
+    if @len __labels__apply__read_label_pages__count "$__labels__apply__read_label_pages__result"; [ "$__labels__apply__read_label_pages__count" -lt "$__labels__apply__PAGE_SIZE" ]; then
       break
     fi
     __labels__apply__read_label_pages__page=$((__labels__apply__read_label_pages__page + 1))

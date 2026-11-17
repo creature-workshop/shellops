@@ -510,6 +510,15 @@
             ]
           }
         },
+        "naming": {
+          "source": "lib/naming",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/digit-name.bats"
+            ]
+          }
+        },
         "golang": {
           "source": "lib/golang",
           "full_suite": false,
@@ -1315,6 +1324,7 @@
               "test/ci-git-present.bats",
               "test/ci-jq-absent.bats",
               "test/install.bats",
+              "test/migrate-at-verbs.bats",
               "test/promotion.api.bats",
               "test/releases.candidate.bats",
               "test/releases.reach.bats",

@@ -107,9 +107,9 @@ __forgejo__render_endpoint() {
     esac
 
     case "$__forgejo__render_endpoint__key" in
-      owner) @get __forgejo__render_endpoint__get_1 "$2" '.owner' "$(manifest__get org)"; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__get_1" ;;
-      repo)  @get __forgejo__render_endpoint__get_2 "$2" '.repo' "$(manifest__get repo)"; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__get_2" ;;
-      *)     @get __forgejo__render_endpoint__get_3 "$2" ".$__forgejo__render_endpoint__key" ''; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__get_3" ;;
+      owner) @get __forgejo__render_endpoint__owner "$2" '.owner' "$(manifest__get org)"; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__owner" ;;
+      repo)  @get __forgejo__render_endpoint__repo "$2" '.repo' "$(manifest__get repo)"; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__repo" ;;
+      *)     @get __forgejo__render_endpoint__field "$2" ".$__forgejo__render_endpoint__key" ''; __forgejo__render_endpoint__value="$__forgejo__render_endpoint__field" ;;
     esac
 
     __forgejo__render_endpoint__url="$(string__replace "$__forgejo__render_endpoint__url" ":$__forgejo__render_endpoint__key:" "$__forgejo__render_endpoint__value")"
@@ -119,14 +119,14 @@ __forgejo__render_endpoint() {
 __forgejo__release_endpoint() {
   @let "$1" __forgejo__release_endpoint__ owner repo
   if ! @defined "$__forgejo__release_endpoint__owner"; then
-    __forgejo__release_endpoint__dump_4="$(forge__base__options_without_token "$1")"
-    error "Cannot format release endpoint. No owner is defined: $__forgejo__release_endpoint__dump_4"
+    __forgejo__release_endpoint__options="$(forge__base__options_without_token "$1")"
+    error "Cannot format release endpoint. No owner is defined: $__forgejo__release_endpoint__options"
     return 1
   fi
 
   if ! @defined "$__forgejo__release_endpoint__repo"; then
-    __forgejo__release_endpoint__dump_5="$(forge__base__options_without_token "$1")"
-    error "Cannot format release endpoint. No repo is defined: $__forgejo__release_endpoint__dump_5"
+    __forgejo__release_endpoint__options="$(forge__base__options_without_token "$1")"
+    error "Cannot format release endpoint. No repo is defined: $__forgejo__release_endpoint__options"
     return 1
   fi
 
@@ -150,8 +150,8 @@ __forgejo__pull_requests_endpoint() {
     || __forgejo__pull_requests_endpoint__repo="$(manifest__get repo)"
 
   if ! @defined "$__forgejo__pull_requests_endpoint__owner" || ! @defined "$__forgejo__pull_requests_endpoint__repo"; then
-    __forgejo__pull_requests_endpoint__dump_6="$(forge__base__options_without_token "$1")"
-    error "Cannot create pull requests endpoint. Missing owner or repo: $__forgejo__pull_requests_endpoint__dump_6"
+    __forgejo__pull_requests_endpoint__options="$(forge__base__options_without_token "$1")"
+    error "Cannot create pull requests endpoint. Missing owner or repo: $__forgejo__pull_requests_endpoint__options"
     return 1
   fi
 
@@ -160,7 +160,7 @@ __forgejo__pull_requests_endpoint() {
 }
 
 __forgejo__pull_request_endpoint() {
-  if @get __forgejo__pull_request_endpoint__get_7 "$1" '.review_number'; ! @defined "$__forgejo__pull_request_endpoint__get_7"; then
+  if @get __forgejo__pull_request_endpoint__review_number "$1" '.review_number'; ! @defined "$__forgejo__pull_request_endpoint__review_number"; then
     error "Cannot create PR endpoint. Pull request number is undefined"
     return 1
   fi
@@ -169,7 +169,7 @@ __forgejo__pull_request_endpoint() {
 }
 
 __forgejo__pull_reviews_endpoint() {
-  if @get __forgejo__pull_reviews_endpoint__get_8 "$1" '.review_number'; ! @defined "$__forgejo__pull_reviews_endpoint__get_8"; then
+  if @get __forgejo__pull_reviews_endpoint__review_number "$1" '.review_number'; ! @defined "$__forgejo__pull_reviews_endpoint__review_number"; then
     error "Cannot create pull reviews endpoint. Pull request number is undefined"
     return 1
   fi
@@ -178,7 +178,7 @@ __forgejo__pull_reviews_endpoint() {
 }
 
 __forgejo__comments_endpoint() {
-  if @get __forgejo__comments_endpoint__get_9 "$1" '.issue_number'; ! @defined "$__forgejo__comments_endpoint__get_9"; then
+  if @get __forgejo__comments_endpoint__issue_number "$1" '.issue_number'; ! @defined "$__forgejo__comments_endpoint__issue_number"; then
     error "Cannot create comments endpoint. Issue number is undefined"
     return 1
   fi
@@ -189,8 +189,8 @@ __forgejo__comments_endpoint() {
 __forgejo__labels_endpoint() {
   @let "$1" __forgejo__labels_endpoint__ owner repo
   if ! @defined "$__forgejo__labels_endpoint__owner" || ! @defined "$__forgejo__labels_endpoint__repo"; then
-    __forgejo__labels_endpoint__dump_10="$(forge__base__options_without_token "$1")"
-    error "Cannot format labels endpoint. Missing owner or repo: $__forgejo__labels_endpoint__dump_10"
+    __forgejo__labels_endpoint__options="$(forge__base__options_without_token "$1")"
+    error "Cannot format labels endpoint. Missing owner or repo: $__forgejo__labels_endpoint__options"
     return 1
   fi
 
@@ -201,8 +201,8 @@ __forgejo__labels_endpoint() {
 __forgejo__label_endpoint() {
   @let "$1" __forgejo__label_endpoint__ owner repo label_id
   if ! @defined "$__forgejo__label_endpoint__owner" || ! @defined "$__forgejo__label_endpoint__repo" || ! @defined "$__forgejo__label_endpoint__label_id"; then
-    __forgejo__label_endpoint__dump_11="$(forge__base__options_without_token "$1")"
-    error "Cannot format label endpoint. Missing owner, repo, or label_id: $__forgejo__label_endpoint__dump_11"
+    __forgejo__label_endpoint__options="$(forge__base__options_without_token "$1")"
+    error "Cannot format label endpoint. Missing owner, repo, or label_id: $__forgejo__label_endpoint__options"
     return 1
   fi
 
@@ -211,7 +211,7 @@ __forgejo__label_endpoint() {
 }
 
 __forgejo__org_repos_endpoint() {
-  if @get __forgejo__org_repos_endpoint__get_12 "$1" '.org'; ! @defined "$__forgejo__org_repos_endpoint__get_12"; then
+  if @get __forgejo__org_repos_endpoint__org "$1" '.org'; ! @defined "$__forgejo__org_repos_endpoint__org"; then
     error "Cannot format org repos endpoint. Missing org."
     return 1
   fi
@@ -227,6 +227,6 @@ __forgejo__raw_file_endpoint() {
   fi
 
   @unlet __forgejo__raw_file_endpoint__ owner repo
-  @set __forgejo__raw_file_endpoint__set_13 "$1" '.filepath' "$2"
-  __forgejo__render_endpoint "$__forgejo__RAW_FILE_ENDPOINT" "$__forgejo__raw_file_endpoint__set_13"
+  @set __forgejo__raw_file_endpoint__with_filepath "$1" '.filepath' "$2"
+  __forgejo__render_endpoint "$__forgejo__RAW_FILE_ENDPOINT" "$__forgejo__raw_file_endpoint__with_filepath"
 }

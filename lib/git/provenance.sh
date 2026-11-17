@@ -52,9 +52,9 @@ git__provenance() {
     "$__git__provenance__patches" \
     "$__git__provenance__branch" \
     "$__git__provenance__masked"
-  if @null __git__provenance__null_1; [ "$__git__provenance__offender" = "$__git__provenance__null_1" ]; then
-    @len __git__provenance__len_2 "$__git__provenance__commits"
-    @obj __git__provenance__out '.clean' true '.commits' "$__git__provenance__len_2"
+  if @null __git__provenance__absent; [ "$__git__provenance__offender" = "$__git__provenance__absent" ]; then
+    @len __git__provenance__count "$__git__provenance__commits"
+    @obj __git__provenance__out '.clean' true '.commits' "$__git__provenance__count"
     println "$__git__provenance__out"
     return 0
   fi
@@ -137,8 +137,8 @@ __git__provenance__patch_on_target() {
 @any predicate: succeeds when the patch id element $1 (wrapped) equals $2.
 FUN
 __git__provenance__patch_id_eq() {
-  @unwrap __git__provenance__patch_id_eq__unwrap_3 "$1"
-  [ "$__git__provenance__patch_id_eq__unwrap_3" = "$2" ]
+  @unwrap __git__provenance__patch_id_eq__text "$1"
+  [ "$__git__provenance__patch_id_eq__text" = "$2" ]
 }
 
 : <<'FUN'

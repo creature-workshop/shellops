@@ -183,15 +183,15 @@ cargo__find_crate() {
     return 1
   fi
 
-  @get __cargo__find_crate__get_1 "$__cargo__find_crate__pkg" '.manifest_path'
-  dirname "$__cargo__find_crate__get_1"
+  @get __cargo__find_crate__package_manifest "$__cargo__find_crate__pkg" '.manifest_path'
+  dirname "$__cargo__find_crate__package_manifest"
 }
 
 __cargo__match_crate_name() {
   __cargo__match_crate_name__element="$1"
   __cargo__match_crate_name__target="$2"
-  @get __cargo__match_crate_name__get_2 "$__cargo__match_crate_name__element" '.name'
-  [ "$__cargo__match_crate_name__get_2" = "$__cargo__match_crate_name__target" ]
+  @get __cargo__match_crate_name__name "$__cargo__match_crate_name__element" '.name'
+  [ "$__cargo__match_crate_name__name" = "$__cargo__match_crate_name__target" ]
 }
 
 : <<'PUB_FUN'
@@ -494,11 +494,11 @@ cargo__workspace_sync_manifests() {
   __cargo__SYNC_MANIFESTS_INTERNAL_DEPS="$(cargo__workspace_get_internal_deps "${1:-}")" || return 1
   @pluck __cargo__SYNC_MANIFESTS_CONSUMERS "$__cargo__SYNC_MANIFESTS_INTERNAL_DEPS" '.consumer'
 
-  @arr __cargo__workspace_sync_manifests__arr_3 "$__cargo__SYNC_MANIFESTS_WORKSPACE_TOML"
-  @concat __cargo__workspace_sync_manifests__concat_4 \
-    "$__cargo__workspace_sync_manifests__arr_3" \
+  @arr __cargo__workspace_sync_manifests__workspace "$__cargo__SYNC_MANIFESTS_WORKSPACE_TOML"
+  @concat __cargo__workspace_sync_manifests__joined \
+    "$__cargo__workspace_sync_manifests__workspace" \
     "$__cargo__SYNC_MANIFESTS_CONSUMERS"
-  @unique __cargo__workspace_sync_manifests__out "$__cargo__workspace_sync_manifests__concat_4"
+  @unique __cargo__workspace_sync_manifests__out "$__cargo__workspace_sync_manifests__joined"
   println "$__cargo__workspace_sync_manifests__out"
 }
 

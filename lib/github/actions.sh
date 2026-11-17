@@ -144,7 +144,7 @@ github__wait_for_run_result() {
     __github__wait_for_run_result__attempt=$((__github__wait_for_run_result__attempt + 1))
   done
 
-  @get __github__wait_for_run_result__get_1 "$__github__wait_for_run_result__options" '.run_id'
-  error "Timed out waiting for run $__github__wait_for_run_result__get_1 to complete"
+  @get __github__wait_for_run_result__run_id "$__github__wait_for_run_result__options" '.run_id'
+  error "Timed out waiting for run $__github__wait_for_run_result__run_id to complete"
   return 1
 }

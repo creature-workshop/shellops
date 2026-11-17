@@ -108,8 +108,8 @@ at the ops.lock entry that provisions it if it is missing.
 usage: vercel__assert_cli
 PUB_FUN
 vercel__assert_cli() {
-  @obj __vercel__assert_cli__obj_1 '.version' '<version>'
-  self__assert_tool vercel script "$__vercel__assert_cli__obj_1" \
+  @obj __vercel__assert_cli__spec '.version' '<version>'
+  self__assert_tool vercel script "$__vercel__assert_cli__spec" \
     "" \
     "The CLI runs on Node; provision that with the node tool."
 }

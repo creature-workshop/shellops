@@ -52,11 +52,11 @@ main() {
   __main__files="$(tarball__with_checksums "$(tarball__artifacts_dir "$ARG_ARTIFACTS_FILE")" "$ARG_ARTIFACTS")"
   __main__counts="$(forgejo__publish_package_files "$__main__options" "$__main__files")" || exit 1
 
-  @get __main__get_1 "$__main__options" '.owner'
-  @get __main__get_2 "$__main__options" '.package'
-  @get __main__get_3 "$__main__counts" '.uploaded'
-  @get __main__get_4 "$__main__counts" '.present'
-  log "Published $__main__get_1/$__main__get_2 $ARG_VERSION on Forgejo: $__main__get_3 uploaded, $__main__get_4 already there"
+  @get __main__owner "$__main__options" '.owner'
+  @get __main__package "$__main__options" '.package'
+  @get __main__uploaded "$__main__counts" '.uploaded'
+  @get __main__present "$__main__counts" '.present'
+  log "Published $__main__owner/$__main__package $ARG_VERSION on Forgejo: $__main__uploaded uploaded, $__main__present already there"
 }
 
 validate_args() {
@@ -69,7 +69,7 @@ validate_args() {
     error "FORGEJO_PACKAGE_TOKEN is not set"
     exit 1
   fi
-  if @len __validate_args__len_5 "$ARG_ARTIFACTS"; [ "$__validate_args__len_5" -eq 0 ]; then
+  if @len __validate_args__count "$ARG_ARTIFACTS"; [ "$__validate_args__count" -eq 0 ]; then
     error "nothing to publish: give --artifacts <file> or artifact paths"
     log "$USAGE"
     exit 1
@@ -83,9 +83,9 @@ packaging is the build's job (lib/tarball) and this action ships only what a
 build produced.
 FUN
 refuse_directory() {
-  if @unwrap __refuse_directory__unwrap_6 "$1"; [ -d "$__refuse_directory__unwrap_6" ]; then
-    @unwrap __refuse_directory__unwrap_7 "$1"
-    error "publish-package: $__refuse_directory__unwrap_7 is a directory; package it in the build (tarball_package) and publish the archive"
+  @unwrap __refuse_directory__text "$1"
+  if [ -d "$__refuse_directory__text" ]; then
+    error "publish-package: $__refuse_directory__text is a directory; package it in the build (tarball_package) and publish the archive"
     exit 1
   fi
 }
@@ -131,7 +131,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) @wrap __parse_args__wrap_8 "$1"; @push __parse_args__push_9 "$ARG_ARTIFACTS" "$__parse_args__wrap_8"; ARG_ARTIFACTS="$__parse_args__push_9" ;;
+      *) @wrap __parse_args__artifact "$1"; @push __parse_args__artifacts "$ARG_ARTIFACTS" "$__parse_args__artifact"; ARG_ARTIFACTS="$__parse_args__artifacts" ;;
     esac
     shift
   done

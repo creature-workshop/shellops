@@ -73,13 +73,13 @@ origin_tag_commit() {
 }
 
 @test "releases__attempt__tiers: the tiers above dev that auto-promote-until lets the pipeline earn" {
-  @join at1 "$(releases__attempt__tiers)" ' '
-  assert_equal "$at1" "alpha beta rc"
+  @join joined "$(releases__attempt__tiers)" ' '
+  assert_equal "$joined" "alpha beta rc"
 
   json_file_with "$WORK/manifest.json" "$WORK/m.json" '."auto-promote-until"' '"beta"' && mv "$WORK/m.json" "$WORK/manifest.json"
   @obj __manifest__API_CACHE
-  @join at2 "$(releases__attempt__tiers)" ' '
-  assert_equal "$at2" "alpha beta"
+  @join joined "$(releases__attempt__tiers)" ' '
+  assert_equal "$joined" "alpha beta"
 }
 
 @test "releases__attempt__version: the version of the lock's latest at the candidate, and a refusal for a commit with no lock" {
@@ -96,13 +96,13 @@ origin_tag_commit() {
 
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_success
-  @get at3 "$output" '.version'
-  assert_equal "$at3" "0.67.0"
-  @get at4 "$output" '.stopped'
-  assert_equal "$at4" "null"
-  @get at5 "$output" '.earned'
-  @join at6 "$at5" ' '
-  assert_equal "$at6" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
+  @get version "$output" '.version'
+  assert_equal "$version" "0.67.0"
+  @get stopped "$output" '.stopped'
+  assert_equal "$stopped" "null"
+  @get earned "$output" '.earned'
+  @join joined "$earned" ' '
+  assert_equal "$joined" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
 
   assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   for tag in 0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc; do
@@ -123,11 +123,11 @@ origin_tag_commit() {
   RED=beta
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_failure
-  @get at7 "$output" '.stopped'
-  assert_equal "$at7" "beta"
-  @get at8 "$output" '.earned'
-  @join at9 "$at8" ' '
-  assert_equal "$at9" "0.67.0-1.alpha"
+  @get stopped "$output" '.stopped'
+  assert_equal "$stopped" "beta"
+  @get earned "$output" '.earned'
+  @join joined "$earned" ' '
+  assert_equal "$joined" "0.67.0-1.alpha"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha"
   assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "0"
   ALPHA="$(origin_tag_commit 0.67.0-1.alpha)"
@@ -136,9 +136,9 @@ origin_tag_commit() {
   : > "$PROVED"
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_success
-  @get at10 "$output" '.earned'
-  @join at11 "$at10" ' '
-  assert_equal "$at11" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
+  @get output_earned "$output" '.earned'
+  @join joined "$output_earned" ' '
+  assert_equal "$joined" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   assert_equal "$(origin_tag_commit 0.67.0-1.alpha)" "$ALPHA"
   assert_equal "$(cat "$PROVED")" "$(printf '%s 0.67.0-1.beta\n%s 0.67.0-1.rc' "$CANDIDATE" "$CANDIDATE")"
@@ -150,11 +150,11 @@ origin_tag_commit() {
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_failure
   [[ "$stderr" == *"0.67.0-1.beta could not be promoted to the beta sites"* ]]
-  @get at13 "$output" '.stopped'
-  assert_equal "$at13" "beta"
-  @get at14 "$output" '.earned'
-  @join at15 "$at14" ' '
-  assert_equal "$at15" "0.67.0-1.alpha"
+  @get stopped "$output" '.stopped'
+  assert_equal "$stopped" "beta"
+  @get earned "$output" '.earned'
+  @join joined "$earned" ' '
+  assert_equal "$joined" "0.67.0-1.alpha"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta"
   assert_equal "$(cat "$PUT")" "$(printf '0.67.0-1.alpha\n0.67.0-1.beta')"
   assert_equal "$(git -C "$WORK" ls-remote origin refs/heads/certified | wc -l)" "0"
@@ -165,9 +165,9 @@ origin_tag_commit() {
   : > "$PUT"
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_success
-  @get at16 "$output" '.earned'
-  @join at17 "$at16" ' '
-  assert_equal "$at17" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
+  @get output_earned "$output" '.earned'
+  @join joined "$output_earned" ' '
+  assert_equal "$joined" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha 0.67.0-1.beta 0.67.0-1.rc"
   assert_equal "$(origin_tag_commit 0.67.0-1.beta)" "$BETA"
   assert_equal "$(cat "$PROVED")" "$CANDIDATE 0.67.0-1.rc"
@@ -193,8 +193,8 @@ origin_tag_commit() {
   run --separate-stderr releases__attempt__run "$CANDIDATE"
   assert_failure
   [[ "$stderr" == *"another attempt earned the name on a different candidate"* ]]
-  @get at12 "$output" '.stopped'
-  assert_equal "$at12" "alpha"
+  @get stopped "$output" '.stopped'
+  assert_equal "$stopped" "alpha"
   assert_equal "$(origin_tags)" "0.67.0-1.alpha"
   assert_equal "$(git_w rev-parse "0.67.0-1.alpha^")" "$OTHER"
 }

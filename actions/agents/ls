@@ -44,15 +44,15 @@ main() {
 Prints one line for the agent record $1: id, status, latest run id, name.
 FUN
 print_agent() {
-  @get __print_agent__get_1 "$1" '.id' ''
-  @get __print_agent__get_2 "$1" '.status' ''
-  @get __print_agent__get_3 "$1" '.latestRunId' ''
-  @get __print_agent__get_4 "$1" '.name' ''
+  @get __print_agent__id "$1" '.id' ''
+  @get __print_agent__status "$1" '.status' ''
+  @get __print_agent__run_id "$1" '.latestRunId' ''
+  @get __print_agent__name "$1" '.name' ''
   printf '%s\t%s\t%s\t%s\n' \
-    "$__print_agent__get_1" \
-    "$__print_agent__get_2" \
-    "$__print_agent__get_3" \
-    "$__print_agent__get_4"
+    "$__print_agent__id" \
+    "$__print_agent__status" \
+    "$__print_agent__run_id" \
+    "$__print_agent__name"
 }
 
 parse_args() {
@@ -61,7 +61,7 @@ parse_args() {
       -h|--help) log "$USAGE"; exit 0 ;;
       --provider) ARG_PROVIDER="$2"; shift ;;
       --limit) ARG_LIMIT="$2"; shift ;;
-      --json) @true __parse_args__true_5; ARG_JSON="$__parse_args__true_5" ;;
+      --json) @true __parse_args__json; ARG_JSON="$__parse_args__json" ;;
       *)
         error "Unknown option: $1"
         log "$USAGE"

@@ -1111,10 +1111,10 @@ JSON
 @test "attach_reached: a resolver that answers with nothing fails rather than running nothing" {
   testing__attach_tests() { printf '\n'; }
 
-  @obj at1
-  @obj at2
-  @false at3
-  run __testing__dispatch__attach_reached "$at1" '["actions"]' "$at2" "$at3"
+  @obj empty
+  @obj first
+  @false no
+  run __testing__dispatch__attach_reached "$empty" '["actions"]' "$first" "$no"
   assert_failure
   assert_output --partial "produced no selection"
 }
@@ -1122,20 +1122,20 @@ JSON
 @test "attach_reached: a resolver that answers with garbage fails rather than running nothing" {
   testing__attach_tests() { printf 'jq: error: not json\n'; }
 
-  @obj at4
-  @obj at5
-  @false at6
-  run __testing__dispatch__attach_reached "$at4" '["actions"]' "$at5" "$at6"
+  @obj empty
+  @obj first
+  @false no
+  run __testing__dispatch__attach_reached "$empty" '["actions"]' "$first" "$no"
   assert_failure
   assert_output --partial "produced no selection"
 }
 
 @test "plan_scoped: an empty but valid selection is a no-op plan, not a failure" {
   skip "quarantined by OPS-1309 until OPS-1266: flakes under load in the full suite"
-  @obj at7
-  @obj at8
-  @obj at9
-  run __testing__dispatch__plan_scoped "$at7" "$at8" "$at9" '["actions"]'
+  @obj empty
+  @obj first
+  @obj second
+  run __testing__dispatch__plan_scoped "$empty" "$first" "$second" '["actions"]'
   assert_success
   assert_output --partial "nothing to run"
 }
@@ -1263,7 +1263,7 @@ JSON
 load_claiming_selector() {
   @selector.ggg() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @arr __load_claiming_selector__arr_10 test/z.bats; @obj __load_claiming_selector__obj_11 '.unit' "$__load_claiming_selector__arr_10"; @arr __load_claiming_selector__arr_12 stray.sh; @arr __load_claiming_selector__arr_13 stray.sh; @difference __load_claiming_selector__difference_14 "$1" "$__load_claiming_selector__arr_13"; @obj __select__out '.tests' "$__load_claiming_selector__obj_11" '.claimed' "$__load_claiming_selector__arr_12" '.unclaimed' "$__load_claiming_selector__difference_14"; println "$__select__out"; }
+    @select() { @arr __load_claiming_selector__unit test/z.bats; @obj __load_claiming_selector__tests '.unit' "$__load_claiming_selector__unit"; @arr __load_claiming_selector__claimed stray.sh; @arr __load_claiming_selector__value stray.sh; @difference __load_claiming_selector__unclaimed "$1" "$__load_claiming_selector__value"; @obj __select__out '.tests' "$__load_claiming_selector__tests" '.claimed' "$__load_claiming_selector__claimed" '.unclaimed' "$__load_claiming_selector__unclaimed"; println "$__select__out"; }
   }
   testing__selectors__load ggg
 }
@@ -1272,7 +1272,7 @@ load_claiming_selector() {
 load_advisory_selector() {
   @selector.jjj() {
     @confidence() { printf 'advisory\n'; }
-    @select() { @arr __load_advisory_selector__arr_15 test/adv.bats; @obj __load_advisory_selector__obj_16 '.unit' "$__load_advisory_selector__arr_15"; @arr __load_advisory_selector__arr_17 stray.sh; @arr __load_advisory_selector__arr_18; @obj __select__out '.tests' "$__load_advisory_selector__obj_16" '.claimed' "$__load_advisory_selector__arr_17" '.unclaimed' "$__load_advisory_selector__arr_18"; println "$__select__out"; }
+    @select() { @arr __load_advisory_selector__unit test/adv.bats; @obj __load_advisory_selector__tests '.unit' "$__load_advisory_selector__unit"; @arr __load_advisory_selector__claimed stray.sh; @arr __load_advisory_selector__unclaimed; @obj __select__out '.tests' "$__load_advisory_selector__tests" '.claimed' "$__load_advisory_selector__claimed" '.unclaimed' "$__load_advisory_selector__unclaimed"; println "$__select__out"; }
   }
   testing__selectors__load jjj
 }
@@ -1362,7 +1362,7 @@ JSON
   # is left out, and only what the ground truth selects runs.
   @selector.hhh() {
     @confidence() { printf 'ground_truth\n'; }
-    @select() { @arr at19 test/z.bats; @obj at20 '.unit' "$at19"; @arr at21; @obj __select__out '.tests' "$at20" '.claimed' "$1" '.unclaimed' "$at21"; println "$__select__out"; }
+    @select() { @arr unit test/z.bats; @obj tests '.unit' "$unit"; @arr unclaimed; @obj __select__out '.tests' "$tests" '.claimed' "$1" '.unclaimed' "$unclaimed"; println "$__select__out"; }
   }
   testing__selectors__load hhh
 

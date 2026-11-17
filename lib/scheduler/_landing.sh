@@ -82,7 +82,7 @@ PUB_FUN
 scheduler__landing__transitions() {
   __scheduler__landing__transitions__table="$(__scheduler__landing__load "$__scheduler__landing__TRANSITIONS")" || return 1
   __scheduler__landing__transitions__problems="$(__scheduler__landing__problems "$__scheduler__landing__transitions__table")"
-  if @len __scheduler__landing__transitions__len_1 "$__scheduler__landing__transitions__problems"; ! @is_zero "$__scheduler__landing__transitions__len_1"; then
+  if @len __scheduler__landing__transitions__count "$__scheduler__landing__transitions__problems"; ! @is_zero "$__scheduler__landing__transitions__count"; then
     @foreach __scheduler__landing__report "$__scheduler__landing__transitions__problems"
     return 1
   fi
@@ -106,11 +106,11 @@ args:
 PUB_FUN
 scheduler__landing__decide() {
   __scheduler__landing__decide__table="$(scheduler__landing__transitions)" || return 1
-  @arr __scheduler__landing__decide__arr_2
-  @get __scheduler__landing__decide__requests "$1" '.merge_requests' "$__scheduler__landing__decide__arr_2"
-  @arr __scheduler__landing__decide__arr_3
-  @reduce __scheduler__landing__decide__problems __scheduler__landing__status_problem "$__scheduler__landing__decide__requests" "$__scheduler__landing__decide__arr_3"
-  if @len __scheduler__landing__decide__len_4 "$__scheduler__landing__decide__problems"; ! @is_zero "$__scheduler__landing__decide__len_4"; then
+  @arr __scheduler__landing__decide__merge_requests
+  @get __scheduler__landing__decide__requests "$1" '.merge_requests' "$__scheduler__landing__decide__merge_requests"
+  @arr __scheduler__landing__decide__empty_problems
+  @reduce __scheduler__landing__decide__problems __scheduler__landing__status_problem "$__scheduler__landing__decide__requests" "$__scheduler__landing__decide__empty_problems"
+  if @len __scheduler__landing__decide__count "$__scheduler__landing__decide__problems"; ! @is_zero "$__scheduler__landing__decide__count"; then
     @foreach __scheduler__landing__report "$__scheduler__landing__decide__problems"
     return 1
   fi
@@ -123,8 +123,8 @@ scheduler__landing__decide() {
   @mapi __scheduler__landing__decide__placed __scheduler__landing__place "$__scheduler__landing__decide__queue" "$1" || return 1
   @concat __scheduler__landing__decide__walk "$__scheduler__landing__decide__placed" "$__scheduler__landing__decide__out"
 
-  @arr __scheduler__landing__decide__arr_5
-  @reduce __scheduler__landing__decide__out __scheduler__landing__step "$__scheduler__landing__decide__walk" "$__scheduler__landing__decide__arr_5" "$__scheduler__landing__decide__table" "$1"
+  @arr __scheduler__landing__decide__empty_out
+  @reduce __scheduler__landing__decide__out __scheduler__landing__step "$__scheduler__landing__decide__walk" "$__scheduler__landing__decide__empty_out" "$__scheduler__landing__decide__table" "$1"
   println "$__scheduler__landing__decide__out"
 }
 
@@ -166,15 +166,15 @@ the first that holds of stacked, unapproved, conflicts and red, or nothing
 when it is in the queue.
 FUN
 __scheduler__landing__membership() {
-  if @get __scheduler__landing__membership__get_7 "$1" '.target' ''; @get __scheduler__landing__membership__get_8 "$2" '.trunk.branch' ''; [ "$__scheduler__landing__membership__get_7" != "$__scheduler__landing__membership__get_8" ]; then
+  if @get __scheduler__landing__membership__target "$1" '.target' ''; @get __scheduler__landing__membership__branch "$2" '.trunk.branch' ''; [ "$__scheduler__landing__membership__target" != "$__scheduler__landing__membership__branch" ]; then
     println "$scheduler__landing__EVENT_STACKED"
     return 0
   fi
-  if @get __scheduler__landing__membership__get_9 "$1" '.approved' false; ! @is_true "$__scheduler__landing__membership__get_9"; then
+  if @get __scheduler__landing__membership__approved "$1" '.approved' false; ! @is_true "$__scheduler__landing__membership__approved"; then
     println "$scheduler__landing__EVENT_UNAPPROVED"
     return 0
   fi
-  if @get __scheduler__landing__membership__get_10 "$1" '.rebases_cleanly' false; ! @is_true "$__scheduler__landing__membership__get_10"; then
+  if @get __scheduler__landing__membership__rebases_cleanly "$1" '.rebases_cleanly' false; ! @is_true "$__scheduler__landing__membership__rebases_cleanly"; then
     println "$scheduler__landing__EVENT_CONFLICTS"
     return 0
   fi
@@ -193,7 +193,7 @@ otherwise what that run's status says. Fails on a status the tick does not
 know.
 FUN
 __scheduler__landing__head_event() {
-  if @get __scheduler__landing__head_event__get_11 "$1" '.base' ''; @get __scheduler__landing__head_event__get_12 "$2" '.trunk.base' ''; [ "$__scheduler__landing__head_event__get_11" != "$__scheduler__landing__head_event__get_12" ]; then
+  if @get __scheduler__landing__head_event__base "$1" '.base' ''; @get __scheduler__landing__head_event__trunk_base "$2" '.trunk.base' ''; [ "$__scheduler__landing__head_event__base" != "$__scheduler__landing__head_event__trunk_base" ]; then
     println "$scheduler__landing__EVENT_OFF_BASE"
     return 0
   fi
@@ -202,12 +202,12 @@ __scheduler__landing__head_event() {
     return 0
   fi
 
-  @get __scheduler__landing__head_event__get_13 "$1" '.run.status' ''
-  case "$__scheduler__landing__head_event__get_13" in
+  @get __scheduler__landing__head_event__status "$1" '.run.status' ''
+  case "$__scheduler__landing__head_event__status" in
     running) __scheduler__landing__event_running ;;
     success) __scheduler__landing__event_green ;;
     canceled) __scheduler__landing__event_canceled ;;
-    *) @get __scheduler__landing__head_event__get_14 "$1" '.run.status' ''; __scheduler__landing__unknown_status "$__scheduler__landing__head_event__get_14" ;;
+    *) __scheduler__landing__unknown_status "$__scheduler__landing__head_event__status" ;;
   esac
 }
 
@@ -250,14 +250,14 @@ __scheduler__landing__red_on_head() {
     println "$__scheduler__landing__red_on_head__out"
     return 0
   fi
-  if @get __scheduler__landing__red_on_head__get_15 "$1" '.run.sha' ''; @get __scheduler__landing__red_on_head__get_16 "$1" '.head' ''; [ "$__scheduler__landing__red_on_head__get_15" != "$__scheduler__landing__red_on_head__get_16" ]; then
+  if @get __scheduler__landing__red_on_head__sha "$1" '.run.sha' ''; @get __scheduler__landing__red_on_head__head "$1" '.head' ''; [ "$__scheduler__landing__red_on_head__sha" != "$__scheduler__landing__red_on_head__head" ]; then
     @false __scheduler__landing__red_on_head__out
     println "$__scheduler__landing__red_on_head__out"
     return 0
   fi
 
-  @get __scheduler__landing__red_on_head__get_17 "$1" '.run.status' ''
-  @succeeds __scheduler__landing__red_on_head__out [ "$__scheduler__landing__red_on_head__get_17" = failed ]
+  @get __scheduler__landing__red_on_head__status "$1" '.run.status' ''
+  @succeeds __scheduler__landing__red_on_head__out [ "$__scheduler__landing__red_on_head__status" = failed ]
   println "$__scheduler__landing__red_on_head__out"
 }
 
@@ -265,8 +265,8 @@ __scheduler__landing__red_on_head() {
 Prints true when the merge request <mr> has a landing run at all.
 FUN
 __scheduler__landing__has_run() {
-  @get __scheduler__landing__has_run__get_18 "$1" '.run.sha' ''
-  @succeeds __scheduler__landing__has_run__out @defined "$__scheduler__landing__has_run__get_18"
+  @get __scheduler__landing__has_run__sha "$1" '.run.sha' ''
+  @succeeds __scheduler__landing__has_run__out @defined "$__scheduler__landing__has_run__sha"
   println "$__scheduler__landing__has_run__out"
 }
 
@@ -274,8 +274,8 @@ __scheduler__landing__has_run() {
 Prints true when the merge request <mr>'s landing run is running.
 FUN
 __scheduler__landing__running() {
-  @get __scheduler__landing__running__get_19 "$1" '.run.status' ''
-  @succeeds __scheduler__landing__running__out [ "$__scheduler__landing__running__get_19" = running ]
+  @get __scheduler__landing__running__status "$1" '.run.status' ''
+  @succeeds __scheduler__landing__running__out [ "$__scheduler__landing__running__status" = running ]
   println "$__scheduler__landing__running__out"
 }
 
@@ -284,15 +284,15 @@ Prints true when the merge request <mr>'s landing run is the run of its
 current head on the trunk's base of <snapshot>, so its verdict will count.
 FUN
 __scheduler__landing__run_on_head() {
-  if @get __scheduler__landing__run_on_head__get_20 "$1" '.run.sha' ''; @get __scheduler__landing__run_on_head__get_21 "$1" '.head' ''; [ "$__scheduler__landing__run_on_head__get_20" != "$__scheduler__landing__run_on_head__get_21" ]; then
+  if @get __scheduler__landing__run_on_head__sha "$1" '.run.sha' ''; @get __scheduler__landing__run_on_head__head "$1" '.head' ''; [ "$__scheduler__landing__run_on_head__sha" != "$__scheduler__landing__run_on_head__head" ]; then
     @false __scheduler__landing__run_on_head__out
     println "$__scheduler__landing__run_on_head__out"
     return 0
   fi
 
-  @get __scheduler__landing__run_on_head__get_22 "$1" '.run.base' ''
-  @get __scheduler__landing__run_on_head__get_23 "$2" '.trunk.base' ''
-  @succeeds __scheduler__landing__run_on_head__out [ "$__scheduler__landing__run_on_head__get_22" = "$__scheduler__landing__run_on_head__get_23" ]
+  @get __scheduler__landing__run_on_head__run_base "$1" '.run.base' ''
+  @get __scheduler__landing__run_on_head__trunk_base "$2" '.trunk.base' ''
+  @succeeds __scheduler__landing__run_on_head__out [ "$__scheduler__landing__run_on_head__run_base" = "$__scheduler__landing__run_on_head__trunk_base" ]
   println "$__scheduler__landing__run_on_head__out"
 }
 
@@ -319,8 +319,8 @@ __scheduler__landing__step() {
 Prints the row of <table> for <event>.
 FUN
 __scheduler__landing__row() {
-  @get __scheduler__landing__row__get_25 "$1" '.transitions'
-  @find __scheduler__landing__row__out __scheduler__landing__row_for "$__scheduler__landing__row__get_25" "$2"
+  @get __scheduler__landing__row__transitions "$1" '.transitions'
+  @find __scheduler__landing__row__out __scheduler__landing__row_for "$__scheduler__landing__row__transitions" "$2"
   println "$__scheduler__landing__row__out"
 }
 
@@ -328,8 +328,8 @@ __scheduler__landing__row() {
 @find callback: returns 0 when the row <row> answers <event>.
 FUN
 __scheduler__landing__row_for() {
-  @get __scheduler__landing__row_for__get_26 "$1" '.event' ''
-  [ "$__scheduler__landing__row_for__get_26" = "$2" ]
+  @get __scheduler__landing__row_for__event "$1" '.event' ''
+  [ "$__scheduler__landing__row_for__event" = "$2" ]
 }
 
 : <<'FUN'
@@ -372,8 +372,8 @@ __scheduler__landing__label_action() {
   fi
 
   @obj __scheduler__landing__label_action__facts '.from' "$__scheduler__landing__label_action__from"
-  @get __scheduler__landing__label_action__get_27 "$2" '.iid'
-  __scheduler__landing__label_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LABEL" "$__scheduler__landing__label_action__get_27" "$4" "$__scheduler__landing__label_action__facts" '.label' "$3")"
+  @get __scheduler__landing__label_action__iid "$2" '.iid'
+  __scheduler__landing__label_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LABEL" "$__scheduler__landing__label_action__iid" "$4" "$__scheduler__landing__label_action__facts" '.label' "$3")"
   @push __scheduler__landing__label_action__out "$1" "$__scheduler__landing__label_action__action"
   println "$__scheduler__landing__label_action__out"
 }
@@ -395,10 +395,10 @@ __scheduler__landing__leave_action() {
     return 0
   fi
 
-  @get __scheduler__landing__leave_action__get_28 "$2" '.head'
-  @obj __scheduler__landing__leave_action__facts '.from' "$__scheduler__landing__leave_action__from" '.head' "$__scheduler__landing__leave_action__get_28"
-  @get __scheduler__landing__leave_action__get_29 "$2" '.iid'
-  __scheduler__landing__leave_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LEAVE" "$__scheduler__landing__leave_action__get_29" "$4" "$__scheduler__landing__leave_action__facts" '.reason' "$4")"
+  @get __scheduler__landing__leave_action__head "$2" '.head'
+  @obj __scheduler__landing__leave_action__facts '.from' "$__scheduler__landing__leave_action__from" '.head' "$__scheduler__landing__leave_action__head"
+  @get __scheduler__landing__leave_action__iid "$2" '.iid'
+  __scheduler__landing__leave_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_LEAVE" "$__scheduler__landing__leave_action__iid" "$4" "$__scheduler__landing__leave_action__facts" '.reason' "$4")"
   @push __scheduler__landing__leave_action__out "$1" "$__scheduler__landing__leave_action__action"
   println "$__scheduler__landing__leave_action__out"
 }
@@ -418,16 +418,16 @@ __scheduler__landing__cancel_stale_action() {
     return 0
   fi
 
-  @get __scheduler__landing__cancel_stale_action__get_30 "$2" '.head'
-  @get __scheduler__landing__cancel_stale_action__get_31 "$2" '.run.base' ''
-  @get __scheduler__landing__cancel_stale_action__get_32 "$3" '.trunk.base' ''
+  @get __scheduler__landing__cancel_stale_action__head "$2" '.head'
+  @get __scheduler__landing__cancel_stale_action__run_base "$2" '.run.base' ''
+  @get __scheduler__landing__cancel_stale_action__trunk_base "$3" '.trunk.base' ''
   @obj __scheduler__landing__cancel_stale_action__facts \
-    '.head' "$__scheduler__landing__cancel_stale_action__get_30" \
-    '.run_base' "$__scheduler__landing__cancel_stale_action__get_31" \
-    '.trunk_base' "$__scheduler__landing__cancel_stale_action__get_32"
-  @get __scheduler__landing__cancel_stale_action__get_33 "$2" '.iid'
-  @get __scheduler__landing__cancel_stale_action__get_34 "$2" '.run.sha'
-  __scheduler__landing__cancel_stale_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$__scheduler__landing__cancel_stale_action__get_33" "$4" "$__scheduler__landing__cancel_stale_action__facts" '.run' "$__scheduler__landing__cancel_stale_action__get_34")"
+    '.head' "$__scheduler__landing__cancel_stale_action__head" \
+    '.run_base' "$__scheduler__landing__cancel_stale_action__run_base" \
+    '.trunk_base' "$__scheduler__landing__cancel_stale_action__trunk_base"
+  @get __scheduler__landing__cancel_stale_action__iid "$2" '.iid'
+  @get __scheduler__landing__cancel_stale_action__sha "$2" '.run.sha'
+  __scheduler__landing__cancel_stale_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$__scheduler__landing__cancel_stale_action__iid" "$4" "$__scheduler__landing__cancel_stale_action__facts" '.run' "$__scheduler__landing__cancel_stale_action__sha")"
   @push __scheduler__landing__cancel_stale_action__out "$1" "$__scheduler__landing__cancel_stale_action__action"
   println "$__scheduler__landing__cancel_stale_action__out"
 }
@@ -443,11 +443,11 @@ __scheduler__landing__cancel_action() {
     return 0
   fi
 
-  @get __scheduler__landing__cancel_action__get_35 "$2" '.head'
-  @obj __scheduler__landing__cancel_action__facts '.head' "$__scheduler__landing__cancel_action__get_35"
-  @get __scheduler__landing__cancel_action__get_36 "$2" '.iid'
-  @get __scheduler__landing__cancel_action__get_37 "$2" '.run.sha'
-  __scheduler__landing__cancel_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$__scheduler__landing__cancel_action__get_36" "$3" "$__scheduler__landing__cancel_action__facts" '.run' "$__scheduler__landing__cancel_action__get_37")"
+  @get __scheduler__landing__cancel_action__head "$2" '.head'
+  @obj __scheduler__landing__cancel_action__facts '.head' "$__scheduler__landing__cancel_action__head"
+  @get __scheduler__landing__cancel_action__iid "$2" '.iid'
+  @get __scheduler__landing__cancel_action__sha "$2" '.run.sha'
+  __scheduler__landing__cancel_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_CANCEL_RUN" "$__scheduler__landing__cancel_action__iid" "$3" "$__scheduler__landing__cancel_action__facts" '.run' "$__scheduler__landing__cancel_action__sha")"
   @push __scheduler__landing__cancel_action__out "$1" "$__scheduler__landing__cancel_action__action"
   println "$__scheduler__landing__cancel_action__out"
 }
@@ -457,12 +457,12 @@ Prints <acc> with a rebase action for the head <mr> onto the trunk's base
 of <snapshot>, under <event>.
 FUN
 __scheduler__landing__rebase_action() {
-  @get __scheduler__landing__rebase_action__get_38 "$2" '.head'
-  @get __scheduler__landing__rebase_action__get_39 "$2" '.base' ''
-  @obj __scheduler__landing__rebase_action__facts '.head' "$__scheduler__landing__rebase_action__get_38" '.base' "$__scheduler__landing__rebase_action__get_39"
-  @get __scheduler__landing__rebase_action__get_40 "$2" '.iid'
-  @get __scheduler__landing__rebase_action__get_41 "$3" '.trunk.base'
-  __scheduler__landing__rebase_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_REBASE" "$__scheduler__landing__rebase_action__get_40" "$4" "$__scheduler__landing__rebase_action__facts" '.onto' "$__scheduler__landing__rebase_action__get_41")"
+  @get __scheduler__landing__rebase_action__head "$2" '.head'
+  @get __scheduler__landing__rebase_action__base "$2" '.base' ''
+  @obj __scheduler__landing__rebase_action__facts '.head' "$__scheduler__landing__rebase_action__head" '.base' "$__scheduler__landing__rebase_action__base"
+  @get __scheduler__landing__rebase_action__iid "$2" '.iid'
+  @get __scheduler__landing__rebase_action__trunk_base "$3" '.trunk.base'
+  __scheduler__landing__rebase_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_REBASE" "$__scheduler__landing__rebase_action__iid" "$4" "$__scheduler__landing__rebase_action__facts" '.onto' "$__scheduler__landing__rebase_action__trunk_base")"
   @push __scheduler__landing__rebase_action__out "$1" "$__scheduler__landing__rebase_action__action"
   println "$__scheduler__landing__rebase_action__out"
 }
@@ -472,12 +472,12 @@ Prints <acc> with a start_run action for the marked head <mr>, under
 <event>.
 FUN
 __scheduler__landing__start_action() {
-  @get __scheduler__landing__start_action__get_42 "$2" '.run.sha' ''
-  @get __scheduler__landing__start_action__get_43 "$2" '.run.status' ''
-  @obj __scheduler__landing__start_action__facts '.run' "$__scheduler__landing__start_action__get_42" '.status' "$__scheduler__landing__start_action__get_43"
-  @get __scheduler__landing__start_action__get_44 "$2" '.iid'
-  @get __scheduler__landing__start_action__get_45 "$2" '.head'
-  __scheduler__landing__start_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_START_RUN" "$__scheduler__landing__start_action__get_44" "$3" "$__scheduler__landing__start_action__facts" '.head' "$__scheduler__landing__start_action__get_45")"
+  @get __scheduler__landing__start_action__sha "$2" '.run.sha' ''
+  @get __scheduler__landing__start_action__status "$2" '.run.status' ''
+  @obj __scheduler__landing__start_action__facts '.run' "$__scheduler__landing__start_action__sha" '.status' "$__scheduler__landing__start_action__status"
+  @get __scheduler__landing__start_action__iid "$2" '.iid'
+  @get __scheduler__landing__start_action__head "$2" '.head'
+  __scheduler__landing__start_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_START_RUN" "$__scheduler__landing__start_action__iid" "$3" "$__scheduler__landing__start_action__facts" '.head' "$__scheduler__landing__start_action__head")"
   @push __scheduler__landing__start_action__out "$1" "$__scheduler__landing__start_action__action"
   println "$__scheduler__landing__start_action__out"
 }
@@ -487,12 +487,12 @@ Prints <acc> with a merge action for the head <mr> at its head, whose
 landing run is green, under <event>.
 FUN
 __scheduler__landing__merge_action() {
-  @get __scheduler__landing__merge_action__get_46 "$2" '.run.sha'
-  @get __scheduler__landing__merge_action__get_47 "$2" '.run.status'
-  @obj __scheduler__landing__merge_action__facts '.run' "$__scheduler__landing__merge_action__get_46" '.status' "$__scheduler__landing__merge_action__get_47"
-  @get __scheduler__landing__merge_action__get_48 "$2" '.iid'
-  @get __scheduler__landing__merge_action__get_49 "$2" '.head'
-  __scheduler__landing__merge_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_MERGE" "$__scheduler__landing__merge_action__get_48" "$3" "$__scheduler__landing__merge_action__facts" '.sha' "$__scheduler__landing__merge_action__get_49")"
+  @get __scheduler__landing__merge_action__sha "$2" '.run.sha'
+  @get __scheduler__landing__merge_action__status "$2" '.run.status'
+  @obj __scheduler__landing__merge_action__facts '.run' "$__scheduler__landing__merge_action__sha" '.status' "$__scheduler__landing__merge_action__status"
+  @get __scheduler__landing__merge_action__iid "$2" '.iid'
+  @get __scheduler__landing__merge_action__head "$2" '.head'
+  __scheduler__landing__merge_action__action="$(__scheduler__landing__action "$scheduler__landing__PERFORMS_MERGE" "$__scheduler__landing__merge_action__iid" "$3" "$__scheduler__landing__merge_action__facts" '.sha' "$__scheduler__landing__merge_action__head")"
   @push __scheduler__landing__merge_action__out "$1" "$__scheduler__landing__merge_action__action"
   println "$__scheduler__landing__merge_action__out"
 }
@@ -537,12 +537,12 @@ or more than one, a row naming an event or a state the queue does not
 have. Empty when the table is fit to walk.
 FUN
 __scheduler__landing__problems() {
-  @arr __scheduler__landing__problems__arr_50
-  __scheduler__landing__problems__acc="$(__scheduler__landing__discipline_problem "$__scheduler__landing__problems__arr_50" "$1")"
-  @enum_values __scheduler__landing__problems__enum_values_51 scheduler__landing__EVENT
-  @reduce __scheduler__landing__problems__acc __scheduler__landing__event_problem "$__scheduler__landing__problems__enum_values_51" "$__scheduler__landing__problems__acc" "$1"
-  @get __scheduler__landing__problems__get_52 "$1" '.transitions'
-  @reduce __scheduler__landing__problems__out __scheduler__landing__row_problem "$__scheduler__landing__problems__get_52" "$__scheduler__landing__problems__acc"
+  @arr __scheduler__landing__problems__empty
+  __scheduler__landing__problems__acc="$(__scheduler__landing__discipline_problem "$__scheduler__landing__problems__empty" "$1")"
+  @enum_values __scheduler__landing__problems__events scheduler__landing__EVENT
+  @reduce __scheduler__landing__problems__acc __scheduler__landing__event_problem "$__scheduler__landing__problems__events" "$__scheduler__landing__problems__acc" "$1"
+  @get __scheduler__landing__problems__transitions "$1" '.transitions'
+  @reduce __scheduler__landing__problems__out __scheduler__landing__row_problem "$__scheduler__landing__problems__transitions" "$__scheduler__landing__problems__acc"
   println "$__scheduler__landing__problems__out"
 }
 
@@ -552,13 +552,13 @@ queue kind loaded.
 FUN
 __scheduler__landing__discipline_problem() {
   @get __scheduler__landing__discipline_problem__name "$2" '.discipline' ''
-  if @any __scheduler__landing__discipline_problem__any_53 __scheduler__landing__is_word "$(queue__names)" "$__scheduler__landing__discipline_problem__name"; @is_true "$__scheduler__landing__discipline_problem__any_53"; then
+  if @any __scheduler__landing__discipline_problem__known __scheduler__landing__is_word "$(queue__names)" "$__scheduler__landing__discipline_problem__name"; @is_true "$__scheduler__landing__discipline_problem__known"; then
     println "$1"
     return 0
   fi
 
-  @wrap __scheduler__landing__discipline_problem__wrap_54 "the discipline is not one the queue kind knows: $__scheduler__landing__discipline_problem__name"
-  @push __scheduler__landing__discipline_problem__out "$1" "$__scheduler__landing__discipline_problem__wrap_54"
+  @wrap __scheduler__landing__discipline_problem__problem "the discipline is not one the queue kind knows: $__scheduler__landing__discipline_problem__name"
+  @push __scheduler__landing__discipline_problem__out "$1" "$__scheduler__landing__discipline_problem__problem"
   println "$__scheduler__landing__discipline_problem__out"
 }
 
@@ -566,8 +566,8 @@ __scheduler__landing__discipline_problem() {
 @any callback: returns 0 when the wrapped <word> is <name>.
 FUN
 __scheduler__landing__is_word() {
-  @unwrap __scheduler__landing__is_word__unwrap_55 "$1"
-  [ "$__scheduler__landing__is_word__unwrap_55" = "$2" ]
+  @unwrap __scheduler__landing__is_word__text "$1"
+  [ "$__scheduler__landing__is_word__text" = "$2" ]
 }
 
 : <<'FUN'
@@ -616,12 +616,12 @@ __scheduler__landing__row_problem() {
   @get __scheduler__landing__row_problem__event "$3" '.event' ''
   @get __scheduler__landing__row_problem__to "$3" '.to' ''
   if ! @enum_check __scheduler__landing__row_problem__event_checked scheduler__landing__EVENT "$__scheduler__landing__row_problem__event" >/dev/null 2>&1; then
-    @wrap __scheduler__landing__row_problem__wrap_59 "a row names an event the queue does not judge: $__scheduler__landing__row_problem__event"
-    @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_59"
+    @wrap __scheduler__landing__row_problem__event_problem "a row names an event the queue does not judge: $__scheduler__landing__row_problem__event"
+    @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__event_problem"
   fi
   if ! @enum_check __scheduler__landing__row_problem__to_checked scheduler__landing__STATE "$__scheduler__landing__row_problem__to" >/dev/null 2>&1; then
-    @wrap __scheduler__landing__row_problem__wrap_60 "a row goes to a state the queue does not have: $__scheduler__landing__row_problem__to"
-    @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__wrap_60"
+    @wrap __scheduler__landing__row_problem__state_problem "a row goes to a state the queue does not have: $__scheduler__landing__row_problem__to"
+    @push __scheduler__landing__row_problem__acc "$__scheduler__landing__row_problem__acc" "$__scheduler__landing__row_problem__state_problem"
   fi
 
   @arr __scheduler__landing__row_problem__no_actions
@@ -672,6 +672,6 @@ __scheduler__landing__status_problem() {
 @foreach callback: logs the wrapped problem <message>.
 FUN
 __scheduler__landing__report() {
-  @unwrap __scheduler__landing__report__unwrap_66 "$1"
-  log "scheduler landing: $__scheduler__landing__report__unwrap_66"
+  @unwrap __scheduler__landing__report__text "$1"
+  log "scheduler landing: $__scheduler__landing__report__text"
 }

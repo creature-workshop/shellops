@@ -191,8 +191,8 @@ at the ops.lock entry that provisions it if it is missing.
   node__assert_node
 PUB_FUN
 node__assert_node() {
-  @obj __node__assert_node__obj_1 '.version' '<version>'
-  self__assert_tool node script "$__node__assert_node__obj_1"
+  @obj __node__assert_node__spec '.version' '<version>'
+  self__assert_tool node script "$__node__assert_node__spec"
 }
 
 : <<'PUB_FUN'

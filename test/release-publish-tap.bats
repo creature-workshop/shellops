@@ -17,25 +17,25 @@ setup() {
 @test "publish --tap: hands the tap, and the pipeline's defaults, to the publish" {
   run main publish --tap https://git.test/ksoft/tap.git
   assert_success
-  @get at1 "$output" '.tap'
-  assert_equal "$at1" https://git.test/ksoft/tap.git
-  @get at2 "$output" '.gate'
-  assert_equal "$at2" stable
-  @get at3 "$output" '.asset_url'
-  assert_equal "$at3" ""
-  @get at4 "$output" '.artifact'
-  assert_equal "$at4" tool
+  @get tap "$output" '.tap'
+  assert_equal "$tap" https://git.test/ksoft/tap.git
+  @get gate "$output" '.gate'
+  assert_equal "$gate" stable
+  @get asset_url "$output" '.asset_url'
+  assert_equal "$asset_url" ""
+  @get artifact "$output" '.artifact'
+  assert_equal "$artifact" tool
 }
 
 @test "publish --tap: the gate, the download base and the artifact name are the flags' to set" {
   run main publish --tap https://git.test/ksoft/tap.git --confidence-gate beta --asset-url https://pkgs.test/tool --artifact-name cli
   assert_success
-  @get at5 "$output" '.gate'
-  assert_equal "$at5" beta
-  @get at6 "$output" '.asset_url'
-  assert_equal "$at6" https://pkgs.test/tool
-  @get at7 "$output" '.artifact'
-  assert_equal "$at7" cli
+  @get gate "$output" '.gate'
+  assert_equal "$gate" beta
+  @get asset_url "$output" '.asset_url'
+  assert_equal "$asset_url" https://pkgs.test/tool
+  @get artifact "$output" '.artifact'
+  assert_equal "$artifact" cli
 }
 
 @test "publish --tap: without the forge token it stops before publishing" {

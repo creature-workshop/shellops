@@ -37,8 +37,8 @@ rules; the suite's glob names the files TIA maps, which pytest's own patterns
 should agree with.
 FUN
   @run_all() {
-    @get __at1 "$1" '.root' 'tests'
-    testing__frameworks__python__run "$1" pytest "$__at1"
+    @get __pytest_run_all__root "$1" '.root' 'tests'
+    testing__frameworks__python__run "$1" pytest "$__pytest_run_all__root"
   }
 
   :<<'FUN'
@@ -61,17 +61,17 @@ pytest's default suite config: tests under tests/ named test_<stem>.py, run by
 python3, measuring nothing until the suite names its sources.
 FUN
   @suite_defaults() {
-    @arr __at2
-    @arr __at3 sibling filename
+    @arr __pytest_suite_defaults__source
+    @arr __pytest_suite_defaults__discovery sibling filename
     @obj __at_out \
       '.runner' "pytest" \
       '.project_dir' "." \
       '.root' "tests" \
       '.glob' "test_*.py" \
       '.interpreter' "python3" \
-      '.source' "$__at2" \
+      '.source' "$__pytest_suite_defaults__source" \
       '.report_dir' ".ops/cache/coverage/pytest" \
-      '.discovery' "$__at3"
+      '.discovery' "$__pytest_suite_defaults__discovery"
     println "$__at_out"
   }
 

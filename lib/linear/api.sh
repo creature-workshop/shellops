@@ -142,8 +142,8 @@ one reference. The array is therefore no longer than IDENTIFIERS.
 Usage: linear__get_issues "$identifiers" "$options"
 PUB_FUN
 linear__get_issues() {
-  @arr __linear__get_issues__arr_1
-  @reduce __linear__get_issues__out __linear__collect_issue "$1" "$__linear__get_issues__arr_1" "$2"
+  @arr __linear__get_issues__empty
+  @reduce __linear__get_issues__out __linear__collect_issue "$1" "$__linear__get_issues__empty" "$2"
   println "$__linear__get_issues__out"
 }
 
@@ -291,12 +291,12 @@ linear__list_labels() {
   __linear__list_labels__http_opts="$(__linear__http_opts "$__linear__list_labels__token")"
   __linear__list_labels__query="$(graphql__load "$__linear__GRAPHQL_DIR" "list-labels")" || return 1
 
-  @obj __linear__list_labels__obj_2
+  @obj __linear__list_labels__variables
   graphql__paginate \
     "$__linear__ENDPOINT" \
     "$__linear__list_labels__http_opts" \
     "$__linear__list_labels__query" \
-    "$__linear__list_labels__obj_2" \
+    "$__linear__list_labels__variables" \
     '.issueLabels'
 }
 
@@ -441,8 +441,8 @@ PUB_FUN
 linear__add_labels() {
   __linear__add_labels__current_labels="$(linear__get_issue_labels "$1" "$3")" || return 1
   @pluck __linear__add_labels__current_ids "$__linear__add_labels__current_labels" '.id'
-  @concat __linear__add_labels__concat_3 "$__linear__add_labels__current_ids" "$2"
-  @unique __linear__add_labels__combined "$__linear__add_labels__concat_3"
+  @concat __linear__add_labels__joined "$__linear__add_labels__current_ids" "$2"
+  @unique __linear__add_labels__combined "$__linear__add_labels__joined"
 
   __linear__add_labels__token="$(__linear__validate_token "$3")" || return 1
   __linear__add_labels__http_opts="$(__linear__http_opts "$__linear__add_labels__token")"
@@ -548,8 +548,8 @@ linear__find_open_issue_by_title() {
       "$__linear__find_open_issue_by_title__variables"
   )" || return 1
 
-  @arr __linear__find_open_issue_by_title__arr_4
-  @get __linear__find_open_issue_by_title__get_5 "$__linear__find_open_issue_by_title__result" '.issues.nodes' "$__linear__find_open_issue_by_title__arr_4"
-  @first __linear__find_open_issue_by_title__out "$__linear__find_open_issue_by_title__get_5"
+  @arr __linear__find_open_issue_by_title__no_nodes
+  @get __linear__find_open_issue_by_title__nodes "$__linear__find_open_issue_by_title__result" '.issues.nodes' "$__linear__find_open_issue_by_title__no_nodes"
+  @first __linear__find_open_issue_by_title__out "$__linear__find_open_issue_by_title__nodes"
   println "$__linear__find_open_issue_by_title__out"
 }

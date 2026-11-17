@@ -18,8 +18,8 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__tarpaulin__report_dir() {
-  @get __testing__frameworks__tarpaulin__report_dir__get_1 "$1" '.report_dir' 'target/coverage/tarpaulin'
-  printf '%s/%s' "$PROJ" "$__testing__frameworks__tarpaulin__report_dir__get_1"
+  @get __testing__frameworks__tarpaulin__report_dir__report_dir "$1" '.report_dir' 'target/coverage/tarpaulin'
+  printf '%s/%s' "$PROJ" "$__testing__frameworks__tarpaulin__report_dir__report_dir"
 }
 
 :<<'FUN'
@@ -80,7 +80,7 @@ FUN
       testing__frameworks__cargo__manifest_args "$__tarpaulin_run_selected__cfg"
       testing__frameworks__cargo__package_args "$__tarpaulin_run_selected__packages"
     )
-    if @len __at2 "$__tarpaulin_run_selected__packages"; [ "$__at2" -eq 0 ]; then
+    if @len __tarpaulin_run_selected__count "$__tarpaulin_run_selected__packages"; [ "$__tarpaulin_run_selected__count" -eq 0 ]; then
       __tarpaulin_run_selected__args+=(--workspace)
     fi
 
@@ -117,11 +117,11 @@ target/coverage/tarpaulin and the instrumented run made with
 --no-default-features --locked.
 FUN
   @suite_defaults() {
-    @arr __at3 --no-default-features --locked
+    @arr __tarpaulin_suite_defaults__cargo_args --no-default-features --locked
     @set __at_out "$(cargo_suite_defaults)" \
       '.runner' "tarpaulin" \
       '.report_dir' "target/coverage/tarpaulin" \
-      '.cargo_args' "$__at3"
+      '.cargo_args' "$__tarpaulin_suite_defaults__cargo_args"
     println "$__at_out"
   }
 
@@ -154,11 +154,11 @@ FUN
       return 1
     fi
 
-    @get __at4 "$1" '.suite' 'tarpaulin'
+    @get __tarpaulin_coverage_summary__suite "$1" '.suite' 'tarpaulin'
     @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/tarpaulin/report.awk" \
       "$(cat "$__tarpaulin_coverage_summary__report")" \
       --arg root "$PROJ" \
-      --arg suite "$__at4" \
+      --arg suite "$__tarpaulin_coverage_summary__suite" \
       --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }

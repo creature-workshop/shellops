@@ -24,8 +24,8 @@ setup() {
   assert_success
   assert_output ""
 
-  @obj at1
-  run report_breaches "$(profile__breaches "$at1" "$HEAD" "$DECL")"
+  @obj empty
+  run report_breaches "$(profile__breaches "$empty" "$HEAD" "$DECL")"
   assert_failure
   assert_output --partial "ops install --check: 9500 forks, above profiling.yaml's 9000"
   assert_output --partial "raise its ceiling there in a merge request that says why"

@@ -219,9 +219,9 @@ _write_manifest() {
 @test "check_version_bump: fails naming each commit that touches a version file beside other files" {
   export CI_MERGE_REQUEST_DIFF_BASE_SHA="base"
   releases__commits_mixing_version_files() {
-    @arr at1 README.md lib/x.sh
-    @obj at2 '.commit' 3f1c0000 '.files' "$at1"
-    @arr at_out "$at2"
+    @arr files README.md lib/x.sh
+    @obj commit '.commit' 3f1c0000 '.files' "$files"
+    @arr at_out "$commit"
     println "$at_out"
   }
 

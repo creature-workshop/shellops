@@ -118,11 +118,11 @@ args:
   $1  The testing config
 FUN
 measuring_suites() {
-  @obj __measuring_suites__obj_1
-  @get __measuring_suites__get_2 "$1" '.suites' "$__measuring_suites__obj_1"
-  @entries __measuring_suites__entries_3 "$(testing__effective_suites "$__measuring_suites__get_2")"
-  @arr __measuring_suites__arr_4
-  @reduce __measuring_suites__out keep_measuring "$__measuring_suites__entries_3" "$__measuring_suites__arr_4"
+  @obj __measuring_suites__no_suites
+  @get __measuring_suites__suites "$1" '.suites' "$__measuring_suites__no_suites"
+  @entries __measuring_suites__entries "$(testing__effective_suites "$__measuring_suites__suites")"
+  @arr __measuring_suites__empty
+  @reduce __measuring_suites__out keep_measuring "$__measuring_suites__entries" "$__measuring_suites__empty"
   println "$__measuring_suites__out"
 }
 
@@ -207,8 +207,8 @@ args:
   $1  The areas, as areas__compute_areas prints them
 FUN
 has_floors() {
-  @entries __has_floors__entries_9 "$1"
-  @any __has_floors__out gated_area "$__has_floors__entries_9"
+  @entries __has_floors__entries "$1"
+  @any __has_floors__out gated_area "$__has_floors__entries"
   println "$__has_floors__out"
 }
 
@@ -279,8 +279,8 @@ parse_args() {
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       -s|--suite)
-        @wrap __parse_args__wrap_15 "${2:?--suite requires a value}"
-        @push ARG_SUITES "$ARG_SUITES" "$__parse_args__wrap_15"
+        @wrap __parse_args__suite "${2:?--suite requires a value}"
+        @push ARG_SUITES "$ARG_SUITES" "$__parse_args__suite"
         shift
         ;;
       -b|--baseline)

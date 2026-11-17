@@ -108,8 +108,8 @@ side_commit_without_trailer() {
 @test "git__patch_ids: one id per non-merge commit in the range, the empty array for none" {
   run git__patch_ids main ^released
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" 2
+  @len count "$output"
+  assert_equal "$count" 2
 
   run git__patch_ids released ^main
   assert_struct "[]"
@@ -142,8 +142,8 @@ side_commit_without_trailer() {
   echo x > "$WORK/x"
   git_w add x
 
-  @arr at2 manifest.json
-  run git__commits__amend "record 2" "$at2"
+  @arr files manifest.json
+  run git__commits__amend "record 2" "$files"
   assert_success
   assert_equal "$(git_w rev-parse HEAD~1)" "$parent"
   assert_equal "$(git_w log -1 --format=%s)" "record 2"

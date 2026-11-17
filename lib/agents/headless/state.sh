@@ -20,8 +20,8 @@ PUB_FUN
 agents__headless__check_options() {
   @get __agents__headless__check_options__id "$1" '.id'
   @get __agents__headless__check_options__schema "$1" '.schema'
-  @obj __agents__headless__check_options__obj_1
-  @get __agents__headless__check_options__block "$2" ".\"$__agents__headless__check_options__id\"" "$__agents__headless__check_options__obj_1"
+  @obj __agents__headless__check_options__empty
+  @get __agents__headless__check_options__block "$2" ".\"$__agents__headless__check_options__id\"" "$__agents__headless__check_options__empty"
   if ! @validate "$__agents__headless__check_options__block" "$__agents__headless__check_options__schema" >/dev/null; then
     error "$__agents__headless__check_options__id: the options' .$__agents__headless__check_options__id block does not fit $__agents__headless__check_options__schema"
     return 1
@@ -53,8 +53,8 @@ args:
   $2  The run options
 PUB_FUN
 agents__headless__state_dir() {
-  @get __agents__headless__state_dir__get_2 "$1" '.id'
-  agents__headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$__agents__headless__state_dir__get_2"
+  @get __agents__headless__state_dir__id "$1" '.id'
+  agents__headless__option "$1" "$2" state_dir "${PROJ:-$PWD}/.ops/cache/agents/$__agents__headless__state_dir__id"
 }
 
 :<<'PUB_FUN'
@@ -93,9 +93,9 @@ PUB_FUN
 agents__headless__require_key() {
   @get __agents__headless__require_key__key "$2" '.api_key' ''
   if ! @defined "$__agents__headless__require_key__key"; then
-    @get __agents__headless__require_key__get_3 "$1" '.id'
-    @get __agents__headless__require_key__get_4 "$1" '.token_env'
-    error "$__agents__headless__require_key__get_3: no key in the options; set $__agents__headless__require_key__get_4"
+    @get __agents__headless__require_key__id "$1" '.id'
+    @get __agents__headless__require_key__token_env "$1" '.token_env'
+    error "$__agents__headless__require_key__id: no key in the options; set $__agents__headless__require_key__token_env"
     return 1
   fi
   println "$__agents__headless__require_key__key"
@@ -153,8 +153,8 @@ FUN
 __agents__headless__require_run_dir() {
   __agents__headless__require_run_dir__dir="$(agents__headless__run_dir "$1" "$2" "$3" "$4")"
   if [ ! -d "$__agents__headless__require_run_dir__dir" ]; then
-    @get __agents__headless__require_run_dir__get_5 "$1" '.id'
-    error "$__agents__headless__require_run_dir__get_5: no run $4 on agent $3 under $(agents__headless__state_dir "$1" "$2")"
+    @get __agents__headless__require_run_dir__id "$1" '.id'
+    error "$__agents__headless__require_run_dir__id: no run $4 on agent $3 under $(agents__headless__state_dir "$1" "$2")"
     return 1
   fi
   println "$__agents__headless__require_run_dir__dir"

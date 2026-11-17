@@ -43,8 +43,8 @@ as "<crate>=<dir>" pairs separated by spaces, one per tracked package.
   __testing__frameworks__rust_doctest__package_roots_map  ->  "errors=engine/errors opcache=engine/cache"
 FUN
 __testing__frameworks__rust_doctest__package_roots_map() {
-  @map __testing__frameworks__rust_doctest__package_roots_map__map_1 __testing__frameworks__rust_doctest__root_pair "$(testing__frameworks__cargo__package_roots)"
-  @join __testing__frameworks__rust_doctest__package_roots_map__out "$__testing__frameworks__rust_doctest__package_roots_map__map_1" ' '
+  @map __testing__frameworks__rust_doctest__package_roots_map__pairs __testing__frameworks__rust_doctest__root_pair "$(testing__frameworks__cargo__package_roots)"
+  @join __testing__frameworks__rust_doctest__package_roots_map__out "$__testing__frameworks__rust_doctest__package_roots_map__pairs" ' '
   println "$__testing__frameworks__rust_doctest__package_roots_map__out"
 }
 

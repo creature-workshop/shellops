@@ -173,38 +173,38 @@ setup() {
 }
 
 @test "@unwrap: compact option emits single-line JSON for objects" {
-  @obj at1 '.compact' true
-  run printing @unwrap '{ "k": 1 }' "$at1"
+  @obj compact '.compact' true
+  run printing @unwrap '{ "k": 1 }' "$compact"
   assert_success
   assert_struct '{"k":1}'
 }
 
 @test "@unwrap: compact option emits single-line JSON for arrays" {
-  @obj at2 '.compact' true
-  run printing @unwrap '[1, 2, 3]' "$at2"
+  @obj compact '.compact' true
+  run printing @unwrap '[1, 2, 3]' "$compact"
   assert_success
   assert_struct '[1,2,3]'
 }
 
 @test "@unwrap: compact option still emits strings verbatim" {
-  @obj at3 '.compact' true
-  run printing @unwrap '"hello world"' "$at3"
+  @obj compact '.compact' true
+  run printing @unwrap '"hello world"' "$compact"
   assert_success
   assert_output 'hello world'
 }
 
 @test "@unwrap: compact option leaves scalars unchanged" {
-  @obj at4 '.compact' true
-  run printing @unwrap 'null' "$at4"
+  @obj compact '.compact' true
+  run printing @unwrap 'null' "$compact"
   assert_success
   assert_output 'null'
 }
 
 @test "@wrap: matches @encode_string output" {
   local raw=$'line\nsecond "q"'
-  @wrap at5 "$raw"
-  @encode_string at6 "$raw"
-  assert_equal "$at5" "$at6"
+  @wrap first "$raw"
+  @encode_string value "$raw"
+  assert_equal "$first" "$value"
 }
 
 @test "@compact: minifies JSON object" {
@@ -216,38 +216,38 @@ setup() {
 @test "@set: single key-value pair" {
   run printing @set '{}' '.name' "alice"
   assert_success
-  @get at7 "$output" '.name'
-  assert_equal "$at7" "alice"
+  @get name "$output" '.name'
+  assert_equal "$name" "alice"
 }
 
 @test "@set: multiple key-value pairs (variadic)" {
   run printing @set '{}' '.name' "alice" '.age' '25'
   assert_success
-  @get at8 "$output" '.name'
-  assert_equal "$at8" "alice"
-  @get at9 "$output" '.age'
-  assert_equal "$at9" "25"
+  @get name "$output" '.name'
+  assert_equal "$name" "alice"
+  @get age "$output" '.age'
+  assert_equal "$age" "25"
 }
 
 @test "@set: overwrites existing scalar field" {
   run printing @set '{"name":"alice"}' '.name' "bob"
   assert_success
-  @get at10 "$output" '.name'
-  assert_equal "$at10" "bob"
+  @get name "$output" '.name'
+  assert_equal "$name" "bob"
 }
 
 @test "@set: overwrites null field" {
   run printing @set '{"name":null}' '.name' "bob"
   assert_success
-  @get at11 "$output" '.name'
-  assert_equal "$at11" "bob"
+  @get name "$output" '.name'
+  assert_equal "$name" "bob"
 }
 
 @test "@set: sets JSON object as value" {
   run printing @set '{}' '.meta' '{"version":1}'
   assert_success
-  @get at12 "$output" '.meta.version'
-  assert_equal "$at12" "1"
+  @get version "$output" '.meta.version'
+  assert_equal "$version" "1"
 }
 
 @test "@set: sets JSON array as value" {
@@ -292,31 +292,31 @@ setup() {
 @test "@set: nested field on object parent" {
   run printing @set '{"foo":{"existing":"value"}}' '.foo.bar' "baz"
   assert_success
-  @get at13 "$output" '.foo.bar'
-  assert_equal "$at13" "baz"
-  @get at14 "$output" '.foo.existing'
-  assert_equal "$at14" "value"
+  @get bar "$output" '.foo.bar'
+  assert_equal "$bar" "baz"
+  @get existing "$output" '.foo.existing'
+  assert_equal "$existing" "value"
 }
 
 @test "@set: nested field on null parent" {
   run printing @set '{"foo":null}' '.foo.bar' "baz"
   assert_success
-  @get at15 "$output" '.foo.bar'
-  assert_equal "$at15" "baz"
+  @get bar "$output" '.foo.bar'
+  assert_equal "$bar" "baz"
 }
 
 @test "@set: sets on null json (creates object)" {
   run printing @set 'null' '.name' "alice"
   assert_success
-  @get at16 "$output" '.name'
-  assert_equal "$at16" "alice"
+  @get name "$output" '.name'
+  assert_equal "$name" "alice"
 }
 
 @test "@patch: a supplied value is written" {
   run printing @patch '{}' '.name' "alice"
   assert_success
-  @get at17 "$output" '.name'
-  assert_equal "$at17" "alice"
+  @get name "$output" '.name'
+  assert_equal "$name" "alice"
 }
 
 @test "@patch: an omitted value is not written as empty" {
@@ -328,8 +328,8 @@ setup() {
 @test "@patch: an omitted value leaves the field as it was" {
   run printing @patch '{"name":"alice"}' '.name' ""
   assert_success
-  @get at18 "$output" '.name'
-  assert_equal "$at18" "alice"
+  @get name "$output" '.name'
+  assert_equal "$name" "alice"
 }
 
 @test "@patch: each pair is judged on its own" {
@@ -1011,8 +1011,8 @@ is_named() {
   local arr='[{"name":"alice"},{"name":"bob"},{"name":"carol"}]'
   run printing @find is_named "$arr" "bob"
   assert_success
-  @get at20 "$output" '.name'
-  assert_equal "$at20" "bob"
+  @get name "$output" '.name'
+  assert_equal "$name" "bob"
 }
 
 @test "@find: empty array returns null" {
@@ -1022,37 +1022,37 @@ is_named() {
 }
 
 @test "@any: true when one element matches, false when none does" {
-  @any at21 is_even '[1,3,4]'
-  assert_equal "$at21" true
-  @any at22 is_even '[1,3,5]'
-  assert_equal "$at22" false
+  @any any is_even '[1,3,4]'
+  assert_equal "$any" true
+  @any any is_even '[1,3,5]'
+  assert_equal "$any" false
 }
 
 @test "@any: forwards extra_args, and an empty array answers false" {
   local arr='[{"name":"alice"},{"name":"bob"}]'
-  @any at23 is_named "$arr" "bob"
-  assert_equal "$at23" true
-  @any at24 is_named "$arr" "carol"
-  assert_equal "$at24" false
-  @any at25 is_even '[]'
-  assert_equal "$at25" false
+  @any any is_named "$arr" "bob"
+  assert_equal "$any" true
+  @any any is_named "$arr" "carol"
+  assert_equal "$any" false
+  @any any is_even '[]'
+  assert_equal "$any" false
 }
 
 @test "@all: true only when every element matches" {
-  @all at26 is_even '[2,4,6]'
-  assert_equal "$at26" true
-  @all at27 is_even '[2,3,6]'
-  assert_equal "$at27" false
+  @all every is_even '[2,4,6]'
+  assert_equal "$every" true
+  @all every is_even '[2,3,6]'
+  assert_equal "$every" false
 }
 
 @test "@all: forwards extra_args, and an empty array answers true" {
   local arr='[{"name":"bob"},{"name":"bob"}]'
-  @all at28 is_named "$arr" "bob"
-  assert_equal "$at28" true
-  @all at29 is_named "$arr" "alice"
-  assert_equal "$at29" false
-  @all at30 is_even '[]'
-  assert_equal "$at30" true
+  @all every is_named "$arr" "bob"
+  assert_equal "$every" true
+  @all every is_named "$arr" "alice"
+  assert_equal "$every" false
+  @all every is_even '[]'
+  assert_equal "$every" true
 }
 
 is_at_even_index() {
@@ -1639,29 +1639,29 @@ is_above() {
 }
 
 @test "@merge: arrays union drops a repeated value and keeps the order of first appearance" {
-  @obj at31 '.arrays' union
-  run printing @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$at31"
+  @obj arrays '.arrays' union
+  run printing @merge '{"t":["b","a"]}' '{"t":["a","c"]}' "$arrays"
   assert_success
   assert_struct '{"t":["b","a","c"]}'
 }
 
 @test "@merge: arrays concat keeps duplicates and order" {
-  @obj at32 '.arrays' concat
-  run printing @merge '{"t":["a"]}' '{"t":["a","b"]}' "$at32"
+  @obj arrays '.arrays' concat
+  run printing @merge '{"t":["a"]}' '{"t":["a","b"]}' "$arrays"
   assert_success
   assert_struct '{"t":["a","a","b"]}'
 }
 
 @test "@merge: explicit replace strategy matches the default" {
-  @obj at33 '.arrays' replace
-  run printing @merge '{"t":["a"]}' '{"t":["c"]}' "$at33"
+  @obj arrays '.arrays' replace
+  run printing @merge '{"t":["a"]}' '{"t":["c"]}' "$arrays"
   assert_success
   assert_struct '{"t":["c"]}'
 }
 
 @test "@merge: union only unions matching keys, others pass through" {
-  @obj at34 '.arrays' union
-  run printing @merge '{"t":["a"],"keep":1}' '{"t":["b"],"add":2}' "$at34"
+  @obj arrays '.arrays' union
+  run printing @merge '{"t":["a"],"keep":1}' '{"t":["b"],"add":2}' "$arrays"
   assert_success
   assert_struct '{"t":["a","b"],"keep":1,"add":2}'
 }
@@ -1697,8 +1697,8 @@ is_above() {
 }
 
 @test "@deepmerge: union applies to nested arrays at any depth" {
-  @obj at35 '.arrays' union
-  run printing @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y","x"]}}' "$at35"
+  @obj arrays '.arrays' union
+  run printing @deepmerge '{"a":{"t":["x"]}}' '{"a":{"t":["y","x"]}}' "$arrays"
   assert_success
   assert_struct '{"a":{"t":["x","y"]}}'
 }
@@ -2131,8 +2131,8 @@ SCHEMA
   assert_success
   assert_line "prefix: T"
   assert_line "  - key: T-1"
-  @from_yaml at36 "$output"
-  assert_equal "$(json_of "$at36")" '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
+  @from_yaml value "$output"
+  assert_equal "$(json_of "$value")" '{"prefix":"T","tickets":[{"key":"T-1","blocked_by":["T-2"]}]}'
 }
 
 @test "@from_yaml: a list reads as a struct array" {
@@ -3200,8 +3200,8 @@ SCHEMA
 
 @test "@let: a nested object binds as compact JSON a verb can read" {
   @let '{"o":{"a":1,"b":[1,2]}}' __t__ o
-  @get at37 "$__t__o" '.b[1]'
-  assert_equal "$at37" 2
+  @get b "$__t__o" '.b[1]'
+  assert_equal "$b" 2
   assert_equal "$(json_of "$__t__o")" '{"a":1,"b":[1,2]}'
 }
 
@@ -3244,8 +3244,8 @@ SCHEMA
 
 @test "@let: a path to an object binds compact JSON a verb can read" {
   @let '{"a":{"b":{"c":[1,2]}}}' __t__ a.b
-  @get at38 "$__t__a_b" '.c[1]'
-  assert_equal "$at38" 2
+  @get c "$__t__a_b" '.c[1]'
+  assert_equal "$c" 2
 }
 
 @test "@let: refuses a dotted key with an empty segment" {

@@ -61,10 +61,10 @@ forgejo__upload_package_file() {
   __forgejo__package_file_complete "$1" || return 1
   __forgejo__upload_package_file__token="$(__forgejo__validate_token "$1")" || return 1
 
-  @get __forgejo__upload_package_file__get_1 "$1" '.filepath'
+  @get __forgejo__upload_package_file__filepath "$1" '.filepath'
   __forgejo__put_package_file \
     "$(__forgejo__package_file_endpoint "$1")" \
-    "$__forgejo__upload_package_file__get_1" \
+    "$__forgejo__upload_package_file__filepath" \
     "$(__forgejo__package_http_opts "$__forgejo__upload_package_file__token")"
 }
 
@@ -118,8 +118,8 @@ FUN
 __forgejo__package_file_complete() {
   __forgejo__package_file_complete__missing="$(__forgejo__missing_package_fields "$1")"
   if @defined "$__forgejo__package_file_complete__missing"; then
-    @get __forgejo__package_file_complete__get_2 "$1" '.filename' '<unnamed>'
-    error "Incomplete package file: no $__forgejo__package_file_complete__missing for $__forgejo__package_file_complete__get_2"
+    @get __forgejo__package_file_complete__filename "$1" '.filename' '<unnamed>'
+    error "Incomplete package file: no $__forgejo__package_file_complete__missing for $__forgejo__package_file_complete__filename"
     return 1
   fi
 }

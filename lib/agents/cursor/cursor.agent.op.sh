@@ -45,13 +45,13 @@ FUN
     __cursor_run__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
     __cursor_run__body="$(__agents__cursor__payloads__create_body "$1" "$2")"
     __cursor_run__result="$(http__post "$(__agents__cursor__http__agents_url)" "$__cursor_run__body" "$__cursor_run__opts")" || return 1
-    @get __at1 "$__cursor_run__result" '.agent.id'
-    @get __at2 "$__cursor_run__result" '.run.id'
-    @get __at3 "$__cursor_run__result" '.agent.url' ''
+    @get __cursor_run__agent_id "$__cursor_run__result" '.agent.id'
+    @get __cursor_run__run_id "$__cursor_run__result" '.run.id'
+    @get __cursor_run__url "$__cursor_run__result" '.agent.url' ''
     @obj __at_out \
-      '.agent_id' "$__at1" \
-      '.run_id'   "$__at2" \
-      '.url'      "$__at3"
+      '.agent_id' "$__cursor_run__agent_id" \
+      '.run_id'   "$__cursor_run__run_id" \
+      '.url'      "$__cursor_run__url"
     println "$__at_out"
   }
 
@@ -65,8 +65,8 @@ FUN
     __cursor_followup__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
     @obj __cursor_followup__body '.prompt.text' "$3"
     __cursor_followup__result="$(http__post "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_followup__body" "$__cursor_followup__opts")" || return 1
-    @get __at4 "$__cursor_followup__result" '.run.id'
-    @obj __at_out '.run_id' "$__at4"
+    @get __cursor_followup__run_id "$__cursor_followup__result" '.run.id'
+    @obj __at_out '.run_id' "$__cursor_followup__run_id"
     println "$__at_out"
   }
 
@@ -90,8 +90,8 @@ FUN
     __cursor_list_agents__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
     @option __cursor_list_agents__limit "$1" 'list_limit' 100
     __cursor_list_agents__result="$(http__get "$(__agents__cursor__http__agents_url)?limit=${__cursor_list_agents__limit}&includeArchived=false" "$__cursor_list_agents__opts")" || return 1
-    @arr __at5
-    @get __at_out "$__cursor_list_agents__result" '.items' "$__at5"
+    @arr __cursor_list_agents__no_items
+    @get __at_out "$__cursor_list_agents__result" '.items' "$__cursor_list_agents__no_items"
     println "$__at_out"
   }
 
@@ -101,8 +101,8 @@ FUN
   @list_runs() {
     __cursor_list_runs__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
     __cursor_list_runs__result="$(http__get "$(__agents__cursor__http__agent_url "$2" runs)" "$__cursor_list_runs__opts")" || return 1
-    @arr __at6
-    @get __at_out "$__cursor_list_runs__result" '.items' "$__at6"
+    @arr __cursor_list_runs__no_items
+    @get __at_out "$__cursor_list_runs__result" '.items' "$__cursor_list_runs__no_items"
     println "$__at_out"
   }
 
@@ -112,8 +112,8 @@ acknowledges.
 FUN
   @cancel() {
     __cursor_cancel__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
-    @obj __at7
-    http__post "$(__agents__cursor__http__run_url "$2" "$3" cancel)" "$__at7" "$__cursor_cancel__opts"
+    @obj __cursor_cancel__body
+    http__post "$(__agents__cursor__http__run_url "$2" "$3" cancel)" "$__cursor_cancel__body" "$__cursor_cancel__opts"
   }
 
   :<<'FUN'
@@ -122,8 +122,8 @@ provider acknowledges.
 FUN
   @archive() {
     __cursor_archive__opts="$(__agents__cursor__http__write_opts "$1")" || return 1
-    @obj __at8
-    http__post "$(__agents__cursor__http__agent_url "$2" archive)" "$__at8" "$__cursor_archive__opts"
+    @obj __cursor_archive__body
+    http__post "$(__agents__cursor__http__agent_url "$2" archive)" "$__cursor_archive__body" "$__cursor_archive__opts"
   }
 
   :<<'FUN'
@@ -132,8 +132,8 @@ FUN
   @artifacts() {
     __cursor_artifacts__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
     __cursor_artifacts__result="$(http__get "$(__agents__cursor__http__agent_url "$2" artifacts)" "$__cursor_artifacts__opts")" || return 1
-    @arr __at9
-    @get __at_out "$__cursor_artifacts__result" '.items' "$__at9"
+    @arr __cursor_artifacts__no_items
+    @get __at_out "$__cursor_artifacts__result" '.items' "$__cursor_artifacts__no_items"
     println "$__at_out"
   }
 
@@ -144,8 +144,8 @@ FUN
   @list_models() {
     __cursor_list_models__opts="$(__agents__cursor__http__read_opts "$1")" || return 1
     __cursor_list_models__result="$(http__get "$(__agents__cursor__http__models_url)" "$__cursor_list_models__opts")" || return 1
-    @arr __at10
-    @get __at_out "$__cursor_list_models__result" '.items' "$__at10"
+    @arr __cursor_list_models__no_items
+    @get __at_out "$__cursor_list_models__result" '.items' "$__cursor_list_models__no_items"
     println "$__at_out"
   }
 }

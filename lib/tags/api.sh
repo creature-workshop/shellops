@@ -75,6 +75,6 @@ Prints the version struct versions__parse_version reads out of the <tag>'s
 name.
 FUN
 __tags__parsed() {
-  @unwrap __tags__parsed__unwrap_1 "$1"
-  versions__parse_version "$__tags__parsed__unwrap_1"
+  @unwrap __tags__parsed__text "$1"
+  versions__parse_version "$__tags__parsed__text"
 }

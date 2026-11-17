@@ -102,8 +102,8 @@ stage_record() {
 @test "scorecard render: the confidence line reports the clean streak against the gate, and the runs without a verdict" {
   make_mapped_proj
   stage_record a-judged selected impacted_areas 4 40 30
-  @arr at8
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" a-judged "$at8"
+  @arr empty
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" a-judged "$empty"
   stage_record b-open selected impacted_areas 4 40 30
 
   run testing__scorecard__render "$(testing__scorecard__scorecard)"
@@ -124,16 +124,16 @@ stage_record() {
 @test "scorecard: a caller's clean streak goal is the one the block carries and the report renders" {
   make_mapped_proj
   stage_record narrow selected impacted_areas 4 40 30
-  @arr at9
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" narrow "$at9"
+  @arr empty
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" narrow "$empty"
 
-  @obj at10 '.clean_streak_goal' 5
-  run testing__scorecard__scorecard "$at10"
+  @obj clean_streak_goal '.clean_streak_goal' 5
+  run testing__scorecard__scorecard "$clean_streak_goal"
   assert_success
   assert_equal "$(json_at "$output" .rollout.clean_streak_goal)" '5'
 
-  @obj at11 '.clean_streak_goal' 5
-  run testing__scorecard__render "$(testing__scorecard__scorecard "$at11")"
+  @obj clean_streak_goal '.clean_streak_goal' 5
+  run testing__scorecard__render "$(testing__scorecard__scorecard "$clean_streak_goal")"
   assert_success
   assert_output --partial "confidence: 1 of 5 narrowed & inert runs in a row without missed failures, no escape recorded"
 }

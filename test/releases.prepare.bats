@@ -219,8 +219,8 @@ advance_past_the_rc() {
   ecosystems__version_files() { @arr __ecosystems__version_files__out; println "$__ecosystems__version_files__out"; }
   run releases__release_files
   assert_success
-  @arr at1 .ops/lock
-  assert_output "$at1"
+  @arr paths .ops/lock
+  assert_output "$paths"
 }
 
 
@@ -231,8 +231,8 @@ advance_past_the_rc() {
 
   run releases__release_files
   assert_success
-  @arr at2 .ops/lock engine/Cargo.lock "$WORK/engine/Cargo.toml"
-  assert_output "$at2"
+  @arr value .ops/lock engine/Cargo.lock "$WORK/engine/Cargo.toml"
+  assert_output "$value"
 }
 
 @test "releases__commit_release: commits the synced files alone and leaves the job's untracked tree out" {
@@ -648,9 +648,9 @@ Release-Record: 1.2.3"
   versions__nearest_tag_date() { echo "2026-01-01T00:00:00Z"; }
   forge__default_branch() { echo "main"; }
   forge__merged_reviews_since() {
-    @obj at3 '.iid' 12 '.merged_at' 'x'
-    @obj at4 '.iid' 15 '.merged_at' 'y'
-    @arr at_out "$at3" "$at4"
+    @obj iid '.iid' 12 '.merged_at' 'x'
+    @obj first '.iid' 15 '.merged_at' 'y'
+    @arr at_out "$iid" "$first"
     println "$at_out"
   }
 

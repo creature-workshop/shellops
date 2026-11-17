@@ -43,6 +43,7 @@ JSON
 # exports PROJ from a function.
 set_mr_context() {
   export CI_MERGE_REQUEST_IID="$1"
+  # digit-name-check: allow -- GitLab names this variable with the API version
   export CI_API_V4_URL="https://gitlab.example.com/api/v4"
   export CI_PROJECT_ID="3"
   export GITLAB_TOKEN="secret-token"
@@ -50,6 +51,7 @@ set_mr_context() {
 
 set_mr_context_without_token() {
   export CI_MERGE_REQUEST_IID="$1"
+  # digit-name-check: allow -- GitLab names this variable with the API version
   export CI_API_V4_URL="https://gitlab.example.com/api/v4"
   export CI_PROJECT_ID="3"
   unset GITLAB_TOKEN FORGE_PR_TOKEN CI_JOB_TOKEN

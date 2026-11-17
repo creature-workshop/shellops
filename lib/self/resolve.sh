@@ -82,7 +82,7 @@ self__resolve__imports() {
 
   __self__resolve__queue_declared || return 1
 
-  while @len __self__resolve__imports__len_1 "$__self__resolve__QUEUE"; [ "$__self__resolve__imports__len_1" -gt 0 ]; do
+  while @len __self__resolve__imports__count "$__self__resolve__QUEUE"; [ "$__self__resolve__imports__count" -gt 0 ]; do
     __self__resolve__imports__round="$__self__resolve__QUEUE"
     @arr __self__resolve__QUEUE
     @foreach __self__resolve__take "$__self__resolve__imports__round" || return 1
@@ -100,8 +100,8 @@ __self__resolve__queue_declared() {
     return 0
   fi
   __self__resolve__DECLARED="$(self__config__load imports "$__self__resolve__ROOT")" || return 1
-  @keys __self__resolve__queue_declared__keys_2 "$__self__resolve__DECLARED"
-  @foreach __self__resolve__queue_one "$__self__resolve__queue_declared__keys_2"
+  @keys __self__resolve__queue_declared__keys "$__self__resolve__DECLARED"
+  @foreach __self__resolve__queue_one "$__self__resolve__queue_declared__keys"
 }
 
 : <<'FUN'
@@ -115,16 +115,16 @@ FUN
 __self__resolve__queue_one() {
   @unwrap __self__resolve__queue_one__name "$1"
   @get __self__resolve__queue_one__declared "$__self__resolve__DECLARED" ".\"$__self__resolve__queue_one__name\""
-  @get __self__resolve__queue_one__get_3 "$__self__resolve__queue_one__declared" '.commit' ''
-  @get __self__resolve__queue_one__get_4 "$__self__resolve__queue_one__declared" '.repository' ''
-  @obj __self__resolve__queue_one__obj_5 \
+  @get __self__resolve__queue_one__commit "$__self__resolve__queue_one__declared" '.commit' ''
+  @get __self__resolve__queue_one__repository "$__self__resolve__queue_one__declared" '.repository' ''
+  @obj __self__resolve__queue_one__entry \
     '.name' "$__self__resolve__queue_one__name" \
-    '.commit' "$__self__resolve__queue_one__get_3" \
-    '.repository' "$__self__resolve__queue_one__get_4" \
+    '.commit' "$__self__resolve__queue_one__commit" \
+    '.repository' "$__self__resolve__queue_one__repository" \
     '.via' '' \
     '.mount' '' \
     '.path' "$__self__resolve__queue_one__name"
-  __self__resolve__push "$__self__resolve__queue_one__obj_5"
+  __self__resolve__push "$__self__resolve__queue_one__entry"
 }
 
 : <<'FUN'
@@ -157,7 +157,7 @@ __self__resolve__take() {
     return 1
   fi
 
-  if @get __self__resolve__take__get_6 "$__self__resolve__RESOLVED" ".\"$__self__resolve__take__name\".commit" ''; @defined "$__self__resolve__take__get_6"; then
+  if @get __self__resolve__take__recorded "$__self__resolve__RESOLVED" ".\"$__self__resolve__take__name\".commit" ''; @defined "$__self__resolve__take__recorded"; then
     __self__resolve__agree "$1"
     return
   fi
@@ -205,8 +205,8 @@ __self__resolve__record() {
   @get __self__resolve__record__via "$1" '.via' ''
   @get __self__resolve__record__mount "$1" '.mount' ''
   @get __self__resolve__record__path "$1" '.path'
-  @get __self__resolve__record__get_7 "$1" '.commit'
-  @obj __self__resolve__record__entry '.commit' "$__self__resolve__record__get_7"
+  @get __self__resolve__record__commit "$1" '.commit'
+  @obj __self__resolve__record__entry '.commit' "$__self__resolve__record__commit"
   if @defined "$__self__resolve__record__repository"; then
     @set __self__resolve__record__entry "$__self__resolve__record__entry" '.repository' "$__self__resolve__record__repository"
   fi
@@ -232,11 +232,11 @@ args:
 FUN
 __self__resolve__queue_pins_of() {
   __self__resolve__PARENT="$1"
-  @get __self__resolve__queue_pins_of__get_8 "$1" '.name'
-  @get __self__resolve__queue_pins_of__get_9 "$1" '.commit'
-  __self__resolve__queue_pins_of__tree="$(self__cache__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__queue_pins_of__get_8" "$__self__resolve__queue_pins_of__get_9")"
+  @get __self__resolve__queue_pins_of__name "$1" '.name'
+  @get __self__resolve__queue_pins_of__commit "$1" '.commit'
+  __self__resolve__queue_pins_of__tree="$(self__cache__dir "$(self__pins__cache "$__self__resolve__ROOT")" "$__self__resolve__queue_pins_of__name" "$__self__resolve__queue_pins_of__commit")"
   __self__resolve__queue_pins_of__imports="$(__self__resolve__recorded_imports "$__self__resolve__queue_pins_of__tree")"
-  if @len __self__resolve__queue_pins_of__len_10 "$__self__resolve__queue_pins_of__imports"; [ "$__self__resolve__queue_pins_of__len_10" -gt 0 ]; then
+  if @len __self__resolve__queue_pins_of__count "$__self__resolve__queue_pins_of__imports"; [ "$__self__resolve__queue_pins_of__count" -gt 0 ]; then
     __self__resolve__queue_lock_of "$__self__resolve__queue_pins_of__imports"
   else
     __self__resolve__queue_gitlinks_of "$__self__resolve__queue_pins_of__tree"
@@ -268,8 +268,8 @@ args:
 FUN
 __self__resolve__queue_lock_of() {
   __self__resolve__queue_lock_of__imports="$1"
-  @keys __self__resolve__queue_lock_of__keys_11 "$__self__resolve__queue_lock_of__imports"
-  @foreach __self__resolve__queue_lock_entry "$__self__resolve__queue_lock_of__keys_11"
+  @keys __self__resolve__queue_lock_of__keys "$__self__resolve__queue_lock_of__imports"
+  @foreach __self__resolve__queue_lock_entry "$__self__resolve__queue_lock_of__keys"
 }
 
 : <<'FUN'

@@ -8,15 +8,15 @@ setup() {
 
 # A label under Linear's `hat` group, as get-issue returns it.
 grouped_label() {
-  @obj __grouped_label__obj_1 '.name' 'hat'
-  @obj __grouped_label__out '.name' "$1" '.parent' "$__grouped_label__obj_1"
+  @obj __grouped_label__parent '.name' 'hat'
+  @obj __grouped_label__out '.name' "$1" '.parent' "$__grouped_label__parent"
   println "$__grouped_label__out"
 }
 
 # A label under Linear's `role` group, the group's older name.
 role_grouped_label() {
-  @obj __role_grouped_label__obj_2 '.name' 'role'
-  @obj __role_grouped_label__out '.name' "$1" '.parent' "$__role_grouped_label__obj_2"
+  @obj __role_grouped_label__parent '.name' 'role'
+  @obj __role_grouped_label__out '.name' "$1" '.parent' "$__role_grouped_label__parent"
   println "$__role_grouped_label__out"
 }
 
@@ -32,8 +32,8 @@ issue_with() {
   for label in "$@"; do
     @push __issue_with__labels "$__issue_with__labels" "$label"
   done
-  @obj __issue_with__obj_3 '.nodes' "$__issue_with__labels"
-  @obj __issue_with__out '.identifier' 'OPS-1' '.labels' "$__issue_with__obj_3"
+  @obj __issue_with__first '.nodes' "$__issue_with__labels"
+  @obj __issue_with__out '.identifier' 'OPS-1' '.labels' "$__issue_with__first"
   println "$__issue_with__out"
 }
 
@@ -62,16 +62,16 @@ issues_of() {
 @test "hats__of_issue: a label named like a hat outside the groups is not a hat" {
   run hats__of_issue "$(issue_with "$(plain_label 'platform')")"
   assert_success
-  @len at4 "$output"
-  assert_equal "$at4" 0
+  @len count "$output"
+  assert_equal "$count" 0
 }
 
 @test "hats__of_issue: an issue with no labels has no hat" {
-  @obj at5 '.identifier' 'OPS-1'
-  run hats__of_issue "$at5"
+  @obj identifier '.identifier' 'OPS-1'
+  run hats__of_issue "$identifier"
   assert_success
-  @len at6 "$output"
-  assert_equal "$at6" 0
+  @len count "$output"
+  assert_equal "$count" 0
 }
 
 @test "hats__hat_for_issues: one issue, one hat" {
@@ -111,8 +111,8 @@ issues_of() {
 }
 
 @test "hats__hat_for_issues: no issues is unknown" {
-  @arr at7
-  run hats__hat_for_issues "$at7"
+  @arr empty
+  run hats__hat_for_issues "$empty"
   assert_success
   assert_output "unknown"
 }
@@ -124,15 +124,15 @@ issues_of() {
 }
 
 @test "hats__hat_label: no issues is hat/unknown" {
-  @arr at8
-  run hats__hat_label "$at8"
+  @arr empty
+  run hats__hat_label "$empty"
   assert_success
   assert_output "hat/unknown"
 }
 
 @test "hats__hat_labels_among: keeps the hat/* and role/* names and drops the rest" {
-  @arr at9 'area/cli' 'hat/ktlo' 'type/fix' 'role/ktlo' 'hat/unknown'
-  run hats__hat_labels_among "$at9"
+  @arr paths 'area/cli' 'hat/ktlo' 'type/fix' 'role/ktlo' 'hat/unknown'
+  run hats__hat_labels_among "$paths"
   assert_success
   assert_equal "$(json_of "$output")" '["hat/ktlo","role/ktlo","hat/unknown"]'
 

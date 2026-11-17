@@ -9,9 +9,9 @@ DOC
   }
 
   @select() {
-    @obj __selector_untrusted__obj_1
-    @arr __selector_untrusted__arr_2
-    @obj __selector_untrusted__out '.tests' "$__selector_untrusted__obj_1" '.claimed' "$__selector_untrusted__arr_2" '.unclaimed' "$1"
+    @obj __selector_untrusted__no_tests
+    @arr __selector_untrusted__no_claimed
+    @obj __selector_untrusted__out '.tests' "$__selector_untrusted__no_tests" '.claimed' "$__selector_untrusted__no_claimed" '.unclaimed' "$1"
     println "$__selector_untrusted__out"
   }
 }

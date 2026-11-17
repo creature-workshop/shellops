@@ -19,8 +19,8 @@ stub_manifest_crate() {
   export STUB_CRATE="$1"
   export STUB_WORKSPACE="$2"
   ecosystems__declaration() {
-    @obj __stub_manifest_crate__obj_1 '.path' "$STUB_CRATE" '.workspace' "$STUB_WORKSPACE"
-    @obj __stub_manifest_crate__out '.cargo' "$__stub_manifest_crate__obj_1"
+    @obj __stub_manifest_crate__cargo '.path' "$STUB_CRATE" '.workspace' "$STUB_WORKSPACE"
+    @obj __stub_manifest_crate__out '.cargo' "$__stub_manifest_crate__cargo"
     println "$__stub_manifest_crate__out"
   }
 }
@@ -41,8 +41,8 @@ make_fake_tooling() {
 
   run kinds__call ecosystem cargo version_files
   assert_success
-  @arr at2 backend/Cargo.lock backend/Cargo.toml
-  assert_output "$at2"
+  @arr paths backend/Cargo.lock backend/Cargo.toml
+  assert_output "$paths"
 }
 
 @test "cargo version_files: a workspace activates cargo, then names the lockfile and every manifest the sync writes" {
@@ -61,8 +61,8 @@ make_fake_tooling() {
 
   run kinds__call ecosystem cargo version_files
   assert_success
-  @arr at3 engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml
-  assert_output "$at3"
+  @arr paths engine/Cargo.lock engine/Cargo.toml engine/member/Cargo.toml
+  assert_output "$paths"
 }
 
 @test "cargo version_files: a workspace without cargo on PATH fails naming ops install, installs nothing and reads nothing" {

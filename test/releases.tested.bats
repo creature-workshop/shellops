@@ -23,7 +23,7 @@ setup() {
   : > "$NOTES"
   forge__require_token() { echo t; }
   forge__review_ref() { printf '!%s\n' "$1"; }
-  forge__create_review_comment() { @get __setup__get_1 "$1" '.review_number'; printf '%s %s\n' "$__setup__get_1" "$2" >> "$NOTES"; }
+  forge__create_review_comment() { @get __setup__review_number "$1" '.review_number'; printf '%s %s\n' "$__setup__review_number" "$2" >> "$NOTES"; }
   LANDING=null
   forge__landing_at() { printf '%s\n' "$LANDING"; }
 }
@@ -46,8 +46,8 @@ head_on_branch() {
 # The landing the forge answers for the merge of !12 at head <sha>, whose
 # run stands in <state>.
 landing() {
-  @obj __landing__obj_2 '.sha' "$1" '.state' "$2"
-  @obj __landing__out '.iid' 12 '.head' "$1" '.head_ref' refs/merge-requests/12/head '.run' "$__landing__obj_2"
+  @obj __landing__run '.sha' "$1" '.state' "$2"
+  @obj __landing__out '.iid' 12 '.head' "$1" '.head_ref' refs/merge-requests/12/head '.run' "$__landing__run"
   println "$__landing__out"
 }
 

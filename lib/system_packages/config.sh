@@ -44,7 +44,7 @@ __system_packages__MANAGERS="apt brew dnf pacman"
 # one nothing here calls. DEBIAN_FRONTEND travels through env because
 # sudo clears the environment it inherits, and without it a package whose
 # configure step asks a question waits for an answer that never comes.
-@obj __at1 \
+@obj __system_packages__APT \
     '.detect'         "apt" \
     '.exists'         "apt-cache show" \
     '.missing_status' "100" \
@@ -55,7 +55,7 @@ __system_packages__MANAGERS="apt brew dnf pacman"
     '.version_check'  "apt-cache madison" \
     '.version_format' "{package}={version}*" \
     '.add_repo'       "__system_packages__add_repo_apt"
-@obj __at2 \
+@obj __system_packages__BREW \
     '.detect'         "brew" \
     '.exists'         "brew info" \
     '.installed'      "brew list --versions" \
@@ -63,7 +63,7 @@ __system_packages__MANAGERS="apt brew dnf pacman"
     '.remove'         "brew uninstall" \
     '.update'         "brew update" \
     '.add_repo'       "__system_packages__add_repo_brew"
-@obj __at3 \
+@obj __system_packages__DNF \
     '.detect'         "dnf" \
     '.exists'         "dnf info" \
     '.installed'      "rpm -q" \
@@ -73,7 +73,7 @@ __system_packages__MANAGERS="apt brew dnf pacman"
     '.version_check'  "dnf list available" \
     '.version_format' "{package}-{version}*" \
     '.add_repo'       "__system_packages__add_repo_dnf"
-@obj __at4 \
+@obj __system_packages__PACMAN \
     '.detect'         "pacman" \
     '.exists'         "pacman -Si" \
     '.installed'      "pacman -Q" \
@@ -82,10 +82,10 @@ __system_packages__MANAGERS="apt brew dnf pacman"
     '.update'         "sudo pacman -Sy" \
     '.add_repo'       "__system_packages__add_repo_pacman"
 @obj __system_packages__CONFIG \
-  '.apt' "$__at1" \
-  '.brew' "$__at2" \
-  '.dnf' "$__at3" \
-  '.pacman' "$__at4"
+  '.apt' "$__system_packages__APT" \
+  '.brew' "$__system_packages__BREW" \
+  '.dnf' "$__system_packages__DNF" \
+  '.pacman' "$__system_packages__PACMAN"
 
 # CONST: Each distro's row is a space-separated list: POSIX sh has no arrays.
 @obj __system_packages__DISTROS \

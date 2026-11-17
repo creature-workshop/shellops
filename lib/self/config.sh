@@ -201,8 +201,8 @@ args:
 FUN
 __self__config__read_legacy() {
   if [ "$1" = ecosystems ]; then
-    @obj __self__config__read_legacy__obj_1
-    @get __self__config__read_legacy__out "$(cat "$2")" '.ecosystems' "$__self__config__read_legacy__obj_1"
+    @obj __self__config__read_legacy__empty
+    @get __self__config__read_legacy__out "$(cat "$2")" '.ecosystems' "$__self__config__read_legacy__empty"
     println "$__self__config__read_legacy__out"
   else
     cat "$2"

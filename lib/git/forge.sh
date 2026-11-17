@@ -64,8 +64,8 @@ adaptor that asks it about a run, and false for one git alone reaches.
 Usage: git__forge__named <repository>
 PUB_FUN
 git__forge__named() {
-  @get __git__forge__named__get_1 "$1" '.forge' ''
-  @succeeds __git__forge__named__out @defined "$__git__forge__named__get_1"
+  @get __git__forge__named__forge "$1" '.forge' ''
+  @succeeds __git__forge__named__out @defined "$__git__forge__named__forge"
   println "$__git__forge__named__out"
 }
 
@@ -76,8 +76,8 @@ than the clone came from, which a candidate is pushed to and run on.
 Usage: git__forge__hosted <repository>
 PUB_FUN
 git__forge__hosted() {
-  @get __git__forge__hosted__get_2 "$1" '.host' ''
-  @succeeds __git__forge__hosted__out @defined "$__git__forge__hosted__get_2"
+  @get __git__forge__hosted__host "$1" '.host' ''
+  @succeeds __git__forge__hosted__out @defined "$__git__forge__hosted__host"
   println "$__git__forge__hosted__out"
 }
 
@@ -88,8 +88,8 @@ one, so nothing is put there.
 Usage: git__forge__mirrored <repository>
 PUB_FUN
 git__forge__mirrored() {
-  @false __git__forge__mirrored__false_3
-  @get __git__forge__mirrored__out "$1" '.mirrored' "$__git__forge__mirrored__false_3"
+  @false __git__forge__mirrored__mirrored
+  @get __git__forge__mirrored__out "$1" '.mirrored' "$__git__forge__mirrored__mirrored"
   println "$__git__forge__mirrored__out"
 }
 
@@ -164,8 +164,8 @@ git__forge__ready() {
   if @defined "$__git__forge__ready__host"; then
     __git__forge__ready__token_env="$(__git__forge__token_env "$1")" || return 1
     git__remote_set "$__git__forge__ready__remote" "$(__git__forge__url "$1")"
-    @get __git__forge__ready__get_5 "$1" '.user' ''
-    git__authorize_host "$__git__forge__ready__host" "$__git__forge__ready__get_5" "$__git__forge__ready__token_env"
+    @get __git__forge__ready__user "$1" '.user' ''
+    git__authorize_host "$__git__forge__ready__host" "$__git__forge__ready__user" "$__git__forge__ready__token_env"
   fi
 
   println "$__git__forge__ready__remote"
@@ -178,10 +178,10 @@ Prints the clone URL of <repository> on its host.
     ->  https://gitlab.com/creature-workshop/staging/shellops.git
 FUN
 __git__forge__url() {
-  @get __git__forge__url__get_6 "$1" '.host' ''
-  @get __git__forge__url__get_7 "$1" '.owner' ''
-  @get __git__forge__url__get_8 "$1" '.repo' ''
-  printf '%s/%s/%s.git\n' "$__git__forge__url__get_6" "$__git__forge__url__get_7" "$__git__forge__url__get_8"
+  @get __git__forge__url__host "$1" '.host' ''
+  @get __git__forge__url__owner "$1" '.owner' ''
+  @get __git__forge__url__repo "$1" '.repo' ''
+  printf '%s/%s/%s.git\n' "$__git__forge__url__host" "$__git__forge__url__owner" "$__git__forge__url__repo"
 }
 
 : <<'FUN'

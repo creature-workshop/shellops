@@ -58,9 +58,9 @@ other way up, so a walk over the repositories stops at the first refusal.
   $1 {name, repository}   $2 sha
 FUN
 __pipelines__stage_refused() {
-  @get __pipelines__stage_refused__get_1 "$1" '.name'
-  @get __pipelines__stage_refused__get_2 "$1" '.repository'
-  ! __pipelines__stage "$__pipelines__stage_refused__get_1" "$__pipelines__stage_refused__get_2" "$2"
+  @get __pipelines__stage_refused__name "$1" '.name'
+  @get __pipelines__stage_refused__repository "$1" '.repository'
+  ! __pipelines__stage "$__pipelines__stage_refused__name" "$__pipelines__stage_refused__repository" "$2"
 }
 
 : <<'FUN'
@@ -84,11 +84,11 @@ __pipelines__stage() {
   fi
 
   __pipelines__stage__branch="$(git__forge__candidate_branch "$2")"
-  @get __pipelines__stage__get_3 "$2" '.remote' ''
-  log "Pushing ${3} to ${__pipelines__stage__branch} on $(git__forge__name "$2") ($__pipelines__stage__get_3), for ${1}."
-  @obj __pipelines__stage__obj_4 '.kind' branch '.branch' "$__pipelines__stage__branch" '.repository' "$2"
-  @obj __pipelines__stage__obj_5 '.commit' "$3"
-  sites__put "$1" "$__pipelines__stage__obj_4" "$__pipelines__stage__obj_5"
+  @get __pipelines__stage__remote "$2" '.remote' ''
+  log "Pushing ${3} to ${__pipelines__stage__branch} on $(git__forge__name "$2") ($__pipelines__stage__remote), for ${1}."
+  @obj __pipelines__stage__target '.kind' branch '.branch' "$__pipelines__stage__branch" '.repository' "$2"
+  @obj __pipelines__stage__commit '.commit' "$3"
+  sites__put "$1" "$__pipelines__stage__target" "$__pipelines__stage__commit"
 }
 
 : <<'FUN'
@@ -102,8 +102,8 @@ being this run, and one on no forge answers nothing, having no pipeline.
 Usage: __pipelines__verdicts <repositories> <sha>
 FUN
 __pipelines__verdicts() {
-  @arr __pipelines__verdicts__arr_6
-  @reduce __pipelines__verdicts__out __pipelines__collect_verdict "$1" "$__pipelines__verdicts__arr_6" "$2"
+  @arr __pipelines__verdicts__empty
+  @reduce __pipelines__verdicts__out __pipelines__collect_verdict "$1" "$__pipelines__verdicts__empty" "$2"
   println "$__pipelines__verdicts__out"
 }
 

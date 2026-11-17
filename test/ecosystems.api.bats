@@ -40,16 +40,16 @@ stub_ecosystem() {
 @test "ecosystems__names: every ecosystem plugin under lib, cargo among them" {
   run ecosystems__names
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
-  @get at2 "$output" '.[0]'
-  assert_equal "$at2" cargo
+  @len count "$output"
+  assert_equal "$count" "$(find "$SHELLOPS_DIR/lib" -name '*.ecosystem.op.sh' | wc -l)"
+  @get first "$output" '.[0]'
+  assert_equal "$first" cargo
 }
 
 @test "every ecosystem answers each required method" {
   __missing=""
-  @join at3 "$(ecosystems__names)" ' '
-  for __name in $at3; do
+  @join joined "$(ecosystems__names)" ' '
+  for __name in $joined; do
     for __method in sync_version version_files; do
       command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__method"
@@ -63,8 +63,8 @@ stub_ecosystem() {
 
   run ecosystems__declared
   assert_success
-  @arr at4 cargo
-  assert_output "$at4"
+  @arr names cargo
+  assert_output "$names"
 }
 
 @test "ecosystems__declared: a manifest declaring none" {
@@ -99,8 +99,8 @@ stub_ecosystem() {
 
   run ecosystems__version_files
   assert_success
-  @arr at6 cargo.lock cargo.toml
-  assert_output "$at6"
+  @arr files cargo.lock cargo.toml
+  assert_output "$files"
 }
 
 @test "ecosystems__version_files: a manifest declaring none names no file" {
@@ -144,8 +144,8 @@ stub_ecosystem() {
 
   mkdir -p "$TMPROOT/.ops/config"
   printf 'cargo:\n  path: engine/Cargo.toml\n  workspace: true\n' > "$TMPROOT/.ops/config/ecosystems.yaml"
-  @join at8 "$(ecosystems__declared)" ' '
-  assert_equal "$at8" "cargo"
+  @join joined "$(ecosystems__declared)" ' '
+  assert_equal "$joined" "cargo"
   assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
   assert_equal "$(ecosystems__setting cargo workspace)" "true"
   assert_equal "$(ecosystems__setting cargo missing a-default)" "a-default"
@@ -154,7 +154,7 @@ stub_ecosystem() {
 @test "ecosystems__declaration: shellops's own config declares cargo under engine/" {
   export PROJ="$SHELLOPS_DIR"
   @obj __manifest__API_CACHE
-  @join at9 "$(ecosystems__declared)" ' '
-  assert_equal "$at9" "cargo"
+  @join joined "$(ecosystems__declared)" ' '
+  assert_equal "$joined" "cargo"
   assert_equal "$(ecosystems__setting cargo path)" "engine/Cargo.toml"
 }

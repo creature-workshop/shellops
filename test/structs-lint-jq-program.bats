@@ -27,8 +27,8 @@ commit_baseline() {
 FIX
 )"
 
-  @obj at1
-  run __structs__lint__jq_program__run "$at1" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:1: a jq program"
 }
@@ -41,8 +41,8 @@ FIX
 FIX
 )"
 
-  @obj at2
-  run __structs__lint__jq_program__run "$at2" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_success
   assert_output ""
 }
@@ -53,8 +53,8 @@ FIX
 FIX
 )"
 
-  @obj at3
-  run __structs__lint__jq_program__run "$at3" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:1:"
 }
@@ -74,8 +74,8 @@ FIX
 FIX
 )"
 
-  @obj at4
-  run __structs__lint__jq_program__run "$at4" "$__a" "$__b" "$__c"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__a" "$__b" "$__c"
   assert_failure
   assert_output --partial "$__a:1:"
   refute_output --partial "$__b:"
@@ -91,8 +91,8 @@ names() {
 FIX
 )"
 
-  @obj at5
-  run __structs__lint__jq_program__run "$at5" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "runs a jq program"
@@ -109,8 +109,8 @@ names() {
 FIX
 )"
 
-  @obj at6
-  run __structs__lint__jq_program__run "$at6" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:3:"
@@ -130,8 +130,8 @@ names() {
 FIX
 )"
 
-  @obj at7
-  run __structs__lint__jq_program__run "$at7" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_success
   assert_output ""
 }
@@ -144,8 +144,8 @@ __structs__extra() {
 FIX
 )"
 
-  @obj at8
-  run __structs__lint__jq_program__run "$at8" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_success
   assert_output ""
 }
@@ -158,8 +158,8 @@ names() {
 FIX
 )"
 
-  @obj at9
-  run __structs__lint__jq_program__run "$at9" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_success
   assert_output ""
 }
@@ -176,8 +176,8 @@ names() {
 FIX
 )"
 
-  @obj at10
-  run __structs__lint__jq_program__run "$at10" "$__f"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$__f"
   assert_failure
   refute_output --partial "$__f:3:"
   assert_output --partial "$__f:6:"
@@ -193,8 +193,8 @@ FIX
   printf '.new\n' > "$PROJ/lib/items/added.jq"
   git -C "$PROJ" add -A
 
-  @obj at11 '.added_only' true
-  run __structs__lint__jq_program__run "$at11" \
+  @obj added_only '.added_only' true
+  run __structs__lint__jq_program__run "$added_only" \
     "$PROJ/lib/items/tracked.jq" \
     "$PROJ/lib/items/added.jq"
   assert_failure
@@ -212,8 +212,8 @@ FIX
   git -C "$PROJ" add -A
   cd "$PROJ"
 
-  @obj at12 '.added_only' true
-  run __structs__lint__jq_program__run "$at12" lib/items/added.jq
+  @obj added_only '.added_only' true
+  run __structs__lint__jq_program__run "$added_only" lib/items/added.jq
   assert_failure
   assert_output --partial "lib/items/added.jq:1:"
 }
@@ -224,8 +224,8 @@ FIX
   printf '.old\n' > "$PROJ/lib/items/tracked.jq"
   commit_baseline "$PROJ"
 
-  @obj at13
-  run __structs__lint__jq_program__run "$at13" "$PROJ/lib/items/tracked.jq"
+  @obj empty
+  run __structs__lint__jq_program__run "$empty" "$PROJ/lib/items/tracked.jq"
   assert_failure
   assert_output --partial "$PROJ/lib/items/tracked.jq:1:"
 }
@@ -334,9 +334,9 @@ FIX
   git -C "$PROJ" add -A
   git -C "$PROJ" commit --quiet -m head
 
-  @wrap at14_ref "$__base"
-  @obj at14 '.added_since' "$at14_ref"
-  run __structs__lint__jq_program__run "$at14" \
+  @wrap added_since "$__base"
+  @obj first '.added_since' "$added_since"
+  run __structs__lint__jq_program__run "$first" \
     "$PROJ/lib/items/tracked.jq" \
     "$PROJ/lib/items/added.jq"
   assert_failure

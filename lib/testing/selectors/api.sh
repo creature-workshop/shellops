@@ -96,9 +96,9 @@ FUN
 __testing__selectors__hold_confidence() {
   __testing__selectors__hold_confidence__word="$(kinds__call selector "$1" confidence)" || return 1
   if ! testing__selectors__CONFIDENCE_is "$__testing__selectors__hold_confidence__word"; then
-    @enum_values __testing__selectors__hold_confidence__enum_values_1 testing__selectors__CONFIDENCE
-    @join __testing__selectors__hold_confidence__join_2 "$__testing__selectors__hold_confidence__enum_values_1" ', '
-    error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $__testing__selectors__hold_confidence__join_2"
+    @enum_values __testing__selectors__hold_confidence__allowed testing__selectors__CONFIDENCE
+    @join __testing__selectors__hold_confidence__joined "$__testing__selectors__hold_confidence__allowed" ', '
+    error "testing/selectors: selector '$1' answers confidence '$__testing__selectors__hold_confidence__word', not one of $__testing__selectors__hold_confidence__joined"
     return 1
   fi
 }
@@ -147,9 +147,9 @@ PUB_FUN
 testing__selectors__mode() {
   @get __testing__selectors__mode__word "$2" ".\"$1\"" "$testing__selectors__MODE_ACTIVE"
   if ! testing__selectors__MODE_is "$__testing__selectors__mode__word"; then
-    @enum_values __testing__selectors__mode__enum_values_3 testing__selectors__MODE
-    @join __testing__selectors__mode__join_4 "$__testing__selectors__mode__enum_values_3" ', '
-    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $__testing__selectors__mode__join_4"
+    @enum_values __testing__selectors__mode__allowed testing__selectors__MODE
+    @join __testing__selectors__mode__joined "$__testing__selectors__mode__allowed" ', '
+    error "testing/selectors: selector '$1' is set to mode '$__testing__selectors__mode__word', not one of $__testing__selectors__mode__joined"
     return 1
   fi
   println "$__testing__selectors__mode__word"
@@ -189,20 +189,20 @@ args:
   $3  The context
 FUN
 __testing__selectors__selection() {
-  @obj __testing__selectors__selection__obj_5
-  @get __testing__selectors__selection__get_6 "$3" '.modes' "$__testing__selectors__selection__obj_5"
+  @obj __testing__selectors__selection__no_modes
+  @get __testing__selectors__selection__modes "$3" '.modes' "$__testing__selectors__selection__no_modes"
   __testing__selectors__selection__mode="$(testing__selectors__mode \
     "$1" \
-    "$__testing__selectors__selection__get_6"
+    "$__testing__selectors__selection__modes"
   )" || return 1
   __testing__selectors__selection__answer="$(testing__selectors__select "$1" "$2" "$3")" || return 1
-  @wrap __testing__selectors__selection__wrap_7 "$1"
-  @wrap __testing__selectors__selection__wrap_8 "$(testing__selectors__confidence "$1")"
-  @wrap __testing__selectors__selection__wrap_9 "$__testing__selectors__selection__mode"
+  @wrap __testing__selectors__selection__id "$1"
+  @wrap __testing__selectors__selection__confidence "$(testing__selectors__confidence "$1")"
+  @wrap __testing__selectors__selection__wrapped_mode "$__testing__selectors__selection__mode"
   @set __testing__selectors__selection__answer "$__testing__selectors__selection__answer" \
-    '.id' "$__testing__selectors__selection__wrap_7" \
-    '.confidence' "$__testing__selectors__selection__wrap_8" \
-    '.mode' "$__testing__selectors__selection__wrap_9"
+    '.id' "$__testing__selectors__selection__id" \
+    '.confidence' "$__testing__selectors__selection__confidence" \
+    '.mode' "$__testing__selectors__selection__wrapped_mode"
   @push __testing__selectors__SELECTIONS_ACC \
     "$__testing__selectors__SELECTIONS_ACC" \
     "$__testing__selectors__selection__answer"
@@ -222,8 +222,8 @@ args:
 PUB_FUN
 testing__selectors__unclaimed() {
   __testing__selectors__unclaimed__claims="$(__testing__selectors__claims "$1")"
-  @difference __testing__selectors__unclaimed__difference_10 "$2" "$__testing__selectors__unclaimed__claims"
-  @unique __testing__selectors__unclaimed__out "$__testing__selectors__unclaimed__difference_10"
+  @difference __testing__selectors__unclaimed__left "$2" "$__testing__selectors__unclaimed__claims"
+  @unique __testing__selectors__unclaimed__out "$__testing__selectors__unclaimed__left"
   println "$__testing__selectors__unclaimed__out"
 }
 

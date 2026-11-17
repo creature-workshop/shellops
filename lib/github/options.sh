@@ -11,11 +11,11 @@ and repo unless $1 and $2 name another, and an empty token.
 Usage: __github__repository_options [owner] [repo]
 FUN
 __github__repository_options() {
-  @obj __github__repository_options__obj_1 \
+  @obj __github__repository_options__base \
     '.owner' "$(manifest__get org)" \
     '.repo'  "$(manifest__get repo)" \
     '.token' ""
-  @patch __github__repository_options__out "$__github__repository_options__obj_1" \
+  @patch __github__repository_options__out "$__github__repository_options__base" \
     '.owner' "${1:-}" \
     '.repo'  "${2:-}"
   println "$__github__repository_options__out"

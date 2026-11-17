@@ -499,8 +499,8 @@ setup() {
   echo one > "$outdir/a/one.tar.gz"
   echo two > "$outdir/b/two.tar.gz"
 
-  @arr at1 "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz"
-  run tarball__write_checksums "$outdir" "$at1"
+  @arr value "$outdir/a/one.tar.gz" "$outdir/b/two.tar.gz"
+  run tarball__write_checksums "$outdir" "$value"
   assert_success
   assert_output "$outdir/SHA256SUMS"
   assert_equal "$(cat "$outdir/SHA256SUMS")" "$(sha256sum "$outdir/a/one.tar.gz" | cut -d' ' -f1)  one.tar.gz
@@ -515,8 +515,8 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   echo one > "$outdir/one.tar.gz"
   echo stale > "$outdir/SHA256SUMS"
 
-  @arr at2 "$outdir/one.tar.gz" "$outdir/SHA256SUMS"
-  run tarball__write_checksums "$outdir" "$at2"
+  @arr value "$outdir/one.tar.gz" "$outdir/SHA256SUMS"
+  run tarball__write_checksums "$outdir" "$value"
   assert_success
   [ "$(wc -l < "$outdir/SHA256SUMS")" -eq 1 ]
   grep -q '  one.tar.gz$' "$outdir/SHA256SUMS"
@@ -529,14 +529,14 @@ $(sha256sum "$outdir/b/two.tar.gz" | cut -d' ' -f1)  two.tar.gz"
   outdir="$(mktemp -d)"
   echo one > "$outdir/one.tar.gz"
 
-  @arr at3 "$outdir/one.tar.gz"
-  run tarball__with_checksums "$outdir" "$at3"
+  @arr value "$outdir/one.tar.gz"
+  run tarball__with_checksums "$outdir" "$value"
   assert_success
   assert_equal "$(json_of "$output")" "[\"$outdir/one.tar.gz\",\"$outdir/SHA256SUMS\"]"
   [ -f "$outdir/SHA256SUMS" ]
 
-  @arr at4
-  run tarball__with_checksums "$outdir/none" "$at4"
+  @arr empty
+  run tarball__with_checksums "$outdir/none" "$empty"
   assert_success
   assert_equal "$(json_of "$output")" "[]"
   [ ! -e "$outdir/none" ]

@@ -47,8 +47,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 
 @test "cursor_run: a pool with no name sends the type alone; the cloud default sends no env" {
   http_mock_enqueue "$created"
-  @set at1 "$OPTS" '.cursor.env.type' pool
-  run cursor_run "$at1" "x"
+  @set options "$OPTS" '.cursor.env.type' pool
+  run cursor_run "$options" "x"
   assert_success
   assert_equal "$(json_at "$(http_mock_body_log)" .env)" '{"type":"pool"}'
   http_mock_reset
@@ -58,8 +58,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 }
 
 @test "cursor_run: a key cursor does not understand is refused before anything is sent" {
-  @set at2 "$OPTS" '.cursor.pools' 'gpu'
-  run cursor_run "$at2" "x"
+  @set options "$OPTS" '.cursor.pools' 'gpu'
+  run cursor_run "$options" "x"
   assert_failure
   assert_output --partial "options.schema.json"
   assert_output --partial "pools"
@@ -68,8 +68,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 }
 
 @test "cursor_run: without a key it refuses, naming the variable, and sends nothing" {
-  @set at3 "$OPTS" '.api_key' ''
-  run cursor_run "$at3" "x"
+  @set no_api_key "$OPTS" '.api_key' ''
+  run cursor_run "$no_api_key" "x"
   assert_failure
   assert_output --partial "CURSOR_AGENT_API_KEY"
   run http_mock_request_log
@@ -99,8 +99,8 @@ created='{"agent":{"id":"bc-1","status":"ACTIVE","url":"https://cursor.com/agent
 
 @test "cursor_list_agents: asks for live agents up to the limit and prints the items" {
   http_mock_enqueue '{"items":[{"id":"bc-1","status":"ACTIVE"},{"id":"bc-2","status":"ACTIVE"}]}'
-  @set at4 "$OPTS" '.list_limit' 5
-  run cursor_list_agents "$at4"
+  @set options "$OPTS" '.list_limit' 5
+  run cursor_list_agents "$options"
   assert_success
   assert_equal "$(count_at "$output")" 2
   run http_mock_request_log

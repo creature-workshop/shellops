@@ -164,16 +164,16 @@ args:
       commit} as git__remotes__push_leased takes them; none when omitted
 PUB_FUN
 releases__record__publish() {
-  @get __releases__record__publish__get_1 "$2" '.name'
-  __releases__record__publish__ref="refs/tags/$__releases__record__publish__get_1"
+  @get __releases__record__publish__name "$2" '.name'
+  __releases__record__publish__ref="refs/tags/$__releases__record__publish__name"
   @obj __releases__record__publish__tag \
     '.ref' "$__releases__record__publish__ref" \
     '.expected' '' \
     '.commit' "$__releases__record__publish__ref"
-  @arr __releases__record__publish__arr_2 "$__releases__record__publish__tag"
-  @arr __releases__record__publish__arr_3
+  @arr __releases__record__publish__tag_write "$__releases__record__publish__tag"
+  @arr __releases__record__publish__no_writes
   @concat __releases__record__publish__writes \
-    "$__releases__record__publish__arr_2" \
-    "${3:-$__releases__record__publish__arr_3}"
+    "$__releases__record__publish__tag_write" \
+    "${3:-$__releases__record__publish__no_writes}"
   git__remotes__push_leased "$1" "$__releases__record__publish__writes"
 }

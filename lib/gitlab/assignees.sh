@@ -17,13 +17,13 @@ the project being written to.
 Usage: gitlab__assign_review '{"review_number":"12","token":"t"}' '["blizz"]'
 PUB_FUN
 gitlab__assign_review() {
-  if @len __gitlab__assign_review__len_1 "$2"; [ "$__gitlab__assign_review__len_1" -eq 0 ]; then
+  if @len __gitlab__assign_review__count "$2"; [ "$__gitlab__assign_review__count" -eq 0 ]; then
     return 0
   fi
 
   @map __gitlab__assign_review__mentions __gitlab__mention_of "$2"
-  @join __gitlab__assign_review__join_2 "$__gitlab__assign_review__mentions" " "
-  __gitlab__assign_review__action="/assign $__gitlab__assign_review__join_2"
+  @join __gitlab__assign_review__joined "$__gitlab__assign_review__mentions" " "
+  __gitlab__assign_review__action="/assign $__gitlab__assign_review__joined"
 
   gitlab__create_mr_comment \
     "$(__gitlab__normalize_review_options "$1")" \

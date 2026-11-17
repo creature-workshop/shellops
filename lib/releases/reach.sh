@@ -46,8 +46,8 @@ releases__release_promote() {
   fi
 
   __releases__reach__require_release_files || return 1
-  @join __releases__release_promote__join_1 "$__releases__release_promote__sites" ", "
-  log "A ${__releases__release_promote__rung} tag reaches $__releases__release_promote__join_1."
+  @join __releases__release_promote__joined "$__releases__release_promote__sites" ", "
+  log "A ${__releases__release_promote__rung} tag reaches $__releases__release_promote__joined."
   @any __releases__release_promote__refused __releases__reach__site_refused "$__releases__release_promote__sites" "$1"
 
   @is_false "$__releases__release_promote__refused"
@@ -72,8 +72,8 @@ the sites stops at the first refusal.
   $1 site   $2 version
 FUN
 __releases__reach__site_refused() {
-  @unwrap __releases__reach__site_refused__unwrap_2 "$1"
-  ! releases__release_reach "$__releases__reach__site_refused__unwrap_2" "$2"
+  @unwrap __releases__reach__site_refused__text "$1"
+  ! releases__release_reach "$__releases__reach__site_refused__text" "$2"
 }
 
 : <<'PUB_FUN'
@@ -112,7 +112,7 @@ releases__release_reach() {
   fi
 
   __releases__release_reach__value="$(promotion__site "$__releases__release_reach__ladder" "$__releases__release_reach__site")" || return 1
-  if @null __releases__release_reach__null_3; [ "$__releases__release_reach__value" = "$__releases__release_reach__null_3" ]; then
+  if @null __releases__release_reach__absent; [ "$__releases__release_reach__value" = "$__releases__release_reach__absent" ]; then
     error "release: the ${__releases__release_reach__ladder} ladder puts a ${__releases__release_reach__rung} tag at ${__releases__release_reach__site}, which it declares no site for."
     return 1
   fi

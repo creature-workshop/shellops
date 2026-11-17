@@ -138,6 +138,7 @@ setup() {
 }
 
 @test "git__submodule_init: fills a missing checkout in a worktree at the recorded commit, leaves an existing one alone" {
+  # digit-name-check: allow -- Git numbers each configured key and value
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
   SUB="$BATS_TEST_TMPDIR/sub"
   git init -q -b main "$SUB"
@@ -158,6 +159,7 @@ setup() {
 }
 
 @test "git__submodule_paths: the paths the repository declares, and those a linked worktree declares" {
+  # digit-name-check: allow -- Git numbers each configured key and value
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
   import "$SHELLOPS_DIR/lib/git/fixtures.sh"
   GIT_REPO="$(git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/with-sub" vendor/sub)"

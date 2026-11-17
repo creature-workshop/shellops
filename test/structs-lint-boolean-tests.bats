@@ -18,8 +18,8 @@ gate() {
 FIX
 )"
 
-  @obj at1
-  run __structs__lint__no_boolean_tests "$at1" "$__f"
+  @obj empty
+  run __structs__lint__no_boolean_tests "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:5:"
@@ -35,8 +35,8 @@ gate() {
 FIX
 )"
 
-  @obj at2
-  run __structs__lint__no_boolean_tests "$at2" "$__f"
+  @obj empty
+  run __structs__lint__no_boolean_tests "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:3:"
@@ -55,8 +55,8 @@ gate() {
 FIX
 )"
 
-  @obj at3
-  run __structs__lint__no_boolean_tests "$at3" "$__f"
+  @obj empty
+  run __structs__lint__no_boolean_tests "$empty" "$__f"
   assert_success
   assert_output ""
 }
@@ -73,8 +73,8 @@ gate() {
 FIX
 )"
 
-  @obj at4
-  run __structs__lint__no_boolean_tests "$at4" "$__f"
+  @obj empty
+  run __structs__lint__no_boolean_tests "$empty" "$__f"
   assert_success
   assert_output ""
 }

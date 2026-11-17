@@ -87,8 +87,8 @@ none.
 usage: intake__declared
 PUB_FUN
 intake__declared() {
-  @arr __intake__declared__arr_1
-  self__config__get intake '.intakes' "$__intake__declared__arr_1"
+  @arr __intake__declared__intakes
+  self__config__get intake '.intakes' "$__intake__declared__intakes"
 }
 
 : <<'PUB_FUN'
@@ -102,8 +102,8 @@ usage: intake__systems <default>
 PUB_FUN
 intake__systems() {
   @map __intake__systems__named __intake__system_of "$(intake__declared)" "$1"
-  @push __intake__systems__push_2 "$__intake__systems__named" "$1"
-  @unique __intake__systems__out "$__intake__systems__push_2"
+  @push __intake__systems__with_default "$__intake__systems__named" "$1"
+  @unique __intake__systems__out "$__intake__systems__with_default"
   println "$__intake__systems__out"
 }
 

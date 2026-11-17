@@ -94,13 +94,13 @@ map_with() {
   for __map_with__pair in "$@"; do
     @set __map_with__tests "$__map_with__tests" ".\"${__map_with__pair%%=*}\"" "${__map_with__pair#*=}"
   done
-  @obj __map_with__obj_1 '.runner' '"ttt"' '.tests' "$__map_with__tests"
-  @obj __map_with__obj_2 '.unit' "$__map_with__obj_1"
+  @obj __map_with__unit '.runner' '"ttt"' '.tests' "$__map_with__tests"
+  @obj __map_with__suites '.unit' "$__map_with__unit"
   @obj __map_with__out \
     '.commit' "$__map_with__commit" \
     '.recorded_at' '"2026-09-18T20:00:00Z"' \
     '.tracer' '"strace"' \
-    '.suites' "$__map_with__obj_2"
+    '.suites' "$__map_with__suites"
   println "$__map_with__out"
 }
 
@@ -122,18 +122,18 @@ map_with() {
   assert_success
   map="$output"
   assert_equal "$(json_of "$(array_at "$map" '.suites | keys')")" '["unit"]'
-  @get at3 "$map" '.suites.unit.runner'
-  assert_equal "$at3" ttt
+  @get runner "$map" '.suites.unit.runner'
+  assert_equal "$runner" ttt
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests | keys')")" '["spec/a.spec","spec/b.spec"]'
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].reads')")" '["lib/a.sh","spec/a.spec"]'
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')")" '["lib/b.sh","spec/b.spec"]'
-  @get at4 "$map" '.suites.unit.tests["spec/a.spec"].status'
-  assert_equal "$at4" passed
+  @get tests_status "$map" '.suites.unit.tests["spec/a.spec"].status'
+  assert_equal "$tests_status" passed
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/a.spec"].execs')")" '["cat","head","sed","sh"]'
-  @get at5 "$map" '.commit'
-  assert_equal "$at5" null
-  @get at6 "$map" '.suites.unit.tests["spec/a.spec"].commit'
-  assert_equal "$at6" null
+  @get commit "$map" '.commit'
+  assert_equal "$commit" null
+  @get tests_commit "$map" '.suites.unit.tests["spec/a.spec"].commit'
+  assert_equal "$tests_commit" null
   grep -q "suite 'crate' is not keyed by file path" <<< "$stderr"
   grep -q "0 entry(ies) carried forward, 2 file(s) to trace" <<< "$stderr"
 }
@@ -151,10 +151,10 @@ map_with() {
 
   CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
-  @get at7 "$output" '.commit'
-  assert_equal "$at7" "$head"
-  @get at8 "$output" '.suites.unit.tests["spec/a.spec"].commit'
-  assert_equal "$at8" "$head"
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$head"
+  @get tests_commit "$output" '.suites.unit.tests["spec/a.spec"].commit'
+  assert_equal "$tests_commit" "$head"
 }
 
 @test "map: the harness's own reads, its config among them, are not the test's" {
@@ -204,8 +204,8 @@ SH
 
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "" "" "$RUN_ONE"
   assert_success
-  @get at9 "$output" '.suites.unit.tests["spec/a.spec"].status'
-  assert_equal "$at9" failed
+  @get tests_status "$output" '.suites.unit.tests["spec/a.spec"].status'
+  assert_equal "$tests_status" failed
   assert_equal "$(json_of "$(array_at "$output" '.suites.unit.tests["spec/a.spec"].reads')")" '["lib/a.sh","spec/a.spec"]'
 }
 
@@ -234,13 +234,13 @@ SH
   CI_COMMIT_SHA="$second" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
   map="$output"
-  @get at10 "$map" '.commit'
-  assert_equal "$at10" "$second"
+  @get commit "$map" '.commit'
+  assert_equal "$commit" "$second"
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests | keys')")" '["spec/a.spec","spec/b.spec"]'
-  @get at11 "$map" '.suites.unit.tests["spec/a.spec"].commit'
-  assert_equal "$at11" "$first"
-  @get at12 "$map" '.suites.unit.tests["spec/b.spec"].commit'
-  assert_equal "$at12" "$second"
+  @get tests_commit "$map" '.suites.unit.tests["spec/a.spec"].commit'
+  assert_equal "$tests_commit" "$first"
+  @get unit_tests_commit "$map" '.suites.unit.tests["spec/b.spec"].commit'
+  assert_equal "$unit_tests_commit" "$second"
   assert_equal "$(json_of "$(array_at "$map" '.suites.unit.tests["spec/b.spec"].reads')")" '["lib/b.sh","spec/b.spec"]'
   grep -q "1 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
   grep -q "tracing spec/b.spec" <<< "$stderr"
@@ -266,10 +266,10 @@ SH
 
   CI_COMMIT_SHA="$head" run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
-  @get at13 "$output" '.suites.unit.tests["spec/a.spec"].commit'
-  assert_equal "$at13" "$head"
-  @get at14 "$output" '.suites.unit.tests["spec/b.spec"].commit'
-  assert_equal "$at14" "$head"
+  @get commit "$output" '.suites.unit.tests["spec/a.spec"].commit'
+  assert_equal "$commit" "$head"
+  @get tests_commit "$output" '.suites.unit.tests["spec/b.spec"].commit'
+  assert_equal "$tests_commit" "$head"
   grep -q "the commit deadbeef is not in this clone" <<< "$stderr"
   grep -q "0 entry(ies) carried forward, 2 file(s) to trace" <<< "$stderr"
 }
@@ -289,8 +289,8 @@ SH
   unset CI_COMMIT_SHA
   run --separate-stderr testing__trace__map "$(testing__effective_suites '{"unit":{"runner":"ttt"}}')" "$prior" "" "$RUN_ONE"
   assert_success
-  @get at15 "$output" '.suites.unit.tests["spec/a.spec"].commit'
-  assert_equal "$at15" null
+  @get commit "$output" '.suites.unit.tests["spec/a.spec"].commit'
+  assert_equal "$commit" null
   grep -q "0 entry(ies) carried forward, 1 file(s) to trace" <<< "$stderr"
 }
 
@@ -320,8 +320,8 @@ SH
   [[ "$stderr" != *"tracing spec/c.spec"* ]]
 
   kept="$(testing__trace__latest_map)"
-  @get at16 "$kept" '.commit'
-  assert_equal "$at16" "$head"
+  @get commit "$kept" '.commit'
+  assert_equal "$commit" "$head"
   assert_equal "$(json_of "$(array_at "$kept" '.suites.unit.tests | keys')")" '["spec/a.spec"]'
   assert_equal "$(keys_at "$(git -C "$TEST_PROJ" notes --ref testing-trace show "$head")" .suites.unit.tests)" '["spec/a.spec"]'
 }

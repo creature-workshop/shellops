@@ -106,8 +106,8 @@ run_args_prefix() {
 }
 
 @test "run_all: cargo_args reach the build and run" {
-  @arr at1 --no-default-features --locked
-  @set cfg "$(defaults)" '.cargo_args' "$at1"
+  @arr cargo_args --no-default-features --locked
+  @set cfg "$(defaults)" '.cargo_args' "$cargo_args"
 
   run nextest_run_all "$cfg"
   assert_output "$(run_args_prefix) --no-default-features --locked"
@@ -171,8 +171,8 @@ run_args_prefix() {
 @test "run_selected: manifest, cargo_args and the filterset compose in one argv" {
   make_crate engine/opcache opcache
   make_crate engine/parser parser
-  @arr at2 --locked
-  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$at2"
+  @arr cargo_args --locked
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$cargo_args"
   cargo__workspace_member_names() { @arr __cargo__workspace_member_names__out opcache parser; println "$__cargo__workspace_member_names__out"; }
 
   run nextest_run_selected "$cfg" engine/parser/src/lib.rs engine/opcache/src/lib.rs
@@ -224,32 +224,32 @@ run_args_prefix() {
 @test "suite_defaults: cargo's defaults under the nextest id, run under the tia profile" {
   cfg="$(defaults)"
 
-  @get at3 "$cfg" '.runner'
-  assert_equal "$at3" "nextest"
-  @get at4 "$cfg" '.profile'
-  assert_equal "$at4" "tia"
-  @get at5 "$cfg" '.glob'
-  assert_equal "$at5" "*.rs"
-  @get at6 "$cfg" '.discovery'
-  @join at7 "$at6" ','
-  assert_equal "$at7" "native"
+  @get runner "$cfg" '.runner'
+  assert_equal "$runner" "nextest"
+  @get profile "$cfg" '.profile'
+  assert_equal "$profile" "tia"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
+  @get discovery "$cfg" '.discovery'
+  @join joined "$discovery" ','
+  assert_equal "$joined" "native"
 }
 
 @test "suite_schema: pins the runner const and declares manifest, profile and cargo_args" {
   schema="$(nextest_suite_schema)"
 
-  @get at8 "$schema" '.properties.runner.const'
-  assert_equal "$at8" "nextest"
-  at9="$(has_member "$schema" .properties manifest)"
-  assert_equal "$at9" "true"
-  at10="$(has_member "$schema" .properties profile)"
-  assert_equal "$at10" "true"
-  at11="$(has_member "$schema" .properties cargo_args)"
-  assert_equal "$at11" "true"
-  at12="$(has_member "$schema" .properties report_dir)"
-  assert_equal "$at12" "false"
-  @get at13 "$schema" '.additionalProperties'
-  assert_equal "$at13" "false"
+  @get runner_const "$schema" '.properties.runner.const'
+  assert_equal "$runner_const" "nextest"
+  has_manifest="$(has_member "$schema" .properties manifest)"
+  assert_equal "$has_manifest" "true"
+  has_profile="$(has_member "$schema" .properties profile)"
+  assert_equal "$has_profile" "true"
+  has_cargo_args="$(has_member "$schema" .properties cargo_args)"
+  assert_equal "$has_cargo_args" "true"
+  has_report_dir="$(has_member "$schema" .properties report_dir)"
+  assert_equal "$has_report_dir" "false"
+  @get additional_properties "$schema" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
 }
 
 @test "escape_key: a nextest classname joins as a package" {

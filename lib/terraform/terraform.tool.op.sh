@@ -14,17 +14,17 @@ DOC
   }
 
   @install() {
-    @get __tool_terraform__get_1 "$1" '.version' ''
-    terraform__install "$__tool_terraform__get_1"
+    @get __tool_terraform__install__version "$1" '.version' ''
+    terraform__install "$__tool_terraform__install__version"
   }
 
   @uninstall() {
-    @get __tool_terraform__get_2 "$1" '.version' ''
-    terraform__uninstall "$__tool_terraform__get_2"
+    @get __tool_terraform__uninstall__version "$1" '.version' ''
+    terraform__uninstall "$__tool_terraform__uninstall__version"
   }
 
   @installed() {
-    @get __tool_terraform__get_3 "$1" '.version' ''
-    terraform__installed "$__tool_terraform__get_3"
+    @get __tool_terraform__installed__version "$1" '.version' ''
+    terraform__installed "$__tool_terraform__installed__version"
   }
 }

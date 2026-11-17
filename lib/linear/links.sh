@@ -276,7 +276,7 @@ The issue among ISSUES that IDENTIFIER names, or nothing.
 FUN
 __linear__links__issue_by_identifier() {
   @filter __linear__links__issue_by_identifier__matching "$1" silt__text_is .identifier "$2"
-  if @len __linear__links__issue_by_identifier__len_3 "$__linear__links__issue_by_identifier__matching"; [ "$__linear__links__issue_by_identifier__len_3" -eq 0 ]; then
+  if @len __linear__links__issue_by_identifier__count "$__linear__links__issue_by_identifier__matching"; [ "$__linear__links__issue_by_identifier__count" -eq 0 ]; then
     return 0
   fi
 

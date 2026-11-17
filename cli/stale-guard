@@ -204,7 +204,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -1|--once) @true __parse_args__true_1; ARG_ONCE="$__parse_args__true_1" ;;
+      -1|--once) @true __parse_args__once; ARG_ONCE="$__parse_args__once" ;;
       -e|--every)
         ARG_EVERY="${2:-}"
         shift

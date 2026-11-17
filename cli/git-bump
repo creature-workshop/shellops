@@ -126,18 +126,18 @@ FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -M|--major)   @true __parse_args__true_1; FLAG_MAJOR="$__parse_args__true_1";;
-      -m|--minor)   @true __parse_args__true_2; FLAG_MINOR="$__parse_args__true_2";;
-      -p|--patch)   @true __parse_args__true_3; FLAG_PATCH="$__parse_args__true_3";;
-      -d|--dev)     @true __parse_args__true_4; FLAG_DEV="$__parse_args__true_4";;
-      -a|--alpha)   @true __parse_args__true_5; FLAG_ALPHA="$__parse_args__true_5";;
-      -b|--beta)    @true __parse_args__true_6; FLAG_BETA="$__parse_args__true_6";;
-      -c|--rc)       @true __parse_args__true_7; FLAG_RC="$__parse_args__true_7";;
-      -r|--release) @true __parse_args__true_8; FLAG_RELEASE="$__parse_args__true_8";;
-      --dry-run) @true __parse_args__true_9; FLAG_DRY_RUN="$__parse_args__true_9";;
+      -M|--major)   @true __parse_args__major; FLAG_MAJOR="$__parse_args__major";;
+      -m|--minor)   @true __parse_args__minor; FLAG_MINOR="$__parse_args__minor";;
+      -p|--patch)   @true __parse_args__patch; FLAG_PATCH="$__parse_args__patch";;
+      -d|--dev)     @true __parse_args__dev; FLAG_DEV="$__parse_args__dev";;
+      -a|--alpha)   @true __parse_args__alpha; FLAG_ALPHA="$__parse_args__alpha";;
+      -b|--beta)    @true __parse_args__beta; FLAG_BETA="$__parse_args__beta";;
+      -c|--rc)       @true __parse_args__rc; FLAG_RC="$__parse_args__rc";;
+      -r|--release) @true __parse_args__release; FLAG_RELEASE="$__parse_args__release";;
+      --dry-run) @true __parse_args__dry_run; FLAG_DRY_RUN="$__parse_args__dry_run";;
       --from-plan) FLAG_FROM_PLAN="$2"; shift;;
       --confidence-gate) FLAG_CONFIDENCE_GATE="$2"; shift;;
-      --strict-release) @true __parse_args__true_10; FLAG_STRICT_RELEASE="$__parse_args__true_10";;
+      --strict-release) @true __parse_args__strict_release; FLAG_STRICT_RELEASE="$__parse_args__strict_release";;
       -h|--help)  log "$USAGE" && exit 0;;
       *)
         log "Unknown option: $1"
@@ -181,10 +181,10 @@ prerelease_flags_valid() {
   which is how the validators spot two flags of one family given together.
 FUN
 at_most_one_set() {
-  @arr __at_most_one_set__arr_11 "$@"
-  @filter __at_most_one_set__on "$__at_most_one_set__arr_11" silt__text_is . true
-  @len __at_most_one_set__len_12 "$__at_most_one_set__on"
-  @succeeds __at_most_one_set__out [ "$__at_most_one_set__len_12" -le 1 ]
+  @arr __at_most_one_set__flags "$@"
+  @filter __at_most_one_set__on "$__at_most_one_set__flags" silt__text_is . true
+  @len __at_most_one_set__count "$__at_most_one_set__on"
+  @succeeds __at_most_one_set__out [ "$__at_most_one_set__count" -le 1 ]
   println "$__at_most_one_set__out"
 }
 

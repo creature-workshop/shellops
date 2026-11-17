@@ -22,9 +22,9 @@ __testing__frameworks__cargo__packages_for_files() {
   for __testing__frameworks__cargo__packages_for_files__file in "$@"; do
     __testing__frameworks__cargo__packages_for_files__name="$(cargo__package_for_file "$__testing__frameworks__cargo__packages_for_files__file")"
     if @defined "$__testing__frameworks__cargo__packages_for_files__name"; then
-      @wrap __testing__frameworks__cargo__packages_for_files__wrap_1 "$__testing__frameworks__cargo__packages_for_files__name"
+      @wrap __testing__frameworks__cargo__packages_for_files__wrapped_name "$__testing__frameworks__cargo__packages_for_files__name"
       @push __testing__frameworks__cargo__packages_for_files__acc "$__testing__frameworks__cargo__packages_for_files__acc" \
-        "$__testing__frameworks__cargo__packages_for_files__wrap_1"
+        "$__testing__frameworks__cargo__packages_for_files__wrapped_name"
     fi
   done
 
@@ -46,9 +46,9 @@ engine/cache/Cargo.toml, and engine/opgen/Cargo.toml:
 PUB_FUN
 testing__frameworks__cargo__package_roots() {
   @split __testing__frameworks__cargo__package_roots__manifests "$(__testing__frameworks__cargo__tracked_manifests)"
-  @map __testing__frameworks__cargo__package_roots__map_2 __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests"
+  @map __testing__frameworks__cargo__package_roots__roots __testing__frameworks__cargo__package_root "$__testing__frameworks__cargo__package_roots__manifests"
   @filter __testing__frameworks__cargo__package_roots__out \
-    "$__testing__frameworks__cargo__package_roots__map_2" \
+    "$__testing__frameworks__cargo__package_roots__roots" \
     silt__text_is_not . ''
   println "$__testing__frameworks__cargo__package_roots__out"
 }
@@ -199,8 +199,8 @@ testing__frameworks__cargo__package_args() {
   @len __testing__frameworks__cargo__package_args__count "$1"
   __testing__frameworks__cargo__package_args__i=0
   while [ "$__testing__frameworks__cargo__package_args__i" -lt "$__testing__frameworks__cargo__package_args__count" ]; do
-    @get __testing__frameworks__cargo__package_args__get_4 "$1" ".[$__testing__frameworks__cargo__package_args__i]"
-    printf '%s\n%s\n' -p "$__testing__frameworks__cargo__package_args__get_4"
+    @get __testing__frameworks__cargo__package_args__name "$1" ".[$__testing__frameworks__cargo__package_args__i]"
+    printf '%s\n%s\n' -p "$__testing__frameworks__cargo__package_args__name"
     __testing__frameworks__cargo__package_args__i=$((__testing__frameworks__cargo__package_args__i + 1))
   done
 }
@@ -213,8 +213,8 @@ args:
   $1  The effective suite config
 PUB_FUN
 testing__frameworks__cargo__extra_args() {
-  @arr __testing__frameworks__cargo__extra_args__arr_5
-  @get __testing__frameworks__cargo__extra_args__out "$1" '.cargo_args' "$__testing__frameworks__cargo__extra_args__arr_5"
+  @arr __testing__frameworks__cargo__extra_args__cargo_args
+  @get __testing__frameworks__cargo__extra_args__out "$1" '.cargo_args' "$__testing__frameworks__cargo__extra_args__cargo_args"
   println "$__testing__frameworks__cargo__extra_args__out"
 }
 
@@ -248,8 +248,8 @@ testing__frameworks__cargo__lines() {
   @len __testing__frameworks__cargo__lines__count "$1"
   __testing__frameworks__cargo__lines__i=0
   while [ "$__testing__frameworks__cargo__lines__i" -lt "$__testing__frameworks__cargo__lines__count" ]; do
-    @get __testing__frameworks__cargo__lines__get_6 "$1" ".[$__testing__frameworks__cargo__lines__i]"
-    println "$__testing__frameworks__cargo__lines__get_6"
+    @get __testing__frameworks__cargo__lines__line "$1" ".[$__testing__frameworks__cargo__lines__i]"
+    println "$__testing__frameworks__cargo__lines__line"
     __testing__frameworks__cargo__lines__i=$((__testing__frameworks__cargo__lines__i + 1))
   done
 }
@@ -308,11 +308,11 @@ cargo's default suite config; gathers the area's Rust sources ("*.rs") for the
 package walk. `glob` is an internal default, not a manifest override.
 FUN
   @suite_defaults() {
-    @arr __at7 native
+    @arr __cargo_suite_defaults__discovery native
     @obj __at_out \
       '.runner' "cargo" \
       '.glob' "*.rs" \
-      '.discovery' "$__at7"
+      '.discovery' "$__cargo_suite_defaults__discovery"
     println "$__at_out"
   }
 
@@ -364,16 +364,16 @@ args:
   $4  Excludes (struct array)
 FUN
   @discover() {
-    @obj __at8 '.area' "$2"
+    @obj __cargo_discover__paths '.area' "$2"
     __cargo_discover__derived="$(cargo_discover_all \
       "$1" \
-      "$__at8" \
+      "$__cargo_discover__paths" \
       "$3" \
       "$4"
     )"
-    @arr __at9
-    @get __at10 "$__cargo_discover__derived" '.area' "$__at9"
-    @compact __at_out "$__at10"
+    @arr __cargo_discover__no_area
+    @get __cargo_discover__area "$__cargo_discover__derived" '.area' "$__cargo_discover__no_area"
+    @compact __at_out "$__cargo_discover__area"
     println "$__at_out"
   }
 }

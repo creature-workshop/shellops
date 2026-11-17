@@ -68,7 +68,7 @@ __bump__plan_auto_bump() {
   __bump__plan_auto_bump__version="$1"
   __bump__plan_auto_bump__channel="$2"
 
-  if @get __bump__plan_auto_bump__get_1 "$__bump__plan_auto_bump__version" '.pre_type' ''; @defined "$__bump__plan_auto_bump__get_1"; then
+  if @get __bump__plan_auto_bump__pre_type "$__bump__plan_auto_bump__version" '.pre_type' ''; @defined "$__bump__plan_auto_bump__pre_type"; then
     __bump__gravitate_to_dev "$__bump__plan_auto_bump__version"
     return
   fi

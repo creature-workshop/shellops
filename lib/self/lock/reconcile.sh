@@ -62,11 +62,11 @@ args:
 PUB_FUN
 self__lock__reconcile__section() {
   __self__lock__reconcile__CONTEXT="$1"
-  @obj __self__lock__reconcile__section__obj_1
-  @get __self__lock__reconcile__RECORDED "$1" '.recorded' "$__self__lock__reconcile__section__obj_1"
-  @arr __self__lock__reconcile__section__arr_2
-  @get __self__lock__reconcile__section__get_3 "$1" '.declared' "$__self__lock__reconcile__section__arr_2"
-  @foreach __self__lock__reconcile__item "$__self__lock__reconcile__section__get_3" || return 1
+  @obj __self__lock__reconcile__section__recorded
+  @get __self__lock__reconcile__RECORDED "$1" '.recorded' "$__self__lock__reconcile__section__recorded"
+  @arr __self__lock__reconcile__section__no_declared
+  @get __self__lock__reconcile__section__declared "$1" '.declared' "$__self__lock__reconcile__section__no_declared"
+  @foreach __self__lock__reconcile__item "$__self__lock__reconcile__section__declared" || return 1
   println "$__self__lock__reconcile__RECORDED"
 }
 
@@ -251,6 +251,6 @@ args:
   $2  What happened: created, updated, unchanged, or the would-be forms
 FUN
 __self__lock__reconcile__announce() {
-  @get __self__lock__reconcile__announce__get_4 "$__self__lock__reconcile__CONTEXT" '.section'
-  log "$__self__lock__reconcile__announce__get_4: $1: $2 on $__self__lock__reconcile__WITH."
+  @get __self__lock__reconcile__announce__section "$__self__lock__reconcile__CONTEXT" '.section'
+  log "$__self__lock__reconcile__announce__section: $1: $2 on $__self__lock__reconcile__WITH."
 }

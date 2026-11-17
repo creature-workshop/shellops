@@ -33,12 +33,12 @@ testing__scorecard__verdict() {
     return 0
   fi
 
-  if @get __testing__scorecard__verdict__get_1 "$1" '.configured'; ! @is_true "$__testing__scorecard__verdict__get_1"; then
+  if @get __testing__scorecard__verdict__configured "$1" '.configured'; ! @is_true "$__testing__scorecard__verdict__configured"; then
     println "$__testing__scorecard__gate__CLEAN"
     return 0
   fi
 
-  if @get __testing__scorecard__verdict__get_2 "$1" '.summary.ready'; ! @is_true "$__testing__scorecard__verdict__get_2"; then
+  if @get __testing__scorecard__verdict__ready "$1" '.summary.ready'; ! @is_true "$__testing__scorecard__verdict__ready"; then
     log "testing scorecard: mapping incomplete -- see gaps above."
     println "$__testing__scorecard__gate__BLOCKED"
     return 0

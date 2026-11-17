@@ -65,22 +65,22 @@ deny_metrics_dir() {
 
 @test "emit: a narrowed suite records the files it selected" {
   __emit_files__run="$(testing__metrics__begin)"
-  @arr at1 test/a.bats test/b.bats
+  @arr paths test/a.bats test/b.bats
   __emit_files__row="$(testing__metrics__suite_row unit bats 2 40 "$(time__epoch_seconds)" passed \
-    "$at1")"
-  @arr at2 lib
-  @false at3
+    "$paths")"
+  @arr areas lib
+  @false dispatch
   @obj __emit_files__decision \
     '.mode' selected \
     '.reason' impacted_areas \
-    '.areas' "$at2" \
-    '.dispatch' "$at3" \
+    '.areas' "$areas" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at4 "$__emit_files__row"
+  @arr list "$__emit_files__row"
   testing__metrics__emit \
     "$__emit_files__run" \
     "$__emit_files__decision" \
-    "$at4" \
+    "$list" \
     > /dev/null
 
   run json_at "$(the_record)" '.suites[0].tests'
@@ -99,24 +99,24 @@ deny_metrics_dir() {
 @test "emit: a decision naming the areas that widened the run carries them on the record, and the record validates" {
   __emit_widened__run="$(testing__metrics__begin)"
   __emit_widened__row="$(testing__metrics__suite_row unit bats 40 40 "$(time__epoch_seconds)" passed "")"
-  @arr at5 lib
-  @wrap at6 lib
-  @arr at7 lib/log/api.sh
-  @obj at8 '.area' "$at6" '.files' "$at7"
-  @arr at9 "$at8"
-  @false at10
+  @arr areas lib
+  @wrap area lib
+  @arr files lib/log/api.sh
+  @obj first '.area' "$area" '.files' "$files"
+  @arr widened_by "$first"
+  @false dispatch
   @obj __emit_widened__decision \
     '.mode' full_suite \
     '.reason' full_suite_area \
-    '.areas' "$at5" \
-    '.widened_by' "$at9" \
-    '.dispatch' "$at10" \
+    '.areas' "$areas" \
+    '.widened_by' "$widened_by" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at11 "$__emit_widened__row"
+  @arr list "$__emit_widened__row"
   testing__metrics__emit \
     "$__emit_widened__run" \
     "$__emit_widened__decision" \
-    "$at11" \
+    "$list" \
     > /dev/null
 
   run json_at "$(the_record)" .selection.widened_by
@@ -126,30 +126,30 @@ deny_metrics_dir() {
 
 @test "emit: a decision naming what each selector claimed and contributed carries it on the record, and the record validates" {
   __emit_selectors__run="$(testing__metrics__begin)"
-  @arr at12 test/a.bats
-  __emit_selectors__row="$(testing__metrics__suite_row unit bats 1 40 "$(time__epoch_seconds)" passed "$at12")"
-  @arr at13 lib
-  @wrap at14 areas
-  @wrap at15 prior
-  @wrap at16 active
-  @arr at17 lib/a.sh
-  @arr at18 test/a.bats
-  @obj at19 '.unit' "$at18"
-  @obj at20 '.id' "$at14" '.confidence' "$at15" '.mode' "$at16" '.claimed' "$at17" '.tests' "$at19"
-  @arr at21 "$at20"
-  @false at22
+  @arr paths test/a.bats
+  __emit_selectors__row="$(testing__metrics__suite_row unit bats 1 40 "$(time__epoch_seconds)" passed "$paths")"
+  @arr areas lib
+  @wrap id areas
+  @wrap confidence prior
+  @wrap mode active
+  @arr claimed lib/a.sh
+  @arr unit test/a.bats
+  @obj tests '.unit' "$unit"
+  @obj first '.id' "$id" '.confidence' "$confidence" '.mode' "$mode" '.claimed' "$claimed" '.tests' "$tests"
+  @arr selectors "$first"
+  @false dispatch
   @obj __emit_selectors__decision \
     '.mode' selected \
     '.reason' impacted_areas \
-    '.areas' "$at13" \
-    '.selectors' "$at21" \
-    '.dispatch' "$at22" \
+    '.areas' "$areas" \
+    '.selectors' "$selectors" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at23 "$__emit_selectors__row"
+  @arr list "$__emit_selectors__row"
   testing__metrics__emit \
     "$__emit_selectors__run" \
     "$__emit_selectors__decision" \
-    "$at23" \
+    "$list" \
     > /dev/null
 
   run json_at "$(the_record)" .selection.selectors
@@ -160,19 +160,19 @@ deny_metrics_dir() {
 @test "emit: a runner without a file layout counts nothing rather than zero" {
   __emit_null__run="$(testing__metrics__begin)"
   __emit_null__row="$(testing__metrics__suite_row engine cargo "" "" "$(time__epoch_seconds)" passed "")"
-  @arr at24
-  @false at25
+  @arr no_areas
+  @false dispatch
   @obj __emit_null__decision \
     '.mode' full_suite \
     '.reason' forced \
-    '.areas' "$at24" \
-    '.dispatch' "$at25" \
+    '.areas' "$no_areas" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at26 "$__emit_null__row"
+  @arr list "$__emit_null__row"
   testing__metrics__emit \
     "$__emit_null__run" \
     "$__emit_null__decision" \
-    "$at26" \
+    "$list" \
     > /dev/null
 
   run shaped "$(the_record)" suite '.suites[0].selected' run .selection.selected
@@ -225,19 +225,19 @@ deny_metrics_dir() {
 
 @test "emit: refuses a record the schema rejects, and writes nothing" {
   __emit_invalid__run="$(testing__metrics__begin)"
-  @arr at27 lib
-  @false at28
+  @arr areas lib
+  @false dispatch
   @obj __emit_invalid__decision \
     '.mode' bogus \
     '.reason' impacted_areas \
-    '.areas' "$at27" \
-    '.dispatch' "$at28" \
+    '.areas' "$areas" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at29
+  @arr empty
   run --separate-stderr testing__metrics__emit \
     "$__emit_invalid__run" \
     "$__emit_invalid__decision" \
-    "$at29"
+    "$empty"
   assert_success
   assert_output ""
   [ ! -e "$TESTING_METRICS_DIR" ]
@@ -246,19 +246,19 @@ deny_metrics_dir() {
 @test "emit: an unwritable directory warns and leaves the run alone" {
   deny_metrics_dir
   __emit_denied__run="$(testing__metrics__begin)"
-  @arr at30
-  @false at31
+  @arr no_areas
+  @false dispatch
   @obj __emit_denied__decision \
     '.mode' full_suite \
     '.reason' forced \
-    '.areas' "$at30" \
-    '.dispatch' "$at31" \
+    '.areas' "$no_areas" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at32
+  @arr empty
   run testing__metrics__emit \
     "$__emit_denied__run" \
     "$__emit_denied__decision" \
-    "$at32"
+    "$empty"
   assert_success
   assert_output --partial "cannot create"
 }
@@ -266,19 +266,19 @@ deny_metrics_dir() {
 @test "emit: a second call in the same shell does not inherit the first call's suites" {
   CI_JOB_ID=1 write_record selected impacted_areas 2 40 5 passed
   __emit_second__run="$(testing__metrics__begin)"
-  @arr at33
-  @false at34
+  @arr no_areas
+  @false dispatch
   @obj __emit_second__decision \
     '.mode' none \
     '.reason' no_impacted_tests \
-    '.areas' "$at33" \
-    '.dispatch' "$at34" \
+    '.areas' "$no_areas" \
+    '.dispatch' "$dispatch" \
     '.status' passed
-  @arr at35
+  @arr empty
   CI_JOB_ID=2 testing__metrics__emit \
     "$__emit_second__run" \
     "$__emit_second__decision" \
-    "$at35" \
+    "$empty" \
     > /dev/null
 
   records="$(testing__metrics__records)"

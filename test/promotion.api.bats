@@ -26,8 +26,8 @@ load_fixture_ladders() {
 
 @test "every ladder answers the required method, targets" {
   __missing=""
-  @join at1 "$(promotion__names)" ' '
-  for __name in $at1; do
+  @join joined "$(promotion__names)" ' '
+  for __name in $joined; do
     command -v "$(kinds__fn "$__name" targets)" > /dev/null 2>&1 \
       || __missing="$__missing $__name"
   done
@@ -43,8 +43,8 @@ load_fixture_ladders() {
   count="$(count_at "$targets")"
   assert_equal "$(json_at "$targets" ".[$((count - 2))]")" '"public-github-preview"'
   assert_equal "$(json_at "$targets" ".[$((count - 1))]")" '"public-github-main"'
-  @len at2 "$(promotion__targets shellops stable)"
-  assert_equal "$at2" 9
+  @len first "$(promotion__targets shellops stable)"
+  assert_equal "$first" 9
 }
 
 @test "promotion__certifies: on the shellops ladder no rung asks for a certification while the proofs are rebuilt, and a rung it does not climb is refused" {
@@ -98,22 +98,22 @@ load_fixture_ladders() {
   __certifications="$(certification__names)"
   @keys __sites "$(promotion__sites shellops)"
   for __rung in dev alpha beta rc stable; do
-    @join at3 "$(promotion__targets shellops "$__rung")" ' '
-    for __site in $at3; do
-      @find at4 __named "$__sites" "$__site"
-      assert_equal "$at4" "\"$__site\""
+    @join joined "$(promotion__targets shellops "$__rung")" ' '
+    for __site in $joined; do
+      @find found __named "$__sites" "$__site"
+      assert_equal "$found" "\"$__site\""
     done
-    @join at5 "$(promotion__certifies shellops "$__rung")" ' '
-    for __certification in $at5; do
-      @find at6 __named "$__certifications" "$__certification"
-      assert_equal "$at6" "\"$__certification\""
+    @join joined "$(promotion__certifies shellops "$__rung")" ' '
+    for __certification in $joined; do
+      @find found __named "$__certifications" "$__certification"
+      assert_equal "$found" "\"$__certification\""
     done
   done
 }
 
 __named() {
-  @unwrap __named__unwrap_7 "$1"
-  [ "$__named__unwrap_7" = "$2" ]
+  @unwrap __named__text "$1"
+  [ "$__named__text" = "$2" ]
 }
 
 @test "promotion__rung_of_version: a prerelease sits on its channel, a clean version on stable" {

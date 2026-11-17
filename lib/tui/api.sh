@@ -66,9 +66,9 @@ args:
   $@  The cells
 PUB_FUN
 tui__row() {
-  if @typeof __tui__row__typeof_1 "$1"; [ "$#" -eq 1 ] && @is_valid "$1" && [ "$__tui__row__typeof_1" = array ]; then
-    @join __tui__row__join_2 "$1" "$__tui__NL"
-    args__call_with_lines __tui__row_of "$__tui__row__join_2"
+  if @typeof __tui__row__type "$1"; [ "$#" -eq 1 ] && @is_valid "$1" && [ "$__tui__row__type" = array ]; then
+    @join __tui__row__joined "$1" "$__tui__NL"
+    args__call_with_lines __tui__row_of "$__tui__row__joined"
     return
   fi
 

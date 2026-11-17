@@ -72,8 +72,8 @@ args:
   $1  The tracker's name, wrapped
 FUN
 require_ready() {
-  @unwrap __require_ready__unwrap_1 "$1"
-  intake__ready "$__require_ready__unwrap_1"
+  @unwrap __require_ready__name "$1"
+  intake__ready "$__require_ready__name"
 }
 
 : <<'FUN'
@@ -124,7 +124,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --apply) @true __parse_args__true_2; ARG_APPLY="$__parse_args__true_2" ;;
+      --apply) @true __parse_args__apply; ARG_APPLY="$__parse_args__apply" ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"

@@ -31,14 +31,14 @@ setup() {
   git__authorize_host() { :; }
   @obj OUTCOMES
   __pipelines__report() {
-    @get __setup__get_1 "$2" '.forge'
-    @get __setup__get_2 "$2" '.owner'
-    @get __setup__get_3 "$2" '.repo'
-    @get __setup__get_4 "$2" '.host'
-    @get __setup__get_5 "$2" '.token_env'
+    @get __setup__forge "$2" '.forge'
+    @get __setup__owner "$2" '.owner'
+    @get __setup__repo "$2" '.repo'
+    @get __setup__host "$2" '.host'
+    @get __setup__token_env "$2" '.token_env'
     printf '%s %s %s %s %s %s %s\n' \
-      "$1" "$__setup__get_1" "$3" \
-      "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" >> "$REPORTS"
+      "$1" "$__setup__forge" "$3" \
+      "$__setup__owner" "$__setup__repo" "$__setup__host" "$__setup__token_env" >> "$REPORTS"
     @get __outcome "$OUTCOMES" ".\"${1}\"" ''
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"

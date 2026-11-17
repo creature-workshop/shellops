@@ -259,8 +259,8 @@ setup() {
   export CI_PROJECT_PATH="group/sub/repo"
 
   local norm
-  @set at1 '{}' '.review_number' '5' '.token' 't'
-  norm="$(__gitlab__normalize_review_options "$at1")"
+  @set options '{}' '.review_number' '5' '.token' 't'
+  norm="$(__gitlab__normalize_review_options "$options")"
   assert_equal "$(text_at "$norm" .owner)" ""
   assert_equal "$(text_at "$norm" .repo)" ""
 
@@ -349,8 +349,8 @@ setup() {
 
   local note options
   note="$(gitlab__create_mr_comment '{"review_number":"7","token":"gl-xxx"}' 'hello')"
-  @get at2 "$note" '.id'
-  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$at2"
+  @get id "$note" '.id'
+  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$id"
 
   run gitlab_update_review_comment "$options" 'rewritten'
   assert_success
@@ -367,8 +367,8 @@ setup() {
 
   local note options
   note="$(gitlab__create_mr_comment '{"review_number":"7","token":"gl-xxx"}' 'hello')"
-  @get at3 "$note" '.id'
-  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$at3"
+  @get id "$note" '.id'
+  @set options '{"review_number":"7","token":"gl-xxx"}' '.comment_id' "$id"
 
   run gitlab_delete_review_comment "$options"
   assert_success

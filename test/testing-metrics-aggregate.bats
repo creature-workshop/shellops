@@ -36,8 +36,8 @@ the_rollup() {
 }
 
 rollup_no_records() {
-  @arr __rollup_no_records__arr_1
-  picked "$(testing__metrics__rollup "$__rollup_no_records__arr_1")" runs selection_ratio top_reason
+  @arr __rollup_no_records__empty
+  picked "$(testing__metrics__rollup "$__rollup_no_records__empty")" runs selection_ratio top_reason
 }
 
 @test "records: an absent directory yields no records" {
@@ -155,8 +155,8 @@ rollup_no_records() {
 mark_additive() {
   __mark_additive__file="$TESTING_METRICS_DIR/20260816T120000Z-$1.json"
   __mark_additive__record="$(cat "$__mark_additive__file")"
-  @wrap __mark_additive__wrap_2 additive
-  @set __mark_additive__out "$__mark_additive__record" '.selection.config_edit' "$__mark_additive__wrap_2"
+  @wrap __mark_additive__selection_config_edit additive
+  @set __mark_additive__out "$__mark_additive__record" '.selection.config_edit' "$__mark_additive__selection_config_edit"
   println "$__mark_additive__out" > "$__mark_additive__file"
 }
 
@@ -198,20 +198,20 @@ judge() {
 
 @test "rollup: the clean streak counts the narrowed runs judged clean since the last escape, in run order" {
   stage_record a selected impacted_areas 3 10 40
-  @arr at3
-  judge a "$at3"
+  @arr empty
+  judge a "$empty"
   stage_record b selected impacted_areas 3 10 40
-  @arr at4 test/x.bats
-  judge b "$at4"
+  @arr paths test/x.bats
+  judge b "$paths"
   stage_record c selected impacted_areas 3 10 40
-  @arr at5
-  judge c "$at5"
+  @arr empty
+  judge c "$empty"
   stage_record d full_suite config_changed 10 10 90
-  @arr at6
-  judge d "$at6"
+  @arr empty
+  judge d "$empty"
   stage_record e selected impacted_areas 3 10 40
-  @arr at7
-  judge e "$at7"
+  @arr empty
+  judge e "$empty"
   stage_record f selected impacted_areas 3 10 40
 
   run picked "$(the_rollup)" clean_streak escapes escape_runs unverdicted_runs last_escape_at
@@ -221,12 +221,12 @@ judge() {
 
 @test "rollup: with no escape recorded the streak runs from the first judged run, and the last escape is null" {
   stage_record a selected impacted_areas 3 10 40
-  @arr at8
-  judge a "$at8"
+  @arr empty
+  judge a "$empty"
   stage_record b full_suite config_changed 10 10 90
   stage_record c selected impacted_areas 3 10 40
-  @arr at9
-  judge c "$at9"
+  @arr empty
+  judge c "$empty"
 
   run picked "$(the_rollup)" clean_streak escape_runs last_escape_at
   assert_success
@@ -244,20 +244,20 @@ judge() {
 
 @test "rollup: an inert run counts in the streak like a narrowed one: clean extends it, an escape restarts it, no verdict is counted apart" {
   stage_record a selected impacted_areas 3 10 40
-  @arr at10
-  judge a "$at10"
+  @arr empty
+  judge a "$empty"
   stage_record b none no_impacted_tests 0 10 1
-  @arr at11
-  judge b "$at11"
+  @arr empty
+  judge b "$empty"
   stage_record c none no_impacted_tests 0 10 1
-  @arr at12 test/x.bats
-  judge c "$at12"
+  @arr paths test/x.bats
+  judge c "$paths"
   stage_record d none no_impacted_tests 0 10 1
-  @arr at13
-  judge d "$at13"
+  @arr empty
+  judge d "$empty"
   stage_record e selected impacted_areas 3 10 40
-  @arr at14
-  judge e "$at14"
+  @arr empty
+  judge e "$empty"
   stage_record f none no_impacted_tests 0 10 1
 
   run picked "$(the_rollup)" clean_streak escape_runs unverdicted_runs selected_runs full_suite_runs

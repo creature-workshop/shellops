@@ -48,8 +48,8 @@ Prints true when the pinned version of the tool's package is installed.
   __node__npm_channel__installed puppeteer-core '{"version":"25.9.0"}'  ->  true
 FUN
 __node__npm_channel__installed() {
-  @get __node__npm_channel__installed__get_1 "$2" '.version'
-  node__package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$__node__npm_channel__installed__get_1"
+  @get __node__npm_channel__installed__version "$2" '.version'
+  node__package_installed "$1" "$(__node__npm_channel__package "$1" "$2")" "$__node__npm_channel__installed__version"
 }
 
 : <<'FUN'

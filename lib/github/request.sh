@@ -27,8 +27,8 @@ repository answers a caller with no credentials on.
 Usage: __github__open_http_opts "$token"
 FUN
 __github__open_http_opts() {
-  @obj __github__open_http_opts__obj_1 '.accept' "application/vnd.github+json"
-  @patch __github__open_http_opts__out "$__github__open_http_opts__obj_1" \
+  @obj __github__open_http_opts__accept '.accept' "application/vnd.github+json"
+  @patch __github__open_http_opts__out "$__github__open_http_opts__accept" \
     '.auth' "$(forge__base__auth_header Bearer "$1")"
   println "$__github__open_http_opts__out"
 }
@@ -68,7 +68,7 @@ __github__paginate() {
   while :; do
     __github__paginate__result="$(http__get "${1}?per_page=${__github__PAGE_LIMIT}&page=${__github__paginate__page}${__github__paginate__query}" "$2")" || return 1
     @concat __github__paginate__all "$__github__paginate__all" "$__github__paginate__result"
-    if @len __github__paginate__len_2 "$__github__paginate__result"; [ "$__github__paginate__len_2" -lt "$__github__PAGE_LIMIT" ]; then
+    if @len __github__paginate__count "$__github__paginate__result"; [ "$__github__paginate__count" -lt "$__github__PAGE_LIMIT" ]; then
       break
     fi
     __github__paginate__page=$((__github__paginate__page + 1))
@@ -95,8 +95,8 @@ reviews; nothing when no reviewer is waiting on its author.
 Usage: __github__awaiting_record "$pull" "$options" "$http_opts"
 FUN
 __github__awaiting_record() {
-  @get __github__awaiting_record__get_3 "$1" '.number'
-  @set __github__awaiting_record__options "$2" '.review_number' "$__github__awaiting_record__get_3"
+  @get __github__awaiting_record__number "$1" '.number'
+  @set __github__awaiting_record__options "$2" '.review_number' "$__github__awaiting_record__number"
   __github__awaiting_record__reviews="$(__github__paginate \
     "$(__github__render_endpoint "$__github__PULL_REVIEWS_ENDPOINT" "$__github__awaiting_record__options")" \
     "$3"

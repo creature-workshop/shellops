@@ -21,7 +21,7 @@ setup() {
   TARGET="$BATS_TEST_TMPDIR/target"
   : > "$REACHES"
   : > "$TARGET"
-  sites__put() { @get __setup__get_1 "$3" '.commit'; printf '%s\n' "$__setup__get_1" >> "$REACHES"; printf '%s\n' "$2" > "$TARGET"; }
+  sites__put() { @get __setup__commit "$3" '.commit'; printf '%s\n' "$__setup__commit" >> "$REACHES"; printf '%s\n' "$2" > "$TARGET"; }
   releases__release_recorded_tag() { echo 1.2.3-rc.1; }
 }
 
@@ -63,45 +63,45 @@ opts() {
   run releases__release_publish_tap "$(opts 1.2.3)"
   assert_success
   assert_equal "$(cat "$REACHES")" "$(git_w rev-parse HEAD)"
-  @obj at2 '.kind' homebrew-tap '.tap' https://git.test/ksoft/homebrew-tap.git '.outdir' ./dist
-  assert_equal "$(cat "$TARGET")" "$at2"
+  @obj paths '.kind' homebrew-tap '.tap' https://git.test/ksoft/homebrew-tap.git '.outdir' ./dist
+  assert_equal "$(cat "$TARGET")" "$paths"
 }
 
 @test "releases__release_publish_tap: a stable tag reaches the tap whatever the gate" {
-  @set at3 "$(opts 1.2.3)" '.gate' rc
-  run releases__release_publish_tap "$at3"
+  @set options "$(opts 1.2.3)" '.gate' rc
+  run releases__release_publish_tap "$options"
   assert_success
-  @get at4 "$(cat "$TARGET")" '.kind'
-  assert_equal "$at4" homebrew-tap
+  @get kind "$(cat "$TARGET")" '.kind'
+  assert_equal "$kind" homebrew-tap
 }
 
 @test "releases__release_publish_tap: the gate is the caller's to lower" {
-  @set at5 "$(opts 1.2.3-beta.2)" '.gate' beta
-  run releases__release_publish_tap "$at5"
+  @set options "$(opts 1.2.3-beta.2)" '.gate' beta
+  run releases__release_publish_tap "$options"
   assert_success
-  @get at6 "$(cat "$TARGET")" '.tap'
-  assert_equal "$at6" https://git.test/ksoft/homebrew-tap.git
+  @get tap "$(cat "$TARGET")" '.tap'
+  assert_equal "$tap" https://git.test/ksoft/homebrew-tap.git
 
-  @set at7 "$(opts 1.2.3-rc.1)" '.gate' rc
-  run releases__release_publish_tap "$at7"
+  @set options "$(opts 1.2.3-rc.1)" '.gate' rc
+  run releases__release_publish_tap "$options"
   assert_success
   assert_equal "$(cat "$REACHES")" "$(git_w rev-parse HEAD)
 $(git_w rev-parse HEAD)"
 }
 
 @test "releases__release_publish_tap: the download base and the artifact name travel on the target" {
-  @patch at8 "$(opts 1.2.3)" '.asset_url' https://pkgs.test/tool '.artifact' cli
-  run releases__release_publish_tap "$at8"
+  @patch value "$(opts 1.2.3)" '.asset_url' https://pkgs.test/tool '.artifact' cli
+  run releases__release_publish_tap "$value"
   assert_success
-  @get at9 "$(cat "$TARGET")" '.asset_url'
-  assert_equal "$at9" https://pkgs.test/tool
-  @get at10 "$(cat "$TARGET")" '.artifact'
-  assert_equal "$at10" cli
+  @get asset_url "$(cat "$TARGET")" '.asset_url'
+  assert_equal "$asset_url" https://pkgs.test/tool
+  @get artifact "$(cat "$TARGET")" '.artifact'
+  assert_equal "$artifact" cli
 }
 
 @test "releases__release_publish_tap: no tap fails before any reach" {
-  @set at11 "$(releases__release_tap_options)" '.tag' 1.2.3
-  run releases__release_publish_tap "$at11"
+  @set options "$(releases__release_tap_options)" '.tag' 1.2.3
+  run releases__release_publish_tap "$options"
   assert_failure
   assert_output --partial "no tap to publish 1.2.3 to"
   assert_equal "$(cat "$REACHES")" ""
@@ -116,14 +116,14 @@ $(git_w rev-parse HEAD)"
 @test "releases__release_tap_pipeline_options: the recorded tag and the artifacts file's directory" {
   run releases__release_tap_pipeline_options "$WORK/dist/artifacts.json"
   assert_success
-  @get at12 "$output" '.tag'
-  assert_equal "$at12" 1.2.3-rc.1
-  @get at13 "$output" '.outdir'
-  assert_equal "$at13" "$WORK/dist"
-  @get at14 "$output" '.gate'
-  assert_equal "$at14" stable
-  @get at15 "$output" '.tap'
-  assert_equal "$at15" ""
+  @get tag "$output" '.tag'
+  assert_equal "$tag" 1.2.3-rc.1
+  @get outdir "$output" '.outdir'
+  assert_equal "$outdir" "$WORK/dist"
+  @get gate "$output" '.gate'
+  assert_equal "$gate" stable
+  @get tap "$output" '.tap'
+  assert_equal "$tap" ""
 }
 
 @test "releases__release_tap_pipeline_options: a version no tag records fails" {

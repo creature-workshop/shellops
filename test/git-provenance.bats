@@ -87,12 +87,12 @@ side_commit_without_trailer() {
 
   run git__provenance released main
   assert_success
-  @get at1 "$output" '.clean'
-  assert_equal "$at1" false
-  @get at2 "$output" '.commit'
-  assert_equal "$at2" "$sha"
-  @get at3 "$output" '.reason'
-  assert_equal "$at3" "no-trailer"
+  @get clean "$output" '.clean'
+  assert_equal "$clean" false
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$sha"
+  @get reason "$output" '.reason'
+  assert_equal "$reason" "no-trailer"
 }
 
 @test "git__provenance: a -x pick from somewhere other than the target is refused" {
@@ -108,12 +108,12 @@ side_commit_without_trailer() {
 
   run git__provenance released main
   assert_success
-  @get at4 "$output" '.clean'
-  assert_equal "$at4" false
-  @get at5 "$output" '.commit'
-  assert_equal "$at5" "$sha"
-  @get at6 "$output" '.reason'
-  assert_equal "$at6" "not-ancestor"
+  @get clean "$output" '.clean'
+  assert_equal "$clean" false
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$sha"
+  @get reason "$output" '.reason'
+  assert_equal "$reason" "not-ancestor"
 }
 
 @test "git__provenance: the first offender is named when a vouched pick sits before it" {
@@ -125,10 +125,10 @@ side_commit_without_trailer() {
   sha="$(git_w rev-parse released)"
 
   run git__provenance released main
-  @get at7 "$output" '.clean'
-  assert_equal "$at7" false
-  @get at8 "$output" '.commit'
-  assert_equal "$at8" "$sha"
+  @get clean "$output" '.clean'
+  assert_equal "$clean" false
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$sha"
 }
 
 # released at a version record on top of main's tip, and main at a second
@@ -149,8 +149,8 @@ rewritten_record() {
 @test "git__provenance: a record the target rewrote in the masked files alone vouches for the one the branch holds" {
   rewritten_record
 
-  @arr at9 manifest.json
-  run git__provenance released main "$at9"
+  @arr files manifest.json
+  run git__provenance released main "$files"
   assert_success
   assert_equal "$(json_of "$output")" '{"clean":true,"commits":1}'
 }
@@ -161,10 +161,10 @@ rewritten_record() {
   sha="$(git_w rev-parse released)"
 
   run git__provenance released main
-  @get at10 "$output" '.clean'
-  assert_equal "$at10" false
-  @get at11 "$output" '.commit'
-  assert_equal "$at11" "$sha"
+  @get clean "$output" '.clean'
+  assert_equal "$clean" false
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$sha"
 }
 
 @test "git__provenance: a twin vouches for nothing outside the masked files, and the reason says so" {
@@ -177,14 +177,14 @@ rewritten_record() {
   sha="$(git_w rev-parse released)"
   git_w checkout -q main
 
-  @arr at12 manifest.json
-  run git__provenance released main "$at12"
-  @get at13 "$output" '.clean'
-  assert_equal "$at13" false
-  @get at14 "$output" '.commit'
-  assert_equal "$at14" "$sha"
-  @get at15 "$output" '.reason'
-  assert_equal "$at15" "no-trailer"
+  @arr files manifest.json
+  run git__provenance released main "$files"
+  @get clean "$output" '.clean'
+  assert_equal "$clean" false
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$sha"
+  @get reason "$output" '.reason'
+  assert_equal "$reason" "no-trailer"
 }
 
 @test "git__provenance__reason_text: spells each reason out for a person" {

@@ -22,8 +22,8 @@ entry() {
 @test "toolchain__channel__names: every channel plugin under lib, the eight shipped ones" {
   run toolchain__channel__names
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" -name '*.channel.op.sh' | wc -l)"
+  @len count "$output"
+  assert_equal "$count" "$(find "$SHELLOPS_DIR/lib" -name '*.channel.op.sh' | wc -l)"
   for name in cargo-binstall cargo-install flatpak git go-install npm script system; do
     assert_output --partial "\"$name\""
   done
@@ -31,8 +31,8 @@ entry() {
 
 @test "every shipped channel plugin answers the required methods, install_tool and uninstall_tool" {
   __missing=""
-  @join at2 "$(toolchain__channel__names)" ' '
-  for __name in $at2; do
+  @join joined "$(toolchain__channel__names)" ' '
+  for __name in $joined; do
     for __method in install_tool uninstall_tool; do
       command -v "$(kinds__fn "$__name" "$__method")" > /dev/null 2>&1 \
         || __missing="$__missing $__name:$__method"
@@ -134,8 +134,8 @@ entry() {
 @test "toolchain__channel__dependency / dependency_default: what the channel declares, nothing when it declares none" {
   load_fixture_channel
   assert_equal "$(toolchain__channel__dependency demo)" demo-dep
-  @get at3 "$(toolchain__channel__dependency_default demo-alias)" '.channel'
-  assert_equal "$at3" system
+  @get channel "$(toolchain__channel__dependency_default demo-alias)" '.channel'
+  assert_equal "$channel" system
   assert_equal "$(toolchain__channel__dependency system)" ""
   assert_equal "$(toolchain__channel__dependency_default system)" ""
 }
@@ -143,22 +143,22 @@ entry() {
 @test "toolchain__channel__table: one row per name and alias, carrying the dependency and its default" {
   load_fixture_channel
   table="$(toolchain__channel__table)"
-  @get at4 "$table" '.demo.dependency'
-  assert_equal "$at4" demo-dep
-  @get at5 "$table" '."demo-alias".dependency'
-  assert_equal "$at5" demo-dep
-  @get at6 "$table" '."demo-alias".dependency_default.version'
-  assert_equal "$at6" 1.0.0
-  @get at7 "$table" '.npm.dependency'
-  assert_equal "$at7" node
-  @get at8 "$table" '."cargo-binstall".dependency_default.channel'
-  assert_equal "$at8" cargo-install
-  @get at9 "$table" '.system'
-  @len at10 "$at9"
-  assert_equal "$at10" 0
-  @get at11 "$table" '.local'
-  @len at12 "$at11"
-  assert_equal "$at12" 0
+  @get dependency "$table" '.demo.dependency'
+  assert_equal "$dependency" demo-dep
+  @get demo_dependency "$table" '."demo-alias".dependency'
+  assert_equal "$demo_dependency" demo-dep
+  @get version "$table" '."demo-alias".dependency_default.version'
+  assert_equal "$version" 1.0.0
+  @get npm_dependency "$table" '.npm.dependency'
+  assert_equal "$npm_dependency" node
+  @get channel "$table" '."cargo-binstall".dependency_default.channel'
+  assert_equal "$channel" cargo-install
+  @get system "$table" '.system'
+  @len count "$system"
+  assert_equal "$count" 0
+  @get table_local "$table" '.local'
+  @len count "$table_local"
+  assert_equal "$count" 0
 }
 
 @test "toolchain__channel__installed: the channel is a tool, installed as it says, or as its dependency on PATH says, or always" {

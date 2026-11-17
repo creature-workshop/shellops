@@ -31,8 +31,8 @@ one per run.
 MODULE
 
 @arr __agents__CONTRACT token_env_name run followup get_run list_agents list_runs cancel archive artifacts list_models
-@arr __at1
-__agents__REGISTRY="${__agents__REGISTRY:-$__at1}"
+@arr __agents__EMPTY
+__agents__REGISTRY="${__agents__REGISTRY:-$__agents__EMPTY}"
 @arr __agents__TERMINAL FINISHED ERROR CANCELLED EXPIRED
 __agents__NL="$(printf '\nx')"
 __agents__NL="${__agents__NL%x}"
@@ -54,8 +54,8 @@ separated; nothing when it defines them all.
 FUN
 __agents__missing_contract() {
   @map __agents__missing_contract__fns __agents__missing_fn "$__agents__CONTRACT" "$1"
-  @filter __agents__missing_contract__filter_2 "$__agents__missing_contract__fns" silt__text_is_not . ''
-  @join __agents__missing_contract__out "$__agents__missing_contract__filter_2" ", "
+  @filter __agents__missing_contract__matching "$__agents__missing_contract__fns" silt__text_is_not . ''
+  @join __agents__missing_contract__out "$__agents__missing_contract__matching" ", "
   println "$__agents__missing_contract__out"
 }
 
@@ -89,8 +89,8 @@ agents__register_adaptor() {
     return 1
   fi
   fingerprint__secret "$("$(__agents__fn "$1" token_env_name)")"
-  @wrap __agents__register_adaptor__wrap_4 "$1"
-  @push __agents__REGISTRY "$__agents__REGISTRY" "$__agents__register_adaptor__wrap_4"
+  @wrap __agents__register_adaptor__id "$1"
+  @push __agents__REGISTRY "$__agents__REGISTRY" "$__agents__register_adaptor__id"
 }
 
 :<<'PUB_FUN'
@@ -162,14 +162,14 @@ agents__selected() {
     __agents__selected__id="${SHELLOPS_AGENTS:-}"
   fi
   if ! @defined "$__agents__selected__id"; then
-    @join __agents__selected__join_5 "$(agents__declared_providers)" ', '
-    @join __agents__selected__join_6 "$(agents__adaptor_ids)" ', '
-    error "agents: no provider selected; pass one in the options, declare exactly one under agents.providers in manifest.json, or set SHELLOPS_AGENTS (declared: $__agents__selected__join_5; registered: $__agents__selected__join_6)"
+    @join __agents__selected__declared "$(agents__declared_providers)" ', '
+    @join __agents__selected__registered "$(agents__adaptor_ids)" ', '
+    error "agents: no provider selected; pass one in the options, declare exactly one under agents.providers in manifest.json, or set SHELLOPS_AGENTS (declared: $__agents__selected__declared; registered: $__agents__selected__registered)"
     return 1
   fi
   if ! @is_true "$(agents__adaptor_registered "$__agents__selected__id")"; then
-    @join __agents__selected__join_7 "$(agents__adaptor_ids)" ', '
-    error "agents: provider '$__agents__selected__id' is not registered (registered: $__agents__selected__join_7)"
+    @join __agents__selected__registered "$(agents__adaptor_ids)" ', '
+    error "agents: provider '$__agents__selected__id' is not registered (registered: $__agents__selected__registered)"
     return 1
   fi
   println "$__agents__selected__id"
@@ -287,8 +287,8 @@ array; empty when it opened none.
 PUB_FUN
 agents__review_urls() {
   __agents__review_urls__run="$(agents__get_run "$1" "$2" "$3")" || return 1
-  @arr __agents__review_urls__arr_8
-  @get __agents__review_urls__out "$__agents__review_urls__run" '.reviews' "$__agents__review_urls__arr_8"
+  @arr __agents__review_urls__reviews
+  @get __agents__review_urls__out "$__agents__review_urls__run" '.reviews' "$__agents__review_urls__reviews"
   println "$__agents__review_urls__out"
 }
 

@@ -121,8 +121,8 @@ args__problem_unless() {
   if @is_true "$2"; then
     println "$1"
   else
-    @wrap __args__problem_unless__wrap_1 "$3"
-    @push __args__problem_unless__out "$1" "$__args__problem_unless__wrap_1"
+    @wrap __args__problem_unless__message "$3"
+    @push __args__problem_unless__out "$1" "$__args__problem_unless__message"
     println "$__args__problem_unless__out"
   fi
 }
@@ -134,7 +134,7 @@ An empty array prints nothing and returns 0.
 Usage: args__refuse "$problems" || exit 1
 PUB_FUN
 args__refuse() {
-  if @len __args__refuse__len_2 "$1"; [ "$__args__refuse__len_2" -eq 0 ]; then
+  if @len __args__refuse__count "$1"; [ "$__args__refuse__count" -eq 0 ]; then
     return 0
   fi
 
@@ -143,8 +143,8 @@ args__refuse() {
 }
 
 __args__report_problem() {
-  @unwrap __args__report_problem__unwrap_3 "$1"
-  error "$__args__report_problem__unwrap_3"
+  @unwrap __args__report_problem__text "$1"
+  error "$__args__report_problem__text"
 }
 
 : <<'PUB_FUN'
@@ -167,10 +167,10 @@ args__flag_with_value() {
     return
   fi
 
-  @wrap __args__flag_with_value__wrap_4 "$2"
-  @push __args__flag_with_value__flags "$1" "$__args__flag_with_value__wrap_4"
-  @wrap __args__flag_with_value__wrap_5 "$3"
-  @push __args__flag_with_value__out "$__args__flag_with_value__flags" "$__args__flag_with_value__wrap_5"
+  @wrap __args__flag_with_value__flag "$2"
+  @push __args__flag_with_value__flags "$1" "$__args__flag_with_value__flag"
+  @wrap __args__flag_with_value__value "$3"
+  @push __args__flag_with_value__out "$__args__flag_with_value__flags" "$__args__flag_with_value__value"
   println "$__args__flag_with_value__out"
 }
 
@@ -192,7 +192,7 @@ args__flag_when_set() {
     return
   fi
 
-  @wrap __args__flag_when_set__wrap_6 "$2"
-  @push __args__flag_when_set__out "$1" "$__args__flag_when_set__wrap_6"
+  @wrap __args__flag_when_set__flag "$2"
+  @push __args__flag_when_set__out "$1" "$__args__flag_when_set__flag"
   println "$__args__flag_when_set__out"
 }

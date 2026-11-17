@@ -14,7 +14,7 @@ DOC
   }
 
   @certify() {
-    @arr __certification_rc__arr_1 origin mirror staging-gitlab staging-github public-gitlab public-github
-    __pipelines_certification__verdicts "$__certification_rc__arr_1" "$1"
+    @arr __certification_rc__copies origin mirror staging-gitlab staging-github public-gitlab public-github
+    __pipelines_certification__verdicts "$__certification_rc__copies" "$1"
   }
 }

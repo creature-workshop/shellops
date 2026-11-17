@@ -10,15 +10,15 @@ setup() {
 @test "targets: vercel alone when nothing is declared and the variable is unset" {
   run deployment__targets
   assert_success
-  @arr at1 vercel
-  assert_output "$at1"
+  @arr names vercel
+  assert_output "$names"
 }
 
 @test "targets: the variable names one target, lowercased" {
   SHELLOPS_DEPLOY_TARGET="VERCEL" run deployment__targets
   assert_success
-  @arr at2 vercel
-  assert_output "$at2"
+  @arr names vercel
+  assert_output "$names"
 }
 
 @test "targets: the declaration names the list when the variable is unset, an unknown name in it fails naming the targets there are, and the variable wins when set" {
@@ -28,8 +28,8 @@ setup() {
 
   PROJ="$TEST_PROJ" run deployment__targets
   assert_success
-  @arr at3 vercel
-  assert_output "$at3"
+  @arr names vercel
+  assert_output "$names"
 
   printf 'targets:\n  - vercel\n  - netlify\n' > "$TEST_PROJ/.ops/config/deployment.yaml"
   PROJ="$TEST_PROJ" run deployment__targets
@@ -38,16 +38,16 @@ setup() {
 
   PROJ="$TEST_PROJ" SHELLOPS_DEPLOY_TARGET="vercel" run deployment__targets
   assert_success
-  @arr at4 vercel
-  assert_output "$at4"
+  @arr names vercel
+  assert_output "$names"
   rm -rf "$TEST_PROJ"
 }
 
 @test "names: lists the loaded targets, vercel first" {
   run deployment__names
   assert_success
-  @arr at5 vercel
-  assert_output "$at5"
+  @arr names vercel
+  assert_output "$names"
 }
 
 @test "preview: forwards to the target named with its arguments" {
@@ -80,8 +80,8 @@ setup() {
 
   run deployment__needs vercel
   assert_success
-  @arr at6 vercel node
-  assert_output "$at6"
+  @arr names vercel node
+  assert_output "$names"
 }
 
 @test "declared_needs: the programs every declared target runs, each once" {
@@ -90,8 +90,8 @@ setup() {
 
   run deployment__declared_needs
   assert_success
-  @arr at7 vercel node
-  assert_output "$at7"
+  @arr names vercel node
+  assert_output "$names"
 }
 
 @test "assert_needs: passes when every program the target runs is on the PATH" {

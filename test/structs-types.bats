@@ -14,15 +14,15 @@ setup() {
 }
 
 @test "@types: the four struct scalars load with structs, in load order" {
-  @types at1
-  assert_equal "$(json_of "$at1")" '["bool","int","number","string"]'
+  @types types
+  assert_equal "$(json_of "$types")" '["bool","int","number","string"]'
 }
 
 @test "@bool: the struct booleans construct and read back; anything else is refused naming the type" {
   assert_equal "$(@bool true)" 'true'
   assert_equal "$(@bool false)" 'false'
-  @typeof at2 "$(@bool true)"
-  assert_equal "$at2" 'boolean'
+  @typeof type "$(@bool true)"
+  assert_equal "$type" 'boolean'
 
   run @bool maybe
   assert_failure
@@ -36,11 +36,11 @@ setup() {
 
 @test "@string: a shell value is wrapped, and only the wrapped spelling reads back as one" {
   assert_equal "$(@string 'a b')" '"a b"'
-  @typeof at3 "$(@string x)"
-  assert_equal "$at3" 'string'
+  @typeof type "$(@string x)"
+  assert_equal "$type" 'string'
 
-  @wrap at4 x
-  run @is_string "$at4"
+  @wrap first x
+  run @is_string "$first"
   assert_success
   run @is_string '""'
   assert_success
@@ -76,8 +76,8 @@ setup() {
   @load_type celsius
 
   assert_equal "$(@celsius 21)" '21'
-  @types at5
-  assert_equal "$(json_of "$at5")" '["bool","int","number","string","celsius"]'
+  @types types
+  assert_equal "$(json_of "$types")" '["bool","int","number","string","celsius"]'
   run @is_celsius -4
   assert_success
   run @celsius 21.5
@@ -113,16 +113,16 @@ setup() {
   @load_types "$PROJ/lib/types"
   @load_types "$PROJ/lib/types"
 
-  @types at6
-  assert_equal "$(json_of "$at6")" '["bool","int","number","string","celsius","reading"]'
+  @types types
+  assert_equal "$(json_of "$types")" '["bool","int","number","string","celsius","reading"]'
   assert_equal "$(@celsius 21)" '21'
   assert_equal "$(@reading 212 F)" '100'
 }
 
 @test "@load_types: a library directory with no lowered type loads nothing; one under neither owner is refused naming it" {
   @load_types "$PROJ/lib/nothing"
-  @types at7
-  assert_equal "$(json_of "$at7")" '["bool","int","number","string"]'
+  @types types
+  assert_equal "$(json_of "$types")" '["bool","int","number","string"]'
 
   run @load_types /elsewhere/lib/types
   assert_failure

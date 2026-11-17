@@ -603,8 +603,8 @@ forge__token_env_for github
 @test "forge__no_run_push_options: GitLab is asked with ci.skip, Forgejo has no option to ask" {
   run on_forge gitlab 'forge__no_run_push_options'
   assert_success
-  @arr at1 ci.skip
-  assert_output "$at1"
+  @arr files ci.skip
+  assert_output "$files"
 
   run on_forge forgejo 'forge__no_run_push_options'
   assert_success

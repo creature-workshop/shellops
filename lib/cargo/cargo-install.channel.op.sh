@@ -57,11 +57,11 @@ DOC
   }
 
   @dependency_default() {
-    @arr __at1 build-essential
+    @arr __cargo__install__dependency_default__needs build-essential
     @obj __at_out \
       '.channel' 'script' \
       '.version' '1.28.2' \
-      '.needs' "$__at1"
+      '.needs' "$__cargo__install__dependency_default__needs"
     println "$__at_out"
   }
 }

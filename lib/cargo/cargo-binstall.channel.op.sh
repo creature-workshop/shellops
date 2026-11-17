@@ -134,7 +134,7 @@ Prints true when the entry $1 asks for the statically linked musl build,
 false otherwise.
 FUN
 __cargo__binstall__wants_musl() {
-  if @false __cargo__binstall__wants_musl__false_1; @get __cargo__binstall__wants_musl__get_2 "$1" '.musl' "$__cargo__binstall__wants_musl__false_1"; @is_true "$__cargo__binstall__wants_musl__get_2"; then
+  if @false __cargo__binstall__wants_musl__off; @get __cargo__binstall__wants_musl__musl "$1" '.musl' "$__cargo__binstall__wants_musl__off"; @is_true "$__cargo__binstall__wants_musl__musl"; then
     println true
   else
     println false

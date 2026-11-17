@@ -35,9 +35,9 @@ args:
 PUB_FUN
 rustup__installed() {
   @get __rustup__installed__toolchain "$2" '.toolchain' 'stable'
-  @arr __rustup__installed__arr_1
-  @get __rustup__installed__get_2 "$2" '.components' "$__rustup__installed__arr_1"
-  @join __rustup__installed__components "$__rustup__installed__get_2" " "
+  @arr __rustup__installed__no_components
+  @get __rustup__installed__declared "$2" '.components' "$__rustup__installed__no_components"
+  @join __rustup__installed__components "$__rustup__installed__declared" " "
 
   if ! command -v rustup >/dev/null 2>&1; then
     @false __rustup__installed__out

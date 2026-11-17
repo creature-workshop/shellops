@@ -14,8 +14,8 @@ Checks the cursor block of the run options $1 against the adaptor's options
 schema, failing on a key cursor does not understand rather than dropping it.
 FUN
 __agents__cursor__payloads__check_options() {
-  @obj __agents__cursor__payloads__check_options__obj_1
-  @get __agents__cursor__payloads__check_options__block "$1" '.cursor' "$__agents__cursor__payloads__check_options__obj_1"
+  @obj __agents__cursor__payloads__check_options__cursor
+  @get __agents__cursor__payloads__check_options__block "$1" '.cursor' "$__agents__cursor__payloads__check_options__cursor"
   if ! @validate "$__agents__cursor__payloads__check_options__block" "$__agents__cursor__payloads__OPTIONS_SCHEMA" >/dev/null; then
     error "cursor: the options' .cursor block does not fit $__agents__cursor__payloads__OPTIONS_SCHEMA"
     return 1
@@ -32,10 +32,10 @@ environment when it is not Cursor's default.
   ->  {"prompt":{"text":"Add a README"},"autoCreatePR":false}
 FUN
 __agents__cursor__payloads__create_body() {
-  @option __agents__cursor__payloads__create_body__option_2 "$1" 'open_review' false
+  @option __agents__cursor__payloads__create_body__auto_create_pr "$1" 'open_review' false
   @obj __agents__cursor__payloads__create_body__body \
     '.prompt.text'  "$2" \
-    '.autoCreatePR' "$__agents__cursor__payloads__create_body__option_2"
+    '.autoCreatePR' "$__agents__cursor__payloads__create_body__auto_create_pr"
   @option __agents__cursor__payloads__create_body__model "$1" 'model' ''
   if @defined "$__agents__cursor__payloads__create_body__model"; then
     @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.model.id' "$__agents__cursor__payloads__create_body__model"
@@ -46,9 +46,9 @@ __agents__cursor__payloads__create_body() {
   fi
   @option __agents__cursor__payloads__create_body__repo "$1" 'repo' ''
   if @defined "$__agents__cursor__payloads__create_body__repo"; then
-    @option __agents__cursor__payloads__create_body__option_3 "$1" 'ref' main
-    @obj __agents__cursor__payloads__create_body__obj_4 '.url' "$__agents__cursor__payloads__create_body__repo" '.startingRef' "$__agents__cursor__payloads__create_body__option_3"
-    @arr __agents__cursor__payloads__create_body__repos "$__agents__cursor__payloads__create_body__obj_4"
+    @option __agents__cursor__payloads__create_body__starting_ref "$1" 'ref' main
+    @obj __agents__cursor__payloads__create_body__repo_body '.url' "$__agents__cursor__payloads__create_body__repo" '.startingRef' "$__agents__cursor__payloads__create_body__starting_ref"
+    @arr __agents__cursor__payloads__create_body__repos "$__agents__cursor__payloads__create_body__repo_body"
     @set __agents__cursor__payloads__create_body__body "$__agents__cursor__payloads__create_body__body" '.repos' "$__agents__cursor__payloads__create_body__repos"
   fi
   __agents__cursor__payloads__create_body__env="$(__agents__cursor__payloads__env "$1")"
@@ -87,10 +87,10 @@ pushed branch that opened one.
   ->  ["https://x/-/merge_requests/7"]
 FUN
 __agents__cursor__payloads__reviews() {
-  @arr __agents__cursor__payloads__reviews__arr_5
-  @get __agents__cursor__payloads__reviews__branches "$1" '.git.branches' "$__agents__cursor__payloads__reviews__arr_5"
-  @map __agents__cursor__payloads__reviews__map_6 __agents__cursor__payloads__branch_review "$__agents__cursor__payloads__reviews__branches"
-  @filter __agents__cursor__payloads__reviews__out "$__agents__cursor__payloads__reviews__map_6" silt__text_is_not . ''
+  @arr __agents__cursor__payloads__reviews__no_branches
+  @get __agents__cursor__payloads__reviews__branches "$1" '.git.branches' "$__agents__cursor__payloads__reviews__no_branches"
+  @map __agents__cursor__payloads__reviews__urls __agents__cursor__payloads__branch_review "$__agents__cursor__payloads__reviews__branches"
+  @filter __agents__cursor__payloads__reviews__out "$__agents__cursor__payloads__reviews__urls" silt__text_is_not . ''
   println "$__agents__cursor__payloads__reviews__out"
 }
 

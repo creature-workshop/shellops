@@ -44,7 +44,7 @@ Usage: labels__establish "$changed" "$established" "$base" "$project" "$token"
 PUB_FUN
 labels__establish() {
   __labels__establish__missing="$(__labels__establish__missing "$1" "$2")"
-  if @len __labels__establish__len_1 "$__labels__establish__missing"; [ "$__labels__establish__len_1" -eq 0 ]; then
+  if @len __labels__establish__count "$__labels__establish__missing"; [ "$__labels__establish__count" -eq 0 ]; then
     println "$2"
     return 0
   fi
@@ -118,8 +118,8 @@ __labels__establish__create_one() {
 @find callback: true when the label record $1 is named $2.
 FUN
 __labels__establish__named() {
-  @get __labels__establish__named__get_2 "$1" '.name'
-  [ "$__labels__establish__named__get_2" = "$2" ]
+  @get __labels__establish__named__name "$1" '.name'
+  [ "$__labels__establish__named__name" = "$2" ]
 }
 
 :<<'FUN'

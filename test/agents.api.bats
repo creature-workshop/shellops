@@ -88,16 +88,16 @@ fake_options() {
 
 @test "agents__selected: the manifest's sole provider answers when the options do not" {
   declare_providers '{"fake":{}}'
-  @set at1 "$(agents__new_run_options)" '.provider' ''
-  run agents__selected "$at1"
+  @set no_provider "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$no_provider"
   assert_success
   assert_output "fake"
 }
 
 @test "agents__selected: several declared and none named is a refusal naming them" {
   declare_providers '{"fake":{},"cursor":{}}'
-  @set at2 "$(agents__new_run_options)" '.provider' ''
-  run agents__selected "$at2"
+  @set no_provider "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$no_provider"
   assert_failure
   assert_output --partial "no provider selected"
   assert_output --partial "declared: cursor, fake"
@@ -126,15 +126,15 @@ fake_options() {
   run agents__set_provider_option "$(fake_options)" '.env.type' pool
   assert_success
   assert_equal "$(text_at "$output" .fake.env.type)" "pool"
-  @set at3 "$(agents__new_run_options)" '.provider' ''
-  run agents__set_provider_option "$at3" '.env.type' pool
+  @set no_provider "$(agents__new_run_options)" '.provider' ''
+  run agents__set_provider_option "$no_provider" '.env.type' pool
   assert_failure
   assert_output --partial "no provider selected"
 }
 
 @test "agents__selected: SHELLOPS_AGENTS answers when neither the options nor the manifest do" {
-  @set at4 "$(agents__new_run_options)" '.provider' ''
-  SHELLOPS_AGENTS=fake run agents__selected "$at4"
+  @set no_provider "$(agents__new_run_options)" '.provider' ''
+  SHELLOPS_AGENTS=fake run agents__selected "$no_provider"
   assert_success
   assert_output "fake"
 }
@@ -146,28 +146,28 @@ registered_ids() {
 }
 
 @test "agents__selected: no source answering is a failure naming the registered ids" {
-  @set at5 "$(agents__new_run_options)" '.provider' ''
-  run agents__selected "$at5"
+  @set no_provider "$(agents__new_run_options)" '.provider' ''
+  run agents__selected "$no_provider"
   assert_failure
   assert_output --partial "no provider selected"
   assert_equal "$(registered_ids)" "$(printf '%s\n' claude-cli cursor cursor-cli fake)"
 }
 
 @test "agents__selected: a provider nobody registered is refused by name" {
-  @set at6 "$(agents__new_run_options)" '.provider' stranger
-  run agents__selected "$at6"
+  @set options "$(agents__new_run_options)" '.provider' stranger
+  run agents__selected "$options"
   assert_failure
   assert_output --partial "'stranger' is not registered"
 }
 
 @test "agents__with_key: fills the key from the adaptor's variable, and refuses naming it when unset" {
-  @set at7 "$(fake_options)" '.api_key' ''
-  FAKE_KEY=secret run agents__with_key "$at7"
+  @set no_api_key "$(fake_options)" '.api_key' ''
+  FAKE_KEY=secret run agents__with_key "$no_api_key"
   assert_success
   assert_equal "$(text_at "$output" .api_key)" "secret"
 
-  @set at8 "$(fake_options)" '.api_key' ''
-  run agents__with_key "$at8"
+  @set no_api_key "$(fake_options)" '.api_key' ''
+  run agents__with_key "$no_api_key"
   assert_failure
   assert_output --partial "set FAKE_KEY"
 }
@@ -230,7 +230,7 @@ registered_ids() {
     @token_env_name() { printf 'TWO_WORDS_KEY\n'; }
     @run() { @obj __run__out '.agent_id' t '.run_id' r '.url' ''; println "$__run__out"; }
     @followup() { @obj __followup__out '.run_id' r2; println "$__followup__out"; }
-    @get_run() { @arr at9; @obj __get_run__out '.status' FINISHED '.result' '' '.reviews' "$at9"; println "$__get_run__out"; }
+    @get_run() { @arr reviews; @obj __get_run__out '.status' FINISHED '.result' '' '.reviews' "$reviews"; println "$__get_run__out"; }
     @list_agents() { @arr __list_agents__out; println "$__list_agents__out"; }
     @list_runs() { @arr __list_runs__out; println "$__list_runs__out"; }
     @cancel() { @obj __cancel__out '.id' "$3"; println "$__cancel__out"; }
@@ -242,7 +242,7 @@ registered_ids() {
   command -v two_words_run >/dev/null || fail "two_words_run is not defined"
   run agents__adaptor_registered two-words
   assert_output "true"
-  @set at10 "$(agents__new_run_options)" '.provider' two-words
-  run agents__token_env_name "$at10"
+  @set options "$(agents__new_run_options)" '.provider' two-words
+  run agents__token_env_name "$options"
   assert_output "TWO_WORDS_KEY"
 }

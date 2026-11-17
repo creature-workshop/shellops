@@ -44,8 +44,8 @@ FUN
   @run() {
     agents__headless__check_options "$__agents__cursor_cli__CONTEXT" "$1" || return 1
     __cursor_cli_run__key="$(agents__headless__require_key "$__agents__cursor_cli__CONTEXT" "$1")" || return 1
-    @get __at1 "$1" '.name' ''
-    __cursor_cli_run__agent="$(__agents__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$__at1")" || return 1
+    @get __cursor_cli_run__name "$1" '.name' ''
+    __cursor_cli_run__agent="$(__agents__cursor_cli__create_chat "$1" "$__cursor_cli_run__key" "$__cursor_cli_run__name")" || return 1
     __cursor_cli_run__run="$(agents__headless__next_run "$__agents__cursor_cli__CONTEXT" "$1" "$__cursor_cli_run__agent")"
     __agents__cursor_cli__start "$1" "$__cursor_cli_run__agent" "$__cursor_cli_run__run" "$2" "$__cursor_cli_run__key"
     @obj __at_out \

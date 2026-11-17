@@ -97,9 +97,9 @@ FUN
 __fingerprint__empty_report() {
   __fingerprint__empty_report__reported="$(__fingerprint__reported)"
 
-  @arr __fingerprint__empty_report__arr_1
+  @arr __fingerprint__empty_report__lines
   @obj __fingerprint__empty_report__out \
-    '.lines' "$__fingerprint__empty_report__arr_1" \
+    '.lines' "$__fingerprint__empty_report__lines" \
     '.reported' "$__fingerprint__empty_report__reported"
   println "$__fingerprint__empty_report__out"
 }
@@ -115,8 +115,8 @@ reader that falls back through one of them, so a marker settled per chain would
 be lost to the order modules happen to be sourced in.
 FUN
 __fingerprint__marked() {
-  @obj __fingerprint__marked__obj_2
-  @reduce __fingerprint__marked__out __fingerprint__fold_marked "$1" "$__fingerprint__marked__obj_2"
+  @obj __fingerprint__marked__empty
+  @reduce __fingerprint__marked__out __fingerprint__fold_marked "$1" "$__fingerprint__marked__empty"
   println "$__fingerprint__marked__out"
 }
 
@@ -271,8 +271,8 @@ __fingerprint__name_says() {
 Prints whether <chain> names a variable to fall back to.
 FUN
 __fingerprint__chain_falls_back() {
-  @len __fingerprint__chain_falls_back__len_4 "$1"
-  @succeeds __fingerprint__chain_falls_back__out [ "$__fingerprint__chain_falls_back__len_4" -gt 1 ]
+  @len __fingerprint__chain_falls_back__count "$1"
+  @succeeds __fingerprint__chain_falls_back__out [ "$__fingerprint__chain_falls_back__count" -gt 1 ]
   println "$__fingerprint__chain_falls_back__out"
 }
 
@@ -293,7 +293,7 @@ __fingerprint__marker() {
 Prints whether some chain resolved to <name>, given the names <marked> holds.
 FUN
 __fingerprint__name_marked() {
-  @get __fingerprint__name_marked__get_5 "$1" ".\"$2\""
-  @succeeds __fingerprint__name_marked__out @defined "$__fingerprint__name_marked__get_5"
+  @get __fingerprint__name_marked__mark "$1" ".\"$2\""
+  @succeeds __fingerprint__name_marked__out @defined "$__fingerprint__name_marked__mark"
   println "$__fingerprint__name_marked__out"
 }

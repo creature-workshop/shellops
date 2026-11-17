@@ -104,8 +104,8 @@ string__replace() {
   __string__replace__text="$1"
   __string__replace__marker="$2"
   __string__replace__replacement="$3"
-  @encode_string __string__replace__encode_string_1 "$__string__replace__replacement"
-  string__replace_json "$__string__replace__text" "$__string__replace__marker" "$__string__replace__encode_string_1"
+  @encode_string __string__replace__encoded "$__string__replace__replacement"
+  string__replace_json "$__string__replace__text" "$__string__replace__marker" "$__string__replace__encoded"
 }
 
 :<<'PUB_FUN'
@@ -130,8 +130,8 @@ string__replace_json() {
     return 1
   fi
 
-  @obj __string__replace_json__obj_2 '.compact' true
-  @unwrap __string__replace_json__rendered "$__string__replace_json__value_json" "$__string__replace_json__obj_2"
+  @obj __string__replace_json__options '.compact' true
+  @unwrap __string__replace_json__rendered "$__string__replace_json__value_json" "$__string__replace_json__options"
   __string__replace_all "$__string__replace_json__text" "$__string__replace_json__marker" "$__string__replace_json__rendered"
 }
 

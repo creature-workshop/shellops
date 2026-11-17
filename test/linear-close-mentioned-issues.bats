@@ -381,10 +381,10 @@ EOF
 # it is covered where that is the subject: test/forge.api.bats.
 declared() {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  @arr __declared__arr_1 "$1"
-  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$__declared__arr_1")"
-  @arr __declared__arr_2
-  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$__declared__arr_2")"
+  @arr __declared__value "$1"
+  declaring="$(linear__sources_at "$linear__refs__WHERE_DESCRIPTION" "$__declared__value")"
+  @arr __declared__empty
+  sources="$(mention_sources "$declaring" "$(as_comments "${2:-[]}")" "$__declared__empty")"
   json_of "$(linear__closing_ids "$(linear__mention_records_in "$sources" "OPS")")"
 }
 
@@ -657,8 +657,8 @@ EOF
 
 @test "closes on merge: a declaration of another team's ticket is read when that team is among the keys" {
   source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
-  @arr at3 "Closes BIZ-7 and OPS-1"
-  sources="$(linear__sources_at description "$at3")"
+  @arr value "Closes BIZ-7 and OPS-1"
+  sources="$(linear__sources_at description "$value")"
 
   run linear__closing_ids "$(linear__mention_records_in "$sources" "(OPS|BIZ)")"
 
@@ -684,7 +684,7 @@ source "$SHELLOPS_DIR/actions/linear/close-mentioned-issues"
 @obj kaitos ".key" KAITOS ".states" "$kaitos_states"
 @arr teams "$ops" "$biz" "$kaitos"
 
-linear__get_issue() { @obj __linear__get_issue__obj_1 ".type" started; @obj __linear__get_issue__out ".id" "uuid-$1" ".state" "$__linear__get_issue__obj_1"; println "$__linear__get_issue__out"; }
+linear__get_issue() { @obj __linear__get_issue__state ".type" started; @obj __linear__get_issue__out ".id" "uuid-$1" ".state" "$__linear__get_issue__state"; println "$__linear__get_issue__out"; }
 linear__update_issue_state() { echo "moved $1 to $2"; }
 
 @arr identifiers OPS-1 BIZ-2 KAITOS-3

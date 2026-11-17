@@ -177,8 +177,8 @@ __forge__print_id() {
 }
 
 __forge__id_eq() {
-  @unwrap __forge__id_eq__unwrap_1 "$1"
-  [ "$__forge__id_eq__unwrap_1" = "$2" ]
+  @unwrap __forge__id_eq__text "$1"
+  [ "$__forge__id_eq__text" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -187,8 +187,8 @@ Prints true when $1 names a registered adaptor, false otherwise.
 Usage: forge__adaptor_registered gitlab
 PUB_FUN
 forge__adaptor_registered() {
-  @find __forge__adaptor_registered__find_2 __forge__id_eq "$__forge__ADAPTOR_IDS" "$1"
-  @succeeds __forge__adaptor_registered__out @defined "$__forge__adaptor_registered__find_2"
+    @find __forge__adaptor_registered__found __forge__id_eq "$__forge__ADAPTOR_IDS" "$1"
+    @succeeds __forge__adaptor_registered__out @defined "$__forge__adaptor_registered__found"
   println "$__forge__adaptor_registered__out"
 }
 
@@ -245,7 +245,7 @@ Prints the forge the options $1 name, and nothing when $1 is text rather
 than a struct, or a struct that names no forge.
 FUN
 __forge__forge_of__named_in() {
-  if @typeof __forge__forge_of__named_in__typeof_3 "$1" 2>/dev/null; [ "$__forge__forge_of__named_in__typeof_3" = object ]; then
+    if @typeof __forge__forge_of__named_in__type "$1" 2>/dev/null; [ "$__forge__forge_of__named_in__type" = object ]; then
     @get __forge__forge_of__named_in__out "$1" '.forge' ''
     println "$__forge__forge_of__named_in__out"
   fi
@@ -342,8 +342,8 @@ over whatever earlier archives left there; unzip is what opens it.
 PUB_FUN
 forge__unpack_job_artifacts() {
   __forge__unpack_job_artifacts__zip="$3/$2.zip"
-  @set __forge__unpack_job_artifacts__set_4 "$1" '.job_id' "$2"
-  forge__download_job_artifacts "$__forge__unpack_job_artifacts__set_4" "$__forge__unpack_job_artifacts__zip" || return 1
+    @set __forge__unpack_job_artifacts__options "$1" '.job_id' "$2"
+    forge__download_job_artifacts "$__forge__unpack_job_artifacts__options" "$__forge__unpack_job_artifacts__zip" || return 1
   unzip -q -o "$__forge__unpack_job_artifacts__zip" -d "$3" || return 1
   rm -f "$__forge__unpack_job_artifacts__zip"
 }
@@ -367,8 +367,8 @@ forge__token_env_for() {
     return 0
   fi
 
-  @obj __forge__token_env_for__obj_5 '.forge' "$1"
-  forge__token_env "$__forge__token_env_for__obj_5"
+    @obj __forge__token_env_for__options '.forge' "$1"
+    forge__token_env "$__forge__token_env_for__options"
 }
 
 :<<'PUB_FUN'
@@ -587,8 +587,8 @@ review over as JSON, ready to read.
 Usage: __forge__hand_back_review "$review" "$options"
 FUN
 __forge__hand_back_review() {
-  @get __forge__hand_back_review__get_6 "$1" '.reviewers'
-  @foreach __forge__request_review_from "$__forge__hand_back_review__get_6" "$1" "$2"
+  @get __forge__hand_back_review__reviewers "$1" '.reviewers'
+  @foreach __forge__request_review_from "$__forge__hand_back_review__reviewers" "$1" "$2"
 }
 
 :<<'FUN'
@@ -598,11 +598,11 @@ username over still JSON-encoded, so it is unwrapped before it is used.
 Usage: __forge__request_review_from '"jerrod"' "$review" "$options"
 FUN
 __forge__request_review_from() {
-  @get __forge__request_review_from__get_7 "$2" '.iid'
-  @unwrap __forge__request_review_from__unwrap_8 "$1"
+  @get __forge__request_review_from__iid "$2" '.iid'
+  @unwrap __forge__request_review_from__reviewer "$1"
   @set __forge__request_review_from__options "$3" \
-    '.review_number' "$__forge__request_review_from__get_7" \
-    '.reviewer'  "$__forge__request_review_from__unwrap_8"
+    '.review_number' "$__forge__request_review_from__iid" \
+    '.reviewer'  "$__forge__request_review_from__reviewer"
 
   forge__request_review "$__forge__request_review_from__options" >/dev/null
 }

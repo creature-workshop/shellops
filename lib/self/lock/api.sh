@@ -179,8 +179,8 @@ args:
   $3  The repository's root; $PROJ when omitted
 PUB_FUN
 self__lock__set_seeds() {
-  @obj __self__lock__set_seeds__obj_1 '.doc' "$1" '.line' "$2"
-  self__lock__set_section "$__self__lock__SEEDS" "$__self__lock__set_seeds__obj_1" "${3:-}"
+  @obj __self__lock__set_seeds__seeds '.doc' "$1" '.line' "$2"
+  self__lock__set_section "$__self__lock__SEEDS" "$__self__lock__set_seeds__seeds" "${3:-}"
 }
 
 : <<'PUB_FUN'
@@ -199,8 +199,8 @@ args:
   $2  The repository's root; $PROJ when omitted
 PUB_FUN
 self__lock__get_section() {
-  @obj __self__lock__get_section__obj_2
-  @get __self__lock__get_section__out "$(self__lock__read "${2:-}")" ".$1" "$__self__lock__get_section__obj_2"
+  @obj __self__lock__get_section__no_section
+  @get __self__lock__get_section__out "$(self__lock__read "${2:-}")" ".$1" "$__self__lock__get_section__no_section"
   println "$__self__lock__get_section__out"
 }
 
@@ -231,9 +231,9 @@ FUN
 __self__lock__canonical() {
   __self__lock__canonical__source="$1"
   __self__lock__canonical__lock="$(__self__lock__seeds_first "$__self__lock__canonical__source")"
-  @keys __self__lock__canonical__keys_3 "$__self__lock__canonical__source"
+  @keys __self__lock__canonical__keys "$__self__lock__canonical__source"
   @reduce __self__lock__canonical__out __self__lock__copy_section \
-    "$__self__lock__canonical__keys_3" \
+    "$__self__lock__canonical__keys" \
     "$__self__lock__canonical__lock" \
     "$__self__lock__canonical__source"
   println "$__self__lock__canonical__out"

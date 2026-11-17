@@ -16,7 +16,7 @@ DOC
   }
 
   @put() {
-    @get __at1 "$3" '.commit'
-    __homebrew__tap__reach "$2" "$__at1"
+    @get __homebrew__tap__put__commit "$3" '.commit'
+    __homebrew__tap__reach "$2" "$__homebrew__tap__put__commit"
   }
 }

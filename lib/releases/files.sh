@@ -29,8 +29,8 @@ PUB_FUN
 releases__release_files() {
   __releases__release_files__ecosystems="$(ecosystems__version_files)" || return 1
 
-  @arr __releases__release_files__arr_1 "$__releases__files__LOCK"
-  @concat __releases__release_files__out "$__releases__release_files__arr_1" "$__releases__release_files__ecosystems"
+  @arr __releases__release_files__lock "$__releases__files__LOCK"
+  @concat __releases__release_files__out "$__releases__release_files__lock" "$__releases__release_files__ecosystems"
   println "$__releases__release_files__out"
 }
 
@@ -53,8 +53,8 @@ releases__commits_mixing_version_files() {
   @map __releases__commits_mixing_version_files__relative __releases__files__relative "$__releases__commits_mixing_version_files__files"
   __releases__commits_mixing_version_files__commits="$(git__side_commits "$2" "$1")" || return 1
 
-  @arr __releases__commits_mixing_version_files__arr_2
-  @reduce __releases__commits_mixing_version_files__out __releases__files__mixing "$__releases__commits_mixing_version_files__commits" "$__releases__commits_mixing_version_files__arr_2" "$__releases__commits_mixing_version_files__relative"
+  @arr __releases__commits_mixing_version_files__empty
+  @reduce __releases__commits_mixing_version_files__out __releases__files__mixing "$__releases__commits_mixing_version_files__commits" "$__releases__commits_mixing_version_files__empty" "$__releases__commits_mixing_version_files__relative"
   println "$__releases__commits_mixing_version_files__out"
 }
 

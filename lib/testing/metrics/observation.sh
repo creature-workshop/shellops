@@ -55,7 +55,7 @@ suite has finished, so its duration and status are known.
 Usage: testing__metrics__suite_row unit bats 3 41 "$started" passed "$files"
 PUB_FUN
 testing__metrics__suite_row() {
-  @obj __testing__metrics__suite_row__obj_1 \
+  @obj __testing__metrics__suite_row__row \
       '.suite' "$1" \
       '.runner' "$2" \
       '.selected' "$(__testing__metrics__count "$3")" \
@@ -63,7 +63,7 @@ testing__metrics__suite_row() {
       '.duration_seconds' "$(__testing__metrics__elapsed "$5")" \
       '.status' "$6"
   @patch __testing__metrics__suite_row__out \
-    "$__testing__metrics__suite_row__obj_1" \
+    "$__testing__metrics__suite_row__row" \
     '.tests' "$7"
   println "$__testing__metrics__suite_row__out"
 }
@@ -74,8 +74,8 @@ A count as a struct number, or null when the caller had nothing to count.
   $1 count or ""
 FUN
 __testing__metrics__count() {
-  @null __testing__metrics__count__null_2
-  println "${1:-$__testing__metrics__count__null_2}"
+  @null __testing__metrics__count__none
+  println "${1:-$__testing__metrics__count__none}"
 }
 
 :<<'PUB_FUN'

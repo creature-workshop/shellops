@@ -67,8 +67,8 @@ PUB_FUN
 markdown__tab() {
   __markdown__tab__doc="$1"
   __markdown__tab__peek=".[length-1]"
-  @get __markdown__tab__get_1 "$__markdown__tab__doc" "$__markdown__tab__peek"
-  @set __markdown__tab__out "$__markdown__tab__doc" "$__markdown__tab__peek" "\"  $__markdown__tab__get_1\""
+  @get __markdown__tab__line "$__markdown__tab__doc" "$__markdown__tab__peek"
+  @set __markdown__tab__out "$__markdown__tab__doc" "$__markdown__tab__peek" "\"  $__markdown__tab__line\""
   println "$__markdown__tab__out"
 }
 

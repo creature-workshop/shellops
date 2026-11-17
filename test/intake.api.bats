@@ -43,15 +43,15 @@ teardown() {
   printf 'intakes:\n  - address: docs@example.com\n    team: ASK\n' > "$TEST_PROJ/.ops/config/intake.yaml"
   run intake__declared
   assert_success
-  @get at1 "$output" '.[0].address'
-  assert_equal "$at1" "docs@example.com"
+  @get address "$output" '.[0].address'
+  assert_equal "$address" "docs@example.com"
 }
 
 @test "names: lists the loaded trackers, linear first" {
   run intake__names
   assert_success
-  @arr at2 linear
-  assert_output "$at2"
+  @arr names linear
+  assert_output "$names"
 }
 
 @test "ready, read, drift, create, update and entry forward to the tracker named" {
@@ -68,40 +68,40 @@ teardown() {
   assert_output "ran linear__intake__get in-1"
   run intake__drift linear existing input
   assert_output "ran linear__intake__drift existing input"
-  @obj at3 ".teamId" t
-  run intake__create linear "$at3"
-  @get at4 "$output" '.id'
-  assert_equal "$at4" "in-1"
-  @get at5 "$output" '.address'
-  assert_equal "$at5" "gen@intake"
-  @get at6 "$output" '.extra' none
-  assert_equal "$at6" "none"
-  @obj at7 ".teamId" t
-  run intake__update linear in-1 "$at7"
-  @get at8 "$output" '.id'
-  assert_equal "$at8" "in-1"
-  @obj at9 ".id" in-2 ".address" a@b ".enabled" true
-  run intake__entry linear "$at9"
-  @get at10 "$output" '.id'
-  assert_equal "$at10" "in-2"
-  @get at11 "$output" '.enabled' none
-  assert_equal "$at11" "none"
+  @obj team_id ".teamId" t
+  run intake__create linear "$team_id"
+  @get id "$output" '.id'
+  assert_equal "$id" "in-1"
+  @get address "$output" '.address'
+  assert_equal "$address" "gen@intake"
+  @get extra "$output" '.extra' none
+  assert_equal "$extra" "none"
+  @obj team_id ".teamId" t
+  run intake__update linear in-1 "$team_id"
+  @get output_id "$output" '.id'
+  assert_equal "$output_id" "in-1"
+  @obj first ".id" in-2 ".address" a@b ".enabled" true
+  run intake__entry linear "$first"
+  @get first "$output" '.id'
+  assert_equal "$first" "in-2"
+  @get enabled "$output" '.enabled' none
+  assert_equal "$enabled" "none"
 }
 
 @test "input: resolves the team and the template through the tracker, and the key reaches it as the options" {
-  @obj at13 '.id' tpl-1 '.name' 'Docs feedback'
-  function linear__intake__team() { @get at12 "$2" '.token'; @arr at14 "$at13"; @obj at15 '.nodes' "$at14"; echo "team $1 $at12" >> "$BATS_TEST_TMPDIR/log"; @obj __linear__intake__team__out '.id' team-1 '.key' "$1" '.templates' "$at15"; println "$__linear__intake__team__out"; }
+  @obj template '.id' tpl-1 '.name' 'Docs feedback'
+  function linear__intake__team() { @get token "$2" '.token'; @arr nodes "$template"; @obj templates '.nodes' "$nodes"; echo "team $1 $token" >> "$BATS_TEST_TMPDIR/log"; @obj __linear__intake__team__out '.id' team-1 '.key' "$1" '.templates' "$templates"; println "$__linear__intake__team__out"; }
   export -f linear__intake__team
 
-  @obj at16 ".address" docs@example.com ".team" ASK ".template" "Docs feedback"
-  run intake__input linear "$at16"
+  @obj address ".address" docs@example.com ".team" ASK ".template" "Docs feedback"
+  run intake__input linear "$address"
   assert_success
-  @get at17 "$output" '.teamId'
-  assert_equal "$at17" "team-1"
-  @get at18 "$output" '.templateId'
-  assert_equal "$at18" "tpl-1"
-  @get at19 "$output" '.forwardingEmailAddress'
-  assert_equal "$at19" "docs@example.com"
+  @get team_id "$output" '.teamId'
+  assert_equal "$team_id" "team-1"
+  @get template_id "$output" '.templateId'
+  assert_equal "$template_id" "tpl-1"
+  @get forwarding_email_address "$output" '.forwardingEmailAddress'
+  assert_equal "$forwarding_email_address" "docs@example.com"
   run cat "$BATS_TEST_TMPDIR/log"
   assert_output 'team ASK lin_x'
 }

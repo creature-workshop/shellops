@@ -110,8 +110,8 @@ Substitutes one :marker: in an endpoint template with the value read from
 the options object at the same key.
 FUN
 __github__fill() {
-  @get __github__fill__get_1 "$3" ".$2"
-  string__replace "$1" ":$2:" "$__github__fill__get_1"
+  @get __github__fill__value "$3" ".$2"
+  string__replace "$1" ":$2:" "$__github__fill__value"
 }
 
 __github__release_endpoint() {
@@ -180,10 +180,10 @@ __github__render_endpoint() {
     esac
 
     case "$__github__render_endpoint__key" in
-      owner) @get __github__render_endpoint__get_2 "$2" '.owner' "$(manifest__get org)"; __github__render_endpoint__value="$__github__render_endpoint__get_2" ;;
-      repo)  @get __github__render_endpoint__get_3 "$2" '.repo' "$(manifest__get repo)"; __github__render_endpoint__value="$__github__render_endpoint__get_3" ;;
-      label_name|filepath) @get __github__render_endpoint__get_4 "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$(http__encode "$__github__render_endpoint__get_4")" ;;
-      *)     @get __github__render_endpoint__get_5 "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$__github__render_endpoint__get_5" ;;
+      owner) @get __github__render_endpoint__owner "$2" '.owner' "$(manifest__get org)"; __github__render_endpoint__value="$__github__render_endpoint__owner" ;;
+      repo)  @get __github__render_endpoint__repo "$2" '.repo' "$(manifest__get repo)"; __github__render_endpoint__value="$__github__render_endpoint__repo" ;;
+      label_name|filepath) @get __github__render_endpoint__field "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$(http__encode "$__github__render_endpoint__field")" ;;
+      *)     @get __github__render_endpoint__field "$2" ".$__github__render_endpoint__key" ''; __github__render_endpoint__value="$__github__render_endpoint__field" ;;
     esac
 
     __github__render_endpoint__url="$(string__replace "$__github__render_endpoint__url" ":$__github__render_endpoint__key:" "$__github__render_endpoint__value")"
@@ -198,9 +198,9 @@ Usage: __github__endpoint "$options" "$__github__PULL_ENDPOINT" "review_number"
 FUN
 __github__endpoint() {
   for __github__endpoint__key in $3; do
-    if @get __github__endpoint__get_6 "$1" ".$__github__endpoint__key" ''; ! @defined "$__github__endpoint__get_6"; then
-      __github__endpoint__dump_7="$(forge__base__options_without_token "$1")"
-      error "Cannot build the endpoint: no $__github__endpoint__key in $__github__endpoint__dump_7"
+    if @get __github__endpoint__value "$1" ".$__github__endpoint__key" ''; ! @defined "$__github__endpoint__value"; then
+      __github__endpoint__options="$(forge__base__options_without_token "$1")"
+      error "Cannot build the endpoint: no $__github__endpoint__key in $__github__endpoint__options"
       return 1
     fi
   done

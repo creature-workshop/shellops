@@ -30,8 +30,8 @@ args:
   $1  Package names (struct array)
 FUN
 __testing__frameworks__nextest__filterset() {
-  @map __testing__frameworks__nextest__filterset__map_2 __testing__frameworks__nextest__package_term "$1"
-  @join __testing__frameworks__nextest__filterset__out "$__testing__frameworks__nextest__filterset__map_2" ' | '
+  @map __testing__frameworks__nextest__filterset__terms __testing__frameworks__nextest__package_term "$1"
+  @join __testing__frameworks__nextest__filterset__out "$__testing__frameworks__nextest__filterset__terms" ' | '
   println "$__testing__frameworks__nextest__filterset__out"
 }
 

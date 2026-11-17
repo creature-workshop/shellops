@@ -35,8 +35,8 @@ fingerprint__secret() {
       ;;
   esac
 
-  @arr __fingerprint__secret__arr_1 "$@"
-  __fingerprint__declare secret "$__fingerprint__secret__arr_1" ''
+  @arr __fingerprint__secret__names "$@"
+  __fingerprint__declare secret "$__fingerprint__secret__names" ''
 }
 
 :<<'PUB_FUN'
@@ -67,10 +67,10 @@ fingerprint__input() {
   esac
 
   shift
-  @arr __fingerprint__input__arr_2 "$@"
+  @arr __fingerprint__input__rest "$@"
   @concat __fingerprint__input__names \
     "$__fingerprint__input__names" \
-    "$__fingerprint__input__arr_2"
+    "$__fingerprint__input__rest"
 
   __fingerprint__declare \
     input \
@@ -95,9 +95,9 @@ __fingerprint__bind_default() {
     return 0
   fi
 
-  @first __fingerprint__bind_default__first_3 "$1"
-  @unwrap __fingerprint__bind_default__unwrap_4 "$__fingerprint__bind_default__first_3"
-  export "$__fingerprint__bind_default__unwrap_4=$2"
+  @first __fingerprint__bind_default__first "$1"
+  @unwrap __fingerprint__bind_default__name "$__fingerprint__bind_default__first"
+  export "$__fingerprint__bind_default__name=$2"
 }
 
 :<<'FUN'
@@ -113,7 +113,7 @@ __fingerprint__declare() {
   fi
 
   __fingerprint__declare__pending="$(__fingerprint__pending)"
-  @obj __fingerprint__declare__obj_5 \
+  @obj __fingerprint__declare__entry \
       '.kind' "$1" \
       '.names' "$2" \
       '.default' "$3" \
@@ -121,7 +121,7 @@ __fingerprint__declare() {
       '.seen' "$(__fingerprint__snapshot "$1" "$2" "$3")"
   @push __fingerprint__PENDING \
     "$__fingerprint__declare__pending" \
-    "$__fingerprint__declare__obj_5"
+    "$__fingerprint__declare__entry"
 
   if [ "$__fingerprint__declare__mode" = live ]; then
     fingerprint__report >&2

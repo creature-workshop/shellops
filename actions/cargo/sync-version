@@ -207,8 +207,8 @@ synced_files() {
   __synced_files__manifests="$(synced_manifests)"
   __synced_files__lockfile="$(synced_lockfile_path)"
 
-  @wrap __synced_files__wrap_1 "$__synced_files__lockfile"
-  @push __synced_files__out "$__synced_files__manifests" "$__synced_files__wrap_1"
+  @wrap __synced_files__wrapped_lockfile "$__synced_files__lockfile"
+  @push __synced_files__out "$__synced_files__manifests" "$__synced_files__wrapped_lockfile"
   println "$__synced_files__out"
 }
 
@@ -285,7 +285,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --from-manifest) @true __parse_args__true_2; ARG_FROM_MANIFEST="$__parse_args__true_2" ;;
+      --from-manifest) @true __parse_args__from_manifest; ARG_FROM_MANIFEST="$__parse_args__from_manifest" ;;
       --crate)
         assert_flag_value "$@"
         ARG_CRATE="$2"

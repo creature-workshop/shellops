@@ -77,8 +77,8 @@ Usage: linear__reviews__links "$attachments"
 PUB_FUN
 linear__reviews__links() {
   @pluck __linear__reviews__links__urls "$1" '.url'
-  @arr __linear__reviews__links__arr_1
-  @reduce __linear__reviews__links__links __linear__reviews__collect_link "$__linear__reviews__links__urls" "$__linear__reviews__links__arr_1"
+  @arr __linear__reviews__links__empty
+  @reduce __linear__reviews__links__links __linear__reviews__collect_link "$__linear__reviews__links__urls" "$__linear__reviews__links__empty"
 
   @unique __linear__reviews__links__out "$__linear__reviews__links__links"
   println "$__linear__reviews__links__out"
@@ -188,9 +188,9 @@ give their issue: one of the linear__reviews__STATUS words.
 Usage: linear__reviews__status "$reviews"
 PUB_FUN
 linear__reviews__status() {
-  if @any __linear__reviews__status__any_3 __linear__reviews__is_open "$1"; @empty "$1" || @is_true "$__linear__reviews__status__any_3"; then
+  if @any __linear__reviews__status__open __linear__reviews__is_open "$1"; @empty "$1" || @is_true "$__linear__reviews__status__open"; then
     println "$linear__reviews__STATUS_OPEN"
-  elif @all __linear__reviews__status__all_4 __linear__reviews__is_merged "$1"; @is_true "$__linear__reviews__status__all_4"; then
+  elif @all __linear__reviews__status__merged __linear__reviews__is_merged "$1"; @is_true "$__linear__reviews__status__merged"; then
     println "$linear__reviews__STATUS_MERGED"
   else
     println "$linear__reviews__STATUS_CLOSED"
@@ -201,16 +201,16 @@ linear__reviews__status() {
 @any callback: succeeds when the code review $1 is still open.
 FUN
 __linear__reviews__is_open() {
-  @get __linear__reviews__is_open__get_5 "$1" '.state'
-  [ "$__linear__reviews__is_open__get_5" = "$forge__REVIEW_STATE_OPEN" ]
+  @get __linear__reviews__is_open__state "$1" '.state'
+  [ "$__linear__reviews__is_open__state" = "$forge__REVIEW_STATE_OPEN" ]
 }
 
 : <<'FUN'
 @all callback: succeeds when the code review $1 has merged.
 FUN
 __linear__reviews__is_merged() {
-  @get __linear__reviews__is_merged__get_6 "$1" '.state'
-  [ "$__linear__reviews__is_merged__get_6" = "$forge__REVIEW_STATE_MERGED" ]
+  @get __linear__reviews__is_merged__state "$1" '.state'
+  [ "$__linear__reviews__is_merged__state" = "$forge__REVIEW_STATE_MERGED" ]
 }
 
 : <<'FUN'

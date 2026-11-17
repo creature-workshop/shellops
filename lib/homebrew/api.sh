@@ -20,12 +20,14 @@ CONST
 __homebrew__TRIPLE_DARWIN_ARM="aarch64-apple-darwin"
 
 # CONST: The triple of the Intel Mac slot.
+# digit-name-check: allow -- x86 is the architecture in the triple
 __homebrew__TRIPLE_DARWIN_X86="x86_64-apple-darwin"
 
 # CONST: The triple of the ARM Linux slot.
 __homebrew__TRIPLE_LINUX_ARM="aarch64-unknown-linux-gnu"
 
 # CONST: The triple of the x86 Linux slot.
+# digit-name-check: allow -- x86 is the architecture in the triple
 __homebrew__TRIPLE_LINUX_X86="x86_64-unknown-linux-gnu"
 
 : <<'PUB_FUN'
@@ -159,6 +161,13 @@ __homebrew__render_formula() {
   @let "$1" __homebrew__render_formula__ name description homepage version license bin
   @let "$3" __homebrew__render_formula__ darwin_arm darwin_x86 linux_arm linux_x86
 
+  # digit-name-check: allow -- x86 is the architecture in the triple
+  __homebrew__render_formula__darwin_intel_url="$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_DARWIN_X86")"
+  __homebrew__render_formula__linux_intel_url="$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_LINUX_X86")"
+  __homebrew__render_formula__darwin_intel="${__homebrew__render_formula__darwin_x86}"
+  # digit-name-check: allow -- x86 is the architecture in the triple
+  __homebrew__render_formula__linux_intel="${__homebrew__render_formula__linux_x86}"
+
   sed \
     -e "s|{{class_name}}|$(__homebrew__ruby_class_name "$__homebrew__render_formula__name")|g" \
     -e "s|{{description}}|${__homebrew__render_formula__description}|g" \
@@ -168,12 +177,12 @@ __homebrew__render_formula() {
     -e "s|{{bin_name}}|${__homebrew__render_formula__bin}|g" \
     -e "s|{{darwin_arm_url}}|$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_DARWIN_ARM")|g" \
     -e "s|{{darwin_arm_sha}}|${__homebrew__render_formula__darwin_arm}|g" \
-    -e "s|{{darwin_x86_url}}|$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_DARWIN_X86")|g" \
-    -e "s|{{darwin_x86_sha}}|${__homebrew__render_formula__darwin_x86}|g" \
+    -e "s|{{darwin_x86_url}}|${__homebrew__render_formula__darwin_intel_url}|g" \
+    -e "s|{{darwin_x86_sha}}|${__homebrew__render_formula__darwin_intel}|g" \
     -e "s|{{linux_arm_url}}|$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_LINUX_ARM")|g" \
     -e "s|{{linux_arm_sha}}|${__homebrew__render_formula__linux_arm}|g" \
-    -e "s|{{linux_x86_url}}|$(__homebrew__tarball_url "$1" "$2" "$__homebrew__TRIPLE_LINUX_X86")|g" \
-    -e "s|{{linux_x86_sha}}|${__homebrew__render_formula__linux_x86}|g" \
+    -e "s|{{linux_x86_url}}|${__homebrew__render_formula__linux_intel_url}|g" \
+    -e "s|{{linux_x86_sha}}|${__homebrew__render_formula__linux_intel}|g" \
     "${SHELLOPS_DIR}/lib/homebrew/formula.rb.tmpl"
   __homebrew__render_formula__status=$?
   @unlet __homebrew__render_formula__ name description homepage version license bin
@@ -205,27 +214,31 @@ formula is written with a sum missing.
 FUN
 __homebrew__sums() {
   __homebrew__sums__darwin_arm="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_DARWIN_ARM" "$3")" || return 1
-  __homebrew__sums__darwin_x86="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_DARWIN_X86" "$3")" || return 1
+  # digit-name-check: allow -- x86 is the architecture in the triple
+  __homebrew__sums__darwin_intel="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_DARWIN_X86" "$3")" || return 1
   __homebrew__sums__linux_arm="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_LINUX_ARM" "$3")" || return 1
-  __homebrew__sums__linux_x86="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_LINUX_X86" "$3")" || return 1
+  __homebrew__sums__linux_intel="$(__homebrew__sha256_for "$1" "$2" "$__homebrew__TRIPLE_LINUX_X86" "$3")" || return 1
 
   @obj __homebrew__sums__out \
     '.darwin_arm' "$__homebrew__sums__darwin_arm" \
-    '.darwin_x86' "$__homebrew__sums__darwin_x86" \
+    '.darwin_x86' "$__homebrew__sums__darwin_intel" \
     '.linux_arm'  "$__homebrew__sums__linux_arm" \
-    '.linux_x86'  "$__homebrew__sums__linux_x86"
+    '.linux_x86'  "$__homebrew__sums__linux_intel"
   println "$__homebrew__sums__out"
 }
 
 __homebrew__sha256_for() {
+  # digit-name-check: allow -- sha256 is the hash the sum is
   __homebrew__sha256_for__filename="$(tarball__artifact_name "$1" "$2" "$3")"
   __homebrew__sha256_for__filepath="${4}/${__homebrew__sha256_for__filename}"
 
+  # digit-name-check: allow -- sha256 is the hash the sum is
   if [ ! -f "$__homebrew__sha256_for__filepath" ]; then
     error "tarball not found: ${__homebrew__sha256_for__filepath}"
     return 1
   fi
 
+  # digit-name-check: allow -- sha256 is the hash the sum is
   sha256sum "$__homebrew__sha256_for__filepath" | cut -d' ' -f1
 }
 
@@ -237,8 +250,8 @@ in kebab or snake case.
 FUN
 __homebrew__ruby_class_name() {
   @split __homebrew__ruby_class_name__parts "$(println "$1" | tr -- '_' '-' | tr -- '-' '\n')"
-  @map __homebrew__ruby_class_name__map_1 __homebrew__capitalize "$__homebrew__ruby_class_name__parts"
-  @join __homebrew__ruby_class_name__out "$__homebrew__ruby_class_name__map_1" ""
+  @map __homebrew__ruby_class_name__capitalized __homebrew__capitalize "$__homebrew__ruby_class_name__parts"
+  @join __homebrew__ruby_class_name__out "$__homebrew__ruby_class_name__capitalized" ""
   println "$__homebrew__ruby_class_name__out"
 }
 

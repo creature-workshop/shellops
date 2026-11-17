@@ -212,11 +212,11 @@ args:
 Usage: testing__trace__map_path "$map"
 PUB_FUN
 testing__trace__map_path() {
-  @get __testing__trace__map_path__get_1 "$1" '.recorded_at'
-  @get __testing__trace__map_path__get_2 "$1" '.commit' ''
+  @get __testing__trace__map_path__recorded_at "$1" '.recorded_at'
+  @get __testing__trace__map_path__commit "$1" '.commit' ''
   __testing__trace__map_path__name="$(__testing__trace__filename \
-    "$__testing__trace__map_path__get_1" \
-    "$__testing__trace__map_path__get_2"
+    "$__testing__trace__map_path__recorded_at" \
+    "$__testing__trace__map_path__commit"
   )"
   printf '%s/%s\n' "$(testing__trace__dir)" "$__testing__trace__map_path__name"
 }

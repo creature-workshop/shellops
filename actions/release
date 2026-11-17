@@ -151,7 +151,7 @@ parse_publish_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) print_usage ;;
-      --github) @true __parse_publish_args__true_1; PUBLISH_GITHUB="$__parse_publish_args__true_1" ;;
+      --github) @true __parse_publish_args__github; PUBLISH_GITHUB="$__parse_publish_args__github" ;;
       --tap) PUBLISH_TAP="${2:?--tap requires a value}"; shift ;;
       --artifacts) PUBLISH_ARTIFACTS="${2:?--artifacts requires a value}"; shift ;;
       --asset-url) PUBLISH_ASSET_URL="${2:?--asset-url requires a value}"; shift ;;
@@ -339,8 +339,8 @@ run_move_branch() {
   parse_move_branch_args "$@"
   @obj run_move_branch__repository '.kind' worktree '.remote' "$1"
   @obj run_move_branch__site '.kind' branch '.branch' "$2" '.repository' "$run_move_branch__repository"
-  @obj __run_move_branch__obj_2 '.commit' "$3"
-  sites__put "$2" "$run_move_branch__site" "$__run_move_branch__obj_2"
+  @obj __run_move_branch__commit '.commit' "$3"
+  sites__put "$2" "$run_move_branch__site" "$__run_move_branch__commit"
 }
 
 : <<'FUN'

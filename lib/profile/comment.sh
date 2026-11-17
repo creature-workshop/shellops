@@ -141,10 +141,10 @@ __profile__comment__markdown_table() {
   printf '## %s per command\n\n' "$__profile__comment__markdown_table__name"
   println "| command | measure | base | head | delta |"
   println "|---|---|---:|---:|---:|"
-  @get __profile__comment__markdown_table__get_1 "$3" "$__profile__comment__markdown_table__name"
-  @arr __profile__comment__markdown_table__arr_2
-  @get __profile__comment__markdown_table__get_3 "$2" "$__profile__comment__markdown_table__name" "$__profile__comment__markdown_table__arr_2"
-  @foreachi __profile__comment__markdown_rows "$__profile__comment__markdown_table__get_1" "$__profile__comment__markdown_table__get_3"
+  @get __profile__comment__markdown_table__head "$3" "$__profile__comment__markdown_table__name"
+  @arr __profile__comment__markdown_table__no_rows
+  @get __profile__comment__markdown_table__base "$2" "$__profile__comment__markdown_table__name" "$__profile__comment__markdown_table__no_rows"
+  @foreachi __profile__comment__markdown_rows "$__profile__comment__markdown_table__head" "$__profile__comment__markdown_table__base"
   printf '\n'
 }
 
@@ -155,8 +155,8 @@ __profile__comment__markdown_table() {
   $1  Head row   $2  Index   $3  Base rows
 FUN
 __profile__comment__markdown_rows() {
-  @keys __profile__comment__markdown_rows__keys_4 "$1"
-  @foreach __profile__comment__markdown_row "$__profile__comment__markdown_rows__keys_4" "$1" "$2" "$3"
+  @keys __profile__comment__markdown_rows__keys "$1"
+  @foreach __profile__comment__markdown_row "$__profile__comment__markdown_rows__keys" "$1" "$2" "$3"
 }
 
 : <<'FUN'
@@ -172,10 +172,10 @@ __profile__comment__markdown_row() {
   fi
   @get __profile__comment__markdown_row__base "$4" ".[$3].\"$__profile__comment__markdown_row__measure\"" ''
   @get __profile__comment__markdown_row__head "$2" "$__profile__comment__markdown_row__measure"
-  @get __profile__comment__markdown_row__get_5 "$2" '.command'
+  @get __profile__comment__markdown_row__command "$2" '.command'
   # shellcheck disable=SC2016  # the backticks are markdown, not a command
   printf '| `ops %s` | %s | %s | %s | %s |\n' \
-    "$__profile__comment__markdown_row__get_5" \
+    "$__profile__comment__markdown_row__command" \
     "$__profile__comment__markdown_row__measure" \
     "${__profile__comment__markdown_row__base:--}" \
     "$__profile__comment__markdown_row__head" \
@@ -189,7 +189,7 @@ merge base and the ceilings, otherwise one bullet per breach.
   $1  The breaches, as profile__breaches prints them
 FUN
 __profile__comment__verdict() {
-  if @len __profile__comment__verdict__len_6 "$1"; [ "$__profile__comment__verdict__len_6" -eq 0 ]; then
+  if @len __profile__comment__verdict__count "$1"; [ "$__profile__comment__verdict__count" -eq 0 ]; then
     println "Within $(profile__base_name) and \`.ops/config/profiling.yaml\`'s ceilings."
     return 0
   fi
@@ -202,6 +202,6 @@ __profile__comment__verdict() {
 @foreach callback: one markdown bullet for a wrapped breach line.
 FUN
 __profile__comment__breach_bullet() {
-  @unwrap __profile__comment__breach_bullet__unwrap_7 "$1"
-  printf -- '- %s\n' "$__profile__comment__breach_bullet__unwrap_7"
+  @unwrap __profile__comment__breach_bullet__text "$1"
+  printf -- '- %s\n' "$__profile__comment__breach_bullet__text"
 }

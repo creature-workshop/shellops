@@ -82,7 +82,7 @@ alternation matches nothing a reader would expect.
 Usage: regex__any "$parts"
 PUB_FUN
 regex__any() {
-  if @len __regex__any__len_1 "$1"; [ "$__regex__any__len_1" -eq 0 ]; then
+  if @len __regex__any__count "$1"; [ "$__regex__any__count" -eq 0 ]; then
     error "regex__any: at least one part is required"
     return 1
   fi

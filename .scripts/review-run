@@ -84,9 +84,9 @@ main() {
   __main__repository="$(repository "$__main__options")" || return 1
   __main__branch="$(branch_name)" || return 1
 
-  @get __main__get_1 "$__main__options" '.owner'
-  @get __main__get_2 "$__main__options" '.repo'
-  log "Pushing ${ARG_SHA} to ${__main__branch} on ${ARG_FORGE} ($__main__get_1/$__main__get_2)..."
+  @get __main__owner "$__main__options" '.owner'
+  @get __main__repo "$__main__options" '.repo'
+  log "Pushing ${ARG_SHA} to ${__main__branch} on ${ARG_FORGE} ($__main__owner/$__main__repo)..."
   git__repository__force "$__main__repository" "$__main__branch" "$ARG_SHA" || return 1
   log "Waiting for ${ARG_FORGE} to run it..."
   __main__outcome="$(forge__wait_for_run "$__main__options")" || return 1
@@ -143,15 +143,15 @@ name the same copy.
     ->  {"kind": "worktree", "forge": "forgejo", "remote": "review-forgejo", "host": "https://forgejo.example", "owner": "org", "repo": "tool", "user": "bot", "token_env": "FORGEJO_TOKEN"}
 FUN
 repository() {
-  @get __repository__get_3 "$1" '.owner'
-  @get __repository__get_4 "$1" '.repo'
+  @get __repository__owner "$1" '.owner'
+  @get __repository__repo "$1" '.repo'
   @obj __repository__out \
     '.kind'      worktree \
     '.forge'     "$ARG_FORGE" \
     '.remote'    "review-${ARG_FORGE}" \
     '.host'      "$(push_host)" \
-    '.owner'     "$__repository__get_3" \
-    '.repo'      "$__repository__get_4" \
+    '.owner'     "$__repository__owner" \
+    '.repo'      "$__repository__repo" \
     '.user'      "$ARG_USER" \
     '.token_env' "$(token_env)"
   println "$__repository__out"
@@ -166,8 +166,8 @@ push_host() {
     return 0
   fi
 
-  @obj __push_host__obj_5 '.forge' "$ARG_FORGE"
-  forge__api_base "$__push_host__obj_5"
+  @obj __push_host__forge '.forge' "$ARG_FORGE"
+  forge__api_base "$__push_host__forge"
 }
 
 : <<'FUN'

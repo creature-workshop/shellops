@@ -21,8 +21,8 @@ scheduler__fixture_with.
 PUB_FUN
 scheduler__fixture_snapshot() {
   @obj __scheduler__fixture_snapshot__trunk '.branch' main '.head' "$2" '.base' "$2"
-  @arr __scheduler__fixture_snapshot__arr_1
-  @obj __scheduler__fixture_snapshot__out '.now' "$1" '.trunk' "$__scheduler__fixture_snapshot__trunk" '.merge_requests' "$__scheduler__fixture_snapshot__arr_1"
+  @arr __scheduler__fixture_snapshot__merge_requests
+  @obj __scheduler__fixture_snapshot__out '.now' "$1" '.trunk' "$__scheduler__fixture_snapshot__trunk" '.merge_requests' "$__scheduler__fixture_snapshot__merge_requests"
   println "$__scheduler__fixture_snapshot__out"
 }
 
@@ -65,9 +65,9 @@ Prints <snapshot> with the merge request <mr> added to its open ones.
   scheduler__fixture_with "$snapshot" "$(scheduler__fixture_merge_request 12 h1 t1 1789990000)"
 PUB_FUN
 scheduler__fixture_with() {
-  @arr __scheduler__fixture_with__arr_2
-  @get __scheduler__fixture_with__get_3 "$1" '.merge_requests' "$__scheduler__fixture_with__arr_2"
-  @push __scheduler__fixture_with__requests "$__scheduler__fixture_with__get_3" "$2"
+  @arr __scheduler__fixture_with__no_merge_requests
+  @get __scheduler__fixture_with__merge_requests "$1" '.merge_requests' "$__scheduler__fixture_with__no_merge_requests"
+  @push __scheduler__fixture_with__requests "$__scheduler__fixture_with__merge_requests" "$2"
   @set __scheduler__fixture_with__out "$1" '.merge_requests' "$__scheduler__fixture_with__requests"
   println "$__scheduler__fixture_with__out"
 }

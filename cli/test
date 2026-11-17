@@ -160,8 +160,8 @@ cmd_context() {
   # Without a testing config there are no area/* labels to resolve, so skip the
   # forge read and hand the dispatcher an empty area set.
   if @is_false "$(areas__has_areas_config)"; then
-    @arr __cmd_context__arr_1
-    testing__run_impacted "$__cmd_context__arr_1"
+    @arr __cmd_context__areas
+    testing__run_impacted "$__cmd_context__areas"
     return
   fi
 
@@ -190,16 +190,16 @@ cmd_all() {
     exit 1
   fi
 
-  @arr __cmd_all__arr_2
-  @arr __cmd_all__arr_3
-  @arr __cmd_all__arr_4
-  @true __cmd_all__true_5
-  @obj __cmd_all__obj_6 '.force_full' "$__cmd_all__true_5"
+  @arr __cmd_all__areas
+  @arr __cmd_all__changed
+  @arr __cmd_all__added
+  @true __cmd_all__force_full
+  @obj __cmd_all__options '.force_full' "$__cmd_all__force_full"
   testing__run_impacted \
-    "$__cmd_all__arr_2" \
-    "$__cmd_all__arr_3" \
-    "$__cmd_all__arr_4" \
-    "$__cmd_all__obj_6"
+    "$__cmd_all__areas" \
+    "$__cmd_all__changed" \
+    "$__cmd_all__added" \
+    "$__cmd_all__options"
 }
 
 :<<'FUN'
@@ -211,7 +211,7 @@ cmd_area() {
   @obj __cmd_area__options
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --own) @true __cmd_area__true_7; @obj __cmd_area__obj_8 '.own' "$__cmd_area__true_7"; __cmd_area__options="$__cmd_area__obj_8"; shift ;;
+      --own) @true __cmd_area__own; @obj __cmd_area__with_own '.own' "$__cmd_area__own"; __cmd_area__options="$__cmd_area__with_own"; shift ;;
       *) break ;;
     esac
   done
@@ -223,13 +223,13 @@ cmd_area() {
   fi
 
   @arr __cmd_area__names "$@"
-  @unique __cmd_area__unique_9 "$__cmd_area__names"
-  @arr __cmd_area__arr_10
-  @arr __cmd_area__arr_11
+  @unique __cmd_area__areas "$__cmd_area__names"
+  @arr __cmd_area__changed
+  @arr __cmd_area__added
   testing__run_impacted \
-    "$__cmd_area__unique_9" \
-    "$__cmd_area__arr_10" \
-    "$__cmd_area__arr_11" \
+    "$__cmd_area__areas" \
+    "$__cmd_area__changed" \
+    "$__cmd_area__added" \
     "$__cmd_area__options"
 }
 
@@ -258,7 +258,7 @@ cmd_site() {
   @false __cmd_site__floor
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --floor) @true __cmd_site__true_12; __cmd_site__floor="$__cmd_site__true_12"; shift ;;
+      --floor) @true __cmd_site__floor; shift ;;
       *) break ;;
     esac
   done
@@ -378,10 +378,10 @@ notes and history first, as the run does, so it selects by the same map.
 FUN
 plan_for_context() {
   if @is_false "$(areas__has_areas_config)"; then
-    @arr __plan_for_context__arr_13
-    __plan_for_context__plan="$(testing__plan "$__plan_for_context__arr_13")" || return 1
-    @arr __plan_for_context__arr_14
-    render_plan "$__plan_for_context__plan" "$__plan_for_context__arr_14"
+    @arr __plan_for_context__areas
+    __plan_for_context__plan="$(testing__plan "$__plan_for_context__areas")" || return 1
+    @arr __plan_for_context__names
+    render_plan "$__plan_for_context__plan" "$__plan_for_context__names"
     return
   fi
 
@@ -436,8 +436,8 @@ FUN
 options_from_labels() {
   if @is_true "$(testing__labels_force_full "$1")"; then
     log "ops test: testing/full-suite label present -- forcing the full suite."
-    @true __options_from_labels__true_15
-    @obj __options_from_labels__out '.force_full' "$__options_from_labels__true_15"
+    @true __options_from_labels__force_full
+    @obj __options_from_labels__out '.force_full' "$__options_from_labels__force_full"
     println "$__options_from_labels__out"
     return 0
   fi
@@ -533,10 +533,10 @@ render_plan_widened() {
 FUN
 render_plan_widened_area() {
   @let "$1" __render_plan_widened_area__ area files
-  @join __render_plan_widened_area__join_18 "$__render_plan_widened_area__files" " "
+  @join __render_plan_widened_area__joined "$__render_plan_widened_area__files" " "
   printf 'widened by: %s (%s)\n' \
     "$__render_plan_widened_area__area" \
-    "$__render_plan_widened_area__join_18"
+    "$__render_plan_widened_area__joined"
   @unlet __render_plan_widened_area__ area files
 }
 
@@ -553,8 +553,8 @@ FUN
 render_plan_frameworks() {
   __render_plan_frameworks__ids="$(testing__adapter_ids)"
 
-  @join __render_plan_frameworks__join_19 "$__render_plan_frameworks__ids" " "
-  printf 'frameworks (in full): %s\n' "$__render_plan_frameworks__join_19"
+  @join __render_plan_frameworks__joined "$__render_plan_frameworks__ids" " "
+  printf 'frameworks (in full): %s\n' "$__render_plan_frameworks__joined"
 }
 
 :<<'FUN'
@@ -566,8 +566,8 @@ render_plan_full_suites() {
   @get __render_plan_full_suites__suites "$1" '.suites'
   @keys __render_plan_full_suites__names "$__render_plan_full_suites__suites"
 
-  @join __render_plan_full_suites__join_20 "$__render_plan_full_suites__names" " "
-  printf 'suites (in full): %s\n' "$__render_plan_full_suites__join_20"
+  @join __render_plan_full_suites__joined "$__render_plan_full_suites__names" " "
+  printf 'suites (in full): %s\n' "$__render_plan_full_suites__joined"
 }
 
 :<<'FUN'
@@ -578,8 +578,8 @@ FUN
 render_plan_selected() {
   @get __render_plan_selected__selected "$1" '.selected'
 
-  @entries __render_plan_selected__entries_21 "$__render_plan_selected__selected"
-  @foreach render_plan_suite "$__render_plan_selected__entries_21"
+  @entries __render_plan_selected__entries "$__render_plan_selected__selected"
+  @foreach render_plan_suite "$__render_plan_selected__entries"
 }
 
 :<<'FUN'
@@ -592,10 +592,10 @@ render_plan_suite() {
   @let "$1" __render_plan_suite__ key value
   __render_plan_suite__files="$__render_plan_suite__value"
 
-  @len __render_plan_suite__len_22 "$__render_plan_suite__files"
+  @len __render_plan_suite__count "$__render_plan_suite__files"
   printf 'suite %s (%s file(s)):\n' \
     "$__render_plan_suite__key" \
-    "$__render_plan_suite__len_22"
+    "$__render_plan_suite__count"
   @unlet __render_plan_suite__ key value
   render_plan_files "$__render_plan_suite__files"
 }
@@ -650,8 +650,8 @@ cmd_trace() {
     exit 1
   fi
 
-  @obj __cmd_trace__obj_23
-  @get __cmd_trace__suites "$__cmd_trace__config" '.suites' "$__cmd_trace__obj_23"
+  @obj __cmd_trace__no_suites
+  @get __cmd_trace__suites "$__cmd_trace__config" '.suites' "$__cmd_trace__no_suites"
   if ! testing__validate_suites "$__cmd_trace__suites"; then
     error "ops test trace: invalid testing.suites config (see schema errors above)."
     exit 1
@@ -688,7 +688,7 @@ is left as the file alone, and said so.
   $1  The map
 DOC
 note_map() {
-  if @get __note_map__get_24 "$1" '.commit' ''; ! @defined "$__note_map__get_24"; then
+  if @get __note_map__commit "$1" '.commit' ''; ! @defined "$__note_map__commit"; then
     log "ops test trace: the map names no commit, so it is not noted in git; the file stands."
     return 0
   fi
@@ -727,7 +727,7 @@ cmd_scorecard() {
       --json|--check|--markdown)
         __cmd_scorecard__mode="$(cmd_scorecard_mode "$__cmd_scorecard__mode" "$1")" || exit 1
         ;;
-      --findings) @true __cmd_scorecard__true_25; __cmd_scorecard__findings="$__cmd_scorecard__true_25" ;;
+      --findings) @true __cmd_scorecard__findings ;;
       --clean-streak-goal)
         __cmd_scorecard__options="$(cmd_scorecard_with_goal "$__cmd_scorecard__options" "${2:-}")" || exit 1
         shift

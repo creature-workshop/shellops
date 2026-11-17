@@ -24,12 +24,12 @@ setup() {
 
   run --separate-stderr profile__columns "$DECL"
   assert_success
-  @get at1 "$output" '.base_sha'
-  assert_equal "$at1" "abc1234567890"
-  @get at2 "$output" '.base.forks[0].forks'
-  assert_equal "$at2" 9248
-  @get at3 "$output" '.head.forks[0].forks'
-  assert_equal "$at3" 9500
+  @get base_sha "$output" '.base_sha'
+  assert_equal "$base_sha" "abc1234567890"
+  @get forks "$output" '.base.forks[0].forks'
+  assert_equal "$forks" 9248
+  @get forks_forks "$output" '.head.forks[0].forks'
+  assert_equal "$forks_forks" 9500
 }
 
 @test "profile__columns: under the variant, this head is measured as is and under the assignment, on the same commit" {
@@ -40,12 +40,12 @@ setup() {
 
   run --separate-stderr profile__columns "$DECL"
   assert_success
-  @get at4 "$output" '.base_sha'
-  assert_equal "$at4" "def5678abcdef0123"
-  @get at5 "$output" '.base.forks[0].under'
-  assert_equal "$at5" ""
-  @get at6 "$output" '.head.forks[0].under'
-  assert_equal "$at6" "STRUCTS_BACKEND=silt"
+  @get base_sha "$output" '.base_sha'
+  assert_equal "$base_sha" "def5678abcdef0123"
+  @get under "$output" '.base.forks[0].under'
+  assert_equal "$under" ""
+  @get forks_under "$output" '.head.forks[0].under'
+  assert_equal "$forks_under" "STRUCTS_BACKEND=silt"
 }
 
 @test "profile__delta: signed head minus base, a dash without a base" {

@@ -76,13 +76,13 @@ PUB_FUN
 toolchain__tool__installers() {
   @arr __toolchain__tool__installers__acc
 
-  @join __toolchain__tool__installers__join_1 "$(kinds__names tool)" ' '
-  for __toolchain__tool__installers__name in $__toolchain__tool__installers__join_1; do
+  @join __toolchain__tool__installers__joined "$(kinds__names tool)" ' '
+  for __toolchain__tool__installers__name in $__toolchain__tool__installers__joined; do
     if @is_true "$(kinds__answers tool "$__toolchain__tool__installers__name" install)"; then
-      @wrap __toolchain__tool__installers__wrap_2 "$__toolchain__tool__installers__name"
+      @wrap __toolchain__tool__installers__wrapped_name "$__toolchain__tool__installers__name"
       @push __toolchain__tool__installers__acc \
         "$__toolchain__tool__installers__acc" \
-        "$__toolchain__tool__installers__wrap_2"
+        "$__toolchain__tool__installers__wrapped_name"
     fi
   done
 
@@ -159,8 +159,8 @@ FUN
 __toolchain__tool__assert_installers() {
   __toolchain__tool__assert_installers__status=0
 
-  @join __toolchain__tool__assert_installers__join_3 "$(kinds__names tool)" ' '
-  for __toolchain__tool__assert_installers__name in $__toolchain__tool__assert_installers__join_3; do
+  @join __toolchain__tool__assert_installers__joined "$(kinds__names tool)" ' '
+  for __toolchain__tool__assert_installers__name in $__toolchain__tool__assert_installers__joined; do
     __toolchain__tool__assert_installer "$__toolchain__tool__assert_installers__name" \
       || __toolchain__tool__assert_installers__status=1
   done

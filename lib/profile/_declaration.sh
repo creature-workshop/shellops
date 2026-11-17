@@ -45,8 +45,8 @@ profile__declaration() {
 
   __profile__declaration__doc="$(self__config__load profiling "${1:-}")" || return 1
   @validate "$__profile__declaration__doc" "$__profile__declaration__SCHEMA" || return 1
-  @keys __profile__declaration__keys_1 "$__profile__declaration__doc"
-  @foreach __profile__declaration__require_profiler "$__profile__declaration__keys_1" || return 1
+  @keys __profile__declaration__keys "$__profile__declaration__doc"
+  @foreach __profile__declaration__require_profiler "$__profile__declaration__keys" || return 1
   println "$__profile__declaration__doc"
 }
 
@@ -59,8 +59,8 @@ __profile__declaration__require_profiler() {
   if @is_true "$(kinds__registered profile "$__profile__declaration__require_profiler__name")"; then
     return 0
   fi
-  @join __profile__declaration__require_profiler__join_2 "$(profile__names)" ', '
-  error "profiling.yaml names no profiler '$__profile__declaration__require_profiler__name'; the profilers are: $__profile__declaration__require_profiler__join_2"
+  @join __profile__declaration__require_profiler__joined "$(profile__names)" ', '
+  error "profiling.yaml names no profiler '$__profile__declaration__require_profiler__name'; the profilers are: $__profile__declaration__require_profiler__joined"
   return 1
 }
 
@@ -82,9 +82,9 @@ Prints the commands the declaration <decl> measures under the profiler
   profile__declared_commands "$decl" forks  ->  ["install --check","lint","test plan"]
 PUB_FUN
 profile__declared_commands() {
-  @obj __profile__declared_commands__obj_3
-  @get __profile__declared_commands__get_4 "$1" "$2" "$__profile__declared_commands__obj_3"
-  @keys __profile__declared_commands__out "$__profile__declared_commands__get_4"
+  @obj __profile__declared_commands__no_commands
+  @get __profile__declared_commands__commands "$1" "$2" "$__profile__declared_commands__no_commands"
+  @keys __profile__declared_commands__out "$__profile__declared_commands__commands"
   println "$__profile__declared_commands__out"
 }
 
@@ -96,10 +96,10 @@ when it names none.
   profile__ceilings "$decl" forks lint  ->  {"forks":17500,"starts":2700}
 PUB_FUN
 profile__ceilings() {
-  @obj __profile__ceilings__obj_5
-  @get __profile__ceilings__section "$1" "$2" "$__profile__ceilings__obj_5"
-  @obj __profile__ceilings__obj_6
-  @get __profile__ceilings__out "$__profile__ceilings__section" "$3" "$__profile__ceilings__obj_6"
+  @obj __profile__ceilings__no_profiler
+  @get __profile__ceilings__section "$1" "$2" "$__profile__ceilings__no_profiler"
+  @obj __profile__ceilings__no_command
+  @get __profile__ceilings__out "$__profile__ceilings__section" "$3" "$__profile__ceilings__no_command"
   println "$__profile__ceilings__out"
 }
 

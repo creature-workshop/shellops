@@ -18,8 +18,8 @@ root. Defaults to the project root.
 usage: __testing__frameworks__playwright__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__playwright__project_dir() {
-  @obj __testing__frameworks__playwright__project_dir__obj_1
-  @get __testing__frameworks__playwright__project_dir__out "${1:-$__testing__frameworks__playwright__project_dir__obj_1}" '.project_dir' "."
+  @obj __testing__frameworks__playwright__project_dir__no_cfg
+  @get __testing__frameworks__playwright__project_dir__out "${1:-$__testing__frameworks__playwright__project_dir__no_cfg}" '.project_dir' "."
   println "$__testing__frameworks__playwright__project_dir__out"
 }
 
@@ -41,8 +41,8 @@ no config and playwright finds its own.
 usage: __testing__frameworks__playwright__config_args "$suite_cfg"
 FUN
 __testing__frameworks__playwright__config_args() {
-  @obj __testing__frameworks__playwright__config_args__obj_2
-  @get __testing__frameworks__playwright__config_args__path "${1:-$__testing__frameworks__playwright__config_args__obj_2}" '.config' ""
+  @obj __testing__frameworks__playwright__config_args__no_cfg
+  @get __testing__frameworks__playwright__config_args__path "${1:-$__testing__frameworks__playwright__config_args__no_cfg}" '.config' ""
   if @defined "$__testing__frameworks__playwright__config_args__path"; then
     printf -- '--config\n%s\n' "$__testing__frameworks__playwright__config_args__path"
   fi
@@ -122,14 +122,14 @@ playwright's default suite config: spec files beside the code they test,
 named *.spec.ts, run by the project's own playwright with its own config.
 FUN
   @suite_defaults() {
-    @arr __at3 sibling filename
+    @arr __playwright_suite_defaults__discovery sibling filename
     @obj __at_out \
       '.runner' "playwright" \
       '.project_dir' "." \
       '.root' "tests" \
       '.glob' "*.spec.ts" \
       '.config' "" \
-      '.discovery' "$__at3"
+      '.discovery' "$__playwright_suite_defaults__discovery"
     println "$__at_out"
   }
 }

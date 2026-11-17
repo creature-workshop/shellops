@@ -82,8 +82,8 @@ released_site() {
   local target
   target="$(git_w rev-parse main)"
 
-  @obj at1 '.commit' "$target"
-  run sites__put released "$(released_site)" "$at1"
+  @obj commit '.commit' "$target"
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "Moved released on origin: (none) -> ${target}."
   assert_equal "$(origin_tip released)" "$target"
@@ -94,10 +94,10 @@ released_site() {
   local target
   target="$(git_w rev-parse main)"
 
-  @obj at2 '.kind' worktree '.remote' upstream
-  @obj at3 '.kind' branch '.branch' released '.repository' "$at2"
-  @obj at4 '.commit' "$target"
-  run sites__put released "$at3" "$at4"
+  @obj repository '.kind' worktree '.remote' upstream
+  @obj branch '.kind' branch '.branch' released '.repository' "$repository"
+  @obj commit '.commit' "$target"
+  run sites__put released "$branch" "$commit"
   assert_success
   assert_output --partial "Moved released on upstream: (none) -> ${target}."
 }
@@ -107,8 +107,8 @@ released_site() {
   local target
   target="$(git_w rev-parse main)"
 
-  @obj at5 '.commit' "$target"
-  run sites__put released "$(released_site)" "$at5"
+  @obj commit '.commit' "$target"
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "released on origin: 0 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"
@@ -123,8 +123,8 @@ released_site() {
   local target
   target="$(git_w rev-parse main)"
 
-  @obj at6 '.commit' "$target"
-  run sites__put released "$(released_site)" "$at6"
+  @obj commit '.commit' "$target"
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "released on origin: 1 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"
@@ -139,8 +139,8 @@ released_site() {
   git_w push -q origin released
   git_w checkout -q main
 
-  @obj at7 '.commit' "$(git_w rev-parse main)"
-  run sites__put released "$(released_site)" "$at7"
+  @obj commit '.commit' "$(git_w rev-parse main)"
+  run sites__put released "$(released_site)" "$commit"
   assert_failure
   assert_output --partial "refusing to move released on origin: commit ${side} has no cherry-pick trailer"
   assert_equal "$(origin_tip released)" "$side"
@@ -151,8 +151,8 @@ released_site() {
   target="$(git_w rev-parse main)"
   git_w push -q origin "main:refs/heads/released"
 
-  @obj at8 '.commit' "$target"
-  run sites__put released "$(released_site)" "$at8"
+  @obj commit '.commit' "$target"
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "already at ${target}; nothing to move."
 }
@@ -162,8 +162,8 @@ released_site() {
   target="$(git_w rev-parse main)"
   git_w tag -a -m 1.2.0 1.2.0
 
-  @obj at9 '.commit' "$target" '.tag' 1.2.0
-  run sites__put released "$(released_site)" "$at9"
+  @obj commit '.commit' "$target" '.tag' 1.2.0
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "Pushed 1.2.0 to origin (origin)."
   assert_equal "$(git -C "$ORIGIN" rev-parse '1.2.0^{commit}')" "$target"
@@ -171,31 +171,31 @@ released_site() {
 }
 
 @test "put: a mirrored repository takes nothing" {
-  @true at10
-  @obj at11 '.kind' worktree '.forge' forgejo '.mirrored' "$at10"
-  @obj at12 '.kind' branch '.branch' main '.repository' "$at11"
-  @obj at13 '.commit' "$(git_w rev-parse main)"
-  run sites__put mirror "$at12" "$at13"
+  @true mirrored
+  @obj repository '.kind' worktree '.forge' forgejo '.mirrored' "$mirrored"
+  @obj branch '.kind' branch '.branch' main '.repository' "$repository"
+  @obj commit '.commit' "$(git_w rev-parse main)"
+  run sites__put mirror "$branch" "$commit"
   assert_success
   assert_output --partial "forgejo is mirrored"
 }
 
 @test "put: a commit this clone does not hold is refused" {
-  @obj at14 '.commit' 0123456789abcdef0123456789abcdef01234567
-  run sites__put released "$(released_site)" "$at14"
+  @obj commit '.commit' 0123456789abcdef0123456789abcdef01234567
+  run sites__put released "$(released_site)" "$commit"
   assert_failure
   assert_output --partial "is not a commit this clone holds"
 }
 
 @test "put: a site naming no branch, and a version naming no commit, are refused" {
-  @obj at15 '.kind' branch '.repository' "$(origin_repository)"
-  @obj at16 '.commit' "$(git_w rev-parse main)"
-  run sites__put released "$at15" "$at16"
+  @obj branch '.kind' branch '.repository' "$(origin_repository)"
+  @obj commit '.commit' "$(git_w rev-parse main)"
+  run sites__put released "$branch" "$commit"
   assert_failure
   assert_output --partial "a branch site names its branch, and released does not"
 
-  @obj at17 '.tag' 1.2.0
-  run sites__put released "$(released_site)" "$at17"
+  @obj tag '.tag' 1.2.0
+  run sites__put released "$(released_site)" "$tag"
   assert_failure
   assert_output --partial "a version names its commit, and this one does not"
 }
@@ -212,8 +212,8 @@ released_site() {
   local target
   target="$(git_w rev-parse main)"
 
-  @obj at18 '.commit' "$target"
-  run sites__put released "$(released_site)" "$at18"
+  @obj commit '.commit' "$target"
+  run sites__put released "$(released_site)" "$commit"
   assert_success
   assert_output --partial "released on origin: 1 side commit(s) vouched for."
   assert_equal "$(origin_tip released)" "$target"
@@ -228,19 +228,19 @@ released_site() {
   TOKEN="$(git__repository__checkout "$(origin_repository)" published "$BATS_TEST_TMPDIR/w")"
   printf 'hello\n' > "$BATS_TEST_TMPDIR/w/hello.md"
   git__repository__commit "$(origin_repository)" "$BATS_TEST_TMPDIR/w" "docs: hello" Bot bot@example.com
-  HEAD1="$(git__repository__head "$(origin_repository)" "$BATS_TEST_TMPDIR/w")"
+  commit="$(git__repository__head "$(origin_repository)" "$BATS_TEST_TMPDIR/w")"
 
-  @obj at19 '.kind' branch '.branch' published '.repository' "$(origin_repository)"
-  @obj at20 '.commit' "$HEAD1" '.lease' "$TOKEN"
-  run sites__put docs "$at19" "$at20"
+  @obj branch '.kind' branch '.branch' published '.repository' "$(origin_repository)"
+  @obj first '.commit' "$commit" '.lease' "$TOKEN"
+  run sites__put docs "$branch" "$first"
   assert_success
-  assert_equal "$(origin_tip published)" "$HEAD1"
+  assert_equal "$(origin_tip published)" "$commit"
 
   printf 'again\n' > "$BATS_TEST_TMPDIR/w/again.md"
   git__repository__commit "$(origin_repository)" "$BATS_TEST_TMPDIR/w" "docs: again" Bot bot@example.com
-  @obj at21 '.kind' branch '.branch' published '.repository' "$(origin_repository)"
-  @obj at22 '.commit' "$(git__repository__head "$(origin_repository)" "$BATS_TEST_TMPDIR/w")" '.lease' "$TOKEN"
-  run sites__put docs "$at21" "$at22"
+  @obj branch '.kind' branch '.branch' published '.repository' "$(origin_repository)"
+  @obj first '.commit' "$(git__repository__head "$(origin_repository)" "$BATS_TEST_TMPDIR/w")" '.lease' "$TOKEN"
+  run sites__put docs "$branch" "$first"
   assert_failure
-  assert_equal "$(origin_tip published)" "$HEAD1"
+  assert_equal "$(origin_tip published)" "$commit"
 }

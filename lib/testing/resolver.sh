@@ -174,10 +174,10 @@ testing__derive_for_files() {
     ".\"$__testing__resolver__ADHOC_AREA\".paths" "$1"
   __testing__derive_for_files__attached="$(testing__attach_tests \
     "$__testing__derive_for_files__area" "$2")"
-  @arr __testing__derive_for_files__arr_1 "$__testing__resolver__ADHOC_AREA"
+  @arr __testing__derive_for_files__areas "$__testing__resolver__ADHOC_AREA"
   testing__tests_for_areas \
     "$__testing__derive_for_files__attached" \
-    "$__testing__derive_for_files__arr_1"
+    "$__testing__derive_for_files__areas"
 }
 
 :<<'PUB_FUN'
@@ -462,8 +462,8 @@ declares beyond what the resolver resolves itself.
   $2 resolver-owned strategies
 FUN
 __testing__resolver__runner_strategies() {
-  @arr __testing__resolver__runner_strategies__arr_7
-  @get __testing__resolver__runner_strategies__declared "$1" '.discovery' "$__testing__resolver__runner_strategies__arr_7"
+  @arr __testing__resolver__runner_strategies__discovery
+  @get __testing__resolver__runner_strategies__declared "$1" '.discovery' "$__testing__resolver__runner_strategies__discovery"
 
   @difference __testing__resolver__runner_strategies__out "$__testing__resolver__runner_strategies__declared" "$2"
   println "$__testing__resolver__runner_strategies__out"
@@ -631,9 +631,9 @@ keyed by suite name, so the per-area derivation reuses it.
   $1 suites
 FUN
 __testing__resolver__resolve_suites() {
-  @entries __testing__resolver__resolve_suites__entries_11 "$1"
-  @obj __testing__resolver__resolve_suites__obj_12
-  @reduce __testing__resolver__resolve_suites__out __testing__resolver__resolve_suite "$__testing__resolver__resolve_suites__entries_11" "$__testing__resolver__resolve_suites__obj_12"
+  @entries __testing__resolver__resolve_suites__entries "$1"
+  @obj __testing__resolver__resolve_suites__empty
+  @reduce __testing__resolver__resolve_suites__out __testing__resolver__resolve_suite "$__testing__resolver__resolve_suites__entries" "$__testing__resolver__resolve_suites__empty"
   println "$__testing__resolver__resolve_suites__out"
 }
 
@@ -671,8 +671,8 @@ struct array, unioning every strategy the runner answers.
   $1 runner   $2 strategies   $3 paths   $4 globs   $5 excludes
 FUN
 __testing__resolver__derive_suite_tests() {
-  @arr __testing__resolver__derive_suite_tests__arr_13
-  @reduce __testing__resolver__derive_suite_tests__out __testing__resolver__union_strategy "$2" "$__testing__resolver__derive_suite_tests__arr_13" "$1" "$3" "$4" "$5"
+  @arr __testing__resolver__derive_suite_tests__empty
+  @reduce __testing__resolver__derive_suite_tests__out __testing__resolver__union_strategy "$2" "$__testing__resolver__derive_suite_tests__empty" "$1" "$3" "$4" "$5"
   println "$__testing__resolver__derive_suite_tests__out"
 }
 
@@ -685,9 +685,9 @@ does not run it twice.
   $1 discovery (struct array)   $2 runner
 FUN
 __testing__resolver__expand_discovery() {
-  @arr __testing__resolver__expand_discovery__arr_14
-  @reduce __testing__resolver__expand_discovery__reduce_15 __testing__resolver__expand_strategy "$1" "$__testing__resolver__expand_discovery__arr_14" "$2"
-  @unique __testing__resolver__expand_discovery__out "$__testing__resolver__expand_discovery__reduce_15"
+  @arr __testing__resolver__expand_discovery__empty
+  @reduce __testing__resolver__expand_discovery__expanded __testing__resolver__expand_strategy "$1" "$__testing__resolver__expand_discovery__empty" "$2"
+  @unique __testing__resolver__expand_discovery__out "$__testing__resolver__expand_discovery__expanded"
   println "$__testing__resolver__expand_discovery__out"
 }
 

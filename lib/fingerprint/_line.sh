@@ -35,8 +35,8 @@ back to <default>, as an object keyed by name. Taken now so a later bind of
 that default cannot rewrite the line.
 FUN
 __fingerprint__snapshot() {
-  @obj __fingerprint__snapshot__obj_1
-  @reduce __fingerprint__snapshot__out __fingerprint__fold_snapshot "$2" "$__fingerprint__snapshot__obj_1" "$1" "$3"
+  @obj __fingerprint__snapshot__empty
+  @reduce __fingerprint__snapshot__out __fingerprint__fold_snapshot "$2" "$__fingerprint__snapshot__empty" "$1" "$3"
   println "$__fingerprint__snapshot__out"
 }
 

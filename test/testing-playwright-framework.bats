@@ -112,25 +112,25 @@ write_playwright_stub() {
 @test "suite_schema: pins the runner const and names the config field" {
   local frag
   frag="$(playwright_suite_schema)"
-  @get at1 "$frag" '.properties.runner.const'
-  assert_equal "$at1" "playwright"
-  @get at2 "$frag" '.additionalProperties'
-  assert_equal "$at2" "false"
-  @get at3 "$frag" '.properties.config.type'
-  assert_equal "$at3" "string"
-  @get at4 "$frag" '.properties.project_dir.type'
-  assert_equal "$at4" "string"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "playwright"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
+  @get type "$frag" '.properties.config.type'
+  assert_equal "$type" "string"
+  @get project_dir_type "$frag" '.properties.project_dir.type'
+  assert_equal "$project_dir_type" "string"
 }
 
 @test "suite_defaults: spec files beside the code, the project's own config" {
   local d
   d="$(playwright_suite_defaults)"
-  @get at5 "$d" '.runner'
-  assert_equal "$at5" "playwright"
-  @get at6 "$d" '.glob'
-  assert_equal "$at6" "*.spec.ts"
-  @get at7 "$d" '.config'
-  assert_equal "$at7" ""
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "playwright"
+  @get glob "$d" '.glob'
+  assert_equal "$glob" "*.spec.ts"
+  @get config "$d" '.config'
+  assert_equal "$config" ""
   assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 

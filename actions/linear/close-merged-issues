@@ -107,8 +107,8 @@ issues_in_flight() {
   __issues_in_flight__filter="$(issue_filter "$__issues_in_flight__base")"
   @set __issues_in_flight__listing "$1" '.filter' "$__issues_in_flight__filter"
   __issues_in_flight__issues="$(linear__list_issues "$__issues_in_flight__listing")" || return 1
-  @len __issues_in_flight__len_1 "$__issues_in_flight__issues"
-  log "Read $__issues_in_flight__len_1 issues with a link to $__issues_in_flight__base."
+  @len __issues_in_flight__count "$__issues_in_flight__issues"
+  log "Read $__issues_in_flight__count issues with a link to $__issues_in_flight__base."
 
   println "$__issues_in_flight__issues"
 }
@@ -124,10 +124,10 @@ FUN
 issues_of_this_repository() {
   __issues_of_this_repository__repository="$(forge__repository)" || return 1
   __issues_of_this_repository__path="$(repository_path "$__issues_of_this_repository__repository")"
-  @arr __issues_of_this_repository__arr_2
-  @reduce __issues_of_this_repository__ours keep_issue_of "$1" "$__issues_of_this_repository__arr_2" "$__issues_of_this_repository__path"
-  @len __issues_of_this_repository__len_3 "$__issues_of_this_repository__ours"
-  log "$__issues_of_this_repository__len_3 of them link to a code review of $__issues_of_this_repository__path."
+  @arr __issues_of_this_repository__empty
+  @reduce __issues_of_this_repository__ours keep_issue_of "$1" "$__issues_of_this_repository__empty" "$__issues_of_this_repository__path"
+  @len __issues_of_this_repository__count "$__issues_of_this_repository__ours"
+  log "$__issues_of_this_repository__count of them link to a code review of $__issues_of_this_repository__path."
 
   println "$__issues_of_this_repository__ours"
 }
@@ -187,9 +187,9 @@ report_and_move() {
 
   @foreach report_for_a_person "$__report_and_move__for_a_person"
   move_finished "$__report_and_move__finished" "$2" "$3"
-  @len __report_and_move__len_4 "$__report_and_move__finished"
-  @len __report_and_move__len_5 "$__report_and_move__for_a_person"
-  log "Finished: $__report_and_move__len_4. Left for a person: $__report_and_move__len_5."
+  @len __report_and_move__finished_count "$__report_and_move__finished"
+  @len __report_and_move__left_count "$__report_and_move__for_a_person"
+  log "Finished: $__report_and_move__finished_count. Left for a person: $__report_and_move__left_count."
 }
 
 : <<'FUN'
@@ -214,7 +214,7 @@ FUN
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      -n|--dry-run) @true __parse_args__true_6; ARG_DRY_RUN="$__parse_args__true_6" ;;
+      -n|--dry-run) @true __parse_args__dry_run; ARG_DRY_RUN="$__parse_args__dry_run" ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       *)
         error "Unknown option: $1"
@@ -303,8 +303,8 @@ Prints the code reviews $1, each as its ref and its state, in one line.
   refs_with_states '[{"ref": "org/tool!5", "state": "closed"}]'  ->  org/tool!5 closed
 FUN
 refs_with_states() {
-  @map __refs_with_states__map_7 ref_with_state "$1"
-  @join __refs_with_states__out "$__refs_with_states__map_7" ", "
+  @map __refs_with_states__labeled ref_with_state "$1"
+  @join __refs_with_states__out "$__refs_with_states__labeled" ", "
   println "$__refs_with_states__out"
 }
 
@@ -338,10 +338,10 @@ refs_or_none() {
 finished issue $1.
 FUN
 announce_move() {
-  @get __announce_move__get_10 "$1" '.identifier'
-  @get __announce_move__get_11 "$1" '.merged'
-  @join __announce_move__join_12 "$__announce_move__get_11" ", "
-  log "Would move $__announce_move__get_10 to Done: $__announce_move__join_12."
+  @get __announce_move__identifier "$1" '.identifier'
+  @get __announce_move__merged "$1" '.merged'
+  @join __announce_move__joined "$__announce_move__merged" ", "
+  log "Would move $__announce_move__identifier to Done: $__announce_move__joined."
 }
 
 : <<'FUN'
@@ -366,8 +366,8 @@ move_to_done() {
   @get __move_to_done__merged "$1" '.merged'
   linear__update_issue_state "$__move_to_done__id" "$__move_to_done__done_state" "$3" || return 1
   linear__add_comment "$__move_to_done__id" "$(comment_body "$__move_to_done__merged")" "$3" || return 1
-  @join __move_to_done__join_13 "$__move_to_done__merged" ", "
-  log "Moved ${__move_to_done__identifier} to Done: $__move_to_done__join_13."
+  @join __move_to_done__joined "$__move_to_done__merged" ", "
+  log "Moved ${__move_to_done__identifier} to Done: $__move_to_done__joined."
 }
 
 : <<'FUN'
@@ -382,9 +382,9 @@ reviews an issue carries.
 Usage: comment_body "$merged_refs"
 FUN
 comment_body() {
-  @map __comment_body__map_14 quoted_ref "$1"
-  @join __comment_body__join_15 "$__comment_body__map_14" ", "
-  println "recordkeeper, $(date -u +%Y-%m-%d): every code review on this ticket is merged: $__comment_body__join_15. Done."
+  @map __comment_body__quoted quoted_ref "$1"
+  @join __comment_body__joined "$__comment_body__quoted" ", "
+  println "recordkeeper, $(date -u +%Y-%m-%d): every code review on this ticket is merged: $__comment_body__joined. Done."
 }
 
 : <<'FUN'

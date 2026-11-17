@@ -82,35 +82,35 @@ testing__trace__map() {
   fi
 
   __testing__trace__map__at="$(__testing__trace__map__commit)"
-  @entries __testing__trace__map__entries_1 "$__testing__trace__map__all"
-  @obj __testing__trace__map__obj_2
+  @entries __testing__trace__map__entries "$__testing__trace__map__all"
+  @obj __testing__trace__map__empty
   @reduce __testing__trace__map__traceable __testing__trace__map__suite \
-    "$__testing__trace__map__entries_1" \
-    "$__testing__trace__map__obj_2" || return 1
+    "$__testing__trace__map__entries" \
+    "$__testing__trace__map__empty" || return 1
   __testing__trace__map__plan="$(__testing__trace__map__plan \
     "$__testing__trace__map__traceable" \
     "$__testing__trace__map__prior" \
     "$__testing__trace__map__at"
   )" || return 1
-  @get __testing__trace__map__get_3 "$__testing__trace__map__plan" '.carried'
-  @get __testing__trace__map__get_4 "$__testing__trace__map__plan" '.work'
-  @len __testing__trace__map__len_5 "$__testing__trace__map__get_4"
-  log "testing/trace: $__testing__trace__map__get_3 entry(ies) carried forward, $__testing__trace__map__len_5 file(s) to trace."
+  @get __testing__trace__map__carried "$__testing__trace__map__plan" '.carried'
+  @get __testing__trace__map__work "$__testing__trace__map__plan" '.work'
+  @len __testing__trace__map__count "$__testing__trace__map__work"
+  log "testing/trace: $__testing__trace__map__carried entry(ies) carried forward, $__testing__trace__map__count file(s) to trace."
 
-  @wrap __testing__trace__map__wrap_6 "$(time__utc_timestamp)"
-  @wrap __testing__trace__map__wrap_7 strace
-  @get __testing__trace__map__get_8 "$__testing__trace__map__plan" '.suites'
+  @wrap __testing__trace__map__recorded_at "$(time__utc_timestamp)"
+  @wrap __testing__trace__map__tracer strace
+  @get __testing__trace__map__suites "$__testing__trace__map__plan" '.suites'
   @obj __testing__trace__map__start \
     '.commit' "$__testing__trace__map__at" \
-    '.recorded_at' "$__testing__trace__map__wrap_6" \
-    '.tracer' "$__testing__trace__map__wrap_7" \
-    '.suites' "$__testing__trace__map__get_8"
-  @get __testing__trace__map__get_9 "$__testing__trace__map__plan" '.work'
-  @arr __testing__trace__map__arr_10 "$@"
+    '.recorded_at' "$__testing__trace__map__recorded_at" \
+    '.tracer' "$__testing__trace__map__tracer" \
+    '.suites' "$__testing__trace__map__suites"
+  @get __testing__trace__map__work "$__testing__trace__map__plan" '.work'
+  @arr __testing__trace__map__command "$@"
   __testing__trace__map__trace_each \
     "$__testing__trace__map__start" \
-    "$__testing__trace__map__get_9" \
-    "$__testing__trace__map__arr_10" \
+    "$__testing__trace__map__work" \
+    "$__testing__trace__map__command" \
     "$__testing__trace__map__deadline"
 }
 
@@ -180,11 +180,11 @@ __testing__trace__map__suite() {
   __testing__trace__map__suite__files="$(__testing__trace__map__files \
     "$__testing__trace__map__suite__cfg"
   )" || return 1
-  @len __testing__trace__map__suite__len_11 "$__testing__trace__map__suite__files"
-  log "testing/trace: suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' has $__testing__trace__map__suite__len_11 file(s)."
-  @wrap __testing__trace__map__suite__wrap_12 "$__testing__trace__map__suite__runner"
+  @len __testing__trace__map__suite__count "$__testing__trace__map__suite__files"
+  log "testing/trace: suite '$__testing__trace__map__suite__name' via runner '$__testing__trace__map__suite__runner' has $__testing__trace__map__suite__count file(s)."
+  @wrap __testing__trace__map__suite__wrapped_runner "$__testing__trace__map__suite__runner"
   @obj __testing__trace__map__suite__entry \
-    '.runner' "$__testing__trace__map__suite__wrap_12" \
+    '.runner' "$__testing__trace__map__suite__wrapped_runner" \
     '.files' "$__testing__trace__map__suite__files"
   @set "$1" "$2" ".\"$__testing__trace__map__suite__name\"" "$__testing__trace__map__suite__entry"
 }
@@ -209,8 +209,8 @@ __testing__trace__map__traceable() {
     println "$__testing__trace__map__traceable__out"
     return 0
   fi
-  @get __testing__trace__map__traceable__get_14 "$2" '.root' ''
-  @succeeds __testing__trace__map__traceable__out @defined "$__testing__trace__map__traceable__get_14"
+  @get __testing__trace__map__traceable__root "$2" '.root' ''
+  @succeeds __testing__trace__map__traceable__out @defined "$__testing__trace__map__traceable__root"
   println "$__testing__trace__map__traceable__out"
 }
 
@@ -222,10 +222,10 @@ args:
   $1  The effective suite config
 FUN
 __testing__trace__map__files() {
-  @get __testing__trace__map__files__get_15 "$1" '.root'
-  @arr __testing__trace__map__files__arr_16 "$__testing__trace__map__files__get_15"
+  @get __testing__trace__map__files__root "$1" '.root'
+  @arr __testing__trace__map__files__roots "$__testing__trace__map__files__root"
   testing__glob_files \
-    "$__testing__trace__map__files__arr_16" \
+    "$__testing__trace__map__files__roots" \
     "$(testing__suite_patterns "$1" '.glob')" \
     "$(testing__suite_patterns "$1" '.exclude')"
 }
@@ -277,12 +277,12 @@ __testing__trace__map__diffs() {
   fi
   @run_awk __testing__trace__map__diffs__commits "$SHELLOPS_DIR/lib/testing/trace/entry_commits.awk" "$1" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
-  @obj __testing__trace__map__diffs__obj_17
-  @unwrap __testing__trace__map__diffs__unwrap_18 "$2"
+  @obj __testing__trace__map__diffs__empty
+  @unwrap __testing__trace__map__diffs__text "$2"
   @reduce __testing__trace__map__diffs__out __testing__trace__map__diff \
     "$__testing__trace__map__diffs__commits" \
-    "$__testing__trace__map__diffs__obj_17" \
-    "$__testing__trace__map__diffs__unwrap_18"
+    "$__testing__trace__map__diffs__empty" \
+    "$__testing__trace__map__diffs__text"
   println "$__testing__trace__map__diffs__out"
 }
 
@@ -378,13 +378,13 @@ __testing__trace__map__test() {
   __testing__trace__map__test__log="$(mktemp)" || return 1
 
   log "testing/trace: tracing $__testing__trace__map__test__file"
-  @get __testing__trace__map__test__get_19 "$1" '.commit'
+  @get __testing__trace__map__test__commit "$1" '.commit'
   __testing__trace__map__test__entry="$(__testing__trace__map__entry \
     "$__testing__trace__map__test__log" \
     "$__testing__trace__map__test__suite" \
     "$__testing__trace__map__test__file" \
     "$3" \
-    "$__testing__trace__map__test__get_19"
+    "$__testing__trace__map__test__commit"
   )"
   __testing__trace__map__test__code=$?
   rm -f "$__testing__trace__map__test__log"
@@ -420,9 +420,9 @@ __testing__trace__map__entry() {
     "$1" \
     "$3"
   )" || return 1
-  @wrap __testing__trace__map__entry__wrap_20 "$__testing__trace__map__entry__status"
+  @wrap __testing__trace__map__entry__wrapped_status "$__testing__trace__map__entry__status"
   @set __testing__trace__map__entry__out "$__testing__trace__map__entry__seen" \
-    '.status' "$__testing__trace__map__entry__wrap_20" \
+    '.status' "$__testing__trace__map__entry__wrapped_status" \
     '.commit' "$5"
   println "$__testing__trace__map__entry__out"
 }

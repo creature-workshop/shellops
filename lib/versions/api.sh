@@ -200,8 +200,8 @@ an awk program ranking tiers takes as its tiers variable
   versions__tier_words  ->  dev alpha beta rc
 PUB_FUN
 versions__tier_words() {
-  @enum_values __versions__tier_words__enum_values_1 versions__TIER
-  @join __versions__tier_words__out "$__versions__tier_words__enum_values_1" ' '
+  @enum_values __versions__tier_words__tiers versions__TIER
+  @join __versions__tier_words__out "$__versions__tier_words__tiers" ' '
   println "$__versions__tier_words__out"
 }
 
@@ -715,7 +715,7 @@ PUB_FUN
 versions__tag_at() {
   __versions__tag_at__tags="$(git__tags_at "$1")" || return 1
   @find __versions__tag_at__found __versions__tag_at__is_version "$__versions__tag_at__tags"
-  if @null __versions__tag_at__null_2; [ "$__versions__tag_at__found" = "$__versions__tag_at__null_2" ]; then
+  if @null __versions__tag_at__absent; [ "$__versions__tag_at__found" = "$__versions__tag_at__absent" ]; then
     return 0
   fi
 
@@ -727,8 +727,8 @@ versions__tag_at() {
 @find callback: whether the wrapped tag $1 names a version.
 FUN
 __versions__tag_at__is_version() {
-  @unwrap __versions__tag_at__is_version__unwrap_3 "$1"
-  versions__is_valid_semver "$__versions__tag_at__is_version__unwrap_3"
+  @unwrap __versions__tag_at__is_version__text "$1"
+  versions__is_valid_semver "$__versions__tag_at__is_version__text"
 }
 
 : <<'PUB_FUN'
@@ -1013,9 +1013,9 @@ the parsed <current>; <default> stands in for a field either lacks.
 Usage: __versions__same_field "$candidate" "$current" '.pre_type' ''
 FUN
 __versions__same_field() {
-  @get __versions__same_field__get_4 "$1" "$3" "${4:-}"
-  @get __versions__same_field__get_5 "$2" "$3" "${4:-}"
-  @succeeds __versions__same_field__out [ "$__versions__same_field__get_4" = "$__versions__same_field__get_5" ]
+  @get __versions__same_field__left "$1" "$3" "${4:-}"
+  @get __versions__same_field__right "$2" "$3" "${4:-}"
+  @succeeds __versions__same_field__out [ "$__versions__same_field__left" = "$__versions__same_field__right" ]
   println "$__versions__same_field__out"
 }
 
@@ -1024,8 +1024,8 @@ Prints the struct boolean for whether the parsed <candidate> is a final release
 (carries no pre_type).
 FUN
 __versions__is_final_release() {
-  @get __versions__is_final_release__get_6 "$1" '.pre_type'
-  @fails __versions__is_final_release__out @defined "$__versions__is_final_release__get_6"
+  @get __versions__is_final_release__pre_type "$1" '.pre_type'
+  @fails __versions__is_final_release__out @defined "$__versions__is_final_release__pre_type"
   println "$__versions__is_final_release__out"
 }
 
@@ -1063,8 +1063,8 @@ __versions__same_patch_channel() {
 A final x.y.0 in the same major: the series a minor tag advances.
 FUN
 __versions__same_minor_channel() {
-  if @get __versions__same_minor_channel__get_7 "$1" '.patch'; @is_true "$(__versions__same_field "$1" "$2" '.major')" \
-    && [ "$__versions__same_minor_channel__get_7" = "0" ] \
+  if @get __versions__same_minor_channel__patch "$1" '.patch'; @is_true "$(__versions__same_field "$1" "$2" '.major')" \
+    && [ "$__versions__same_minor_channel__patch" = "0" ] \
     && @is_true "$(__versions__is_final_release "$1")"; then
     @true __versions__same_minor_channel__out
     println "$__versions__same_minor_channel__out"

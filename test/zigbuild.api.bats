@@ -154,6 +154,7 @@ setup() {
   assert_output "llvm-strip /fake/binary"
 }
 
+# digit-name-check: allow -- aarch64 is the architecture in the triple
 @test "strip: uses llvm-strip for aarch64 darwin triple" {
   local call_log="${BATS_TEST_TMPDIR}/strip_calls"
 

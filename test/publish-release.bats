@@ -48,11 +48,11 @@ stub_gitlab_span() {
 # The forge answers for the one review the span names, and refuses any other.
 stub_forge_reviews() {
   forge__get_review() {
-    @get __stub_forge_reviews__get_1 "$1" '.review_number'
-    @get __stub_forge_reviews__get_2 "$1" '.token'
-    echo "forge__get_review $__stub_forge_reviews__get_1 $__stub_forge_reviews__get_2" >> "$CALLS"
-    @get __stub_forge_reviews__get_3 "$1" '.review_number'
-    case "$__stub_forge_reviews__get_3" in
+    @get __stub_forge_reviews__review_number "$1" '.review_number'
+    @get __stub_forge_reviews__token "$1" '.token'
+    echo "forge__get_review $__stub_forge_reviews__review_number $__stub_forge_reviews__token" >> "$CALLS"
+    @get __stub_forge_reviews__first "$1" '.review_number'
+    case "$__stub_forge_reviews__first" in
       537) printf '{"title":"The release notes name the reviews they carry","user":{"login":"blizz"},"labels":[{"name":"fix"},{"name":"release-chain"}]}\n' ;;
       *) echo "unexpected review: $1" >&2; return 1 ;;
     esac

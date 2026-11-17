@@ -35,7 +35,7 @@ plugin_root() {
 load_inline_selector() {
   @selector.inline() {
     @confidence() { printf 'advisory\n'; }
-    @select() { @arr __load_inline_selector__arr_1 test/z.bats; @obj __load_inline_selector__obj_2 '.unit' "$__load_inline_selector__arr_1"; @arr __load_inline_selector__arr_3; @obj __select__out '.tests' "$__load_inline_selector__obj_2" '.claimed' "$__load_inline_selector__arr_3" '.unclaimed' "$1"; println "$__select__out"; }
+    @select() { @arr __load_inline_selector__unit test/z.bats; @obj __load_inline_selector__tests '.unit' "$__load_inline_selector__unit"; @arr __load_inline_selector__claimed; @obj __select__out '.tests' "$__load_inline_selector__tests" '.claimed' "$__load_inline_selector__claimed" '.unclaimed' "$1"; println "$__select__out"; }
   }
   testing__selectors__load inline
 }
@@ -112,12 +112,12 @@ make_proj() {
   load_inline_selector
   make_proj
 
-  @arr at4 alpha
-  @arr at5
-  @wrap at6 shadow
-  @obj at7 '.inline' "$at6"
-  @obj at8 '.names' "$at4" '.added' "$at5" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$at7"
-  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$at8"
+  @arr names alpha
+  @arr no_added
+  @wrap inline shadow
+  @obj modes '.inline' "$inline"
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$modes"
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh","stray.sh"]' "$first"
   assert_success
   assert_equal "$(plucked "$output" .id)" '["areas","trace","demo","inline"]'
   assert_equal "$(plucked "$output" .confidence)" '["prior","ground_truth","prior","advisory"]'
@@ -128,12 +128,12 @@ make_proj() {
 
 @test "selections: a selector whose mode is outside the set fails the answer, so no plan stands on it" {
   make_proj
-  @arr at9 alpha
-  @arr at10
-  @wrap at11 loud
-  @obj at12 '.areas' "$at11"
-  @obj at13 '.names' "$at9" '.added' "$at10" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$at12"
-  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$at13"
+  @arr names alpha
+  @arr no_added
+  @wrap areas loud
+  @obj modes '.areas' "$areas"
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES" '.modes' "$modes"
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$first"
   assert_failure
   assert_output ""
   [[ "$stderr" == *"selector 'areas' is set to mode 'loud'"* ]]
@@ -161,10 +161,10 @@ make_proj() {
   load_inline_selector
   make_proj
 
-  @arr at14 alpha
-  @arr at15
-  @obj at16 '.names' "$at14" '.added' "$at15" '.areas' "$AREAS" '.suites' "$SUITES"
-  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$at16"
+  @arr names alpha
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run --separate-stderr testing__selectors__selections '["lib/alpha/a.sh"]' "$first"
   assert_failure
   assert_output ""
   [[ "$stderr" == *"broken: no answer"* ]]
@@ -227,10 +227,10 @@ make_proj() {
 @test "areas: claims the files an area covers, leaves the rest, and selects the mapped areas' tests with their importers'" {
   make_proj
 
-  @arr at17 beta
-  @arr at18
-  @obj at19 '.names' "$at17" '.added' "$at18" '.areas' "$AREAS" '.suites' "$SUITES"
-  run testing__selectors__select areas '["lib/beta/b.sh","stray.sh"]' "$at19"
+  @arr names beta
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run testing__selectors__select areas '["lib/beta/b.sh","stray.sh"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .claimed)" '["lib/beta/b.sh"]'
   assert_equal "$(json_at "$output" .unclaimed)" '["stray.sh"]'
@@ -242,10 +242,10 @@ make_proj() {
   make_proj
   attached='{"beta":{"paths":["lib/beta"],"tests":{"unit":["test/handed.bats"]},"inert":false,"full_suite":false}}'
 
-  @arr at20 beta
-  @arr at21
-  @obj at22 '.names' "$at20" '.added' "$at21" '.areas' "$AREAS" '.suites' "$SUITES" '.attached' "$attached"
-  run testing__selectors__select areas '["lib/beta/b.sh"]' "$at22"
+  @arr names beta
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES" '.attached' "$attached"
+  run testing__selectors__select areas '["lib/beta/b.sh"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .tests)" '{"unit":["test/handed.bats"]}'
 }
@@ -263,10 +263,10 @@ make_reaching_proj() {
 @test "areas: a change under an out-of-tree suite's depends_on area selects the suite whole" {
   make_reaching_proj
 
-  @arr at23 beta
-  @arr at24
-  @obj at25 '.names' "$at23" '.added' "$at24" '.areas' "$AREAS" '.suites' "$SUITES"
-  run --separate-stderr testing__selectors__select areas '["lib/beta/b.sh"]' "$at25"
+  @arr names beta
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run --separate-stderr testing__selectors__select areas '["lib/beta/b.sh"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .tests.e2e)" '["e2e/one.bats","e2e/two.bats"]'
 }
@@ -274,18 +274,18 @@ make_reaching_proj() {
 @test "areas: an out-of-tree suite with no depends_on is selected whole by any change to code, and by none to an inert area" {
   make_reaching_proj
 
-  @arr at26 alpha
-  @arr at27
-  @obj at28 '.names' "$at26" '.added' "$at27" '.areas' "$AREAS" '.suites' "$SUITES"
-  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$at28"
+  @arr names alpha
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .tests.smoke)" '["smoke/s.bats"]'
   assert_equal "$(has_member "$output" .tests e2e)" false
 
-  @arr at29 docs
-  @arr at30
-  @obj at31 '.names' "$at29" '.added' "$at30" '.areas' "$AREAS" '.suites' "$SUITES"
-  run --separate-stderr testing__selectors__select areas '["docs/guide.md"]' "$at31"
+  @arr names docs
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run --separate-stderr testing__selectors__select areas '["docs/guide.md"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .tests)" '{}'
 }
@@ -294,10 +294,10 @@ make_reaching_proj() {
   make_reaching_proj
   rootless="$(testing__effective_suites '{"unit":{"runner":"sss","root":"test","glob":"*.bats"},"smoke":{"runner":"sss","reach":"out_of_tree"}}')"
 
-  @arr at32 alpha
-  @arr at33
-  @obj at34 '.names' "$at32" '.added' "$at33" '.areas' "$AREAS" '.suites' "$rootless"
-  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$at34"
+  @arr names alpha
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$rootless"
+  run --separate-stderr testing__selectors__select areas '["lib/alpha/a.sh"]' "$first"
   assert_success
   assert_equal "$(has_member "$output" .tests smoke)" false
   [[ "$stderr" == *"out-of-tree suite 'smoke' has no root"* ]]
@@ -306,10 +306,10 @@ make_reaching_proj() {
 @test "areas: a declared test file counts as covered by the areas that list it" {
   make_proj
 
-  @arr at35 beta
-  @arr at36
-  @obj at37 '.names' "$at35" '.added' "$at36" '.areas' "$AREAS" '.suites' "$SUITES"
-  run testing__selectors__select areas '["test/b.bats"]' "$at37"
+  @arr names beta
+  @arr no_added
+  @obj first '.names' "$names" '.added' "$no_added" '.areas' "$AREAS" '.suites' "$SUITES"
+  run testing__selectors__select areas '["test/b.bats"]' "$first"
   assert_success
   assert_equal "$(json_at "$output" .claimed)" '["test/b.bats"]'
   assert_equal "$(json_at "$output" .unclaimed)" '[]'

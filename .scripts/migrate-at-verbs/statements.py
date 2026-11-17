@@ -3,9 +3,10 @@ names the migration invents for the variables it introduces.
 
 A shell variable of a function is named `__<function>__<name>`, as the
 shell naming rule says. A temporary that holds a hoisted call is
-`__<function>__<verb>_<n>`; the variable a bare call answers into is
-`__<function>__out`; in a bats test body, which has no function name, they
-are `at<n>` and `at_out`.
+`__<function>__<verb>_<ordinal>`, and the ordinal is a word, `first` or
+`twenty_first`, never a digit. The variable a bare call answers into is
+`__<function>__out`. In a bats test body, which has no function name, they
+are `at_<ordinal>` and `at_out`.
 """
 
 from patterns import FUNCTION_DEFINITION, GENERATED_NAME
@@ -86,13 +87,60 @@ def out_variable(function_name, in_bats):
   return variable_prefix(function_name) + "__out"
 
 
+_SMALL = (
+  "", "first", "second", "third", "fourth", "fifth", "sixth", "seventh",
+  "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth",
+  "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth",
+  "nineteenth",
+)
+
+_TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+
+_HUNDREDS = ("", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def ordinal_word(number):
+  """The ordinal of number as words, with no digit in them. 1 is first, 21 is twenty_first and 100 is one_hundredth."""
+
+  if number < 1 or number > 999:
+    raise ValueError(number)
+
+  if number < 20:
+    return _SMALL[number]
+
+  if number < 100:
+    return _tens(number)
+
+  hundreds, rest = divmod(number, 100)
+  head = _HUNDREDS[hundreds] + "_hundred"
+  if rest == 0:
+    return head + "th"
+
+  return head + "_" + ordinal_word(rest)
+
+
+def _tens(number):
+  """The ordinal of a number from 20 to 99."""
+
+  tens, ones = divmod(number, 10)
+  stem = _TENS[tens]
+  if ones == 0:
+    return stem[:-1] + "ieth"
+
+  return stem + "_" + _SMALL[ones]
+
+
 def temporary_name(function_name, verb, ordinal, in_bats):
-  """The variable that holds the ordinal-th hoisted call of the verb in the function."""
+  """The variable that holds the ordinal-th hoisted call of the verb in the function.
 
+  The ordinal is a word, so the name has no digit.
+  """
+
+  word = ordinal_word(ordinal)
   if function_name is None:
-    return f"at{ordinal}" if in_bats else f"__at{ordinal}"
+    return f"at_{word}" if in_bats else f"__at_{word}"
 
-  return f"{variable_prefix(function_name)}__{verb}_{ordinal}"
+  return f"{variable_prefix(function_name)}__{verb}_{word}"
 
 
 def is_generated_name(word):

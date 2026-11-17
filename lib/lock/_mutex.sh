@@ -95,8 +95,8 @@ PUB_FUN
 lock__mutex__acquire() {
   __lock__mutex__acquire__options="$1"
   @get __lock__mutex__acquire__remote "$__lock__mutex__acquire__options" '.remote' origin
-  @get __lock__mutex__acquire__get_1 "$__lock__mutex__acquire__options" '.queue'
-  __lock__mutex__acquire__ref="$(lock__mutex__ref "$__lock__mutex__acquire__get_1")"
+  @get __lock__mutex__acquire__queue "$__lock__mutex__acquire__options" '.queue'
+  __lock__mutex__acquire__ref="$(lock__mutex__ref "$__lock__mutex__acquire__queue")"
 
   __lock__mutex__limit_is_shorter "$__lock__mutex__acquire__options" || return 1
 
@@ -141,13 +141,13 @@ PUB_FUN
 lock__mutex__fence() {
   __lock__mutex__fence__lease="$1"
   shift
-  @get __lock__mutex__fence__get_2 "$__lock__mutex__fence__lease" '.remote' origin
-  @get __lock__mutex__fence__get_3 "$__lock__mutex__fence__lease" '.ref'
-  @get __lock__mutex__fence__get_4 "$__lock__mutex__fence__lease" '.sha'
+  @get __lock__mutex__fence__remote "$__lock__mutex__fence__lease" '.remote' origin
+  @get __lock__mutex__fence__ref "$__lock__mutex__fence__lease" '.ref'
+  @get __lock__mutex__fence__sha "$__lock__mutex__fence__lease" '.sha'
   git__remotes__push_atomic_expecting \
-    "$__lock__mutex__fence__get_2" \
-    "$__lock__mutex__fence__get_3" \
-    "$__lock__mutex__fence__get_4" \
+    "$__lock__mutex__fence__remote" \
+    "$__lock__mutex__fence__ref" \
+    "$__lock__mutex__fence__sha" \
     "$@"
 }
 
@@ -162,8 +162,8 @@ args:
   $2  The staleness in seconds
 PUB_FUN
 lock__mutex__stale() {
-  @get __lock__mutex__stale__get_5 "$1" '.taken_at' 0
-  @succeeds __lock__mutex__stale__out [ "$(__lock__mutex__age "$__lock__mutex__stale__get_5")" -gt "$2" ]
+  @get __lock__mutex__stale__taken_at "$1" '.taken_at' 0
+  @succeeds __lock__mutex__stale__out [ "$(__lock__mutex__age "$__lock__mutex__stale__taken_at")" -gt "$2" ]
   println "$__lock__mutex__stale__out"
 }
 
@@ -176,10 +176,10 @@ tick is within it.
   lock__mutex__expired "$lease"  ->  false
 PUB_FUN
 lock__mutex__expired() {
-  @get __lock__mutex__expired__get_6 "$1" '.taken_at' 0
-  __lock__mutex__expired__age="$(__lock__mutex__age "$__lock__mutex__expired__get_6")"
-  @get __lock__mutex__expired__get_7 "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
-  @succeeds __lock__mutex__expired__out [ "$__lock__mutex__expired__age" -gt "$__lock__mutex__expired__get_7" ]
+  @get __lock__mutex__expired__taken_at "$1" '.taken_at' 0
+  __lock__mutex__expired__age="$(__lock__mutex__age "$__lock__mutex__expired__taken_at")"
+  @get __lock__mutex__expired__time_limit "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  @succeeds __lock__mutex__expired__out [ "$__lock__mutex__expired__age" -gt "$__lock__mutex__expired__time_limit" ]
   println "$__lock__mutex__expired__out"
 }
 
@@ -204,28 +204,27 @@ remote and the two durations from <options>, the holder's facts from
 <facts>, and <held>, whether this tick is that holder.
 FUN
 __lock__mutex__lease() {
-  @get __lock__mutex__lease__get_8 "$1" '.queue'
-  @get __lock__mutex__lease__get_9 "$1" '.queue'
-  @get __lock__mutex__lease__get_10 "$1" '.remote' origin
-  @get __lock__mutex__lease__get_11 "$2" '.sha' ''
-  @get __lock__mutex__lease__get_12 "$2" '.dispatcher' ''
-  @get __lock__mutex__lease__get_13 "$2" '.tick' ''
-  @get __lock__mutex__lease__get_14 "$2" '.taken_at' 0
-  @get __lock__mutex__lease__get_15 "$2" '.age' 0
-  @get __lock__mutex__lease__get_16 "$1" '.stale_after' "$__lock__mutex__STALE_AFTER"
-  @get __lock__mutex__lease__get_17 "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
+  @get __lock__mutex__lease__queue "$1" '.queue'
+  @get __lock__mutex__lease__remote "$1" '.remote' origin
+  @get __lock__mutex__lease__sha "$2" '.sha' ''
+  @get __lock__mutex__lease__dispatcher "$2" '.dispatcher' ''
+  @get __lock__mutex__lease__tick "$2" '.tick' ''
+  @get __lock__mutex__lease__taken_at "$2" '.taken_at' 0
+  @get __lock__mutex__lease__age "$2" '.age' 0
+  @get __lock__mutex__lease__stale_after "$1" '.stale_after' "$__lock__mutex__STALE_AFTER"
+  @get __lock__mutex__lease__time_limit "$1" '.time_limit' "$__lock__mutex__TIME_LIMIT"
   @obj __lock__mutex__lease__out \
     '.held' "$3" \
-    '.queue' "$__lock__mutex__lease__get_8" \
-    '.ref' "$(lock__mutex__ref "$__lock__mutex__lease__get_9")" \
-    '.remote' "$__lock__mutex__lease__get_10" \
-    '.sha' "$__lock__mutex__lease__get_11" \
-    '.dispatcher' "$__lock__mutex__lease__get_12" \
-    '.tick' "$__lock__mutex__lease__get_13" \
-    '.taken_at' "$__lock__mutex__lease__get_14" \
-    '.age' "$__lock__mutex__lease__get_15" \
-    '.stale_after' "$__lock__mutex__lease__get_16" \
-    '.time_limit' "$__lock__mutex__lease__get_17"
+    '.queue' "$__lock__mutex__lease__queue" \
+    '.ref' "$(lock__mutex__ref "$__lock__mutex__lease__queue")" \
+    '.remote' "$__lock__mutex__lease__remote" \
+    '.sha' "$__lock__mutex__lease__sha" \
+    '.dispatcher' "$__lock__mutex__lease__dispatcher" \
+    '.tick' "$__lock__mutex__lease__tick" \
+    '.taken_at' "$__lock__mutex__lease__taken_at" \
+    '.age' "$__lock__mutex__lease__age" \
+    '.stale_after' "$__lock__mutex__lease__stale_after" \
+    '.time_limit' "$__lock__mutex__lease__time_limit"
   println "$__lock__mutex__lease__out"
 }
 
@@ -269,14 +268,14 @@ Prints true when the lease at <holder> may be taken: the forge holds none,
 or the one it holds is older than <options>' staleness.
 FUN
 __lock__mutex__free() {
-  if @get __lock__mutex__free__get_18 "$1" '.sha' ''; ! @defined "$__lock__mutex__free__get_18"; then
+  if @get __lock__mutex__free__sha "$1" '.sha' ''; ! @defined "$__lock__mutex__free__sha"; then
     @true __lock__mutex__free__out
     println "$__lock__mutex__free__out"
     return 0
   fi
 
-  @get __lock__mutex__free__get_19 "$2" '.stale_after' "$__lock__mutex__STALE_AFTER"
-  lock__mutex__stale "$1" "$__lock__mutex__free__get_19"
+  @get __lock__mutex__free__stale_after "$2" '.stale_after' "$__lock__mutex__STALE_AFTER"
+  lock__mutex__stale "$1" "$__lock__mutex__free__stale_after"
 }
 
 : <<'FUN'

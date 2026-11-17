@@ -80,7 +80,7 @@ FUN
 report_waiting() {
   __report_waiting__found="$(waiting_reviews)" || return 1
 
-  if @len __report_waiting__len_1 "$__report_waiting__found"; [ "$__report_waiting__len_1" -eq 0 ]; then
+  if @len __report_waiting__count "$__report_waiting__found"; [ "$__report_waiting__count" -eq 0 ]; then
     log "Nothing waiting: no reviewer has unaddressed changes requested$(scope_suffix)."
     return 0
   fi
@@ -97,7 +97,7 @@ hand_back() {
   __hand_back__options="$(review_options)" || return 1
   __hand_back__handed="$(forge__hand_back_reviews "$__hand_back__options")" || return 1
 
-  if @len __hand_back__len_2 "$__hand_back__handed"; [ "$__hand_back__len_2" -eq 0 ]; then
+  if @len __hand_back__count "$__hand_back__handed"; [ "$__hand_back__count" -eq 0 ]; then
     log "Nothing to hand back: no reviewer has unaddressed changes requested$(scope_suffix)."
     return 0
   fi
@@ -111,8 +111,8 @@ Prints one handed-back code review: what went back, and to whom.
 Usage: print_handed_back "$review"
 FUN
 print_handed_back() {
-  @get __print_handed_back__get_3 "$1" '.iid'
-  log "Requested review again on !$__print_handed_back__get_3 from $(reviewer_mentions "$1")."
+  @get __print_handed_back__iid "$1" '.iid'
+  log "Requested review again on !$__print_handed_back__iid from $(reviewer_mentions "$1")."
 }
 
 : <<'FUN'
@@ -133,8 +133,8 @@ another tool's output.
 Usage: print_reminders "$reviews"
 FUN
 print_reminders() {
-  @len __print_reminders__len_4 "$1"
-  [ "$__print_reminders__len_4" -gt 0 ] || return 0
+  @len __print_reminders__count "$1"
+  [ "$__print_reminders__count" -gt 0 ] || return 0
 
   @foreach print_reminder "$1"
 
@@ -161,9 +161,9 @@ The waiting reviewers of a code review as an @-prefixed, comma-separated list.
 Usage: reviewer_mentions "$review"   # -> @jerrod, @blizz
 FUN
 reviewer_mentions() {
-  @get __reviewer_mentions__get_5 "$1" '.reviewers'
-  @map __reviewer_mentions__map_6 mention "$__reviewer_mentions__get_5"
-  @join __reviewer_mentions__out "$__reviewer_mentions__map_6" ", "
+  @get __reviewer_mentions__reviewers "$1" '.reviewers'
+  @map __reviewer_mentions__mentions mention "$__reviewer_mentions__reviewers"
+  @join __reviewer_mentions__out "$__reviewer_mentions__mentions" ", "
   println "$__reviewer_mentions__out"
 }
 
@@ -238,8 +238,8 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -c|--check) @true __parse_args__true_8; __request_review__FLAG_CHECK="$__parse_args__true_8" ;;
-      -l|--list) @true __parse_args__true_9; __request_review__FLAG_LIST="$__parse_args__true_9" ;;
+      -c|--check) @true __parse_args__check; __request_review__FLAG_CHECK="$__parse_args__check" ;;
+      -l|--list) @true __parse_args__list; __request_review__FLAG_LIST="$__parse_args__list" ;;
       -b|--branch)
         __request_review__BRANCH="${2:-}"
         if [ -z "$__request_review__BRANCH" ]; then

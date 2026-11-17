@@ -26,8 +26,8 @@ setup() {
 assert_full_suite_path() {
   local path="$1" expected="$2"
 
-  @arr __assert_full_suite_path__arr_1 "$path"
-  assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_full_suite_path__arr_1")" '.[0]')" "$expected"
+  @arr __assert_full_suite_path__list "$path"
+  assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_full_suite_path__list")" '.[0]')" "$expected"
   assert_equal "$(text_at "$AREAS" ".\"$expected\".full_suite")" "true"
 }
 
@@ -61,8 +61,8 @@ assert_full_suite_path() {
 assert_path_scoped() {
   local path="$1" expected="$2"
 
-  @arr __assert_path_scoped__arr_2 "$path"
-  assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_path_scoped__arr_2")" '.[0]')" "$expected"
+  @arr __assert_path_scoped__list "$path"
+  assert_equal "$(text_at "$(testing__areas_for_paths "$AREAS" "$__assert_path_scoped__list")" '.[0]')" "$expected"
   assert_equal "$(text_at "$AREAS" ".\"$expected\".full_suite")" "false"
 }
 

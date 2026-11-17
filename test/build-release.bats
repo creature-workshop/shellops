@@ -26,8 +26,8 @@ comma reads differently from two names split on one.
   names_from "api,worker"   ->  api,worker
 DOC
 names_from() {
-  @arr __names_from__arr_1
-  @join __names_from__out "$(append_bin_names "$1" "$__names_from__arr_1")" '|'
+  @arr __names_from__empty
+  @join __names_from__out "$(append_bin_names "$1" "$__names_from__empty")" '|'
   println "$__names_from__out"
 }
 
@@ -44,7 +44,7 @@ parsed_bins() {
   bash -c '
     . "$SHELLOPS_DIR/actions/rust/build-release"
     xplat__build_triples() { echo "x86_64-unknown-linux-gnu"; }
-    __build_release__build_one() { @unwrap __build_release__build_one__unwrap_1 "$1"; printf "BIN:%s\n" "$__build_release__build_one__unwrap_1" >&2; }
+    __build_release__build_one() { @unwrap __build_release__build_one__text "$1"; printf "BIN:%s\n" "$__build_release__build_one__text" >&2; }
     tarball__create_all() { printf "TARBALL:%s\n" "$2" >&2; @arr __tarball__create_all__out; println "$__tarball__create_all__out"; }
     tarball__save_artifacts() { :; }
     main "$@"
@@ -166,15 +166,15 @@ parsed_bins() {
 }
 
 @test "--bins: an empty string yields no names" {
-  @arr at2
-  @len at3 "$(append_bin_names "" "$at2")"
-  [ "$at3" -eq 0 ]
+  @arr empty
+  @len count "$(append_bin_names "" "$empty")"
+  [ "$count" -eq 0 ]
 }
 
 @test "--bins: a whitespace-only string yields no names" {
-  @arr at4
-  @len at5 "$(append_bin_names "$(printf ' \t\n ')" "$at4")"
-  [ "$at5" -eq 0 ]
+  @arr empty
+  @len count "$(append_bin_names "$(printf ' \t\n ')" "$empty")"
+  [ "$count" -eq 0 ]
 }
 
 @test "--bins: a lone name yields exactly that name" {
@@ -182,11 +182,11 @@ parsed_bins() {
 }
 
 @test "append_bin_names: appends onto a non-empty array" {
-  @arr at6
-  run append_bin_names "worker cron" "$(append_bin_names api "$at6")"
+  @arr empty
+  run append_bin_names "worker cron" "$(append_bin_names api "$empty")"
   assert_success
-  @join at7 "$output" '|'
-  [ "$at7" = "api|worker|cron" ]
+  @join joined "$output" '|'
+  [ "$joined" = "api|worker|cron" ]
 }
 
 @test "--bin: repeats accumulate in argv order, first is the tarball name" {
