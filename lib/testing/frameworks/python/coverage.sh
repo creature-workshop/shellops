@@ -21,8 +21,8 @@ Defaults to the project root.
 usage: __testing__frameworks__python__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__python__project_dir() {
-  @obj __testing__frameworks__python__project_dir__obj_1
-  @get __testing__frameworks__python__project_dir__out "${1:-$__testing__frameworks__python__project_dir__obj_1}" '.project_dir' "."
+  @obj __testing__frameworks__python__project_dir__no_cfg
+  @get __testing__frameworks__python__project_dir__out "${1:-$__testing__frameworks__python__project_dir__no_cfg}" '.project_dir' "."
   println "$__testing__frameworks__python__project_dir__out"
 }
 
@@ -34,8 +34,8 @@ such as "uv run python", so callers expand it unquoted.
 usage: __testing__frameworks__python__interpreter "$suite_cfg"
 FUN
 __testing__frameworks__python__interpreter() {
-  @obj __testing__frameworks__python__interpreter__obj_2
-  @get __testing__frameworks__python__interpreter__out "${1:-$__testing__frameworks__python__interpreter__obj_2}" '.interpreter' "python3"
+  @obj __testing__frameworks__python__interpreter__no_cfg
+  @get __testing__frameworks__python__interpreter__out "${1:-$__testing__frameworks__python__interpreter__no_cfg}" '.interpreter' "python3"
   println "$__testing__frameworks__python__interpreter__out"
 }
 
@@ -47,10 +47,10 @@ the tests run without coverage.
   __testing__frameworks__python__sources '{"source": ["workshop", "dashboard"]}'  ->  workshop,dashboard
 FUN
 __testing__frameworks__python__sources() {
-  @obj __testing__frameworks__python__sources__obj_3
-  @arr __testing__frameworks__python__sources__arr_4
-  @get __testing__frameworks__python__sources__get_5 "${1:-$__testing__frameworks__python__sources__obj_3}" '.source' "$__testing__frameworks__python__sources__arr_4"
-  @join __testing__frameworks__python__sources__out "$__testing__frameworks__python__sources__get_5" ","
+  @obj __testing__frameworks__python__sources__no_cfg
+  @arr __testing__frameworks__python__sources__no_source
+  @get __testing__frameworks__python__sources__source "${1:-$__testing__frameworks__python__sources__no_cfg}" '.source' "$__testing__frameworks__python__sources__no_source"
+  @join __testing__frameworks__python__sources__out "$__testing__frameworks__python__sources__source" ","
   println "$__testing__frameworks__python__sources__out"
 }
 
@@ -65,9 +65,9 @@ args:
   $1  The effective suite config
 FUN
 __testing__frameworks__python__report_path() {
-  @get __testing__frameworks__python__report_path__get_6 "$1" '.runner' python
-  @get __testing__frameworks__python__report_path__get_7 "$1" '.report_dir' ".ops/cache/coverage/$__testing__frameworks__python__report_path__get_6"
-  printf '%s/%s/coverage.json' "$PROJ" "$__testing__frameworks__python__report_path__get_7"
+  @get __testing__frameworks__python__report_path__runner "$1" '.runner' python
+  @get __testing__frameworks__python__report_path__report_dir "$1" '.report_dir' ".ops/cache/coverage/$__testing__frameworks__python__report_path__runner"
+  printf '%s/%s/coverage.json' "$PROJ" "$__testing__frameworks__python__report_path__report_dir"
 }
 
 :<<'FUN'
@@ -124,22 +124,22 @@ args:
   $4  The runner's id, unittest or pytest
 FUN
 __testing__frameworks__python__normalized() {
-  @obj __testing__frameworks__python__normalized__obj_11
-  @get __testing__frameworks__python__normalized__get_12 "$1" '.files' "$__testing__frameworks__python__normalized__obj_11"
-  @entries __testing__frameworks__python__normalized__entries_13 "$__testing__frameworks__python__normalized__get_12"
-  @obj __testing__frameworks__python__normalized__obj_14
+  @obj __testing__frameworks__python__normalized__no_files
+  @get __testing__frameworks__python__normalized__reported "$1" '.files' "$__testing__frameworks__python__normalized__no_files"
+  @entries __testing__frameworks__python__normalized__entries "$__testing__frameworks__python__normalized__reported"
+  @obj __testing__frameworks__python__normalized__empty
   @reduce __testing__frameworks__python__normalized__files __testing__frameworks__python__file_entry \
-    "$__testing__frameworks__python__normalized__entries_13" \
-    "$__testing__frameworks__python__normalized__obj_14" \
+    "$__testing__frameworks__python__normalized__entries" \
+    "$__testing__frameworks__python__normalized__empty" \
     "$2" \
     "$3" \
     "$4"
-  @get __testing__frameworks__python__normalized__get_15 "$1" '.totals.covered_lines' 0
-  @get __testing__frameworks__python__normalized__get_16 "$1" '.totals.num_statements' 0
+  @get __testing__frameworks__python__normalized__covered_lines "$1" '.totals.covered_lines' 0
+  @get __testing__frameworks__python__normalized__num_statements "$1" '.totals.num_statements' 0
   coverage__report lines \
     "$__testing__frameworks__python__normalized__files" \
-    "$__testing__frameworks__python__normalized__get_15" \
-    "$__testing__frameworks__python__normalized__get_16"
+    "$__testing__frameworks__python__normalized__covered_lines" \
+    "$__testing__frameworks__python__normalized__num_statements"
 }
 
 :<<'PUB_FUN'
@@ -198,17 +198,17 @@ PUB_FUN
 testing__frameworks__python__summary() {
   __testing__frameworks__python__summary__report="$(__testing__frameworks__python__report_path "$1")"
   if [ ! -f "$__testing__frameworks__python__summary__report" ]; then
-    @get __testing__frameworks__python__summary__get_17 "$1" '.runner' python
-    error "$__testing__frameworks__python__summary__get_17: no coverage report at $__testing__frameworks__python__summary__report; run a suite that names its source first"
+    @get __testing__frameworks__python__summary__runner "$1" '.runner' python
+    error "$__testing__frameworks__python__summary__runner: no coverage report at $__testing__frameworks__python__summary__report; run a suite that names its source first"
     return 1
   fi
 
-  @get __testing__frameworks__python__summary__get_18 "$1" '.runner' python
-  @get __testing__frameworks__python__summary__get_19 "$1" '.suite' "$__testing__frameworks__python__summary__get_18"
-  @get __testing__frameworks__python__summary__get_20 "$1" '.runner' python
+  @get __testing__frameworks__python__summary__runner "$1" '.runner' python
+  @get __testing__frameworks__python__summary__suite "$1" '.suite' "$__testing__frameworks__python__summary__runner"
+  @get __testing__frameworks__python__summary__runner "$1" '.runner' python
   __testing__frameworks__python__normalized \
     "$(cat "$__testing__frameworks__python__summary__report")" \
     "$(__testing__frameworks__python__project_dir "$1")" \
-    "$__testing__frameworks__python__summary__get_19" \
-    "$__testing__frameworks__python__summary__get_20"
+    "$__testing__frameworks__python__summary__suite" \
+    "$__testing__frameworks__python__summary__runner"
 }

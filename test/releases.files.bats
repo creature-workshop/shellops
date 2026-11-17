@@ -73,13 +73,13 @@ commit_touching() {
 
   run releases__commits_mixing_version_files "$BASE" HEAD
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" 1
-  @get at2 "$output" '.[0].commit'
-  assert_equal "$at2" "$mixing"
-  @get at3 "$output" '.[0].files'
-  @join at4 "$at3" ","
-  assert_equal "$at4" "README.md"
+  @len count "$output"
+  assert_equal "$count" 1
+  @get commit "$output" '.[0].commit'
+  assert_equal "$commit" "$mixing"
+  @get files "$output" '.[0].files'
+  @join joined "$files" ","
+  assert_equal "$joined" "README.md"
 }
 
 @test "releases__commits_mixing_version_files: a version file the ecosystem named from the filesystem's root is still one of the set" {
@@ -105,8 +105,8 @@ commit_touching() {
 
   run releases__release_files
   assert_success
-  @map at5 __releases__files__relative "$output"
-  @arr at6 \
+  @map mapped __releases__files__relative "$output"
+  @arr paths \
     .ops/lock \
     engine/Cargo.lock \
     engine/Cargo.toml \
@@ -114,5 +114,5 @@ commit_touching() {
     engine/lowering/Cargo.toml \
     engine/parser/Cargo.toml \
     engine/resolver/Cargo.toml
-  assert_equal "$at5" "$at6"
+  assert_equal "$mapped" "$paths"
 }

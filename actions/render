@@ -56,8 +56,8 @@ sources_in_dir() {
   __sources_in_dir__list="$2"
   while IFS= read -r __sources_in_dir__file; do
     @defined "$__sources_in_dir__file" || continue
-    @wrap __sources_in_dir__wrap_1 "$__sources_in_dir__file"
-    @push __sources_in_dir__list "$__sources_in_dir__list" "$__sources_in_dir__wrap_1"
+    @wrap __sources_in_dir__wrapped_file "$__sources_in_dir__file"
+    @push __sources_in_dir__list "$__sources_in_dir__list" "$__sources_in_dir__wrapped_file"
   done <<EOF
 $(find "$1" -maxdepth 1 -type f \( -name '*.tex' -o -name '*.md' \) | sort)
 EOF
@@ -79,8 +79,8 @@ collect_sources() {
     if [ -d "$__collect_sources__path" ]; then
       __collect_sources__list="$(sources_in_dir "$__collect_sources__path" "$__collect_sources__list")"
     elif [ -f "$__collect_sources__path" ]; then
-      @wrap __collect_sources__wrap_2 "$__collect_sources__path"
-      @push __collect_sources__list "$__collect_sources__list" "$__collect_sources__wrap_2"
+      @wrap __collect_sources__wrapped_path "$__collect_sources__path"
+      @push __collect_sources__list "$__collect_sources__list" "$__collect_sources__wrapped_path"
     else
       error "source not found: $__collect_sources__path"
       return 1
@@ -128,7 +128,7 @@ render_all() {
   __render_all__template="$2"
   __render_all__sources="$3"
 
-  if @len __render_all__len_3 "$__render_all__sources"; [ "$__render_all__len_3" -eq 0 ]; then
+  if @len __render_all__count "$__render_all__sources"; [ "$__render_all__count" -eq 0 ]; then
     error "no sources to render"
     return 1
   fi
@@ -139,8 +139,8 @@ render_all() {
   while IFS= read -r __render_all__source; do
     @defined "$__render_all__source" || continue
     __render_all__pdf="$(render_source "$__render_all__source" "$__render_all__template" "$__render_all__outdir")" || return 1
-    @wrap __render_all__wrap_4 "$__render_all__pdf"
-    @push __render_all__pdfs "$__render_all__pdfs" "$__render_all__wrap_4"
+    @wrap __render_all__wrapped_pdf "$__render_all__pdf"
+    @push __render_all__pdfs "$__render_all__pdfs" "$__render_all__wrapped_pdf"
   done <<EOF
 $__render_all__each
 EOF
@@ -149,7 +149,7 @@ EOF
 }
 
 validate_args() {
-  if @len __validate_args__len_5 "$ARG_PATHS"; [ "$__validate_args__len_5" -eq 0 ]; then
+  if @len __validate_args__count "$ARG_PATHS"; [ "$__validate_args__count" -eq 0 ]; then
     error "a source is required"
     log "$USAGE"
     exit 1
@@ -167,7 +167,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) @wrap __parse_args__wrap_6 "$1"; @push __parse_args__push_7 "$ARG_PATHS" "$__parse_args__wrap_6"; ARG_PATHS="$__parse_args__push_7" ;;
+      *) @wrap __parse_args__source "$1"; @push __parse_args__sources "$ARG_PATHS" "$__parse_args__source"; ARG_PATHS="$__parse_args__sources" ;;
     esac
     shift
   done

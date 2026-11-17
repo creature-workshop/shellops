@@ -45,5 +45,6 @@ git config --unset-all "http.extraheader" 2>/dev/null || true
 git remote set-url origin "${server_url}${path}"
 
 # VAR: Attach the bot credentials as a server-scoped Authorization header.
+# digit-name-check: allow -- b64 is the base64 encoding, not a counter
 auth_b64="$(printf '%s' "${user}:${token}" | base64 | tr -d '\n')"
 git config "http.${server_url}/.extraheader" "Authorization: Basic ${auth_b64}"

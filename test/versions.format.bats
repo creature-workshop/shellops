@@ -47,8 +47,8 @@ declare_format() {
 @test "versions__format__names: both formats load, each saying how it spells a name" {
   run versions__format__names
   assert_success
-  @join at1 "$output" ' '
-  assert_equal "$at1" "counter increment"
+  @join joined "$output" ' '
+  assert_equal "$joined" "counter increment"
 
   run versions__format__call increment summary
   assert_output --partial "count of its own"

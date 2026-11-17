@@ -217,8 +217,8 @@ label_id_by_name() {
 }
 
 __label_named() {
-  @scalar __label_named__scalar_1 "$1" '.name'
-  [ "$__label_named__scalar_1" = "$2" ]
+  @scalar __label_named__name "$1" '.name'
+  [ "$__label_named__name" = "$2" ]
 }
 
 crash_pr_body() {

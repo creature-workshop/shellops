@@ -309,16 +309,16 @@ PUB_FUN
 interpreter__load_forge() {
   __shellops_interpreter__load_forge__id="$1"
 
-  @join __interpreter__load_forge__join_1 "$__shellops_interpreter__FORGE_ROLES" ' '
+  @join __interpreter__load_forge__forge_roles_joined "$__shellops_interpreter__FORGE_ROLES" ' '
   __shellops_interpreter__load_contract \
     "forge:$1" "forge:$1" "$2" \
-    "$__interpreter__load_forge__join_1" \
+    "$__interpreter__load_forge__forge_roles_joined" \
     __shellops_interpreter__bind_forge
 
-  @join __interpreter__load_forge__join_2 "$__shellops_interpreter__FORGE_REQUIRED" ' '
+  @join __interpreter__load_forge__forge_required_joined "$__shellops_interpreter__FORGE_REQUIRED" ' '
   __shellops_interpreter__require_roles \
     "interpreter__load_forge: forge $1" \
-    "$1" "$__interpreter__load_forge__join_2"
+    "$1" "$__interpreter__load_forge__forge_required_joined"
 }
 
 @arr __interpreter__forge_roles \

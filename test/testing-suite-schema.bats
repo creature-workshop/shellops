@@ -25,14 +25,14 @@ discovery_enum_of() {
   schema="$(testing__suites_schema)"
 
   # Base layer: an object map whose values carry a runner drawn from a known enum.
-  @get at1 "$schema" '.type'
-  assert_equal "$at1" "object"
+  @get type "$schema" '.type'
+  assert_equal "$type" "object"
   assert_equal "$(json_at "$schema" .additionalProperties.properties.runner.enum)" '["bats","cargo","llvm_cov","nextest","node_test","playwright","pytest","rust_doctest","tarpaulin","unittest","vitest"]'
 
   # One oneOf branch per registered runner.
-  @get at2 "$schema" '.additionalProperties.oneOf'
-  @len at3 "$at2"
-  assert_equal "$at3" "11"
+  @get one_of "$schema" '.additionalProperties.oneOf'
+  @len count "$one_of"
+  assert_equal "$count" "11"
 }
 
 @test "suites_schema: each branch is inlined (no \$ref), so the validator enforces it" {

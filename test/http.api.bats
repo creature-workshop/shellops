@@ -15,8 +15,8 @@ setup() {
   if http__post "https://example.test/token" "grant_type=x" > "$BATS_TEST_TMPDIR/out" 2>/dev/null; then
     fail "a 400 should fail the request"
   fi
-  @get at1 "$(http__last_body)" '.error_description'
-  [ "$at1" = "Invalid JWT Signature." ]
+  @get error_description "$(http__last_body)" '.error_description'
+  [ "$error_description" = "Invalid JWT Signature." ]
   [ ! -s "$BATS_TEST_TMPDIR/out" ]
 }
 
@@ -38,18 +38,18 @@ setup() {
 @test "http__upload: sends the method the options name, POST when they name none" {
   curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
   printf 'a,b\n' > "$BATS_TEST_TMPDIR/body.csv"
-  @obj at2 '.upload_mode' 'binary' '.method' 'PATCH' '.content_type' 'text/csv'
-  http__upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$at2" > /dev/null
-  @obj at3 '.upload_mode' 'binary'
-  http__upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$at3" > /dev/null
+  @obj paths '.upload_mode' 'binary' '.method' 'PATCH' '.content_type' 'text/csv'
+  http__upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$paths" > /dev/null
+  @obj upload_mode '.upload_mode' 'binary'
+  http__upload "https://example.test/files" "$BATS_TEST_TMPDIR/body.csv" "$upload_mode" > /dev/null
   grep -q -- '-X PATCH .*Content-Type: text/csv' "$BATS_TEST_TMPDIR/argv"
   grep -q -- '-X POST ' "$BATS_TEST_TMPDIR/argv"
 }
 
 @test "http__request: a struct body goes on the wire as JSON whatever the backend holds, and any other body as written" {
   curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
-  @obj at4 '.a' 1
-  http__post "https://example.test/x" "$at4" > /dev/null
+  @obj a '.a' 1
+  http__post "https://example.test/x" "$a" > /dev/null
   http__post "https://example.test/x" "grant_type=x" > /dev/null
   grep -q -- '--data {' "$BATS_TEST_TMPDIR/argv"
   grep -q '"a": 1' "$BATS_TEST_TMPDIR/argv"
@@ -58,9 +58,9 @@ setup() {
 
 @test "http__request: the options' further headers reach curl, and naming none adds nothing" {
   curl() { printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/argv"; printf '{"ok":true}\n200'; }
-  @obj at5 '."x-api-key"' 'k' '."anthropic-version"' '2023-06-01'
-  @obj at6 '.headers' "$at5"
-  http__get "https://example.test/models" "$at6" > /dev/null
+  @obj headers '."x-api-key"' 'k' '."anthropic-version"' '2023-06-01'
+  @obj first '.headers' "$headers"
+  http__get "https://example.test/models" "$first" > /dev/null
   http__get "https://example.test/plain" > /dev/null
   assert_equal "$(grep -c -- '-H x-api-key: k' "$BATS_TEST_TMPDIR/argv")" "1"
   assert_equal "$(grep -c -- '-H anthropic-version: 2023-06-01' "$BATS_TEST_TMPDIR/argv")" "1"
@@ -100,9 +100,9 @@ setup() {
 }
 
 @test "http__query_string: an array value repeats its key once per element" {
-  @arr at7 "'Roles'!A1:B2" "'Over cap'!A1"
-  @obj at8 '.ranges' "$at7" '.valueRenderOption' 'UNFORMATTED_VALUE'
-  [ "$(http__query_string "$at8")" = "ranges=%27Roles%27%21A1%3AB2&ranges=%27Over%20cap%27%21A1&valueRenderOption=UNFORMATTED_VALUE" ]
+  @arr first "'Roles'!A1:B2" "'Over cap'!A1"
+  @obj second '.ranges' "$first" '.valueRenderOption' 'UNFORMATTED_VALUE'
+  [ "$(http__query_string "$second")" = "ranges=%27Roles%27%21A1%3AB2&ranges=%27Over%20cap%27%21A1&valueRenderOption=UNFORMATTED_VALUE" ]
 }
 
 @test "http__encode: percent-encodes one URL component, the sub-delims ! * ' ( ) included, and http__query_decode reads it back" {
@@ -155,8 +155,8 @@ setup() {
   unset OPS_DOWNLOAD_MIRROR
   export GITHUB_TOKEN="t0k"
   http__download "https://github.com/o/r/releases/download/v1/a.tgz" "$BATS_TEST_TMPDIR/a.tgz"
-  @obj at8 '.auth' 'Bearer mine'
-  http__download "https://github.com/o/r/releases/download/v1/b.tgz" "$BATS_TEST_TMPDIR/b.tgz" "$at8"
+  @obj auth '.auth' 'Bearer mine'
+  http__download "https://github.com/o/r/releases/download/v1/b.tgz" "$BATS_TEST_TMPDIR/b.tgz" "$auth"
   http__download "https://go.dev/dl/go1.25.tar.gz" "$BATS_TEST_TMPDIR/go.tar.gz"
   assert_equal "$(grep -c -- '-H Authorization: token t0k' "$BATS_TEST_TMPDIR/argv")" "1"
   assert_equal "$(grep -c -- '-H Authorization: Bearer mine' "$BATS_TEST_TMPDIR/argv")" "1"

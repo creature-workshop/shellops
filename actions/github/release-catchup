@@ -131,8 +131,8 @@ find_missing_releases() {
   @split __find_missing_releases__released_tags \
     "$(github__list_release_tags "$1")"
 
-  @difference __find_missing_releases__difference_1 "$__find_missing_releases__all_tags" "$__find_missing_releases__released_tags"
-  @join __find_missing_releases__out "$__find_missing_releases__difference_1" "\n"
+  @difference __find_missing_releases__missing "$__find_missing_releases__all_tags" "$__find_missing_releases__released_tags"
+  @join __find_missing_releases__out "$__find_missing_releases__missing" "\n"
   println "$__find_missing_releases__out"
 }
 
@@ -143,10 +143,10 @@ get_runs_for_tag() {
 }
 
 count_total_failures() {
-  @pluck __count_total_failures__pluck_2 "$1" '.run_attempt'
-  @sum __count_total_failures__total_attempts "$__count_total_failures__pluck_2"
-  @filter __count_total_failures__filter_3 "$1" silt__text_is .conclusion success
-  @len __count_total_failures__successful_runs "$__count_total_failures__filter_3"
+  @pluck __count_total_failures__attempts "$1" '.run_attempt'
+  @sum __count_total_failures__total_attempts "$__count_total_failures__attempts"
+  @filter __count_total_failures__successes "$1" silt__text_is .conclusion success
+  @len __count_total_failures__successful_runs "$__count_total_failures__successes"
 
   echo $(( __count_total_failures__total_attempts - __count_total_failures__successful_runs ))
 }
@@ -212,8 +212,8 @@ process_tag() {
 }
 
 has_active_runs() {
-  @filter __has_active_runs__filter_4 "$1" silt__text_is_not .status completed
-  @len __has_active_runs__active "$__has_active_runs__filter_4"
+  @filter __has_active_runs__unfinished "$1" silt__text_is_not .status completed
+  @len __has_active_runs__active "$__has_active_runs__unfinished"
   [ "$__has_active_runs__active" -gt 0 ]
 }
 

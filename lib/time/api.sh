@@ -20,6 +20,7 @@ time__get_date() {
   __time__get_date__year="$(date -u +%Y)"
   __time__get_date__month_name="$(date -u +%B)"
   __time__get_date__day="$(date -u +%-d)"
+  # digit-name-check: allow -- 24 is the hour cycle, not a counter
   __time__get_date__hours_24="$(date -u +%-H)"
   __time__get_date__minutes="$(date -u +%M)"
   __time__get_date__seconds="$(date -u +%S)"
@@ -28,13 +29,14 @@ time__get_date() {
     '.year' "$__time__get_date__year" \
     '.month' "$__time__get_date__month_name" \
     '.day' "$__time__get_date__day" \
-    '.day_suffix' "$(__time__day_suffix "$__time__get_date__day")" \
-    '.hours_24' "$__time__get_date__hours_24" \
-    '.hours_12' "$(__time__hours_12 "$__time__get_date__hours_24")" \
-    '.ampm' "$(__time__ampm "$__time__get_date__hours_24")" \
-    '.minutes' "$__time__get_date__minutes" \
-    '.seconds' "$__time__get_date__seconds" \
-    '.timezone' "UTC"
+    '.day_suffix' "$(__time__day_suffix "$__time__get_date__day")"
+  # digit-name-check: allow -- 24 and 12 are the hour cycles, not counters
+  @set __time__get_date__out "$__time__get_date__out" '.hours_24' "$__time__get_date__hours_24"
+  @set __time__get_date__out "$__time__get_date__out" '.hours_12' "$(__time__hours_12 "$__time__get_date__hours_24")"
+  @set __time__get_date__out "$__time__get_date__out" '.ampm' "$(__time__ampm "$__time__get_date__hours_24")"
+  @set __time__get_date__out "$__time__get_date__out" '.minutes' "$__time__get_date__minutes"
+  @set __time__get_date__out "$__time__get_date__out" '.seconds' "$__time__get_date__seconds"
+  @set __time__get_date__out "$__time__get_date__out" '.timezone' "UTC"
   println "$__time__get_date__out"
 }
 
@@ -196,11 +198,13 @@ __time__ampm() {
 }
 
 __time__hours_12() {
+  # digit-name-check: allow -- 12 is the hour cycle, not a counter
   __time__hours_12__hours="$(($1 % 12))"
   if [ "$__time__hours_12__hours" -eq 0 ]; then
     __time__hours_12__hours=12
   fi
 
+  # digit-name-check: allow -- 12 is the hour cycle, not a counter
   echo "$__time__hours_12__hours"
 }
 

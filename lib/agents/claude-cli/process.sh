@@ -107,13 +107,13 @@ __agents__claude_cli__start() {
   @get __agents__claude_cli__start__agent "$2" '.agent'
   @get __agents__claude_cli__start__id "$2" '.run'
   __agents__claude_cli__start__dir="$(agents__headless__run_dir "$__agents__claude_cli__CONTEXT" "$1" "$__agents__claude_cli__start__agent" "$__agents__claude_cli__start__id")"
-  @get __agents__claude_cli__start__get_1 "$2" '.prompt'
-  @get __agents__claude_cli__start__get_2 "$2" '.key'
+  @get __agents__claude_cli__start__prompt "$2" '.prompt'
+  @get __agents__claude_cli__start__key "$2" '.key'
   @obj __agents__claude_cli__start__run \
     '.dir'    "$__agents__claude_cli__start__dir" \
-    '.prompt' "$__agents__claude_cli__start__get_1" \
+    '.prompt' "$__agents__claude_cli__start__prompt" \
     '.cwd'    "$(agents__headless__workspace "$__agents__claude_cli__CONTEXT" "$1")" \
-    '.key'    "$__agents__claude_cli__start__get_2"
+    '.key'    "$__agents__claude_cli__start__key"
   __agents__claude_cli__start__argv="$(__agents__claude_cli__argv "$1" "$2")"
   agents__headless__start "$__agents__claude_cli__CONTEXT" "$__agents__claude_cli__start__run" "$__agents__claude_cli__start__argv"
 }

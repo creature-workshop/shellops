@@ -28,8 +28,8 @@ tarball__validate_artifacts() {
 
   @find __tarball__validate_artifacts__missing __tarball__artifact_missing "$1"
   if @defined "$__tarball__validate_artifacts__missing"; then
-    @unwrap __tarball__validate_artifacts__unwrap_1 "$__tarball__validate_artifacts__missing"
-    error "artifact not found: $__tarball__validate_artifacts__unwrap_1"
+    @unwrap __tarball__validate_artifacts__path "$__tarball__validate_artifacts__missing"
+    error "artifact not found: $__tarball__validate_artifacts__path"
     return 1
   fi
 }
@@ -73,8 +73,8 @@ tarball__save_artifacts() {
     return 1
   fi
 
-  @arr __tarball__save_artifacts__arr_2 "$@"
-  tarball__save_artifacts_json "$__tarball__save_artifacts__outdir" "$__tarball__save_artifacts__arr_2"
+  @arr __tarball__save_artifacts__artifacts "$@"
+  tarball__save_artifacts_json "$__tarball__save_artifacts__outdir" "$__tarball__save_artifacts__artifacts"
 }
 
 : <<'PUB_FUN'
@@ -188,14 +188,14 @@ an empty array stays empty, since there is nothing to sum.
   tarball__with_checksums ./dist '["./dist/a.tar.gz"]'  ->  ["./dist/a.tar.gz","./dist/SHA256SUMS"]
 PUB_FUN
 tarball__with_checksums() {
-  if @len __tarball__with_checksums__len_3 "$2"; [ "$__tarball__with_checksums__len_3" -eq 0 ]; then
+  if @len __tarball__with_checksums__count "$2"; [ "$__tarball__with_checksums__count" -eq 0 ]; then
     println "$2"
     return 0
   fi
 
   __tarball__with_checksums__sums="$(tarball__write_checksums "$1" "$2")"
-  @wrap __tarball__with_checksums__wrap_4 "$__tarball__with_checksums__sums"
-  @push __tarball__with_checksums__out "$2" "$__tarball__with_checksums__wrap_4"
+  @wrap __tarball__with_checksums__wrapped_sums "$__tarball__with_checksums__sums"
+  @push __tarball__with_checksums__out "$2" "$__tarball__with_checksums__wrapped_sums"
   println "$__tarball__with_checksums__out"
 }
 
@@ -349,8 +349,8 @@ tarball__create_all() {
     __tarball__create_all__triple="$(basename "$__tarball__create_all__triple_dir")"
 
     __tarball__create_all__dest="$(tarball__create "$__tarball__create_all__triple_dir" "$__tarball__create_all__name" "$__tarball__create_all__version" "$__tarball__create_all__triple" "$__tarball__create_all__outdir" "$__tarball__create_all__format")"
-    @wrap __tarball__create_all__wrap_5 "$__tarball__create_all__dest"
-    @push __tarball__create_all__results "$__tarball__create_all__results" '.' "$__tarball__create_all__wrap_5"
+    @wrap __tarball__create_all__wrapped_dest "$__tarball__create_all__dest"
+    @push __tarball__create_all__results "$__tarball__create_all__results" '.' "$__tarball__create_all__wrapped_dest"
   done
 
   echo "$__tarball__create_all__results"

@@ -31,19 +31,19 @@ setup() {
 }
 
 @test "tui__row: one struct array is the label and the cells" {
-  @arr at1 jq 478 69.9%
-  run tui__row "$at1"
+  @arr files jq 478 69.9%
+  run tui__row "$files"
   assert_output " jq                               478       69.9%"
 }
 
 @test "tui__row: a one-element struct array is a label alone" {
-  @arr at2 Forks
-  run tui__row "$at2"
+  @arr names Forks
+  run tui__row "$names"
   assert_output " Forks                   "
 }
 
 @test "tui__row: a struct array cell keeps its spaces" {
-  @arr at3 "two words" 1
-  run tui__row "$at3"
+  @arr value "two words" 1
+  run tui__row "$value"
   assert_output " two words                          1"
 }

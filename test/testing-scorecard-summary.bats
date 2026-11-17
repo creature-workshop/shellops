@@ -125,11 +125,11 @@ summary() {
   make_mapped_proj
   stage_record a-open selected impacted_areas 4 40 30
   stage_record b-escaped selected impacted_areas 4 40 30
-  @arr at8 test/x.bats
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$at8"
+  @arr paths test/x.bats
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" b-escaped "$paths"
   stage_record c-clean selected impacted_areas 4 40 30
-  @arr at9
-  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" c-clean "$at9"
+  @arr empty
+  testing__metrics__fixture_verdict "$TESTING_METRICS_DIR" c-clean "$empty"
 
   run summary
   assert_success

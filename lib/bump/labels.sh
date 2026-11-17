@@ -60,8 +60,8 @@ Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["ty
 PUB_FUN
 bump__aggregate_code_review_labels() {
   @pluck __bump__aggregate_code_review_labels__label_lists "$1" '.labels'
-  @arr __bump__aggregate_code_review_labels__arr_1
-  @reduce __bump__aggregate_code_review_labels__union __bump__concat_labels "$__bump__aggregate_code_review_labels__label_lists" "$__bump__aggregate_code_review_labels__arr_1"
+  @arr __bump__aggregate_code_review_labels__empty
+  @reduce __bump__aggregate_code_review_labels__union __bump__concat_labels "$__bump__aggregate_code_review_labels__label_lists" "$__bump__aggregate_code_review_labels__empty"
   @unique __bump__aggregate_code_review_labels__out "$__bump__aggregate_code_review_labels__union"
   println "$__bump__aggregate_code_review_labels__out"
 }
@@ -82,8 +82,8 @@ JSON label array $1.
 Usage: if @is_true "$(__bump__has_label "$labels" "meta/release")"; then ... fi
 FUN
 __bump__has_label() {
-  @find __bump__has_label__find_2 __bump__label_eq "$1" "$2"
-  @succeeds __bump__has_label__out @defined "$__bump__has_label__find_2"
+  @find __bump__has_label__found __bump__label_eq "$1" "$2"
+  @succeeds __bump__has_label__out @defined "$__bump__has_label__found"
   println "$__bump__has_label__out"
 }
 
@@ -93,8 +93,8 @@ __bump__has_label() {
   $1 element (wrapped)   $2 target label
 FUN
 __bump__label_eq() {
-  @unwrap __bump__label_eq__unwrap_3 "$1"
-  [ "$__bump__label_eq__unwrap_3" = "$2" ]
+  @unwrap __bump__label_eq__text "$1"
+  [ "$__bump__label_eq__text" = "$2" ]
 }
 
 :<<'FUN'

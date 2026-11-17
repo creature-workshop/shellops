@@ -55,9 +55,9 @@ or several, since with several the caller names one.
 PUB_FUN
 agents__sole_provider() {
   __agents__sole_provider__ids="$(agents__declared_providers)"
-  if @len __agents__sole_provider__len_1 "$__agents__sole_provider__ids"; [ "$__agents__sole_provider__len_1" -eq 1 ]; then
-    @first __agents__sole_provider__first_2 "$__agents__sole_provider__ids"
-    @unwrap __agents__sole_provider__out "$__agents__sole_provider__first_2"
+  if @len __agents__sole_provider__count "$__agents__sole_provider__ids"; [ "$__agents__sole_provider__count" -eq 1 ]; then
+    @first __agents__sole_provider__first "$__agents__sole_provider__ids"
+    @unwrap __agents__sole_provider__out "$__agents__sole_provider__first"
     println "$__agents__sole_provider__out"
   fi
 }
@@ -86,8 +86,8 @@ __agents__base__declared_block() {
     println "$__agents__base__declared_block__out"
     return 0
   fi
-  @obj __agents__base__declared_block__obj_3
-  @get __agents__base__declared_block__out "$(__agents__base__declared)" ".\"$1\"" "$__agents__base__declared_block__obj_3"
+  @obj __agents__base__declared_block__empty
+  @get __agents__base__declared_block__out "$(__agents__base__declared)" ".\"$1\"" "$__agents__base__declared_block__empty"
   println "$__agents__base__declared_block__out"
 }
 

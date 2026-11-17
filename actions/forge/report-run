@@ -79,7 +79,7 @@ ARG_TOKEN_ENV=""
 ARG_TICKET_TEAM=""
 ARG_TICKET_LABEL=""
 
-@obj __at1 \
+@obj __report_run__table \
   ".$forge__OUTCOME_SUCCESS" 'passed' \
   ".$forge__OUTCOME_FAILURE" 'failed' \
   ".$forge__OUTCOME_NONE"    'has no run'
@@ -89,7 +89,7 @@ What a status says under its name, by the outcome the run reached: one
 entry per forge__OUTCOME word, since those are what forge__wait_for_run
 answers with and so the outcomes there is a status to record at all.
 CONST
-__report_run__OUTCOMES="$__at1"
+__report_run__OUTCOMES="$__report_run__table"
 
 # CONST: The red-run ticket's prose, which the render fills.
 __report_run__TICKET_TEMPLATE="$SHELLOPS_DIR/actions/forge/report-run.ticket.json"
@@ -157,17 +157,17 @@ FUN
 record_status() {
   @get __record_status__state "$1" '.state' ''
 
-  if @get __record_status__get_1 "$__report_run__OUTCOMES" ".$__record_status__state" ''; ! @defined "$__record_status__get_1"; then
+  if @get __record_status__description "$__report_run__OUTCOMES" ".$__record_status__state" ''; ! @defined "$__record_status__description"; then
     log "$ARG_FORGE reached no outcome on $ARG_SHA ($__record_status__state), so no status is recorded."
     return 0
   fi
 
-  @get __record_status__get_2 "$1" '.url' ''
+  @get __record_status__url "$1" '.url' ''
   @patch __record_status__options "$(forge__new_commit_status_options)" \
     '.sha'         "$ARG_SHA" \
     '.name'        "$(status_name)" \
     '.state'       "$__record_status__state" \
-    '.url'         "$__record_status__get_2" \
+    '.url'         "$__record_status__url" \
     '.description' "$(status_description "$__record_status__state")" \
     '.token'       "$(status_token)"
 
@@ -204,8 +204,8 @@ Prints the sentence a reader sees under the status, for the outcome $1.
   status_description none     ->  forgejo has no run.
 FUN
 status_description() {
-  @get __status_description__get_3 "$__report_run__OUTCOMES" ".$1"
-  printf '%s %s.\n' "$ARG_FORGE" "$__status_description__get_3"
+  @get __status_description__word "$__report_run__OUTCOMES" ".$1"
+  printf '%s %s.\n' "$ARG_FORGE" "$__status_description__word"
 }
 
 :<<'FUN'
@@ -224,7 +224,7 @@ red run finds it and files none.
   $1 the outcome ({state, url})
 FUN
 file_ticket() {
-  if @get __file_ticket__get_4 "$1" '.state' ''; [ "$__file_ticket__get_4" != "$forge__OUTCOME_FAILURE" ]; then
+  if @get __file_ticket__state "$1" '.state' ''; [ "$__file_ticket__state" != "$forge__OUTCOME_FAILURE" ]; then
     return 0
   fi
 
@@ -234,17 +234,17 @@ file_ticket() {
   fi
 
   __file_ticket__ticket="$(ticket "$1")" || return 1
-  @get __file_ticket__get_5 "$__file_ticket__ticket" '.title'
-  @get __file_ticket__get_6 "$__file_ticket__ticket" '.body'
+  @get __file_ticket__title "$__file_ticket__ticket" '.title'
+  @get __file_ticket__body "$__file_ticket__ticket" '.body'
   __file_ticket__issue="$(agents__incident_open \
     "$ARG_TICKET_TEAM" \
-    "$__file_ticket__get_5" \
-    "$__file_ticket__get_6" \
+    "$__file_ticket__title" \
+    "$__file_ticket__body" \
     "$(linear_options)"
   )" || return 1
 
-  @get __file_ticket__get_7 "$__file_ticket__issue" '.id'
-  label_ticket "$__file_ticket__get_7"
+  @get __file_ticket__id "$__file_ticket__issue" '.id'
+  label_ticket "$__file_ticket__id"
 }
 
 :<<'FUN'
@@ -260,12 +260,12 @@ FUN
 ticket() {
   __ticket__template="$(cat "$__report_run__TICKET_TEMPLATE")" || return 1
 
-  @get __ticket__get_8 "$1" '.url' '(the forge reported no run page)'
+  @get __ticket__url "$1" '.url' '(the forge reported no run page)'
   @run_awk __ticket__out "$__report_run__TICKET_RENDER" "$__ticket__template" \
     --arg names 'forge sha url status_name' \
     --arg forge "$ARG_FORGE" \
     --arg sha "$ARG_SHA" \
-    --arg url "$__ticket__get_8" \
+    --arg url "$__ticket__url" \
     --arg status_name "$(status_name)" || return 1
   println "$__ticket__out"
 }
@@ -288,8 +288,8 @@ label_ticket() {
     return 0
   fi
 
-  @arr __label_ticket__arr_9 "$__label_ticket__id"
-  linear__add_labels "$1" "$__label_ticket__arr_9" "$(linear_options)" >/dev/null
+  @arr __label_ticket__ids "$__label_ticket__id"
+  linear__add_labels "$1" "$__label_ticket__ids" "$(linear_options)" >/dev/null
 }
 
 :<<'FUN'
@@ -314,8 +314,8 @@ ticket_label_id() {
   $1 label   $2 name
 FUN
 label_is_named() {
-  @get __label_is_named__get_10 "$1" '.name' ''
-  [ "$__label_is_named__get_10" = "$2" ]
+  @get __label_is_named__name "$1" '.name' ''
+  [ "$__label_is_named__name" = "$2" ]
 }
 
 :<<'FUN'

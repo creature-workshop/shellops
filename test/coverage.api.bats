@@ -7,13 +7,13 @@ setup() {
 
 # A normalized report as a coverage runner's coverage_summary method prints it.
 report() {
-  @obj __report__obj_1 '.covered' "$2" '.total' "$3" '.suite' unit '.runner' demo
-  @obj __report__obj_2 '.src/lib.rs' "$__report__obj_1"
-  @obj __report__obj_3 '.covered' "$2" '.total' "$3"
+  @obj __report__src_lib_rs '.covered' "$2" '.total' "$3" '.suite' unit '.runner' demo
+  @obj __report__files '.src/lib.rs' "$__report__src_lib_rs"
+  @obj __report__totals '.covered' "$2" '.total' "$3"
   @obj __report__out \
     '.metric' "$1" \
-    '.files' "$__report__obj_2" \
-    '.totals' "$__report__obj_3"
+    '.files' "$__report__files" \
+    '.totals' "$__report__totals"
   println "$__report__out"
 }
 
@@ -118,8 +118,8 @@ report() {
 }
 
 @test "percent: a report without totals counts as nothing to cover" {
-  @obj at4 '.metric' regions
-  run coverage__percent "$at4"
+  @obj report '.metric' regions
+  run coverage__percent "$report"
   assert_output "100.00"
 }
 
@@ -142,66 +142,66 @@ report() {
 }
 
 @test "threshold_for: null for an empty thresholds struct" {
-  @obj at5
-  run coverage__threshold_for "$(report regions 1 1)" "$at5"
+  @obj empty
+  run coverage__threshold_for "$(report regions 1 1)" "$empty"
   assert_output "null"
 }
 
 @test "gate: an empty thresholds struct is informational" {
-  @obj at6
-  run coverage__gate "$(report regions 0 9)" "$at6"
+  @obj empty
+  run coverage__gate "$(report regions 0 9)" "$empty"
   assert_success
   assert_output "Total coverage: 0.00% (regions)"
 }
 
 @test "gate: nothing to cover passes a threshold of 100" {
-  @obj at7 '.regions' 100
-  run coverage__gate "$(report regions 0 0)" "$at7"
+  @obj thresholds '.regions' 100
+  run coverage__gate "$(report regions 0 0)" "$thresholds"
   assert_success
   assert_output "Total coverage: 100.00% (regions)"
 }
 
 @test "gate: a zero threshold passes zero coverage" {
-  @obj at8 '.lines' 0
-  run coverage__gate "$(report lines 0 12)" "$at8"
+  @obj thresholds '.lines' 0
+  run coverage__gate "$(report lines 0 12)" "$thresholds"
   assert_success
 }
 
 @test "gate: compares the rounded percent it prints" {
-  @obj at9 '.regions' 90
-  run coverage__gate "$(report regions 89999 100000)" "$at9"
+  @obj thresholds '.regions' 90
+  run coverage__gate "$(report regions 89999 100000)" "$thresholds"
   assert_success
   assert_output "Total coverage: 90.00% (regions)"
 
-  @obj at10 '.regions' 90
-  run coverage__gate "$(report regions 8999 10000)" "$at10"
+  @obj thresholds '.regions' 90
+  run coverage__gate "$(report regions 8999 10000)" "$thresholds"
   assert_failure
   assert_line --index 0 "Total coverage: 89.99% (regions)"
 }
 
 @test "gate: a threshold that is not a number is an error, not a pass" {
-  @obj at11 '.regions' lots
-  run coverage__gate "$(report regions 9 9)" "$at11"
+  @obj thresholds '.regions' lots
+  run coverage__gate "$(report regions 9 9)" "$thresholds"
   assert_failure
   assert_output --partial "Threshold for regions is not a number: lots"
 }
 
 @test "gate: a threshold with a fraction is a number" {
-  @obj at12 '.regions' 88.5
-  run coverage__gate "$(report regions 8 9)" "$at12"
+  @obj thresholds '.regions' 88.5
+  run coverage__gate "$(report regions 8 9)" "$thresholds"
   assert_success
 }
 
 @test "gate: a metric with a similar name is not gated" {
-  @obj at13 '.regions' 90
-  run coverage__gate "$(report region 0 9)" "$at13"
+  @obj thresholds '.regions' 90
+  run coverage__gate "$(report region 0 9)" "$thresholds"
   assert_success
   assert_output "Total coverage: 0.00% (region)"
 }
 
 @test "gate: the error names the report's own metric" {
-  @obj at14 '.regions' 90 '.lines' 50
-  run coverage__gate "$(report lines 1 9)" "$at14"
+  @obj thresholds '.regions' 90 '.lines' 50
+  run coverage__gate "$(report lines 1 9)" "$thresholds"
   assert_failure
   assert_output --partial "Coverage 11.11% (lines) is below the 50% threshold"
 }
@@ -209,14 +209,14 @@ report() {
 @test "file_entry: one file's counts, attributed to its suite and runner" {
   entry="$(coverage__file_entry 8 9 unit python)"
 
-  @get at15 "$entry" '.covered'
-  assert_equal "$at15" "8"
-  @get at16 "$entry" '.total'
-  assert_equal "$at16" "9"
-  @get at17 "$entry" '.suite'
-  assert_equal "$at17" "unit"
-  @get at18 "$entry" '.runner'
-  assert_equal "$at18" "python"
+  @get covered "$entry" '.covered'
+  assert_equal "$covered" "8"
+  @get total "$entry" '.total'
+  assert_equal "$total" "9"
+  @get suite "$entry" '.suite'
+  assert_equal "$suite" "unit"
+  @get runner "$entry" '.runner'
+  assert_equal "$runner" "python"
 }
 
 @test "report: the metric, the files and the totals, in the shape the gate reads" {
@@ -225,8 +225,8 @@ report() {
 
   assert_equal "$(coverage__metric "$built")" "lines"
   assert_equal "$(coverage__percent "$built")" "88.89"
-  @get at19 "$built" '.files."src/lib.py".runner'
-  assert_equal "$at19" "python"
+  @get runner "$built" '.files."src/lib.py".runner'
+  assert_equal "$runner" "python"
 }
 
 # A report of one metric over the files given as path=covered/total pairs, from suite demo.
@@ -243,74 +243,74 @@ report_of() {
 }
 
 @test "merge: unions the files of several reports and sums the totals over the union" {
-  @arr at20 "$(report_of lines a.py=8/10)" "$(report_of lines b.py=2/2)"
-  merged="$(coverage__merge "$at20")"
+  @arr reports "$(report_of lines a.py=8/10)" "$(report_of lines b.py=2/2)"
+  merged="$(coverage__merge "$reports")"
 
   assert_equal "$(coverage__metric "$merged")" "lines"
-  @get at21 "$merged" '.totals.covered'
-  assert_equal "$at21" "10"
-  @get at22 "$merged" '.totals.total'
-  assert_equal "$at22" "12"
-  @get at23 "$merged" '.files."b.py".covered'
-  assert_equal "$at23" "2"
+  @get covered "$merged" '.totals.covered'
+  assert_equal "$covered" "10"
+  @get total "$merged" '.totals.total'
+  assert_equal "$total" "12"
+  @get b_covered "$merged" '.files."b.py".covered'
+  assert_equal "$b_covered" "2"
 }
 
 @test "merge: a file two reports measured counts once, at the entry that covers more" {
-  @arr at24 "$(report_of lines a.py=3/10)" "$(report_of lines a.py=8/10)" "$(report_of lines a.py=5/10)"
-  merged="$(coverage__merge "$at24")"
+  @arr reports "$(report_of lines a.py=3/10)" "$(report_of lines a.py=8/10)" "$(report_of lines a.py=5/10)"
+  merged="$(coverage__merge "$reports")"
 
-  @get at25 "$merged" '.files."a.py".covered'
-  assert_equal "$at25" "8"
-  @get at26 "$merged" '.totals.total'
-  assert_equal "$at26" "10"
+  @get covered "$merged" '.files."a.py".covered'
+  assert_equal "$covered" "8"
+  @get total "$merged" '.totals.total'
+  assert_equal "$total" "10"
 }
 
 @test "merge: reports of different metrics are refused, naming both" {
-  @arr at27 "$(report_of lines a.py=8/10)" "$(report_of regions b.rs=2/2)"
-  run coverage__merge "$at27"
+  @arr reports "$(report_of lines a.py=8/10)" "$(report_of regions b.rs=2/2)"
+  run coverage__merge "$reports"
   assert_failure
   assert_output --partial "measures regions where the first measures lines"
 }
 
 @test "merge: nothing to merge is an error" {
-  @arr at28
-  run coverage__merge "$at28"
+  @arr empty
+  run coverage__merge "$empty"
   assert_failure
   assert_output --partial "no report to merge"
 }
 
 @test "under: cuts a report to the files under the paths, a directory or the file itself" {
   whole="$(report_of lines workshop/plan.py=8/10 workshop/ops.py=1/2 dashboard/api.py=4/4 README.md=0/1)"
-  @arr at29 workshop dashboard/api.py
-  cut="$(coverage__under "$whole" "$at29")"
+  @arr paths workshop dashboard/api.py
+  cut="$(coverage__under "$whole" "$paths")"
 
-  @get at30 "$cut" '.totals.covered'
-  assert_equal "$at30" "13"
-  @get at31 "$cut" '.totals.total'
-  assert_equal "$at31" "16"
-  @get at32 "$cut" '.files."README.md"' absent
-  assert_equal "$at32" "absent"
+  @get covered "$cut" '.totals.covered'
+  assert_equal "$covered" "13"
+  @get total "$cut" '.totals.total'
+  assert_equal "$total" "16"
+  @get readme "$cut" '.files."README.md"' absent
+  assert_equal "$readme" "absent"
 }
 
 # Areas as areas__compute_areas prints them: workshop at 90, its plan at 97.5, dashboard at 90, docs inert.
 areas() {
-  @arr __areas__arr_33 workshop
-  @obj __areas__obj_34 '.min' 90
-  @obj __areas__obj_35 '.paths' "$__areas__arr_33" '.inert' false '.coverage' "$__areas__obj_34"
-  @arr __areas__arr_36 workshop/plan.py
-  @obj __areas__obj_37 '.min' 97.5
-  @obj __areas__obj_38 '.paths' "$__areas__arr_36" '.inert' false '.coverage' "$__areas__obj_37"
-  @arr __areas__arr_39 dashboard
-  @obj __areas__obj_40 '.min' 90
-  @obj __areas__obj_41 '.paths' "$__areas__arr_39" '.inert' false '.coverage' "$__areas__obj_40"
-  @arr __areas__arr_42 README.md
-  @obj __areas__obj_43 '.min' 90
-  @obj __areas__obj_44 '.paths' "$__areas__arr_42" '.inert' true '.coverage' "$__areas__obj_43"
+  @arr __areas__paths workshop
+  @obj __areas__coverage '.min' 90
+  @obj __areas__workshop '.paths' "$__areas__paths" '.inert' false '.coverage' "$__areas__coverage"
+  @arr __areas__paths workshop/plan.py
+  @obj __areas__coverage '.min' 97.5
+  @obj __areas__workshop_plan '.paths' "$__areas__paths" '.inert' false '.coverage' "$__areas__coverage"
+  @arr __areas__paths dashboard
+  @obj __areas__coverage '.min' 90
+  @obj __areas__dashboard '.paths' "$__areas__paths" '.inert' false '.coverage' "$__areas__coverage"
+  @arr __areas__paths README.md
+  @obj __areas__coverage '.min' 90
+  @obj __areas__docs '.paths' "$__areas__paths" '.inert' true '.coverage' "$__areas__coverage"
   @obj __areas__out \
-    '.workshop' "$__areas__obj_35" \
-    '."workshop.plan"' "$__areas__obj_38" \
-    '.dashboard' "$__areas__obj_41" \
-    '.docs' "$__areas__obj_44"
+    '.workshop' "$__areas__workshop" \
+    '."workshop.plan"' "$__areas__workshop_plan" \
+    '.dashboard' "$__areas__dashboard" \
+    '.docs' "$__areas__docs"
   println "$__areas__out"
 }
 
@@ -337,10 +337,10 @@ areas() {
 }
 
 @test "gate_areas: an area asking for branch coverage against a lines report is an error" {
-  @arr at45 desktop
-  @obj at46 '.min' 90 '.mode' branch
-  @obj at47 '.paths' "$at45" '.inert' false '.coverage' "$at46"
-  @obj branchy '.pane' "$at47"
+  @arr paths desktop
+  @obj coverage '.min' 90 '.mode' branch
+  @obj pane '.paths' "$paths" '.inert' false '.coverage' "$coverage"
+  @obj branchy '.pane' "$pane"
   run coverage__gate_areas "$(report_of lines desktop/a.js=1/1)" "$branchy"
   assert_failure
   assert_output --partial "area pane asks for branch coverage and the report measures lines"
@@ -351,16 +351,16 @@ areas() {
   run_report="$(report_of lines a.py=10/10 d.py=1/1)"
   overlaid="$(coverage__overlay "$baseline" "$run_report")"
 
-  @get at48 "$overlaid" '.files."a.py".covered'
-  assert_equal "$at48" "10"
-  @get at49 "$overlaid" '.files."c.py".covered'
-  assert_equal "$at49" "0"
-  @get at50 "$overlaid" '.files."d.py".covered'
-  assert_equal "$at50" "1"
-  @get at51 "$overlaid" '.totals.covered'
-  assert_equal "$at51" "13"
-  @get at52 "$overlaid" '.totals.total'
-  assert_equal "$at52" "17"
+  @get covered "$overlaid" '.files."a.py".covered'
+  assert_equal "$covered" "10"
+  @get c_covered "$overlaid" '.files."c.py".covered'
+  assert_equal "$c_covered" "0"
+  @get d_covered "$overlaid" '.files."d.py".covered'
+  assert_equal "$d_covered" "1"
+  @get totals_covered "$overlaid" '.totals.covered'
+  assert_equal "$totals_covered" "13"
+  @get total "$overlaid" '.totals.total'
+  assert_equal "$total" "17"
 }
 
 @test "overlay: a run of another metric than the baseline is refused" {

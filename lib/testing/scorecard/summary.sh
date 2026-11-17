@@ -146,7 +146,7 @@ args:
   $1  The rollout block ({} when absent)
 FUN
 __testing__scorecard__summary__rollout() {
-  if @len __testing__scorecard__summary__rollout__len_1 "$1"; [ "$__testing__scorecard__summary__rollout__len_1" -eq 0 ]; then
+  if @len __testing__scorecard__summary__rollout__count "$1"; [ "$__testing__scorecard__summary__rollout__count" -eq 0 ]; then
     printf '**Rollout:** no runs recorded yet.\n'
     return 0
   fi
@@ -173,11 +173,11 @@ __testing__scorecard__summary__rollout() {
     "$__testing__scorecard__summary__rollout__seconds_saved"
   )"
   printf -- '- flaky tests (passed on retry): %s\n' "$__testing__scorecard__summary__rollout__flaky_tests"
-  @get __testing__scorecard__summary__rollout__get_2 "$1" '.top_reason.reason'
-  @get __testing__scorecard__summary__rollout__get_3 "$1" '.top_reason.runs'
+  @get __testing__scorecard__summary__rollout__reason "$1" '.top_reason.reason'
+  @get __testing__scorecard__summary__rollout__reason_runs "$1" '.top_reason.runs'
   printf -- '- most common selection reason: %s (%s runs)\n' \
-    "$__testing__scorecard__summary__rollout__get_2" \
-    "$__testing__scorecard__summary__rollout__get_3"
+    "$__testing__scorecard__summary__rollout__reason" \
+    "$__testing__scorecard__summary__rollout__reason_runs"
   printf -- '- confidence: %s\n' "$(testing__metrics__streak_display \
     "$__testing__scorecard__summary__rollout__clean_streak" \
     "$__testing__scorecard__summary__rollout__last_escape_at" \

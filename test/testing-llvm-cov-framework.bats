@@ -176,15 +176,15 @@ nextest_run_args() {
 }
 
 @test "suite_defaults: the harness is cargo test" {
-  @get at1 "$(defaults)" '.harness'
-  assert_equal "$at1" "cargo"
+  @get harness "$(defaults)" '.harness'
+  assert_equal "$harness" "cargo"
 }
 
 @test "suite_schema: declares the harness with its two values" {
   schema="$(llvm_cov_suite_schema)"
 
-  @get at2 "$schema" '.properties.harness.enum'
-  assert_equal "$(json_of "$at2")" '["cargo","nextest"]'
+  @get enum "$schema" '.properties.harness.enum'
+  assert_equal "$(json_of "$enum")" '["cargo","nextest"]'
 }
 
 @test "llvm_cov: registers itself under the 'llvm_cov' id" {
@@ -215,8 +215,8 @@ nextest_run_args() {
 }
 
 @test "run_all: joins the ignore patterns into one --ignore-filename-regex" {
-  @arr at3 'src/bin/' 'main\.rs$'
-  @set cfg "$(defaults)" '.ignore' "$at3"
+  @arr ignore 'src/bin/' 'main\.rs$'
+  @set cfg "$(defaults)" '.ignore' "$ignore"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/|main\\.rs$ --workspace"
@@ -230,8 +230,8 @@ nextest_run_args() {
 }
 
 @test "run_all: cargo_args replaces the default instrumented-run arguments" {
-  @arr at4 --features ml-features
-  @set cfg "$(defaults)" '.cargo_args' "$at4"
+  @arr cargo_args --features ml-features
+  @set cfg "$(defaults)" '.cargo_args' "$cargo_args"
 
   run llvm_cov_run_all "$cfg"
   assert_output "cargo llvm-cov --features ml-features --json --output-path $TEST_PROJ/target/coverage/llvm-cov/llvm-cov.json --workspace"
@@ -294,30 +294,30 @@ nextest_run_args() {
 @test "suite_defaults: cargo's defaults under the llvm_cov id, with report dir and cargo args" {
   cfg="$(defaults)"
 
-  @get at5 "$cfg" '.runner'
-  assert_equal "$at5" "llvm_cov"
-  @get at6 "$cfg" '.glob'
-  assert_equal "$at6" "*.rs"
-  @get at7 "$cfg" '.report_dir'
-  assert_equal "$at7" "target/coverage/llvm-cov"
-  @get at8 "$cfg" '.cargo_args'
-  @join at9 "$at8" ' '
-  assert_equal "$at9" "--no-default-features --locked"
+  @get runner "$cfg" '.runner'
+  assert_equal "$runner" "llvm_cov"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
+  @get report_dir "$cfg" '.report_dir'
+  assert_equal "$report_dir" "target/coverage/llvm-cov"
+  @get cargo_args "$cfg" '.cargo_args'
+  @join joined "$cargo_args" ' '
+  assert_equal "$joined" "--no-default-features --locked"
 }
 
 @test "suite_schema: pins the runner const and declares the coverage options" {
   schema="$(llvm_cov_suite_schema)"
 
-  @get at10 "$schema" '.properties.runner.const'
-  assert_equal "$at10" "llvm_cov"
-  at11="$(has_member "$schema" .properties ignore)"
-  assert_equal "$at11" "true"
-  at12="$(has_member "$schema" .properties report_dir)"
-  assert_equal "$at12" "true"
-  at13="$(has_member "$schema" .properties cargo_args)"
-  assert_equal "$at13" "true"
-  @get at14 "$schema" '.additionalProperties'
-  assert_equal "$at14" "false"
+  @get runner_const "$schema" '.properties.runner.const'
+  assert_equal "$runner_const" "llvm_cov"
+  has_ignore="$(has_member "$schema" .properties ignore)"
+  assert_equal "$has_ignore" "true"
+  has_report_dir="$(has_member "$schema" .properties report_dir)"
+  assert_equal "$has_report_dir" "true"
+  has_cargo_args="$(has_member "$schema" .properties cargo_args)"
+  assert_equal "$has_cargo_args" "true"
+  @get additional_properties "$schema" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
 }
 
 @test "strategies: delegates to cargo's" {
@@ -331,30 +331,30 @@ nextest_run_args() {
 
   report="$(llvm_cov_coverage_summary "$cfg")"
 
-  @get at15 "$report" '.metric'
-  assert_equal "$at15" "regions"
-  @get at16 "$report" '.totals.covered'
-  assert_equal "$at16" "8"
-  @get at17 "$report" '.totals.total'
-  assert_equal "$at17" "13"
-  @get at18 "$report" '.files."src/lib.rs".covered'
-  assert_equal "$at18" "8"
-  @get at19 "$report" '.files."src/lib.rs".total'
-  assert_equal "$at19" "9"
-  @get at20 "$report" '.files."src/cli.rs".covered'
-  assert_equal "$at20" "0"
-  @get at21 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at21" "unit"
-  @get at22 "$report" '.files."src/lib.rs".runner'
-  assert_equal "$at22" "llvm_cov"
+  @get metric "$report" '.metric'
+  assert_equal "$metric" "regions"
+  @get covered "$report" '.totals.covered'
+  assert_equal "$covered" "8"
+  @get total "$report" '.totals.total'
+  assert_equal "$total" "13"
+  @get src_covered "$report" '.files."src/lib.rs".covered'
+  assert_equal "$src_covered" "8"
+  @get src_total "$report" '.files."src/lib.rs".total'
+  assert_equal "$src_total" "9"
+  @get files_src_covered "$report" '.files."src/cli.rs".covered'
+  assert_equal "$files_src_covered" "0"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "unit"
+  @get runner "$report" '.files."src/lib.rs".runner'
+  assert_equal "$runner" "llvm_cov"
 }
 
 @test "coverage_summary: attributes to the runner id when the config names no suite" {
   write_export
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  @get at23 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at23" "llvm_cov"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "llvm_cov"
 }
 
 @test "coverage_summary: fails when the suite has not been run" {
@@ -407,29 +407,29 @@ write_outside_report() {
 }
 
 @test "run_all: an ignore list of one is the regex itself, no separator" {
-  @arr at24 'src/bin/'
-  @set cfg "$(defaults)" '.ignore' "$at24"
+  @arr ignore 'src/bin/'
+  @set cfg "$(defaults)" '.ignore' "$ignore"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --workspace"
 }
 
 @test "run_all: an empty cargo_args list adds nothing" {
-  @arr at25
-  @set cfg "$(defaults)" '.cargo_args' "$at25"
+  @arr no_cargo_args
+  @set cfg "$(defaults)" '.cargo_args' "$no_cargo_args"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(no_args_prefix) --workspace"
 }
 
 @test "run_all: an empty ignore adds no exclusion" {
-  @set at26 "$(defaults)" '.ignore' ''
-  run llvm_cov_run_all "$at26"
+  @set no_ignore "$(defaults)" '.ignore' ''
+  run llvm_cov_run_all "$no_ignore"
   assert_output "$(run_args_prefix) --workspace"
 
-  @arr at27
-  @set at28 "$(defaults)" '.ignore' "$at27"
-  run llvm_cov_run_all "$at28"
+  @arr no_ignore
+  @set with_ignore "$(defaults)" '.ignore' "$no_ignore"
+  run llvm_cov_run_all "$with_ignore"
   assert_output "$(run_args_prefix) --workspace"
 }
 
@@ -465,11 +465,11 @@ write_outside_report() {
 @test "suite_defaults: keeps cargo's discovery and glob" {
   cfg="$(defaults)"
 
-  @get at29 "$cfg" '.discovery'
-  @join at30 "$at29" ','
-  assert_equal "$at30" "native"
-  @get at31 "$cfg" '.glob'
-  assert_equal "$at31" "*.rs"
+  @get discovery "$cfg" '.discovery'
+  @join joined "$discovery" ','
+  assert_equal "$joined" "native"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
 }
 
 @test "discover_all and discover: delegate to cargo's, arguments intact" {
@@ -487,35 +487,35 @@ write_outside_report() {
   write_empty_report
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  @get at32 "$report" '.files'
-  @len at33 "$at32"
-  assert_equal "$at33" "0"
-  @get at34 "$report" '.totals.covered'
-  assert_equal "$at34" "0"
-  @get at35 "$report" '.totals.total'
-  assert_equal "$at35" "0"
+  @get files "$report" '.files'
+  @len count "$files"
+  assert_equal "$count" "0"
+  @get covered "$report" '.totals.covered'
+  assert_equal "$covered" "0"
+  @get total "$report" '.totals.total'
+  assert_equal "$total" "0"
 }
 
 @test "coverage_summary: a file outside the workspace keeps its absolute path" {
   write_outside_report
 
   report="$(llvm_cov_coverage_summary "$(defaults)")"
-  at36="$(key_names "$report" .files)"
-  assert_equal "$at36" "/opt/dep/src/lib.rs"
+  files="$(key_names "$report" .files)"
+  assert_equal "$files" "/opt/dep/src/lib.rs"
 }
 
 @test "coverage_summary: attributes to the suite name an effective config carries" {
   write_report
-  @obj at37 '.runner' llvm_cov
-  @obj at38 '.cov' "$at37"
-  effective="$(testing__effective_suites "$at38")"
+  @obj first '.runner' llvm_cov
+  @obj second '.cov' "$first"
+  effective="$(testing__effective_suites "$second")"
 
-  @get at39 "$effective" '.cov'
-  report="$(llvm_cov_coverage_summary "$at39")"
-  @get at40 "$report" '.files."src/lib.rs".suite'
-  assert_equal "$at40" "cov"
-  @get at41 "$report" '.files."src/lib.rs".runner'
-  assert_equal "$at41" "llvm_cov"
+  @get cov "$effective" '.cov'
+  report="$(llvm_cov_coverage_summary "$cov")"
+  @get suite "$report" '.files."src/lib.rs".suite'
+  assert_equal "$suite" "cov"
+  @get runner "$report" '.files."src/lib.rs".runner'
+  assert_equal "$runner" "llvm_cov"
 }
 
 @test "coverage_summary: a report_dir override is where the summary reads from" {
@@ -528,8 +528,8 @@ write_outside_report() {
 }
 
 @test "run_all: an empty pattern inside the ignore list is dropped, not joined" {
-  @arr at42 'src/bin/' ''
-  @set cfg "$(defaults)" '.ignore' "$at42"
+  @arr ignore 'src/bin/' ''
+  @set cfg "$(defaults)" '.ignore' "$ignore"
 
   run llvm_cov_run_all "$cfg"
   assert_output "$(run_args_prefix) --ignore-filename-regex src/bin/ --workspace"

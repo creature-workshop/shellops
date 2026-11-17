@@ -18,12 +18,12 @@ __shellops_repositories__GITHUB_COM="https://github.com"
 Prints the six repositories as a struct object keyed by name.
 FUN
 __shellops_repositories__all() {
-  @obj __shellops_repositories__all__obj_1 '.kind' worktree '.remote' origin '.forge' gitlab
-  @true __shellops_repositories__all__true_2
-  @obj __shellops_repositories__all__obj_3 '.kind' worktree '.forge' forgejo '.mirrored' "$__shellops_repositories__all__true_2"
+  @obj __shellops_repositories__all__origin '.kind' worktree '.remote' origin '.forge' gitlab
+  @true __shellops_repositories__all__mirrored
+  @obj __shellops_repositories__all__mirror '.kind' worktree '.forge' forgejo '.mirrored' "$__shellops_repositories__all__mirrored"
   @obj __shellops_repositories__all__out \
-    '.origin'           "$__shellops_repositories__all__obj_1" \
-    '.mirror'           "$__shellops_repositories__all__obj_3" \
+    '.origin'           "$__shellops_repositories__all__origin" \
+    '.mirror'           "$__shellops_repositories__all__mirror" \
     '."staging-gitlab"' "$(__shellops_repositories__gitlab_com staging-gitlab creature-workshop/staging shellops)" \
     '."staging-github"' "$(__shellops_repositories__github staging-github creature-workshop shellops-staging)" \
     '."public-gitlab"'  "$(__shellops_repositories__gitlab_com public-gitlab creature-workshop shellops)" \
@@ -41,10 +41,10 @@ Usage: __shellops_repositories__one <name>
 FUN
 __shellops_repositories__one() {
   __shellops_repositories__one__all="$(__shellops_repositories__all)"
-  @null __shellops_repositories__one__null_4
-  @get __shellops_repositories__one__repository "$__shellops_repositories__one__all" ".\"$1\"" "$__shellops_repositories__one__null_4"
+  @null __shellops_repositories__one__absent
+  @get __shellops_repositories__one__repository "$__shellops_repositories__one__all" ".\"$1\"" "$__shellops_repositories__one__absent"
 
-  if @null __shellops_repositories__one__null_5; [ "$__shellops_repositories__one__repository" = "$__shellops_repositories__one__null_5" ]; then
+  if [ "$__shellops_repositories__one__repository" = "$__shellops_repositories__one__absent" ]; then
     error "shellops has no repository named ${1}."
     return 1
   fi
@@ -63,8 +63,8 @@ Usage: __shellops_repositories__named <names>
 FUN
 __shellops_repositories__named() {
   @arr __shellops_repositories__named__all
-  @join __shellops_repositories__named__join_6 "$1" ' '
-  for __shellops_repositories__named__name in $__shellops_repositories__named__join_6; do
+  @join __shellops_repositories__named__joined "$1" ' '
+  for __shellops_repositories__named__name in $__shellops_repositories__named__joined; do
     __shellops_repositories__named__repository="$(__shellops_repositories__one "$__shellops_repositories__named__name")" || return 1
     @obj __shellops_repositories__named__one '.name' "$__shellops_repositories__named__name" '.repository' "$__shellops_repositories__named__repository"
     @push __shellops_repositories__named__all "$__shellops_repositories__named__all" "$__shellops_repositories__named__one"

@@ -16,20 +16,20 @@ setup() {
 
   run homebrew__new_formula_metadata
   assert_success
-  @get at1 "$output" '.name'
-  assert_equal "$at1" tool
-  @get at2 "$output" '.bin'
-  assert_equal "$at2" tool
-  @get at3 "$output" '.artifact'
-  assert_equal "$at3" tool
-  @get at4 "$output" '.version'
-  assert_equal "$at4" ""
-  @get at5 "$output" '.description'
-  assert_equal "$at5" "A tool"
-  @get at6 "$output" '.homepage'
-  assert_equal "$at6" https://github.com/ksoft/tool
-  @get at7 "$output" '.license'
-  assert_equal "$at7" MIT
+  @get name "$output" '.name'
+  assert_equal "$name" tool
+  @get bin "$output" '.bin'
+  assert_equal "$bin" tool
+  @get artifact "$output" '.artifact'
+  assert_equal "$artifact" tool
+  @get version "$output" '.version'
+  assert_equal "$version" ""
+  @get description "$output" '.description'
+  assert_equal "$description" "A tool"
+  @get homepage "$output" '.homepage'
+  assert_equal "$homepage" https://github.com/ksoft/tool
+  @get license "$output" '.license'
+  assert_equal "$license" MIT
 }
 
 @test "ruby_class_name: simple name" {
@@ -257,30 +257,30 @@ end'
   local result
   result="$(homebrew__build_metadata "insights" "1.2.0" "Knowledge management" "https://example.com" "MIT" "ins")"
 
-  @get at8 "$result" '.name'
-  assert_equal "$at8" "insights"
-  @get at9 "$result" '.version'
-  assert_equal "$at9" "1.2.0"
-  @get at10 "$result" '.description'
-  assert_equal "$at10" "Knowledge management"
-  @get at11 "$result" '.homepage'
-  assert_equal "$at11" "https://example.com"
-  @get at12 "$result" '.license'
-  assert_equal "$at12" "MIT"
-  @get at13 "$result" '.bin'
-  assert_equal "$at13" "ins"
+  @get name "$result" '.name'
+  assert_equal "$name" "insights"
+  @get version "$result" '.version'
+  assert_equal "$version" "1.2.0"
+  @get description "$result" '.description'
+  assert_equal "$description" "Knowledge management"
+  @get homepage "$result" '.homepage'
+  assert_equal "$homepage" "https://example.com"
+  @get license "$result" '.license'
+  assert_equal "$license" "MIT"
+  @get bin "$result" '.bin'
+  assert_equal "$bin" "ins"
 }
 
 @test "build_metadata: only required fields" {
   local result
   result="$(homebrew__build_metadata "mybin" "0.1.0")"
 
-  @get at14 "$result" '.name'
-  assert_equal "$at14" "mybin"
-  @get at15 "$result" '.version'
-  assert_equal "$at15" "0.1.0"
-  @get at16 "$result" '.license'
-  assert_equal "$at16" "MIT"
+  @get name "$result" '.name'
+  assert_equal "$name" "mybin"
+  @get version "$result" '.version'
+  assert_equal "$version" "0.1.0"
+  @get license "$result" '.license'
+  assert_equal "$license" "MIT"
 
   local has_desc
   has_desc="$(has_member "$result" . description)"
@@ -291,8 +291,8 @@ end'
   local result
   result="$(homebrew__build_metadata "tool" "2.0.0" "" "" "Apache-2.0" "")"
 
-  @get at17 "$result" '.license'
-  assert_equal "$at17" "Apache-2.0"
+  @get license "$result" '.license'
+  assert_equal "$license" "Apache-2.0"
 
   local keys
   keys="$(key_names "$result")"

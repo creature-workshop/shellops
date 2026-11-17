@@ -22,16 +22,16 @@ setup() {
   git__force_move_branch() { printf '%s %s %s\n' "$1" "$2" "$4" >> "$REACHES"; }
   @obj OUTCOMES
   __pipelines__report() {
-    @get __setup__get_1 "$2" '.forge'
-    @get __setup__get_2 "$2" '.owner'
-    @get __setup__get_3 "$2" '.repo'
-    @get __setup__get_4 "$2" '.host'
-    @get __setup__get_5 "$2" '.token_env'
+    @get __setup__forge "$2" '.forge'
+    @get __setup__owner "$2" '.owner'
+    @get __setup__repo "$2" '.repo'
+    @get __setup__host "$2" '.host'
+    @get __setup__token_env "$2" '.token_env'
     printf '%s %s %s %s %s %s %s\n' \
-      "$1" "$__setup__get_1" "$3" \
-      "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" >> "$REPORTS"
-    @get __setup__get_6 "$2" '.forge'
-    @get __outcome "$OUTCOMES" ".$__setup__get_6" ''
+      "$1" "$__setup__forge" "$3" \
+      "$__setup__owner" "$__setup__repo" "$__setup__host" "$__setup__token_env" >> "$REPORTS"
+    @get __setup__first "$2" '.forge'
+    @get __outcome "$OUTCOMES" ".$__setup__first" ''
     [ -n "$__outcome" ] || return 1
     printf '%s\n' "$__outcome"
   }
@@ -55,8 +55,8 @@ origin() {
 }
 
 mirror() {
-  @true __mirror__true_7
-  @obj __mirror__out '.kind' worktree '.forge' forgejo '.mirrored' "$__mirror__true_7"
+  @true __mirror__mirrored
+  @obj __mirror__out '.kind' worktree '.forge' forgejo '.mirrored' "$__mirror__mirrored"
   println "$__mirror__out"
 }
 
@@ -105,8 +105,8 @@ staging-github candidate abc123"
 }
 
 @test "stage: a repository on no forge is left alone, and says so" {
-  @arr at8 "$(named plain "$(plain)")"
-  run __pipelines__stage_all "$at8" abc123
+  @arr value "$(named plain "$(plain)")"
+  run __pipelines__stage_all "$value" abc123
   assert_success
   assert_output --partial "Nothing to stage at plain: it lives on no forge"
   assert_equal "$(cat "$REACHES")" ""
@@ -170,8 +170,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 @test "verdicts: a repository on no forge is not asked, and the others are" {
   green
 
-  @arr at9 "$(named plain "$(plain)")" "$(named staging-github "$(github)")"
-  run --separate-stderr __pipelines__verdicts "$at9" abc123
+  @arr value "$(named plain "$(plain)")" "$(named staging-github "$(github)")"
+  run --separate-stderr __pipelines__verdicts "$value" abc123
   assert_success
   assert_equal "$(plucked "$output" .repository)" '["staging-github"]'
   assert_equal "$(wc -l < "$REPORTS")" "1"
@@ -180,8 +180,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
 @test "verdicts: a repository this run is on, alone, answers nothing" {
   export SHELLOPS_FORGE=gitlab
 
-  @arr at10 "$(named origin "$(origin)")"
-  run --separate-stderr __pipelines__verdicts "$at10" abc123
+  @arr value "$(named origin "$(origin)")"
+  run --separate-stderr __pipelines__verdicts "$value" abc123
   assert_success
   assert_equal "$(json_of "$output")" "[]"
   assert_equal "$(cat "$REPORTS")" ""
@@ -192,8 +192,8 @@ staging-github github abc123 creature-workshop shellops-staging https://github.c
   green
   __pipelines__report() { cat "$REACHES" >> "$REPORTS"; printf '{"state":"success","url":"https://run"}\n'; }
 
-  @concat at11 "$(internal)" "$(staging)"
-  run --separate-stderr pipelines__verdicts "$at11" abc123
+  @concat combined "$(internal)" "$(staging)"
+  run --separate-stderr pipelines__verdicts "$combined" abc123
   assert_success
   assert_equal "$(picked_each "$output" repository forge state)" \
     '[{"repository":"mirror","forge":"forgejo","state":"success"},{"repository":"staging-gitlab","forge":"gitlab","state":"success"},{"repository":"staging-github","forge":"github","state":"success"}]'

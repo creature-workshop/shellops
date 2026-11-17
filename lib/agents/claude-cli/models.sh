@@ -38,10 +38,10 @@ from. Fails, naming ANTHROPIC_API_KEY, when the options carry no key.
 FUN
 __agents__claude_cli__models__request_opts() {
   __agents__claude_cli__models__request_opts__key="$(agents__headless__require_key "$__agents__claude_cli__CONTEXT" "$1")" || return 1
-  @obj __agents__claude_cli__models__request_opts__obj_1 \
+  @obj __agents__claude_cli__models__request_opts__headers \
     '."x-api-key"'         "$__agents__claude_cli__models__request_opts__key" \
     '."anthropic-version"' "$__agents__claude_cli__models__API_VERSION"
-  @obj __agents__claude_cli__models__request_opts__out '.headers' "$__agents__claude_cli__models__request_opts__obj_1"
+  @obj __agents__claude_cli__models__request_opts__out '.headers' "$__agents__claude_cli__models__request_opts__headers"
   println "$__agents__claude_cli__models__request_opts__out"
 }
 

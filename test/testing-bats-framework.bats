@@ -238,39 +238,39 @@ write_slow_fixture() {
 @test "suite_schema: pins the runner const, allows root/glob/exclude, names no discovery of its own" {
   local frag
   frag="$(bats_suite_schema)"
-  @get at1 "$frag" '.properties.runner.const'
-  assert_equal "$at1" "bats"
-  @get at2 "$frag" '.additionalProperties'
-  assert_equal "$at2" "false"
-  @get at3 "$frag" '.properties.root.type'
-  assert_equal "$at3" "string"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "bats"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
+  @get type "$frag" '.properties.root.type'
+  assert_equal "$type" "string"
   # glob and exclude each accept a single pattern or an array of patterns.
   assert_equal "$(plucked "$(json_at "$frag" .properties.glob.oneOf)" .type)" '["string","array"]'
   assert_equal "$(plucked "$(json_at "$frag" .properties.exclude.oneOf)" .type)" '["string","array"]'
   # jobs is the count of tests run at once; one is the serial path.
-  @get at4 "$frag" '.properties.jobs.type'
-  assert_equal "$at4" "integer"
-  @get at5 "$frag" '.properties.jobs.minimum'
-  assert_equal "$at5" "1"
+  @get jobs_type "$frag" '.properties.jobs.type'
+  assert_equal "$jobs_type" "integer"
+  @get minimum "$frag" '.properties.jobs.minimum'
+  assert_equal "$minimum" "1"
   # test_timeout_secs bounds one test; a hung test then fails by name.
-  @get at7 "$frag" '.properties.test_timeout_secs.type'
-  assert_equal "$at7" "integer"
+  @get test_timeout_secs_type "$frag" '.properties.test_timeout_secs.type'
+  assert_equal "$test_timeout_secs_type" "integer"
   # bats names no discovery in its bare fragment: the composer generates the
   # discovery property (default plus bats's opted-in sibling/filename) into the
   # runner's enum, so the fragment itself carries none.
-  @get at6 "$frag" '.properties.discovery' 'absent'
-  assert_equal "$at6" "absent"
+  @get discovery "$frag" '.properties.discovery' 'absent'
+  assert_equal "$discovery" "absent"
 }
 
 @test "suite_defaults: a bare bats suite resolves to its file/glob conventions" {
   local d
   d="$(bats_suite_defaults)"
-  @get at7 "$d" '.runner'
-  assert_equal "$at7" "bats"
-  @get at8 "$d" '.root'
-  assert_equal "$at8" "test"
-  @get at9 "$d" '.glob'
-  assert_equal "$at9" "*.bats"
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "bats"
+  @get root "$d" '.root'
+  assert_equal "$root" "test"
+  @get glob "$d" '.glob'
+  assert_equal "$glob" "*.bats"
   assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 

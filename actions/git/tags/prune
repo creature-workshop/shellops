@@ -39,7 +39,7 @@ main() {
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --dry-run) @true __parse_args__true_1; __main__dry_run="$__parse_args__true_1" ;;
+      --dry-run) @true __parse_args__dry_run; __main__dry_run="$__parse_args__dry_run" ;;
       -h|--help) log "$USAGE"; exit 0 ;;
       -*)
         error "Unknown option: $1"

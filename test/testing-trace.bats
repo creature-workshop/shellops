@@ -154,8 +154,8 @@ runner_facts() {
 }
 
 @test "observation.awk: the facts as one struct of sorted arrays" {
-  @split at1 "$(fixture_facts)"
-  run printing @run_awk "$FIXTURES/observation.awk" "$at1" \
+  @split parts "$(fixture_facts)"
+  run printing @run_awk "$FIXTURES/observation.awk" "$parts" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   assert_success
   assert_equal "$(json_of "$(field '.reads')")" '[".envrc","bin/tool","lib/a.sh","lib/b/c.sh","lib/b/d.sh","lib/e.sh","test/x.bats"]'
@@ -165,8 +165,8 @@ runner_facts() {
 }
 
 @test "observation.awk: no facts is four empty arrays" {
-  @arr at2
-  run printing @run_awk "$FIXTURES/observation.awk" "$at2" \
+  @arr empty
+  run printing @run_awk "$FIXTURES/observation.awk" "$empty" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk"
   assert_struct '{"reads":[],"probes":[],"execs":[],"connects":[]}'
 }
@@ -205,7 +205,7 @@ runner_facts() {
   assert_equal "$(json_of "$(field '.reads')")" '["lib/a.sh"]'
   assert_equal "$(json_of "$(field '.probes')")" '["lib/absent.sh"]'
   assert_equal "$(json_of "$(field '.connects')")" '[]'
-  @get at3 "$output" '.execs'
-  @len at4 "$at3"
-  [ "$at4" -ge 1 ]
+  @get execs "$output" '.execs'
+  @len count "$execs"
+  [ "$count" -ge 1 ]
 }

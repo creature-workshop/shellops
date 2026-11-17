@@ -31,15 +31,15 @@ PUB_FUN
 agents__incident_open() {
   __agents__incident_open__existing="$(agents__incident_find "$1" "$2" "$4")" || return 1
   if @defined "$__agents__incident_open__existing"; then
-    @get __agents__incident_open__get_1 "$__agents__incident_open__existing" '.identifier'
-    log "incident: $__agents__incident_open__get_1 is already open for '$2'"
+    @get __agents__incident_open__existing_identifier "$__agents__incident_open__existing" '.identifier'
+    log "incident: $__agents__incident_open__existing_identifier is already open for '$2'"
     println "$__agents__incident_open__existing"
     return 0
   fi
   __agents__incident_open__team="$(__agents__incident__team_id "$1" "$4")" || return 1
   __agents__incident_open__issue="$(linear__create_issue "$__agents__incident_open__team" "$2" "$3" "$4")" || return 1
-  @get __agents__incident_open__get_2 "$__agents__incident_open__issue" '.identifier'
-  log "incident: opened $__agents__incident_open__get_2 for '$2'"
+  @get __agents__incident_open__issue_identifier "$__agents__incident_open__issue" '.identifier'
+  log "incident: opened $__agents__incident_open__issue_identifier for '$2'"
   println "$__agents__incident_open__issue"
 }
 
@@ -60,8 +60,8 @@ agents__incident_close() {
   __agents__incident_close__done="$(__agents__incident__done_state "$1" "$3")" || return 1
   linear__add_comment "$__agents__incident_close__id" "$(__agents__incident__span_note "$__agents__incident_close__since")" "$3" >/dev/null || return 1
   linear__update_issue_state "$__agents__incident_close__id" "$__agents__incident_close__done" "$3" >/dev/null || return 1
-  @get __agents__incident_close__get_3 "$__agents__incident_close__existing" '.identifier'
-  log "incident: closed $__agents__incident_close__get_3"
+  @get __agents__incident_close__identifier "$__agents__incident_close__existing" '.identifier'
+  log "incident: closed $__agents__incident_close__identifier"
   println "$__agents__incident_close__existing"
 }
 
@@ -81,8 +81,8 @@ Prints the id of the team keyed $1, failing when the workspace has none.
 FUN
 __agents__incident__team_id() {
   __agents__incident__team_id__teams="$(linear__list_teams "$2")" || return 1
-  @filter __agents__incident__team_id__filter_4 "$__agents__incident__team_id__teams" silt__text_is .key "$1"
-  @first __agents__incident__team_id__team "$__agents__incident__team_id__filter_4"
+  @filter __agents__incident__team_id__matching "$__agents__incident__team_id__teams" silt__text_is .key "$1"
+  @first __agents__incident__team_id__team "$__agents__incident__team_id__matching"
   if ! @defined "$__agents__incident__team_id__team"; then
     error "incident: no Linear team with key '$1'"
     return 1

@@ -32,18 +32,18 @@ write_profiling_yaml() {
   write_profiling_yaml
   run profile__declaration
   assert_success
-  @get at1 "$output" '.forks.lint.starts'
-  assert_equal "$at1" 2700
-  @get at2 "$output" '.forks."test plan".forks'
-  assert_equal "$at2" 6000
+  @get starts "$output" '.forks.lint.starts'
+  assert_equal "$starts" 2700
+  @get forks "$output" '.forks."test plan".forks'
+  assert_equal "$forks" 6000
 }
 
 @test "profile__declaration: takes a root in place of PROJ" {
   write_profiling_yaml
   PROJ=/elsewhere run profile__declaration "$TEST_PROJ"
   assert_success
-  @get at3 "$output" '.forks.lint.forks'
-  assert_equal "$at3" 17500
+  @get forks "$output" '.forks.lint.forks'
+  assert_equal "$forks" 17500
 }
 
 @test "profile__declaration: a ceiling that is not an integer breaks the schema and says why" {
@@ -79,10 +79,10 @@ write_profiling_yaml() {
   __decl="$(profile__declaration)"
   run profile__ceilings "$__decl" forks lint
   assert_success
-  @get at4 "$output" '.forks'
-  assert_equal "$at4" 17500
-  @get at5 "$output" '.starts'
-  assert_equal "$at5" 2700
+  @get forks "$output" '.forks'
+  assert_equal "$forks" 17500
+  @get starts "$output" '.starts'
+  assert_equal "$starts" 2700
   run profile__ceiling "$__decl" forks lint starts
   assert_output 2700
   run profile__ceiling "$__decl" forks lint wall
@@ -95,7 +95,7 @@ write_profiling_yaml() {
   run profile__declaration "$SHELLOPS_DIR"
   assert_success
   for __command in "test plan" "install --check" lint; do
-    @keys at6 "$(profile__ceilings "$output" forks "$__command")"
-    assert_equal "$(json_of "$at6")" '["forks","starts"]'
+    @keys keys "$(profile__ceilings "$output" forks "$__command")"
+    assert_equal "$(json_of "$keys")" '["forks","starts"]'
   done
 }

@@ -27,8 +27,8 @@ setup() {
     assert_failure
     assert_equal "$(git -C "$REPO" rev-parse "$tag^")" "$(git -C "$REPO" rev-parse 1.2.0-dev.9)"
     assert_equal "$(git -C "$REPO" diff --name-only "1.2.0-dev.9" "$tag")" ".ops/lock"
-    @get at1 "$(git -C "$REPO" show "$tag:.ops/lock")" '.release.latest'
-    assert_equal "$at1" "$tag"
+    @get latest "$(git -C "$REPO" show "$tag:.ops/lock")" '.release.latest'
+    assert_equal "$latest" "$tag"
   done
 }
 
@@ -45,6 +45,6 @@ setup() {
 
   assert_equal "$(git -C "$REPO" log -1 --format=%cI v1.2.0-dev.9)" "2026-01-01T00:01:00+00:00"
   assert_equal "$(git -C "$REPO" log -1 --format=%cI v1.2.0-rc.1)" "2026-01-01T00:02:00+00:00"
-  @get at2 "$(git -C "$REPO" show v1.2.0-rc.1:.ops/lock)" '.release.latest'
-  assert_equal "$at2" "1.2.0-rc.1"
+  @get latest "$(git -C "$REPO" show v1.2.0-rc.1:.ops/lock)" '.release.latest'
+  assert_equal "$latest" "1.2.0-rc.1"
 }

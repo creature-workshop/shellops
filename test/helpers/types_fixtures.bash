@@ -20,9 +20,9 @@ lowered_fixture_types() {
   for __lowered_fixture_types__src in "$TEST_DIR"/fixtures/types/*.type.op.sh; do
     __lowered_fixture_types__name="${__lowered_fixture_types__src##*/}"
     __lowered_fixture_types__name="${__lowered_fixture_types__name%.type.op.sh}"
-    @type_methods __lowered_fixture_types__type_methods_1
-    @type_required __lowered_fixture_types__type_required_2
-    kinds__lower type "$__lowered_fixture_types__name" "$__lowered_fixture_types__type_methods_1" "$__lowered_fixture_types__type_required_2" "$__lowered_fixture_types__src" \
+    @type_methods __lowered_fixture_types__type_methods
+    @type_required __lowered_fixture_types__type_required
+    kinds__lower type "$__lowered_fixture_types__name" "$__lowered_fixture_types__type_methods" "$__lowered_fixture_types__type_required" "$__lowered_fixture_types__src" \
       > "$__lowered_fixture_types__out/$__lowered_fixture_types__name.type.sh"
   done
   printf '%s\n' "$__lowered_fixture_types__out"

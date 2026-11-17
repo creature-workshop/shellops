@@ -34,7 +34,7 @@ DOC
 The branch site for <branch> on origin, its repository carried as a struct.
 DOC
 __short_promotion__branch() {
-  @obj __short_promotion__branch__obj_1 '.kind' worktree '.remote' origin
-  @obj __short_promotion__branch__out '.kind' branch '.branch' "$1" '.repository' "$__short_promotion__branch__obj_1"
+  @obj __short_promotion__branch__repository '.kind' worktree '.remote' origin
+  @obj __short_promotion__branch__out '.kind' branch '.branch' "$1" '.repository' "$__short_promotion__branch__repository"
   println "$__short_promotion__branch__out"
 }

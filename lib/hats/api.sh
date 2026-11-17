@@ -66,8 +66,8 @@ not listed.
 Usage: hats__of_issue "$issue"
 PUB_FUN
 hats__of_issue() {
-  @arr __hats__of_issue__arr_1
-  @get __hats__of_issue__labels "$1" '.labels.nodes' "$__hats__of_issue__arr_1"
+  @arr __hats__of_issue__no_labels
+  @get __hats__of_issue__labels "$1" '.labels.nodes' "$__hats__of_issue__no_labels"
   @filter __hats__of_issue__grouped "$__hats__of_issue__labels" __hats__is_in_a_hat_group
 
   @pluck __hats__of_issue__out "$__hats__of_issue__grouped" '.name'
@@ -85,10 +85,10 @@ does not blank the hat the work's own ticket names.
 Usage: hats__hat_for_issues "$issues"
 PUB_FUN
 hats__hat_for_issues() {
-  @arr __hats__hat_for_issues__arr_2
-  @reduce __hats__hat_for_issues__hats __hats__add_issue_hats "$1" "$__hats__hat_for_issues__arr_2"
+  @arr __hats__hat_for_issues__empty
+  @reduce __hats__hat_for_issues__hats __hats__add_issue_hats "$1" "$__hats__hat_for_issues__empty"
   @unique __hats__hat_for_issues__distinct "$__hats__hat_for_issues__hats"
-  if @len __hats__hat_for_issues__len_3 "$__hats__hat_for_issues__distinct"; [ "$__hats__hat_for_issues__len_3" -ne 1 ]; then
+  if @len __hats__hat_for_issues__count "$__hats__hat_for_issues__distinct"; [ "$__hats__hat_for_issues__count" -ne 1 ]; then
     println "$__hats__UNKNOWN"
     return 0
   fi

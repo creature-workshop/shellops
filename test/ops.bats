@@ -17,10 +17,10 @@ setup() {
   TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
   HOST="$BATS_TEST_TMPDIR/host"
   git__trees__fixture_host "$HOST" "$FORGE"
-  @obj __setup__obj_1 '.version' "$TOOL" '.repository' ../tool.git
-  @obj __setup__obj_2 '.tool' "$__setup__obj_1"
-  @obj __setup__obj_3 '.git' "$__setup__obj_2"
-  self__dependencies__set_tools "$__setup__obj_3" "$HOST"
+  @obj __setup__tool '.version' "$TOOL" '.repository' ../tool.git
+  @obj __setup__git '.tool' "$__setup__tool"
+  @obj __setup__first '.git' "$__setup__git"
+  self__dependencies__set_tools "$__setup__first" "$HOST"
   export PROJ="$HOST"
 }
 

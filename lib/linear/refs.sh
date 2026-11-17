@@ -40,7 +40,7 @@ name an issue.
 Usage: linear__keys_pattern "$keys"
 PUB_FUN
 linear__keys_pattern() {
-  if @len __linear__keys_pattern__len_1 "$1"; [ "$__linear__keys_pattern__len_1" -eq 0 ]; then
+  if @len __linear__keys_pattern__count "$1"; [ "$__linear__keys_pattern__count" -eq 0 ]; then
     return 0
   fi
 
@@ -206,10 +206,10 @@ and an ID named in several of them is one ID.
 Usage: linear__mentions_in_texts "$texts" "$keys"
 PUB_FUN
 linear__mentions_in_texts() {
-  @arr __linear__mentions_in_texts__arr_2
+  @arr __linear__mentions_in_texts__empty
   @reduce __linear__mentions_in_texts__found __linear__refs__add_text_ids \
       "$1" \
-      "$__linear__mentions_in_texts__arr_2" \
+      "$__linear__mentions_in_texts__empty" \
       "$2" \
       linear__extract_mentioned_ids
 
@@ -229,10 +229,10 @@ the bullets that open the next one's.
 Usage: linear__closings_in_texts "$texts" "$keys"
 PUB_FUN
 linear__closings_in_texts() {
-  @arr __linear__closings_in_texts__arr_3
+  @arr __linear__closings_in_texts__empty
   @reduce __linear__closings_in_texts__found __linear__refs__add_text_ids \
       "$1" \
-      "$__linear__closings_in_texts__arr_3" \
+      "$__linear__closings_in_texts__empty" \
       "$2" \
       linear__extract_closing_ids
 
@@ -298,7 +298,7 @@ Usage: linear__extract_refs_only_ids "$text" "$keys"
 PUB_FUN
 linear__extract_refs_only_ids() {
   __linear__extract_refs_only_ids__ids="$(linear__extract_mentioned_ids "$1" "$2")"
-  if @len __linear__extract_refs_only_ids__len_4 "$__linear__extract_refs_only_ids__ids"; [ "$__linear__extract_refs_only_ids__len_4" -eq 0 ]; then
+  if @len __linear__extract_refs_only_ids__count "$__linear__extract_refs_only_ids__ids"; [ "$__linear__extract_refs_only_ids__count" -eq 0 ]; then
     @split __linear__extract_refs_only_ids__out ""
     println "$__linear__extract_refs_only_ids__out"
     return 0
@@ -538,8 +538,8 @@ all here in one call.
 Usage: linear__mention_records_in "$sources" "OPS"
 PUB_FUN
 linear__mention_records_in() {
-  @arr __linear__mention_records_in__arr_6
-  @reduce __linear__mention_records_in__out __linear__refs__add_source_records "$1" "$__linear__mention_records_in__arr_6" "$2"
+  @arr __linear__mention_records_in__empty
+  @reduce __linear__mention_records_in__out __linear__refs__add_source_records "$1" "$__linear__mention_records_in__empty" "$2"
   println "$__linear__mention_records_in__out"
 }
 
@@ -615,8 +615,8 @@ as a struct array.
 Usage: linear__closing_ids "$records"
 PUB_FUN
 linear__closing_ids() {
-  @arr __linear__closing_ids__arr_7
-  @reduce __linear__closing_ids__closing __linear__refs__add_closing_id "$1" "$__linear__closing_ids__arr_7"
+  @arr __linear__closing_ids__empty
+  @reduce __linear__closing_ids__closing __linear__refs__add_closing_id "$1" "$__linear__closing_ids__empty"
 
   __linear__refs__unique_ids "$__linear__closing_ids__closing"
 }
@@ -642,8 +642,8 @@ Prints the ids of every record, canonical and each once, as a struct array.
 Usage: linear__mentioned_ids "$records"
 PUB_FUN
 linear__mentioned_ids() {
-  @pluck __linear__mentioned_ids__pluck_8 "$1" '.id'
-  __linear__refs__unique_ids "$__linear__mentioned_ids__pluck_8"
+  @pluck __linear__mentioned_ids__id "$1" '.id'
+  __linear__refs__unique_ids "$__linear__mentioned_ids__id"
 }
 
 :<<'FUN'

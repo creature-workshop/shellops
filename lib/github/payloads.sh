@@ -18,12 +18,12 @@ __github__label_body() {
   __github__label_body__color="${__github__label_body__color#\#}"
   __github__label_body__name_key="${2:-name}"
 
-  @encode_string __github__label_body__encode_string_1 "$__github__label_body__color"
-  @obj __github__label_body__obj_2 \
+  @encode_string __github__label_body__encoded "$__github__label_body__color"
+  @obj __github__label_body__body \
     ".$__github__label_body__name_key" "$__github__label_body__name" \
-    '.color'       "$__github__label_body__encode_string_1" \
+    '.color'       "$__github__label_body__encoded" \
     '.description' "$__github__label_body__description"
-  @filter __github__label_body__given "$__github__label_body__obj_2" forge__base__member_is_set
+  @filter __github__label_body__given "$__github__label_body__body" forge__base__member_is_set
   @dump __github__label_body__out "$__github__label_body__given"
   __github__label_body__status=$?
   println "$__github__label_body__out"
@@ -108,8 +108,8 @@ JSON-encoded.
 Usage: __github__remove_review_label '"role/ktlo"' "$options" "$http_opts"
 FUN
 __github__remove_review_label() {
-  @unwrap __github__remove_review_label__unwrap_3 "$1"
-  @set __github__remove_review_label__options "$2" '.label_name' "$__github__remove_review_label__unwrap_3"
+  @unwrap __github__remove_review_label__label_name "$1"
+  @set __github__remove_review_label__options "$2" '.label_name' "$__github__remove_review_label__label_name"
   http__delete \
     "$(__github__render_endpoint "$__github__ISSUE_LABEL_ENDPOINT" "$__github__remove_review_label__options")" \
     "$3" > /dev/null

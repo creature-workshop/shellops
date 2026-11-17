@@ -481,10 +481,10 @@ PUB_FUN
 git__remotes__push_leased() {
   @map __git__remotes__push_leased__leases __git__remotes__lease_flag "$2"
   @map __git__remotes__push_leased__refspecs __git__remotes__lease_refspec "$2"
-  @arr __git__remotes__push_leased__arr_1 "$1"
-  @concat __git__remotes__push_leased__concat_2 "$__git__remotes__push_leased__leases" "$__git__remotes__push_leased__arr_1"
+  @arr __git__remotes__push_leased__remote "$1"
+  @concat __git__remotes__push_leased__with_remote "$__git__remotes__push_leased__leases" "$__git__remotes__push_leased__remote"
   @concat __git__remotes__push_leased__argv \
-    "$__git__remotes__push_leased__concat_2" \
+    "$__git__remotes__push_leased__with_remote" \
     "$__git__remotes__push_leased__refspecs"
 
   __git__remotes__push_leased__status=0

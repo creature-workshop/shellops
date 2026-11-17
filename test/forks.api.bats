@@ -13,30 +13,30 @@ setup() {
 
 @test "forks__totals: a failed execve is not a program start" {
   run forks__totals "$TRACE"
-  @get at1 "$output" starts
-  assert_equal "$at1" 4
+  @get starts "$output" starts
+  assert_equal "$starts" 4
 }
 
 @test "forks__by_program: names each program by basename with its share, most started first" {
   run forks__by_program "$TRACE"
-  @get at2 "$output" '.[0].program'
-  assert_equal "$at2" jq
-  @get at3 "$output" '.[0].starts'
-  assert_equal "$at3" 2
-  @get at4 "$output" '.[0].share'
-  assert_equal "$(printf '%.1f' "$at4")" 50.0
-  @get at5 "$output" '.[1].starts'
-  assert_equal "$at5" 1
-  @get at6 "$output" '.[2].starts'
-  assert_equal "$at6" 1
-  @len at7 "$output"
-  assert_equal "$at7" 3
+  @get program "$output" '.[0].program'
+  assert_equal "$program" jq
+  @get starts "$output" '.[0].starts'
+  assert_equal "$starts" 2
+  @get share "$output" '.[0].share'
+  assert_equal "$(printf '%.1f' "$share")" 50.0
+  @get second_starts "$output" '.[1].starts'
+  assert_equal "$second_starts" 1
+  @get third_starts "$output" '.[2].starts'
+  assert_equal "$third_starts" 1
+  @len count "$output"
+  assert_equal "$count" 3
 }
 
 @test "forks__by_program: an execve left unfinished still names its program" {
   run forks__by_program "$TRACE"
-  @get at8 "$output" '.[0].program'
-  assert_equal "$at8" jq
+  @get program "$output" '.[0].program'
+  assert_equal "$program" jq
 }
 
 @test "forks__table: a rule, the header, the programs, a rule, the totals, a rule" {
@@ -59,6 +59,6 @@ setup() {
   run forks__trace "$trace" sh -c 'true; exit 3'
   assert_failure 3
   run forks__totals "$trace"
-  @get at9 "$output" starts
-  assert_equal "$at9" 1
+  @get starts "$output" starts
+  assert_equal "$starts" 1
 }

@@ -75,9 +75,9 @@ __testing__trace__observation() {
   rm -f "$__testing__trace__observation__tracked"
   [ "$__testing__trace__observation__status" -eq 0 ] || return 1
 
-  @split __testing__trace__observation__split_1 "$__testing__trace__observation__facts"
+  @split __testing__trace__observation__lines "$__testing__trace__observation__facts"
   @run_awk __testing__trace__observation__out "$__testing__trace__DIR/observation.awk" \
-    "$__testing__trace__observation__split_1" \
+    "$__testing__trace__observation__lines" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
   println "$__testing__trace__observation__out"
 }

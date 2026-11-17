@@ -50,12 +50,12 @@ copy_host_without_git() {
 
 # The lock of a host that pins strata, and shell-logs through it.
 write_host_lock() {
-  @obj __write_host_lock__obj_1 '.commit' "$STRATA"
-  @obj __write_host_lock__obj_2 '.commit' "$LOGS" '.repository' ../shell-logs.git '.via' strata '.mount' shell/.logs
-  @obj __write_host_lock__obj_3 \
-    '.strata' "$__write_host_lock__obj_1" \
-    '."shell-logs"' "$__write_host_lock__obj_2"
-  self__dependencies__set_imports "$__write_host_lock__obj_3" "$HOST"
+  @obj __write_host_lock__strata '.commit' "$STRATA"
+  @obj __write_host_lock__shell_logs '.commit' "$LOGS" '.repository' ../shell-logs.git '.via' strata '.mount' shell/.logs
+  @obj __write_host_lock__first \
+    '.strata' "$__write_host_lock__strata" \
+    '."shell-logs"' "$__write_host_lock__shell_logs"
+  self__dependencies__set_imports "$__write_host_lock__first" "$HOST"
 }
 
 @test "self__pins__entries: one line per tree of the lock, its fields in order and the ones it lacks empty, and nothing for a lock with none or no lock" {
@@ -74,25 +74,25 @@ write_host_lock() {
 }
 
 @test "self__pins__entries: the git channel's trees come before the imports, and a lock written before the imports map existed reads the same way" {
-  @obj at4 '.version' abc123 '.repository' ../tool.git
-  @obj at5 '.tool' "$at4"
-  @obj at6 '.git' "$at5"
-  self__dependencies__set_tools "$at6" "$BATS_TEST_TMPDIR/both"
-  @obj at7 '.commit' "$STRATA"
-  @obj at8 '.strata' "$at7"
-  self__dependencies__set_imports "$at8" "$BATS_TEST_TMPDIR/both"
+  @obj tool '.version' abc123 '.repository' ../tool.git
+  @obj git '.tool' "$tool"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$BATS_TEST_TMPDIR/both"
+  @obj strata '.commit' "$STRATA"
+  @obj first '.strata' "$strata"
+  self__dependencies__set_imports "$first" "$BATS_TEST_TMPDIR/both"
   run self__pins__entries "$BATS_TEST_TMPDIR/both/.ops/lock"
   assert_success
   assert_line --index 0 "tool|abc123|../tool.git||"
   assert_line --index 1 "strata|$STRATA|||"
 
-  @obj at9 '.commit' "$STRATA" '.scope' run-time
-  @obj at10 '.commit' abc123 '.scope' dev-time '.repository' ../tool.git
-  @obj at11 \
-    '.strata' "$at9" \
-    '.tool' "$at10"
-  @obj at12 '.git' "$at11"
-  self__lock__set_section dependencies "$at12" "$BATS_TEST_TMPDIR/before"
+  @obj git_strata '.commit' "$STRATA" '.scope' run-time
+  @obj tool '.commit' abc123 '.scope' dev-time '.repository' ../tool.git
+  @obj git \
+    '.strata' "$git_strata" \
+    '.tool' "$tool"
+  @obj first '.git' "$git"
+  self__lock__set_section dependencies "$first" "$BATS_TEST_TMPDIR/before"
   run self__pins__entries "$BATS_TEST_TMPDIR/before/.ops/lock"
   assert_success
   assert_line --index 0 "strata|$STRATA|||"
@@ -200,10 +200,10 @@ write_host_lock() {
 @test "self__pins__ensure: a dependency the lock names twice, as a tool and through strata, keeps both trees, the tool's takes the variable and the other is a mounted line a boot checks, a second shell rewrites nothing, and the tree of a pin the lock drops goes" {
   export PROJ="$HOST"
   __later="$(git__trees__fixture_later "$FORGE/shell-logs.git" shell/log/later.sh '# a later logger')"
-  @obj at13 '.version' "$__later" '.repository' ../shell-logs.git
-  @obj at14 '."shell-logs"' "$at13"
-  @obj at15 '.git' "$at14"
-  self__dependencies__set_tools "$at15" "$HOST"
+  @obj shell_logs '.version' "$__later" '.repository' ../shell-logs.git
+  @obj git '."shell-logs"' "$shell_logs"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
   write_host_lock
 
   self__pins__ensure
@@ -227,9 +227,9 @@ write_host_lock() {
   self__pins__ensure
   assert [ -f "$CACHE/shell-logs/$LOGS/shell/log/api.sh" ]
 
-  @obj at16
-  @obj at17 '.git' "$at16"
-  self__dependencies__set_tools "$at17" "$HOST"
+  @obj no_git
+  @obj git '.git' "$no_git"
+  self__dependencies__set_tools "$git" "$HOST"
   self__pins__ensure
   assert [ -d "$CACHE/shell-logs/$LOGS" ]
   assert [ ! -d "$CACHE/shell-logs/$__later" ]
@@ -242,9 +242,9 @@ write_host_lock() {
   mkdir -p "$FORGE/again"
   __second="$(git__trees__fixture_strata_forge "$FORGE/again")"
   sleep 1
-  @obj at18 '.commit' "$__second" '.repository' "$FORGE/again/strata.git"
-  @obj at19 '.strata' "$at18"
-  self__dependencies__set_imports "$at19" "$HOST"
+  @obj strata '.commit' "$__second" '.repository' "$FORGE/again/strata.git"
+  @obj first '.strata' "$strata"
+  self__dependencies__set_imports "$first" "$HOST"
 
   self__pins__ensure
 
@@ -263,9 +263,9 @@ write_host_lock() {
   git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
   git init -q -b main "$SHELLOPS_DIR"
   git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
-  @obj at20 '.commit' "$STRATA"
-  @obj at21 '.strata' "$at20"
-  self__dependencies__set_imports "$at21" "$SHELLOPS_DIR"
+  @obj strata '.commit' "$STRATA"
+  @obj first '.strata' "$strata"
+  self__dependencies__set_imports "$first" "$SHELLOPS_DIR"
   self__lock__set_seeds 1 2 "$HOST"
 
   self__pins__ensure
@@ -280,13 +280,13 @@ write_host_lock() {
   git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
   git init -q -b main "$SHELLOPS_DIR"
   git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
-  @obj at22 '.commit' "$STRATA"
-  @obj at23 '.strata' "$at22"
-  self__dependencies__set_imports "$at23" "$SHELLOPS_DIR"
-  @obj at24 '.version' "$LOGS" '.repository' ../shell-logs.git
-  @obj at25 '."shell-logs"' "$at24"
-  @obj at26 '.git' "$at25"
-  self__dependencies__set_tools "$at26" "$HOST"
+  @obj strata '.commit' "$STRATA"
+  @obj first '.strata' "$strata"
+  self__dependencies__set_imports "$first" "$SHELLOPS_DIR"
+  @obj shell_logs '.version' "$LOGS" '.repository' ../shell-logs.git
+  @obj git '."shell-logs"' "$shell_logs"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
 
   self__pins__ensure
 
@@ -306,13 +306,13 @@ write_host_lock() {
   git__trees__fixture_identity "$SHELLOPS_DIR" 2>/dev/null || true
   git init -q -b main "$SHELLOPS_DIR"
   git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
-  @obj at27 '.commit' "$STRATA"
-  @obj at28 '.strata' "$at27"
-  self__dependencies__set_imports "$at28" "$SHELLOPS_DIR"
-  @obj at29 '.version' "$STRATA" '.repository' ../strata.git
-  @obj at30 '.strata' "$at29"
-  @obj at31 '.git' "$at30"
-  self__dependencies__set_tools "$at31" "$HOST"
+  @obj strata '.commit' "$STRATA"
+  @obj first '.strata' "$strata"
+  self__dependencies__set_imports "$first" "$SHELLOPS_DIR"
+  @obj git_strata '.version' "$STRATA" '.repository' ../strata.git
+  @obj git '.strata' "$git_strata"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
 
   self__pins__ensure
   assert_equal "$STRATA_DIR" "$CACHE/strata/$STRATA"
@@ -345,10 +345,10 @@ write_host_lock() {
   git -C "$SHELLOPS_DIR" remote add origin "$FORGE/shellops.git"
   git -C "$HOST" remote set-url origin "$FORGE/operations/host.git"
   export PROJ="$HOST"
-  @obj at40 '.version' "$LOGS" '.via' shellops
-  @obj at41 '."shell-logs"' "$at40"
-  @obj at42 '.git' "$at41"
-  self__dependencies__set_tools "$at42" "$HOST"
+  @obj shell_logs '.version' "$LOGS" '.via' shellops
+  @obj git '."shell-logs"' "$shell_logs"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
 
   self__pins__ensure
 
@@ -390,10 +390,10 @@ write_host_lock() {
 @test "self__pins__trees and self__pins__command: the trees a pins file names in order, and the executable cli/<name> of the first tree the pins name, the host's before shellops', and nothing when none carries one" {
   export PROJ="$HOST"
   TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
-  @obj at32 '.version' "$TOOL" '.repository' ../tool.git
-  @obj at33 '.tool' "$at32"
-  @obj at34 '.git' "$at33"
-  self__dependencies__set_tools "$at34" "$HOST"
+  @obj tool '.version' "$TOOL" '.repository' ../tool.git
+  @obj git '.tool' "$tool"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
   self__pins__ensure
 
   run self__pins__trees "$CACHE/pins.sh"
@@ -407,10 +407,10 @@ write_host_lock() {
 @test "self__pins__commands: each command once with the dependency that carries it, the host's trees before shellops'" {
   export PROJ="$HOST"
   TOOL="$(self__fixture_command_forge "$FORGE/tool.git" docs)"
-  @obj at35 '.version' "$TOOL" '.repository' ../tool.git
-  @obj at36 '.tool' "$at35"
-  @obj at37 '.git' "$at36"
-  self__dependencies__set_tools "$at37" "$HOST"
+  @obj tool '.version' "$TOOL" '.repository' ../tool.git
+  @obj git '.tool' "$tool"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
   self__pins__ensure
 
   run self__pins__commands

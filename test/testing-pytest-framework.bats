@@ -89,8 +89,8 @@ STUB
 @test "run_selected: wraps pytest in coverage.py and writes the report when the suite names sources" {
   setup_proj
   write_pytest_stub
-  @arr at1 workshop dashboard
-  @set cfg "$(pytest_suite_defaults)" '.source' "$at1"
+  @arr first workshop dashboard
+  @set cfg "$(pytest_suite_defaults)" '.source' "$first"
 
   run pytest_run_selected "$cfg" tests/test_plan.py
   assert_success
@@ -104,8 +104,8 @@ STUB
 @test "run_selected: a failing run still writes the report and passes the failure through" {
   setup_proj
   write_pytest_stub 1
-  @arr at2 workshop
-  @set cfg "$(pytest_suite_defaults)" '.source' "$at2"
+  @arr first workshop
+  @set cfg "$(pytest_suite_defaults)" '.source' "$first"
 
   run pytest_run_selected "$cfg" tests/test_plan.py
   assert_failure
@@ -150,42 +150,42 @@ STUB
 @test "coverage_summary: normalizes coverage.py's report to lines, keyed by workspace path" {
   setup_proj
   write_pytest_stub
-  @arr at3 workshop
-  @set cfg "$(pytest_suite_defaults)" '.source' "$at3"
+  @arr first workshop
+  @set cfg "$(pytest_suite_defaults)" '.source' "$first"
   pytest_run_selected "$cfg" tests/test_plan.py
 
   run pytest_coverage_summary "$cfg"
   assert_success
-  @get at4 "$output" '.metric'
-  assert_equal "$at4" "lines"
-  @get at5 "$output" '.totals.covered'
-  assert_equal "$at5" "10"
-  @get at6 "$output" '.totals.total'
-  assert_equal "$at6" "12"
-  @get at7 "$output" '.files."workshop/plan.py".covered'
-  assert_equal "$at7" "8"
-  @get at8 "$output" '.files."workshop/plan.py".runner'
-  assert_equal "$at8" "pytest"
-  @get at9 "$output" '.files."workshop/plan.py".suite'
-  assert_equal "$at9" "pytest"
+  @get metric "$output" '.metric'
+  assert_equal "$metric" "lines"
+  @get covered "$output" '.totals.covered'
+  assert_equal "$covered" "10"
+  @get total "$output" '.totals.total'
+  assert_equal "$total" "12"
+  @get workshop_covered "$output" '.files."workshop/plan.py".covered'
+  assert_equal "$workshop_covered" "8"
+  @get runner "$output" '.files."workshop/plan.py".runner'
+  assert_equal "$runner" "pytest"
+  @get suite "$output" '.files."workshop/plan.py".suite'
+  assert_equal "$suite" "pytest"
 }
 
 @test "coverage_summary: puts the files under a project_dir below the root" {
   setup_proj
   write_pytest_stub
   mkdir -p "$TEST_PROJ/app"
-  @arr at10 workshop
-  @set cfg "$(pytest_suite_defaults)" '.source' "$at10"
+  @arr first workshop
+  @set cfg "$(pytest_suite_defaults)" '.source' "$first"
   @set cfg "$cfg" '.project_dir' "app"
   @set cfg "$cfg" '.suite' "unit"
   pytest_run_selected "$cfg" tests/test_plan.py
 
   run pytest_coverage_summary "$cfg"
   assert_success
-  @get at11 "$output" '.files."app/workshop/plan.py".total'
-  assert_equal "$at11" "10"
-  @get at12 "$output" '.files."app/workshop/plan.py".suite'
-  assert_equal "$at12" "unit"
+  @get total "$output" '.files."app/workshop/plan.py".total'
+  assert_equal "$total" "10"
+  @get suite "$output" '.files."app/workshop/plan.py".suite'
+  assert_equal "$suite" "unit"
 }
 
 @test "coverage_summary: fails, saying so, before any run wrote a report" {
@@ -199,29 +199,29 @@ STUB
 @test "suite_schema: pins the runner const and names the pytest fields" {
   local frag
   frag="$(pytest_suite_schema)"
-  @get at13 "$frag" '.properties.runner.const'
-  assert_equal "$at13" "pytest"
-  @get at14 "$frag" '.additionalProperties'
-  assert_equal "$at14" "false"
-  @get at15 "$frag" '.properties.interpreter.type'
-  assert_equal "$at15" "string"
-  @get at16 "$frag" '.properties.source.type'
-  assert_equal "$at16" "array"
-  @get at17 "$frag" '.properties.report_dir.type'
-  assert_equal "$at17" "string"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "pytest"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
+  @get type "$frag" '.properties.interpreter.type'
+  assert_equal "$type" "string"
+  @get source_type "$frag" '.properties.source.type'
+  assert_equal "$source_type" "array"
+  @get report_dir_type "$frag" '.properties.report_dir.type'
+  assert_equal "$report_dir_type" "string"
 }
 
 @test "suite_defaults: tests under tests/ as test_<stem>.py, python3, nothing measured" {
   local d
   d="$(pytest_suite_defaults)"
-  @get at18 "$d" '.runner'
-  assert_equal "$at18" "pytest"
-  @get at19 "$d" '.root'
-  assert_equal "$at19" "tests"
-  @get at20 "$d" '.glob'
-  assert_equal "$at20" "test_*.py"
-  @get at21 "$d" '.interpreter'
-  assert_equal "$at21" "python3"
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "pytest"
+  @get root "$d" '.root'
+  assert_equal "$root" "tests"
+  @get glob "$d" '.glob'
+  assert_equal "$glob" "test_*.py"
+  @get interpreter "$d" '.interpreter'
+  assert_equal "$interpreter" "python3"
   assert_equal "$(json_at "$d" .source)" '[]'
   assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }

@@ -91,8 +91,8 @@ CONST
 __testing__adapter__SUITES_SCHEMA="$SHELLOPS_DIR/lib/testing/suites_schema.awk"
 
 # CONST: Registry of adapter ids as a struct string array.
-@arr __at2
-__testing__adapter__REGISTRY="${__testing__adapter__REGISTRY:-$__at2}"
+@arr __testing__adapter__EMPTY
+__testing__adapter__REGISTRY="${__testing__adapter__REGISTRY:-$__testing__adapter__EMPTY}"
 
 :<<'PUB_FUN'
 Registers an adapter by id after validating that it satisfies the contract.
@@ -109,8 +109,8 @@ testing__register_adapter() {
     return 1
   fi
 
-  @wrap __testing__register_adapter__wrap_3 "$1"
-  @push __testing__adapter__REGISTRY "$__testing__adapter__REGISTRY" "$__testing__register_adapter__wrap_3"
+  @wrap __testing__register_adapter__id "$1"
+  @push __testing__adapter__REGISTRY "$__testing__adapter__REGISTRY" "$__testing__register_adapter__id"
 }
 
 :<<'PUB_FUN'
@@ -142,8 +142,8 @@ Prints the struct boolean for whether an adapter is registered under <id>.
 Usage: if @is_true "$(testing__adapter_registered "<id>")"; then ... fi
 PUB_FUN
 testing__adapter_registered() {
-  @find __testing__adapter_registered__find_4 __testing__adapter__id_eq "$__testing__adapter__REGISTRY" "$1"
-  @succeeds __testing__adapter_registered__out @defined "$__testing__adapter_registered__find_4"
+  @find __testing__adapter_registered__found __testing__adapter__id_eq "$__testing__adapter__REGISTRY" "$1"
+  @succeeds __testing__adapter_registered__out @defined "$__testing__adapter_registered__found"
   println "$__testing__adapter_registered__out"
 }
 
@@ -214,8 +214,8 @@ FUN
 __testing__adapter__missing_contract() {
   @map __testing__adapter__missing_contract__fns \
     __testing__adapter__missing_fn "$__testing__adapter__CONTRACT" "$1"
-  @filter __testing__adapter__missing_contract__filter_5 "$__testing__adapter__missing_contract__fns" silt__text_is_not . ''
-  @join __testing__adapter__missing_contract__out "$__testing__adapter__missing_contract__filter_5" ", "
+  @filter __testing__adapter__missing_contract__matching "$__testing__adapter__missing_contract__fns" silt__text_is_not . ''
+  @join __testing__adapter__missing_contract__out "$__testing__adapter__missing_contract__matching" ", "
   println "$__testing__adapter__missing_contract__out"
 }
 
@@ -242,8 +242,8 @@ __testing__adapter__missing_fn() {
   $1 element (wrapped)   $2 target id
 FUN
 __testing__adapter__id_eq() {
-  @unwrap __testing__adapter__id_eq__unwrap_7 "$1"
-  [ "$__testing__adapter__id_eq__unwrap_7" = "$2" ]
+  @unwrap __testing__adapter__id_eq__text "$1"
+  [ "$__testing__adapter__id_eq__text" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -342,9 +342,9 @@ resolves only same-document refs -- enforces them wherever the block is embedded
 Usage: testing__suites_schema
 PUB_FUN
 testing__suites_schema() {
-  @obj __testing__suites_schema__obj_8
+  @obj __testing__suites_schema__empty
   @reduce __testing__suites_schema__fragments \
-    __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__obj_8"
+    __testing__adapter__collect_fragment "$(testing__adapter_ids)" "$__testing__suites_schema__empty"
   @run_awk __testing__suites_schema__out "$__testing__adapter__SUITES_SCHEMA" \
     "$__testing__suites_schema__fragments" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
@@ -363,9 +363,9 @@ FUN
 __testing__adapter__collect_fragment() {
   @unwrap __testing__adapter__collect_fragment__id "$3"
 
-  @arr __testing__adapter__collect_fragment__arr_9 default
+  @arr __testing__adapter__collect_fragment__defaults default
   @concat __testing__adapter__collect_fragment__discovery \
-    "$__testing__adapter__collect_fragment__arr_9" \
+    "$__testing__adapter__collect_fragment__defaults" \
     "$(testing__runner_strategies "$__testing__adapter__collect_fragment__id")"
 
   @obj __testing__adapter__collect_fragment__entry \
@@ -408,9 +408,9 @@ lib/testing/dispatch.sh and lib/testing/resolver.sh here too).
 Usage: testing__effective_suites "$suites"
 PUB_FUN
 testing__effective_suites() {
-  @entries __testing__effective_suites__entries_10 "$1"
-  @obj __testing__effective_suites__obj_11
-  @reduce __testing__effective_suites__out __testing__adapter__merge_effective "$__testing__effective_suites__entries_10" "$__testing__effective_suites__obj_11"
+  @entries __testing__effective_suites__entries "$1"
+  @obj __testing__effective_suites__empty
+  @reduce __testing__effective_suites__out __testing__adapter__merge_effective "$__testing__effective_suites__entries" "$__testing__effective_suites__empty"
   println "$__testing__effective_suites__out"
 }
 
@@ -439,9 +439,9 @@ __testing__adapter__merge_effective() {
   __testing__adapter__merge_effective__defaults="$(testing__suite_defaults \
     "$__testing__adapter__merge_effective__runner")"
 
-  @merge __testing__adapter__merge_effective__merge_12 "$__testing__adapter__merge_effective__defaults" "$__testing__adapter__merge_effective__cfg"
+  @merge __testing__adapter__merge_effective__merged "$__testing__adapter__merge_effective__defaults" "$__testing__adapter__merge_effective__cfg"
   @set "$1" "$2" ".\"$__testing__adapter__merge_effective__suite\"" \
-    "$__testing__adapter__merge_effective__merge_12"
+    "$__testing__adapter__merge_effective__merged"
 }
 
 :<<'PUB_FUN'
@@ -493,9 +493,9 @@ args:
 Usage: testing__normalize_tests "$area_value"
 PUB_FUN
 testing__normalize_tests() {
-  @obj __testing__normalize_tests__obj_14
-  @get __testing__normalize_tests__tests "$1" '.tests' "$__testing__normalize_tests__obj_14"
-  if @typeof __testing__normalize_tests__typeof_15 "$__testing__normalize_tests__tests"; [ "$__testing__normalize_tests__typeof_15" = "object" ]; then
+  @obj __testing__normalize_tests__no_tests
+  @get __testing__normalize_tests__tests "$1" '.tests' "$__testing__normalize_tests__no_tests"
+  if @typeof __testing__normalize_tests__type "$__testing__normalize_tests__tests"; [ "$__testing__normalize_tests__type" = "object" ]; then
     @compact __testing__normalize_tests__out "$__testing__normalize_tests__tests"
     println "$__testing__normalize_tests__out"
   else

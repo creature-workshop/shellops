@@ -38,8 +38,8 @@ __toolchain__git_channel__install() {
     "$__toolchain__git_channel__install__repository" \
     "$__toolchain__git_channel__install__via"
   )" || return 1
-  @get __toolchain__git_channel__install__get_2 "$2" '.version'
-  self__cache__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$__toolchain__git_channel__install__get_2"
+  @get __toolchain__git_channel__install__version "$2" '.version'
+  self__cache__ensure "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__install__url" "$__toolchain__git_channel__install__version"
 }
 
 : <<'FUN'
@@ -47,8 +47,8 @@ Removes the tree of the tool $1 at the commit its requirements $2 pin from
 the project's cache.
 FUN
 __toolchain__git_channel__uninstall() {
-  @get __toolchain__git_channel__uninstall__get_3 "$2" '.version'
-  __toolchain__git_channel__uninstall__dir="$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__uninstall__get_3")"
+  @get __toolchain__git_channel__uninstall__version "$2" '.version'
+  __toolchain__git_channel__uninstall__dir="$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__uninstall__version")"
   rm -rf "$__toolchain__git_channel__uninstall__dir" "$__toolchain__git_channel__uninstall__dir.gitlinks"
 }
 
@@ -59,7 +59,7 @@ pin is in the project's cache.
   __toolchain__git_channel__installed shell-scan '{"version":"da3ddd31..."}'  ->  true
 FUN
 __toolchain__git_channel__installed() {
-  if @get __toolchain__git_channel__installed__get_4 "$2" '.version'; [ -d "$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__installed__get_4")" ]; then
+  if @get __toolchain__git_channel__installed__version "$2" '.version'; [ -d "$(self__cache__dir "$(self__pins__cache "$PROJ")" "$1" "$__toolchain__git_channel__installed__version")" ]; then
     @true __toolchain__git_channel__installed__out
     println "$__toolchain__git_channel__installed__out"
   else

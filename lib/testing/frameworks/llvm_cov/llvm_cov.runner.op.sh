@@ -68,12 +68,12 @@ cargo test, the export written to target/coverage/llvm-cov and the
 instrumented run made with --no-default-features --locked.
 FUN
   @suite_defaults() {
-    @arr __at1 --no-default-features --locked
+    @arr __llvm_cov_suite_defaults__cargo_args --no-default-features --locked
     @set __at_out "$(cargo_suite_defaults)" \
       '.runner' "llvm_cov" \
       '.harness' "cargo" \
       '.report_dir' "target/coverage/llvm-cov" \
-      '.cargo_args' "$__at1"
+      '.cargo_args' "$__llvm_cov_suite_defaults__cargo_args"
     println "$__at_out"
   }
 
@@ -155,11 +155,11 @@ FUN
       return 1
     fi
 
-    @get __at2 "$1" '.suite' 'llvm_cov'
+    @get __llvm_cov_coverage_summary__suite "$1" '.suite' 'llvm_cov'
     @run_awk __at_out "$SHELLOPS_DIR/lib/testing/frameworks/llvm_cov/report.awk" \
       "$(cat "$__llvm_cov_coverage_summary__report")" \
       --arg root "$PROJ" \
-      --arg suite "$__at2" \
+      --arg suite "$__llvm_cov_coverage_summary__suite" \
       --load "$SHELLOPS_DIR/lib/coverage/coverage.awk" || return 1
     println "$__at_out"
   }

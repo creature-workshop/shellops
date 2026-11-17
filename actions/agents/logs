@@ -51,7 +51,7 @@ parse_args() {
     case "$1" in
       -h|--help) log "$USAGE"; exit 0 ;;
       --provider) ARG_PROVIDER="$2"; shift ;;
-      --text) @true __parse_args__true_1; ARG_TEXT="$__parse_args__true_1" ;;
+      --text) @true __parse_args__text; ARG_TEXT="$__parse_args__text" ;;
       -*)
         error "Unknown option: $1"
         log "$USAGE"

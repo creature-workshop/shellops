@@ -61,10 +61,10 @@ testing__metrics__collect() {
   mkdir -p "$(testing__metrics__dir)"
   __testing__metrics__collect__held="$(__testing__metrics__collect__held_reviews)" || return 1
 
-  @obj __testing__metrics__collect__obj_1 '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0
+  @obj __testing__metrics__collect__counts '.reviews' 0 '.records' 0 '.held' 0 '.skipped' 0
   @reduce __testing__metrics__collect__out __testing__metrics__collect__absorb_review \
     "$__testing__metrics__collect__reviews" \
-    "$__testing__metrics__collect__obj_1" \
+    "$__testing__metrics__collect__counts" \
     "$1" \
     "$__testing__metrics__collect__held"
   println "$__testing__metrics__collect__out"
@@ -79,10 +79,10 @@ holds nothing.
 FUN
 __testing__metrics__collect__held_reviews() {
   __testing__metrics__collect__held_reviews__records="$(testing__metrics__records)" || return 1
-  @arr __testing__metrics__collect__held_reviews__arr_2
+  @arr __testing__metrics__collect__held_reviews__empty
   @reduce __testing__metrics__collect__held_reviews__out __testing__metrics__collect__note_review \
     "$__testing__metrics__collect__held_reviews__records" \
-    "$__testing__metrics__collect__held_reviews__arr_2"
+    "$__testing__metrics__collect__held_reviews__empty"
   println "$__testing__metrics__collect__held_reviews__out"
 }
 
@@ -146,8 +146,8 @@ __testing__metrics__collect__absorb_review() {
   $1 review number (wrapped)   $2 the review's number
 FUN
 __testing__metrics__collect__is_review() {
-  @unwrap __testing__metrics__collect__is_review__unwrap_5 "$1"
-  [ "$__testing__metrics__collect__is_review__unwrap_5" = "$2" ]
+  @unwrap __testing__metrics__collect__is_review__text "$1"
+  [ "$__testing__metrics__collect__is_review__text" = "$2" ]
 }
 
 :<<'FUN'
@@ -249,10 +249,10 @@ sharded. Empty when none kept an archive.
   $1 the review's pipeline ({iid, base, pipeline, jobs})
 FUN
 __testing__metrics__collect__record_jobs() {
-  @arr __testing__metrics__collect__record_jobs__arr_6
-  @get __testing__metrics__collect__record_jobs__get_7 "$1" '.jobs' "$__testing__metrics__collect__record_jobs__arr_6"
+  @arr __testing__metrics__collect__record_jobs__no_jobs
+  @get __testing__metrics__collect__record_jobs__jobs "$1" '.jobs' "$__testing__metrics__collect__record_jobs__no_jobs"
   @filter __testing__metrics__collect__record_jobs__archived \
-    "$__testing__metrics__collect__record_jobs__get_7" \
+    "$__testing__metrics__collect__record_jobs__jobs" \
     silt__text_is .archive true
   __testing__metrics__collect__record_jobs__verdict="$(__testing__metrics__collect__archived_jobs \
     "$__testing__metrics__collect__record_jobs__archived" \
@@ -345,9 +345,9 @@ __testing__metrics__collect__copy_records() {
     return 0
   fi
 
-  @split __testing__metrics__collect__copy_records__split_9 "$__testing__metrics__collect__copy_records__files"
+  @split __testing__metrics__collect__copy_records__paths "$__testing__metrics__collect__copy_records__files"
   @reduce __testing__metrics__collect__copy_records__out __testing__metrics__collect__copy_record \
-    "$__testing__metrics__collect__copy_records__split_9" \
+    "$__testing__metrics__collect__copy_records__paths" \
     0
   println "$__testing__metrics__collect__copy_records__out"
 }

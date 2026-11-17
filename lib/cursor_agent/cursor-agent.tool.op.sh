@@ -13,17 +13,17 @@ DOC
   }
 
   @install() {
-    @get __at1 "$1" '.version' ''
-    cursor_agent__install "$__at1"
+    @get __tool_cursor_agent_install__version "$1" '.version' ''
+    cursor_agent__install "$__tool_cursor_agent_install__version"
   }
 
   @uninstall() {
-    @get __at2 "$1" '.version' ''
-    cursor_agent__uninstall "$__at2"
+    @get __tool_cursor_agent_uninstall__version "$1" '.version' ''
+    cursor_agent__uninstall "$__tool_cursor_agent_uninstall__version"
   }
 
   @installed() {
-    @get __at3 "$1" '.version' ''
-    cursor_agent__installed "$__at3"
+    @get __tool_cursor_agent_installed__version "$1" '.version' ''
+    cursor_agent__installed "$__tool_cursor_agent_installed__version"
   }
 }

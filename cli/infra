@@ -118,18 +118,18 @@ the host.
 Usage: token_owner gitlab.example.com   # -> blizz
 FUN
 token_owner() {
-  @obj __token_owner__obj_1 \
+  @obj __token_owner__options \
     '.forge' gitlab \
     '.host' "https://$1" \
     '.token' "$GITLAB_TOKEN"
-  forge__current_user "$__token_owner__obj_1"
+  forge__current_user "$__token_owner__options"
 }
 
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      --apply) @true __parse_args__true_2; ARG_APPLY="$__parse_args__true_2" ;;
+      --apply) @true __parse_args__apply; ARG_APPLY="$__parse_args__apply" ;;
       *)
         log "Unknown option: $1"
         log "$USAGE"

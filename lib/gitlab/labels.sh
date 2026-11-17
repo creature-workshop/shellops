@@ -60,6 +60,6 @@ __gitlab__LANDING_LABEL="scheduler/next-merge"
   @any __gitlab__is_landing_label '["type/fix","scheduler/next-merge"]'  ->  true
 FUN
 __gitlab__is_landing_label() {
-  @unwrap __gitlab__is_landing_label__unwrap_1 "$1"
-  [ "$__gitlab__is_landing_label__unwrap_1" = "$__gitlab__LANDING_LABEL" ]
+  @unwrap __gitlab__is_landing_label__name "$1"
+  [ "$__gitlab__is_landing_label__name" = "$__gitlab__LANDING_LABEL" ]
 }

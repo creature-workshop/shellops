@@ -140,12 +140,12 @@ FUN
 bats's default suite config, used when a manifest sets no overrides.
 FUN
   @suite_defaults() {
-    @arr __at1 sibling filename
+    @arr __bats_suite_defaults__discovery sibling filename
     @obj __at_out \
       '.runner' "bats" \
       '.root' "test" \
       '.glob' "*.bats" \
-      '.discovery' "$__at1"
+      '.discovery' "$__bats_suite_defaults__discovery"
     println "$__at_out"
   }
 }

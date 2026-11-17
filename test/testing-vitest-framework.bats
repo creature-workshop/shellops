@@ -82,8 +82,8 @@ write_vitest_list_stub() {
   setup_proj
   write_vitest_stub apps/web
 
-  @obj at1 '.project_dir' "apps/web"
-  run vitest_run_selected "$at1" "src/some.test.ts"
+  @obj paths '.project_dir' "apps/web"
+  run vitest_run_selected "$paths" "src/some.test.ts"
   assert_success
   assert_output --partial "vitest-stub run src/some.test.ts"
   assert_output --partial "$TEST_PROJ/apps/web"
@@ -170,32 +170,32 @@ write_vitest_list_stub() {
 @test "suite_schema: pins the runner const and allows only project_dir" {
   local frag
   frag="$(vitest_suite_schema)"
-  @get at2 "$frag" '.properties.runner.const'
-  assert_equal "$at2" "vitest"
-  @get at3 "$frag" '.additionalProperties'
-  assert_equal "$at3" "false"
-  @get at4 "$frag" '.properties.project_dir.type'
-  assert_equal "$at4" "string"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "vitest"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
+  @get type "$frag" '.properties.project_dir.type'
+  assert_equal "$type" "string"
   # What counts as a test file is vitest's own answer, so the fragment
   # carries no glob/root/exclude surface to drift from it.
-  @get at5 "$frag" '.properties.glob' 'absent'
-  assert_equal "$at5" "absent"
-  @get at6 "$frag" '.properties.root' 'absent'
-  assert_equal "$at6" "absent"
-  @get at7 "$frag" '.properties.exclude' 'absent'
-  assert_equal "$at7" "absent"
+  @get glob "$frag" '.properties.glob' 'absent'
+  assert_equal "$glob" "absent"
+  @get root "$frag" '.properties.root' 'absent'
+  assert_equal "$root" "absent"
+  @get exclude "$frag" '.properties.exclude' 'absent'
+  assert_equal "$exclude" "absent"
 }
 
 @test "suite_defaults: a bare vitest suite delegates discovery to vitest" {
   local d
   d="$(vitest_suite_defaults)"
-  @get at8 "$d" '.runner'
-  assert_equal "$at8" "vitest"
-  @get at9 "$d" '.project_dir'
-  assert_equal "$at9" "."
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "vitest"
+  @get project_dir "$d" '.project_dir'
+  assert_equal "$project_dir" "."
   assert_equal "$(json_at "$d" .discovery)" '["native"]'
-  @get at10 "$d" '.glob' 'absent'
-  assert_equal "$at10" "absent"
+  @get glob "$d" '.glob' 'absent'
+  assert_equal "$glob" "absent"
 }
 
 @test "strategies: vitest opts into its own native strategy" {

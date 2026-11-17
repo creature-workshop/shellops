@@ -61,11 +61,11 @@ each sharded run folded into one record.
   $1 record files, one per line
 FUN
 __testing__metrics__fold_files() {
-  @split __testing__metrics__fold_files__split_1 "$1"
-  @arr __testing__metrics__fold_files__arr_2
+  @split __testing__metrics__fold_files__files "$1"
+  @arr __testing__metrics__fold_files__empty
   @reduce __testing__metrics__fold_files__records __testing__metrics__absorb_record \
-    "$__testing__metrics__fold_files__split_1" \
-    "$__testing__metrics__fold_files__arr_2"
+    "$__testing__metrics__fold_files__files" \
+    "$__testing__metrics__fold_files__empty"
   @run_awk __testing__metrics__fold_files__out "$__testing__metrics__FOLD" \
     "$__testing__metrics__fold_files__records" \
     --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
@@ -204,8 +204,8 @@ __testing__metrics__names_review() {
     println "$__testing__metrics__names_review__out"
     return 0
   }
-  @get __testing__metrics__names_review__get_3 "$__testing__metrics__names_review__record" '.run.review' ''
-  @succeeds __testing__metrics__names_review__out [ "$__testing__metrics__names_review__get_3" = "$2" ]
+  @get __testing__metrics__names_review__review "$__testing__metrics__names_review__record" '.run.review' ''
+  @succeeds __testing__metrics__names_review__out [ "$__testing__metrics__names_review__review" = "$2" ]
   println "$__testing__metrics__names_review__out"
 }
 

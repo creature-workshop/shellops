@@ -98,15 +98,15 @@ sync_hat_label() {
   @difference __sync_hat_label__add "$__sync_hat_label__wanted" "$__sync_hat_label__current"
   @difference __sync_hat_label__remove "$__sync_hat_label__current" "$__sync_hat_label__wanted"
 
-  if @len __sync_hat_label__len_2 "$__sync_hat_label__add"; @len __sync_hat_label__len_3 "$__sync_hat_label__remove"; [ "$__sync_hat_label__len_2" -eq 0 ] && [ "$__sync_hat_label__len_3" -eq 0 ]; then
-    @join __sync_hat_label__join_4 "$__sync_hat_label__wanted" ""
-    log "Hat label already $__sync_hat_label__join_4."
+  if @len __sync_hat_label__add_count "$__sync_hat_label__add"; @len __sync_hat_label__remove_count "$__sync_hat_label__remove"; [ "$__sync_hat_label__add_count" -eq 0 ] && [ "$__sync_hat_label__remove_count" -eq 0 ]; then
+    @join __sync_hat_label__wanted_text "$__sync_hat_label__wanted" ""
+    log "Hat label already $__sync_hat_label__wanted_text."
     return 0
   fi
 
   if ! forge__reconcile_review_labels "$1" "$__sync_hat_label__add" "$__sync_hat_label__remove" > /dev/null; then
-    @join __sync_hat_label__join_5 "$__sync_hat_label__wanted" ""
-    log "Could not set the hat label to $__sync_hat_label__join_5."
+    @join __sync_hat_label__wanted_text "$__sync_hat_label__wanted" ""
+    log "Could not set the hat label to $__sync_hat_label__wanted_text."
     return 0
   fi
 
@@ -135,7 +135,7 @@ off when there were any.
 FUN
 hat_label_change_said() {
   @join __hat_label_change_said__set "$1" ""
-  if @len __hat_label_change_said__len_6 "$2"; [ "$__hat_label_change_said__len_6" -eq 0 ]; then
+  if @len __hat_label_change_said__removed_count "$2"; [ "$__hat_label_change_said__removed_count" -eq 0 ]; then
     printf 'Set the hat label to %s.\n' "$__hat_label_change_said__set"
     return 0
   fi

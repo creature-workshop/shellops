@@ -87,18 +87,18 @@ main() {
   __main__closing="$(linear__closing_ids "$__main__records")"
   __main__mentioned="$(linear__mentioned_ids "$__main__records")"
 
-  @difference __main__difference_1 "$__main__mentioned" "$__main__closing"
-  report_unclaimed "$__main__difference_1"
+  @difference __main__unclaimed "$__main__mentioned" "$__main__closing"
+  report_unclaimed "$__main__unclaimed"
 
-  if @len __main__len_2 "$__main__closing"; [ "$__main__len_2" -eq 0 ]; then
-    if @len __main__len_3 "$__main__review_numbers"; [ "$__main__len_3" -eq 0 ]; then
+  if @len __main__closing_count "$__main__closing"; [ "$__main__closing_count" -eq 0 ]; then
+    if @len __main__reviews_count "$__main__review_numbers"; [ "$__main__reviews_count" -eq 0 ]; then
       log "No code review references found in recent commits."
     fi
     log "No issues declared closed."; return 0
   fi
 
-  @join __main__join_4 "$__main__closing" ", "
-  log "Declared closed: $__main__join_4"
+  @join __main__joined "$__main__closing" ", "
+  log "Declared closed: $__main__joined"
   close_mentioned_issues "$__main__closing" "$__main__teams_json" "$__main__linear_options"
 }
 
@@ -159,12 +159,12 @@ meaning "Closes OPS-1" otherwise gets no signal that nothing happened.
 Usage: report_unclaimed "$issue_ids"
 FUN
 report_unclaimed() {
-  if @len __report_unclaimed__len_5 "$1"; [ "$__report_unclaimed__len_5" -eq 0 ]; then
+  if @len __report_unclaimed__count "$1"; [ "$__report_unclaimed__count" -eq 0 ]; then
     return 0
   fi
 
-  @join __report_unclaimed__join_6 "$1" ", "
-  log "Mentioned without a closing keyword, left open: $__report_unclaimed__join_6"
+  @join __report_unclaimed__joined "$1" ", "
+  log "Mentioned without a closing keyword, left open: $__report_unclaimed__joined"
 }
 
 : <<'FUN'
@@ -192,8 +192,8 @@ Prints the code-review numbers the pushed commit range references, as a struct
 array, deduplicated.
 FUN
 collect_review_numbers() {
-  @split __collect_review_numbers__split_7 "$(forge__code_review_refs "$(commit_text)" || true)"
-  @unique __collect_review_numbers__out "$__collect_review_numbers__split_7"
+  @split __collect_review_numbers__refs "$(forge__code_review_refs "$(commit_text)" || true)"
+  @unique __collect_review_numbers__out "$__collect_review_numbers__refs"
   println "$__collect_review_numbers__out"
 }
 
@@ -267,8 +267,8 @@ IDs is a question about that one comment, which a blob cannot answer.
 Usage: comment_sources "$comments" "$where"
 FUN
 comment_sources() {
-  @arr __comment_sources__arr_8
-  @reduce __comment_sources__out collect_comment_source "$1" "$__comment_sources__arr_8" "$2"
+  @arr __comment_sources__empty
+  @reduce __comment_sources__out collect_comment_source "$1" "$__comment_sources__empty" "$2"
   println "$__comment_sources__out"
 }
 
@@ -292,8 +292,8 @@ struct array.
 Usage: review_comments "$review_numbers" "$forge_options"
 FUN
 review_comments() {
-  @arr __review_comments__arr_9
-  @reduce __review_comments__out collect_review_comments "$1" "$__review_comments__arr_9" "$2"
+  @arr __review_comments__empty
+  @reduce __review_comments__out collect_review_comments "$1" "$__review_comments__empty" "$2"
   println "$__review_comments__out"
 }
 
@@ -309,8 +309,8 @@ as a struct array.
 Usage: review_thread_comments "$review_numbers" "$forge_options"
 FUN
 review_thread_comments() {
-  @arr __review_thread_comments__arr_11
-  @reduce __review_thread_comments__out collect_review_thread_comments "$1" "$__review_thread_comments__arr_11" "$2"
+  @arr __review_thread_comments__empty
+  @reduce __review_thread_comments__out collect_review_thread_comments "$1" "$__review_thread_comments__empty" "$2"
   println "$__review_thread_comments__out"
 }
 

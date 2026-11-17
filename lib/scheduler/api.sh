@@ -70,13 +70,13 @@ args:
   $1  The forge token
 PUB_FUN
 scheduler__landing__options() {
-  @false __scheduler__landing__options__false_1
-  @obj __scheduler__landing__options__obj_2
+  @false __scheduler__landing__options__dry_run
+  @obj __scheduler__landing__options__lease
   @obj __scheduler__landing__options__out \
     '.token' "$1" \
     '.remote' origin \
     '.branch' '' \
-    '.dry_run' "$__scheduler__landing__options__false_1" \
-    '.lease' "$__scheduler__landing__options__obj_2"
+    '.dry_run' "$__scheduler__landing__options__dry_run" \
+    '.lease' "$__scheduler__landing__options__lease"
   println "$__scheduler__landing__options__out"
 }

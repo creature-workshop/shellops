@@ -170,7 +170,7 @@ count_in_flight() {
   fi
   @get __count_in_flight__id "$3" '.id'
   __count_in_flight__run="$(agents__get_run "$4" "$__count_in_flight__id" "$__count_in_flight__run_id")" || return 1
-  if @get __count_in_flight__get_2 "$__count_in_flight__run" '.status' ''; @is_true "$(agents__run_is_terminal "$__count_in_flight__get_2")"; then
+  if @get __count_in_flight__status "$__count_in_flight__run" '.status' ''; @is_true "$(agents__run_is_terminal "$__count_in_flight__status")"; then
     @copy "$1" "$2"
   else
     @copy "$1" "$(( $2 + 1 ))"
@@ -210,19 +210,19 @@ Prints the run as a struct: what started ($1), the status ($2), and from the
 record ($3) the reviews opened and the final reply.
 FUN
 report() {
-  @get __report__get_3 "$1" '.agent_id'
-  @get __report__get_4 "$1" '.run_id'
-  @get __report__get_5 "$1" '.url' ''
-  @arr __report__arr_6
-  @get __report__get_7 "$3" '.reviews' "$__report__arr_6"
-  @get __report__get_8 "$3" '.result' ''
+  @get __report__agent_id "$1" '.agent_id'
+  @get __report__run_id "$1" '.run_id'
+  @get __report__url "$1" '.url' ''
+  @arr __report__no_reviews
+  @get __report__reviews "$3" '.reviews' "$__report__no_reviews"
+  @get __report__result "$3" '.result' ''
   @obj __report__out \
-    '.agent_id' "$__report__get_3" \
-    '.run_id'   "$__report__get_4" \
+    '.agent_id' "$__report__agent_id" \
+    '.run_id'   "$__report__run_id" \
     '.status'   "$2" \
-    '.url'      "$__report__get_5" \
-    '.reviews'  "$__report__get_7" \
-    '.result'   "$__report__get_8"
+    '.url'      "$__report__url" \
+    '.reviews'  "$__report__reviews" \
+    '.result'   "$__report__result"
   println "$__report__out"
 }
 
@@ -236,14 +236,14 @@ hand_back() {
   if ! @is_true "$ARG_HAND_BACK"; then
     return 0
   fi
-  @arr __hand_back__arr_9
-  @get __hand_back__reviews "$3" '.reviews' "$__hand_back__arr_9"
-  if @len __hand_back__len_10 "$__hand_back__reviews"; [ "$__hand_back__len_10" -eq 0 ]; then
+  @arr __hand_back__no_reviews
+  @get __hand_back__reviews "$3" '.reviews' "$__hand_back__no_reviews"
+  if @len __hand_back__count "$__hand_back__reviews"; [ "$__hand_back__count" -eq 0 ]; then
     return 0
   fi
   if ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
-    @len __hand_back__len_11 "$__hand_back__reviews"
-    warn "agents: hand-back skipped, FORGE_ADMIN_TOKEN is not set; the run opened $__hand_back__len_11 review(s)"
+    @len __hand_back__opened "$__hand_back__reviews"
+    warn "agents: hand-back skipped, FORGE_ADMIN_TOKEN is not set; the run opened $__hand_back__opened review(s)"
     return 0
   fi
   __hand_back__body="$(hand_back_body "$2" "$3")"
@@ -255,12 +255,12 @@ Prints the hand-back comment for the run that started as $1 and ended as the
 record $2: which run, where to see it, and its final reply.
 FUN
 hand_back_body() {
-  @get __hand_back_body__get_12 "$1" '.run_id'
-  @get __hand_back_body__get_13 "$1" '.agent_id'
-  @get __hand_back_body__get_14 "$1" '.url' ''
-  @get __hand_back_body__get_15 "$2" '.result' ''
+  @get __hand_back_body__run_id "$1" '.run_id'
+  @get __hand_back_body__agent_id "$1" '.agent_id'
+  @get __hand_back_body__url "$1" '.url' ''
+  @get __hand_back_body__result "$2" '.result' ''
   printf 'Opened by an automation: run %s on agent %s (%s).\n\n%s\n\nA human reads this before it lands; approve again once you have.\n' \
-    "$__hand_back_body__get_12" "$__hand_back_body__get_13" "$__hand_back_body__get_14" "$__hand_back_body__get_15"
+    "$__hand_back_body__run_id" "$__hand_back_body__agent_id" "$__hand_back_body__url" "$__hand_back_body__result"
 }
 
 : <<'FUN'
@@ -353,10 +353,10 @@ parse_args() {
       --provider) ARG_PROVIDER="$2"; shift ;;
       --env) ARG_ENV="$2"; shift ;;
       --name) ARG_NAME="$2"; shift ;;
-      --open-review) @true __parse_args__true_16; ARG_OPEN_REVIEW="$__parse_args__true_16" ;;
+      --open-review) @true __parse_args__open_review; ARG_OPEN_REVIEW="$__parse_args__open_review" ;;
       --budget) ARG_BUDGET="$2"; shift ;;
       --max-running) ARG_MAX_RUNNING="$2"; shift ;;
-      --no-hand-back) @false __parse_args__false_17; ARG_HAND_BACK="$__parse_args__false_17" ;;
+      --no-hand-back) @false __parse_args__hand_back; ARG_HAND_BACK="$__parse_args__hand_back" ;;
       --reviewer) ARG_REVIEWER="$2"; shift ;;
       --incident-team) ARG_INCIDENT_TEAM="$2"; shift ;;
       --incident-title) ARG_INCIDENT_TITLE="$2"; shift ;;

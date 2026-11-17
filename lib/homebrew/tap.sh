@@ -103,11 +103,11 @@ says when it says.
 Usage: __homebrew__tap__metadata <target> <formula> <version>
 FUN
 __homebrew__tap__metadata() {
-  @get __homebrew__tap__metadata__get_1 "$1" '.artifact' ''
+  @get __homebrew__tap__metadata__artifact "$1" '.artifact' ''
   @patch __homebrew__tap__metadata__out "$(homebrew__new_formula_metadata)" \
     '.name'     "$2" \
     '.version'  "$3" \
-    '.artifact' "$__homebrew__tap__metadata__get_1"
+    '.artifact' "$__homebrew__tap__metadata__artifact"
   println "$__homebrew__tap__metadata__out"
 }
 

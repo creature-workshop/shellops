@@ -47,21 +47,21 @@ __bump__ensure_tag_available() {
     log "Tag ${__bump__ensure_tag_available__version} already exists, advancing..."
     case "$__bump__ensure_tag_available__level" in
       major)
-        @get __bump__ensure_tag_available__get_1 "$__bump__ensure_tag_available__parsed" '.major' 0
-        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_1 + 1 ))"
+        @get __bump__ensure_tag_available__major "$__bump__ensure_tag_available__parsed" '.major' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__major + 1 ))"
         @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.major' "$__bump__ensure_tag_available__next" '.minor' 0 '.patch' 0
         ;;
       minor)
-        @get __bump__ensure_tag_available__get_2 "$__bump__ensure_tag_available__parsed" '.minor' 0
-        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_2 + 1 ))"
+        @get __bump__ensure_tag_available__minor "$__bump__ensure_tag_available__parsed" '.minor' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__minor + 1 ))"
         @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.minor' "$__bump__ensure_tag_available__next" '.patch' 0
         ;;
       pre)
         __bump__ensure_tag_available__parsed="$(__bump__move_on_tier "$__bump__ensure_tag_available__parsed")" || return 1
         ;;
       *)
-        @get __bump__ensure_tag_available__get_3 "$__bump__ensure_tag_available__parsed" '.patch' 0
-        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__get_3 + 1 ))"
+        @get __bump__ensure_tag_available__patch "$__bump__ensure_tag_available__parsed" '.patch' 0
+        __bump__ensure_tag_available__next="$(( __bump__ensure_tag_available__patch + 1 ))"
         @set __bump__ensure_tag_available__parsed "$__bump__ensure_tag_available__parsed" '.patch' "$__bump__ensure_tag_available__next"
         ;;
     esac

@@ -95,11 +95,11 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --artifacts) FLAG_ARTIFACTS_FILE="$2"; shift ;;
-      -d|--dry-run) @true __parse_args__true_1; FLAG_DRY_RUN="$__parse_args__true_1" ;;
-      -g|--github) @true __parse_args__true_2; FLAG_GITHUB="$__parse_args__true_2" ;;
+      -d|--dry-run) @true __parse_args__dry_run; FLAG_DRY_RUN="$__parse_args__dry_run" ;;
+      -g|--github) @true __parse_args__github; FLAG_GITHUB="$__parse_args__github" ;;
       -h|--help) log "$USAGE" && exit 0 ;;
       -*) log "Unknown option: $1" && log "$USAGE" && exit 1 ;;
-      *) @wrap __parse_args__wrap_3 "$1"; @push __parse_args__push_4 "$ARG_ARTIFACTS" "$__parse_args__wrap_3"; ARG_ARTIFACTS="$__parse_args__push_4" ;;
+      *) @wrap __parse_args__artifact "$1"; @push __parse_args__artifacts "$ARG_ARTIFACTS" "$__parse_args__artifact"; ARG_ARTIFACTS="$__parse_args__artifacts" ;;
     esac
     shift
   done
@@ -112,8 +112,8 @@ parse_args() {
 load_artifacts_from_json() {
   __load_artifacts_from_json__paths="$(tarball__load_artifacts "$1")" || exit 1
 
-  @split __load_artifacts_from_json__split_5 "$__load_artifacts_from_json__paths"
-  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_artifacts_from_json__split_5"
+  @split __load_artifacts_from_json__parts "$__load_artifacts_from_json__paths"
+  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_artifacts_from_json__parts"
 }
 
 require_token() {
@@ -187,12 +187,12 @@ build_github_body() {
 }
 
 publish_github() {
-  @patch __publish_github__patch_6 "$(releases__release_github_options)" \
+  @patch __publish_github__options "$(releases__release_github_options)" \
     '.tag'       "$1" \
     '.body'      "$2" \
     '.artifacts' "$ARG_ARTIFACTS" \
     '.token'     "$GITHUB_TOKEN"
-  releases__release_publish_github "$__publish_github__patch_6"
+  releases__release_publish_github "$__publish_github__options"
 }
 
 publish() {
@@ -208,8 +208,8 @@ publish() {
 
   if ! @defined "$__publish__release_id"; then
     error "Failed to create release. Response:"
-    @dump __publish__dump_7 "$__publish__release_result"
-    error "$__publish__dump_7"
+    @dump __publish__response "$__publish__release_result"
+    error "$__publish__response"
     exit 1
   fi
 
@@ -250,8 +250,8 @@ publish_gitlab() {
 
   if ! @defined "$__publish_gitlab__release_id"; then
     error "Failed to create GitLab release. Response:"
-    @dump __publish_gitlab__dump_8 "$__publish_gitlab__release_result"
-    error "$__publish_gitlab__dump_8"
+    @dump __publish_gitlab__response "$__publish_gitlab__release_result"
+    error "$__publish_gitlab__response"
     exit 1
   fi
 
@@ -290,15 +290,15 @@ print_dry_run() {
   log "--- End Notes ---"
   log ""
 
-  if @len __print_dry_run__len_9 "$ARG_ARTIFACTS"; [ "$__print_dry_run__len_9" -gt 0 ]; then
+  if @len __print_dry_run__count "$ARG_ARTIFACTS"; [ "$__print_dry_run__count" -gt 0 ]; then
     log "Artifacts:"
     @foreach __print_dry_run_artifact "$ARG_ARTIFACTS"
   fi
 }
 
 __print_dry_run_artifact() {
-  @unwrap __print_dry_run_artifact__unwrap_10 "$1"
-  log "  $__print_dry_run_artifact__unwrap_10"
+  @unwrap __print_dry_run_artifact__artifact "$1"
+  log "  $__print_dry_run_artifact__artifact"
 }
 
 : <<'DOC'

@@ -82,8 +82,8 @@ ecosystems__sync_version() {
 @foreach callback: writes version $2 through the wrapped ecosystem $1.
 FUN
 __ecosystems__sync_one() {
-  @unwrap __ecosystems__sync_one__unwrap_1 "$1"
-  kinds__call ecosystem "$__ecosystems__sync_one__unwrap_1" sync_version "$2"
+  @unwrap __ecosystems__sync_one__text "$1"
+  kinds__call ecosystem "$__ecosystems__sync_one__text" sync_version "$2"
 }
 
 : <<'PUB_FUN'
@@ -127,8 +127,8 @@ __ecosystems__require_registered() {
 See kinds__require_known.
 FUN
 __ecosystems__require_one() {
-  @unwrap __ecosystems__require_one__unwrap_4 "$1"
-  kinds__require_known ecosystem "$__ecosystems__require_one__unwrap_4"
+  @unwrap __ecosystems__require_one__text "$1"
+  kinds__require_known ecosystem "$__ecosystems__require_one__text"
 }
 
 ecosystems__load_ecosystems "$SHELLOPS_DIR/lib"

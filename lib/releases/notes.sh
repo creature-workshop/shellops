@@ -80,15 +80,16 @@ PUB_FUN
 releases__release_notes_date() {
   __releases__release_notes_date__date="$(time__get_date)"
 
-  @let "$__releases__release_notes_date__date" __releases__release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
+  @let "$__releases__release_notes_date__date" __releases__release_notes_date__ year month day day_suffix minutes ampm timezone
+  @get __releases__release_notes_date__hour "$__releases__release_notes_date__date" '.hours_12'
   printf '%s %s%s, %s %s:%s %s %s\n' \
     "$__releases__release_notes_date__month" \
     "$__releases__release_notes_date__day" \
     "$__releases__release_notes_date__day_suffix" \
     "$__releases__release_notes_date__year" \
-    "$__releases__release_notes_date__hours_12" \
+    "$__releases__release_notes_date__hour" \
     "$__releases__release_notes_date__minutes" \
     "$__releases__release_notes_date__ampm" \
     "$__releases__release_notes_date__timezone"
-  @unlet __releases__release_notes_date__ year month day day_suffix hours_12 minutes ampm timezone
+  @unlet __releases__release_notes_date__ year month day day_suffix minutes ampm timezone
 }

@@ -39,10 +39,10 @@ setup() {
   assert_success
 
   local group_count skip_count
-  @get at1 "$output" '.groups'
-  @len group_count "$at1"
-  @get at2 "$output" '.skip'
-  @len skip_count "$at2"
+  @get groups "$output" '.groups'
+  @len group_count "$groups"
+  @get skip "$output" '.skip'
+  @len skip_count "$skip"
 
   assert_equal "$group_count" "4"
   assert_equal "$skip_count" "1"
@@ -150,14 +150,14 @@ setup() {
 
   result="$(releases__create_empty_groups "$groups" "$default_group")"
 
-  @get at3 "$result" '.Critical'
-  assert_equal "$(json_of "$at3")"      '[]'
-  @get at4 "$result" '.Features'
-  assert_equal "$(json_of "$at4")"      '[]'
-  @get at5 "$result" '.Maintenance'
-  assert_equal "$(json_of "$at5")"   '[]'
-  @get at6 "$result" '.Uncategorized'
-  assert_equal "$(json_of "$at6")" '[]'
+  @get critical "$result" '.Critical'
+  assert_equal "$(json_of "$critical")"      '[]'
+  @get features "$result" '.Features'
+  assert_equal "$(json_of "$features")"      '[]'
+  @get maintenance "$result" '.Maintenance'
+  assert_equal "$(json_of "$maintenance")"   '[]'
+  @get uncategorized "$result" '.Uncategorized'
+  assert_equal "$(json_of "$uncategorized")" '[]'
 }
 
 @test "releases__create_empty_groups: default_group gets its own bucket when not a group header" {
@@ -167,14 +167,14 @@ setup() {
   local result
   result="$(releases__create_empty_groups "$groups" "$default_group")"
 
-  @get at7 "$result" '.Alpha'
-  assert_equal "$(json_of "$at7")"    '[]'
-  @get at8 "$result" '.Beta'
-  assert_equal "$(json_of "$at8")"     '[]'
-  @get at9 "$result" '.Overflow'
-  assert_equal "$(json_of "$at9")" '[]'
-  @len at10 "$result"
-  assert_equal "$at10"             "3"
+  @get alpha "$result" '.Alpha'
+  assert_equal "$(json_of "$alpha")"    '[]'
+  @get beta "$result" '.Beta'
+  assert_equal "$(json_of "$beta")"     '[]'
+  @get overflow "$result" '.Overflow'
+  assert_equal "$(json_of "$overflow")" '[]'
+  @len count "$result"
+  assert_equal "$count"             "3"
 }
 
 make_pr() {
@@ -199,10 +199,10 @@ make_pr() {
   result="$(releases__group_prs "$prs")"
   @get entries "$result" '.Critical'
 
-  @len at11 "$entries"
-  assert_equal "$at11" "1"
-  @get at12 "$(json_at "$entries" '.[0]')" '.title'
-  assert_equal "$at12" "Hotfix"
+  @len count "$entries"
+  assert_equal "$count" "1"
+  @get title "$(json_at "$entries" '.[0]')" '.title'
+  assert_equal "$title" "Hotfix"
 }
 
 @test "releases__group_prs: PR with second-group label lands in Features" {
@@ -214,10 +214,10 @@ make_pr() {
   result="$(releases__group_prs "$prs")"
   @get entries "$result" '.Features'
 
-  @len at13 "$entries"
-  assert_equal "$at13" "1"
-  @get at14 "$(json_at "$entries" '.[0]')" '.title'
-  assert_equal "$at14" "Fix crash"
+  @len count "$entries"
+  assert_equal "$count" "1"
+  @get title "$(json_at "$entries" '.[0]')" '.title'
+  assert_equal "$title" "Fix crash"
 }
 
 @test "releases__group_prs: PR with labels in two groups lands in higher-priority group" {
@@ -228,12 +228,12 @@ make_pr() {
   local result
   result="$(releases__group_prs "$prs")"
 
-  @get at15 "$result" '.Critical'
-  @len at16 "$at15"
-  assert_equal "$at16" "1"
-  @get at17 "$result" '.Features'
-  @len at18 "$at17"
-  assert_equal "$at18" "0"
+  @get critical "$result" '.Critical'
+  @len count "$critical"
+  assert_equal "$count" "1"
+  @get features "$result" '.Features'
+  @len count "$features"
+  assert_equal "$count" "0"
 }
 
 @test "releases__group_prs: PR with skip label is excluded entirely" {
@@ -244,18 +244,18 @@ make_pr() {
   local result
   result="$(releases__group_prs "$prs")"
 
-  @get at19 "$result" '.Critical'
-  @len at20 "$at19"
-  assert_equal "$at20"      "0"
-  @get at21 "$result" '.Features'
-  @len at22 "$at21"
-  assert_equal "$at22"      "0"
-  @get at23 "$result" '.Maintenance'
-  @len at24 "$at23"
-  assert_equal "$at24"   "0"
-  @get at25 "$result" '.Uncategorized'
-  @len at26 "$at25"
-  assert_equal "$at26" "0"
+  @get critical "$result" '.Critical'
+  @len count "$critical"
+  assert_equal "$count"      "0"
+  @get features "$result" '.Features'
+  @len count "$features"
+  assert_equal "$count"      "0"
+  @get maintenance "$result" '.Maintenance'
+  @len count "$maintenance"
+  assert_equal "$count"   "0"
+  @get uncategorized "$result" '.Uncategorized'
+  @len count "$uncategorized"
+  assert_equal "$count" "0"
 }
 
 @test "releases__group_prs: PR with no recognized labels lands in default group" {
@@ -266,9 +266,9 @@ make_pr() {
   local result
   result="$(releases__group_prs "$prs")"
 
-  @get at27 "$result" '.Uncategorized'
-  @len at28 "$at27"
-  assert_equal "$at28" "1"
+  @get uncategorized "$result" '.Uncategorized'
+  @len count "$uncategorized"
+  assert_equal "$count" "1"
 }
 
 @test "releases__group_prs: extra labels are preserved as inline labels" {
@@ -296,18 +296,18 @@ make_pr() {
   local result
   result="$(releases__group_prs "$prs")"
 
-  @get at29 "$result" '.Critical'
-  @len at30 "$at29"
-  assert_equal "$at30"      "1"
-  @get at31 "$result" '.Features'
-  @len at32 "$at31"
-  assert_equal "$at32"      "1"
-  @get at33 "$result" '.Maintenance'
-  @len at34 "$at33"
-  assert_equal "$at34"   "1"
-  @get at35 "$result" '.Uncategorized'
-  @len at36 "$at35"
-  assert_equal "$at36" "1"
+  @get critical "$result" '.Critical'
+  @len count "$critical"
+  assert_equal "$count"      "1"
+  @get features "$result" '.Features'
+  @len count "$features"
+  assert_equal "$count"      "1"
+  @get maintenance "$result" '.Maintenance'
+  @len count "$maintenance"
+  assert_equal "$count"   "1"
+  @get uncategorized "$result" '.Uncategorized'
+  @len count "$uncategorized"
+  assert_equal "$count" "1"
 }
 
 @test "releases__format_bullet: formats with inline labels" {
@@ -359,10 +359,10 @@ make_pr() {
     '.review_number' "10" \
     '.author' "dev" \
     '.inline_labels' '[]'
-  @push at37 "[]" "$pr"
+  @push features "[]" "$pr"
   @set grouped "{}" \
     '.Critical' '[]' \
-    '.Features' "$at37" \
+    '.Features' "$features" \
     '.Maintenance' '[]'
 
   local doc
@@ -387,11 +387,11 @@ make_pr() {
     '.review_number' "2" \
     '.author' "bob" \
     '.inline_labels' '[]'
-  @push at38 "[]" "$critical_pr"
-  @push at39 "[]" "$feature_pr"
+  @push critical "[]" "$critical_pr"
+  @push features "[]" "$feature_pr"
   @set grouped "{}" \
-    '.Critical' "$at38" \
-    '.Features' "$at39" \
+    '.Critical' "$critical" \
+    '.Features' "$features" \
     '.Maintenance' '[]'
 
   local doc
@@ -439,10 +439,10 @@ make_pr() {
 
   run releases__fetch_review "0" "fake-token"
   assert_success
-  @get at40 "$output" '.review_number'
-  assert_equal "$at40" "0"
-  @get at41 "$output" '.title'
-  assert_equal "$at41"     "Zero PR"
+  @get review_number "$output" '.review_number'
+  assert_equal "$review_number" "0"
+  @get title "$output" '.title'
+  assert_equal "$title"     "Zero PR"
 }
 
 @test "releases__fetch_review: returns normalized PR object from API response" {
@@ -458,12 +458,12 @@ make_pr() {
   run releases__fetch_review "42" "fake-token"
   assert_success
 
-  @get at42 "$output" '.review_number'
-  assert_equal "$at42" "42"
-  @get at43 "$output" '.title'
-  assert_equal "$at43"     "Add feature"
-  @get at44 "$output" '.author'
-  assert_equal "$at44"    "alice"
+  @get review_number "$output" '.review_number'
+  assert_equal "$review_number" "42"
+  @get title "$output" '.title'
+  assert_equal "$title"     "Add feature"
+  @get author "$output" '.author'
+  assert_equal "$author"    "alice"
   assert_equal "$(json_at "$output" .labels)" '["enhancement","godot"]'
 }
 
@@ -491,17 +491,17 @@ make_pr() {
   first="$(json_at "$output" '.[0]')"
   second="$(json_at "$output" '.[1]')"
 
-  @get at45 "$first" '.review_number'
-  assert_equal "$at45" "10"
-  @get at46 "$first" '.title'
-  assert_equal "$at46"     "Feature A"
-  @get at47 "$first" '.author'
-  assert_equal "$at47"    "alice"
+  @get first_review_number "$first" '.review_number'
+  assert_equal "$first_review_number" "10"
+  @get title "$first" '.title'
+  assert_equal "$title"     "Feature A"
+  @get author "$first" '.author'
+  assert_equal "$author"    "alice"
 
-  @get at48 "$second" '.review_number'
-  assert_equal "$at48" "20"
-  @get at49 "$second" '.title'
-  assert_equal "$at49"     "Fix B"
-  @get at50 "$second" '.author'
-  assert_equal "$at50"    "bob"
+  @get second_review_number "$second" '.review_number'
+  assert_equal "$second_review_number" "20"
+  @get second_title "$second" '.title'
+  assert_equal "$second_title"     "Fix B"
+  @get second_author "$second" '.author'
+  assert_equal "$second_author"    "bob"
 }

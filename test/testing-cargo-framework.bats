@@ -234,24 +234,24 @@ mock_workspace_members() {
 @test "suite_schema: pins the runner const and exposes no glob (package-based)" {
   local frag
   frag="$(cargo_suite_schema)"
-  @get at1 "$frag" '.properties.runner.const'
-  assert_equal "$at1" "cargo"
-  @get at2 "$frag" '.additionalProperties'
-  assert_equal "$at2" "false"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "cargo"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
   # Cargo selects by package, not file glob: it must NOT expose bats's layout.
-  @get at3 "$frag" '.properties.glob' 'absent'
-  assert_equal "$at3" "absent"
-  @get at4 "$frag" '.properties.root' 'absent'
-  assert_equal "$at4" "absent"
+  @get glob "$frag" '.properties.glob' 'absent'
+  assert_equal "$glob" "absent"
+  @get root "$frag" '.properties.root' 'absent'
+  assert_equal "$root" "absent"
 }
 
 @test "suite_defaults: a bare cargo suite gathers Rust sources for the package walk" {
   local d
   d="$(cargo_suite_defaults)"
-  @get at5 "$d" '.runner'
-  assert_equal "$at5" "cargo"
-  @get at6 "$d" '.glob'
-  assert_equal "$at6" "*.rs"
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "cargo"
+  @get glob "$d" '.glob'
+  assert_equal "$glob" "*.rs"
   assert_equal "$(json_at "$d" .discovery)" '["native"]'
 }
 
@@ -259,22 +259,22 @@ mock_workspace_members() {
   # The opt-in lives in cargo_strategies, not the fragment: the composer
   # generates cargo's discovery enum as "default" plus these opted-in strategies,
   # so the bare fragment carries no discovery property of its own.
-  @get at7 "$(cargo_suite_schema)" '.properties.discovery' 'absent'
-  assert_equal "$at7" "absent"
+  @get discovery "$(cargo_suite_schema)" '.properties.discovery' 'absent'
+  assert_equal "$discovery" "absent"
   assert_equal "$(json_of "$(cargo_strategies)")" '["native"]'
 }
 
 @test "ignore_patterns: a string is one pattern, a list is itself, empties drop out" {
-  @obj at8 '.ignore' 'src/bin/*'
-  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$at8")" ','
+  @obj paths '.ignore' 'src/bin/*'
+  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$paths")" ','
   assert_output "src/bin/*"
 
-  @arr at9 a '' b
-  @obj at10 '.ignore' "$at9"
-  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$at10")" ','
+  @arr ignore a '' b
+  @obj first '.ignore' "$ignore"
+  run printing @join "$(testing__frameworks__cargo__ignore_patterns "$first")" ','
   assert_output "a,b"
 
-  @obj at11 '.runner' cargo
-  run printing @len "$(testing__frameworks__cargo__ignore_patterns "$at11")"
+  @obj runner '.runner' cargo
+  run printing @len "$(testing__frameworks__cargo__ignore_patterns "$runner")"
   assert_output "0"
 }

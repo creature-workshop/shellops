@@ -40,8 +40,8 @@ strings, empty when the head is within all of them.
 PUB_FUN
 profile__breaches() {
   @arr __profile__gate__FOUND
-  @keys __profile__breaches__keys_1 "$2"
-  @foreach __profile__gate__profiler_breaches "$__profile__breaches__keys_1" "$1" "$2" "$3"
+  @keys __profile__breaches__keys "$2"
+  @foreach __profile__gate__profiler_breaches "$__profile__breaches__keys" "$1" "$2" "$3"
   println "$__profile__gate__FOUND"
 }
 
@@ -53,13 +53,13 @@ wrapped <profiler>.
 FUN
 __profile__gate__profiler_breaches() {
   @unwrap __profile__gate__profiler_breaches__name "$1"
-  @get __profile__gate__profiler_breaches__get_2 "$3" "$__profile__gate__profiler_breaches__name"
-  @arr __profile__gate__profiler_breaches__arr_3
-  @get __profile__gate__profiler_breaches__get_4 "$2" "$__profile__gate__profiler_breaches__name" "$__profile__gate__profiler_breaches__arr_3"
+  @get __profile__gate__profiler_breaches__head "$3" "$__profile__gate__profiler_breaches__name"
+  @arr __profile__gate__profiler_breaches__no_rows
+  @get __profile__gate__profiler_breaches__base "$2" "$__profile__gate__profiler_breaches__name" "$__profile__gate__profiler_breaches__no_rows"
   @foreachi __profile__gate__command_breaches \
-    "$__profile__gate__profiler_breaches__get_2" \
+    "$__profile__gate__profiler_breaches__head" \
     "$__profile__gate__profiler_breaches__name" \
-    "$__profile__gate__profiler_breaches__get_4" \
+    "$__profile__gate__profiler_breaches__base" \
     "$4"
 }
 
@@ -74,10 +74,10 @@ FUN
 __profile__gate__command_breaches() {
   @get __profile__gate__command_breaches__command "$1" '.command'
   __profile__gate__command_breaches__ceilings="$(profile__ceilings "$5" "$3" "$__profile__gate__command_breaches__command")"
-  @keys __profile__gate__command_breaches__keys_5 "$1"
-  @foreach __profile__gate__measure_breaches "$__profile__gate__command_breaches__keys_5" "$1" "$2" "$4" "$__profile__gate__command_breaches__ceilings"
-  @keys __profile__gate__command_breaches__keys_6 "$__profile__gate__command_breaches__ceilings"
-  @foreach __profile__gate__unreported_ceiling "$__profile__gate__command_breaches__keys_6" "$1" "$3"
+  @keys __profile__gate__command_breaches__keys "$1"
+  @foreach __profile__gate__measure_breaches "$__profile__gate__command_breaches__keys" "$1" "$2" "$4" "$__profile__gate__command_breaches__ceilings"
+  @keys __profile__gate__command_breaches__ceilings_keys "$__profile__gate__command_breaches__ceilings"
+  @foreach __profile__gate__unreported_ceiling "$__profile__gate__command_breaches__ceilings_keys" "$1" "$3"
   __profile__gate__exit_breach "$1" "$2" "$4"
 }
 
@@ -132,11 +132,11 @@ nothing is noticed.
 FUN
 __profile__gate__unreported_ceiling() {
   @unwrap __profile__gate__unreported_ceiling__measure "$1"
-  if @get __profile__gate__unreported_ceiling__get_7 "$2" "$__profile__gate__unreported_ceiling__measure" ''; @defined "$__profile__gate__unreported_ceiling__get_7"; then
+  if @get __profile__gate__unreported_ceiling__reported "$2" "$__profile__gate__unreported_ceiling__measure" ''; @defined "$__profile__gate__unreported_ceiling__reported"; then
     return 0
   fi
-  @get __profile__gate__unreported_ceiling__get_8 "$2" '.command'
-  __profile__gate__add_breach "ops $__profile__gate__unreported_ceiling__get_8: profiling.yaml names a measure '$__profile__gate__unreported_ceiling__measure' that $3 does not report"
+  @get __profile__gate__unreported_ceiling__command "$2" '.command'
+  __profile__gate__add_breach "ops $__profile__gate__unreported_ceiling__command: profiling.yaml names a measure '$__profile__gate__unreported_ceiling__measure' that $3 does not report"
 }
 
 : <<'FUN'
@@ -154,8 +154,8 @@ __profile__gate__exit_breach() {
     return 0
   fi
   __profile__gate__exit_breach__how="$(profile__exit_phrase "$__profile__gate__exit_breach__head")"
-  @get __profile__gate__exit_breach__get_9 "$1" '.command'
-  __profile__gate__add_breach "ops $__profile__gate__exit_breach__get_9: $__profile__gate__exit_breach__how"
+  @get __profile__gate__exit_breach__command "$1" '.command'
+  __profile__gate__add_breach "ops $__profile__gate__exit_breach__command: $__profile__gate__exit_breach__how"
 }
 
 : <<'FUN'

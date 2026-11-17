@@ -23,11 +23,11 @@ PUB_FUN
 rust__assert_cargo_tool() {
   __rust__assert_cargo_tool__crate="${1:?usage: rust__assert_cargo_tool <crate>}"
 
-  @obj __rust__assert_cargo_tool__obj_1 '.version' '<version>' '.args' '--disable-strategies compile'
+  @obj __rust__assert_cargo_tool__spec '.version' '<version>' '.args' '--disable-strategies compile'
   self__assert_tool \
     "$__rust__assert_cargo_tool__crate" \
     cargo-binstall \
-    "$__rust__assert_cargo_tool__obj_1"
+    "$__rust__assert_cargo_tool__spec"
 }
 
 : <<'PUB_FUN'

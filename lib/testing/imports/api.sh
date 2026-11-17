@@ -41,10 +41,10 @@ testing__imports__import_edges() {
     "$PROJ" \
     "$__testing__imports__TESTING_IMPORT_EDGES_PATHS"
   )" || return 1
-  @arr __testing__imports__import_edges__arr_1
+  @arr __testing__imports__import_edges__empty
   @reduce __testing__imports__TESTING_IMPORT_EDGES_READ __testing__imports__edges_of_language \
     "$(testing__imports__provider_languages)" \
-    "$__testing__imports__import_edges__arr_1" \
+    "$__testing__imports__import_edges__empty" \
     "$__testing__imports__TESTING_IMPORT_EDGES_LINES" || return 1
 
   @run_awk __testing__imports__import_edges__out "$__testing__imports__EDGES_AMONG" \

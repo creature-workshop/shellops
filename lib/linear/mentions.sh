@@ -122,8 +122,8 @@ written at WHERE. The prompt comment adds nothing.
 Usage: __linear__mentions__comment_sources "$comments" comment
 FUN
 __linear__mentions__comment_sources() {
-  @arr __linear__mentions__comment_sources__arr_1
-  @reduce __linear__mentions__comment_sources__out __linear__mentions__add_comment_source "$1" "$__linear__mentions__comment_sources__arr_1" "$2"
+  @arr __linear__mentions__comment_sources__empty
+  @reduce __linear__mentions__comment_sources__out __linear__mentions__add_comment_source "$1" "$__linear__mentions__comment_sources__empty" "$2"
   println "$__linear__mentions__comment_sources__out"
 }
 
@@ -160,7 +160,7 @@ linear__resolve_mentions() {
     println "$__linear__resolve_mentions__out"
     return 0
   fi
-  if @len __linear__resolve_mentions__len_2 "$1"; [ "$__linear__resolve_mentions__len_2" -eq 0 ]; then
+  if @len __linear__resolve_mentions__count "$1"; [ "$__linear__resolve_mentions__count" -eq 0 ]; then
     @arr __linear__resolve_mentions__out
     println "$__linear__resolve_mentions__out"
     return 0

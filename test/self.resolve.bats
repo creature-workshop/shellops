@@ -37,22 +37,22 @@ declare_tools_git() {
 
   run self__resolve__imports
   assert_success
-  @get at1 "$output" '.strata.commit'
-  assert_equal "$at1" "$STRATA"
-  @get at2 "$output" '.strata.repository' none
-  assert_equal "$at2" "none"
-  @get at3 "$output" '."shell-logs".commit'
-  assert_equal "$at3" "$LOGS"
-  @get at4 "$output" '."shell-logs".via'
-  assert_equal "$at4" "strata"
-  @get at5 "$output" '."shell-logs".mount'
-  assert_equal "$at5" "shell/.logs"
-  @get at6 "$output" '."shell-logs".repository' none
-  assert_equal "$at6" "none"
-  @get at7 "$output" '.shellops' none
-  assert_equal "$at7" "none"
-  @len at8 "$output"
-  assert_equal "$at8" 2
+  @get commit "$output" '.strata.commit'
+  assert_equal "$commit" "$STRATA"
+  @get repository "$output" '.strata.repository' none
+  assert_equal "$repository" "none"
+  @get shell_commit "$output" '."shell-logs".commit'
+  assert_equal "$shell_commit" "$LOGS"
+  @get via "$output" '."shell-logs".via'
+  assert_equal "$via" "strata"
+  @get mount "$output" '."shell-logs".mount'
+  assert_equal "$mount" "shell/.logs"
+  @get shell_repository "$output" '."shell-logs".repository' none
+  assert_equal "$shell_repository" "none"
+  @get shellops "$output" '.shellops' none
+  assert_equal "$shellops" "none"
+  @len count "$output"
+  assert_equal "$count" 2
   assert [ -f "$HOST/.ops/cache/strata/$STRATA/shell/silt/api.sh" ]
   assert [ -f "$HOST/.ops/cache/shell-logs/$LOGS/shell/log/api.sh" ]
 }
@@ -62,18 +62,18 @@ declare_tools_git() {
 
   run self__resolve__imports
   assert_success
-  @get at9 "$output" '.tool.commit'
-  assert_equal "$at9" "$TOOL"
-  @get at10 "$output" '.helper.commit'
-  assert_equal "$at10" "$HELPER"
-  @get at11 "$output" '.helper.via'
-  assert_equal "$at11" "tool"
-  @get at12 "$output" '.helper.mount' none
-  assert_equal "$at12" "none"
-  @get at13 "$output" '.shellops' none
-  assert_equal "$at13" "none"
-  @len at14 "$output"
-  assert_equal "$at14" 2
+  @get commit "$output" '.tool.commit'
+  assert_equal "$commit" "$TOOL"
+  @get helper_commit "$output" '.helper.commit'
+  assert_equal "$helper_commit" "$HELPER"
+  @get via "$output" '.helper.via'
+  assert_equal "$via" "tool"
+  @get mount "$output" '.helper.mount' none
+  assert_equal "$mount" "none"
+  @get shellops "$output" '.shellops' none
+  assert_equal "$shellops" "none"
+  @len count "$output"
+  assert_equal "$count" 2
 }
 
 @test "self__resolve__imports: a dependency whose lock records no imports contributes the submodules it pins, as one without a lock does" {
@@ -82,18 +82,18 @@ declare_tools_git() {
 
   run self__resolve__imports
   assert_success
-  @get at15 "$output" '.strata.commit'
-  assert_equal "$at15" "$TOOLS_ONLY"
-  @get at16 "$output" '."shell-logs".commit'
-  assert_equal "$at16" "$LOGS"
-  @get at17 "$output" '."shell-logs".via'
-  assert_equal "$at17" "strata"
-  @get at18 "$output" '."shell-logs".mount'
-  assert_equal "$at18" "shell/.logs"
-  @get at19 "$output" '.shellops' none
-  assert_equal "$at19" "none"
-  @len at20 "$output"
-  assert_equal "$at20" 2
+  @get commit "$output" '.strata.commit'
+  assert_equal "$commit" "$TOOLS_ONLY"
+  @get shell_commit "$output" '."shell-logs".commit'
+  assert_equal "$shell_commit" "$LOGS"
+  @get via "$output" '."shell-logs".via'
+  assert_equal "$via" "strata"
+  @get mount "$output" '."shell-logs".mount'
+  assert_equal "$mount" "shell/.logs"
+  @get shellops "$output" '.shellops' none
+  assert_equal "$shellops" "none"
+  @len count "$output"
+  assert_equal "$count" 2
 }
 
 @test "self__resolve__imports: the git channel of tools.yaml is the toolchain's, so it contributes nothing and is not fetched here" {
@@ -109,8 +109,8 @@ declare_tools_git() {
   declare_imports "strata:" "  commit: $STRATA" "shell-logs:" "  commit: $LOGS"
   run self__resolve__imports
   assert_success
-  @len at22 "$output"
-  assert_equal "$at22" 2
+  @len count "$output"
+  assert_equal "$count" 2
 
   mkdir -p "$FORGE/again"
   __other="$(git__trees__fixture_published "$FORGE/again/shell-logs.git" shell/log/api.sh '# another logger')"
@@ -142,8 +142,8 @@ declare_tools_git() {
 
   run bash -uc 'unset IFS; source "$SHELLOPS_DIR/.envrc"; import "$SHELLOPS_DIR/lib/self/resolve.sh"; self__resolve__imports'
   assert_success
-  @get at24 "$output" '.strata.commit'
-  assert_equal "$at24" "$STRATA"
-  @get at25 "$output" '."shell-logs".via'
-  assert_equal "$at25" "strata"
+  @get commit "$output" '.strata.commit'
+  assert_equal "$commit" "$STRATA"
+  @get via "$output" '."shell-logs".via'
+  assert_equal "$via" "strata"
 }

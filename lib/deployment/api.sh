@@ -103,8 +103,8 @@ __deployment__require_target() {
   if @is_true "$(kinds__registered deployment "$__deployment__require_target__name")"; then
     return 0
   fi
-  @join __deployment__require_target__join_1 "$(deployment__names)" ', '
-  error "Unknown deployment target: $__deployment__require_target__name. Expected one of: $__deployment__require_target__join_1."
+  @join __deployment__require_target__joined "$(deployment__names)" ', '
+  error "Unknown deployment target: $__deployment__require_target__name. Expected one of: $__deployment__require_target__joined."
   return 1
 }
 
@@ -154,8 +154,8 @@ usage: deployment__declared_needs
 PUB_FUN
 deployment__declared_needs() {
   __deployment__declared_needs__targets="$(deployment__targets)" || return 1
-  @arr __deployment__declared_needs__arr_2
-  @reduce __deployment__declared_needs__out __deployment__collect_needs "$__deployment__declared_needs__targets" "$__deployment__declared_needs__arr_2"
+  @arr __deployment__declared_needs__empty
+  @reduce __deployment__declared_needs__out __deployment__collect_needs "$__deployment__declared_needs__targets" "$__deployment__declared_needs__empty"
   println "$__deployment__declared_needs__out"
 }
 

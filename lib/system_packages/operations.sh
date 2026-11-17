@@ -152,7 +152,7 @@ __system_packages__version_available() {
   __system_packages__version_available__stderr="$(cat "$__system_packages__version_available__stderr_file")"
   rm -f "$__system_packages__version_available__stderr_file"
 
-  if @equals __system_packages__version_available__equals_1 "$__system_packages__version_available__status" 0; @is_true "$__system_packages__version_available__equals_1"; then
+  if @equals __system_packages__version_available__present "$__system_packages__version_available__status" 0; @is_true "$__system_packages__version_available__present"; then
     __system_packages__listing_offers "$__system_packages__version_available__listing" "$3"
     return 0
   fi

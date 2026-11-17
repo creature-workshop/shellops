@@ -50,8 +50,8 @@ setup() {
 
   run kinds__registered widget demo-load
   assert_output true
-  @len at1 "$(kinds__names widget)"
-  assert_equal "$at1" 1
+  @len count "$(kinds__names widget)"
+  assert_equal "$count" 1
   run demo_load_run a b
   assert_output "ran 2"
 }
@@ -188,8 +188,8 @@ setup() {
 
   run kinds__registered gadget flat
   assert_output true
-  @len at2 "$(kinds__names gadget)"
-  assert_equal "$at2" 1
+  @len count "$(kinds__names gadget)"
+  assert_equal "$count" 1
   run kinds__call gadget flat run a b
   assert_output "ran 2"
   run kinds__answers gadget flat report

@@ -83,8 +83,8 @@ toolchain__channel__load_all() {
 @foreach callback: records the aliases of the wrapped channel <name>.
 FUN
 __toolchain__channel__record_wrapped_aliases() {
-  @unwrap __toolchain__channel__record_wrapped_aliases__unwrap_1 "$1"
-  __toolchain__channel__record_aliases "$__toolchain__channel__record_wrapped_aliases__unwrap_1"
+  @unwrap __toolchain__channel__record_wrapped_aliases__text "$1"
+  __toolchain__channel__record_aliases "$__toolchain__channel__record_wrapped_aliases__text"
 }
 
 : <<'FUN'
@@ -96,8 +96,8 @@ __toolchain__channel__record_aliases() {
     return 0
   fi
 
-  @join __toolchain__channel__record_aliases__join_2 "$(kinds__call channel "$1" aliases)" ' '
-  for __toolchain__channel__record_aliases__alias in $__toolchain__channel__record_aliases__join_2; do
+  @join __toolchain__channel__record_aliases__joined "$(kinds__call channel "$1" aliases)" ' '
+  for __toolchain__channel__record_aliases__alias in $__toolchain__channel__record_aliases__joined; do
     __toolchain__channel__record_alias "$__toolchain__channel__record_aliases__alias" "$1"
   done
 }
@@ -311,8 +311,8 @@ toolchain's awk programs join a tool to its channel's needs in one read.
       ->  {"npm":{"dependency":"node"},"script":{},"local":{}, ...}
 PUB_FUN
 toolchain__channel__table() {
-  @obj __toolchain__channel__table__obj_3
-  @reduce __toolchain__channel__table__out __toolchain__channel__table_row "$(toolchain__channel__known_names)" "$__toolchain__channel__table__obj_3"
+  @obj __toolchain__channel__table__empty
+  @reduce __toolchain__channel__table__out __toolchain__channel__table_row "$(toolchain__channel__known_names)" "$__toolchain__channel__table__empty"
   println "$__toolchain__channel__table__out"
 }
 

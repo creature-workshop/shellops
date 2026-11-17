@@ -17,13 +17,13 @@ missing one before failing.
 usage: env__require VERCEL_TOKEN VERCEL_ORG_ID
 PUB_FUN
 env__require() {
-  @arr __env__require__arr_1 "$@"
-  @arr __env__require__arr_2
+  @arr __env__require__names "$@"
+  @arr __env__require__empty
   @reduce __env__require__missing __env__collect_missing \
-      "$__env__require__arr_1" \
-      "$__env__require__arr_2"
+      "$__env__require__names" \
+      "$__env__require__empty"
 
-  if @len __env__require__len_3 "$__env__require__missing"; [ "$__env__require__len_3" -eq 0 ]; then
+  if @len __env__require__count "$__env__require__missing"; [ "$__env__require__count" -eq 0 ]; then
     return 0
   fi
 
@@ -52,6 +52,6 @@ __env__collect_missing() {
 }
 
 __env__report_missing() {
-  @unwrap __env__report_missing__unwrap_4 "$1"
-  error "$__env__report_missing__unwrap_4 is not set"
+  @unwrap __env__report_missing__text "$1"
+  error "$__env__report_missing__text is not set"
 }

@@ -31,8 +31,8 @@ is_count() {
 FIX
 )"
 
-  @obj at1
-  run structs__lint__no_spelling_tests "$at1" "$__f"
+  @obj empty
+  run structs__lint__no_spelling_tests "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:3:"
   assert_output --partial "$__f:4:"
@@ -63,8 +63,8 @@ trailing() {
 FIX
 )"
 
-  @obj at2
-  run structs__lint__no_spelling_tests "$at2" "$__f"
+  @obj empty
+  run structs__lint__no_spelling_tests "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
   assert_output --partial "$__f:6:"
@@ -80,8 +80,8 @@ is_port() {
 FIX
 )"
 
-  @obj at3
-  run structs__lint__no_spelling_tests "$at3" "$__f"
+  @obj empty
+  run structs__lint__no_spelling_tests "$empty" "$__f"
   assert_failure
   assert_output --partial "$__f:2:"
 }
@@ -107,8 +107,8 @@ count() {
 FIX
 )"
 
-  @obj at4
-  run structs__lint__no_spelling_tests "$at4" "$__plugin" "$__doc"
+  @obj empty
+  run structs__lint__no_spelling_tests "$empty" "$__plugin" "$__doc"
   assert_success
 }
 
@@ -128,8 +128,8 @@ count() {
 FIX
 )"
 
-  @obj at5
-  run structs__lint__no_spelling_tests "$at5" "$__f"
+  @obj empty
+  run structs__lint__no_spelling_tests "$empty" "$__f"
   assert_failure
   refute_output --partial "$__f:4:"
   assert_output --partial "$__f:9:"
@@ -148,8 +148,8 @@ FIX
   esac
 }'
 
-  @obj at6 '.added_only' true
-  run structs__lint__no_spelling_tests "$at6" "$STAGED_FILE"
+  @obj added_only '.added_only' true
+  run structs__lint__no_spelling_tests "$added_only" "$STAGED_FILE"
   assert_failure
   assert_output --partial 'mod.sh:4:    [0-9]*) return 0 ;;'
   refute_output --partial 'mod.sh:3:'

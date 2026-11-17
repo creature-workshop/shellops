@@ -114,23 +114,23 @@ write_node_stub() {
 @test "suite_schema: pins the runner const and the file-layout fields" {
   local frag
   frag="$(node_test_suite_schema)"
-  @get at1 "$frag" '.properties.runner.const'
-  assert_equal "$at1" "node_test"
-  @get at2 "$frag" '.additionalProperties'
-  assert_equal "$at2" "false"
-  @get at3 "$frag" '.properties.root.type'
-  assert_equal "$at3" "string"
+  @get runner_const "$frag" '.properties.runner.const'
+  assert_equal "$runner_const" "node_test"
+  @get additional_properties "$frag" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
+  @get type "$frag" '.properties.root.type'
+  assert_equal "$type" "string"
 }
 
 @test "suite_defaults: *.test.js anywhere under the root" {
   local d
   d="$(node_test_suite_defaults)"
-  @get at4 "$d" '.runner'
-  assert_equal "$at4" "node_test"
-  @get at5 "$d" '.root'
-  assert_equal "$at5" "."
-  @get at6 "$d" '.glob'
-  assert_equal "$at6" "*.test.js"
+  @get runner "$d" '.runner'
+  assert_equal "$runner" "node_test"
+  @get root "$d" '.root'
+  assert_equal "$root" "."
+  @get glob "$d" '.glob'
+  assert_equal "$glob" "*.test.js"
   assert_equal "$(json_at "$d" .discovery)" '["sibling","filename"]'
 }
 

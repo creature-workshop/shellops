@@ -34,8 +34,8 @@ __agents__headless__reviews() {
     return 0
   fi
   while read -r __agents__headless__reviews__url; do
-    @wrap __agents__headless__reviews__wrap_1 "$__agents__headless__reviews__url"
-    @push __agents__headless__reviews__urls "$__agents__headless__reviews__urls" "$__agents__headless__reviews__wrap_1"
+    @wrap __agents__headless__reviews__wrapped "$__agents__headless__reviews__url"
+    @push __agents__headless__reviews__urls "$__agents__headless__reviews__urls" "$__agents__headless__reviews__wrapped"
   done <<EOF
 $(grep -oE "$__agents__headless__REVIEW_URL" "$1/out" | sort -u)
 EOF

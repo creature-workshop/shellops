@@ -29,8 +29,8 @@ agents__headless__with_model() {
     println "$1"
     return 0
   fi
-  @wrap __agents__headless__with_model__wrap_1 "$__agents__headless__with_model__model"
-  @push __agents__headless__with_model__out "$1" '.' --model "$__agents__headless__with_model__wrap_1"
+  @wrap __agents__headless__with_model__wrapped_model "$__agents__headless__with_model__model"
+  @push __agents__headless__with_model__out "$1" '.' --model "$__agents__headless__with_model__wrapped_model"
   println "$__agents__headless__with_model__out"
 }
 
@@ -51,8 +51,8 @@ agents__headless__with_option() {
     println "$1"
     return 0
   fi
-  @wrap __agents__headless__with_option__wrap_2 "$__agents__headless__with_option__value"
-  @push __agents__headless__with_option__out "$1" '.' "$5" "$__agents__headless__with_option__wrap_2"
+  @wrap __agents__headless__with_option__wrapped_value "$__agents__headless__with_option__value"
+  @push __agents__headless__with_option__out "$1" '.' "$5" "$__agents__headless__with_option__wrapped_value"
   println "$__agents__headless__with_option__out"
 }
 

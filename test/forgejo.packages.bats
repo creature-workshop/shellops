@@ -66,8 +66,8 @@ setup() {
   http_mock_enqueue '{}'
   http_mock_enqueue_error 409 '{"message":"file already exists"}'
 
-  @arr at1 "$FILE" "$OTHER"
-  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$at1"
+  @arr value "$FILE" "$OTHER"
+  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$value"
   assert_success
   assert_equal "$(json_of "$output")" '{"uploaded":1,"present":1}'
   grep -q "tool-1.0.0-other.tar.gz is already in the registry" <<< "$stderr"
@@ -80,7 +80,7 @@ setup() {
 @test "forgejo__publish_package_files: a refused upload fails the publish" {
   http_mock_enqueue_error 500 '{"message":"boom"}'
 
-  @arr at2 "$FILE"
-  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$at2"
+  @arr list "$FILE"
+  run --separate-stderr forgejo__publish_package_files "$(struct_without "$OPTS" . filename filepath)" "$list"
   assert_failure
 }

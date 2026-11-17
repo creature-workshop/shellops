@@ -87,7 +87,7 @@ PUB_FUN
 git__tag_reached() {
   __git__tag_reached__branches="$(git__branches_containing "$1")" || return 1
 
-  if @len __git__tag_reached__len_1 "$__git__tag_reached__branches"; [ "$__git__tag_reached__len_1" -gt 0 ]; then
+  if @len __git__tag_reached__count "$__git__tag_reached__branches"; [ "$__git__tag_reached__count" -gt 0 ]; then
     @true __git__tag_reached__out
     println "$__git__tag_reached__out"
   else

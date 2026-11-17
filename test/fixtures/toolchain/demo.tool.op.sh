@@ -11,22 +11,22 @@ DOC
   }
 
   @install() {
-    @get __tool_demo__get_1 "$1" '.version'
-    printf 'installed demo %s\n' "$__tool_demo__get_1"
-    @get __tool_demo__get_2 "$1" '.marker'
-    touch "$__tool_demo__get_2"
+    @get __tool_demo__version "$1" '.version'
+    printf 'installed demo %s\n' "$__tool_demo__version"
+    @get __tool_demo__marker "$1" '.marker'
+    touch "$__tool_demo__marker"
   }
 
   @uninstall() {
-    @get __tool_demo__get_3 "$1" '.version'
-    printf 'uninstalled demo %s\n' "$__tool_demo__get_3"
-    @get __tool_demo__get_4 "$1" '.marker'
-    rm -f "$__tool_demo__get_4"
+    @get __tool_demo__version "$1" '.version'
+    printf 'uninstalled demo %s\n' "$__tool_demo__version"
+    @get __tool_demo__marker "$1" '.marker'
+    rm -f "$__tool_demo__marker"
   }
 
   @installed() {
-    @get __tool_demo__get_5 "$1" '.marker'
-    @succeeds __tool_demo__out [ -f "$__tool_demo__get_5" ]
+    @get __tool_demo__marker "$1" '.marker'
+    @succeeds __tool_demo__out [ -f "$__tool_demo__marker" ]
     println "$__tool_demo__out"
   }
 }

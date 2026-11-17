@@ -35,8 +35,8 @@ releases__release_candidate() {
     return 0
   fi
 
-  @join __releases__release_candidate__join_1 "$__releases__release_candidate__names" ", "
-  log "Proving ${1} as the candidate for ${2}: $__releases__release_candidate__join_1."
+  @join __releases__release_candidate__joined "$__releases__release_candidate__names" ", "
+  log "Proving ${1} as the candidate for ${2}: $__releases__release_candidate__joined."
   __releases__release_candidate__verdicts="$(__releases__candidate__verdicts "$__releases__release_candidate__names" "$1")" || return 1
 
   __releases__candidate__verdict "$__releases__release_candidate__verdicts" "$1" "$2"
@@ -97,8 +97,8 @@ Usage: __releases__candidate__verdicts <names> <sha>
 FUN
 __releases__candidate__verdicts() {
   @arr __releases__candidate__verdicts__all
-  @join __releases__candidate__verdicts__join_2 "$1" ' '
-  for __releases__candidate__verdicts__name in $__releases__candidate__verdicts__join_2; do
+  @join __releases__candidate__verdicts__joined "$1" ' '
+  for __releases__candidate__verdicts__name in $__releases__candidate__verdicts__joined; do
     __releases__candidate__verdicts__one="$(certification__certify "$__releases__candidate__verdicts__name" "$2")" || return 1
     @concat __releases__candidate__verdicts__all "$__releases__candidate__verdicts__all" "$__releases__candidate__verdicts__one"
   done
@@ -136,8 +136,8 @@ Prints the red verdicts <verdicts> as one line a reader can act on.
     ->  staging-github failure https://x/1
 FUN
 __releases__candidate__describe() {
-  @map __releases__candidate__describe__map_3 __releases__candidate__describe_one "$1"
-  @join __releases__candidate__describe__out "$__releases__candidate__describe__map_3" "; "
+  @map __releases__candidate__describe__parts __releases__candidate__describe_one "$1"
+  @join __releases__candidate__describe__out "$__releases__candidate__describe__parts" "; "
   println "$__releases__candidate__describe__out"
 }
 

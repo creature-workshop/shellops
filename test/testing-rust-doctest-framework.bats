@@ -70,8 +70,8 @@ argv() {
 }
 
 @test "run_all: targets the suite manifest and passes cargo_args" {
-  @arr at1 --locked
-  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$at1"
+  @arr cargo_args --locked
+  @set cfg "$(defaults)" '.manifest' 'engine/Cargo.toml' '.cargo_args' "$cargo_args"
 
   run rust_doctest_run_all "$cfg"
   run argv
@@ -131,8 +131,8 @@ argv() {
   run rust_doctest_junit_path "$(defaults)"
   assert_output "$TEST_PROJ/target/rust_doctest/junit.xml"
 
-  @set at2 "$(defaults)" '.manifest' 'engine/Cargo.toml'
-  run rust_doctest_junit_path "$at2"
+  @set with_manifest "$(defaults)" '.manifest' 'engine/Cargo.toml'
+  run rust_doctest_junit_path "$with_manifest"
   assert_output "$TEST_PROJ/engine/target/rust_doctest/junit.xml"
 }
 
@@ -154,23 +154,23 @@ argv() {
 
 @test "suite_defaults: cargo's defaults under the doctest id" {
   cfg="$(defaults)"
-  @get at3 "$cfg" '.runner'
-  assert_equal "$at3" "rust_doctest"
-  @get at4 "$cfg" '.glob'
-  assert_equal "$at4" "*.rs"
-  @get at5 "$cfg" '.discovery'
-  @join at6 "$at5" ','
-  assert_equal "$at6" "native"
+  @get runner "$cfg" '.runner'
+  assert_equal "$runner" "rust_doctest"
+  @get glob "$cfg" '.glob'
+  assert_equal "$glob" "*.rs"
+  @get discovery "$cfg" '.discovery'
+  @join joined "$discovery" ','
+  assert_equal "$joined" "native"
 }
 
 @test "suite_schema: pins the runner const and declares manifest and cargo_args only" {
   schema="$(rust_doctest_suite_schema)"
-  @get at7 "$schema" '.properties.runner.const'
-  assert_equal "$at7" "rust_doctest"
-  at8="$(sorted_join "$(keys_at "$schema" .properties)" ,)"
-  assert_equal "$at8" "cargo_args,manifest,runner"
-  @get at9 "$schema" '.additionalProperties'
-  assert_equal "$at9" "false"
+  @get runner_const "$schema" '.properties.runner.const'
+  assert_equal "$runner_const" "rust_doctest"
+  keys="$(sorted_join "$(keys_at "$schema" .properties)" ,)"
+  assert_equal "$keys" "cargo_args,manifest,runner"
+  @get additional_properties "$schema" '.additionalProperties'
+  assert_equal "$additional_properties" "false"
 }
 
 @test "strategies: delegates to cargo's" {

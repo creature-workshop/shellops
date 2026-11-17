@@ -53,13 +53,13 @@ FUN
     @get __trace_select__commit "$__trace_select__map" '.commit'
     __trace_select__diff="$(git__diff_name_status "$__trace_select__commit" HEAD)" || return 1
     log "testing/selectors: trace: selecting against the map recorded at $(printf '%s' "$__trace_select__commit" | cut -c1-8)."
-    @split __at1 "$__trace_select__diff"
-    @obj __at2
-    @get __at3 "$2" '.suites' "$__at2"
+    @split __trace_select__lines "$__trace_select__diff"
+    @obj __trace_select__no_suites
+    @get __trace_select__suites "$2" '.suites' "$__trace_select__no_suites"
     @run_awk __at_out "$__testing__selectors__trace__SELECT" "$__trace_select__map" \
-      --with "$__at1" \
+      --with "$__trace_select__lines" \
       --with "$1" \
-      --with "$__at3" \
+      --with "$__trace_select__suites" \
       --load "$SHELLOPS_DIR/lib/testing/testing.awk" || return 1
     println "$__at_out"
   }
@@ -73,10 +73,10 @@ args:
   $1  The changed files (struct array)
 FUN
 __testing__selectors__trace__nothing() {
-  @obj __testing__selectors__trace__nothing__obj_4
-  @arr __testing__selectors__trace__nothing__arr_5
-  @obj __testing__selectors__trace__nothing__obj_6
-  @obj __testing__selectors__trace__nothing__out '.tests' "$__testing__selectors__trace__nothing__obj_4" '.claimed' "$__testing__selectors__trace__nothing__arr_5" '.unclaimed' "$1" '.known' "$__testing__selectors__trace__nothing__obj_6"
+  @obj __testing__selectors__trace__nothing__tests
+  @arr __testing__selectors__trace__nothing__claimed
+  @obj __testing__selectors__trace__nothing__known
+  @obj __testing__selectors__trace__nothing__out '.tests' "$__testing__selectors__trace__nothing__tests" '.claimed' "$__testing__selectors__trace__nothing__claimed" '.unclaimed' "$1" '.known' "$__testing__selectors__trace__nothing__known"
   println "$__testing__selectors__trace__nothing__out"
 }
 
@@ -155,7 +155,7 @@ __testing__selectors__trace__usable() {
     println "$__testing__selectors__trace__usable__out"
     return 0
   fi
-  if @get __testing__selectors__trace__usable__get_7 "$1" '.recorded_at'; [ "$__testing__selectors__trace__usable__get_7" \< "$2" ]; then
+  if @get __testing__selectors__trace__usable__recorded_at "$1" '.recorded_at'; [ "$__testing__selectors__trace__usable__recorded_at" \< "$2" ]; then
     log "testing/selectors: trace: the map at $(printf '%s' "$__testing__selectors__trace__usable__commit" | cut -c1-8) is older than $(testing__trace__map_age_days) days; not selecting by it."
     @false __testing__selectors__trace__usable__out
     println "$__testing__selectors__trace__usable__out"

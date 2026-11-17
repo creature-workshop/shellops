@@ -5,7 +5,7 @@ places badly or cannot see, each put right by one pass over the text.
 import re
 
 from lexer import lex
-from statements import enclosing_function, out_variable, is_generated_name
+from statements import enclosing_function, ordinal_word, out_variable, is_generated_name
 from patterns import BARE_BOOLEAN, CASE_PATTERN, CONDITION_LIST, DIRECTIVE_ABOVE_HOIST, HOISTED_CALL, INLINED_CALL, INLINE_BARE, NESTED_SUBSTITUTION, ONE_LINE_FUNCTION, TRAILING_CALL
 
 
@@ -135,7 +135,7 @@ def hoist_nested_calls(body, prefix, value_verbs):
       return body, hoists
 
     start, end, verb = inner
-    temporary = f"{prefix}__{verb}_{len(hoists) + 1}"
+    temporary = f"{prefix}__{verb}_{ordinal_word(len(hoists) + 1)}"
     args = body[start + 3 + len(verb):end].strip()
     hoists.append(f"@{verb} {temporary}{' ' + args if args else ''}")
     body = body[:start] + "$" + temporary + body[end + 1:]

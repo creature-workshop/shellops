@@ -183,11 +183,11 @@ lib/coverage/coverage.awk prints the same report from an awk program.
     ->  {"metric":"lines","files":{...},"totals":{"covered":10,"total":12}}
 PUB_FUN
 coverage__report() {
-  @obj __coverage__report__obj_1 '.covered' "$3" '.total' "$4"
+  @obj __coverage__report__totals '.covered' "$3" '.total' "$4"
   @obj __coverage__report__out \
     '.metric' "$1" \
     '.files' "$2" \
-    '.totals' "$__coverage__report__obj_1"
+    '.totals' "$__coverage__report__totals"
   println "$__coverage__report__out"
 }
 
@@ -205,15 +205,15 @@ coverage__merge() {
     error "coverage__merge: no report to merge"
     return 1
   fi
-  @first __coverage__merge__first_2 "$1"
-  __coverage__merge__metric="$(coverage__metric "$__coverage__merge__first_2")"
+  @first __coverage__merge__first "$1"
+  __coverage__merge__metric="$(coverage__metric "$__coverage__merge__first")"
   @find __coverage__merge__other __coverage__metric_differs "$1" "$__coverage__merge__metric"
   if @defined "$__coverage__merge__other"; then
     error "coverage__merge: a report measures $(coverage__metric "$__coverage__merge__other") where the first measures $__coverage__merge__metric; reports of one metric merge"
     return 1
   fi
-  @obj __coverage__merge__obj_3
-  @reduce __coverage__merge__files __coverage__merge_report "$1" "$__coverage__merge__obj_3"
+  @obj __coverage__merge__empty
+  @reduce __coverage__merge__files __coverage__merge_report "$1" "$__coverage__merge__empty"
   coverage__report \
     "$__coverage__merge__metric" \
     "$__coverage__merge__files" \
@@ -271,8 +271,8 @@ Prints the sum of one count, covered or total, over a files object.
   __coverage__sum "$files" covered  ->  18
 FUN
 __coverage__sum() {
-  @entries __coverage__sum__entries_9 "$1"
-  @reduce __coverage__sum__out __coverage__add "$__coverage__sum__entries_9" 0 "$2"
+  @entries __coverage__sum__entries "$1"
+  @reduce __coverage__sum__out __coverage__add "$__coverage__sum__entries" 0 "$2"
   println "$__coverage__sum__out"
 }
 
@@ -298,11 +298,11 @@ summed over the files kept.
   coverage__under "$report" "$(@arr workshop dashboard)"
 PUB_FUN
 coverage__under() {
-  @obj __coverage__under__obj_11
-  @get __coverage__under__get_12 "$1" '.files' "$__coverage__under__obj_11"
-  @entries __coverage__under__entries_13 "$__coverage__under__get_12"
-  @obj __coverage__under__obj_14
-  @reduce __coverage__under__files __coverage__keep_under "$__coverage__under__entries_13" "$__coverage__under__obj_14" "$2"
+  @obj __coverage__under__no_files
+  @get __coverage__under__report_files "$1" '.files' "$__coverage__under__no_files"
+  @entries __coverage__under__entries "$__coverage__under__report_files"
+  @obj __coverage__under__empty
+  @reduce __coverage__under__files __coverage__keep_under "$__coverage__under__entries" "$__coverage__under__empty" "$2"
   coverage__report \
     "$(coverage__metric "$1")" \
     "$__coverage__under__files" \
@@ -361,14 +361,14 @@ args:
   $2  The areas, as areas__compute_areas prints them
 PUB_FUN
 coverage__gate_areas() {
-  @entries __coverage__gate_areas__entries_19 "$2"
-  @arr __coverage__gate_areas__arr_20
-  @reduce __coverage__gate_areas__failed __coverage__gate_area "$__coverage__gate_areas__entries_19" "$__coverage__gate_areas__arr_20" "$1" || return 1
+  @entries __coverage__gate_areas__entries "$2"
+  @arr __coverage__gate_areas__empty
+  @reduce __coverage__gate_areas__failed __coverage__gate_area "$__coverage__gate_areas__entries" "$__coverage__gate_areas__empty" "$1" || return 1
   if @empty "$__coverage__gate_areas__failed"; then
     return 0
   fi
-  @join __coverage__gate_areas__join_21 "$__coverage__gate_areas__failed" ", "
-  error "Coverage below the floor in: $__coverage__gate_areas__join_21"
+  @join __coverage__gate_areas__joined "$__coverage__gate_areas__failed" ", "
+  error "Coverage below the floor in: $__coverage__gate_areas__joined"
   return 1
 }
 
@@ -511,12 +511,12 @@ coverage__overlay() {
     error "coverage__overlay: the baseline measures $(coverage__metric "$1") and the run measures $(coverage__metric "$2"); a run overlays a baseline of its own metric"
     return 1
   fi
-  @obj __coverage__overlay__obj_28
-  @get __coverage__overlay__get_29 "$2" '.files' "$__coverage__overlay__obj_28"
-  @entries __coverage__overlay__entries_30 "$__coverage__overlay__get_29"
-  @obj __coverage__overlay__obj_31
-  @get __coverage__overlay__get_32 "$1" '.files' "$__coverage__overlay__obj_31"
-  @reduce __coverage__overlay__files __coverage__overlay_file "$__coverage__overlay__entries_30" "$__coverage__overlay__get_32"
+  @obj __coverage__overlay__no_run_files
+  @get __coverage__overlay__run_files "$2" '.files' "$__coverage__overlay__no_run_files"
+  @entries __coverage__overlay__entries "$__coverage__overlay__run_files"
+  @obj __coverage__overlay__no_baseline_files
+  @get __coverage__overlay__baseline_files "$1" '.files' "$__coverage__overlay__no_baseline_files"
+  @reduce __coverage__overlay__files __coverage__overlay_file "$__coverage__overlay__entries" "$__coverage__overlay__baseline_files"
   coverage__report \
     "$(coverage__metric "$1")" \
     "$__coverage__overlay__files" \

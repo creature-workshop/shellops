@@ -96,8 +96,8 @@ failures.
   $1 reports directory   $2 record
 PUB_FUN
 testing__escapes_failed_by_suite() {
-  @arr __testing__escapes_failed_by_suite__arr_1
-  @get __testing__escapes_failed_by_suite__testing_escapes__by_suite__rows "$2" '.suites' "$__testing__escapes_failed_by_suite__arr_1"
+  @arr __testing__escapes_failed_by_suite__suites
+  @get __testing__escapes_failed_by_suite__testing_escapes__by_suite__rows "$2" '.suites' "$__testing__escapes_failed_by_suite__suites"
   @len __testing__escapes_failed_by_suite__testing_escapes__by_suite__count "$__testing__escapes_failed_by_suite__testing_escapes__by_suite__rows"
   __testing__escapes_failed_by_suite__testing_escapes__by_suite__i=0
   @obj __testing__escapes_failed_by_suite__testing_escapes__by_suite__acc
@@ -151,14 +151,14 @@ empty.
   $1 reports directory   $2 record
 PUB_FUN
 testing__escapes_missing_reports() {
-  if @get __testing__escapes_missing_reports__get_2 "$2" '.selection.mode' ''; [ "$__testing__escapes_missing_reports__get_2" = full_suite ]; then
+  if @get __testing__escapes_missing_reports__mode "$2" '.selection.mode' ''; [ "$__testing__escapes_missing_reports__mode" = full_suite ]; then
     @arr __testing__escapes_missing_reports__out
     println "$__testing__escapes_missing_reports__out"
     return 0
   fi
 
-  @arr __testing__escapes_missing_reports__arr_3
-  @get __testing__escapes_missing_reports__testing_escapes__missing__rows "$2" '.suites' "$__testing__escapes_missing_reports__arr_3"
+  @arr __testing__escapes_missing_reports__suites
+  @get __testing__escapes_missing_reports__testing_escapes__missing__rows "$2" '.suites' "$__testing__escapes_missing_reports__suites"
   @len __testing__escapes_missing_reports__testing_escapes__missing__count "$__testing__escapes_missing_reports__testing_escapes__missing__rows"
   __testing__escapes_missing_reports__testing_escapes__missing__i=0
   @arr __testing__escapes_missing_reports__testing_escapes__missing__acc
@@ -167,8 +167,8 @@ testing__escapes_missing_reports() {
     @get __testing__escapes_missing_reports__testing_escapes__missing__suite "$__testing__escapes_missing_reports__testing_escapes__missing__rows" ".[$__testing__escapes_missing_reports__testing_escapes__missing__i].suite"
     __testing__escapes_missing_reports__testing_escapes__missing__i=$((__testing__escapes_missing_reports__testing_escapes__missing__i + 1))
     if [ "$(__testing__escapes__has_report "$1/$__testing__escapes_missing_reports__testing_escapes__missing__suite")" = false ]; then
-      @wrap __testing__escapes_missing_reports__wrap_4 "$__testing__escapes_missing_reports__testing_escapes__missing__suite"
-      @push __testing__escapes_missing_reports__testing_escapes__missing__acc "$__testing__escapes_missing_reports__testing_escapes__missing__acc" "$__testing__escapes_missing_reports__wrap_4"
+      @wrap __testing__escapes_missing_reports__suite "$__testing__escapes_missing_reports__testing_escapes__missing__suite"
+      @push __testing__escapes_missing_reports__testing_escapes__missing__acc "$__testing__escapes_missing_reports__testing_escapes__missing__acc" "$__testing__escapes_missing_reports__suite"
     fi
   done
 

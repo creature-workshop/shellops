@@ -42,14 +42,14 @@ setup() {
   run xplat__build_triples
   assert_success
 
-  @get at1 "$output" '.[0]'
-  [[ "$at1" == "x86_64-apple-darwin" ]]
-  @get at2 "$output" '.[1]'
-  [[ "$at2" == "aarch64-apple-darwin" ]]
-  @get at3 "$output" '.[2]'
-  [[ "$at3" == "x86_64-unknown-linux-gnu" ]]
-  @get at4 "$output" '.[3]'
-  [[ "$at4" == "aarch64-unknown-linux-gnu" ]]
+  @get first "$output" '.[0]'
+  [[ "$first" == "x86_64-apple-darwin" ]]
+  @get second "$output" '.[1]'
+  [[ "$second" == "aarch64-apple-darwin" ]]
+  @get third "$output" '.[2]'
+  [[ "$third" == "x86_64-unknown-linux-gnu" ]]
+  @get fourth "$output" '.[3]'
+  [[ "$fourth" == "aarch64-unknown-linux-gnu" ]]
 
   rm -rf "$PROJ"
 }
@@ -75,8 +75,8 @@ JSON
   local count
   @len count "$output"
   assert_equal "$count" "1"
-  @get at5 "$output" '.[0]'
-  [[ "$at5" == "aarch64-apple-darwin" ]]
+  @get first "$output" '.[0]'
+  [[ "$first" == "aarch64-apple-darwin" ]]
 
   rm -rf "$PROJ"
 }

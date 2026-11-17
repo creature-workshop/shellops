@@ -24,22 +24,22 @@ setup() {
 
 @test "collect_sources: a directory contributes its .tex and .md files in name order and nothing else" {
   touch "$SRC/notes.txt"
-  @arr at1 "$SRC"
-  run collect_sources "$at1"
+  @arr list "$SRC"
+  run collect_sources "$list"
   assert_success
   assert_struct "[\"$MD\",\"$TEX\"]"
 }
 
 @test "collect_sources: a file is taken as it is and paths accumulate in order" {
-  @arr at2 "$TEX" "$MD"
-  run collect_sources "$at2"
+  @arr value "$TEX" "$MD"
+  run collect_sources "$value"
   assert_success
   assert_struct "[\"$TEX\",\"$MD\"]"
 }
 
 @test "collect_sources: a path that is neither a file nor a directory fails" {
-  @arr at3 "$SRC/missing.tex"
-  run collect_sources "$at3"
+  @arr value "$SRC/missing.tex"
+  run collect_sources "$value"
   assert_failure
   assert_output --partial "source not found"
 }
@@ -52,8 +52,8 @@ setup() {
 }
 
 @test "render_all: renders every source, markdown through pandoc and the template, and writes a valid artifacts.json" {
-  @arr at4 "$SRC"
-  run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$at4")"
+  @arr list "$SRC"
+  run --separate-stderr render_all "$OUT" "$TEMPLATE" "$(collect_sources "$list")"
   assert_success
   assert_equal "$(json_of "$output")" "[\"$OUT/one-pager.pdf\",\"$OUT/report.pdf\"]"
   [ -f "$OUT/one-pager.pdf" ]
@@ -65,8 +65,8 @@ setup() {
 }
 
 @test "render_all: an empty source list fails before touching the outdir" {
-  @arr at5
-  run render_all "$OUT" "" "$at5"
+  @arr empty
+  run render_all "$OUT" "" "$empty"
   assert_failure
   assert_output --partial "no sources to render"
   [ ! -d "$OUT" ]

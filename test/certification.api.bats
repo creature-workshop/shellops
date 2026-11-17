@@ -18,8 +18,8 @@ load_fixture_certifications() {
 @test "certification__names: every certification plugin under lib and shellops' own under .scripts, alpha, beta and rc among them" {
   run certification__names
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" "$(find "$SHELLOPS_DIR/lib" "$SHELLOPS_DIR/.scripts" -name '*.certification.op.sh' | wc -l)"
+  @len count "$output"
+  assert_equal "$count" "$(find "$SHELLOPS_DIR/lib" "$SHELLOPS_DIR/.scripts" -name '*.certification.op.sh' | wc -l)"
   assert_output --partial '"alpha"'
   assert_output --partial '"beta"'
   assert_output --partial '"rc"'
@@ -27,8 +27,8 @@ load_fixture_certifications() {
 
 @test "every certification plugin answers the required method, certify" {
   __missing=""
-  @join at2 "$(certification__names)" ' '
-  for __name in $at2; do
+  @join joined "$(certification__names)" ' '
+  for __name in $joined; do
     command -v "$(kinds__fn "$__name" certify)" > /dev/null 2>&1 \
       || __missing="$__missing $__name"
   done

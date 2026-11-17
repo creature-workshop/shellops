@@ -159,16 +159,16 @@ FUN
 __git__path_masked() {
   @unwrap __git__path_masked__path "$1"
 
-  @any __git__path_masked__any_1 __git__path_eq "$2" "$__git__path_masked__path"
-  @is_true "$__git__path_masked__any_1"
+  @any __git__path_masked__matches __git__path_eq "$2" "$__git__path_masked__path"
+  @is_true "$__git__path_masked__matches"
 }
 
 :<<'FUN'
 @any predicate: succeeds when the wrapped path $1 equals $2.
 FUN
 __git__path_eq() {
-  @unwrap __git__path_eq__unwrap_2 "$1"
-  [ "$__git__path_eq__unwrap_2" = "$2" ]
+  @unwrap __git__path_eq__text "$1"
+  [ "$__git__path_eq__text" = "$2" ]
 }
 
 :<<'PUB_FUN'
@@ -793,10 +793,10 @@ __git__invocation() {
   __git__invocation__rest="${1#*"$__git__TAB"}"
   __git__invocation__verb="${__git__invocation__rest%%"$__git__TAB"*}"
   __git__invocation__args="${__git__invocation__rest#*"$__git__TAB"}"
-  @split __git__invocation__split_3 "$__git__invocation__args" "$__git__WORD_SEPARATOR"
+  @split __git__invocation__argv "$__git__invocation__args" "$__git__WORD_SEPARATOR"
   @obj __git__invocation__out \
     '.dir' "$__git__invocation__dir" \
     '.verb' "$__git__invocation__verb" \
-    '.args' "$__git__invocation__split_3"
+    '.args' "$__git__invocation__argv"
   println "$__git__invocation__out"
 }

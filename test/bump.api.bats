@@ -896,8 +896,8 @@ tagged_repo() {
   cd "$BATS_TEST_TMPDIR/attempt" || return
 
   assert_equal "$(__bump__tag_exists "1.2.0-rc.1")" true
-  @obj at1
-  run --separate-stderr __bump__ensure_tag_available "1.2.0-rc.1" "$at1"
+  @obj empty
+  run --separate-stderr __bump__ensure_tag_available "1.2.0-rc.1" "$empty"
   assert_output "1.2.0-rc.2"
 }
 
@@ -905,8 +905,8 @@ tagged_repo() {
   tagged_repo "1.2.0-dev"
   declare_format counter
 
-  @obj at2
-  run --separate-stderr __bump__ensure_tag_available "1.2.0-dev" "$at2"
+  @obj empty
+  run --separate-stderr __bump__ensure_tag_available "1.2.0-dev" "$empty"
   assert_failure
   assert_equal "$stderr" "$(printf '%s\n' "Tag 1.2.0-dev already exists, advancing..." "ERROR: no name past 1.2.0-dev to advance to: the tags hand out the next")"
   rm -rf "$TAG_REPO"

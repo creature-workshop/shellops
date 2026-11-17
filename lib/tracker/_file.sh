@@ -38,8 +38,8 @@ __tracker__file__DIR="$SHELLOPS_DIR/lib/tracker"
 Prints the path of the plan file the scope <scope> names, under $PROJ.
 FUN
 __tracker__file__path() {
-  @get __tracker__file__path__get_1 "$1" '.key'
-  println "$PROJ/$__tracker__file__path__get_1"
+  @get __tracker__file__path__key "$1" '.key'
+  println "$PROJ/$__tracker__file__path__key"
 }
 
 : <<'FUN'
@@ -73,8 +73,8 @@ Implements @states: prints the states the file of <scope> declares, or the
 kind's default states when it declares none.
 PUB_FUN
 tracker__file__states() {
-  @arr __tracker__file__states__arr_2
-  @get __tracker__file__states__declared "$(__tracker__file__document "$1")" '.states' "$__tracker__file__states__arr_2"
+  @arr __tracker__file__states__states
+  @get __tracker__file__states__declared "$(__tracker__file__document "$1")" '.states' "$__tracker__file__states__states"
   if @empty "$__tracker__file__states__declared"; then
     tracker__default_states
     return 0
@@ -126,8 +126,8 @@ Prints the ticket <key> of the plan <plan>, failing, naming the key, when
 the plan has none.
 FUN
 __tracker__file__ticket() {
-  @get __tracker__file__ticket__get_5 "$1" '.tickets'
-  @filter __tracker__file__ticket__found "$__tracker__file__ticket__get_5" silt__text_is .key "$2"
+  @get __tracker__file__ticket__tickets "$1" '.tickets'
+  @filter __tracker__file__ticket__found "$__tracker__file__ticket__tickets" silt__text_is .key "$2"
   if @empty "$__tracker__file__ticket__found"; then
     error "no ticket $2 in the plan"
     return 1
@@ -157,8 +157,8 @@ Implements @tickets: prints the tickets of the file of <scope> that
 PUB_FUN
 tracker__file__tickets() {
   __tracker__file__tickets__plan="$(tracker__file__plan "$1")" || return 1
-  @get __tracker__file__tickets__get_6 "$__tracker__file__tickets__plan" '.tickets'
-  tracker__filter_tickets "$__tracker__file__tickets__get_6" "$2"
+  @get __tracker__file__tickets__tickets "$__tracker__file__tickets__plan" '.tickets'
+  tracker__filter_tickets "$__tracker__file__tickets__tickets" "$2"
 }
 
 : <<'PUB_FUN'
@@ -226,9 +226,9 @@ tracker__file__link() {
     --arg blocked "$3" \
     || return 1
   __tracker__file__write "$1" "$__tracker__file__link__document"
-  @wrap __tracker__file__link__wrap_7 "$2"
-  @wrap __tracker__file__link__wrap_8 "$3"
-  @obj __tracker__file__link__out '.blocker' "$__tracker__file__link__wrap_7" '.blocked' "$__tracker__file__link__wrap_8"
+  @wrap __tracker__file__link__blocker "$2"
+  @wrap __tracker__file__link__blocked "$3"
+  @obj __tracker__file__link__out '.blocker' "$__tracker__file__link__blocker" '.blocked' "$__tracker__file__link__blocked"
   println "$__tracker__file__link__out"
 }
 
@@ -256,12 +256,12 @@ prints it.
 PUB_FUN
 tracker__file__create() {
   __tracker__file__create__ticket="$(__tracker__file__with_default_state "$1" "$2")"
-  @get __tracker__file__create__get_9 "$__tracker__file__create__ticket" '.state'
-  __tracker__file__require_state "$1" "$__tracker__file__create__get_9" || return 1
+  @get __tracker__file__create__state "$__tracker__file__create__ticket" '.state'
+  __tracker__file__require_state "$1" "$__tracker__file__create__state" || return 1
   __tracker__file__create__document="$(__tracker__file__document "$1")"
   __tracker__file__create__key="$(__tracker__file__next_key "$__tracker__file__create__document")"
-  @wrap __tracker__file__create__wrap_10 "$__tracker__file__create__key"
-  @set __tracker__file__create__entry "$__tracker__file__create__ticket" '.key' "$__tracker__file__create__wrap_10"
+  @wrap __tracker__file__create__wrapped_key "$__tracker__file__create__key"
+  @set __tracker__file__create__entry "$__tracker__file__create__ticket" '.key' "$__tracker__file__create__wrapped_key"
   @run_awk __tracker__file__create__document \
     "$__tracker__file__DIR/file_create.awk" \
     "$__tracker__file__create__document" \
@@ -277,14 +277,14 @@ Prints <ticket> in the default state of the file of <scope> when it names
 no state, and unchanged otherwise.
 FUN
 __tracker__file__with_default_state() {
-  if @get __tracker__file__with_default_state__get_11 "$2" '.state' ''; @defined "$__tracker__file__with_default_state__get_11"; then
+  if @get __tracker__file__with_default_state__state "$2" '.state' ''; @defined "$__tracker__file__with_default_state__state"; then
     println "$2"
     return 0
   fi
 
-  @get __tracker__file__with_default_state__get_12 "$(__tracker__file__default_state "$1")" '.name'
-  @wrap __tracker__file__with_default_state__wrap_13 "$__tracker__file__with_default_state__get_12"
-  @set __tracker__file__with_default_state__out "$2" '.state' "$__tracker__file__with_default_state__wrap_13"
+  @get __tracker__file__with_default_state__name "$(__tracker__file__default_state "$1")" '.name'
+  @wrap __tracker__file__with_default_state__wrapped_name "$__tracker__file__with_default_state__name"
+  @set __tracker__file__with_default_state__out "$2" '.state' "$__tracker__file__with_default_state__wrapped_name"
   println "$__tracker__file__with_default_state__out"
 }
 
@@ -296,11 +296,11 @@ carries.
   __tracker__file__next_key '{"prefix":"T","tickets":[{"key":"T-1"},{"key":"T-2"}]}'  ->  T-3
 FUN
 __tracker__file__next_key() {
-  @get __tracker__file__next_key__get_14 "$1" '.prefix' PLAN
+  @get __tracker__file__next_key__prefix "$1" '.prefix' PLAN
   @run_awk __tracker__file__next_key__key \
     "$__tracker__file__DIR/file_next_key.awk" \
     "$1" \
-    --arg prefix "$__tracker__file__next_key__get_14" || return 1
+    --arg prefix "$__tracker__file__next_key__prefix" || return 1
   @unwrap __tracker__file__next_key__out "$__tracker__file__next_key__key"
   println "$__tracker__file__next_key__out"
 }

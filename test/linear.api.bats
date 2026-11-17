@@ -67,7 +67,7 @@ linear__get_issue() { echo "should not be called" >&2; return 1; }
 # what is under test is what linear__create_issue sends.
 @test "linear__create_issue: sends the team, the title and the description, and no project when the options name none" {
   run with_stubbed_linear '
-graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
+graphql__request() { @obj __graphql__request__issue ".id" "i1"; @obj __graphql__request__issuecreate ".success" true ".issue" "$__graphql__request__issue"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__issuecreate"; println "$__graphql__request__out"; }
 
 @obj options ".token" "test"
 linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
@@ -79,7 +79,7 @@ linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null
 
 @test "linear__create_issue: sends the project when the options name one" {
   run with_stubbed_linear '
-graphql__request() { @obj __graphql__request__obj_1 ".id" "i1"; @obj __graphql__request__obj_2 ".success" true ".issue" "$__graphql__request__obj_1"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__obj_2"; println "$__graphql__request__out"; }
+graphql__request() { @obj __graphql__request__issue ".id" "i1"; @obj __graphql__request__issuecreate ".success" true ".issue" "$__graphql__request__issue"; @dump variables "$4"; println "$variables" > "$BATS_TEST_TMPDIR/variables"; @obj __graphql__request__out ".issueCreate" "$__graphql__request__issuecreate"; println "$__graphql__request__out"; }
 
 @obj options ".token" "test" ".project" "project-9"
 linear__create_issue "team-1" "a title" "a description" "$options" > /dev/null

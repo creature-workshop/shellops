@@ -23,8 +23,8 @@ setup() {
 }
 
 @test "profile__print_tables: without a base the base and delta columns are dashes" {
-  @obj at1
-  run profile__print_tables "$at1" "$HEAD"
+  @obj empty
+  run profile__print_tables "$empty" "$HEAD"
   assert_success
   assert_line --index 3 --regexp '^ ops install --check +forks +- +9500 +-$'
 }

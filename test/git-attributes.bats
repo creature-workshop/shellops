@@ -17,32 +17,32 @@ setup() {
 
   rules="$(git__attributes__read "$REPO")"
 
-  @len at1 "$rules"
-  assert_equal "$at1" 2
-  @get at2 "$rules" '.[0].pattern'
-  assert_equal "$at2" '*.bin'
-  @get at3 "$rules" '.[0].attributes'
-  @join at4 "$at3" ' '
-  assert_equal "$at4" 'filter=lfs -text'
-  @get at5 "$rules" '.[1].pattern'
-  assert_equal "$at5" '*.md'
-  @get at6 "$rules" '.[1].attributes'
-  @join at7 "$at6" ' '
-  assert_equal "$at7" text
+  @len count "$rules"
+  assert_equal "$count" 2
+  @get pattern "$rules" '.[0].pattern'
+  assert_equal "$pattern" '*.bin'
+  @get attributes "$rules" '.[0].attributes'
+  @join joined "$attributes" ' '
+  assert_equal "$joined" 'filter=lfs -text'
+  @get second_pattern "$rules" '.[1].pattern'
+  assert_equal "$second_pattern" '*.md'
+  @get second_attributes "$rules" '.[1].attributes'
+  @join joined "$second_attributes" ' '
+  assert_equal "$joined" text
 }
 
 @test "read: a pattern alone is a rule with no attribute, and a directory with no file has no rule" {
-  @arr at8
-  assert_equal "$(git__attributes__read "$REPO")" "$at8"
+  @arr empty
+  assert_equal "$(git__attributes__read "$REPO")" "$empty"
 
   printf '%s\n' '*.lock' > "$REPO/.gitattributes"
   rules="$(git__attributes__read "$REPO")"
 
-  @get at9 "$rules" '.[0].pattern'
-  assert_equal "$at9" '*.lock'
-  @get at10 "$rules" '.[0].attributes'
-  @join at11 "$at10" ' '
-  assert_equal "$at11" ""
+  @get pattern "$rules" '.[0].pattern'
+  assert_equal "$pattern" '*.lock'
+  @get attributes "$rules" '.[0].attributes'
+  @join joined "$attributes" ' '
+  assert_equal "$joined" ""
 }
 
 @test "write: one line per rule spelled as git lfs track spells it, and read gives the same rules back" {
@@ -57,11 +57,11 @@ setup() {
 @test "lfs_tracked: the four attributes git lfs track writes for a pattern" {
   rule="$(git__attributes__lfs_tracked '*.bin')"
 
-  @get at12 "$rule" '.pattern'
-  assert_equal "$at12" '*.bin'
-  @get at13 "$rule" '.attributes'
-  @join at14 "$at13" ' '
-  assert_equal "$at14" 'filter=lfs diff=lfs merge=lfs -text'
+  @get pattern "$rule" '.pattern'
+  assert_equal "$pattern" '*.bin'
+  @get attributes "$rule" '.attributes'
+  @join joined "$attributes" ' '
+  assert_equal "$joined" 'filter=lfs diff=lfs merge=lfs -text'
 }
 
 @test "lfs_everything: git reads every path as an LFS object and .gitattributes itself as plain text" {

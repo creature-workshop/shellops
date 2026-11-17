@@ -32,8 +32,8 @@ setup() {
   @obj APPROVALS
   @obj RUNS
   gitlab_open_reviews() { printf '%s\n' "$REVIEWS"; }
-  gitlab_review_approval() { @get __setup__get_1 "$1" '.review_number'; @obj __setup__obj_2 '.approved' true '.approved_at' 1789990000; @get __gitlab_review_approval__out "$APPROVALS" ".\"$__setup__get_1\"" "$__setup__obj_2"; println "$__gitlab_review_approval__out"; }
-  gitlab_landing_run() { @get __setup__get_3 "$1" '.review_number'; @get __gitlab_landing_run__out "$RUNS" ".\"$__setup__get_3\"" null; println "$__gitlab_landing_run__out"; }
+  gitlab_review_approval() { @get __setup__review_number "$1" '.review_number'; @obj __setup__approval '.approved' true '.approved_at' 1789990000; @get __gitlab_review_approval__out "$APPROVALS" ".\"$__setup__review_number\"" "$__setup__approval"; println "$__gitlab_review_approval__out"; }
+  gitlab_landing_run() { @get __setup__review_number "$1" '.review_number'; @get __gitlab_landing_run__out "$RUNS" ".\"$__setup__review_number\"" null; println "$__gitlab_landing_run__out"; }
   gitlab_default_branch() { printf 'main\n'; }
   gitlab_run_status() { printf '%s\n' '{"carried":true,"state":"success","url":""}'; }
 }
@@ -69,8 +69,8 @@ move_trunk() {
 # approval, given a while ago, and its landing run, none unless running_on
 # gives it one.
 reviewed() {
-  @arr __reviewed__arr_4
-  @obj __reviewed__out '.iid' "$1" '.head' "$2" '.target' main '.labels' "${3:-$__reviewed__arr_4}"
+  @arr __reviewed__empty
+  @obj __reviewed__out '.iid' "$1" '.head' "$2" '.target' main '.labels' "${3:-$__reviewed__empty}"
   println "$__reviewed__out"
 }
 
@@ -79,24 +79,24 @@ waiting() {
 }
 
 running_on() {
-  @obj __running_on__obj_5 '.id' 7012 '.sha' "$2" '.status' running
-  @set RUNS "$RUNS" ".\"$1\"" "$__running_on__obj_5"
+  @obj __running_on__id '.id' 7012 '.sha' "$2" '.status' running
+  @set RUNS "$RUNS" ".\"$1\"" "$__running_on__id"
 }
 
 @test "scheduler__landing__read: a forge with no open merge request is the trunk and an empty queue" {
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at6 "$output" '.trunk.branch'
-  assert_equal "$at6" main
-  @get at7 "$output" '.trunk.head'
-  assert_equal "$at7" "$(git -C "$FORGE" rev-parse main)"
-  @get at8 "$output" '.trunk.base'
-  assert_equal "$at8" "$(git -C "$FORGE" rev-parse main)"
-  @get at9 "$output" '.merge_requests'
-  @len at10 "$at9"
-  assert_equal "$at10" 0
-  @get at11 "$output" '.now'
-  assert_equal "$at11" "$NOW"
+  @get branch "$output" '.trunk.branch'
+  assert_equal "$branch" main
+  @get head "$output" '.trunk.head'
+  assert_equal "$head" "$(git -C "$FORGE" rev-parse main)"
+  @get base "$output" '.trunk.base'
+  assert_equal "$base" "$(git -C "$FORGE" rev-parse main)"
+  @get merge_requests "$output" '.merge_requests'
+  @len count "$merge_requests"
+  assert_equal "$count" 0
+  @get now "$output" '.now'
+  assert_equal "$now" "$NOW"
 }
 
 @test "scheduler__landing__read: the trunk it lands on is the branch the forge calls its default when the options name none" {
@@ -104,8 +104,8 @@ running_on() {
 
   run scheduler__landing__read "$(scheduler__landing__options gl-xxx)"
   assert_success
-  @get at12 "$output" '.trunk.branch'
-  assert_equal "$at12" main
+  @get branch "$output" '.trunk.branch'
+  assert_equal "$branch" main
 }
 
 @test "scheduler__landing__read: a head is read with the commit it forked from, and that it rebases onto the trunk" {
@@ -116,22 +116,22 @@ running_on() {
 
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at13 "$output" '.merge_requests[0].iid'
-  assert_equal "$at13" 12
-  @get at14 "$output" '.merge_requests[0].head'
-  assert_equal "$at14" "$head"
-  @get at15 "$output" '.merge_requests[0].target'
-  assert_equal "$at15" main
-  @get at16 "$output" '.merge_requests[0].base'
-  assert_equal "$at16" "$(git -C "$FORGE" rev-parse main~1)"
-  @get at17 "$output" '.merge_requests[0].rebases_cleanly'
-  assert_equal "$at17" true
-  @get at18 "$output" '.merge_requests[0].approved'
-  assert_equal "$at18" true
-  @get at19 "$output" '.merge_requests[0].approved_at'
-  assert_equal "$at19" 1789990000
-  @get at20 "$output" '.merge_requests[0].run'
-  assert_equal "$at20" null
+  @get iid "$output" '.merge_requests[0].iid'
+  assert_equal "$iid" 12
+  @get merge_requests_head "$output" '.merge_requests[0].head'
+  assert_equal "$merge_requests_head" "$head"
+  @get target "$output" '.merge_requests[0].target'
+  assert_equal "$target" main
+  @get base "$output" '.merge_requests[0].base'
+  assert_equal "$base" "$(git -C "$FORGE" rev-parse main~1)"
+  @get rebases_cleanly "$output" '.merge_requests[0].rebases_cleanly'
+  assert_equal "$rebases_cleanly" true
+  @get approved "$output" '.merge_requests[0].approved'
+  assert_equal "$approved" true
+  @get approved_at "$output" '.merge_requests[0].approved_at'
+  assert_equal "$approved_at" 1789990000
+  @get run "$output" '.merge_requests[0].run'
+  assert_equal "$run" null
 }
 
 @test "scheduler__landing__read: a head whose commits clash with the trunk does not rebase cleanly" {
@@ -152,8 +152,8 @@ running_on() {
 
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at21 "$output" '.merge_requests[0].rebases_cleanly'
-  assert_equal "$at21" false
+  @get rebases_cleanly "$output" '.merge_requests[0].rebases_cleanly'
+  assert_equal "$rebases_cleanly" false
 }
 
 @test "scheduler__landing__trunk: the branch, its tip, and the tip as the commit a head rebases onto" {
@@ -161,12 +161,12 @@ running_on() {
 
   run scheduler__landing__trunk "$OPTIONS" main
   assert_success
-  @get at22 "$output" '.branch'
-  assert_equal "$at22" main
-  @get at23 "$output" '.head'
-  assert_equal "$at23" "$(git -C "$FORGE" rev-parse main)"
-  @get at24 "$output" '.base'
-  assert_equal "$at24" "$(git -C "$FORGE" rev-parse main)"
+  @get branch "$output" '.branch'
+  assert_equal "$branch" main
+  @get head "$output" '.head'
+  assert_equal "$head" "$(git -C "$FORGE" rev-parse main)"
+  @get base "$output" '.base'
+  assert_equal "$base" "$(git -C "$FORGE" rev-parse main)"
 }
 
 @test "scheduler__landing__trunk: a branch the clone does not hold fails" {
@@ -175,46 +175,46 @@ running_on() {
 }
 
 @test "scheduler__landing__marks: the state the labels show and the priority a person set" {
-  @arr at25 type/fix scheduler/next-merge priority/urgent
-  run scheduler__landing__marks "$at25"
+  @arr paths type/fix scheduler/next-merge priority/urgent
+  run scheduler__landing__marks "$paths"
   assert_success
-  @get at26 "$output" '.label'
-  assert_equal "$at26" scheduler/next-merge
-  @get at27 "$output" '.priority'
-  assert_equal "$at27" 2
+  @get label "$output" '.label'
+  assert_equal "$label" scheduler/next-merge
+  @get priority "$output" '.priority'
+  assert_equal "$priority" 2
 }
 
 @test "scheduler__landing__marks: low scores below no priority at all, and the highest of several wins" {
-  @arr at28 priority/low
-  @get at29 "$(scheduler__landing__marks "$at28")" '.priority'
-  assert_equal "$at29" -1
-  @arr at30 priority/low priority/high
-  @get at31 "$(scheduler__landing__marks "$at30")" '.priority'
-  assert_equal "$at31" 1
+  @arr labels priority/low
+  @get priority "$(scheduler__landing__marks "$labels")" '.priority'
+  assert_equal "$priority" -1
+  @arr paths priority/low priority/high
+  @get value "$(scheduler__landing__marks "$paths")" '.priority'
+  assert_equal "$value" 1
 }
 
 @test "scheduler__landing__marks: labels carrying no mark show no state and no priority" {
-  @arr at32 type/fix
-  run scheduler__landing__marks "$at32"
+  @arr paths type/fix
+  run scheduler__landing__marks "$paths"
   assert_success
-  @get at33 "$output" '.label'
-  assert_equal "$at33" ""
-  @get at34 "$output" '.priority'
-  assert_equal "$at34" 0
+  @get label "$output" '.label'
+  assert_equal "$label" ""
+  @get priority "$output" '.priority'
+  assert_equal "$priority" 0
 }
 
 @test "scheduler__landing__read: the marks a merge request carries are its state and its priority" {
   local head
   head="$(push_branch feat origin/main)"
-  @arr at35 type/fix scheduler/next-merge priority/urgent
-  waiting "$(reviewed 12 "$head" "$at35")"
+  @arr paths type/fix scheduler/next-merge priority/urgent
+  waiting "$(reviewed 12 "$head" "$paths")"
 
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at36 "$output" '.merge_requests[0].label'
-  assert_equal "$at36" scheduler/next-merge
-  @get at37 "$output" '.merge_requests[0].priority'
-  assert_equal "$at37" 2
+  @get label "$output" '.merge_requests[0].label'
+  assert_equal "$label" scheduler/next-merge
+  @get priority "$output" '.merge_requests[0].priority'
+  assert_equal "$priority" 2
 }
 
 @test "scheduler__landing__read: a landing run is read with the commit it was rebased on" {
@@ -226,12 +226,12 @@ running_on() {
 
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at38 "$output" '.merge_requests[0].run.sha'
-  assert_equal "$at38" "$head"
-  @get at39 "$output" '.merge_requests[0].run.base'
-  assert_equal "$at39" "$(git -C "$FORGE" rev-parse main~1)"
-  @get at40 "$output" '.merge_requests[0].run.status'
-  assert_equal "$at40" running
+  @get sha "$output" '.merge_requests[0].run.sha'
+  assert_equal "$sha" "$head"
+  @get base "$output" '.merge_requests[0].run.base'
+  assert_equal "$base" "$(git -C "$FORGE" rev-parse main~1)"
+  @get run_status "$output" '.merge_requests[0].run.status'
+  assert_equal "$run_status" running
 }
 
 @test "scheduler__landing__read: a run on a commit the clone no longer holds is on no base at all" {
@@ -242,10 +242,10 @@ running_on() {
 
   run scheduler__landing__read "$OPTIONS"
   assert_success
-  @get at41 "$output" '.merge_requests[0].run.base'
-  assert_equal "$at41" ""
-  @get at42 "$output" '.merge_requests[0].run.status'
-  assert_equal "$at42" running
+  @get base "$output" '.merge_requests[0].run.base'
+  assert_equal "$base" ""
+  @get run_status "$output" '.merge_requests[0].run.status'
+  assert_equal "$run_status" running
 }
 
 @test "scheduler__landing__read: a head the clone cannot reach fails the read, naming the merge request" {
@@ -292,10 +292,10 @@ running_on() {
 
   run scheduler__landing__decide "$(scheduler__landing__read "$OPTIONS")"
   assert_success
-  @pluck at43 "$output" '.action'
-  assert_equal "$(json_of "$at43")" '["label","start_run"]'
-  @get at44 "$output" '.[0].label'
-  assert_equal "$at44" scheduler/next-merge
-  @get at45 "$output" '.[1].head'
-  assert_equal "$at45" "$head"
+  @pluck action "$output" '.action'
+  assert_equal "$(json_of "$action")" '["label","start_run"]'
+  @get label "$output" '.[0].label'
+  assert_equal "$label" scheduler/next-merge
+  @get second_head "$output" '.[1].head'
+  assert_equal "$second_head" "$head"
 }

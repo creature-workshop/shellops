@@ -75,8 +75,8 @@ none.
 Usage: sites__is_kinded <site>
 PUB_FUN
 sites__is_kinded() {
-  @get __sites__is_kinded__get_1 "$1" '.kind' ''
-  @succeeds __sites__is_kinded__out @defined "$__sites__is_kinded__get_1"
+  @get __sites__is_kinded__kind "$1" '.kind' ''
+  @succeeds __sites__is_kinded__out @defined "$__sites__is_kinded__kind"
   println "$__sites__is_kinded__out"
 }
 

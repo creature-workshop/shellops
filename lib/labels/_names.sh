@@ -20,8 +20,8 @@ names.
 Usage: labels__from_areas "$area_names"
 PUB_FUN
 labels__from_areas() {
-  @map __labels__from_areas__map_1 __labels__names__to_label "$1"
-  @unique __labels__from_areas__out "$__labels__from_areas__map_1"
+  @map __labels__from_areas__mapped __labels__names__to_label "$1"
+  @unique __labels__from_areas__out "$__labels__from_areas__mapped"
   println "$__labels__from_areas__out"
 }
 

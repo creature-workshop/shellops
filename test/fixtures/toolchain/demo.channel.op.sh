@@ -17,28 +17,28 @@ DOC
   }
 
   @install_tool() {
-    @get __channel_demo__get_1 "$2" '.version'
-    printf 'installed %s %s\n' "$1" "$__channel_demo__get_1"
-    @get __channel_demo__get_2 "$2" '.marker'
-    touch "$__channel_demo__get_2"
+    @get __channel_demo__version "$2" '.version'
+    printf 'installed %s %s\n' "$1" "$__channel_demo__version"
+    @get __channel_demo__marker "$2" '.marker'
+    touch "$__channel_demo__marker"
   }
 
   @uninstall_tool() {
-    @get __channel_demo__get_3 "$2" '.version'
-    printf 'uninstalled %s %s\n' "$1" "$__channel_demo__get_3"
-    @get __channel_demo__get_4 "$2" '.marker'
-    rm -f "$__channel_demo__get_4"
+    @get __channel_demo__version "$2" '.version'
+    printf 'uninstalled %s %s\n' "$1" "$__channel_demo__version"
+    @get __channel_demo__marker "$2" '.marker'
+    rm -f "$__channel_demo__marker"
   }
 
   @probe() {
-    @get __channel_demo__get_5 "$2" '.marker'
-    @succeeds __channel_demo__out [ -f "$__channel_demo__get_5" ]
+    @get __channel_demo__marker "$2" '.marker'
+    @succeeds __channel_demo__out [ -f "$__channel_demo__marker" ]
     println "$__channel_demo__out"
   }
 
   @activate() {
-    @get __channel_demo__get_6 "$2" '.version'
-    printf 'activated %s %s\n' "$1" "$__channel_demo__get_6"
+    @get __channel_demo__version "$2" '.version'
+    printf 'activated %s %s\n' "$1" "$__channel_demo__version"
   }
 
   @dependency() {

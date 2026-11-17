@@ -33,8 +33,8 @@ dialect is the one provider for their language and the vocabulary claims
 nothing.
 FRAGMENT
 
-@obj __at1
-__testing__imports__registry__BY_LANGUAGE="${__testing__imports__registry__BY_LANGUAGE:-$__at1}"
+@obj __testing__imports__registry__empty
+__testing__imports__registry__BY_LANGUAGE="${__testing__imports__registry__BY_LANGUAGE:-$__testing__imports__registry__empty}"
 
 : <<'PUB_FUN'
 Prints the name of the plain function that is <method> for the provider <id>.

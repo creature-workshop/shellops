@@ -24,22 +24,23 @@ setup() {
 
   run profile__measure__tree "$BATS_TEST_TMPDIR" "$DECL"
   assert_success
-  @keys at1 "$output"
-  assert_equal "$(json_of "$at1")" '["forks"]'
-  @get at2 "$output" '.forks'
-  @len at3 "$at2"
-  assert_equal "$at3" 3
-  @get at4 "$output" '.forks[0].command'
-  assert_equal "$at4" "install --check"
-  @get at5 "$output" '.forks[1].command'
-  assert_equal "$at5" "lint"
-  @get at6 "$output" '.forks[2].forks'
-  assert_equal "$at6" 10
-  @get at7 "$output" '.forks[0].status'
-  assert_equal "$at7" 0
+  @keys keys "$output"
+  assert_equal "$(json_of "$keys")" '["forks"]'
+  @get forks "$output" '.forks'
+  @len count "$forks"
+  assert_equal "$count" 3
+  @get command "$output" '.forks[0].command'
+  assert_equal "$command" "install --check"
+  @get forks_command "$output" '.forks[1].command'
+  assert_equal "$forks_command" "lint"
+  @get forks_forks "$output" '.forks[2].forks'
+  assert_equal "$forks_forks" 10
+  @get forks_status "$output" '.forks[0].status'
+  assert_equal "$forks_status" 0
 }
 
 @test "profile__measure__head: this head is measured as a fresh worktree with its submodules checked out, and stdout is the measurement alone" {
+  # digit-name-check: allow -- Git numbers each configured key and value
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
   import "$SHELLOPS_DIR/lib/git/fixtures.sh"
   GIT_REPO="$(git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/main" vendor/sub)"
@@ -72,6 +73,7 @@ setup() {
 }
 
 @test "profile__measure__base: the base's submodules are checked out before it is measured, and stdout is the measurement alone" {
+  # digit-name-check: allow -- Git numbers each configured key and value
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
   import "$SHELLOPS_DIR/lib/git/fixtures.sh"
   GIT_REPO="$(git__fixture_repo_with_submodule "$BATS_TEST_TMPDIR/main" vendor/sub)"
@@ -93,10 +95,10 @@ setup() {
 
   __profile__measure__UNDER=STRUCTS_BACKEND=silt run printing __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"
   assert_success
-  @get at8 "$output" '.status'
-  assert_equal "$at8" 3
-  @get at9 "$output" '.command'
-  assert_equal "$at9" lint
+  @get output_status "$output" '.status'
+  assert_equal "$output_status" 3
+  @get command "$output" '.command'
+  assert_equal "$command" lint
   assert_equal "$(cat "$BATS_TEST_TMPDIR/first_word")" "STRUCTS_BACKEND=silt"
 
   __profile__measure__UNDER="" run printing __profile__measure__command '"lint"' forks "$BATS_TEST_TMPDIR"

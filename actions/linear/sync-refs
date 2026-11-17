@@ -246,7 +246,7 @@ ask when nothing has been named yet.
 Usage: managed_comment_body "$records" "$resolved_issues" "$keys"
 FUN
 managed_comment_body() {
-  if @len __managed_comment_body__len_2 "$1"; [ "$__managed_comment_body__len_2" -eq 0 ]; then
+  if @len __managed_comment_body__count "$1"; [ "$__managed_comment_body__count" -eq 0 ]; then
     build_prompt "$3"
     return 0
   fi
@@ -269,12 +269,12 @@ Linear key the comment still lists what was mentioned, and that is all.
 FUN
 project_onto_issues() {
   if ! @defined "${LINEAR_API_KEY:-}"; then
-    if @len __project_onto_issues__len_3 "$4"; [ "$__project_onto_issues__len_3" -gt 0 ]; then
+    if @len __project_onto_issues__mentioned_count "$4"; [ "$__project_onto_issues__mentioned_count" -gt 0 ]; then
       log "LINEAR_API_KEY is not set; skipping attachments and description links."
     fi
     return 0
   fi
-  if @len __project_onto_issues__len_4 "$5"; [ "$__project_onto_issues__len_4" -eq 0 ]; then
+  if @len __project_onto_issues__resolved_count "$5"; [ "$__project_onto_issues__resolved_count" -eq 0 ]; then
     return 0
   fi
 
@@ -418,7 +418,7 @@ detect_branch_ref() {
   __detect_branch_ref__ids="$(
     linear__extract_mentioned_ids "$__detect_branch_ref__branch" "$1"
   )"
-  if @len __detect_branch_ref__len_6 "$__detect_branch_ref__ids"; [ "$__detect_branch_ref__len_6" -eq 0 ]; then
+  if @len __detect_branch_ref__count "$__detect_branch_ref__ids"; [ "$__detect_branch_ref__count" -eq 0 ]; then
     return 0
   fi
 

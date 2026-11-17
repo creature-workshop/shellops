@@ -35,10 +35,10 @@ stub_forge() {
     println "$__stub_forge__out"
   }
   forge__update_review_comment() {
-    @get __stub_forge__get_1 "$1" '.comment_id'
-    printf 'update %s\n%s\n' "$__stub_forge__get_1" "$2" >> "$COMMENT_LOG"
-    @get __stub_forge__get_2 "$1" '.comment_id'
-    @obj __stub_forge__out '.id' "$__stub_forge__get_2"
+    @get __stub_forge__comment_id "$1" '.comment_id'
+    printf 'update %s\n%s\n' "$__stub_forge__comment_id" "$2" >> "$COMMENT_LOG"
+    @get __stub_forge__id "$1" '.comment_id'
+    @obj __stub_forge__out '.id' "$__stub_forge__id"
     println "$__stub_forge__out"
   }
   releases__record__get_latest() { echo "1.2.3"; }
@@ -82,12 +82,12 @@ stub_forge() {
   stub_forge
   stub_exec cli/plan-version 'echo 1.3.0'
   export CI_MERGE_REQUEST_LABELS="type/feature"
-  @arr at3 'type/feature'
-  body="$(planned_version_comment "1.3.0" "1.2.3" "$at3")"
+  @arr paths 'type/feature'
+  body="$(planned_version_comment "1.3.0" "1.2.3" "$paths")"
   @obj existing '.id' 'gid://gitlab/Note/1001' '.body' "$(printf '%s\n%s' "$__suggest_version__MARKER" "$body")"
   export EXISTING
-  @arr at4
-  @push EXISTING "$at4" "$existing"
+  @arr empty
+  @push EXISTING "$empty" "$existing"
 
   SHELLOPS_DIR="$EXEC_STUBS" run main
 
@@ -100,12 +100,12 @@ stub_forge() {
   stub_forge
   stub_exec cli/plan-version 'echo 2.0.0'
   export CI_MERGE_REQUEST_LABELS="crit/breaking"
-  @arr at5 'type/feature'
-  body="$(planned_version_comment "1.3.0" "1.2.3" "$at5")"
+  @arr paths 'type/feature'
+  body="$(planned_version_comment "1.3.0" "1.2.3" "$paths")"
   @obj existing '.id' 'gid://gitlab/Note/1001' '.body' "$(printf '%s\n%s' "$__suggest_version__MARKER" "$body")"
   export EXISTING
-  @arr at6
-  @push EXISTING "$at6" "$existing"
+  @arr empty
+  @push EXISTING "$empty" "$existing"
 
   SHELLOPS_DIR="$EXEC_STUBS" run main
 
@@ -137,12 +137,12 @@ stub_forge() {
 }
 
 @test "labels_said: code spans, comma-separated, or none" {
-  @arr at7 'type/feature' 'area/cli'
-  run labels_said "$at7"
+  @arr paths 'type/feature' 'area/cli'
+  run labels_said "$paths"
   assert_output '`type/feature`, `area/cli`'
 
-  @arr at8
-  run labels_said "$at8"
+  @arr empty
+  run labels_said "$empty"
   assert_output "none"
 }
 

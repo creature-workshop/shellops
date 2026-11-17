@@ -16,26 +16,26 @@ setup() {
     '{"system":{"jq":{"version":"1.7.1"}},"script":{"go":{"version":"1.25.5"}}}' \
     /repo
 
-  @get at1 "$output" '.registry."jq".channel'
-  assert_equal "$at1" system
-  @get at2 "$output" '.registry."jq".version'
-  assert_equal "$at2" 1.7.1
-  @get at3 "$output" '.registry."jq".origin_dir'
-  assert_equal "$at3" /repo
-  @get at4 "$output" '.registry."go".channel'
-  assert_equal "$at4" script
+  @get channel "$output" '.registry."jq".channel'
+  assert_equal "$channel" system
+  @get version "$output" '.registry."jq".version'
+  assert_equal "$version" 1.7.1
+  @get origin_dir "$output" '.registry."jq".origin_dir'
+  assert_equal "$origin_dir" /repo
+  @get go_channel "$output" '.registry."go".channel'
+  assert_equal "$go_channel" script
 }
 
 @test "toolchain__with_lock: a later lock's entry replaces the one already registered" {
   layered="$(toolchain__with_lock "$RESOLVER" '{"local":{"jq":{"version":"1.0.0"}}}' /base)"
 
   run toolchain__with_lock "$layered" '{"system":{"jq":{"version":"1.7.1"}}}' /proj
-  @get at5 "$output" '.registry."jq".channel'
-  assert_equal "$at5" system
-  @get at6 "$output" '.registry."jq".version'
-  assert_equal "$at6" 1.7.1
-  @get at7 "$output" '.registry."jq".origin_dir'
-  assert_equal "$at7" /proj
+  @get channel "$output" '.registry."jq".channel'
+  assert_equal "$channel" system
+  @get version "$output" '.registry."jq".version'
+  assert_equal "$version" 1.7.1
+  @get origin_dir "$output" '.registry."jq".origin_dir'
+  assert_equal "$origin_dir" /proj
 }
 
 @test "toolchain__with_lock: a git tree records the parent it is reached through when one is given, a tool of another channel does not, and a project's own lock records none" {
@@ -44,133 +44,133 @@ setup() {
     /p/shell/.ops \
     shellops
 
-  @get at10 "$output" '.registry."shell-docs".via' ''
-  assert_equal "$at10" shellops
-  @get at11 "$output" '.registry."shell-docs".origin_dir'
-  assert_equal "$at11" /p/shell/.ops
-  @get at12 "$output" '.registry."jq".via' ''
-  assert_equal "$at12" ''
+  @get registry "$output" '.registry."shell-docs".via' ''
+  assert_equal "$registry" shellops
+  @get registry "$output" '.registry."shell-docs".origin_dir'
+  assert_equal "$registry" /p/shell/.ops
+  @get registry "$output" '.registry."jq".via' ''
+  assert_equal "$registry" ''
 
   run toolchain__with_lock "$RESOLVER" '{"git":{"shell-docs":{"version":"141d"}}}' /p
-  @get at13 "$output" '.registry."shell-docs".via' ''
-  assert_equal "$at13" ''
+  @get registry "$output" '.registry."shell-docs".via' ''
+  assert_equal "$registry" ''
 }
 
 @test "toolchain__with_lock: an empty lock leaves the registry as it was" {
   run toolchain__with_lock "$RESOLVER" '{}' /repo
-  @get at8 "$output" '.registry'
-  @len at9 "$at8"
-  assert_equal "$at9" 0
+  @get registry "$output" '.registry'
+  @len count "$registry"
+  assert_equal "$count" 0
 }
 
 @test "toolchain__order: every tool comes after the tools it needs" {
   run toolchain__order '{"eza":{"needs":["cargo"]},"cargo":{"needs":["rustup"]},"rustup":{}}'
-  @get at10 "$output" '.order'
-  @join at11 "$at10" ","
-  assert_equal "$at11" "rustup,cargo,eza"
+  @get order "$output" '.order'
+  @join joined "$order" ","
+  assert_equal "$joined" "rustup,cargo,eza"
 }
 
 @test "toolchain__order: a tool needing nothing is its own whole order" {
   run toolchain__order '{"jq":{}}'
-  @get at12 "$output" '.order'
-  @join at13 "$at12" ","
-  assert_equal "$at13" jq
+  @get order "$output" '.order'
+  @join joined "$order" ","
+  assert_equal "$joined" jq
 }
 
 @test "toolchain__order: a cycle is reported instead of an order, naming a tool in it" {
   run toolchain__order '{"a":{"needs":["b"]},"b":{"needs":["a"]}}'
-  @get at14 "$output" '.error'
-  assert_equal "$at14" "Circular dependency detected involving 'a'"
+  @get error "$output" '.error'
+  assert_equal "$error" "Circular dependency detected involving 'a'"
 }
 
 @test "toolchain__order: a need nothing registered is reported, naming both tools" {
   run toolchain__order '{"a":{"needs":["z"]}}'
-  @get at15 "$output" '.error'
-  assert_equal "$at15" "Tool 'a' needs 'z', which is not registered"
+  @get error "$output" '.error'
+  assert_equal "$error" "Tool 'a' needs 'z', which is not registered"
 }
 
 @test "toolchain__with_scripts: each tool's installer and uninstaller land on its entry" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
-  @arr at16
+  @arr empty
   run toolchain__with_scripts "$registered" \
-    "$at16" \
+    "$empty" \
     "/repo/plugins/tools/zig.installer.sh" \
     "/repo/plugins/tools/zig.uninstaller.sh" \
     /repo/plugins/tools
 
-  @get at17 "$output" '.resolver.registry."zig".installer_path'
-  assert_equal "$at17" /repo/plugins/tools/zig.installer.sh
-  @get at18 "$output" '.resolver.registry."zig".uninstaller_path'
-  assert_equal "$at18" /repo/plugins/tools/zig.uninstaller.sh
-  @get at19 "$output" '.errors'
-  @len at20 "$at19"
-  assert_equal "$at20" 0
+  @get installer_path "$output" '.resolver.registry."zig".installer_path'
+  assert_equal "$installer_path" /repo/plugins/tools/zig.installer.sh
+  @get uninstaller_path "$output" '.resolver.registry."zig".uninstaller_path'
+  assert_equal "$uninstaller_path" /repo/plugins/tools/zig.uninstaller.sh
+  @get errors "$output" '.errors'
+  @len count "$errors"
+  assert_equal "$count" 0
 }
 
 @test "toolchain__with_scripts: the last path for a tool is the one recorded" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
-  @arr at21
+  @arr empty
   run toolchain__with_scripts "$registered" \
-    "$at21" \
+    "$empty" \
     "$(printf '/repo/plugins/tools/zig.installer.sh\n/proj/scripts/zig.installer.sh')" \
     "$(printf '/repo/plugins/tools/zig.uninstaller.sh\n/proj/scripts/zig.uninstaller.sh')" \
     /proj/scripts
 
-  @get at22 "$output" '.resolver.registry."zig".installer_path'
-  assert_equal "$at22" /proj/scripts/zig.installer.sh
+  @get installer_path "$output" '.resolver.registry."zig".installer_path'
+  assert_equal "$installer_path" /proj/scripts/zig.installer.sh
 }
 
 @test "toolchain__with_scripts: a script channel tool with no scripts is complained about" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"script":{"zig":{"version":"0.16.0"}}}' /repo)"
 
-  @arr at23
-  run toolchain__with_scripts "$registered" "$at23" "" "" /proj/scripts
-  @get at24 "$output" '.errors[0]'
-  assert_equal "$at24" "script tool 'zig' is missing a .installer.sh in /proj/scripts"
-  @get at25 "$output" '.errors[1]'
-  assert_equal "$at25" "script tool 'zig' is missing a .uninstaller.sh in /proj/scripts"
+  @arr empty
+  run toolchain__with_scripts "$registered" "$empty" "" "" /proj/scripts
+  @get errors "$output" '.errors[0]'
+  assert_equal "$errors" "script tool 'zig' is missing a .installer.sh in /proj/scripts"
+  @get second_errors "$output" '.errors[1]'
+  assert_equal "$second_errors" "script tool 'zig' is missing a .uninstaller.sh in /proj/scripts"
 }
 
 @test "toolchain__with_scripts: a script with no counterpart is complained about" {
-  @arr at26
-  run toolchain__with_scripts "$RESOLVER" "$at26" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
-  @get at27 "$output" '.errors[0]'
-  assert_equal "$at27" "Found orphan.installer.sh but no matching orphan.uninstaller.sh"
+  @arr empty
+  run toolchain__with_scripts "$RESOLVER" "$empty" "/proj/scripts/orphan.installer.sh" "" /proj/scripts
+  @get errors "$output" '.errors[0]'
+  assert_equal "$errors" "Found orphan.installer.sh but no matching orphan.uninstaller.sh"
 }
 
 @test "toolchain__with_scripts: a tool of another channel is left without script paths" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"system":{"jq":{"version":"1.7.1"}}}' /repo)"
 
-  @arr at28
-  run toolchain__with_scripts "$registered" "$at28" "" "" /proj/scripts
-  @get at29 "$output" '.errors'
-  @len at30 "$at29"
-  assert_equal "$at30" 0
-  @get at31 "$output" '.resolver.registry."jq".installer_path'
-  assert_equal "$at31" null
+  @arr empty
+  run toolchain__with_scripts "$registered" "$empty" "" "" /proj/scripts
+  @get errors "$output" '.errors'
+  @len count "$errors"
+  assert_equal "$count" 0
+  @get installer_path "$output" '.resolver.registry."jq".installer_path'
+  assert_equal "$installer_path" null
 }
 
 @test "toolchain__with_scripts: a tool a plugin provisions needs no scripts" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"script":{"cursor-agent":{"version":"1.0.0"}}}' /repo)"
 
-  @arr at32 cursor-agent
-  run toolchain__with_scripts "$registered" "$at32" "" "" /proj/scripts
-  @get at33 "$output" '.errors'
-  @len at34 "$at33"
-  assert_equal "$at34" 0
-  @get at35 "$output" '.resolver.registry."cursor-agent".installer_path'
-  assert_equal "$at35" null
+  @arr names cursor-agent
+  run toolchain__with_scripts "$registered" "$names" "" "" /proj/scripts
+  @get errors "$output" '.errors'
+  @len count "$errors"
+  assert_equal "$count" 0
+  @get installer_path "$output" '.resolver.registry."cursor-agent".installer_path'
+  assert_equal "$installer_path" null
 }
 
 @test "toolchain__with_need: the need is recorded on the tool" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"cargo-binstall":{"eza":{"version":"0.23.4"}}}' /repo)"
 
   run toolchain__with_need "$registered" eza cargo-binstall
-  @get at36 "$output" '.registry."eza".needs'
-  @join at37 "$at36" ","
-  assert_equal "$at37" cargo-binstall
+  @get needs "$output" '.registry."eza".needs'
+  @join joined "$needs" ","
+  assert_equal "$joined" cargo-binstall
 }
 
 @test "toolchain__with_need: a need already recorded is not recorded twice" {
@@ -178,35 +178,35 @@ setup() {
   once="$(toolchain__with_need "$registered" eza cargo-binstall)"
 
   run toolchain__with_need "$once" eza cargo-binstall
-  @get at38 "$output" '.registry."eza".needs'
-  @join at39 "$at38" ","
-  assert_equal "$at39" cargo-binstall
+  @get needs "$output" '.registry."eza".needs'
+  @join joined "$needs" ","
+  assert_equal "$joined" cargo-binstall
 }
 
 @test "toolchain__row: the tool's entry comes back field by field" {
   registered="$(toolchain__with_lock "$RESOLVER" '{"npm":{"puppeteer-core":{"version":"25.9.0"}}}' /repo)"
 
   run toolchain__row "$registered" puppeteer-core
-  @get at40 "$output" '.tool'
-  assert_equal "$at40" puppeteer-core
-  @get at41 "$output" '.channel'
-  assert_equal "$at41" npm
-  @get at42 "$output" '.version'
-  assert_equal "$at42" 25.9.0
-  @get at43 "$output" '.origin_dir'
-  assert_equal "$at43" /repo
-  @get at44 "$output" '.entry.version'
-  assert_equal "$at44" 25.9.0
+  @get tool "$output" '.tool'
+  assert_equal "$tool" puppeteer-core
+  @get channel "$output" '.channel'
+  assert_equal "$channel" npm
+  @get version "$output" '.version'
+  assert_equal "$version" 25.9.0
+  @get origin_dir "$output" '.origin_dir'
+  assert_equal "$origin_dir" /repo
+  @get entry_version "$output" '.entry.version'
+  assert_equal "$entry_version" 25.9.0
 }
 
 @test "toolchain__row: a tool nothing registered leaves every field of its row null" {
   run toolchain__row "$RESOLVER" no-such-tool
-  @get at45 "$output" '.tool'
-  assert_equal "$at45" no-such-tool
-  @get at46 "$output" '.channel'
-  assert_equal "$at46" null
-  @get at47 "$output" '.version'
-  assert_equal "$at47" null
+  @get tool "$output" '.tool'
+  assert_equal "$tool" no-such-tool
+  @get channel "$output" '.channel'
+  assert_equal "$channel" null
+  @get version "$output" '.version'
+  assert_equal "$version" null
 }
 
 @test "toolchain__channel_needs: only the tools whose channel names a dependency come back" {
@@ -214,14 +214,14 @@ setup() {
     '{"cargo-binstall":{"eza":{"version":"0.23.4"}},"system":{"jq":{"version":"1.7.1"}}}' \
     /repo
   )"
-  @obj at48 '.dependency' cargo-binstall
-  @set registered "$registered" '.channels."cargo-binstall"' "$at48"
+  @obj first '.dependency' cargo-binstall
+  @set registered "$registered" '.channels."cargo-binstall"' "$first"
 
   run toolchain__channel_needs "$registered"
-  @len at49 "$output"
-  assert_equal "$at49" 1
-  @get at50 "$output" '.[0].tool'
-  assert_equal "$at50" eza
-  @get at51 "$output" '.[0].dependency'
-  assert_equal "$at51" cargo-binstall
+  @len count "$output"
+  assert_equal "$count" 1
+  @get tool "$output" '.[0].tool'
+  assert_equal "$tool" eza
+  @get dependency "$output" '.[0].dependency'
+  assert_equal "$dependency" cargo-binstall
 }

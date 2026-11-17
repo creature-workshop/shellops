@@ -124,7 +124,7 @@ empty array.
 Usage: labels_said "$labels"
 FUN
 labels_said() {
-  if @len __labels_said__len_1 "$1"; [ "$__labels_said__len_1" -eq 0 ]; then
+  if @len __labels_said__count "$1"; [ "$__labels_said__count" -eq 0 ]; then
     printf 'none\n'
     return 0
   fi

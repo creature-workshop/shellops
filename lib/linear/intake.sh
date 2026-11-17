@@ -26,15 +26,15 @@ MODULE
 # CONST: The kind of intake that carries a custom address with synced replies.
 __linear__intake__TYPE='asks'
 
-@obj __at1 '.existing' '.forwardingEmailAddress' '.input' '.forwardingEmailAddress'
-@obj __at2 '.existing' '.team.id' '.input' '.teamId'
-@obj __at3 '.existing' '.template.id' '.input' '.templateId'
-@obj __at4 '.existing' '.repliesEnabled' '.input' '.repliesEnabled'
+@obj __linear__intake__forwarding_email '.existing' '.forwardingEmailAddress' '.input' '.forwardingEmailAddress'
+@obj __linear__intake__team_field '.existing' '.team.id' '.input' '.teamId'
+@obj __linear__intake__template_field '.existing' '.template.id' '.input' '.templateId'
+@obj __linear__intake__replies '.existing' '.repliesEnabled' '.input' '.repliesEnabled'
 @arr __linear__intake__held_fields \
-  "$__at1" \
-  "$__at2" \
-  "$__at3" \
-  "$__at4"
+  "$__linear__intake__forwarding_email" \
+  "$__linear__intake__team_field" \
+  "$__linear__intake__template_field" \
+  "$__linear__intake__replies"
 
 : <<'CONST'
 The fields an intake is held to, each as the path of the field on the intake
@@ -79,11 +79,11 @@ args:
   $2  The Linear options ({token})
 PUB_FUN
 linear__intake__resolve() {
-  @get __linear__intake__resolve__get_5 "$1" '.team'
-  __linear__intake__resolve__team="$(linear__intake__team "$__linear__intake__resolve__get_5" "$2")" || return 1
+  @get __linear__intake__resolve__declared_team "$1" '.team'
+  __linear__intake__resolve__team="$(linear__intake__team "$__linear__intake__resolve__declared_team" "$2")" || return 1
   __linear__intake__resolve__template_id="$(__linear__intake__declared_template_id "$__linear__intake__resolve__team" "$1")" || return 1
-  @get __linear__intake__resolve__get_6 "$__linear__intake__resolve__team" '.id'
-  linear__intake__input "$1" "$__linear__intake__resolve__get_6" "$__linear__intake__resolve__template_id"
+  @get __linear__intake__resolve__id "$__linear__intake__resolve__team" '.id'
+  linear__intake__input "$1" "$__linear__intake__resolve__id" "$__linear__intake__resolve__template_id"
 }
 
 : <<'FUN'
@@ -115,8 +115,8 @@ args:
   $2  The Linear options ({token})
 PUB_FUN
 linear__intake__team() {
-  @obj __linear__intake__team__obj_7 '.key' "$1"
-  __linear__intake__team__result="$(__linear__intake__request get-team-templates "$__linear__intake__team__obj_7" "$2")" || return 1
+  @obj __linear__intake__team__body '.key' "$1"
+  __linear__intake__team__result="$(__linear__intake__request get-team-templates "$__linear__intake__team__body" "$2")" || return 1
   @get __linear__intake__team__team "$__linear__intake__team__result" '.teams.nodes[0]' ''
   if ! @defined "$__linear__intake__team__team"; then
     error "intake: Linear has no team with the key $1."
@@ -136,12 +136,12 @@ args:
   $2  The template's name
 PUB_FUN
 linear__intake__template_id() {
-  @arr __linear__intake__template_id__arr_8
-  @get __linear__intake__template_id__templates "$1" '.templates.nodes' "$__linear__intake__template_id__arr_8"
+  @arr __linear__intake__template_id__no_templates
+  @get __linear__intake__template_id__templates "$1" '.templates.nodes' "$__linear__intake__template_id__no_templates"
   @find __linear__intake__template_id__match __linear__intake__template_named "$__linear__intake__template_id__templates" "$2"
   if [ "$__linear__intake__template_id__match" = "null" ] || ! @defined "$__linear__intake__template_id__match"; then
-    @get __linear__intake__template_id__get_9 "$1" '.key'
-    error "intake: the team $__linear__intake__template_id__get_9 has no template named $2."
+    @get __linear__intake__template_id__key "$1" '.key'
+    error "intake: the team $__linear__intake__template_id__key has no template named $2."
     return 1
   fi
   @get __linear__intake__template_id__out "$__linear__intake__template_id__match" '.id'
@@ -156,8 +156,8 @@ args:
   $2  The name wanted
 FUN
 __linear__intake__template_named() {
-  @get __linear__intake__template_named__get_10 "$1" '.name'
-  [ "$__linear__intake__template_named__get_10" = "$2" ]
+  @get __linear__intake__template_named__name "$1" '.name'
+  [ "$__linear__intake__template_named__name" = "$2" ]
 }
 
 : <<'PUB_FUN'
@@ -175,12 +175,12 @@ args:
   $3  The template's id, or empty for none
 PUB_FUN
 linear__intake__input() {
-  @get __linear__intake__input__get_11 "$1" '.address'
-  @get __linear__intake__input__get_12 "$1" '.replies' true
+  @get __linear__intake__input__address "$1" '.address'
+  @get __linear__intake__input__replies "$1" '.replies' true
   @obj __linear__intake__input__input \
-    '.forwardingEmailAddress' "$__linear__intake__input__get_11" \
+    '.forwardingEmailAddress' "$__linear__intake__input__address" \
     '.teamId' "$2" \
-    '.repliesEnabled' "$__linear__intake__input__get_12"
+    '.repliesEnabled' "$__linear__intake__input__replies"
   if @defined "$3"; then
     @set __linear__intake__input__input "$__linear__intake__input__input" '.templateId' "$3"
   fi
@@ -197,8 +197,8 @@ args:
   $2  The Linear options ({token})
 PUB_FUN
 linear__intake__get() {
-  @obj __linear__intake__get__obj_13 '.id' "$1"
-  __linear__intake__get__result="$(__linear__intake__request email-intake-get "$__linear__intake__get__obj_13" "$2")" || return 1
+  @obj __linear__intake__get__body '.id' "$1"
+  __linear__intake__get__result="$(__linear__intake__request email-intake-get "$__linear__intake__get__body" "$2")" || return 1
   @get __linear__intake__get__intake "$__linear__intake__get__result" '.emailIntakeAddress' ''
   if ! @defined "$__linear__intake__get__intake"; then
     error "intake: Linear has no intake with the id $1."
@@ -253,11 +253,11 @@ args:
   $1  The intake, as Linear answers it ({id, address, ...})
 PUB_FUN
 linear__intake__lock_entry() {
-  @get __linear__intake__lock_entry__get_14 "$1" '.id'
-  @get __linear__intake__lock_entry__get_15 "$1" '.address'
+  @get __linear__intake__lock_entry__id "$1" '.id'
+  @get __linear__intake__lock_entry__address "$1" '.address'
   @obj __linear__intake__lock_entry__out \
-    '.id' "$__linear__intake__lock_entry__get_14" \
-    '.address' "$__linear__intake__lock_entry__get_15"
+    '.id' "$__linear__intake__lock_entry__id" \
+    '.address' "$__linear__intake__lock_entry__address"
   println "$__linear__intake__lock_entry__out"
 }
 
@@ -274,7 +274,7 @@ args:
   $2  The input, as linear__intake__input prints it
 PUB_FUN
 linear__intake__drift() {
-  if @get __linear__intake__drift__get_16 "$1" '.enabled' true; [ "$__linear__intake__drift__get_16" != "true" ]; then
+  if @get __linear__intake__drift__enabled "$1" '.enabled' true; [ "$__linear__intake__drift__enabled" != "true" ]; then
     @true __linear__intake__drift__out
     println "$__linear__intake__drift__out"
     return 0

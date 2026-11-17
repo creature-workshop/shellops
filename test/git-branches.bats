@@ -68,8 +68,8 @@ git_w() {
   install -m 755 "$TEST_DIR/helpers/record-push-options.pre-receive" "$ORIGIN/hooks/pre-receive"
   git_w push -q origin "main~1:refs/heads/released"
 
-  @arr at1 ci.skip
-  run git__force_move_branch origin released "$(git_w rev-parse main~1)" "$(git_w rev-parse main)" "$at1"
+  @arr files ci.skip
+  run git__force_move_branch origin released "$(git_w rev-parse main~1)" "$(git_w rev-parse main)" "$files"
   assert_success
   run cat "$ORIGIN/push-options.log"
   assert_line "refs/heads/released ci.skip"

@@ -135,8 +135,8 @@ Succeeds when the struct string <element> is the type <type>; the callback
 @any runs over the types.
 FUN
 __tracker__type_equals() {
-  @unwrap __tracker__type_equals__unwrap_1 "$1"
-  [ "$__tracker__type_equals__unwrap_1" = "$2" ]
+  @unwrap __tracker__type_equals__text "$1"
+  [ "$__tracker__type_equals__text" = "$2" ]
 }
 
 : <<'PUB_FUN'
@@ -146,9 +146,9 @@ tracker__types.
 Usage: tracker__new_state "In Review" in_review
 PUB_FUN
 tracker__new_state() {
-  @wrap __tracker__new_state__wrap_2 "$1"
-  @wrap __tracker__new_state__wrap_3 "$2"
-  @obj __tracker__new_state__out '.name' "$__tracker__new_state__wrap_2" '.type' "$__tracker__new_state__wrap_3"
+  @wrap __tracker__new_state__name "$1"
+  @wrap __tracker__new_state__type "$2"
+  @obj __tracker__new_state__out '.name' "$__tracker__new_state__name" '.type' "$__tracker__new_state__type"
   println "$__tracker__new_state__out"
 }
 
@@ -183,9 +183,9 @@ PUB_FUN
 tracker__state_named() {
   @filter __tracker__state_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__state_named__found"; then
-    @pluck __tracker__state_named__pluck_6 "$1" '.name'
-    @join __tracker__state_named__join_7 "$__tracker__state_named__pluck_6" ', '
-    error "no state named $2; the tracker's states: $__tracker__state_named__join_7"
+    @pluck __tracker__state_named__name "$1" '.name'
+    @join __tracker__state_named__joined "$__tracker__state_named__name" ', '
+    error "no state named $2; the tracker's states: $__tracker__state_named__joined"
     return 1
   fi
 
@@ -203,17 +203,17 @@ Usage: tracker__new_scope linear SHOP "Hermes Hackathon"
        tracker__new_scope github hermes-agent "" public creature-workshop
 PUB_FUN
 tracker__new_scope() {
-  @wrap __tracker__new_scope__wrap_8 "${4:-$1}"
-  @wrap __tracker__new_scope__wrap_9 "$1"
-  @wrap __tracker__new_scope__wrap_10 "${5:-}"
-  @wrap __tracker__new_scope__wrap_11 "$2"
-  @wrap __tracker__new_scope__wrap_12 "${3:-}"
+  @wrap __tracker__new_scope__name "${4:-$1}"
+  @wrap __tracker__new_scope__kind "$1"
+  @wrap __tracker__new_scope__org "${5:-}"
+  @wrap __tracker__new_scope__key "$2"
+  @wrap __tracker__new_scope__project "${3:-}"
   @obj __tracker__new_scope__out \
-    '.name' "$__tracker__new_scope__wrap_8" \
-    '.kind' "$__tracker__new_scope__wrap_9" \
-    '.org' "$__tracker__new_scope__wrap_10" \
-    '.key' "$__tracker__new_scope__wrap_11" \
-    '.project' "$__tracker__new_scope__wrap_12"
+    '.name' "$__tracker__new_scope__name" \
+    '.kind' "$__tracker__new_scope__kind" \
+    '.org' "$__tracker__new_scope__org" \
+    '.key' "$__tracker__new_scope__key" \
+    '.project' "$__tracker__new_scope__project"
   println "$__tracker__new_scope__out"
 }
 
@@ -319,12 +319,12 @@ Prints the scopes the manifest declaration of <root> lists under
 are written; empty when it has neither.
 FUN
 __tracker__scopes__declared() {
-  @arr __tracker__scopes__declared__arr_13
-  __tracker__scopes__declared__list="$(self__config__get manifest '.trackers' "$__tracker__scopes__declared__arr_13" "$1")" || return 1
+  @arr __tracker__scopes__declared__trackers
+  __tracker__scopes__declared__list="$(self__config__get manifest '.trackers' "$__tracker__scopes__declared__trackers" "$1")" || return 1
   __tracker__scopes__declared__one="$(self__config__get manifest '.tracker' '' "$1")" || return 1
   if ! @empty "$__tracker__scopes__declared__list"; then
     println "$__tracker__scopes__declared__list"
-  elif @get __tracker__scopes__declared__get_14 "$__tracker__scopes__declared__one" '.kind' ''; @defined "$__tracker__scopes__declared__get_14"; then
+  elif @get __tracker__scopes__declared__kind "$__tracker__scopes__declared__one" '.kind' ''; @defined "$__tracker__scopes__declared__kind"; then
     @arr __tracker__scopes__declared__out "$__tracker__scopes__declared__one"
     println "$__tracker__scopes__declared__out"
   else
@@ -395,9 +395,9 @@ PUB_FUN
 tracker__scope_named() {
   @filter __tracker__scope_named__found "$1" silt__text_is .name "$2"
   if @empty "$__tracker__scope_named__found"; then
-    @pluck __tracker__scope_named__pluck_21 "$1" '.name'
-    @join __tracker__scope_named__join_22 "$__tracker__scope_named__pluck_21" ', '
-    error "no tracker named $2; the declared ones: $__tracker__scope_named__join_22"
+    @pluck __tracker__scope_named__name "$1" '.name'
+    @join __tracker__scope_named__joined "$__tracker__scope_named__name" ', '
+    error "no tracker named $2; the declared ones: $__tracker__scope_named__joined"
     return 1
   fi
 
@@ -417,8 +417,8 @@ PUB_FUN
 tracker__declared_plan() {
   __tracker__declared_plan__scopes="$(tracker__scopes "${1:-}")" || return 1
   @map __tracker__declared_plan__plans __tracker__plan_of_scope "$__tracker__declared_plan__scopes" || return 1
-  @obj __tracker__declared_plan__obj_23 '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
-  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__obj_23" || return 1
+  @obj __tracker__declared_plan__input '.scopes' "$__tracker__declared_plan__scopes" '.plans' "$__tracker__declared_plan__plans"
+  @run_awk __tracker__declared_plan__out "$__tracker__DIR/merge.awk" "$__tracker__declared_plan__input" || return 1
   println "$__tracker__declared_plan__out"
 }
 
@@ -431,17 +431,17 @@ Usage: tracker__scope_of_ticket SHOP-44
 PUB_FUN
 tracker__scope_of_ticket() {
   __tracker__scope_of_ticket__plan="$(tracker__declared_plan "${2:-}")" || return 1
-  @get __tracker__scope_of_ticket__get_24 "$__tracker__scope_of_ticket__plan" '.tickets'
-  @filter __tracker__scope_of_ticket__keyed "$__tracker__scope_of_ticket__get_24" silt__text_is .key "$1"
+  @get __tracker__scope_of_ticket__tickets "$__tracker__scope_of_ticket__plan" '.tickets'
+  @filter __tracker__scope_of_ticket__keyed "$__tracker__scope_of_ticket__tickets" silt__text_is .key "$1"
   @filter __tracker__scope_of_ticket__found "$__tracker__scope_of_ticket__keyed" silt__text_is_not .stub true
   if @empty "$__tracker__scope_of_ticket__found"; then
     error "no ticket $1 in the plan of any declared tracker"
     return 1
   fi
 
-  @first __tracker__scope_of_ticket__first_25 "$__tracker__scope_of_ticket__found"
-  @get __tracker__scope_of_ticket__get_26 "$__tracker__scope_of_ticket__first_25" '.tracker'
-  tracker__scope_named "$(tracker__scopes "${2:-}")" "$__tracker__scope_of_ticket__get_26"
+  @first __tracker__scope_of_ticket__first "$__tracker__scope_of_ticket__found"
+  @get __tracker__scope_of_ticket__tracker "$__tracker__scope_of_ticket__first" '.tracker'
+  tracker__scope_named "$(tracker__scopes "${2:-}")" "$__tracker__scope_of_ticket__tracker"
 }
 
 : <<'FUN'
@@ -597,9 +597,9 @@ Prints the ticket <ticket> carrying the name of the scope <scope> as its
 tracker, the way the union plan's tickets do.
 FUN
 __tracker__with_tracker() {
-  @get __tracker__with_tracker__get_27 "$1" '.name'
-  @wrap __tracker__with_tracker__wrap_28 "$__tracker__with_tracker__get_27"
-  @set __tracker__with_tracker__out "$2" '.tracker' "$__tracker__with_tracker__wrap_28"
+  @get __tracker__with_tracker__name "$1" '.name'
+  @wrap __tracker__with_tracker__tracker "$__tracker__with_tracker__name"
+  @set __tracker__with_tracker__out "$2" '.tracker' "$__tracker__with_tracker__tracker"
   println "$__tracker__with_tracker__out"
 }
 
@@ -639,7 +639,7 @@ PUB_FUN
 tracker__link_tickets() {
   __tracker__link_tickets__blocker="$(tracker__scope_of_ticket "$1" "${3:-}")" || return 1
   __tracker__link_tickets__blocked="$(tracker__scope_of_ticket "$2" "${3:-}")" || return 1
-  if @get __tracker__link_tickets__get_29 "$__tracker__link_tickets__blocker" '.name'; @get __tracker__link_tickets__get_30 "$__tracker__link_tickets__blocked" '.name'; [ "$__tracker__link_tickets__get_29" != "$__tracker__link_tickets__get_30" ]; then
+  if @get __tracker__link_tickets__blocker_name "$__tracker__link_tickets__blocker" '.name'; @get __tracker__link_tickets__blocked_name "$__tracker__link_tickets__blocked" '.name'; [ "$__tracker__link_tickets__blocker_name" != "$__tracker__link_tickets__blocked_name" ]; then
     error "$1 and $2 are in different trackers; write \"Blocked by $1\" in $2's description instead"
     return 1
   fi

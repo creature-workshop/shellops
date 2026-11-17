@@ -14,7 +14,7 @@ Prints the lines of <lines> and appends them to FINGERPRINT_OUT. A report of
 nothing says nothing and leaves the file alone.
 FUN
 __fingerprint__emit() {
-  if @len __fingerprint__emit__len_1 "$1"; [ "$__fingerprint__emit__len_1" -eq 0 ]; then
+  if @len __fingerprint__emit__count "$1"; [ "$__fingerprint__emit__count" -eq 0 ]; then
     return 0
   fi
 

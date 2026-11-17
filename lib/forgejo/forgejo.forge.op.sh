@@ -59,10 +59,10 @@ answers an unknown commit with an empty page rather than a refusal.
 Usage: forgejo_run_status "$run_options"
 FUN
   @run_status() {
-    @get __at1 "$1" '.token' ''
-    __forgejo_run_status__auth="$(forge__base__auth_header token "$__at1")"
-    @obj __at2
-    @patch __forgejo_run_status__http_opts "$__at2" '.auth' "$__forgejo_run_status__auth"
+    @get __forgejo_run_status__token "$1" '.token' ''
+    __forgejo_run_status__auth="$(forge__base__auth_header token "$__forgejo_run_status__token")"
+    @obj __forgejo_run_status__empty
+    @patch __forgejo_run_status__http_opts "$__forgejo_run_status__empty" '.auth' "$__forgejo_run_status__auth"
 
     __forgejo_run_status__commit_endpoint="$(__forgejo__render_endpoint "$__forgejo__GIT_COMMIT_ENDPOINT" "$1")"
     __forgejo_run_status__commit="$(forge__base__probe "$__forgejo_run_status__commit_endpoint" "$__forgejo_run_status__http_opts")" || return 1
@@ -92,7 +92,7 @@ FUN
     __forgejo_create_commit_status__token="$(__forgejo__validate_token "$1")" || return 1
     __forgejo_create_commit_status__http_opts="$(__forgejo__http_opts "$__forgejo_create_commit_status__token")"
 
-    if @get __at3 "$1" '.sha' ''; ! @defined "$__at3"; then
+    if @get __forgejo_create_commit_status__sha "$1" '.sha' ''; ! @defined "$__forgejo_create_commit_status__sha"; then
       error "Cannot record a commit status. Missing sha."
       return 1
     fi
@@ -124,15 +124,15 @@ FUN
 
     __forgejo_create_release__endpoint="$(__forgejo__release_endpoint "$1")"
     if ! @defined "$__forgejo_create_release__endpoint"; then
-      __at4="$(forge__base__options_without_token "$1")"
-      error "Cannot create release endpoint for options: $__at4"
+      __forgejo_create_release__options="$(forge__base__options_without_token "$1")"
+      error "Cannot create release endpoint for options: $__forgejo_create_release__options"
       return 1
     fi
 
     __forgejo_create_release__body="$(__forgejo__release_body "$1")"
     if ! @defined "$__forgejo_create_release__body"; then
-      __at5="$(forge__base__options_without_token "$1")"
-      error "Cannot create release body for options: $__at5"
+      __forgejo_create_release__options="$(forge__base__options_without_token "$1")"
+      error "Cannot create release body for options: $__forgejo_create_release__options"
       return 1
     fi
 
@@ -156,8 +156,8 @@ FUN
 
     __forgejo_upload_artifact__endpoint="$(__forgejo__upload_endpoint "$1")"
     if ! @defined "$__forgejo_upload_artifact__endpoint"; then
-      __at6="$(forge__base__options_without_token "$1")"
-      error "Cannot create upload endpoint for options: $__at6"
+      __forgejo_upload_artifact__options="$(forge__base__options_without_token "$1")"
+      error "Cannot create upload endpoint for options: $__forgejo_upload_artifact__options"
       return 1
     fi
 
@@ -180,8 +180,8 @@ FUN
 
     __forgejo_get_review__endpoint="$(__forgejo__pull_request_endpoint "$1")"
     if ! @defined "$__forgejo_get_review__endpoint"; then
-      __at7="$(forge__base__options_without_token "$1")"
-      error "Cannot create pull request endpoint for options: $__at7"
+      __forgejo_get_review__options="$(forge__base__options_without_token "$1")"
+      error "Cannot create pull request endpoint for options: $__forgejo_get_review__options"
       return 1
     fi
 
@@ -227,7 +227,7 @@ FUN
     __forgejo_update_review__body="$(
       __forgejo__pull_request_update_body "$__forgejo_update_review__options"
     )"
-    if @keys __at8 "$__forgejo_update_review__body"; @len __at9 "$__at8"; [ "$__at9" -eq 0 ]; then
+    if @keys __forgejo_update_review__keys "$__forgejo_update_review__body"; @len __forgejo_update_review__count "$__forgejo_update_review__keys"; [ "$__forgejo_update_review__count" -eq 0 ]; then
       error "forgejo_update_review: nothing to update (expected title or body)"
       return 1
     fi
@@ -299,10 +299,10 @@ FUN
         "$__forgejo_list_review_thread_comments__endpoint" \
         "$__forgejo_list_review_thread_comments__http_opts"
     )" || return 1
-    @arr __at10
+    @arr __forgejo_list_review_thread_comments__empty
     @reduce __forgejo_list_review_thread_comments__comments __forgejo__add_review_comments \
       "$__forgejo_list_review_thread_comments__reviews" \
-      "$__at10" \
+      "$__forgejo_list_review_thread_comments__empty" \
       "$__forgejo_list_review_thread_comments__options" \
       "$__forgejo_list_review_thread_comments__http_opts" \
       || return 1
@@ -327,7 +327,7 @@ FUN
     __forgejo_update_review_comment__options="$(__forgejo__normalize_review_options "$1")"
     __forgejo_update_review_comment__token="$(__forgejo__validate_token "$__forgejo_update_review_comment__options")" || return 1
 
-    if @get __at11 "$__forgejo_update_review_comment__options" '.comment_id'; ! @defined "$__at11"; then
+    if @get __forgejo_update_review_comment__comment_id "$__forgejo_update_review_comment__options" '.comment_id'; ! @defined "$__forgejo_update_review_comment__comment_id"; then
       error "forgejo_update_review_comment: missing comment_id"
       return 1
     fi
@@ -336,11 +336,11 @@ FUN
       "$__forgejo__ISSUE_COMMENT_ENDPOINT" "$__forgejo_update_review_comment__options")"
     __forgejo_update_review_comment__http_opts="$(__forgejo__http_opts "$__forgejo_update_review_comment__token")"
 
-    @obj __at12
-    @set __at13 "$__at12" '.body' "$2"
+    @obj __forgejo_update_review_comment__empty
+    @set __forgejo_update_review_comment__body "$__forgejo_update_review_comment__empty" '.body' "$2"
     http__patch \
       "$__forgejo_update_review_comment__endpoint" \
-      "$__at13" \
+      "$__forgejo_update_review_comment__body" \
       "$__forgejo_update_review_comment__http_opts"
   }
 
@@ -356,7 +356,7 @@ FUN
     __forgejo_delete_review_comment__options="$(__forgejo__normalize_review_options "$1")"
     __forgejo_delete_review_comment__token="$(__forgejo__validate_token "$__forgejo_delete_review_comment__options")" || return 1
 
-    if @get __at14 "$__forgejo_delete_review_comment__options" '.comment_id'; ! @defined "$__at14"; then
+    if @get __forgejo_delete_review_comment__comment_id "$__forgejo_delete_review_comment__options" '.comment_id'; ! @defined "$__forgejo_delete_review_comment__comment_id"; then
       error "forgejo_delete_review_comment: missing comment_id"
       return 1
     fi
@@ -576,8 +576,8 @@ quotation the author did not write either way.
 Usage: forgejo_comment_is_reply "$comment"
 FUN
   @comment_is_reply() {
-    @get __at15 "$1" '.body' ''
-    println "$__at15" | markdown__has_leading_quote
+    @get __forgejo_comment_is_reply__body "$1" '.body' ''
+    println "$__forgejo_comment_is_reply__body" | markdown__has_leading_quote
   }
 
   : <<'FUN'
@@ -688,11 +688,11 @@ FUN
     [ -f "$GITHUB_EVENT_PATH" ] || return 0
 
     __forgejo_review_commit_range__event="$(cat "$GITHUB_EVENT_PATH")"
-    @get __at16 "$__forgejo_review_commit_range__event" '.pull_request.base.sha' ''
-    @get __at17 "$__forgejo_review_commit_range__event" '.pull_request.head.sha' ''
+    @get __forgejo_review_commit_range__base "$__forgejo_review_commit_range__event" '.pull_request.base.sha' ''
+    @get __forgejo_review_commit_range__head "$__forgejo_review_commit_range__event" '.pull_request.head.sha' ''
     forge__base__range \
-      "$__at16" \
-      "$__at17"
+      "$__forgejo_review_commit_range__base" \
+      "$__forgejo_review_commit_range__head"
   }
 
   :<<'FUN'

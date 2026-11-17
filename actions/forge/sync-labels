@@ -95,8 +95,8 @@ print_section() {
 }
 
 __sync_labels__print_item() {
-  @get __sync_labels__print_item__get_4 "$1" "$2"
-  log "  $__sync_labels__print_item__get_4"
+  @get __sync_labels__print_item__value "$1" "$2"
+  log "  $__sync_labels__print_item__value"
 }
 
 apply_changes() {
@@ -108,8 +108,8 @@ apply_changes() {
 }
 
 __sync_labels__apply_create() {
-  @get __sync_labels__apply_create__get_5 "$1" '.name'
-  log "  Creating $__sync_labels__apply_create__get_5"
+  @get __sync_labels__apply_create__name "$1" '.name'
+  log "  Creating $__sync_labels__apply_create__name"
   forge__create_label "$2" "$1" > /dev/null
 }
 
@@ -135,7 +135,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       -h|--help) log "$USAGE" && exit 0 ;;
-      -n|--dry-run) @true __parse_args__true_6; FLAG_DRY_RUN="$__parse_args__true_6" ;;
+      -n|--dry-run) @true __parse_args__dry_run; FLAG_DRY_RUN="$__parse_args__dry_run" ;;
       -*)
         log "Unknown option: $1"
         log "$USAGE"

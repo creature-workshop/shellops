@@ -92,8 +92,8 @@ stub_open_promotion() {
   OPEN_IID="$1"
   forge__review_for_branch() { printf '{"iid":"%s","base":"main"}\n' "$OPEN_IID"; }
   forge__get_review() {
-    @get __stub_open_promotion__get_1 "$1" '.review_number'
-    echo "get_review $__stub_open_promotion__get_1" >> "$CALLS"
+    @get __stub_open_promotion__review_number "$1" '.review_number'
+    echo "get_review $__stub_open_promotion__review_number" >> "$CALLS"
     printf '{"iid":"%s","html_url":"https://forge/mr/%s"}\n' "$OPEN_IID" "$OPEN_IID"
   }
 }
@@ -106,9 +106,9 @@ stub_forge_writes() {
     printf '{"iid":"214","webUrl":"https://forge/mr/214"}\n'
   }
   forge__request_review() {
-    @get __stub_forge_writes__get_2 "$1" '.review_number'
-    @get __stub_forge_writes__get_3 "$1" '.reviewer'
-    echo "request_review $__stub_forge_writes__get_2 $__stub_forge_writes__get_3" >> "$CALLS"
+    @get __stub_forge_writes__review_number "$1" '.review_number'
+    @get __stub_forge_writes__reviewer "$1" '.reviewer'
+    echo "request_review $__stub_forge_writes__review_number $__stub_forge_writes__reviewer" >> "$CALLS"
     printf '{}\n'
   }
 }
@@ -278,8 +278,8 @@ forbid_push() {
 @test "record_on_line: fetches first, then reads the lock at the remote's default branch" {
   run --separate-stderr record_on_line
   assert_success
-  @get at4 "$output" '.latest'
-  assert_equal "$at4" "0.66.0-dev.44"
+  @get latest "$output" '.latest'
+  assert_equal "$latest" "0.66.0-dev.44"
 
   run cat "$CALLS"
   assert_line --index 0 "fetch origin"
@@ -297,8 +297,8 @@ forbid_push() {
 
   run --separate-stderr record_on_line
   assert_success
-  @get at5 "$output" '.latest'
-  assert_equal "$at5" "0.65.0-dev.3"
+  @get latest "$output" '.latest'
+  assert_equal "$latest" "0.65.0-dev.3"
 
   run cat "$CALLS"
   assert_line --index 1 "file_at origin/main .ops/lock"
@@ -312,12 +312,12 @@ forbid_push() {
 }
 
 @test "assignees: --assignee names one, and the flag left off names whoever runs this" {
-  @get at6 "$(assignees)" '.[0]'
-  assert_equal "$at6" "runner"
+  @get first "$(assignees)" '.[0]'
+  assert_equal "$first" "runner"
 
   ARG_ASSIGNEE="blizz"
-  @get at7 "$(assignees)" '.[0]'
-  assert_equal "$at7" "blizz"
+  @get first_first "$(assignees)" '.[0]'
+  assert_equal "$first_first" "blizz"
 }
 
 @test "assignees: a forge that cannot say who the token is names nobody, with a warning" {
@@ -325,8 +325,8 @@ forbid_push() {
 
   run --separate-stderr assignees
   assert_success
-  @len at8 "$output"
-  assert_equal "$at8" "0"
+  @len count "$output"
+  assert_equal "$count" "0"
   assert_stderr --partial "assigned to nobody"
 }
 
@@ -398,18 +398,18 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  @get at9 "$options" '.title'
-  assert_equal "$at9" "promote: 0.66.0-alpha.1"
-  @get at10 "$options" '.head'
-  assert_equal "$at10" "promote/0.66.0-alpha.1"
-  @get at11 "$options" '.base'
-  assert_equal "$at11" "main"
-  @get at12 "$options" '.labels[0]'
-  assert_equal "$at12" "meta/promote"
-  @get at13 "$options" '.assignees[0]'
-  assert_equal "$at13" "blizz"
-  @get at14 "$options" '.token'
-  assert_equal "$at14" "t"
+  @get title "$options" '.title'
+  assert_equal "$title" "promote: 0.66.0-alpha.1"
+  @get head "$options" '.head'
+  assert_equal "$head" "promote/0.66.0-alpha.1"
+  @get base "$options" '.base'
+  assert_equal "$base" "main"
+  @get labels "$options" '.labels[0]'
+  assert_equal "$labels" "meta/promote"
+  @get assignees "$options" '.assignees[0]'
+  assert_equal "$assignees" "blizz"
+  @get token "$options" '.token'
+  assert_equal "$token" "t"
 }
 
 @test "plan_promotion: the climb as latest and planned, checked" {
@@ -417,10 +417,10 @@ forbid_push() {
 
   run --separate-stderr plan_promotion
   assert_success
-  @get at15 "$output" '.latest'
-  assert_equal "$at15" "0.66.0-dev.44"
-  @get at16 "$output" '.planned'
-  assert_equal "$at16" "0.66.0-alpha.1"
+  @get latest "$output" '.latest'
+  assert_equal "$latest" "0.66.0-dev.44"
+  @get planned "$output" '.planned'
+  assert_equal "$planned" "0.66.0-alpha.1"
   assert_stderr --partial "Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1"
 }
 
@@ -432,8 +432,8 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  @get at17 "$options" '.base'
-  assert_equal "$at17" "trunk"
+  @get base "$options" '.base'
+  assert_equal "$base" "trunk"
 
   run cat "$CALLS"
   assert_line "file_at origin/trunk .ops/lock"
@@ -448,12 +448,12 @@ forbid_push() {
 
   local options
   options="$(cat "$OPENED")"
-  @get at18 "$options" '.title'
-  assert_equal "$at18" "release: 0.66.0"
-  @get at19 "$options" '.labels[0]'
-  assert_equal "$at19" "meta/release"
-  @get at20 "$options" '.assignees[0]'
-  assert_equal "$at20" "runner"
+  @get title "$options" '.title'
+  assert_equal "$title" "release: 0.66.0"
+  @get labels "$options" '.labels[0]'
+  assert_equal "$labels" "meta/release"
+  @get assignees "$options" '.assignees[0]'
+  assert_equal "$assignees" "runner"
 
   run printing @get "$options" '.body'
   assert_output --partial "## What ships since 0.65.0"

@@ -226,11 +226,11 @@ __rustup__install_toolchain() {
   __rustup__remove_broken_toolchain "$__rustup__install_toolchain__toolchain"
   rustup toolchain install "$__rustup__install_toolchain__toolchain" --profile minimal
 
-  @arr __rustup__install_toolchain__arr_1 "$@"
-  @foreach __rustup__add_component "$__rustup__install_toolchain__arr_1" "$__rustup__install_toolchain__toolchain"
+  @arr __rustup__install_toolchain__components "$@"
+  @foreach __rustup__add_component "$__rustup__install_toolchain__components" "$__rustup__install_toolchain__toolchain"
 }
 
 __rustup__add_component() {
-  @unwrap __rustup__add_component__unwrap_2 "$1"
-  rustup component add "$__rustup__add_component__unwrap_2" --toolchain "$2"
+  @unwrap __rustup__add_component__text "$1"
+  rustup component add "$__rustup__add_component__text" --toolchain "$2"
 }

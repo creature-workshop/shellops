@@ -191,12 +191,12 @@ state by number, or refuses it the way the adaptor refuses a merge request it
 cannot find.
 FUN
 answer_review() {
-  @get __answer_review__get_1 "$1" '.review_number'
-  @get __answer_review__get_2 "$1" '.owner'
-  @get __answer_review__get_3 "$1" '.repo'
-  printf '%s %s/%s\n' "$__answer_review__get_1" "$__answer_review__get_2" "$__answer_review__get_3" >> "$WORK/asked"
-  @get __answer_review__get_4 "$1" '.review_number'
-  case "$__answer_review__get_4" in
+  @get __answer_review__review_number "$1" '.review_number'
+  @get __answer_review__owner "$1" '.owner'
+  @get __answer_review__repo "$1" '.repo'
+  printf '%s %s/%s\n' "$__answer_review__review_number" "$__answer_review__owner" "$__answer_review__repo" >> "$WORK/asked"
+  @get __answer_review__first "$1" '.review_number'
+  case "$__answer_review__first" in
     645|650|507|642) @obj __answer_review__out '.state' merged; println "$__answer_review__out" ;;
     495) @obj __answer_review__out '.state' closed; println "$__answer_review__out" ;;
     643) @obj __answer_review__out '.state' opened; println "$__answer_review__out" ;;
@@ -208,10 +208,10 @@ answer_review() {
 Prints the teams as Linear would when the OPS team has no Done state.
 FUN
 no_done_state() {
-  @arr __no_done_state__arr_5
-  @obj __no_done_state__nodes '.nodes' "$__no_done_state__arr_5"
-  @obj __no_done_state__obj_6 '.key' OPS '.states' "$__no_done_state__nodes"
-  @arr __no_done_state__out "$__no_done_state__obj_6"
+  @arr __no_done_state__no_nodes
+  @obj __no_done_state__nodes '.nodes' "$__no_done_state__no_nodes"
+  @obj __no_done_state__key '.key' OPS '.states' "$__no_done_state__nodes"
+  @arr __no_done_state__out "$__no_done_state__key"
   println "$__no_done_state__out"
 }
 

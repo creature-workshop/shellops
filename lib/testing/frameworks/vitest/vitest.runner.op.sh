@@ -16,8 +16,8 @@ root. Defaults to the project root.
 usage: __testing__frameworks__vitest__project_dir "$suite_cfg"
 FUN
 __testing__frameworks__vitest__project_dir() {
-  @obj __testing__frameworks__vitest__project_dir__obj_1
-  @get __testing__frameworks__vitest__project_dir__out "${1:-$__testing__frameworks__vitest__project_dir__obj_1}" '.project_dir' "."
+  @obj __testing__frameworks__vitest__project_dir__no_cfg
+  @get __testing__frameworks__vitest__project_dir__out "${1:-$__testing__frameworks__vitest__project_dir__no_cfg}" '.project_dir' "."
   println "$__testing__frameworks__vitest__project_dir__out"
 }
 
@@ -128,11 +128,11 @@ vitest config stays the single answer to what counts as a test; TIA adds
 only the area mapping.
 FUN
   @suite_defaults() {
-    @arr __at2 native
+    @arr __vitest_suite_defaults__discovery native
     @obj __at_out \
       '.runner' "vitest" \
       '.project_dir' "." \
-      '.discovery' "$__at2"
+      '.discovery' "$__vitest_suite_defaults__discovery"
     println "$__at_out"
   }
 
@@ -175,16 +175,16 @@ args:
   $4  Excludes (unused)
 FUN
   @discover() {
-    @obj __at3 '.area' "$2"
+    @obj __vitest_discover__paths '.area' "$2"
     __vitest_discover__derived="$(vitest_discover_all \
       "$1" \
-      "$__at3" \
+      "$__vitest_discover__paths" \
       "$3" \
       "$4"
     )" || return 1
-    @arr __at4
-    @get __at5 "$__vitest_discover__derived" '.area' "$__at4"
-    @compact __at_out "$__at5"
+    @arr __vitest_discover__no_area
+    @get __vitest_discover__area "$__vitest_discover__derived" '.area' "$__vitest_discover__no_area"
+    @compact __at_out "$__vitest_discover__area"
     println "$__at_out"
   }
 }

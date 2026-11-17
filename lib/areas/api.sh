@@ -41,8 +41,8 @@ args:
   $1  The manifest JSON
 FUN
 __areas__inline_config() {
-  @get __areas__inline_config__get_1 "$1" '.testing' 'null'
-  @compact __areas__inline_config__out "$__areas__inline_config__get_1"
+  @get __areas__inline_config__testing "$1" '.testing' 'null'
+  @compact __areas__inline_config__out "$__areas__inline_config__testing"
   println "$__areas__inline_config__out"
 }
 
@@ -53,8 +53,8 @@ args:
   $1  The manifest JSON
 FUN
 __areas__testmap_config() {
-  @get __areas__testmap_config__get_2 "$1" '.testing' ''
-  __areas__load_testmap "$__areas__testmap_config__get_2"
+  @get __areas__testmap_config__testing "$1" '.testing' ''
+  __areas__load_testmap "$__areas__testmap_config__testing"
 }
 
 :<<'FUN'
@@ -198,9 +198,9 @@ args:
   $1  The canonical area set (from areas__compute_areas)
 PUB_FUN
 areas__to_label_items() {
-  @entries __areas__to_label_items__entries_4 "$1"
-  @obj __areas__to_label_items__obj_5
-  @reduce __areas__to_label_items__out __areas__area_to_label_item "$__areas__to_label_items__entries_4" "$__areas__to_label_items__obj_5"
+  @entries __areas__to_label_items__entries "$1"
+  @obj __areas__to_label_items__empty
+  @reduce __areas__to_label_items__out __areas__area_to_label_item "$__areas__to_label_items__entries" "$__areas__to_label_items__empty"
   println "$__areas__to_label_items__out"
 }
 

@@ -14,17 +14,17 @@ DOC
   }
 
   @install() {
-    @get __at1 "$1" '.version' ''
-    claude_code__install "$__at1"
+    @get __tool_claude_code_install__version "$1" '.version' ''
+    claude_code__install "$__tool_claude_code_install__version"
   }
 
   @uninstall() {
-    @get __at2 "$1" '.version' ''
-    claude_code__uninstall "$__at2"
+    @get __tool_claude_code_uninstall__version "$1" '.version' ''
+    claude_code__uninstall "$__tool_claude_code_uninstall__version"
   }
 
   @installed() {
-    @get __at3 "$1" '.version' ''
-    claude_code__installed "$__at3"
+    @get __tool_claude_code_installed__version "$1" '.version' ''
+    claude_code__installed "$__tool_claude_code_installed__version"
   }
 }

@@ -64,8 +64,8 @@ teardown() {
   assert_output "true"
   assert_equal "$(releases__record__get_latest "$FRESH")" "1.4.0-dev.2"
   assert_equal "$(releases__record__get_stable "$FRESH")" "1.3.0"
-  @get at1 "$(self__lock__get_section release "$FRESH")" '.releases'
-  assert_equal "$at1" "7"
+  @get releases "$(self__lock__get_section release "$FRESH")" '.releases'
+  assert_equal "$releases" "7"
 
   run releases__record__copy_from_manifest "$FRESH"
   assert_output "false"

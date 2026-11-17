@@ -28,18 +28,18 @@ PUB_FUN
 releases__tested__assert() {
   __releases__tested__assert__sha="$(git__commit_of "$1")" || return 1
   __releases__tested__assert__token="$(forge__require_token)" || return 1
-  @obj __releases__tested__assert__obj_1 '.sha' "$__releases__tested__assert__sha" '.token' "$__releases__tested__assert__token"
-  __releases__tested__assert__landing="$(forge__landing_at "$__releases__tested__assert__obj_1")" || return 1
+  @obj __releases__tested__assert__options '.sha' "$__releases__tested__assert__sha" '.token' "$__releases__tested__assert__token"
+  __releases__tested__assert__landing="$(forge__landing_at "$__releases__tested__assert__options")" || return 1
 
-  if @null __releases__tested__assert__null_2; [ "$__releases__tested__assert__landing" = "$__releases__tested__assert__null_2" ]; then
+  if @null __releases__tested__assert__absent; [ "$__releases__tested__assert__landing" = "$__releases__tested__assert__absent" ]; then
     error "check C: no merge request landed ${__releases__tested__assert__sha} on the trunk; a commit reaches the trunk through an approved merge request alone (ADR.3@global)."
     return 1
   fi
 
   __releases__tested__assert__reason="$(releases__tested__reason "$__releases__tested__assert__sha" "$__releases__tested__assert__landing")" || return 1
   if ! @defined "$__releases__tested__assert__reason"; then
-    @get __releases__tested__assert__get_3 "$__releases__tested__assert__landing" '.iid'
-    log "check C: ${__releases__tested__assert__sha} holds the tree its landing run validated, the merge of $(forge__review_ref "$__releases__tested__assert__get_3")."
+    @get __releases__tested__assert__iid "$__releases__tested__assert__landing" '.iid'
+    log "check C: ${__releases__tested__assert__sha} holds the tree its landing run validated, the merge of $(forge__review_ref "$__releases__tested__assert__iid")."
     return 0
   fi
 
@@ -64,15 +64,15 @@ releases__tested__reason() {
   @get __releases__tested__reason__state "$2" '.run.state' ''
 
   if [ "$__releases__tested__reason__state" != "$forge__OUTCOME_SUCCESS" ]; then
-    @get __releases__tested__reason__get_4 "$2" '.head' ''
+    @get __releases__tested__reason__run_head "$2" '.head' ''
     printf 'the run on the merged head %s did not pass (%s), so the landing was not validated\n' \
-      "${__releases__tested__reason__head:-$__releases__tested__reason__get_4}" \
+      "${__releases__tested__reason__head:-$__releases__tested__reason__run_head}" \
       "${__releases__tested__reason__state:-none}"
     return 0
   fi
 
-  @get __releases__tested__reason__get_5 "$2" '.head_ref' ''
-  __releases__tested__hold "$__releases__tested__reason__head" "$__releases__tested__reason__get_5" || return 1
+  @get __releases__tested__reason__head_ref "$2" '.head_ref' ''
+  __releases__tested__hold "$__releases__tested__reason__head" "$__releases__tested__reason__head_ref" || return 1
   if @is_true "$(git__trees_match "$1" "$__releases__tested__reason__head")"; then
     printf '\n'
     return 0
@@ -100,8 +100,8 @@ landing the check refused says why where its author reads; a note the forge
 refuses is a warning, since the refusal stands either way.
 FUN
 __releases__tested__report() {
-  @get __releases__tested__report__get_6 "$1" '.iid'
-  @obj __releases__tested__report__options '.review_number' "$__releases__tested__report__get_6" '.token' "$3"
+  @get __releases__tested__report__iid "$1" '.iid'
+  @obj __releases__tested__report__options '.review_number' "$__releases__tested__report__iid" '.token' "$3"
 
   forge__create_review_comment "$__releases__tested__report__options" "Check C refused this landing: ${2}. It earns no dev tag." >/dev/null \
     || warn "check C: the reason could not be posted on the merge request."

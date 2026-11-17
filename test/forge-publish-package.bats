@@ -19,14 +19,14 @@ setup() {
   export HELD="$BATS_TEST_TMPDIR/held"
   : > "$HELD"
   forgejo__upload_package_file() {
-    @get __setup__get_1 "$1" '.owner'
-    @get __setup__get_2 "$1" '.package'
-    @get __setup__get_3 "$1" '.version'
-    @get __setup__get_4 "$1" '.filename'
-    @get __setup__get_5 "$1" '.filepath'
-    @get __setup__get_6 "$1" '.token'
-    printf '%s %s %s %s %s %s\n' "$__setup__get_1" "$__setup__get_2" "$__setup__get_3" "$__setup__get_4" "$__setup__get_5" "$__setup__get_6" >> "$UPLOAD_LOG"
-    if @get __setup__get_7 "$1" '.filename'; grep -qx "$__setup__get_7" "$HELD"; then @false __setup__out; println "$__setup__out"; else @true __setup__out; println "$__setup__out"; fi
+    @get __setup__owner "$1" '.owner'
+    @get __setup__package "$1" '.package'
+    @get __setup__version "$1" '.version'
+    @get __setup__filename "$1" '.filename'
+    @get __setup__filepath "$1" '.filepath'
+    @get __setup__token "$1" '.token'
+    printf '%s %s %s %s %s %s\n' "$__setup__owner" "$__setup__package" "$__setup__version" "$__setup__filename" "$__setup__filepath" "$__setup__token" >> "$UPLOAD_LOG"
+    if @get __setup__first "$1" '.filename'; grep -qx "$__setup__first" "$HELD"; then @false __setup__out; println "$__setup__out"; else @true __setup__out; println "$__setup__out"; fi
   }
 
   DIST="$BATS_TEST_TMPDIR/dist"

@@ -29,8 +29,8 @@ envrc__get() {
   if [ "$__envrc__get__cached" = "null" ]; then
     __envrc__get__loaded="$(__envrc__load_variables)"
     @get __envrc__get__cached "$__envrc__get__loaded" ".$__envrc__get__var"
-    @encode_string __envrc__get__encode_string_1 "$__envrc__get__cached"
-    @set __envrc__CACHE "$__envrc__CACHE" ".$__envrc__get__var" "$__envrc__get__encode_string_1"
+    @encode_string __envrc__get__encoded "$__envrc__get__cached"
+    @set __envrc__CACHE "$__envrc__CACHE" ".$__envrc__get__var" "$__envrc__get__encoded"
   fi
 
   println "$__envrc__get__cached"
@@ -52,12 +52,11 @@ envrc__set() {
   fi
 
   __envrc__set__vars="$(__envrc__load_variables)"
-  @encode_string __envrc__set__encode_string_2 "$__envrc__set__value"
-  @set __envrc__set__vars "$__envrc__set__vars" ".$__envrc__set__var" "$__envrc__set__encode_string_2"
+  @encode_string __envrc__set__encoded "$__envrc__set__value"
+  @set __envrc__set__vars "$__envrc__set__vars" ".$__envrc__set__var" "$__envrc__set__encoded"
   __envrc__save_variables "$__envrc__set__vars"
 
-  @encode_string __envrc__set__encode_string_3 "$__envrc__set__value"
-  @set __envrc__CACHE "$__envrc__CACHE" ".$__envrc__set__var" "$__envrc__set__encode_string_3"
+  @set __envrc__CACHE "$__envrc__CACHE" ".$__envrc__set__var" "$__envrc__set__encoded"
 }
 
 __envrc__get_managed_section() {
@@ -84,8 +83,8 @@ __envrc__load_variables() {
     else
       __envrc__LOAD_VAL="${__envrc__LOAD_LINE#*=}"
       __envrc__LOAD_VAL="$(printf '%s' "$__envrc__LOAD_VAL" | tr -d '"')"
-      @encode_string __envrc__load_variables__encode_string_4 "$__envrc__LOAD_VAL"
-      @set __envrc__LOAD_VARS "$__envrc__LOAD_VARS" ".$__envrc__LOAD_VAR" "$__envrc__load_variables__encode_string_4"
+      @encode_string __envrc__load_variables__encoded "$__envrc__LOAD_VAL"
+      @set __envrc__LOAD_VARS "$__envrc__LOAD_VARS" ".$__envrc__LOAD_VAR" "$__envrc__load_variables__encoded"
     fi
 
     __envrc__LOAD_I=$((__envrc__LOAD_I + 1))

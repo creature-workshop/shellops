@@ -46,16 +46,16 @@ marked_between() {
 
   run gitlab_open_reviews "$OPTIONS" main
   assert_success
-  @len at1 "$output"
-  assert_equal "$at1" 1
-  @get at2 "$output" '.[0].iid'
-  assert_equal "$at2" 555
-  @get at3 "$output" '.[0].head'
-  assert_equal "$at3" b3d27cf9
-  @get at4 "$output" '.[0].target'
-  assert_equal "$at4" main
-  @get at5 "$output" '.[0].labels'
-  assert_equal "$(json_of "$at5")" '["type/feature","scheduler/next-merge"]'
+  @len count "$output"
+  assert_equal "$count" 1
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 555
+  @get head "$output" '.[0].head'
+  assert_equal "$head" b3d27cf9
+  @get target "$output" '.[0].target'
+  assert_equal "$target" main
+  @get labels "$output" '.[0].labels'
+  assert_equal "$(json_of "$labels")" '["type/feature","scheduler/next-merge"]'
 
   run http_mock_request_log
   assert_output --partial "/api/v4/projects/ksoft%2Fshellops/merge_requests?"
@@ -68,8 +68,8 @@ marked_between() {
 
   run gitlab_open_reviews "$OPTIONS" main
   assert_success
-  @len at7 "$output"
-  assert_equal "$at7" 0
+  @len count "$output"
+  assert_equal "$count" 0
 }
 
 @test "gitlab_open_reviews: a forge that refuses the list fails the read" {
@@ -84,10 +84,10 @@ marked_between() {
 
   run gitlab_review_approval "$REVIEW"
   assert_success
-  @get at8 "$output" '.approved'
-  assert_equal "$at8" true
-  @get at9 "$output" '.approved_at'
-  assert_equal "$at9" "$(time__epoch_of 2026-09-24T23:36:37.454Z)"
+  @get approved "$output" '.approved'
+  assert_equal "$approved" true
+  @get approved_at "$output" '.approved_at'
+  assert_equal "$approved_at" "$(time__epoch_of 2026-09-24T23:36:37.454Z)"
 
   run http_mock_request_log
   assert_output --partial "/merge_requests/555/approvals"
@@ -98,10 +98,10 @@ marked_between() {
 
   run gitlab_review_approval "$REVIEW"
   assert_success
-  @get at10 "$output" '.approved'
-  assert_equal "$at10" false
-  @get at11 "$output" '.approved_at'
-  assert_equal "$at11" 0
+  @get approved "$output" '.approved'
+  assert_equal "$approved" false
+  @get approved_at "$output" '.approved_at'
+  assert_equal "$approved_at" 0
 }
 
 @test "gitlab_review_approval: the readiness is the earliest approval standing, not the latest" {
@@ -109,8 +109,8 @@ marked_between() {
 
   run gitlab_review_approval "$REVIEW"
   assert_success
-  @get at12 "$output" '.approved_at'
-  assert_equal "$at12" "$(time__epoch_of 2026-09-20T10:00:00.000Z)"
+  @get approved_at "$output" '.approved_at'
+  assert_equal "$approved_at" "$(time__epoch_of 2026-09-20T10:00:00.000Z)"
 }
 
 @test "gitlab_landing_run: the newest pipeline created while the mark was on, and not the one before it" {
@@ -119,10 +119,10 @@ marked_between() {
 
   run gitlab_landing_run "$REVIEW"
   assert_success
-  @get at13 "$output" '.id'
-  assert_equal "$at13" 7012
-  @get at14 "$output" '.status'
-  assert_equal "$at14" running
+  @get id "$output" '.id'
+  assert_equal "$id" 7012
+  @get output_status "$output" '.status'
+  assert_equal "$output_status" running
 }
 
 @test "gitlab_landing_run: a governance run still going when the mark went on is not the landing run" {
@@ -132,8 +132,8 @@ marked_between() {
 
   run gitlab_landing_run "$REVIEW"
   assert_success
-  @get at15 "$output" '.id'
-  assert_equal "$at15" 7012
+  @get id "$output" '.id'
+  assert_equal "$id" 7012
 }
 
 @test "gitlab_landing_run: a merge request that never carried the mark has no landing run" {
@@ -152,10 +152,10 @@ marked_between() {
 
   run gitlab_landing_run "$REVIEW"
   assert_success
-  @get at16 "$output" '.id'
-  assert_equal "$at16" 6984
-  @get at17 "$output" '.status'
-  assert_equal "$at17" canceled
+  @get id "$output" '.id'
+  assert_equal "$id" 6984
+  @get output_status "$output" '.status'
+  assert_equal "$output_status" canceled
 }
 
 @test "gitlab_landing_run: every word for a run that has started and not finished reads as running" {
@@ -167,8 +167,8 @@ marked_between() {
 
     run gitlab_landing_run "$REVIEW"
     assert_success
-    @get at18 "$output" '.status'
-    assert_equal "$at18" running
+    @get output_status "$output" '.status'
+    assert_equal "$output_status" running
   done
 }
 
@@ -195,12 +195,12 @@ marked_between() {
 
   run gitlab_start_landing_run "$REVIEW"
   assert_success
-  @get at19 "$output" '.id'
-  assert_equal "$at19" 7036
-  @get at20 "$output" '.sha'
-  assert_equal "$at20" b3d27cf9
-  @get at21 "$output" '.status'
-  assert_equal "$at21" running
+  @get id "$output" '.id'
+  assert_equal "$id" 7036
+  @get sha "$output" '.sha'
+  assert_equal "$sha" b3d27cf9
+  @get output_status "$output" '.status'
+  assert_equal "$output_status" running
 
   run http_mock_request_log
   assert_output --partial "POST"

@@ -92,11 +92,11 @@ __testing__selectors__areas__with_reaching_suites() {
     @get __testing__selectors__areas__with_reaching_suites__suite \
       "$__testing__selectors__areas__with_reaching_suites__names" \
       ".[$__testing__selectors__areas__with_reaching_suites__i]"
-    @get __testing__selectors__areas__with_reaching_suites__get_1 "$2" ".\"$__testing__selectors__areas__with_reaching_suites__suite\""
+    @get __testing__selectors__areas__with_reaching_suites__cfg "$2" ".\"$__testing__selectors__areas__with_reaching_suites__suite\""
     __testing__selectors__areas__with_reaching_suites__acc="$(__testing__selectors__areas__with_whole_suite \
       "$__testing__selectors__areas__with_reaching_suites__acc" \
       "$__testing__selectors__areas__with_reaching_suites__suite" \
-      "$__testing__selectors__areas__with_reaching_suites__get_1"
+      "$__testing__selectors__areas__with_reaching_suites__cfg"
     )" || return 1
     __testing__selectors__areas__with_reaching_suites__i=$((__testing__selectors__areas__with_reaching_suites__i + 1))
   done
@@ -120,9 +120,9 @@ __testing__selectors__areas__with_whole_suite() {
     return 0
   fi
   log "testing/selectors: areas: the change reaches out-of-tree suite '$2'; selecting it whole."
-  @arr __testing__selectors__areas__with_whole_suite__arr_2 "$__testing__selectors__areas__with_whole_suite__root"
+  @arr __testing__selectors__areas__with_whole_suite__roots "$__testing__selectors__areas__with_whole_suite__root"
   __testing__selectors__areas__with_whole_suite__files="$(testing__glob_files \
-    "$__testing__selectors__areas__with_whole_suite__arr_2" \
+    "$__testing__selectors__areas__with_whole_suite__roots" \
     "$(testing__suite_patterns "$3" '.glob')" \
     "$(testing__suite_patterns "$3" '.exclude')"
   )" || return 1

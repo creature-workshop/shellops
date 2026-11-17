@@ -39,8 +39,8 @@ main() {
   validate_args
 
   @foreach attach_one "$ARG_ARTIFACTS" "$ARG_TAG"
-  @len __main__len_1 "$ARG_ARTIFACTS"
-  log "Attached $__main__len_1 artifact(s) to release $ARG_TAG"
+  @len __main__count "$ARG_ARTIFACTS"
+  log "Attached $__main__count artifact(s) to release $ARG_TAG"
 }
 
 : <<'FUN'
@@ -77,8 +77,8 @@ load_manifest() {
     exit 0
   fi
   __load_manifest__paths="$(tarball__load_artifacts "$1")" || exit 1
-  @split __load_manifest__split_2 "$__load_manifest__paths"
-  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_manifest__split_2"
+  @split __load_manifest__files "$__load_manifest__paths"
+  @concat ARG_ARTIFACTS "$ARG_ARTIFACTS" "$__load_manifest__files"
 }
 
 validate_args() {
@@ -95,7 +95,7 @@ validate_args() {
     error "attach-artifacts: only the gitlab forge keys a release by its tag (SHELLOPS_FORGE=$(forge__selected))"
     exit 1
   fi
-  if @len __validate_args__len_3 "$ARG_ARTIFACTS"; [ "$__validate_args__len_3" -eq 0 ]; then
+  if @len __validate_args__count "$ARG_ARTIFACTS"; [ "$__validate_args__count" -eq 0 ]; then
     error "nothing to attach: give --artifacts <file> or artifact paths"
     log "$USAGE"
     exit 1
@@ -113,7 +113,7 @@ parse_args() {
         log "$USAGE"
         exit 1
         ;;
-      *) @wrap __parse_args__wrap_4 "$1"; @push __parse_args__push_5 "$ARG_ARTIFACTS" "$__parse_args__wrap_4"; ARG_ARTIFACTS="$__parse_args__push_5" ;;
+      *) @wrap __parse_args__artifact "$1"; @push __parse_args__artifacts "$ARG_ARTIFACTS" "$__parse_args__artifact"; ARG_ARTIFACTS="$__parse_args__artifacts" ;;
     esac
     shift
   done

@@ -60,10 +60,10 @@ releases__fetch_review() {
     return
   fi
 
-  @obj __releases__fetch_review__obj_1 \
+  @obj __releases__fetch_review__options \
     '.review_number' "$__releases__fetch_review__review_number" \
     '.token' "$__releases__fetch_review__token"
-  __releases__fetch_review__review="$(forge__get_review "$__releases__fetch_review__obj_1")"
+  __releases__fetch_review__review="$(forge__get_review "$__releases__fetch_review__options")"
 
   @let "$__releases__fetch_review__review" __releases__fetch_review__ title labels
   @get __releases__fetch_review__author "$__releases__fetch_review__review" '.user.login'
@@ -146,10 +146,10 @@ __releases__classify_pr() {
 }
 
 releases__create_empty_groups() {
-  @obj __releases__create_empty_groups__obj_2
-  @reduce __releases__create_empty_groups__buckets __releases__add_empty_bucket "$1" "$__releases__create_empty_groups__obj_2"
-  @arr __releases__create_empty_groups__arr_3
-  @set __releases__create_empty_groups__out "$__releases__create_empty_groups__buckets" "$2" "$__releases__create_empty_groups__arr_3"
+  @obj __releases__create_empty_groups__empty
+  @reduce __releases__create_empty_groups__buckets __releases__add_empty_bucket "$1" "$__releases__create_empty_groups__empty"
+  @arr __releases__create_empty_groups__no_items
+  @set __releases__create_empty_groups__out "$__releases__create_empty_groups__buckets" "$2" "$__releases__create_empty_groups__no_items"
   println "$__releases__create_empty_groups__out"
 }
 
@@ -166,9 +166,9 @@ releases__find_matching_group() {
 
 __releases__has_matching_labels() {
   @get __releases__has_matching_labels__group_labels "$1" '.labels'
-  @intersect __releases__has_matching_labels__intersect_5 "$2" "$__releases__has_matching_labels__group_labels"
-  @len __releases__has_matching_labels__len_6 "$__releases__has_matching_labels__intersect_5"
-  [ "$__releases__has_matching_labels__len_6" -gt 0 ]
+  @intersect __releases__has_matching_labels__shared "$2" "$__releases__has_matching_labels__group_labels"
+  @len __releases__has_matching_labels__count "$__releases__has_matching_labels__shared"
+  [ "$__releases__has_matching_labels__count" -gt 0 ]
 }
 
 :<<'PUB_FUN'
@@ -194,9 +194,9 @@ element with <skip_labels>.
 Usage: if @is_true "$(releases__should_skip_pr "$pr_labels" "$skip_labels")"; then ... fi
 PUB_FUN
 releases__should_skip_pr() {
-  @intersect __releases__should_skip_pr__intersect_7 "$1" "$2"
-  @len __releases__should_skip_pr__len_8 "$__releases__should_skip_pr__intersect_7"
-  @succeeds __releases__should_skip_pr__out [ "$__releases__should_skip_pr__len_8" -gt 0 ]
+  @intersect __releases__should_skip_pr__shared "$1" "$2"
+  @len __releases__should_skip_pr__count "$__releases__should_skip_pr__shared"
+  @succeeds __releases__should_skip_pr__out [ "$__releases__should_skip_pr__count" -gt 0 ]
   println "$__releases__should_skip_pr__out"
 }
 
@@ -233,7 +233,7 @@ __releases__render_group() {
   @get __releases__render_group__header "$__releases__render_group__group" '.header'
   @get __releases__render_group__entries "$__releases__render_group__grouped" "$__releases__render_group__header"
 
-  if @len __releases__render_group__len_9 "$__releases__render_group__entries"; [ "$__releases__render_group__len_9" -eq 0 ]; then
+  if @len __releases__render_group__count "$__releases__render_group__entries"; [ "$__releases__render_group__count" -eq 0 ]; then
     @copy "$1" "$__releases__render_group__doc"
     return
   fi

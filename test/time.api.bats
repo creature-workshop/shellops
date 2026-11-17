@@ -11,15 +11,15 @@ setup() {
 
 @test "time__get_date: returns a struct with every display field, in UTC" {
   date="$(time__get_date)"
-  @get at1 "$date" '.timezone'
-  assert_equal "$at1" "UTC"
-  @get at2 "$date" '.year'
-  assert_equal "$at2" "$(date -u +%Y)"
-  @get at3 "$date" '.month'
-  assert_equal "$at3" "$(date -u +%B)"
+  @get timezone "$date" '.timezone'
+  assert_equal "$timezone" "UTC"
+  @get year "$date" '.year'
+  assert_equal "$year" "$(date -u +%Y)"
+  @get month "$date" '.month'
+  assert_equal "$month" "$(date -u +%B)"
   for field in day day_suffix hours_24 hours_12 ampm minutes seconds; do
-    @get at4 "$date" ".$field"
-    @defined "$at4" || fail "field $field is missing"
+    @get first "$date" ".$field"
+    @defined "$first" || fail "field $field is missing"
   done
 }
 
@@ -28,11 +28,13 @@ setup() {
   @get hours_24 "$date" '.hours_24'
   @get hours_12 "$date" '.hours_12'
   @get ampm "$date" '.ampm'
+  # digit-name-check: allow -- 24 is the hour cycle, not a counter
   if [ "$hours_24" -lt 12 ]; then
     assert_equal "$ampm" "AM"
   else
     assert_equal "$ampm" "PM"
   fi
+  # digit-name-check: allow -- 12 is the hour cycle, not a counter
   [ "$hours_12" -ge 1 ] && [ "$hours_12" -le 12 ]
 }
 

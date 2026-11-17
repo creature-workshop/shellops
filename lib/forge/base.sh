@@ -413,8 +413,8 @@ label names.
 Usage: forge__new_create_review_options
 PUB_FUN
 forge__new_create_review_options() {
-  @arr __forge__new_create_review_options__arr_1
-  @arr __forge__new_create_review_options__arr_2
+  @arr __forge__new_create_review_options__assignees
+  @arr __forge__new_create_review_options__labels
   @obj __forge__new_create_review_options__out \
     '.owner'     "$(manifest__get org)" \
     '.repo'      "$(manifest__get repo)" \
@@ -422,8 +422,8 @@ forge__new_create_review_options() {
     '.head'      "" \
     '.base'      "main" \
     '.body'      "" \
-    '.assignees' "$__forge__new_create_review_options__arr_1" \
-    '.labels'    "$__forge__new_create_review_options__arr_2" \
+    '.assignees' "$__forge__new_create_review_options__assignees" \
+    '.labels'    "$__forge__new_create_review_options__labels" \
     '.token'     ""
   println "$__forge__new_create_review_options__out"
 }
@@ -621,13 +621,13 @@ forge__base__commit_status_body() {
   )" || return 1
   @obj __forge__base__commit_status_body__out '.state' "$__forge__base__commit_status_body__word"
 
-  @get __forge__base__commit_status_body__get_3 "$1" '.name' ''
-  @get __forge__base__commit_status_body__get_4 "$1" '.url' ''
-  @get __forge__base__commit_status_body__get_5 "$1" '.description' ''
+  @get __forge__base__commit_status_body__name "$1" '.name' ''
+  @get __forge__base__commit_status_body__url "$1" '.url' ''
+  @get __forge__base__commit_status_body__description "$1" '.description' ''
   @patch __forge__base__commit_status_body__out "$__forge__base__commit_status_body__out" \
-    "$3"           "$__forge__base__commit_status_body__get_3" \
-    '.target_url'  "$__forge__base__commit_status_body__get_4" \
-    '.description' "$__forge__base__commit_status_body__get_5"
+    "$3"           "$__forge__base__commit_status_body__name" \
+    '.target_url'  "$__forge__base__commit_status_body__url" \
+    '.description' "$__forge__base__commit_status_body__description"
   println "$__forge__base__commit_status_body__out"
 }
 
@@ -638,9 +638,9 @@ Prints the {carried: false, state: "", url: ""} answer every adaptor's
 Usage: forge__base__not_carried
 PUB_FUN
 forge__base__not_carried() {
-  @false __forge__base__not_carried__false_6
+  @false __forge__base__not_carried__carried
   @obj __forge__base__not_carried__out \
-    '.carried' "$__forge__base__not_carried__false_6" \
+    '.carried' "$__forge__base__not_carried__carried" \
     '.state'   "" \
     '.url'     ""
   println "$__forge__base__not_carried__out"

@@ -29,8 +29,8 @@ with() {
 }
 
 actions() {
-  @pluck __actions__pluck_1 "$output" '.action'
-  json_of "$__actions__pluck_1"
+  @pluck __actions__action "$output" '.action'
+  json_of "$__actions__action"
 }
 
 # Points the tick at a transitions table written from <table>.
@@ -43,13 +43,13 @@ transitions_from() {
 @test "scheduler__landing__transitions: the shipped table names the priority discipline and holds one row per event" {
   run scheduler__landing__transitions
   assert_success
-  @get at2 "$output" '.discipline'
-  assert_equal "$at2" priority
-  @get at3 "$output" '.transitions'
-  @len at4 "$at3"
-  @enum_values at5 scheduler__landing__EVENT
-  @len at6 "$at5"
-  assert_equal "$at4" "$at6"
+  @get discipline "$output" '.discipline'
+  assert_equal "$discipline" priority
+  @get transitions "$output" '.transitions'
+  @len count "$transitions"
+  @enum_values values scheduler__landing__EVENT
+  @len first "$values"
+  assert_equal "$count" "$first"
 }
 
 # @filter predicate: true for a row of the table whose event is not behind.
@@ -64,10 +64,10 @@ row_is_not_behind() {
 
 @test "scheduler__landing__transitions: a table with an event's row missing fails naming the event" {
   table="$(scheduler__landing__transitions)"
-  @get at7 "$table" '.transitions'
-  @filter at8 "$at7" row_is_not_behind
-  @set at9 "$table" '.transitions' "$at8"
-  transitions_from "$at9"
+  @get transitions "$table" '.transitions'
+  @filter first "$transitions" row_is_not_behind
+  @set with_transitions "$table" '.transitions' "$first"
+  transitions_from "$with_transitions"
 
   run scheduler__landing__transitions
   assert_failure
@@ -76,8 +76,8 @@ row_is_not_behind() {
 
 @test "scheduler__landing__transitions: a row going to a state the queue does not have, or an unknown discipline, fails naming each" {
   table="$(scheduler__landing__transitions)"
-  @set at10 "$table" '.discipline' random '.transitions[0].to' scheduler/landed
-  transitions_from "$at10"
+  @set options "$table" '.discipline' random '.transitions[0].to' scheduler/landed
+  transitions_from "$options"
 
   run scheduler__landing__transitions
   assert_failure
@@ -88,15 +88,15 @@ row_is_not_behind() {
 @test "scheduler__landing__decide: no merge requests, no actions" {
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  @len at11 "$output"
-  assert_equal "$at11" 0
+  @len count "$output"
+  assert_equal "$count" 0
 }
 
 @test "scheduler__landing__decide: a table not fit to walk fails the tick" {
   with "$(request 12 h1 600)"
-  @arr at12
-  @obj at13 '.queue' landing '.discipline' priority '.transitions' "$at12"
-  transitions_from "$at13"
+  @arr no_transitions
+  @obj queue '.queue' landing '.discipline' priority '.transitions' "$no_transitions"
+  transitions_from "$queue"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_failure
@@ -106,9 +106,9 @@ row_is_not_behind() {
 @test "scheduler__landing__decide: a row naming an action the tick cannot build fails the tick" {
   with "$(request 12 h1 600)"
   table="$(scheduler__landing__transitions)"
-  @arr at14 deploy
-  @set at15 "$table" '.transitions[6].actions' "$at14"
-  transitions_from "$at15"
+  @arr names deploy
+  @set options "$table" '.transitions[6].actions' "$names"
+  transitions_from "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_failure
@@ -121,77 +121,77 @@ row_is_not_behind() {
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","start_run"]'
-  @get at16 "$output" '.[0].iid'
-  assert_equal "$at16" 12
-  @get at17 "$output" '.[0].label'
-  assert_equal "$at17" scheduler/next-merge
-  @get at18 "$output" '.[0].rule'
-  assert_equal "$at18" unrun
-  @get at19 "$output" '.[0].facts.from'
-  assert_equal "$at19" ""
-  @get at20 "$output" '.[1].head'
-  assert_equal "$at20" h1
-  @get at21 "$output" '.[1].rule'
-  assert_equal "$at21" unrun
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 12
+  @get label "$output" '.[0].label'
+  assert_equal "$label" scheduler/next-merge
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" unrun
+  @get from "$output" '.[0].facts.from'
+  assert_equal "$from" ""
+  @get head "$output" '.[1].head'
+  assert_equal "$head" h1
+  @get second_rule "$output" '.[1].rule'
+  assert_equal "$second_rule" unrun
 }
 
 @test "scheduler__landing__decide: a forge that already matches the decision yields no actions" {
-  @set at22 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at22"
-  @set at23 "$(request 13 h2 300)" '.label' scheduler/awaiting-merge
-  with "$at23"
-  @set at24 "$(request 14 h3 100)" '.approved' false '.label' scheduler/reviewing
-  with "$at24"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
+  @set options "$(request 13 h2 300)" '.label' scheduler/awaiting-merge
+  with "$options"
+  @set options "$(request 14 h3 100)" '.approved' false '.label' scheduler/reviewing
+  with "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
-  @len at25 "$output"
-  assert_equal "$at25" 0
+  @len count "$output"
+  assert_equal "$count" 0
 }
 
 @test "scheduler__landing__decide: a marked head off the trunk's base is rebased onto it, and no run is started" {
   @set SNAPSHOT "$SNAPSHOT" '.trunk.head' t2 '.trunk.base' t2
-  @set at26 "$(request 12 h1 600)" '.label' scheduler/next-merge
-  with "$at26"
+  @set options "$(request 12 h1 600)" '.label' scheduler/next-merge
+  with "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["rebase"]'
-  @get at27 "$output" '.[0].rule'
-  assert_equal "$at27" off-base
-  @get at28 "$output" '.[0].onto'
-  assert_equal "$at28" t2
-  @get at29 "$output" '.[0].facts.base'
-  assert_equal "$at29" t1
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" off-base
+  @get onto "$output" '.[0].onto'
+  assert_equal "$onto" t2
+  @get base "$output" '.[0].facts.base'
+  assert_equal "$base" t1
 }
 
 @test "scheduler__landing__decide: a head whose run on the base is green is merged at its head" {
-  @set at30 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 success)"
-  with "$at30"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 success)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["merge"]'
-  @get at31 "$output" '.[0].rule'
-  assert_equal "$at31" green
-  @get at32 "$output" '.[0].sha'
-  assert_equal "$at32" h1
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" green
+  @get sha "$output" '.[0].sha'
+  assert_equal "$sha" h1
 }
 
 @test "scheduler__landing__decide: a head whose run was cancelled gets a run again" {
-  @set at33 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 canceled)"
-  with "$at33"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 canceled)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["start_run"]'
-  @get at34 "$output" '.[0].rule'
-  assert_equal "$at34" canceled
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" canceled
 }
 
 @test "scheduler__landing__decide: a head whose run has a status the tick does not know fails the tick" {
-  @set at35 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 skipped)"
-  with "$at35"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 skipped)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_failure
@@ -199,54 +199,54 @@ row_is_not_behind() {
 }
 
 @test "scheduler__landing__decide: a running run on an older head is cancelled and the head gets a run" {
-  @set at36 "$(request 12 h2 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at36"
+  @set with_run "$(request 12 h2 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["cancel_run","start_run"]'
-  @get at37 "$output" '.[0].run'
-  assert_equal "$at37" h1
-  @get at38 "$output" '.[0].rule'
-  assert_equal "$at38" unrun
-  @get at39 "$output" '.[0].facts.head'
-  assert_equal "$at39" h2
+  @get run "$output" '.[0].run'
+  assert_equal "$run" h1
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" unrun
+  @get head "$output" '.[0].facts.head'
+  assert_equal "$head" h2
 }
 
 @test "scheduler__landing__decide: a running run under a trunk that moved is cancelled and the head is rebased" {
   @set SNAPSHOT "$SNAPSHOT" '.trunk.head' t2 '.trunk.base' t2
-  @set at40 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at40"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["cancel_run","rebase"]'
-  @get at41 "$output" '.[0].rule'
-  assert_equal "$at41" off-base
-  @get at42 "$output" '.[0].facts.trunk_base'
-  assert_equal "$at42" t2
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" off-base
+  @get trunk_base "$output" '.[0].facts.trunk_base'
+  assert_equal "$trunk_base" t2
 }
 
 @test "scheduler__landing__decide: a head whose run is red leaves the queue with the event as its reason, and is labelled reviewing" {
-  @set at43 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 failed)"
-  with "$at43"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 failed)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","leave"]'
-  @get at44 "$output" '.[0].label'
-  assert_equal "$at44" scheduler/reviewing
-  @get at45 "$output" '.[0].rule'
-  assert_equal "$at45" red
-  @get at46 "$output" '.[1].reason'
-  assert_equal "$at46" red
-  @get at47 "$output" '.[1].facts.from'
-  assert_equal "$at47" scheduler/next-merge
+  @get label "$output" '.[0].label'
+  assert_equal "$label" scheduler/reviewing
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" red
+  @get reason "$output" '.[1].reason'
+  assert_equal "$reason" red
+  @get from "$output" '.[1].facts.from'
+  assert_equal "$from" scheduler/next-merge
 }
 
 @test "scheduler__landing__decide: a red run on an older head is not this head's verdict" {
-  @set at48 "$(request 12 h2 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 failed)"
-  with "$at48"
+  @set with_run "$(request 12 h2 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 failed)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
@@ -254,67 +254,67 @@ row_is_not_behind() {
 }
 
 @test "scheduler__landing__decide: a stacked merge request is labelled reviewing and never enters the queue, so it leaves nothing" {
-  @set at49 "$(request 12 h1 600)" '.target' feature/base
-  with "$at49"
+  @set options "$(request 12 h1 600)" '.target' feature/base
+  with "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label"]'
-  @get at50 "$output" '.[0].label'
-  assert_equal "$at50" scheduler/reviewing
-  @get at51 "$output" '.[0].rule'
-  assert_equal "$at51" stacked
+  @get label "$output" '.[0].label'
+  assert_equal "$label" scheduler/reviewing
+  @get rule "$output" '.[0].rule'
+  assert_equal "$rule" stacked
 }
 
 @test "scheduler__landing__decide: an approval withdrawn from the marked head cancels its run and reports it leaving" {
-  @set at52 "$(request 12 h1 600)" '.approved' false '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at52"
+  @set with_run "$(request 12 h1 600)" '.approved' false '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","leave","cancel_run"]'
-  @get at53 "$output" '.[1].reason'
-  assert_equal "$at53" unapproved
-  @get at54 "$output" '.[2].rule'
-  assert_equal "$at54" unapproved
+  @get reason "$output" '.[1].reason'
+  assert_equal "$reason" unapproved
+  @get rule "$output" '.[2].rule'
+  assert_equal "$rule" unapproved
 }
 
 @test "scheduler__landing__decide: a head that conflicts with the trunk leaves the queue and the next entry becomes the head" {
-  @set at55 "$(request 12 h1 600)" '.label' scheduler/next-merge '.rebases_cleanly' false
-  with "$at55"
-  @set at56 "$(request 13 h2 300)" '.label' scheduler/awaiting-merge
-  with "$at56"
+  @set options "$(request 12 h1 600)" '.label' scheduler/next-merge '.rebases_cleanly' false
+  with "$options"
+  @set options "$(request 13 h2 300)" '.label' scheduler/awaiting-merge
+  with "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","start_run","label","leave"]'
-  @get at57 "$output" '.[0].iid'
-  assert_equal "$at57" 13
-  @get at58 "$output" '.[0].label'
-  assert_equal "$at58" scheduler/next-merge
-  @get at59 "$output" '.[2].iid'
-  assert_equal "$at59" 12
-  @get at60 "$output" '.[3].reason'
-  assert_equal "$at60" conflicts
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 13
+  @get label "$output" '.[0].label'
+  assert_equal "$label" scheduler/next-merge
+  @get third_iid "$output" '.[2].iid'
+  assert_equal "$third_iid" 12
+  @get reason "$output" '.[3].reason'
+  assert_equal "$reason" conflicts
 }
 
 @test "scheduler__landing__decide: a person's priority beats an older approval, and the demoted head's run is cancelled" {
-  @set at61 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at61"
-  @set at62 "$(request 13 h2 60)" '.priority' 2
-  with "$at62"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
+  @set options "$(request 13 h2 60)" '.priority' 2
+  with "$options"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","start_run","label","cancel_run"]'
-  @get at63 "$output" '.[0].iid'
-  assert_equal "$at63" 13
-  @get at64 "$output" '.[2].iid'
-  assert_equal "$at64" 12
-  @get at65 "$output" '.[2].label'
-  assert_equal "$at65" scheduler/awaiting-merge
-  @get at66 "$output" '.[3].rule'
-  assert_equal "$at66" behind
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 13
+  @get third_iid "$output" '.[2].iid'
+  assert_equal "$third_iid" 12
+  @get label "$output" '.[2].label'
+  assert_equal "$label" scheduler/awaiting-merge
+  @get rule "$output" '.[3].rule'
+  assert_equal "$rule" behind
 }
 
 @test "scheduler__landing__decide: at equal priority the older approval is the head and the rest await" {
@@ -324,25 +324,25 @@ row_is_not_behind() {
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["label","start_run","label"]'
-  @get at67 "$output" '.[0].iid'
-  assert_equal "$at67" 12
-  @get at68 "$output" '.[2].iid'
-  assert_equal "$at68" 13
-  @get at69 "$output" '.[2].label'
-  assert_equal "$at69" scheduler/awaiting-merge
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 12
+  @get third_iid "$output" '.[2].iid'
+  assert_equal "$third_iid" 13
+  @get label "$output" '.[2].label'
+  assert_equal "$label" scheduler/awaiting-merge
 }
 
 @test "scheduler__landing__decide: a running run on a merge request waiting behind the head is cancelled" {
-  @set at70 "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
-  with "$at70"
-  @set at71 "$(request 13 h2 60)" '.label' scheduler/awaiting-merge '.run' "$(scheduler__fixture_run h2 t1 running)"
-  with "$at71"
+  @set with_run "$(request 12 h1 600)" '.label' scheduler/next-merge '.run' "$(scheduler__fixture_run h1 t1 running)"
+  with "$with_run"
+  @set with_run "$(request 13 h2 60)" '.label' scheduler/awaiting-merge '.run' "$(scheduler__fixture_run h2 t1 running)"
+  with "$with_run"
 
   run scheduler__landing__decide "$SNAPSHOT"
   assert_success
   assert_equal "$(json_of "$(actions)")" '["cancel_run"]'
-  @get at72 "$output" '.[0].iid'
-  assert_equal "$at72" 13
-  @get at73 "$output" '.[0].run'
-  assert_equal "$at73" h2
+  @get iid "$output" '.[0].iid'
+  assert_equal "$iid" 13
+  @get run "$output" '.[0].run'
+  assert_equal "$run" h2
 }

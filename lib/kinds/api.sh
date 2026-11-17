@@ -315,8 +315,8 @@ kinds__require_known() {
   fi
 
   error "Unknown $1: $2"
-  @join __kinds__require_known__join_1 "$(kinds__names "$1")" ' '
-  hint "Expected one of: $__kinds__require_known__join_1"
+  @join __kinds__require_known__joined "$(kinds__names "$1")" ' '
+  hint "Expected one of: $__kinds__require_known__joined"
   return 1
 }
 
@@ -331,7 +331,7 @@ Usage: kinds__assert_needs <kind> <name> || exit 1
 PUB_FUN
 kinds__assert_needs() {
   __kinds__assert_needs__missing="$(__kinds__needs_missing "$1" "$2")"
-  if @len __kinds__assert_needs__len_2 "$__kinds__assert_needs__missing"; [ "$__kinds__assert_needs__len_2" -eq 0 ]; then
+  if @len __kinds__assert_needs__count "$__kinds__assert_needs__missing"; [ "$__kinds__assert_needs__count" -eq 0 ]; then
     return 0
   fi
 
@@ -346,8 +346,8 @@ are not on the PATH, as a struct array. Empty when the plugin can run, and
 for a plugin that declares no needs.
 FUN
 __kinds__needs_missing() {
-  @arr __kinds__needs_missing__arr_3
-  @reduce __kinds__needs_missing__out __kinds__collect_missing "$(__kinds__needs "$1" "$2")" "$__kinds__needs_missing__arr_3"
+  @arr __kinds__needs_missing__empty
+  @reduce __kinds__needs_missing__out __kinds__collect_missing "$(__kinds__needs "$1" "$2")" "$__kinds__needs_missing__empty"
   println "$__kinds__needs_missing__out"
 }
 
