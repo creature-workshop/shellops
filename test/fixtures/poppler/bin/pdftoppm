@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for pdftoppm under test: records its argv and writes one page
+# render, <stem>-1.png, where the real binary writes one for each page.
+set -eu
+printf 'pdftoppm %s\n' "$*" >> "$TOOL_STUB_LOG"
+for stem in "$@"; do :; done
+printf 'PNG-stub\n' > "$stem-1.png"

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2119  # bare @arr is the structs empty constructor
+set -euo pipefail
+. "$SHELLOPS_DIR/.envrc"
+
+import \
+  "$SHELLOPS_DIR/lib/poppler/api.sh" \
+  "$SHELLOPS_DIR/lib/tectonic/api.sh"
+
+USAGE="$(cat <<HELP
+Builds outputs of the Tectonic document in the current directory: the
+directory with a Tectonic.toml, which declares the outputs, and the LaTeX
+sources under src/. Each PDF is written into build/<output>/. With
+--snapshots, each page of each PDF is also rendered as a PNG, so that a merge
+request shows what changed on the page.
+
+Expects tectonic on PATH, and pdftoppm when --snapshots is given.
+
+Usage: action tectonic build [--snapshots <dir>] [<output>...]
+
+Arguments:
+  output               The name of an output that Tectonic.toml declares.
+                       When none is named, every declared output is built.
+
+Flags:
+  --snapshots <dir>    Directory for the page renders. The pages of an output
+                       are written to <dir>/<output>/page-<n>.png.
+  -h, --help           Show this help text.
+HELP
+)"
+
+# CONST: A newline, to print the elements of a list one on a line.
+NEWLINE='
+'
+
+@arr ARG_OUTPUTS
+ARG_SNAPSHOTS=""
+
+main() {
+  parse_args "$@"
+
+  __main__outputs="$(outputs_to_build "$ARG_OUTPUTS")"
+  build_all "$__main__outputs" "$ARG_SNAPSHOTS"
+}
+
+: <<'FUN'
+Prints the struct array of output names to build: the names in the struct
+array $1 when it has any, and every output the Tectonic.toml declares
+otherwise.
+FUN
+outputs_to_build() {
+  if @len __outputs_to_build__count "$1"; [ "$__outputs_to_build__count" -gt 0 ]; then
+    println "$1"
+  else
+    tectonic__outputs .
+  fi
+}
+
+: <<'FUN'
+Builds every output named in the struct array $1, and renders its pages
+under directory $2 when one is given. An empty list fails.
+FUN
+build_all() {
+  if @len __build_all__count "$1"; [ "$__build_all__count" -eq 0 ]; then
+    error "the Tectonic.toml declares no output to build"
+    return 1
+  fi
+
+  @join __build_all__each "$1" "$NEWLINE"
+  while IFS= read -r __build_all__output; do
+    @defined "$__build_all__output" || continue
+    build_output "$__build_all__output" "$2" || return 1
+  done <<EOF
+$__build_all__each
+EOF
+}
+
+: <<'FUN'
+Builds the output named $1, renders the pages of its PDF under
+<$2>/<output>/ when a directory $2 is given, and logs the output and its PDF.
+FUN
+build_output() {
+  __build_output__pdf="$(tectonic__build . "$1")" || return 1
+  if @defined "$2"; then
+    poppler__render_pages "$__build_output__pdf" "$2/$1/page" || return 1
+  fi
+  log "$1 -> $__build_output__pdf"
+}
+
+parse_args() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -h|--help) log "$USAGE"; exit 0 ;;
+      --snapshots) ARG_SNAPSHOTS="$2"; shift ;;
+      -*)
+        error "Unknown option: $1"
+        log "$USAGE"
+        exit 1
+        ;;
+      *) @wrap __parse_args__output "$1"; @push ARG_OUTPUTS "$ARG_OUTPUTS" "$__parse_args__output" ;;
+    esac
+    shift
+  done
+}
+
+case "$0" in
+  */build|build) main "$@" ;;
+esac

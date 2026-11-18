@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# Covers lib/tectonic: the install layout and compiling a LaTeX document.
+# Covers lib/tectonic: the install layout, compiling a LaTeX document and
+# building an output of a Tectonic document.
 # tectonic is a stub on PATH that records its calls.
 
 setup() {
@@ -48,4 +49,49 @@ setup() {
   [ -f "$OUT/report.pdf" ]
   grep -q "tectonic -X compile --outdir $OUT $TEX" "$TOOL_STUB_LOG"
   grep -q "XDG_CACHE_HOME=$TECTONIC_HOME/cache" "$TOOL_STUB_LOG"
+}
+
+
+@test "tectonic__build: builds the named output of the document in the directory, with the package cache under the cache home, and prints only the PDF path" {
+  DOC="$(tectonic__fixture_document "$BATS_TEST_TMPDIR/doc")"
+  run --separate-stderr tectonic__build "$DOC" report
+  assert_success
+  assert_output "$DOC/build/report/report.pdf"
+  [ -f "$DOC/build/report/report.pdf" ]
+  grep -q "tectonic -X build --target report" "$TOOL_STUB_LOG"
+  grep -q "XDG_CACHE_HOME=$TECTONIC_HOME/cache" "$TOOL_STUB_LOG"
+}
+
+@test "tectonic__build: prints the PDF as Tectonic names it, without what follows the last dot in the output name" {
+  DOC="$(tectonic__fixture_document "$BATS_TEST_TMPDIR/doc")"
+  run --separate-stderr tectonic__build "$DOC" report.draft
+  assert_success
+  assert_output "$DOC/build/report.draft/report.pdf"
+  [ -f "$DOC/build/report.draft/report.pdf" ]
+}
+
+@test "tectonic__build: fails when the document declares no output of that name" {
+  DOC="$(tectonic__fixture_document "$BATS_TEST_TMPDIR/doc")"
+  run tectonic__build "$DOC" missing
+  assert_failure
+  assert_output --partial "declares no output named missing"
+}
+
+@test "tectonic__build: fails when the directory does not exist" {
+  run tectonic__build "$BATS_TEST_TMPDIR/absent" report
+  assert_failure
+}
+
+@test "tectonic__outputs: prints the names of the outputs the Tectonic.toml declares, and not the name of the document" {
+  DOC="$(tectonic__fixture_document "$BATS_TEST_TMPDIR/doc")"
+  run tectonic__outputs "$DOC"
+  assert_success
+  assert_struct '["report","report.draft"]'
+}
+
+@test "tectonic__outputs: fails when the directory has no Tectonic.toml" {
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  run tectonic__outputs "$BATS_TEST_TMPDIR/empty"
+  assert_failure
+  assert_output --partial "has no Tectonic.toml"
 }
