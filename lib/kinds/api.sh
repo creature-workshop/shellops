@@ -10,10 +10,10 @@ contract and nothing else.
 
 A plugin of kind <kind> is a file named <name>.<kind>.op.sh defining one
 function, @<kind>.<name>(), whose inner @-functions are its methods. Loading it
-(kinds__load) turns each method into a plain function <prefix>_<method>, where
-<prefix> is the name with dashes turned to underscores, checks the required
-methods exist, and adds the name to the kind's list. kinds__scan finds every
-plugin of a kind under a root and loads it; nothing lists plugins anywhere.
+(kinds__load) turns each method into the plain functions
+<kind>__<prefix>__<method> and <prefix>_<method>, <prefix> being the name with
+dashes as underscores, checks the required methods exist, and lists the name
+under the kind. kinds__scan finds and loads a kind's plugins under a root; nothing lists them. See __kinds__fn.
 
 A plugin may spell its methods as those plain functions itself, <prefix>_<method>
 inside @<kind>.<name>(), and load with kinds__load_flat, which calls the
@@ -63,24 +63,66 @@ __kinds__prefix() {
 }
 
 : <<'PUB_FUN'
-Prints the name of the plain function that is <method> for the plugin <name>.
+Prints the flat name of the plain function that is <method> for the plugin
+<name>: the name a plugin of any kind answers to, with no kind to tell two
+plugins of the same name apart. A caller that has the kind calls
+kinds__call, which reaches the plugin's own function.
 
     kinds__fn forks run  ->  forks_run
 
 Usage: kinds__fn <name> <method>
 PUB_FUN
 kinds__fn() {
-  __kinds__fn "$1" "$2"
-  println "$__kinds__fn__name"
+  __kinds__prefix "$1"
+  println "${__kinds__prefix__prefix}_$2"
 }
 
 : <<'FUN'
-Sets __kinds__fn__name to what kinds__fn prints for the plugin <name> and
-<method>, without a subshell.
+Sets __kinds__fn__name to the function that is <method> for the plugin <name>
+of kind <kind>: the kind-qualified <kind>__<prefix>__<method> when a load
+defined it, and the flat <prefix>_<method> otherwise. Resolving the qualified
+name first is what keeps two plugins of the same name in different kinds
+apart, since both own the flat one and the second to load holds it. The
+flat fallback is what a plugin whose module defines its plain functions
+itself answers to, kinds__load_flat and kinds__register having bound no
+qualified name. Starts no subshell.
+
+args:
+  $1  The kind
+  $2  The plugin name
+  $3  The method
 FUN
 __kinds__fn() {
+  __kinds__qualifier "$1" "$2"
+  if [ -n "$__kinds__qualifier__mark" ]; then
+    __kinds__fn__name="${__kinds__qualifier__qualified}__$3"
+  else
+    __kinds__fn__name="${__kinds__qualifier__prefix}_$3"
+  fi
+}
+
+: <<'FUN'
+Sets __kinds__qualifier__prefix to the plugin <name>'s function prefix,
+__kinds__qualifier__qualified to that prefix behind the kind, and
+__kinds__qualifier__mark to what kinds__load recorded for the pair: non-empty
+when the load bound kind-qualified names, empty when it did not.
+
+Whether the qualified name exists is read from the mark rather than from the
+function table, because a method the plugin leaves out must come back missing.
+A same-named plugin in another kind owns the flat name, and asking the table
+would find that one and answer for a method this plugin never defined.
+
+args:
+  $1  The kind
+  $2  The plugin name
+FUN
+__kinds__qualifier() {
   __kinds__prefix "$1"
-  __kinds__fn__name="${__kinds__prefix__prefix}_$2"
+  __kinds__qualifier__kind="$__kinds__prefix__prefix"
+  __kinds__prefix "$2"
+  __kinds__qualifier__prefix="$__kinds__prefix__prefix"
+  __kinds__qualifier__qualified="${__kinds__qualifier__kind}__$__kinds__qualifier__prefix"
+  eval "__kinds__qualifier__mark=\"\${__kinds__QUALIFIED__$__kinds__qualifier__qualified:-}\""
 }
 
 : <<'PUB_FUN'
@@ -105,6 +147,7 @@ kinds__load() {
   interpreter__load_kind "$1" "$2" "@$1.$2" "$3" "$4" \
     || return 1
 
+  __kinds__mark_qualified "$1" "$2"
   __kinds__append "$1" "$2"
 }
 
@@ -164,13 +207,25 @@ missing and returns 1.
 FUN
 __kinds__require_defined() {
   for __kinds__require_defined__method in $3; do
-    __kinds__fn "$2" "$__kinds__require_defined__method"
+    __kinds__fn "$1" "$2" "$__kinds__require_defined__method"
     if ! __kinds__is_defined "$__kinds__fn__name"; then
       error "kinds: $1 $2 does not define $__kinds__require_defined__method"
       return 1
     fi
   done
   return 0
+}
+
+: <<'FUN'
+Records that the plugin <name> of kind <kind> loaded under kind-qualified
+names, so __kinds__fn reaches for them. The registry is one variable per
+pair, __kinds__QUALIFIED__<kind>__<prefix>, set only by kinds__load: a
+plugin whose module defines the plain functions itself has no qualified
+name and leaves the variable unset.
+FUN
+__kinds__mark_qualified() {
+  __kinds__qualifier "$1" "$2"
+  eval "__kinds__QUALIFIED__$__kinds__qualifier__qualified=1"
 }
 
 : <<'FUN'
@@ -264,7 +319,7 @@ kinds__call() {
   shift 3
 
   kinds__require_known "$__kinds__call__kind" "$__kinds__call__name" || return 1
-  __kinds__fn "$__kinds__call__name" "$__kinds__call__method"
+  __kinds__fn "$__kinds__call__kind" "$__kinds__call__name" "$__kinds__call__method"
   if ! __kinds__is_defined "$__kinds__fn__name"; then
     error "$__kinds__call__name does not answer $__kinds__call__method"
     return 1
@@ -284,7 +339,7 @@ Usage: kinds__answers <kind> <name> <method>
 PUB_FUN
 kinds__answers() {
   kinds__require_known "$1" "$2" || return 1
-  __kinds__fn "$2" "$3"
+  __kinds__fn "$1" "$2" "$3"
   @succeeds __kinds__answers__out __kinds__is_defined "$__kinds__fn__name"
   println "$__kinds__answers__out"
 }
@@ -356,7 +411,7 @@ Prints the programs the plugin <name> of kind <kind> declares in @needs, as
 a struct array; empty for a plugin that declares none.
 FUN
 __kinds__needs() {
-  __kinds__fn "$2" needs
+  __kinds__fn "$1" "$2" needs
   __kinds__needs__fn="$__kinds__fn__name"
   if command -v "$__kinds__needs__fn" >/dev/null 2>&1; then
     "$__kinds__needs__fn"

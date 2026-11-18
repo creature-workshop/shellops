@@ -92,6 +92,21 @@ setup() {
   assert_output false
 }
 
+@test "kinds__call: a method that delegates to its qualified name keeps that function" {
+  widget__held__run() { printf 'held %s\n' "$1"; }
+  @widget.held() {
+    @run() { widget__held__run "$1"; }
+  }
+  kinds__load widget held "run" "run"
+
+  run kinds__call widget held run once
+  assert_success
+  assert_output "held once"
+  run held_run once
+  assert_success
+  assert_output "held once"
+}
+
 @test "kinds__call: runs a method by name with its arguments" {
   @widget.caller() {
     @run() { printf 'got %s and %s\n' "$1" "$2"; }
@@ -101,6 +116,78 @@ setup() {
   run kinds__call widget caller run one two
   assert_success
   assert_output "got one and two"
+}
+
+@test "kinds__call / kinds__answers: two plugins of one name in different kinds each answer for themselves" {
+  @widget.twin-pair() {
+    @summary() { printf 'the widget\n'; }
+  }
+  @gadget.twin-pair() {
+    @summary() { printf 'the gadget\n'; }
+    @run() { printf 'the gadget runs\n'; }
+  }
+
+  kinds__load widget twin-pair "summary run" "summary"
+  kinds__load gadget twin-pair "summary run" "summary"
+
+  run kinds__call widget twin-pair summary
+  assert_output "the widget"
+  run kinds__call gadget twin-pair summary
+  assert_output "the gadget"
+
+  run kinds__answers widget twin-pair run
+  assert_output false
+  run kinds__answers gadget twin-pair run
+  assert_output true
+
+  run kinds__fn twin-pair summary
+  assert_output twin_pair_summary
+}
+
+@test "kinds__load: a method's qualified name joins the kind, the plugin and the method with double underscores" {
+  @widget.two-words() {
+    @summary() { printf 'the widget\n'; }
+  }
+  @gadget.two-words() {
+    @summary() { printf 'the gadget\n'; }
+    @run() { printf 'the gadget runs\n'; }
+  }
+
+  kinds__load widget two-words "summary run" "summary"
+  kinds__load gadget two-words "summary run" "summary"
+
+  run command -v widget__two_words__summary
+  assert_success
+  run command -v gadget__two_words__run
+  assert_success
+
+  # The method the widget leaves out stays missing under its own kind, though
+  # the gadget's flat two_words_run is defined.
+  run command -v widget__two_words__run
+  assert_failure
+  run command -v two_words_run
+  assert_success
+}
+
+@test "kinds__assert_needs: a plugin holds to its own @needs, not a same-named plugin's in another kind" {
+  @widget.needy() {
+    @run() { :; }
+    @needs() { @arr __needs__out sh; println "$__needs__out"; }
+  }
+  @gadget.needy() {
+    @run() { :; }
+    @needs() { @arr __needs__out no-such-program-9fa2; println "$__needs__out"; }
+  }
+
+  kinds__load widget needy "run" "run"
+  kinds__load gadget needy "run" "run"
+
+  run kinds__assert_needs widget needy
+  assert_success
+
+  run kinds__assert_needs gadget needy
+  assert_failure
+  assert_output --partial "needy needs no-such-program-9fa2"
 }
 
 @test "kinds__require_known: an unknown plugin names the kind's plugins; an unknown kind says so" {

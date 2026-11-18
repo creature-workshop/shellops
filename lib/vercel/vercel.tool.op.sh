@@ -9,6 +9,10 @@ lib/toolchain/tool.sh for what the methods mean and api.sh beside this file
 for the install itself.
 DOC
 @tool.vercel() {
+  @summary() {
+    println "The Vercel CLI, for deploying and managing Vercel projects."
+  }
+
   @install() {
     @get __vercel__vercel_install__version "$1" '.version' ''
     vercel__install_cli "$__vercel__vercel_install__version"

@@ -31,10 +31,14 @@ declare_ecosystems() {
 }
 
 # The registered ecosystem $1, its methods replaced by ones that record what
-# they were asked and name a file of their own.
+# they were asked and name a file of their own. kinds__call reaches the
+# kind-qualified name; kinds__fn prints the flat one, which a stub there
+# does not intercept.
 stub_ecosystem() {
-  eval "$(kinds__fn "$1" sync_version)() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
-  eval "$(kinds__fn "$1" version_files)() { @arr __version_files__out \"${1}.lock\" \"${1}.toml\"; println \"\$__version_files__out\"; }"
+  __kinds__fn ecosystem "$1" sync_version
+  eval "${__kinds__fn__name}() { echo \"${1} sync \$1\" >> \"$TMPROOT/calls\"; }"
+  __kinds__fn ecosystem "$1" version_files
+  eval "${__kinds__fn__name}() { @arr __version_files__out \"${1}.lock\" \"${1}.toml\"; println \"\$__version_files__out\"; }"
 }
 
 @test "ecosystems__names: every ecosystem plugin under lib, cargo among them" {
@@ -114,7 +118,8 @@ stub_ecosystem() {
 @test "ecosystems__version_files: a method that fails fails the list, so no file goes missing quietly" {
   declare_ecosystems '{"cargo": {}}'
   stub_ecosystem cargo
-  eval "$(kinds__fn cargo version_files)() { error 'cargo ecosystem: cargo is not on PATH'; return 1; }"
+  __kinds__fn ecosystem cargo version_files
+  eval "${__kinds__fn__name}() { error 'cargo ecosystem: cargo is not on PATH'; return 1; }"
 
   run ecosystems__version_files
   assert_failure
