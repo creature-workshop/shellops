@@ -12,9 +12,10 @@ Tectonic is a self-contained TeX engine that fetches the packages a document
 needs on first use and keeps them in a cache, so a compile is deterministic
 and offline once that cache is warm. This library installs a pinned Tectonic
 into the tools home, keeps its package cache beside it so the runner's tools
-cache carries both, and compiles one LaTeX source into a PDF. Markdown is
-not Tectonic's concern: pandoc (lib/pandoc) turns it into LaTeX first, and
-the render action chains the two.
+cache carries both, and compiles one LaTeX source into a PDF or builds one
+output of a Tectonic document, and lists the outputs a document declares. Markdown is not Tectonic's concern: pandoc
+(lib/pandoc) turns it into LaTeX first, and the render action chains the
+two.
 MODULE
 
 TECTONIC_BASE_URL="https://github.com/tectonic-typesetting/tectonic/releases/download"
@@ -152,4 +153,74 @@ tectonic__compile() {
   mkdir -p "$2"
   XDG_CACHE_HOME="$(tectonic__cache_home)" tectonic -X compile --outdir "$2" "$1" >&2 || return 1
   echo "$2/$(basename "$1" .tex).pdf"
+}
+
+: <<'PUB_FUN'
+Builds one output of the Tectonic document in directory $1, its package
+cache under the cache home, and prints the path of the PDF it wrote. Only
+the path goes to stdout: Tectonic's own chatter is sent to stderr.
+
+A Tectonic document is a directory with a Tectonic.toml, which declares the
+outputs, and the LaTeX sources under src/. A source in a subfolder of src/
+finds a class or a package kept at the root of src/. The call fails when the
+document declares no output named $2.
+
+Tectonic writes the PDF into build/<output>/, and names it after the output
+without anything that follows the last dot in the name.
+
+    tectonic__build . acme-retainer  ->  ./build/acme-retainer/acme-retainer.pdf
+    tectonic__build . acme.retainer  ->  ./build/acme.retainer/acme.pdf
+
+args:
+  $1  The directory that has the Tectonic.toml
+  $2  The name of the output to build
+PUB_FUN
+tectonic__build() {
+  __tectonic__build__outdir="$1/build/$2"
+  __tectonic__build__cache_home="$(tectonic__cache_home)"
+
+  rm -f "$__tectonic__build__outdir"/*.pdf
+  (
+    cd "$1" || exit 1
+    XDG_CACHE_HOME="$__tectonic__build__cache_home" tectonic -X build --target "$2" >&2
+  ) || return 1
+
+  __tectonic__build__pdf="$(__tectonic__pdf_in "$__tectonic__build__outdir")"
+  if ! @defined "$__tectonic__build__pdf"; then
+    error "tectonic__build: the document in $1 declares no output named $2"
+    return 1
+  fi
+  echo "$__tectonic__build__pdf"
+}
+
+: <<'FUN'
+Prints the path of the PDF in directory $1, and nothing when the directory
+has none.
+
+    __tectonic__pdf_in build/acme.retainer  ->  build/acme.retainer/acme.pdf
+FUN
+__tectonic__pdf_in() {
+  find "$1" -maxdepth 1 -type f -name '*.pdf' 2>/dev/null | head -n 1
+}
+
+: <<'PUB_FUN'
+Prints a struct array of the names of the outputs that the Tectonic document
+in directory $1 declares, in the order its Tectonic.toml declares them. The
+call fails when the directory has no Tectonic.toml.
+
+    tectonic__outputs .  ->  ["acme-retainer","acme-addendum"]
+PUB_FUN
+tectonic__outputs() {
+  if [ ! -f "$1/Tectonic.toml" ]; then
+    error "tectonic__outputs: $1 has no Tectonic.toml"
+    return 1
+  fi
+
+  __tectonic__outputs__names="$(awk -f "$SHELLOPS_DIR/lib/tectonic/outputs.awk" "$1/Tectonic.toml")" || return 1
+  if @defined "$__tectonic__outputs__names"; then
+    @split __tectonic__outputs__list "$__tectonic__outputs__names"
+  else
+    @arr __tectonic__outputs__list
+  fi
+  println "$__tectonic__outputs__list"
 }

@@ -981,8 +981,19 @@
           "tests": {
             "unit": [
               "test/tectonic.api.bats",
+              "test/tectonic-build.bats",
               "test/render.bats",
               "test/toolchain.tool.bats"
+            ]
+          }
+        },
+        "poppler": {
+          "source": "lib/poppler",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/poppler.api.bats",
+              "test/tectonic-build.bats"
             ]
           }
         },
@@ -1262,6 +1273,7 @@
           "test/release-promote.bats",
           "test/release-publish-tap.bats",
           "test/render.bats",
+          "test/tectonic-build.bats",
           "test/rust-coverage.bats",
           "test/testing-collect-records.bats",
           "test/testing-record-escapes.bats",

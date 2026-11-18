@@ -1,21 +1,54 @@
 #!/bin/sh
 # Stands in for tectonic under test: records its argv and the cache home it
-# was given, and writes an empty PDF where a real compile would. Like the
+# was given, and writes an empty PDF where the real binary would. Like the
 # real binary it chatters on stdout, so a caller that captures stdout for
 # the PDF path has to keep the two apart.
 set -eu
-printf 'note: "version 2" Tectonic command-line interface activated\n'
-printf 'tectonic %s\nXDG_CACHE_HOME=%s\n' "$*" "${XDG_CACHE_HOME:-}" >> "$TOOL_STUB_LOG"
-outdir=""
-source=""
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --outdir) outdir="$2"; shift ;;
-    -X|compile) ;;
-    *) source="$1" ;;
+
+main() {
+  printf 'note: "version 2" Tectonic command-line interface activated\n'
+  printf 'tectonic %s\nXDG_CACHE_HOME=%s\n' "$*" "${XDG_CACHE_HOME:-}" >> "$TOOL_STUB_LOG"
+  parse_args "$@"
+
+  case "$command" in
+    build) build_output "$target" ;;
+    *)     compile_source "$source" "$outdir" ;;
   esac
-  shift
-done
-name="$(basename "$source")"
-name="${name%.tex}"
-printf '%%PDF-stub %s\n' "$source" > "$outdir/$name.pdf"
+}
+
+# Writes the PDF of the source $1 into directory $2, as `compile` does.
+compile_source() {
+  name="$(basename "$1")"
+  name="${name%.tex}"
+  printf '%%PDF-stub %s\n' "$1" > "$2/$name.pdf"
+}
+
+# Writes the PDF of the output $1 under build/ in the current directory, as
+# `build` does. Like the real binary, it names the PDF after the output
+# without what follows the last dot, and it writes nothing and still succeeds
+# when the Tectonic.toml there declares no output of that name.
+build_output() {
+  if grep -q "^name = \"$1\"\$" Tectonic.toml; then
+    mkdir -p "build/$1"
+    printf '%%PDF-stub %s\n' "$1" > "build/$1/${1%.*}.pdf"
+  fi
+}
+
+parse_args() {
+  command=""
+  outdir=""
+  source=""
+  target=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --outdir) outdir="$2"; shift ;;
+      --target) target="$2"; shift ;;
+      -X) ;;
+      compile|build) command="$1" ;;
+      *) source="$1" ;;
+    esac
+    shift
+  done
+}
+
+main "$@"
