@@ -446,12 +446,13 @@ EOF
   cd "$WORK"
   stub_forge_reads
   releases__plan_version() { echo "1.2.3"; }
-  # The declared ecosystem, reached by id: cargo writes its crate.
-  cargo_sync_version() {
+  # kinds__call reaches the kind-qualified name. The flat cargo_* names
+  # belong to whichever plugin loaded last, so a stub there is not this one.
+  ecosystem__cargo__sync_version() {
     printf 'version = "%s"\n' "$1" > backend/Cargo.toml
     echo "synced" > backend/Cargo.lock
   }
-  cargo_version_files() { @arr __cargo_version_files__out backend/Cargo.lock backend/Cargo.toml; println "$__cargo_version_files__out"; }
+  ecosystem__cargo__version_files() { @arr __cargo_version_files__out backend/Cargo.lock backend/Cargo.toml; println "$__cargo_version_files__out"; }
 
   run releases__release_prepare
   assert_success

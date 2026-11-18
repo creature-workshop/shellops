@@ -45,9 +45,22 @@ args:
   $2  The name to re-home it under
 FUN
 __shellops_interpreter__rehome_fn() {
-  __interpreter__shellops_interpreter__rehome_fn__source="$(declare -f "$1")"
-  eval "$2 ()${__interpreter__shellops_interpreter__rehome_fn__source#*\)}"
+  __shellops_interpreter__copy_fn "$1" "$2"
   unset -f "$1"
+}
+
+:<<'FUN'
+Defines a second function with the body of a discovered one, leaving the
+original in place: a re-home that keeps what it copied, for a binder that
+gives one role two names. Starts no program.
+
+args:
+  $1  The discovered function name (e.g. @do)
+  $2  The name to copy it under
+FUN
+__shellops_interpreter__copy_fn() {
+  __interpreter__shellops_interpreter__copy_fn__source="$(declare -f "$1")"
+  eval "$2 ()${__interpreter__shellops_interpreter__copy_fn__source#*\)}"
 }
 
 :<<'FUN'
@@ -357,11 +370,13 @@ __shellops_interpreter__bind_forge() {
 
 :<<'PUB_FUN'
 Loads one plugin of any kind: a @<kind>.<name>() function whose inner
-@-functions are its roles. Each inner @<role> becomes a plain function named
-<prefix>_<role>, where <prefix> is the plugin name with dashes turned to
-underscores (fork-tree -> fork_tree_run). Plugins are called by name, not
-through the op dispatcher, so no __dispatch entry is made. A missing required
-role fails the load and says which.
+@-functions are its roles. Each inner @<role> becomes two plain functions,
+<kind>__<prefix>__<role> and <prefix>_<role>, where <prefix> is the plugin
+name with dashes turned to underscores (the profile fork-tree gives
+profile__fork_tree__run and fork_tree_run). The qualified name is the plugin's
+own; two plugins of one name in different kinds share the flat one. Plugins
+are called by name, not through the op dispatcher, so no __dispatch entry is
+made. A missing required role fails the load and says which.
 
 Every kind may declare @needs, the programs the plugin runs, whether or not
 the kind's contract lists it; it is bound when present so a caller can ask
@@ -375,6 +390,7 @@ args:
   $5  The space-separated roles the kind requires
 PUB_FUN
 interpreter__load_kind() {
+  __shellops_interpreter__load_kind__kind="${1//-/_}"
   __shellops_interpreter__load_kind__prefix="${2//-/_}"
 
   __shellops_interpreter__load_contract \
@@ -384,19 +400,36 @@ interpreter__load_kind() {
 
   __shellops_interpreter__require_roles \
     "interpreter__load_kind: $1 $2" \
-    "$__shellops_interpreter__load_kind__prefix" "$5"
+    "${__shellops_interpreter__load_kind__kind}__$__shellops_interpreter__load_kind__prefix" "$5" \
+    __
 }
 
 :<<'FUN'
-Binder for any kind's roles: re-homes @<role> to the flat <prefix>_<role>
-name (no dispatch entry). Reads the prefix staged by interpreter__load_kind.
+Binder for any kind's roles: re-homes @<role> to the kind-qualified
+<kind>__<prefix>__<role> name and to the flat <prefix>_<role> name beside it
+(no dispatch entry). Two plugins of the same name in different kinds share
+the flat name, and the second to load wins it; the qualified name is each
+plugin's own, and kinds__call resolves it first. Reads the kind and prefix
+staged by interpreter__load_kind.
+
+A function that already has the qualified name stays. A method whose body
+calls the module function of that name (lock__mutex__acquire) is that case:
+replacing the function would make the call recursive. kinds__call reaches
+the function that was already there, and the flat name still receives the
+method.
 
 args:
   $1  The inner contract function (e.g. @run)
   $2  The role name (e.g. run)
 FUN
 __shellops_interpreter__bind_kind() {
-  __shellops_interpreter__rehome_fn "$1" "${__shellops_interpreter__load_kind__prefix}_${2//-/_}"
+  __shellops_interpreter__bind_kind__role="${2//-/_}"
+  __shellops_interpreter__bind_kind__qualified="${__shellops_interpreter__load_kind__kind}__${__shellops_interpreter__load_kind__prefix}__$__shellops_interpreter__bind_kind__role"
+  if ! command -v "$__shellops_interpreter__bind_kind__qualified" >/dev/null 2>&1; then
+    __shellops_interpreter__copy_fn "$1" "$__shellops_interpreter__bind_kind__qualified"
+  fi
+  __shellops_interpreter__rehome_fn "$1" \
+    "${__shellops_interpreter__load_kind__prefix}_$__shellops_interpreter__bind_kind__role"
 }
 
 :<<'PUB_FUN'
@@ -481,9 +514,10 @@ args:
   $1  Who is asking, as the error's prefix (e.g. "interpreter__load_check: check indent")
   $2  The function prefix the roles were re-homed under (e.g. indent)
   $3  The space-separated required roles
+  $4  What joins the prefix to the role, "_" when left out
 FUN
 __shellops_interpreter__require_roles() {
-  __shellops_interpreter__require_roles__missing=$(__shellops_interpreter__missing_roles "$2" "$3")
+  __shellops_interpreter__require_roles__missing=$(__shellops_interpreter__missing_roles "$2" "$3" "${4:-_}")
   @defined "$__shellops_interpreter__require_roles__missing" || return 0
 
   printf '%s missing required role(s): %s\n' \
@@ -493,16 +527,19 @@ __shellops_interpreter__require_roles() {
 
 :<<'FUN'
 Echoes the <roles> not defined as <prefix>_<role> after a load, space-joined
-(empty when every one is present).
+(empty when every one is present). A kind's roles are joined by a double
+underscore instead, so the caller may say which joiner to use.
 
 args:
   $1  The function prefix the roles were re-homed under (e.g. bats)
   $2  The space-separated required roles
+  $3  What joins the prefix to the role, "_" when left out
 FUN
 __shellops_interpreter__missing_roles() {
+  __shellops_interpreter__missing_roles__joiner="${3:-_}"
   __shellops_interpreter__missing_roles__missing=""
   for __shellops_interpreter__missing_roles__role in $2; do
-    command -v "${1}_${__shellops_interpreter__missing_roles__role}" >/dev/null 2>&1 \
+    command -v "${1}${__shellops_interpreter__missing_roles__joiner}${__shellops_interpreter__missing_roles__role}" >/dev/null 2>&1 \
       || __shellops_interpreter__missing_roles__missing="${__shellops_interpreter__missing_roles__missing}${__shellops_interpreter__missing_roles__role} "
   done
   printf '%s' "${__shellops_interpreter__missing_roles__missing% }"
