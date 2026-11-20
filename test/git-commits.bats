@@ -2,7 +2,7 @@
 # Covers lib/git/commits.sh: the commits a branch holds beyond a target, the
 # cherry-pick trailer reader, the ancestor test, the patch ids of a range,
 # the parent readers a record is matched to its twin by, the amend that
-# rewrites the commit at HEAD, the files a commit changes, the trailer reader a record is told by, the empty commit a lease points at, and the committer date its
+# rewrites the commit at HEAD, the commit of the paths given, the files a commit changes, the trailer reader a record is told by, the empty commit a lease points at, and the committer date its
 # age is measured from.
 
 setup() {
@@ -151,6 +151,39 @@ side_commit_without_trailer() {
   assert_output "manifest.json"
   run git_w status --porcelain
   assert_output "A  x"
+}
+
+@test "git__commits__write: commits the paths given on top of HEAD, a new file among them, and nothing else" {
+  local parent
+  parent="$(git_w rev-parse HEAD)"
+  mkdir "$WORK/session"
+  echo notes > "$WORK/session/notes.md"
+  echo x > "$WORK/x"
+  git_w add x
+
+  @arr paths session
+  run git__commits__write "session 1" "$paths"
+  assert_success
+  assert_equal "$(git_w rev-parse HEAD~1)" "$parent"
+  assert_equal "$(git_w log -1 --format=%s)" "session 1"
+  run git_w show --name-only --format= HEAD
+  assert_output "session/notes.md"
+  run git_w status --porcelain
+  assert_output "A  x"
+}
+
+@test "git__commits__write: fails and leaves HEAD where it was when the paths hold nothing new" {
+  local head
+  head="$(git_w rev-parse HEAD)"
+  mkdir "$WORK/session"
+  echo notes > "$WORK/session/notes.md"
+  @arr paths session
+  git__commits__write "session 1" "$paths"
+  head="$(git_w rev-parse HEAD)"
+
+  run git__commits__write "session 1 again" "$paths"
+  assert_failure
+  assert_equal "$(git_w rev-parse HEAD)" "$head"
 }
 
 @test "git__commits__trailer: the trailer's value, the last of several, nothing without one, and a failure for no commit" {

@@ -167,6 +167,24 @@ git__commits__amend() {
 }
 
 : <<'PUB_FUN'
+Writes a commit on top of HEAD with the message <message> and exactly
+<paths> as the working tree holds them, whatever else the index carries. A
+path that git does not track yet is added. Non-zero, with what git says,
+when git refuses, which includes when <paths> hold nothing new.
+
+Usage: git__commits__write "session 2026-11-19-1: demo" '["2026-11-19-1"]'
+PUB_FUN
+git__commits__write() {
+  @apply git -C "$(__git__repo)" add -- "$2" || return 1
+
+  @apply \
+    git -C "$(__git__repo)" commit --quiet \
+    -m "$1" \
+    -- \
+    "$2"
+}
+
+: <<'PUB_FUN'
 Prints the value of the trailer <token> in <sha>'s message, the last one when
 the message carries several; nothing when it carries none. Non-zero when
 <sha> resolves to no commit.
