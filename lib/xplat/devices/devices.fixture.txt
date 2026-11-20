@@ -1,0 +1,4 @@
+device	linux	camera	/dev/v4l/by-id/usb-Example_Cam_0001-video-index0	Example Cam	/dev/video2
+not a record
+device	linux	display	HDMI-1	Example Monitor	
+device	linux	display	eDP-1		

@@ -1,0 +1,72 @@
+camera:
+  linux:
+    source: video4linux/video*
+    where: link /dev/v4l/by-id/ *
+    id: link /dev/v4l/by-id/
+    model: attribute name
+    node: property DEVNAME
+  darwin:
+    source: ioreg IOUSBHostInterface
+    where: bInterfaceClass 14 bInterfaceSubClass 1
+    id: idVendor,idProduct,USB Serial Number
+    model: USB Product Name
+display:
+  linux:
+    source: drm/card*-*
+    where: attribute status connected
+    id: connector
+    model: edid
+    node: ""
+  darwin:
+    source: system_profiler SPDisplaysDataType SPDisplaysDataType.*.spdisplays_ndrvs
+    where: ""
+    id: _spdisplays_display-vendor-id,_spdisplays_display-product-id,_spdisplays_display-serial-number
+    model: _name
+microphone:
+  linux:
+    source: sound/card*
+    where: child pcmC*c *
+    id: attribute id
+    model: sound-card-name
+    node: ""
+  darwin:
+    source: system_profiler SPAudioDataType SPAudioDataType.*._items
+    where: coreaudio_device_input *
+    id: _name
+    model: _name
+speaker:
+  linux:
+    source: sound/card*
+    where: child pcmC*p *
+    id: attribute id
+    model: sound-card-name
+    node: ""
+  darwin:
+    source: system_profiler SPAudioDataType SPAudioDataType.*._items
+    where: coreaudio_device_output *
+    id: _name
+    model: _name
+keyboard:
+  linux:
+    source: input/event*
+    where: property ID_INPUT_KEYBOARD 1
+    id: property ID_SERIAL ID_PATH
+    model: attribute device/name
+    node: property DEVNAME
+  darwin:
+    source: ioreg IOHIDDevice
+    where: PrimaryUsagePage 1 PrimaryUsage 6
+    id: VendorID,ProductID,SerialNumber
+    model: Product
+mouse:
+  linux:
+    source: input/event*
+    where: property ID_INPUT_MOUSE 1
+    id: property ID_SERIAL ID_PATH
+    model: attribute device/name
+    node: property DEVNAME
+  darwin:
+    source: ioreg IOHIDDevice
+    where: PrimaryUsagePage 1 PrimaryUsage 2
+    id: VendorID,ProductID,SerialNumber
+    model: Product

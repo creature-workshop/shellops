@@ -961,7 +961,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/xplat.api.bats"
+              "test/xplat.api.bats",
+              "test/xplat.devices.bats"
             ]
           }
         },
