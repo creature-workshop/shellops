@@ -20,11 +20,24 @@ Returns the normalized OS name for the current platform.
   # => linux | darwin
 PUB_FUN
 xplat__os() {
-  case "$(uname -s)" in
+  xplat__os_of_kernel "$(uname -s)"
+}
+
+: <<'PUB_FUN'
+Returns the normalized OS name for the kernel name $1, which is what
+uname -s prints on a machine. A caller that works with another machine,
+over SSH for example, runs uname -s there and names that machine's OS with
+this. Fails on a kernel name this module does not know.
+
+  xplat__os_of_kernel Linux    # => linux
+  xplat__os_of_kernel Darwin   # => darwin
+PUB_FUN
+xplat__os_of_kernel() {
+  case "$1" in
     Linux)  printf '%s\n' "$__xplat__OS_LINUX" ;;
     Darwin) printf '%s\n' "$__xplat__OS_DARWIN" ;;
     *)
-      error "Unsupported OS: $(uname -s)"
+      error "Unsupported OS: $1"
       return 1
       ;;
   esac
