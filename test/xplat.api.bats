@@ -132,3 +132,25 @@ JSON
   run @validate '[{"os": "linux", "vendor": "unknown", "archs": []}]' "$schema"
   assert_failure
 }
+
+@test "xplat__os_of_kernel: names the OS of the kernel name uname -s prints" {
+  run xplat__os_of_kernel Linux
+  assert_success
+  assert_output "linux"
+
+  run xplat__os_of_kernel Darwin
+  assert_success
+  assert_output "darwin"
+}
+
+@test "xplat__os_of_kernel: fails on a kernel name it does not know, and says which" {
+  run xplat__os_of_kernel Plan9
+  assert_failure
+  assert_output --partial "Unsupported OS: Plan9"
+}
+
+@test "xplat__os: names the OS of this machine as xplat__os_of_kernel names its kernel" {
+  run xplat__os
+  assert_success
+  assert_output "$(xplat__os_of_kernel "$(uname -s)")"
+}
