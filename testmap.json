@@ -562,6 +562,15 @@
             ]
           }
         },
+        "devices": {
+          "source": "lib/devices",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/devices.api.bats"
+            ]
+          }
+        },
         "queue": {
           "source": "lib/queue",
           "full_suite": false,

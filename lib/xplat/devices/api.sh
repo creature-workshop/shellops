@@ -6,8 +6,8 @@ import "$SHELLOPS_DIR/lib/xplat/devices/_devices.sh"
 Devices: what a machine has plugged in, in the same words on every OS.
 
 xplat is the compatibility layer: it takes the way each OS and its hardware
-do a thing and gives one way to ask. Code that works with a sort of
-device, a camera or a screen, is built on what this module lists and does
+do a thing and gives one way to ask. Code that works with one class
+of device, a camera or a screen, is built on what this module lists and does
 not read an OS's own lists itself.
 
 Every OS keeps a list of its devices and reads it another way: Linux has

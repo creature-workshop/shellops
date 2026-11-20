@@ -1,0 +1,37 @@
+device	linux	camera	/dev/v4l/by-id/usb-Example_Cam_0001-video-index0	Example Cam	/dev/video2
+device	linux	camera	/dev/v4l/by-id/usb-Example_Cam_0001-video-index1	Example Cam	/dev/video3
+device	linux	display	HDMI-A-1	Example Monitor	
+device	linux	display	eDP-1		
+device	linux	keyboard	Example_Keyboard_0001	Example Keyboard	/dev/input/event5
+device	linux	microphone	Headset	Example Headset	
+device	linux	mouse	Example_Mouse_0001	Example Mouse	/dev/input/event7
+device	linux	speaker	Headset	Example Headset	
+camera	/dev/v4l/by-id/usb-Example_Cam_0001-video-index0
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture
+
+	[0]: 'MJPG' (Motion-JPEG, compressed)
+		Size: Discrete 3840x2160
+			Interval: Discrete 0.017s (60.000 fps)
+			Interval: Discrete 0.033s (30.000 fps)
+		Size: Discrete 1920x1080
+			Interval: Discrete 0.017s (60.000 fps)
+			Interval: Discrete 0.033s (30.000 fps)
+		Size: Discrete 1280x720
+			Interval: Discrete 0.017s (60.000 fps)
+			Interval: Discrete 0.033s (30.000 fps)
+	[1]: 'YUYV' (YUYV 4:2:2)
+		Size: Discrete 1920x1080
+			Interval: Discrete 0.017s (60.000 fps)
+			Interval: Discrete 0.033s (30.000 fps)
+	[2]: 'NV12' (Y/UV 4:2:0)
+		Size: Discrete 1920x1080
+			Interval: Discrete 0.033s (30.000 fps)
+camera-end
+camera	/dev/v4l/by-id/usb-Example_Cam_0001-video-index1
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture
+
+camera-end
+screen	HDMI-1	EXA Example Monitor
+screen	eDP-1	EXA Example Panel
