@@ -548,7 +548,8 @@
           "full_suite": false,
           "tests": {
             "unit": [
-              "test/os.api.bats"
+              "test/os.api.bats",
+              "test/os.symlink.bats"
             ]
           }
         },
