@@ -384,9 +384,10 @@ testing__trace__history_fetch() {
 
 : <<'PUB_FUN'
 Fetches the notes ref from the remote <remote> (origin by default) into
-this clone, so the maps recorded elsewhere are readable here. A remote that
-holds no notes yet is nothing to fetch; a remote that cannot be asked is a
-failure.
+this clone, so the maps recorded elsewhere are readable here. A map this
+clone noted and has not pushed stays noted, so a fetch between a traced run
+and its push loses nothing. A remote that holds no notes yet is nothing to
+fetch; a remote that cannot be asked is a failure.
 
 Usage: testing__trace__notes_fetch [remote]
 PUB_FUN
@@ -399,7 +400,7 @@ testing__trace__notes_fetch() {
   if @is_false "$__testing__trace__notes_fetch__held"; then
     return 0
   fi
-  git__remotes__fetch_ref "$__testing__trace__notes_fetch__remote" "$__testing__trace__NOTES_REF"
+  git__notes__fetch "$__testing__trace__notes_fetch__remote" "$__testing__trace__NOTES_REF"
 }
 
 : <<'PUB_FUN'

@@ -4,8 +4,8 @@ import "$SHELLOPS_DIR/lib/git/api.sh"
 
 : <<'MODULE'
 Git notes as a store keyed by commit: writing one under a ref of its own,
-reading it back, listing the commits that carry one, and finding the newest
-carrier on a line of history.
+reading it back, listing the commits that carry one, finding the newest
+carrier on a line of history, and bringing in the notes a remote holds.
 MODULE
 
 : <<'PUB_FUN'
@@ -28,6 +28,22 @@ Usage: git__notes__read <ref> <commit>
 PUB_FUN
 git__notes__read() {
   git -C "$(__git__repo)" notes --ref "$1" show "$2" 2>/dev/null
+}
+
+: <<'PUB_FUN'
+Adds the notes <remote> holds under <ref> to the notes this clone holds
+there. Every note the clone holds stays, pushed or not. When the clone and
+the remote each hold a note on the same commit, the clone's note stays.
+Non-zero when the remote does not hold the ref or cannot be asked;
+git__remotes__has_ref says which beforehand.
+
+  git__notes__fetch origin refs/notes/testing-trace
+
+Usage: git__notes__fetch <remote> <ref>
+PUB_FUN
+git__notes__fetch() {
+  git -C "$(__git__repo)" fetch -q "$1" "$2" || return 1
+  git -C "$(__git__repo)" notes --ref "$2" merge -q -s ours FETCH_HEAD
 }
 
 : <<'PUB_FUN'

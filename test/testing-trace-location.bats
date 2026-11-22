@@ -153,6 +153,27 @@ a_map_at() {
   assert_equal "$commit" "$M"
 }
 
+@test "notes_fetch: a map noted here and not pushed stays noted after a fetch, and the push sends it" {
+  git init -q --bare -b main "$TEST_TMP/elsewhere.git"
+  git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"
+  testing__trace__note_emit "$(a_map_at "\"$M\"")" > /dev/null
+  git -C "$TEST_PROJ" push -q origin main "$(testing__trace__notes_ref)"
+  git -C "$TEST_PROJ" commit -q --allow-empty -m N
+  N="$(git -C "$TEST_PROJ" rev-parse HEAD)"
+  testing__trace__note_emit "$(a_map_at "\"$N\"")" > /dev/null
+
+  run testing__trace__notes_fetch
+  assert_success
+  run testing__trace__noted_map
+  @get commit "$output" '.commit'
+  assert_equal "$commit" "$N"
+
+  run testing__trace__notes_push
+  assert_success
+  run git -C "$TEST_TMP/elsewhere.git" notes --ref testing-trace show "$N"
+  assert_success
+}
+
 @test "notes_push: sends the clone's notes to the remote, and a clone holding no notes pushes nothing" {
   git init -q --bare -b main "$TEST_TMP/elsewhere.git"
   git -C "$TEST_PROJ" remote add origin "$TEST_TMP/elsewhere.git"

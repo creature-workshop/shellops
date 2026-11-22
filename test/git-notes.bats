@@ -114,3 +114,70 @@ note_file() {
   assert_success
   assert_output ""
 }
+
+# A bare remote the repository knows as origin, holding main.
+add_origin() {
+  REMOTE="$TMPROOT/elsewhere.git"
+  git init -q --bare -b main "$REMOTE"
+  git_w remote add origin "$REMOTE"
+  git_w push -q origin main
+}
+
+# Leaves <text> as the note on <commit> at origin, and no notes in the clone.
+note_at_origin_only() {
+  git__notes__write "$REF" "$1" "$(note_file "$2")"
+  git_w push -q origin "$REF"
+  git_w update-ref -d "$REF"
+}
+
+@test "git__notes__fetch: brings the remote's notes into a clone that holds none" {
+  add_origin
+  note_at_origin_only "$A" theirs
+
+  run git__notes__fetch origin "$REF"
+  assert_success
+  assert_equal "$(git__notes__read "$REF" "$A")" theirs
+}
+
+@test "git__notes__fetch: a note the clone wrote and has not pushed stays, beside the remote's" {
+  add_origin
+  note_at_origin_only "$A" theirs
+  git__notes__write "$REF" "$B" "$(note_file ours)"
+
+  run git__notes__fetch origin "$REF"
+  assert_success
+  assert_equal "$(git__notes__read "$REF" "$A")" theirs
+  assert_equal "$(git__notes__read "$REF" "$B")" ours
+
+  run git_w push -q origin "$REF"
+  assert_success
+}
+
+@test "git__notes__fetch: a clone ahead of the remote keeps every note it holds" {
+  add_origin
+  git__notes__write "$REF" "$A" "$(note_file pushed)"
+  git_w push -q origin "$REF"
+  git__notes__write "$REF" "$B" "$(note_file unpushed)"
+
+  run git__notes__fetch origin "$REF"
+  assert_success
+  assert_equal "$(git__notes__read "$REF" "$A")" pushed
+  assert_equal "$(git__notes__read "$REF" "$B")" unpushed
+}
+
+@test "git__notes__fetch: when both hold a note on one commit, the clone's note stays" {
+  add_origin
+  note_at_origin_only "$A" theirs
+  git__notes__write "$REF" "$A" "$(note_file ours)"
+
+  run git__notes__fetch origin "$REF"
+  assert_success
+  assert_equal "$(git__notes__read "$REF" "$A")" ours
+}
+
+@test "git__notes__fetch: fails for a ref the remote lacks" {
+  add_origin
+
+  run git__notes__fetch origin refs/notes/nowhere
+  assert_failure
+}
