@@ -55,6 +55,12 @@ assert_full_suite_path() {
   assert_full_suite_path ".gitlab-ci.yml" "testing-infra.pipeline"
 }
 
+# Every test loads .envrc, and .envrc reads the lock for the git trees it
+# pins, so a change to the lock can break any test.
+@test "full_suite: a change to .ops/lock runs the full suite" {
+  assert_full_suite_path ".ops/lock" "repo.lock"
+}
+
 # Asserts a changed path resolves to the named area and that area is
 # path-scoped: its own suites (plus the consumer suites multi-mapped into it)
 # cover the blast radius, so it does not pay full-suite cost.
