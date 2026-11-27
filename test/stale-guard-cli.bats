@@ -227,23 +227,33 @@ forge__stale__cancel_current() { return 1; }'
 }
 
 @test "stale-guard: the watch ends once the process that started it is gone" {
-  skip "quarantined by OPS-1309 until OPS-1073: the fixed wait flakes on a loaded runner"
-  # The starter backgrounds the guard, lives long enough for the guard to read
-  # its parent, and exits; the guard, fresh every time, has only the starter's
-  # death to end on. A loaded runner takes its time, so the wait is generous.
+  # The starter backgrounds the guard and stays up until the guard logs that
+  # it is watching. That line is written after the guard has read the
+  # starter's pid. A loaded runner spends the time sourcing the CLI, so the
+  # starter waits up to start_wait seconds for the line. The guard then
+  # checks its parent once a second, and the test waits up to end_wait
+  # seconds for it to notice the starter has exited.
   fresh > "$LOG.stubs"
-  sh -c '
-env -u FORGE_PR_TOKEN SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" LOG="$LOG" \
-  CI_PIPELINE_ID=4250 FORGE_ADMIN_TOKEN=x \
-  bash -c "source \"\$SHELLOPS_DIR/cli/stale-guard\"; source \"\$LOG.stubs\"; main --every 1; echo ended >> \"\$LOG\"" \
-  guard-under-test </dev/null >/dev/null 2>&1 &
-sleep 2
-'
+  local start_wait=180
+  local end_wait=20
+  START_WAIT="$start_wait" sh -c '
+    env -u FORGE_PR_TOKEN SHELLOPS_DIR="$SHELLOPS_DIR" PROJ="$SHELLOPS_DIR" LOG="$LOG" \
+      CI_PIPELINE_ID=4250 FORGE_ADMIN_TOKEN=x \
+      bash -c "source \"\$SHELLOPS_DIR/cli/stale-guard\"; source \"\$LOG.stubs\"; main --every 1; echo ended >> \"\$LOG\"" \
+      guard-under-test </dev/null >"$LOG.out" 2>&1 &
+    waited=0
+    until grep -q "watching pipeline" "$LOG.out" 2>/dev/null || [ "$waited" -ge "$START_WAIT" ]; do
+      sleep 1
+      waited=$((waited + 1))
+    done
+  '
 
   local waited=0
-  until grep -q ended "$LOG" || [ "$waited" -ge 120 ]; do
-    sleep 0.5
+  until grep -q ended "$LOG" 2>/dev/null || [ "$waited" -ge "$end_wait" ]; do
+    sleep 1
     waited=$((waited + 1))
   done
+  run cat "$LOG.out"
+  assert_output --partial "watching pipeline"
   assert_equal "$(cat "$LOG")" "ended"
 }
