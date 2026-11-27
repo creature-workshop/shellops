@@ -1,0 +1,16 @@
+# Puts the hat/* label on a merge request from the Linear issues it names.
+#
+# The hygiene check requires that one lane label. It waits for this job, so it
+# reads the label this action wrote and not the set the review opened with. A
+# missing token or Linear key skips the action, and a label the forge refuses
+# does not fail it, so this job does not gate the pipeline.
+
+"shellops/agents/sync-hat":
+  extends:
+    - .shellops
+    - .rules--mr
+  stage: governance
+  needs: []
+  allow_failure: true
+  script:
+    - ./action agents sync-hat
