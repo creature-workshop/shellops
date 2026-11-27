@@ -78,6 +78,17 @@ stage_job_files() {
   assert_output "1"
 }
 
+@test "sync-hat: governance runs it on every merge request, and hygiene waits for the lane label" {
+  run grep -c 'agents--sync-hat.yml' "$SHELLOPS_DIR/.gitlab-ci/stages/governance.yml"
+  assert_output "1"
+  run grep -c -- './action agents sync-hat' "$SHELLOPS_DIR/.gitlab-ci/jobs/agents--sync-hat.yml"
+  assert_output "1"
+  run grep -c -- '- .rules--mr' "$SHELLOPS_DIR/.gitlab-ci/jobs/agents--sync-hat.yml"
+  assert_output "1"
+  run grep -c -- '- "shellops/agents/sync-hat"' "$SHELLOPS_DIR/.gitlab-ci/jobs/govern--code-review-hygiene.yml"
+  assert_output "1"
+}
+
 @test "root workflow: a marked merge request routes to the landing pool" {
   run grep -A 4 -F "$MARK" "$SHELLOPS_DIR/.gitlab-ci.yml"
   assert_success
