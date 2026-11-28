@@ -121,6 +121,24 @@ __linear__refs__canonicalize_ids() {
   tr '[:lower:]' '[:upper:]' | sort -u
 }
 
+:<<'FUN'
+Prints the issue ids on stdin that name a team in KEYS, one per line, in
+canonical case, with duplicates removed.
+
+The character before the key is not a letter or a digit, or the key starts
+the line. A key that continues a word is not an id: shellops-0.66 names
+nothing, and fix/ops-1842-x names OPS-1842. The match keeps that leading
+character, and the sed drops it.
+
+Usage: ... | __linear__refs__matched_ids "$keys"
+FUN
+__linear__refs__matched_ids() {
+  __linear__refs__matched_ids__pattern="(^|[^A-Za-z0-9])${1}-[0-9]+"
+  grep -oiE "$__linear__refs__matched_ids__pattern" \
+    | sed -E 's/^[^A-Za-z0-9]//' \
+    | __linear__refs__canonicalize_ids || true
+}
+
 :<<'PUB_FUN'
 Prints the issue IDs a text declares closed, as a struct array.
 
@@ -153,9 +171,9 @@ the reference is the entire distinction between "Closes ABC-1" and a bare
 mention of it. The references inside the clauses come in a second pass
 rather than a capture group, since a chain holds no fixed number of them,
 and link tails go first so that a URL spelling an ID is not read as a
-declaration of its own. Each grep ends in `|| true` because grep exits 1 on
-no match, which under pipefail reads as a failure rather than as "this text
-declares nothing".
+declaration of its own. The clause grep ends in `|| true` because grep
+exits 1 on no match, which under pipefail reads as a failure rather than
+as "this text declares nothing".
 
 Usage: __linear__refs__clause_ids "$text" "$keys"
 FUN
@@ -168,8 +186,7 @@ __linear__refs__clause_ids() {
   __linear__refs__clause_ids__declared="$(
     println "$__linear__refs__clause_ids__clauses" \
       | sed -E 's/\]\([^)]*\)//g' \
-      | grep -oiE "$2-[0-9]+" \
-      | __linear__refs__canonicalize_ids || true
+      | __linear__refs__matched_ids "$2"
   )"
 
   @split __linear__refs__clause_ids__out "$__linear__refs__clause_ids__declared"
@@ -180,15 +197,15 @@ __linear__refs__clause_ids() {
 Prints every issue ID a text names, declared closed or not, as a struct array.
 
 Reads un-normalized text on purpose: normalization discards a bullet's tail,
-and an ID mentioned there is still worth knowing about.
+and an ID mentioned there is still worth knowing about. A key that continues
+a word is not an id.
 
 Usage: linear__extract_mentioned_ids "$text" "$keys"
 PUB_FUN
 linear__extract_mentioned_ids() {
   __linear__extract_mentioned_ids__found="$(
     println "$1" \
-      | grep -oiE "$2-[0-9]+" \
-      | __linear__refs__canonicalize_ids || true
+      | __linear__refs__matched_ids "$2"
   )"
 
   @split __linear__extract_mentioned_ids__out "$__linear__extract_mentioned_ids__found"

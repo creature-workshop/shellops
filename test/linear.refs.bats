@@ -291,6 +291,16 @@ Relates to OPS-99"
   assert_struct '["OPS-1"]'
 }
 
+@test "linear__extract_mentioned_ids: a key that continues a word is not an id" {
+  # shellops-0.66 is the version in chore/bump-shellops-0.66.0-dev.189, and
+  # the slash in fix/ops-1842-x is not a letter or a digit.
+  run linear__extract_mentioned_ids \
+    "chore/bump-shellops-0.66.0-dev.189 fix/ops-1842-x" "OPS"
+
+  assert_success
+  assert_struct '["OPS-1842"]'
+}
+
 # linear__extract_refs_only_ids is the one place a bare reference declares a
 # closure, which is what makes answering linear/sync-refs with "OPS-1" work.
 @test "linear__extract_refs_only_ids: a lone reference declares itself" {
