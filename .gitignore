@@ -28,3 +28,9 @@ engine/target/
 /.cargo/
 /.rustup/
 __pycache__/
+
+# The copies of the dispatchers that `init` writes into a project's shell/
+# directory. shellops' own dispatchers are `ops` and `action` at its root, so
+# a copy here only exists when someone runs `init` in this checkout.
+/shell/ops
+/shell/action
