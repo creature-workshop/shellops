@@ -4,7 +4,9 @@
 # it is; a commit the forge does not hold fails; git__trees__gitlinks
 # lists the submodules a checkout pins; a repository resolves against the
 # one that named it; in a CI job a URL on the CI server carries the job
-# token; and a repository's origin is found, or its absence named.
+# token; and a repository's origin is found, or its absence named. Two
+# strata forges dated the same second are different commits when their
+# messages differ.
 
 setup() {
   load helpers/setup.bash
@@ -96,6 +98,20 @@ setup() {
   assert_equal "$(git__trees__url_is_absolute git@forge:ksoft/strata.git)" true
   assert_equal "$(git__trees__url_is_absolute ../strata.git)" false
   assert_equal "$(git__trees__url_is_absolute strata.git)" false
+}
+
+@test "git__trees__fixture_strata_forge: two forges dated the same second are different commits when their messages differ" {
+  __date="2020-01-01T00:00:00Z"
+  __one="$(
+    GIT_AUTHOR_DATE="$__date" GIT_COMMITTER_DATE="$__date" \
+      git__trees__fixture_strata_forge "$BATS_TEST_TMPDIR/one" one
+  )"
+  __two="$(
+    GIT_AUTHOR_DATE="$__date" GIT_COMMITTER_DATE="$__date" \
+      git__trees__fixture_strata_forge "$BATS_TEST_TMPDIR/two" two
+  )"
+
+  assert [ "$__one" != "$__two" ]
 }
 
 @test "git__trees__origin: the repository's origin, and a refusal naming the repository when it has none" {

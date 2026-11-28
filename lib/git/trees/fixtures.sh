@@ -18,9 +18,14 @@ that defines silt__fixture_answer, with shell-logs pinned at shell/.logs
 and shellops at shell/.ops the way submodules pin them, and a .gitmodules
 naming both beside strata. Prints the strata commit.
 
-Usage: git__trees__fixture_strata_forge "$BATS_TEST_TMPDIR/forge"  ->  4f1c...
+The strata commit's message is <message>, or strata when <message> is
+omitted. Two forges built in the same second with the same message produce
+the same commit. Different messages produce different commits.
+
+Usage: git__trees__fixture_strata_forge "$BATS_TEST_TMPDIR/forge" [message]  ->  4f1c...
 PUB_FUN
 git__trees__fixture_strata_forge() {
+  __git__trees__fixture_strata_forge__message="${2:-strata}"
   __git__trees__fixture_strata_forge__logs="$(git__trees__fixture_published "$1/shell-logs.git" shell/log/api.sh '# the logger')"
   __git__trees__fixture_strata_forge__ops="$(git__trees__fixture_published "$1/shellops.git" init '# the vendored resolver')"
 
@@ -33,7 +38,7 @@ git__trees__fixture_strata_forge() {
   git -C "$1/strata.seed" add -A
   git -C "$1/strata.seed" update-index --add --cacheinfo "160000,$__git__trees__fixture_strata_forge__logs,shell/.logs"
   git -C "$1/strata.seed" update-index --add --cacheinfo "160000,$__git__trees__fixture_strata_forge__ops,shell/.ops"
-  git -C "$1/strata.seed" commit -q -m strata
+  git -C "$1/strata.seed" commit -q -m "$__git__trees__fixture_strata_forge__message"
 
   git init -q --bare -b main "$1/strata.git"
   git -C "$1/strata.seed" push -q "$1/strata.git" main
