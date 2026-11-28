@@ -240,7 +240,8 @@ write_host_lock() {
   write_host_lock
   self__pins__ensure
   mkdir -p "$FORGE/again"
-  __second="$(git__trees__fixture_strata_forge "$FORGE/again")"
+  __second="$(git__trees__fixture_strata_forge "$FORGE/again" 'a second strata')"
+  assert [ "$__second" != "$STRATA" ]
   sleep 1
   @obj strata '.commit' "$__second" '.repository' "$FORGE/again/strata.git"
   @obj first '.strata' "$strata"
