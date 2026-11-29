@@ -2,6 +2,8 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 
+import "$SHELLOPS_DIR/lib/digest/api.sh"
+
 USAGE="$(cat <<HELP
 Commits cargo-fuzz crash artifacts to the corpus and opens a Forgejo PR.
 
@@ -112,7 +114,7 @@ copy_crashes_to_corpus() {
 }
 
 copy_crash_to_corpus() {
-  __copy_crash_to_corpus__hash="$(sha256sum "$1" | awk '{print $1}')"
+  __copy_crash_to_corpus__hash="$(bytes__of_file "$1" | digest__sha256)"
   __copy_crash_to_corpus__destination="$2/$__copy_crash_to_corpus__hash"
 
   if [ -f "$__copy_crash_to_corpus__destination" ]; then

@@ -38,6 +38,7 @@ the zip's own, so the file vouches for it.
     terraform__fixture_sums "$tmp" "$zip" "$(printf '%064d' 0)"  -> $tmp/SHA256SUMS, not matching
 PUB_FUN
 terraform__fixture_sums() {
+  # posix-tools-check: allow -- the fixture's sum comes from the tool the installer checks an archive with
   __terraform__fixture_sums__sum="${3:-$(sha256sum "$2" | cut -d' ' -f1)}"
   mkdir -p "$1"
   printf '%s  %s\n' "$__terraform__fixture_sums__sum" "$(basename "$2")" > "$1/SHA256SUMS"

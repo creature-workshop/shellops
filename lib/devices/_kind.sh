@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/digest/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
   "$SHELLOPS_DIR/lib/xplat/api.sh" \
@@ -97,7 +98,7 @@ of several machines under one set of keys gives the machine's name as
 Usage: devices__sha <name> <device> [scope]
 PUB_FUN
 devices__sha() {
-  printf '%s\n%s\n%s\n' "${3:-}" "$1" "$(devices__identity "$1" "$2")" | sha256sum | cut -d ' ' -f 1
+  printf '%s\n%s\n%s\n' "${3:-}" "$1" "$(devices__identity "$1" "$2")" | bytes__of_stdin | digest__sha256
 }
 
 : <<'PUB_FUN'

@@ -1,6 +1,8 @@
 #!/bin/sh
 
-import "$SHELLOPS_DIR/lib/agents/claude-cli/options.sh"
+import \
+  "$SHELLOPS_DIR/lib/agents/claude-cli/options.sh" \
+  "$SHELLOPS_DIR/lib/random/api.sh"
 
 :<<'FRAGMENT'
 What only the Claude Code CLI needs in order to be started: the session id an
@@ -12,25 +14,12 @@ there would.
 FRAGMENT
 
 __agents__claude_cli__ARGV="$SHELLOPS_DIR/lib/agents/claude-cli/argv.awk"
-__agents__claude_cli__KERNEL_UUID="/proc/sys/kernel/random/uuid"
 
 :<<'FUN'
-Prints a fresh session id, which is an agent's id: uuidgen where it is
-installed, else the one the kernel hands out. Fails when neither answers,
-since a session the caller cannot name again is a session it cannot follow
-up on.
+Prints a fresh session id, which is an agent's id: a random UUID.
 FUN
 __agents__claude_cli__session_id() {
-  if command -v uuidgen >/dev/null 2>&1; then
-    uuidgen
-    return 0
-  fi
-  if [ -r "$__agents__claude_cli__KERNEL_UUID" ]; then
-    cat "$__agents__claude_cli__KERNEL_UUID"
-    return 0
-  fi
-  error "claude-cli: no uuidgen and no $__agents__claude_cli__KERNEL_UUID; cannot name a session"
-  return 1
+  random__uuid
 }
 
 :<<'FUN'

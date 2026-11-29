@@ -160,6 +160,7 @@ shasum the host has.
 FUN
 __terraform__sha256() {
   if command -v sha256sum > /dev/null 2>&1; then
+    # posix-tools-check: allow -- a Terraform archive is tens of megabytes, and awk hashes about 150 KB a second
     sha256sum "$1" | cut -d' ' -f1
   else
     shasum -a 256 "$1" | cut -d' ' -f1

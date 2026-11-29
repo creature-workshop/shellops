@@ -175,6 +175,7 @@ against the base name.
 FUN
 __tarball__checksum_line() {
   @unwrap __tarball__checksum_line__file "$1"
+  # posix-tools-check: allow -- a release tarball is megabytes, and awk hashes about 150 KB a second
   __tarball__checksum_line__sum="$(sha256sum "$__tarball__checksum_line__file")"
   __tarball__checksum_line__sum="${__tarball__checksum_line__sum%% *}"
 
