@@ -239,6 +239,7 @@ __homebrew__sha256_for() {
   fi
 
   # digit-name-check: allow -- sha256 is the hash the sum is
+  # posix-tools-check: allow -- a release tarball is megabytes, and awk hashes about 150 KB a second
   sha256sum "$__homebrew__sha256_for__filepath" | cut -d' ' -f1
 }
 

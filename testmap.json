@@ -572,6 +572,34 @@
             ]
           }
         },
+        "bytes": {
+          "source": "lib/bytes",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/bytes.api.bats",
+              "test/bytes.lint.bats"
+            ]
+          }
+        },
+        "digest": {
+          "source": "lib/digest",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/digest.api.bats"
+            ]
+          }
+        },
+        "random": {
+          "source": "lib/random",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/random.api.bats"
+            ]
+          }
+        },
         "queue": {
           "source": "lib/queue",
           "full_suite": false,

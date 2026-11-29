@@ -1,6 +1,7 @@
 #!/bin/sh
 
 import \
+  "$SHELLOPS_DIR/lib/random/api.sh" \
   "$SHELLOPS_DIR/lib/self/boot.sh" \
   "$SHELLOPS_DIR/lib/self/lock/api.sh"
 
@@ -15,17 +16,12 @@ Strata reads the header. It speaks in paths and plain shell alone.
 MODULE
 
 : <<'PUB_FUN'
-Prints a fresh seed: a number drawn from the system's randomness, or the
-clock where there is none to draw from.
+Prints a fresh seed: a random number from 0 to 4294967295.
 
   opx__seed__mint  ->  2931084477
 PUB_FUN
 opx__seed__mint() {
-  if [ -r /dev/urandom ]; then
-    od -An -N4 -tu4 /dev/urandom | tr -d ' '
-    return
-  fi
-  date +%s
+  random__number
 }
 
 : <<'PUB_FUN'

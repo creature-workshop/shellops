@@ -1,7 +1,9 @@
 #!/bin/sh
 # shellcheck disable=SC2119  # bare @arr/@obj are the structs empty constructors
 
-import "$SHELLOPS_DIR/lib/structs/api.sh"
+import \
+  "$SHELLOPS_DIR/lib/digest/api.sh" \
+  "$SHELLOPS_DIR/lib/structs/api.sh"
 
 :<<'FRAGMENT'
 Reading one variable as it stands: whether it is set, its value, and what
@@ -44,7 +46,7 @@ Prints the first twelve hex digits of the sha256 of <value> -- enough to match
 one copy of a secret against another, far too little to walk back.
 PUB_FUN
 fingerprint__digest() {
-  printf '%s' "$1" | sha256sum | cut -c1-12
+  bytes__of_text "$1" | digest__sha256 | cut -c1-12
 }
 
 :<<'PUB_FUN'
