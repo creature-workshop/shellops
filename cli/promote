@@ -9,6 +9,8 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/git/remotes.sh" \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/_attempt.sh" \
+  "$SHELLOPS_DIR/lib/releases/files.sh" \
   "$SHELLOPS_DIR/lib/releases/notes.sh"
 
 USAGE="$(cat <<HELP
@@ -27,11 +29,15 @@ the ladder ops plan-version walks, so the title says what the merge will ship. A
 that is not a climb is refused: --up from a clean version plans a dev series
 rather than a rung, and stable is earned from the rc alone.
 
+A release climbs from the rc of the default branch's tip. That is the rc the
+tip records, or the rc a certification attempt recorded for the tip in a
+commit off the branch (ADR 000044). A tip with no rc is refused.
+
 A hop the release pipeline makes by itself is refused too: manifest.json's
 auto-promote-until names the last rung minted with no merge request, and only
 the rungs above it are opened here. A release is refused unless the default
-branch still stands at the rc tag, so the stable ships what the rc was proven
-as.
+branch holds what the rc tag holds outside the version files, so the stable
+ships what the rc was proven as.
 
 The diff is empty, so the merge request's body carries what there is to
 review: for --release, the release notes since the last stable, the read that
@@ -73,11 +79,13 @@ __promote__LINE=""
 @obj __promote__up \
     '.label' meta/promote \
     '.verb'  promote \
+    '.from'  version_on_line \
     '.check' check_climb_up \
     '.body'  climb_body
 @obj __promote__release \
     '.label' meta/release \
     '.verb'  release \
+    '.from'  rc_on_line \
     '.check' check_climb_to_stable \
     '.body'  release_body
 @obj __promote__table \
@@ -86,8 +94,9 @@ __promote__LINE=""
 
 : <<'CONST'
 What each mode asks for: the label its merge carries, the word its title and
-commit message open with, the check that refuses a plan which is not a
-climb, and the body its merge request says.
+commit message open with, the function that prints the version its climb
+starts from, the check that refuses a plan which is not a climb, and the
+body its merge request says.
 CONST
 __promote__MODES="$__promote__table"
 
@@ -99,8 +108,7 @@ __promote__TOKEN=""
 
 : <<'CONST'
 The release record the line's tip carries, bound once main has read it:
-the version every plan starts from and the stable the release notes start
-after.
+the version the tip records and the stable the release notes start after.
 CONST
 __promote__RECORD=""
 
@@ -130,15 +138,17 @@ main() {
 }
 
 : <<'FUN'
-The climb this run makes, as {latest, planned}: the version the release line
-records and the one the merge will plan, said in the log and checked to be a
-climb. Reads the manifest main bound. Fails when it records no version, the
-plan cannot be made, or the plan is not a climb.
+The climb this run makes, as {latest, planned}: the version the mode's climb
+starts from and the one the merge will plan, said in the log and checked to
+be a climb. Reads the record main bound. Fails when the climb has no version
+to start from, the plan cannot be made, or the plan is not a climb.
 
-Usage: plan_promotion   # -> {"latest": "0.66.0-dev.44", "planned": "0.66.0-alpha.1"}
+Usage: plan_promotion   # --up       -> {"latest": "0.66.0-dev.44", "planned": "0.66.0-alpha.1"}
+       plan_promotion   # --release  -> {"latest": "0.66.0-rc.7", "planned": "0.66.0"}
 FUN
 plan_promotion() {
-  __plan_promotion__latest="$(version_on_line)" || return 1
+  __plan_promotion__from="$(mode_field from)"
+  __plan_promotion__latest="$("$__plan_promotion__from")" || return 1
   __plan_promotion__planned="$(planned_version "$__plan_promotion__latest")" || return 1
   log "Plan: $__plan_promotion__latest -> $__plan_promotion__planned, carrying $(mode_field label)."
   check_promotion "$__plan_promotion__latest" "$__plan_promotion__planned" || return 1
@@ -232,11 +242,11 @@ check_rung_is_rc() {
 }
 
 : <<'FUN'
-Refuses --release unless the release line still holds what the tag recording
-the rc $1 holds. The stable then differs from the rc by the promotion's own
-commits alone, so the rc's runs are the stable's runs and no candidate has to
-run again (ADR 000025). Anything landed on the line since goes through rc
-again.
+Refuses --release unless the release line holds what the tag recording the
+rc $1 holds, outside the version files. The stable then differs from the rc
+in the version it names and the promotion's own commits alone, so the rc's
+runs are the stable's runs and no candidate has to run again (ADR 000025).
+Anything landed on the line since goes through rc again.
 
 Usage: check_line_stands_at_rc "0.66.0-rc.1"
 FUN
@@ -249,16 +259,67 @@ check_line_stands_at_rc() {
     return 1
   fi
 
-  __check_line_stands_at_rc__held="$(git__tree_of "$__check_line_stands_at_rc__ref")" || return 1
-  __check_line_stands_at_rc__proven="$(git__tree_of "$__check_line_stands_at_rc__tag")" || return 1
+  __check_line_stands_at_rc__files="$(releases__release_files)" || return 1
+  __check_line_stands_at_rc__same="$(git__trees_match_outside \
+    "$__check_line_stands_at_rc__ref" \
+    "$__check_line_stands_at_rc__tag" \
+    "$__check_line_stands_at_rc__files"
+  )" || return 1
 
-  if [ "$__check_line_stands_at_rc__held" = "$__check_line_stands_at_rc__proven" ]; then
+  if @is_true "$__check_line_stands_at_rc__same"; then
     return 0
   fi
 
   __check_line_stands_at_rc__tip="$(git__commit_of "$__check_line_stands_at_rc__ref")" || return 1
-  error "$__check_line_stands_at_rc__ref stands at $__check_line_stands_at_rc__tip, not at the $__check_line_stands_at_rc__tag tag, so a stable from it would ship what the rc was never proven with. Promote to rc again, then release that rc."
+  error "$__check_line_stands_at_rc__ref stands at $__check_line_stands_at_rc__tip, which differs from the $__check_line_stands_at_rc__tag tag outside the version files, so a stable from it would ship what the rc was never proven with. Promote to rc again, then release that rc."
   return 1
+}
+
+: <<'FUN'
+The rc a release climbs from. When the tip of the release line records an
+rc, that is the one. Otherwise it is the rc that a certification attempt
+recorded for the tip, in a commit off the line (ADR 000044). Fails when the
+tip has neither, naming the commit the tip is.
+
+  <the line records 0.66.0-rc.2>                                rc_on_line  ->  0.66.0-rc.2
+  <the line records 0.66.0-dev.212, and its attempt reached rc>  rc_on_line  ->  0.66.0-rc.7
+
+Usage: rc_on_line
+FUN
+rc_on_line() {
+  __rc_on_line__recorded="$(version_on_line)" || return 1
+  __rc_on_line__rung="$(promotion__rung_of_version "$__rc_on_line__recorded")" || return 1
+  if [ "$__rc_on_line__rung" = "rc" ]; then
+    println "$__rc_on_line__recorded"
+    return 0
+  fi
+
+  __rc_on_line__ref="$(line_ref)"
+  __rc_on_line__tip="$(git__commit_of "$__rc_on_line__ref")" || return 1
+  __rc_on_line__earned="$(rc_earned_by "$__rc_on_line__tip")" || return 1
+  if @defined "$__rc_on_line__earned"; then
+    println "$__rc_on_line__earned"
+    return 0
+  fi
+
+  error "$__rc_on_line__ref stands at $__rc_on_line__tip, which records $__rc_on_line__recorded and has no rc of its own, so there is nothing to release. Wait for its certification attempt to reach rc, then run this again."
+  return 1
+}
+
+: <<'FUN'
+The tag of the rc that a certification attempt recorded for the commit $1,
+as the remote has it. Prints nothing when the remote has none. Fails when
+the remote's tags cannot be fetched, and says so.
+
+Usage: rc_earned_by 4aaab4e9   # -> 0.66.0-rc.7
+FUN
+rc_earned_by() {
+  if ! git__remotes__fetch_tags "$__promote__REMOTE"; then
+    error "the tags of $__promote__REMOTE could not be fetched, so the rc of $1 cannot be read. Run git fetch --tags $__promote__REMOTE to see why."
+    return 1
+  fi
+
+  releases__attempt__earned "$1" rc
 }
 
 

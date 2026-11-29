@@ -30,7 +30,8 @@ setup() {
   # the call log, which is one line per call.
   OPENED="$BATS_TEST_TMPDIR/opened.json"
 
-  stub_trees
+  stub_line_matches_rc true
+  stub_earned_rc
   stub_main_version "0.66.0-dev.44"
   stub_no_open_promotion
   stub_forge_writes
@@ -52,7 +53,6 @@ stub_main_version() {
     echo "file_at $1 $2" >> "$CALLS"
     printf '{"seeds":{"doc":1,"line":2},"release":{"latest":"%s","stable":"0.65.0"},"dependencies":{},"features":{}}\n' "$MAIN_VERSION"
   }
-  git__tree_of() { tree_at "$1"; }
   git__commit_of() { printf 'deadbeef\n'; }
   git__publish_empty_commit() {
     echo "publish $1 $2 $3 $4" >> "$CALLS"
@@ -60,21 +60,26 @@ stub_main_version() {
   }
 }
 
-# What each ref resolves to, given as "<ref>=<sha>" pairs; a ref named in none
-# of them resolves to deadbeef, so by default the line stands at every tag.
-stub_trees() {
-  TREES="$*"
-  tree_at() {
-    local pair
-    for pair in $TREES; do
-      case "$pair" in
-        "${1}="*)
-          printf '%s\n' "${pair#*=}"
-          return
-          ;;
-      esac
-    done
-    printf 'deadbeef\n'
+# Answer whether the line and an rc tag hold the same files outside the
+# version files: $1 is true or false, as git__trees_match_outside prints it.
+# The version files are the lock alone, so no ecosystem is read.
+stub_line_matches_rc() {
+  LINE_MATCHES_RC="$1"
+  releases__release_files() { printf '[".ops/lock"]\n'; }
+  git__trees_match_outside() {
+    echo "trees_match_outside $1 $2" >> "$CALLS"
+    printf '%s\n' "$LINE_MATCHES_RC"
+  }
+}
+
+# Answer as a remote whose tags record $1 as the rc of the line's tip. Called
+# with no argument, the tip has no rc.
+stub_earned_rc() {
+  EARNED_RC="${1:-}"
+  git__remotes__fetch_tags() { echo "fetch_tags $1" >> "$CALLS"; }
+  releases__attempt__earned() {
+    echo "earned $1 $2" >> "$CALLS"
+    printf '%s\n' "$EARNED_RC"
   }
 }
 
@@ -217,20 +222,23 @@ forbid_push() {
   assert_success
 }
 
-@test "check_line_stands_at_rc: a line holding the rc tag's tree passes" {
-  stub_trees "origin/main=beefcafe" "0.66.0-rc.1=beefcafe"
+@test "check_line_stands_at_rc: a line that matches the rc tag outside the version files passes" {
+  stub_line_matches_rc true
 
   run check_line_stands_at_rc "0.66.0-rc.1"
   assert_success
+
+  run cat "$CALLS"
+  assert_line "trees_match_outside origin/main 0.66.0-rc.1"
 }
 
-@test "check_line_stands_at_rc: a line that moved past the rc is refused, naming the tag and the tip" {
-  stub_trees "origin/main=beefcafe"
+@test "check_line_stands_at_rc: a line that differs from the rc tag in another file is refused, naming the tag and the tip" {
+  stub_line_matches_rc false
 
   run check_line_stands_at_rc "0.66.0-rc.1"
   assert_failure 1
   assert_output --partial "origin/main stands at deadbeef"
-  assert_output --partial "not at the 0.66.0-rc.1 tag"
+  assert_output --partial "differs from the 0.66.0-rc.1 tag outside the version files"
   assert_output --partial "Promote to rc again"
 }
 
@@ -240,6 +248,52 @@ forbid_push() {
   run check_line_stands_at_rc "0.66.0-rc.1"
   assert_failure 1
   assert_output --partial "no tag records the rc, 0.66.0-rc.1"
+}
+
+@test "rc_on_line: prints the rc the line records, and reads no tags" {
+  __promote__RECORD='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
+
+  run rc_on_line
+  assert_success
+  assert_output "0.66.0-rc.2"
+
+  run cat "$CALLS"
+  refute_output --partial "fetch_tags"
+}
+
+@test "rc_on_line: a line that records a dev version prints the rc an attempt recorded for its tip" {
+  __promote__RECORD='{"latest":"0.66.0-dev.212","stable":"0.65.0"}'
+  stub_earned_rc "0.66.0-rc.7"
+
+  run rc_on_line
+  assert_success
+  assert_output "0.66.0-rc.7"
+
+  run cat "$CALLS"
+  assert_line --index 0 "fetch_tags origin"
+  assert_line --index 1 "earned deadbeef rc"
+}
+
+@test "rc_on_line: a tip with no rc is refused, naming the tip and the version it records" {
+  __promote__RECORD='{"latest":"0.66.0-dev.212","stable":"0.65.0"}'
+  stub_earned_rc
+
+  run rc_on_line
+  assert_failure 1
+  assert_output --partial "origin/main stands at deadbeef"
+  assert_output --partial "records 0.66.0-dev.212 and has no rc of its own"
+  assert_output --partial "Wait for its certification attempt"
+}
+
+@test "rc_earned_by: tags that cannot be fetched are a refusal that names the remote" {
+  git__remotes__fetch_tags() { return 1; }
+
+  run rc_earned_by deadbeef
+  assert_failure 1
+  assert_output --partial "the tags of origin could not be fetched"
+
+  run cat "$CALLS"
+  refute_output --partial "earned"
 }
 
 @test "check_hop_needs_review: a rung above auto-promote-until is a person's to open" {
@@ -424,6 +478,20 @@ forbid_push() {
   assert_stderr --partial "Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1"
 }
 
+@test "plan_promotion: --release climbs from the rc recorded off the line to the clean version" {
+  ARG_MODE="release"
+  __promote__RECORD='{"latest":"0.66.0-dev.212","stable":"0.65.0"}'
+  stub_earned_rc "0.66.0-rc.7"
+
+  run --separate-stderr plan_promotion
+  assert_success
+  @get latest "$output" '.latest'
+  assert_equal "$latest" "0.66.0-rc.7"
+  @get planned "$output" '.planned'
+  assert_equal "$planned" "0.66.0"
+  assert_stderr --partial "Plan: 0.66.0-rc.7 -> 0.66.0"
+}
+
 @test "main: the release line is the forge's default branch, whatever it is called" {
   forge__default_branch() { printf 'trunk\n'; }
 
@@ -498,14 +566,44 @@ forbid_push() {
   refute_output --partial "create_review"
 }
 
-@test "main: --release from a line that moved past the rc is refused before anything is pushed" {
+@test "main: --release from a line that differs from the rc outside the version files is refused before anything is pushed" {
   stub_main_version "0.66.0-rc.2"
-  stub_trees "origin/main=beefcafe"
+  stub_line_matches_rc false
   forbid_push
 
   run main --release
   assert_failure 1
-  assert_output --partial "not at the 0.66.0-rc.2 tag"
+  assert_output --partial "differs from the 0.66.0-rc.2 tag outside the version files"
+
+  run cat "$CALLS"
+  refute_output --partial "publish"
+  refute_output --partial "create_review"
+}
+
+@test "main: --release from a line that records a dev version opens the release of the rc recorded for its tip" {
+  stub_main_version "0.66.0-dev.212"
+  stub_earned_rc "0.66.0-rc.7"
+
+  run --separate-stderr main --release
+  assert_success
+
+  local options
+  options="$(cat "$OPENED")"
+  @get title "$options" '.title'
+  assert_equal "$title" "release: 0.66.0"
+
+  run printing @get "$options" '.body'
+  assert_output --partial "0.66.0-rc.7"
+}
+
+@test "main: --release from a tip with no rc is refused before anything is pushed" {
+  stub_main_version "0.66.0-dev.212"
+  stub_earned_rc
+  forbid_push
+
+  run main --release
+  assert_failure 1
+  assert_output --partial "has no rc of its own"
 
   run cat "$CALLS"
   refute_output --partial "publish"
