@@ -83,6 +83,12 @@
     - if: $CI_PIPELINE_SOURCE == "trigger"
     - if: $CI_PIPELINE_SOURCE == "api"
 
+# Stable tag: the tag of a stable release, such as 0.66.0. The tag of a
+# prerelease, such as 0.66.0-rc.1, does not match.
+.rules--stable-tag:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
+
 .rules--site-forgejo:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)site\/forgejo(,|$)/

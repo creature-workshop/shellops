@@ -16,3 +16,4 @@ include:
   - local: /.gitlab-ci/contexts/main-build.yml
   - local: /.gitlab-ci/contexts/scheduled.yml
   - local: /.gitlab-ci/contexts/release.yml
+  - local: /.gitlab-ci/jobs/docs--publish.yml

@@ -1,18 +1,23 @@
-# The reference, rendered after a landing (ADR 000047).
+# The reference, rendered after a landing (ADR 000047) and on a stable tag.
 #
 # Runs `ops docs lib` on the trunk, so the pages a stranger reads are the
 # trunk's and no merge request carries them, and keeps them as this job's
 # artifact: the README links the trunk's latest by ref. The dispatcher runs
 # shell-docs' cli/docs from the lock, which needs awk for the lowering and
 # the renderer.
+#
+# The artifact includes .ops/config, because the docs site reads the
+# project's name from it.
 
 "shellops/docs/reference":
   extends:
     - .shellops
-    - .rules--main-build
   stage: publishing
   needs: []
   allow_failure: true
+  rules:
+    - !reference [.rules--stable-tag, rules]
+    - !reference [.rules--main-build, rules]
   before_script:
     - !reference [.memory-cap, before_script]
     - !reference [.git-present, before_script]
@@ -24,3 +29,4 @@
     expire_in: 1 year
     paths:
       - .ops/docs/
+      - .ops/config/
