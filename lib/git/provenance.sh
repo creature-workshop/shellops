@@ -3,14 +3,17 @@
 import "$SHELLOPS_DIR/lib/git/commits.sh"
 
 : <<'MODULE'
-Whether a branch can be replaced by a commit without losing work: every
-commit the branch holds and the commit does not has to be vouched for, by the
-trailer `cherry-pick -x` writes naming a source the commit descends from;
-failing a trailer, by carrying the same patch as a commit the target has and
-the branch does not; failing both, by being an earlier draft of such a
-commit, one that shares its parent and differs from it in the version files
-alone, an earlier draft of a version record (ADR 000044). A forced branch
-move reads this verdict before it runs (ADR 000021).
+Decides whether a branch can be force-moved to a commit without losing
+work (ADR 000021). Each commit the branch has and the target lacks must
+pass one of these checks:
+
+  1. It has a `cherry-pick -x` trailer naming an ancestor of the target.
+  2. The target has a commit with the same patch.
+  3. The target has a commit with the same parent that differs from it in
+     the version files alone.
+  4. Its parent is an ancestor of the target, and it changes the version
+     files alone. A release commit of an earlier landing passes this way
+     (ADR 000044).
 MODULE
 
 # Why a side commit fails provenance, the two ways a move is refused.
@@ -18,7 +21,7 @@ MODULE
 
 # What each reason says to a person, keyed by the reason's word.
 @obj __git__provenance__TEXTS \
-  ".\"$__git__provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone" \
+  ".\"$__git__provenance__REASON_NO_TRAILER\"" "no cherry-pick trailer, no commit on the target carries the same patch, none shares its parent and differs from it in the version files alone, and it changes more than the version files of a commit the target holds" \
   ".\"$__git__provenance__REASON_NOT_ANCESTOR\"" "the cherry-pick source is not an ancestor of the target"
 
 : <<'PUB_FUN'
@@ -101,9 +104,9 @@ __git__provenance__offends() {
 : <<'FUN'
 Prints why side commit $1 fails provenance against target $2, given the
 target's patch ids $3, the branch $4 and the masked files $5; nothing when it
-passes. A trailer naming an ancestor of the target passes; a trailer naming
-anything else fails; no trailer passes when the target carries the same
-patch, or when a twin on the target vouches for the commit.
+passes. A trailer naming an ancestor of the target passes, and a trailer
+naming anything else fails. With no trailer, the commit passes on check 2,
+3 or 4 of the module's list.
 FUN
 __git__provenance__reason() {
   __git__provenance__reason__source="$(git__cherry_pick_source "$1")"
@@ -122,7 +125,33 @@ __git__provenance__reason() {
   if @is_true "$(__git__provenance__twin_on_target "$1" "$2" "$4" "$5")"; then
     return 0
   fi
+  if @is_true "$(__git__provenance__changes_masked_alone "$1" "$2" "$5")"; then
+    return 0
+  fi
   println "$__git__provenance__REASON_NO_TRAILER"
+}
+
+: <<'FUN'
+Prints true when the parent of <sha> is an ancestor of <target> and <sha>
+differs from that parent in the <masked> files alone. Prints false
+otherwise, and for a root commit.
+
+Usage: __git__provenance__changes_masked_alone <sha> <target> <masked>
+FUN
+__git__provenance__changes_masked_alone() {
+  __git__provenance__changes_masked_alone__parent="$(git__commits__parent_of "$1")" || return 1
+  if ! @defined "$__git__provenance__changes_masked_alone__parent"; then
+    @false __git__provenance__changes_masked_alone__out
+    println "$__git__provenance__changes_masked_alone__out"
+    return 0
+  fi
+  if ! @is_true "$(git__is_ancestor "$__git__provenance__changes_masked_alone__parent" "$2")"; then
+    @false __git__provenance__changes_masked_alone__out
+    println "$__git__provenance__changes_masked_alone__out"
+    return 0
+  fi
+
+  git__trees_match_outside "$__git__provenance__changes_masked_alone__parent" "$1" "$3"
 }
 
 : <<'FUN'
