@@ -11,7 +11,8 @@ import \
   "$SHELLOPS_DIR/lib/promotion/api.sh" \
   "$SHELLOPS_DIR/lib/releases/_attempt.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh" \
-  "$SHELLOPS_DIR/lib/releases/notes.sh"
+  "$SHELLOPS_DIR/lib/releases/notes.sh" \
+  "$SHELLOPS_DIR/lib/string/api.sh"
 
 USAGE="$(cat <<HELP
 Opens the merge request that moves this repository one rung up the release ladder.
@@ -99,6 +100,12 @@ starts from, the check that refuses a plan which is not a climb, and the
 body its merge request says.
 CONST
 __promote__MODES="$__promote__table"
+
+: <<'CONST'
+The directory with the template of the release merge request's description,
+release.template.md.
+CONST
+__promote__TEMPLATES="$SHELLOPS_DIR/lib/promotion"
 
 : <<'CONST'
 The forge token every call in this CLI authenticates with, bound once main
@@ -478,8 +485,8 @@ create_options() {
 }
 
 : <<'FUN'
-What the merge request says for itself, in the mode's own words: the climb
-from version $1 to version $2, and for a release what ships.
+Generates the body of the merge request for the mode in use: a climb from
+version $1 to version $2, or a release.
 
 Usage: review_body "0.66.0-dev.44" "0.66.0-alpha.1"
 FUN
@@ -489,28 +496,23 @@ review_body() {
 }
 
 : <<'FUN'
-The body of a merge request climbing one rung, from version $1 to version $2.
-The diff is empty, so it says what the merge does instead.
+Generates the body of a climb from version $1 to version $2. It is one line,
+because the hygiene check fails a merge request that has no description.
 
 Usage: climb_body "0.66.0-dev.44" "0.66.0-alpha.1"
+  ->  Promotes this repository from 0.66.0-dev.44 to 0.66.0-alpha.1.
 FUN
 climb_body() {
-  cat <<BODY
-Moves this repository one rung up the release ladder, from \`$1\` to \`$2\`.
-The commit is empty: the \`$(mode_field label)\` label it carries to the merge
-is the whole of the change. The merge's pipeline proves the commit at every
-site the new rung reaches before the tag is minted, and the release is rebuilt
-from that tag.
-BODY
+  printf 'Promotes this repository from %s to %s.\n' "$1" "$2"
 }
 
 : <<'FUN'
-The body of a merge request releasing the rc $1 as the stable version $2:
-what the approval means, then the release notes since the last stable, so the
-launch readiness read (ADR 000025) happens on the merge request. Fails when
-no tag records the last stable, since the notes have nowhere to start.
+Generates the body of a release, including the release notes since the last
+stable version, from release.template.md. Fails when the last stable version
+has no tag. Takes no arguments, and ignores the two versions review_body
+passes.
 
-Usage: release_body "0.66.0-rc.1" "0.66.0"
+Usage: release_body  ->  "## What's shipped since 0.65.0", then the notes
 FUN
 release_body() {
   __release_body__stable="$(stable_on_line)" || return 1
@@ -521,16 +523,29 @@ release_body() {
     return 1
   fi
 
-  cat <<BODY
-Releases \`$2\` from \`$1\`, the rc it was proven as. The commit is empty: the
-\`$(mode_field label)\` label it carries to the merge is the whole of the change.
-Approving this merge request is the launch readiness review: what ships is
-below, read against what was promised.
+  __release_body__text="$(template_text release)" || return 1
+  __release_body__to="$(line_ref)"
+  __release_body__notes="$(releases__release_notes_between \
+    "$__release_body__from" \
+    "$__release_body__to" \
+    "$__promote__TOKEN"
+  )"
+  __release_body__text="$(string__replace "$__release_body__text" '@@STABLE@@' "$__release_body__stable")"
+  string__replace "$__release_body__text" '@@NOTES@@' "$__release_body__notes"
+}
 
-## What ships since $__release_body__stable
+: <<'FUN'
+Prints the template named $1. Fails when there is no such file.
 
-$(releases__release_notes_between "$__release_body__from" "$(line_ref)" "$__promote__TOKEN")
-BODY
+Usage: template_text release  ->  "## What's shipped since @@STABLE@@", ...
+FUN
+template_text() {
+  __template_text__path="$__promote__TEMPLATES/$1.template.md"
+  if [ ! -f "$__template_text__path" ]; then
+    error "the description template $__template_text__path is missing."
+    return 1
+  fi
+  cat "$__template_text__path"
 }
 
 : <<'FUN'

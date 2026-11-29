@@ -384,15 +384,14 @@ forbid_push() {
   assert_stderr --partial "assigned to nobody"
 }
 
-@test "release_body: carries the release notes since the last stable" {
+@test "release_body: prints the heading, then the release notes since the last stable version" {
   __promote__RECORD='{"latest":"0.66.0-rc.2","stable":"0.65.0"}'
   ARG_MODE="release"
 
   run --separate-stderr release_body "0.66.0-rc.2" "0.66.0"
   assert_success
-  assert_output --partial "## What ships since 0.65.0"
+  assert_line --index 0 "## What's shipped since 0.65.0"
   assert_output --partial "Released today."
-  assert_output --partial "launch readiness review"
 
   run cat "$CALLS"
   assert_line "releases__release_notes_between 0.65.0 origin/main"
@@ -408,11 +407,16 @@ forbid_push() {
   assert_output --partial "no tag records the last stable"
 }
 
-@test "climb_body: says the climb and carries no notes" {
+@test "climb_body: prints one line with the two versions" {
   run climb_body "0.66.0-dev.44" "0.66.0-alpha.1"
   assert_success
-  assert_output --partial "from \`0.66.0-dev.44\` to \`0.66.0-alpha.1\`"
-  refute_output --partial "What ships"
+  assert_output "Promotes this repository from 0.66.0-dev.44 to 0.66.0-alpha.1."
+}
+
+@test "template_text: fails when the template file is missing" {
+  run template_text nothing
+  assert_failure 1
+  assert_output --partial "nothing.template.md is missing"
 }
 
 @test "request_review: asks nobody, and reaches the forge not at all, without --reviewer" {
@@ -524,7 +528,7 @@ forbid_push() {
   assert_equal "$assignees" "runner"
 
   run printing @get "$options" '.body'
-  assert_output --partial "## What ships since 0.65.0"
+  assert_line --index 0 "## What's shipped since 0.65.0"
   assert_output --partial "Released today."
 }
 
@@ -591,9 +595,7 @@ forbid_push() {
   options="$(cat "$OPENED")"
   @get title "$options" '.title'
   assert_equal "$title" "release: 0.66.0"
-
-  run printing @get "$options" '.body'
-  assert_output --partial "0.66.0-rc.7"
+  assert_stderr --partial "Plan: 0.66.0-rc.7 -> 0.66.0"
 }
 
 @test "main: --release from a tip with no rc is refused before anything is pushed" {
