@@ -1,0 +1,27 @@
+# Publishes a stable version's reference to the docs site.
+#
+# Runs on a stable tag. It triggers the docs repository's pipeline, which
+# downloads the reference job's artifact and adds it to the site as that
+# version of shellops. A prerelease tag publishes nothing.
+#
+# The docs pipeline downloads the artifact with its own job token, so this
+# project's job token allowlist must include ksoft/docs.
+
+"shellops/docs/publish":
+  stage: publishing
+  needs:
+    - job: "shellops/docs/reference"
+      artifacts: false
+  rules:
+    - !reference [.rules--stable-tag, rules]
+  inherit:
+    variables: false
+  variables:
+    DOCS_VERSION: $CI_COMMIT_TAG
+    DOCS_SOURCE_PROJECT_ID: $CI_PROJECT_ID
+    DOCS_SOURCE_PIPELINE: $CI_PIPELINE_ID
+    DOCS_SOURCE_JOB: shellops/docs/reference
+  trigger:
+    project: ksoft/docs
+    branch: main
+    strategy: depend
