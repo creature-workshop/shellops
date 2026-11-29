@@ -187,7 +187,46 @@ rewritten_record() {
   assert_equal "$reason" "no-trailer"
 }
 
+# released at a release commit of main's previous commit, and main one
+# landing further on: what a promotion finds on a tier branch at the next
+# landing (ADR 000044).
+earlier_release_commit() {
+  git_w checkout -q released
+  git_w reset -q --hard main~1
+  printf '{"version":"1"}\n' > "$WORK/manifest.json"
+  git_w add manifest.json
+  commit_dated -m "release 1"
+  git_w checkout -q main
+}
+
+@test "git__provenance: a release commit of an earlier landing passes when it changes the masked files alone" {
+  earlier_release_commit
+
+  @arr at16 manifest.json
+  run git__provenance released main "$at16"
+  assert_success
+  assert_equal "$(json_of "$output")" '{"clean":true,"commits":1}'
+}
+
+@test "git__provenance: a release commit of an earlier landing that also changes another file is refused" {
+  earlier_release_commit
+  git_w checkout -q released
+  echo side > "$WORK/side"
+  git_w add side
+  git_w commit -q --amend -m "release 1 and side work"
+  local sha
+  sha="$(git_w rev-parse released)"
+  git_w checkout -q main
+
+  @arr at17 manifest.json
+  run git__provenance released main "$at17"
+  @get at18 "$output" '.clean'
+  assert_equal "$at18" false
+  @get at19 "$output" '.commit'
+  assert_equal "$at19" "$sha"
+}
+
 @test "git__provenance__reason_text: spells each reason out for a person" {
-  assert_equal "$(git__provenance__reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, and none shares its parent and differs from it in the version files alone"
+  assert_equal "$(git__provenance__reason_text no-trailer)" "no cherry-pick trailer, no commit on the target carries the same patch, none shares its parent and differs from it in the version files alone, and it changes more than the version files of a commit the target holds"
   assert_equal "$(git__provenance__reason_text not-ancestor)" "the cherry-pick source is not an ancestor of the target"
 }
