@@ -4,6 +4,7 @@ import \
   "$SHELLOPS_DIR/lib/bump/api.sh" \
   "$SHELLOPS_DIR/lib/kinds/api.sh" \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
+  "$SHELLOPS_DIR/lib/promotion/review.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
@@ -181,18 +182,6 @@ promotion__rung_of_version() {
   else
     println "$__promotion__STABLE"
   fi
-}
-
-: <<'PUB_FUN'
-Prints the branch a hop to <version> is opened from. The version is in the
-name because the merge guard reads a promotion's version off its branch.
-
-  promotion__hop_branch 1.2.0-alpha.1  ->  promote/1.2.0-alpha.1
-
-Usage: promotion__hop_branch <version>
-PUB_FUN
-promotion__hop_branch() {
-  printf 'promote/%s\n' "$1"
 }
 
 : <<'PUB_FUN'

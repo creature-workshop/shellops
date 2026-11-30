@@ -10,6 +10,9 @@ query($projectPath: ID!, $iid: String!) {
       targetBranch
       webUrl
       draft
+      diffStatsSummary {
+        fileCount
+      }
       labels {
         nodes {
           title

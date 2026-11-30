@@ -11,6 +11,9 @@ The issues are the ones the review names; the hat is the one they agree on
 in Linear's `hat` label group, or hat/unknown when none resolve or they
 disagree. Any other lane label, hat/* or role/*, comes off.
 
+A promotion, the merge request ops promote opens, names no issue and holds
+the work of every hat, so it gets no hat label and any it has comes off.
+
 A missing FORGE_PR_TOKEN (or FORGE_ADMIN_TOKEN) skips the action, and so does
 a missing LINEAR_API_KEY: without the key every review would read
 hat/unknown, which says nothing about the work and hides a label a human
@@ -21,7 +24,8 @@ HELP
 import \
   "$SHELLOPS_DIR/lib/linear/mentions.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
-  "$SHELLOPS_DIR/lib/hats/api.sh"
+  "$SHELLOPS_DIR/lib/hats/api.sh" \
+  "$SHELLOPS_DIR/lib/promotion/review.sh"
 
 main() {
   case "${1:-}" in
@@ -60,6 +64,12 @@ main() {
     "$__main__keys"
   )"
   __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__keys")"
+
+  promotion__review__is_promotion __main__promotion "$__main__review"
+  if @is_true "$__main__promotion"; then
+    clear_hat_labels "$__main__forge_options"
+    return 0
+  fi
 
   sync_hat_label "$__main__forge_options" "$__main__resolved"
 }
@@ -102,6 +112,28 @@ sync_hat_label() {
   fi
 
   log "$(hat_label_change_said "$__sync_hat_label__wanted" "$__sync_hat_label__remove")"
+}
+
+:<<'FUN'
+Takes every lane label off the code review, for a promotion. A label change
+the forge refuses is logged and does not fail the run.
+
+Usage: clear_hat_labels "$forge_options"
+FUN
+clear_hat_labels() {
+  __clear_hat_labels__current="$(current_hat_labels)" || return 0
+  if @empty "$__clear_hat_labels__current"; then
+    return 0
+  fi
+
+  @arr __clear_hat_labels__none
+  @join __clear_hat_labels__text "$__clear_hat_labels__current" ", "
+  if ! forge__reconcile_review_labels "$1" "$__clear_hat_labels__none" "$__clear_hat_labels__current" > /dev/null; then
+    info "Could not take $__clear_hat_labels__text off the promotion."
+    return 0
+  fi
+
+  info "A promotion: took off $__clear_hat_labels__text."
 }
 
 :<<'FUN'

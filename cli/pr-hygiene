@@ -7,6 +7,7 @@ import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/areas/api.sh" \
   "$SHELLOPS_DIR/lib/hats/api.sh" \
+  "$SHELLOPS_DIR/lib/promotion/review.sh" \
   "$SHELLOPS_DIR/lib/releases/files.sh"
 
 USAGE="$(cat <<HELP
@@ -29,6 +30,9 @@ Checks:
   - A commit that touches a version file touches the version files alone,
     check B: the version moves through one commit on an approved merge
     request and that commit carries nothing else
+
+A promotion, the merge request ops promote opens, changes no file and names
+no issue, so it is not asked for an area label or a lane label.
 
 Environment:
   CI_COMMIT_PULL_REQUEST          Pull/merge request number
@@ -54,9 +58,7 @@ main() {
   check_description "$__main__pr_json" || __main__failed=1
   check_labels                         || __main__failed=1
   check_assignees "$__main__pr_json"   || __main__failed=1
-  check_area_label "$__main__pr_json"      || __main__failed=1
-  check_area_new_mapped "$__main__pr_json" || __main__failed=1
-  check_hat_label "$__main__pr_json"       || __main__failed=1
+  check_derived_labels "$__main__pr_json"  || __main__failed=1
   check_version_bump                       || __main__failed=1
 
   if [ "$__main__failed" -eq 1 ]; then
@@ -106,6 +108,26 @@ try_auto_detect_pr_env() {
   @pluck __try_auto_detect_pr_env__names "$__try_auto_detect_pr_env__labels" '.name'
   @join CI_COMMIT_PULL_REQUEST_LABELS "$__try_auto_detect_pr_env__names" ","
   export CI_COMMIT_PULL_REQUEST CI_COMMIT_PULL_REQUEST_LABELS
+}
+
+: <<'FUN'
+Checks the labels that the automation derives for the code review $1: the
+area labels, from the files it changes, and the lane label, from the issue
+it names. A promotion passes without them, because it has nothing to derive
+them from.
+FUN
+check_derived_labels() {
+  promotion__review__is_promotion __check_derived_labels__promotion "$1"
+  if @is_true "$__check_derived_labels__promotion"; then
+    info "A promotion needs no area label and no lane label."
+    return 0
+  fi
+
+  __check_derived_labels__failed=0
+  check_area_label "$1"      || __check_derived_labels__failed=1
+  check_area_new_mapped "$1" || __check_derived_labels__failed=1
+  check_hat_label "$1"       || __check_derived_labels__failed=1
+  return "$__check_derived_labels__failed"
 }
 
 check_description() {

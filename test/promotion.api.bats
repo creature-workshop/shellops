@@ -165,8 +165,43 @@ __named() {
   assert_line --partial "dev, alpha, beta, rc, stable"
 }
 
-@test "promotion__hop_branch: names the branch a hop to the version is opened from" {
-  assert_equal "$(promotion__hop_branch 1.2.0-alpha.1)" "promote/1.2.0-alpha.1"
+@test "promotion__review__branch: names the branch the promotion to the version is opened from" {
+  assert_equal "$(promotion__review__branch 1.2.0-alpha.1)" "promote/1.2.0-alpha.1"
+}
+
+@test "promotion__review__is_promotion: true on a promotion branch, with a label that plans a version and no changed file" {
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0,"labels":[{"name":"meta/release"}]}'
+  assert_output "true"
+
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0-alpha.1","changed_files":0,"labels":[{"name":"hat/unknown"},{"name":"meta/promote"}]}'
+  assert_output "true"
+}
+
+@test "promotion__review__is_promotion: reads the branch as GitHub and Forgejo give it" {
+  run printing promotion__review__is_promotion '{"head":{"ref":"promote/1.2.0"},"changed_files":0,"labels":[{"name":"meta/release"}]}'
+  assert_output "true"
+}
+
+@test "promotion__review__is_promotion: false without the branch, and without the label" {
+  run printing promotion__review__is_promotion '{"head":"fix/a-bug","changed_files":0,"labels":[{"name":"meta/release"}]}'
+  assert_output "false"
+
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0,"labels":[{"name":"type/fix"}]}'
+  assert_output "false"
+
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0}'
+  assert_output "false"
+}
+
+@test "promotion__review__is_promotion: false when the forge counts a changed file, and when it gives no count" {
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":2,"labels":[{"name":"meta/release"}]}'
+  assert_output "false"
+
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":null,"labels":[{"name":"meta/release"}]}'
+  assert_output "false"
+
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","labels":[{"name":"meta/release"}]}'
+  assert_output "false"
 }
 
 @test "promotion__hop_is_automatic: the hop is the pipeline's at or below the rung the manifest names" {
