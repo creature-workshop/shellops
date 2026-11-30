@@ -6,22 +6,20 @@
 # Nothing here publishes: the push to the public repository is the promotion
 # job's.
 #
-# The four jobs below are that rule's floor and run wherever this file sits: the
-# host asked what the promotion path asks a site, one release verb end to end,
-# the install smoke test, and the shell suite. GitHub bills each job by the
-# minute it starts, and the four together came to six billed minutes on the
-# first staging run, so the 3,000 Linux minutes a month the org has for its
-# private repositories carry hundreds of candidates.
+# The four jobs below are that rule's floor: the host asked what the promotion
+# path asks a site, one release verb end to end, the install smoke test, and
+# the shell suite. The first three run wherever this file sits, and the shell
+# suite runs on a private copy. GitHub bills each job by the minute it starts,
+# and the four together came to six billed minutes on the first staging run,
+# so the 3,000 Linux minutes a month the org has for its private repositories
+# carry hundreds of candidates.
 #
-# What differs by repository is how much of the shell suite runs, and nothing
-# else: a private repository runs the GitHub adaptor's area, the tests of the
-# code this host is the reason for, and a public one runs every shell test,
-# which that allowance would not carry -- one pass is the best part of an hour
-# and the box has already run it on this very commit. The test manifest says
-# which files either one is, here as at every other site, so no workflow keeps
-# a list of its own. One job either way, so the job a candidate exercises is
-# the job the public copy runs, and a stranger sees the tests pass on the host
-# they will use.
+# What differs by repository is the shell suite, and nothing else. A private
+# repository runs the GitHub adaptor's area, the tests of the code this host
+# is the reason for. A public repository runs no shell test: the box has
+# already run the whole suite on this very commit, and one pass takes longer
+# than a job may run here. The test manifest says which files the area is,
+# here as at every other site, so no workflow keeps a list of its own.
 #
 # Runs are on GitHub's own hosted runners. The bot's fine-grained token
 # arrives as the org secret BLIZZ_TOKEN and is wired below to the name each
@@ -129,14 +127,14 @@ jobs:
       - name: smoke-test
         run: test/e2e/smoke.sh "$GITHUB_WORKSPACE"
 
-  # The shell suite, sized by the repository that carries this file: the GitHub
-  # adaptor's area where minutes are metered, the whole unit suite where they
-  # are not. Both are the test manifest's answer, asked through the same front
-  # door a human uses. These speak to a mock rather than to GitHub, which is
-  # what the probe above is for. The manifest also names how many tests run at
-  # a time: the suite is bound by forking and IO, not arithmetic, so a two-core
-  # runner still gains well past one job per core.
+  # The shell tests of the GitHub adaptor's area, on a private copy only. The
+  # area is the test manifest's answer, asked through the same front door a
+  # human uses. These speak to a mock rather than to GitHub, which is what the
+  # probe above is for. The manifest also names how many tests run at a time:
+  # the suite is bound by forking and IO, not arithmetic, so a two-core runner
+  # still gains well past one job per core.
   shell-test:
+    if: github.event.repository.private
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -144,15 +142,7 @@ jobs:
         with:
           submodules: true
       - name: staging-siblings
-        if: github.event.repository.private
         run: .scripts/staging-siblings "${{ github.repository_owner }}" >> "$GITHUB_ENV"
 
       - name: shell-tests
-        env:
-          PRIVATE: ${{ github.event.repository.private }}
-        run: |
-          if [ "$PRIVATE" = "true" ]; then
-            cli/test area --own lib.github
-          else
-            cli/test suite unit
-          fi
+        run: cli/test area --own lib.github
