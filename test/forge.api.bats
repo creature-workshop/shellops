@@ -568,6 +568,16 @@ forge__token_env_for github
   assert_output "#12"
 }
 
+@test "forge__review_noun: names a review the way each forge does" {
+  # shellcheck disable=SC2016  # the inner shell expands the variable
+  run on_forge gitlab 'forge__review_noun noun; println "$noun"'
+  assert_output "merge request"
+
+  # shellcheck disable=SC2016  # the inner shell expands the variable
+  run on_forge forgejo 'forge__review_noun noun; println "$noun"'
+  assert_output "pull request"
+}
+
 @test "forge__review_commit_range (gitlab): the merge request's base and the commit under review, and nothing outside a merge-request pipeline" {
   run on_forge gitlab '
     export CI_MERGE_REQUEST_DIFF_BASE_SHA=abc123 CI_COMMIT_SHA=def456

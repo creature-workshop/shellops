@@ -44,7 +44,7 @@ releases__release_notes_between() {
 
   __releases__release_notes_between__numbers="$(releases__reviews_named "$__releases__release_notes_between__text")"
   __releases__release_notes_between__reviews="$(releases__fetch_review_metadata "$__releases__release_notes_between__numbers" "$3")"
-  __releases__release_notes_between__grouped="$(releases__group_prs "$__releases__release_notes_between__reviews")"
+  __releases__release_notes_between__grouped="$(releases__group_code_reviews "$__releases__release_notes_between__reviews")"
   __releases__release_notes_between__doc="$(releases__build_release_doc "$__releases__release_notes_between__grouped" "$(releases__release_notes_date)")"
   markdown__render "$__releases__release_notes_between__doc"
 }

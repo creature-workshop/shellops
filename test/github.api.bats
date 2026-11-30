@@ -367,6 +367,11 @@ page_of() {
   assert_output "#12"
 }
 
+@test "github_review_noun: GitHub calls a review a pull request" {
+  run printing github_review_noun
+  assert_output "pull request"
+}
+
 @test "github_no_run_push_options: GitHub has no push option that holds a workflow back" {
   run github_no_run_push_options
   assert_success

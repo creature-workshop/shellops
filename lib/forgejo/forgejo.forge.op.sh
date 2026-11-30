@@ -632,6 +632,15 @@ FUN
   }
 
   :<<'FUN'
+Answers in the variable $1 with what Forgejo calls a code review.
+
+Usage: forgejo_review_noun noun  # -> noun="pull request"
+FUN
+  @review_noun() {
+    @copy "$1" 'pull request'
+  }
+
+  :<<'FUN'
 Parses the owner, repository, and pull request number from a pull request
 URL on this Forgejo, in the form {owner, repo, review_number}. Prints
 nothing when the page is unrecognized.

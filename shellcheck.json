@@ -50,6 +50,7 @@
     "lib/linear/refs.sh",
     "lib/manifest/api.sh",
     "lib/releases/api.sh",
+    "lib/releases/_areas.sh",
     "lib/markdown/api.sh",
     "lib/node/api.sh",
     "lib/node/packages.sh",

@@ -1063,6 +1063,15 @@ FUN
   }
 
   :<<'FUN'
+Answers in the variable $1 with what GitLab calls a code review.
+
+Usage: gitlab_review_noun noun  # -> noun="merge request"
+FUN
+  @review_noun() {
+    @copy "$1" 'merge request'
+  }
+
+  :<<'FUN'
 Parses the group path, project, and merge request iid from a merge request
 URL on this GitLab, in the form {owner, repo, review_number}. The owner is
 the full group path, nested groups included. Prints nothing when the page

@@ -316,6 +316,7 @@ forge__request_review()       { __forge__dispatch request_review "$@"; }
 forge__reviews_awaiting_author() { __forge__dispatch reviews_awaiting_author "$@"; }
 forge__mention()              { __forge__dispatch mention "$@"; }
 forge__review_ref()           { __forge__dispatch review_ref "$@"; }
+forge__review_noun()          { __forge__dispatch review_noun "$@"; }
 forge__review_from_url()      { __forge__dispatch review_from_url "$@"; }
 forge__repository()           { __forge__dispatch repository "$@"; }
 forge__review_commit_range()         { __forge__dispatch review_commit_range "$@"; }

@@ -2,6 +2,7 @@
 
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 import "$SHELLOPS_DIR/lib/markdown/api.sh"
+import "$SHELLOPS_DIR/lib/releases/_areas.sh"
 
 :<<'MODULE'
 API for generating release notes from git history and code-review metadata.
@@ -83,11 +84,11 @@ releases__fetch_review() {
 :<<'PUB_FUN'
 Groups review entries by the priority-ordered groups defined in releases.json.
 
-Usage: releases__group_prs "\$prs_json"
+Usage: releases__group_code_reviews "\$code_reviews"
 
   First matching group wins (top-to-bottom priority).
   Labels that placed the review into a group are stripped from inline display.
-  PRs with skip labels are excluded entirely.
+  Code reviews with skip labels are excluded entirely.
 
   Returns a JSON object keyed by group header, each value an array of entries:
     {
@@ -96,53 +97,53 @@ Usage: releases__group_prs "\$prs_json"
       ...
     }
 PUB_FUN
-releases__group_prs() {
-  __releases__group_prs__config="$(releases__load_release_config)"
-  @let "$__releases__group_prs__config" __releases__group_prs__ groups skip default_group
+releases__group_code_reviews() {
+  __releases__group_code_reviews__config="$(releases__load_release_config)"
+  @let "$__releases__group_code_reviews__config" __releases__group_code_reviews__ groups skip default_group
 
-  __releases__group_prs__grouped="$(releases__create_empty_groups "$__releases__group_prs__groups" "$__releases__group_prs__default_group")"
-  @reduce __releases__group_prs__out __releases__classify_pr \
+  __releases__group_code_reviews__grouped="$(releases__create_empty_groups "$__releases__group_code_reviews__groups" "$__releases__group_code_reviews__default_group")"
+  @reduce __releases__group_code_reviews__out __releases__classify_code_review \
     "$1" \
-    "$__releases__group_prs__grouped" \
-    "$__releases__group_prs__groups" "$__releases__group_prs__skip" "$__releases__group_prs__default_group"
-  println "$__releases__group_prs__out"
-  __releases__group_prs__status=$?
-  @unlet __releases__group_prs__ groups skip default_group
-  return "$__releases__group_prs__status"
+    "$__releases__group_code_reviews__grouped" \
+    "$__releases__group_code_reviews__groups" "$__releases__group_code_reviews__skip" "$__releases__group_code_reviews__default_group"
+  println "$__releases__group_code_reviews__out"
+  __releases__group_code_reviews__status=$?
+  @unlet __releases__group_code_reviews__ groups skip default_group
+  return "$__releases__group_code_reviews__status"
 }
 
-__releases__classify_pr() {
-  __releases__classify_pr__grouped="$2"
-  __releases__classify_pr__pr="$3"
-  __releases__classify_pr__groups="$4"
-  __releases__classify_pr__skip_labels="$5"
-  __releases__classify_pr__default_group="$6"
+__releases__classify_code_review() {
+  __releases__classify_code_review__grouped="$2"
+  __releases__classify_code_review__review="$3"
+  __releases__classify_code_review__groups="$4"
+  __releases__classify_code_review__skip_labels="$5"
+  __releases__classify_code_review__default_group="$6"
 
-  @get __releases__classify_pr__pr_labels "$__releases__classify_pr__pr" '.labels'
+  @get __releases__classify_code_review__review_labels "$__releases__classify_code_review__review" '.labels'
 
-  if @is_true "$(releases__should_skip_pr "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__skip_labels")"; then
-    @copy "$1" "$__releases__classify_pr__grouped"
+  if @is_true "$(releases__should_skip_code_review "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__skip_labels")"; then
+    @copy "$1" "$__releases__classify_code_review__grouped"
     return
   fi
 
-  __releases__classify_pr__match="$(releases__find_matching_group "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__groups")"
-  @let "$__releases__classify_pr__match" __releases__classify_pr__ header labels
-  __releases__classify_pr__matched_header="$__releases__classify_pr__header"
-  __releases__classify_pr__matched_labels="$__releases__classify_pr__labels"
-  @unlet __releases__classify_pr__ header labels
+  __releases__classify_code_review__match="$(releases__find_matching_group "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__groups")"
+  @let "$__releases__classify_code_review__match" __releases__classify_code_review__ header labels
+  __releases__classify_code_review__matched_header="$__releases__classify_code_review__header"
+  __releases__classify_code_review__matched_labels="$__releases__classify_code_review__labels"
+  @unlet __releases__classify_code_review__ header labels
 
-  if ! @defined "$__releases__classify_pr__matched_header"; then
-    __releases__classify_pr__matched_header="$__releases__classify_pr__default_group"
-    @arr __releases__classify_pr__matched_labels
+  if ! @defined "$__releases__classify_code_review__matched_header"; then
+    __releases__classify_code_review__matched_header="$__releases__classify_code_review__default_group"
+    @arr __releases__classify_code_review__matched_labels
   fi
 
-  __releases__classify_pr__inline_labels="$(
-    releases__get_inline_labels "$__releases__classify_pr__pr_labels" "$__releases__classify_pr__matched_labels" "$__releases__classify_pr__skip_labels"
+  __releases__classify_code_review__inline_labels="$(
+    releases__get_inline_labels "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__matched_labels" "$__releases__classify_code_review__skip_labels"
   )"
 
-  @set __releases__classify_pr__pr "$__releases__classify_pr__pr" '.inline_labels' "$__releases__classify_pr__inline_labels"
+  @set __releases__classify_code_review__review "$__releases__classify_code_review__review" '.inline_labels' "$__releases__classify_code_review__inline_labels"
 
-  @push "$1" "$__releases__classify_pr__grouped" "$__releases__classify_pr__matched_header" "$__releases__classify_pr__pr"
+  @push "$1" "$__releases__classify_code_review__grouped" "$__releases__classify_code_review__matched_header" "$__releases__classify_code_review__review"
 }
 
 releases__create_empty_groups() {
@@ -172,40 +173,60 @@ __releases__has_matching_labels() {
 }
 
 :<<'PUB_FUN'
-Returns the PR's labels minus those used for grouping or skipping.
-These are displayed inline in the release note bullet point.
+Returns the labels a release note bullet shows inline: the code review's
+labels minus those used for grouping or skipping, minus its area labels,
+which the notes show as a tree, and minus its lane labels (hat/ and role/).
 
-Usage: releases__get_inline_labels "\$pr_labels" "\$matched_labels" "\$skip_labels"
+Usage: releases__get_inline_labels "\$labels" "\$matched_labels" "\$skip_labels"
 
-  Given pr_labels=["breaking","godot","skip-changelog"],
+  Given labels=["breaking","godot","skip-changelog","area/lib.forge","hat/platform"],
         matched_labels=["breaking"], skip_labels=["skip-changelog"]
   Returns: ["godot"]
 PUB_FUN
 releases__get_inline_labels() {
   @concat __releases__get_inline_labels__exclude "$2" "$3"
-  @difference __releases__get_inline_labels__out "$1" "$__releases__get_inline_labels__exclude"
+  @difference __releases__get_inline_labels__rest "$1" "$__releases__get_inline_labels__exclude"
+  @filter __releases__get_inline_labels__out "$__releases__get_inline_labels__rest" __releases__label_is_shown
   println "$__releases__get_inline_labels__out"
 }
 
-:<<'PUB_FUN'
-Prints the struct boolean for whether a PR's labels <pr_labels> share an
-element with <skip_labels>.
+: <<'FUN'
+A predicate for @filter: answers false in the variable $1 when the label $3
+names an area or a lane, and true otherwise.
 
-Usage: if @is_true "$(releases__should_skip_pr "$pr_labels" "$skip_labels")"; then ... fi
-PUB_FUN
-releases__should_skip_pr() {
-  @intersect __releases__should_skip_pr__shared "$1" "$2"
-  @len __releases__should_skip_pr__count "$__releases__should_skip_pr__shared"
-  @succeeds __releases__should_skip_pr__out [ "$__releases__should_skip_pr__count" -gt 0 ]
-  println "$__releases__should_skip_pr__out"
+  __releases__label_is_shown yes 0 '"area/lib.forge"'  ->  yes=false
+  __releases__label_is_shown yes 1 '"quality/perf"'    ->  yes=true
+FUN
+__releases__label_is_shown() {
+  @get __releases__label_is_shown__label "$3" '.' ''
+
+  case "$__releases__label_is_shown__label" in
+    area/*|hat/*|role/*) @false "$1" ;;
+    *) @true "$1" ;;
+  esac
 }
 
 :<<'PUB_FUN'
-Builds a markdown document (JSON array of lines) from grouped review entries.
+Prints the struct boolean for whether a code review's labels <labels> share an
+element with <skip_labels>.
+
+Usage: if @is_true "$(releases__should_skip_code_review "$labels" "$skip_labels")"; then ... fi
+PUB_FUN
+releases__should_skip_code_review() {
+  @intersect __releases__should_skip_code_review__shared "$1" "$2"
+  @len __releases__should_skip_code_review__count "$__releases__should_skip_code_review__shared"
+  @succeeds __releases__should_skip_code_review__out [ "$__releases__should_skip_code_review__count" -gt 0 ]
+  println "$__releases__should_skip_code_review__out"
+}
+
+:<<'PUB_FUN'
+Builds a markdown document (JSON array of lines) from grouped review entries:
+the date, each group that has entries, and an "Areas affected" section with
+the tree releases__areas__tree prints for the entries.
 
 Usage: releases__build_release_doc "\$grouped_json" "\$date_string"
 
-  grouped_json: output of releases__group_prs
+  grouped_json: output of releases__group_code_reviews
   date_string: formatted release date
 
   Returns a JSON array suitable for markdown__render.
@@ -222,7 +243,79 @@ releases__build_release_doc() {
   __releases__build_release_doc__doc="$(markdown__nl "$__releases__build_release_doc__doc")"
 
   @reduce __releases__build_release_doc__out __releases__render_group "$__releases__build_release_doc__groups" "$__releases__build_release_doc__doc" "$__releases__build_release_doc__grouped"
+  __releases__with_areas __releases__build_release_doc__out "$__releases__build_release_doc__out" "$__releases__build_release_doc__grouped" || return 1
   println "$__releases__build_release_doc__out"
+}
+
+: <<'FUN'
+Answers in the variable $1 with the document $2 and the "Areas affected"
+section added for the entries of $3, the struct releases__group_code_reviews
+prints: how many reviews the notes list, and the tree of their areas in a
+code block. The answer is the document as it is when no entry has an area
+label.
+FUN
+__releases__with_areas() {
+  __releases__with_areas__doc="$2"
+  releases__grouped_entries __releases__with_areas__entries "$3"
+  releases__areas__tree __releases__with_areas__tree "$__releases__with_areas__entries" || return 1
+
+  if ! @defined "$__releases__with_areas__tree"; then
+    @copy "$1" "$__releases__with_areas__doc"
+    return 0
+  fi
+
+  @len __releases__with_areas__count "$__releases__with_areas__entries"
+  __releases__review_count __releases__with_areas__total "$__releases__with_areas__count" || return 1
+  __releases__with_areas__doc="$(markdown__h2 "$__releases__with_areas__doc" "Areas affected")"
+  __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
+  __releases__with_areas__doc="$(markdown__line "$__releases__with_areas__doc" "$__releases__with_areas__total")"
+  __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
+  __releases__with_areas__doc="$(markdown__code_start "$__releases__with_areas__doc" "")"
+  __releases__with_areas__doc="$(markdown__line "$__releases__with_areas__doc" "$__releases__with_areas__tree")"
+  __releases__with_areas__doc="$(markdown__code_end "$__releases__with_areas__doc")"
+  __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
+  @copy "$1" "$__releases__with_areas__doc"
+}
+
+: <<'FUN'
+Answers in the variable $1 with the number of reviews $2 and what the forge
+on the run calls a review. Fails when the forge's adaptor does not say.
+
+  __releases__review_count total 218  ->  total="218 merge requests"   on GitLab
+  __releases__review_count total 1    ->  total="1 pull request"       on Forgejo or GitHub
+FUN
+__releases__review_count() {
+  forge__review_noun __releases__review_count__noun || return 1
+
+  if [ "$2" -eq 1 ]; then
+    @copy "$1" "$2 $__releases__review_count__noun"
+  else
+    @copy "$1" "$2 ${__releases__review_count__noun}s"
+  fi
+}
+
+:<<'PUB_FUN'
+Answers in the variable <result> with every entry of <grouped>, the struct
+releases__group_code_reviews prints, as one struct array, whichever group
+each is in.
+
+  releases__grouped_entries entries '{"Impact":[{"title":"a"}],"Support":[{"title":"b"}]}'
+    ->  entries=[{"title":"a"},{"title":"b"}]
+
+Usage: releases__grouped_entries <result> <grouped>
+PUB_FUN
+releases__grouped_entries() {
+  @values __releases__grouped_entries__groups "$2"
+  @arr __releases__grouped_entries__none
+  @reduce "$1" __releases__with_entries "$__releases__grouped_entries__groups" "$__releases__grouped_entries__none"
+}
+
+: <<'FUN'
+@reduce callback: assigns to the variable $1 the entries $2 followed by the
+entries of the group $3.
+FUN
+__releases__with_entries() {
+  @concat "$1" "$2" "$3"
 }
 
 __releases__render_group() {
