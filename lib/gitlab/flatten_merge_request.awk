@@ -3,10 +3,14 @@
 # as pr-hygiene reads both forges the same way.
 #
 # Input: {iid, title, description, labels: {nodes: [{title,...}]},
-#         assignees: {nodes: [{username,...}]}, ...}
+#         assignees: {nodes: [{username,...}]},
+#         diffStatsSummary: {fileCount}, ...}
 # Output: {iid, number, title, body, state, sha, draft, head, base,
-#          html_url, labels: [{name, color, description}],
+#          html_url, changed_files, labels: [{name, color, description}],
 #          assignees: [{login, name}], user: {login, name} | null}
+#
+# changed_files is the number of files the merge request changes, under the
+# name the other forges give it, and a null when GitLab gives no count.
 
 function main(line) {
   tree_line(line)
@@ -84,6 +88,7 @@ END {
   print_as(member(ROOT, "sourceBranch"), 0, "head")
   print_as(member(ROOT, "targetBranch"), 0, "base")
   print_as(member(ROOT, "webUrl"), 0, "html_url")
+  print_or(member(member(ROOT, "diffStatsSummary"), "fileCount"), 0, "changed_files", "null")
   print_labels()
   print_assignees()
   print_user(member(ROOT, "author"))

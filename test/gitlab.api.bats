@@ -221,6 +221,16 @@ setup() {
   assert_equal "$(text_at "$output" .sha)" "1f447d08aa"
 }
 
+@test "gitlab_get_review: carries the number of files the merge request changes as changed_files" {
+  http_mock_enqueue '{"data":{"project":{"mergeRequest":{"iid":"42","title":"t","description":"","state":"opened","sourceBranch":"promote/1.2.0","targetBranch":"main","webUrl":"u","draft":false,"diffStatsSummary":{"fileCount":0},"labels":{"nodes":[]},"assignees":{"nodes":[]},"author":null}}}}'
+
+  local opts='{"owner":"a","repo":"b","review_number":"42","token":"gl-xxx"}'
+
+  run gitlab_get_review "$opts"
+  assert_success
+  assert_equal "$(text_at "$output" .changed_files)" "0"
+}
+
 @test "gitlab_get_review: returns failure when MR not found" {
   http_mock_enqueue '{"data":{"project":{"mergeRequest":null}}}'
 

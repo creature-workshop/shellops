@@ -316,6 +316,26 @@ forge__request_review()       { __forge__dispatch request_review "$@"; }
 forge__reviews_awaiting_author() { __forge__dispatch reviews_awaiting_author "$@"; }
 forge__mention()              { __forge__dispatch mention "$@"; }
 forge__review_ref()           { __forge__dispatch review_ref "$@"; }
+
+:<<'PUB_FUN'
+Answers in the variable <result> with the branch the code review <review> is
+opened from, and with nothing when the review names none. <review> is what
+forge__get_review prints: GitLab's has the branch at .head, and GitHub's and
+Forgejo's have it at .head.ref.
+
+  forge__review_branch branch '{"head":"feat/x"}'          ->  branch=feat/x
+  forge__review_branch branch '{"head":{"ref":"feat/x"}}'  ->  branch=feat/x
+
+Usage: forge__review_branch <result> <review>
+PUB_FUN
+forge__review_branch() {
+  @typeof __forge__review_branch__type "$2" '.head'
+  if [ "$__forge__review_branch__type" = object ]; then
+    @get "$1" "$2" '.head.ref' ''
+  else
+    @get "$1" "$2" '.head' ''
+  fi
+}
 forge__review_noun()          { __forge__dispatch review_noun "$@"; }
 forge__review_from_url()      { __forge__dispatch review_from_url "$@"; }
 forge__repository()           { __forge__dispatch repository "$@"; }

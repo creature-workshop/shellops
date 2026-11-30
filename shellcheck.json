@@ -49,6 +49,7 @@
     "lib/linear/api.sh",
     "lib/linear/refs.sh",
     "lib/manifest/api.sh",
+    "lib/promotion/review.sh",
     "lib/releases/api.sh",
     "lib/releases/_areas.sh",
     "lib/markdown/api.sh",

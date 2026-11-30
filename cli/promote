@@ -128,7 +128,7 @@ main() {
   __main__plan="$(plan_promotion)" || exit 1
   @let "$__main__plan" __main__ latest planned
 
-  __main__branch="$(promotion__hop_branch "$__main__planned")"
+  __main__branch="$(promotion__review__branch "$__main__planned")"
   __main__open="$(open_promotion "$__main__branch")" || exit 1
   if @defined "$__main__open"; then
     log "A promotion to $__main__planned is already open; leaving it as it is."

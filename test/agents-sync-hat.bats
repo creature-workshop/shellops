@@ -40,6 +40,27 @@ EOF
   assert_output --partial 'Set the hat label to hat/platform, taking off hat/unknown.'
 }
 
+@test "sync-hat: clear_hat_labels takes every lane label off a promotion and sets none" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["meta/release","hat/unknown"]' \
+    bash -euo pipefail <<EOF
+$(hat_step_script)
+clear_hat_labels "\$options"
+EOF
+  assert_success
+  assert_output --partial 'reconcile add=[] remove=["hat/unknown"]'
+  assert_output --partial 'A promotion: took off hat/unknown.'
+}
+
+@test "sync-hat: clear_hat_labels sends nothing when a promotion has no lane label" {
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["meta/release"]' \
+    bash -euo pipefail <<EOF
+$(hat_step_script)
+clear_hat_labels "\$options"
+EOF
+  assert_success
+  refute_output --partial 'reconcile'
+}
+
 @test "sync-hat: sync_hat_label takes off the role/* spelling when it writes the hat" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["area/cli","role/platform"]' \
     bash -euo pipefail <<EOF

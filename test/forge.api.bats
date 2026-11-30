@@ -578,6 +578,16 @@ forge__token_env_for github
   assert_output "pull request"
 }
 
+@test "forge__review_branch: reads the branch of a review as GitLab prints it, and as GitHub and Forgejo do" {
+  # shellcheck disable=SC2016  # the inner shell expands the variable
+  run on_forge gitlab 'forge__review_branch branch "{\"head\":\"feat/x\"}"; println "$branch"'
+  assert_output "feat/x"
+
+  # shellcheck disable=SC2016  # the inner shell expands the variable
+  run on_forge forgejo 'forge__review_branch branch "{\"head\":{\"ref\":\"feat/y\"}}"; println "$branch"'
+  assert_output "feat/y"
+}
+
 @test "forge__review_commit_range (gitlab): the merge request's base and the commit under review, and nothing outside a merge-request pipeline" {
   run on_forge gitlab '
     export CI_MERGE_REQUEST_DIFF_BASE_SHA=abc123 CI_COMMIT_SHA=def456
