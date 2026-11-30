@@ -241,8 +241,8 @@
   },
   "features": {},
   "release": {
-    "latest": "0.67.0-dev.2",
-    "stable": "0.66.0",
+    "latest": "0.67.0",
+    "stable": "0.67.0",
     "releases": 141
   }
 }
