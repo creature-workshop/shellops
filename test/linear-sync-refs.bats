@@ -255,7 +255,7 @@ EOF
   assert_output --partial "[OPS-84](https://linear.app/example/issue/OPS-84) (named in a comment)"
 }
 
-@test "sync-refs: team_keys reads every team Linear lists when the key is present, and never the manifest" {
+@test "linear__mention_keys: reads every team Linear lists when the key is present, and never the manifest" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="test-linear"
@@ -266,13 +266,14 @@ source "$SHELLOPS_DIR/actions/linear/sync-refs"
 linear__list_teams() { @arr __linear__list_teams__out "$ops" "$kaitos"; println "$__linear__list_teams__out"; }
 manifest__get() { echo "BIZ"; }
 
-team_keys
+linear__mention_keys keys
+println "$keys"
 EOF
   assert_success
   assert_output "(OPS|KAITOS)"
 }
 
-@test "sync-refs: team_keys falls back to the one team the manifest names without a Linear key, and to nothing when it names none" {
+@test "linear__mention_keys: falls back to the one team the manifest names without a Linear key, and to nothing when it names none" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 unset LINEAR_API_KEY
@@ -280,25 +281,26 @@ source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
 linear__list_teams() { echo "asked Linear"; return 1; }
 manifest__get() { echo "OPS"; }
-team_keys
+linear__mention_keys keys
+println "named: $keys"
 manifest__get() { return 1; }
-team_keys
-echo "end"
+linear__mention_keys keys
+println "unnamed: $keys"
 EOF
   assert_success
-  assert_line --index 0 "(OPS)"
-  assert_line --index 1 "end"
+  assert_line --index 0 "named: (OPS)"
+  assert_line --index 1 "unnamed: "
   refute_output --partial "asked Linear"
 }
 
-@test "sync-refs: team_keys fails loudly when Linear rejects the key" {
+@test "linear__mention_keys: fails loudly when Linear rejects the key" {
   run env SHELLOPS_DIR="$SHELLOPS_DIR" bash -euo pipefail <<'EOF'
 export PROJ="$SHELLOPS_DIR"
 export LINEAR_API_KEY="bad-token"
 source "$SHELLOPS_DIR/actions/linear/sync-refs"
 
 linear__list_teams() { return 1; }
-team_keys
+linear__mention_keys keys
 EOF
   assert_failure
   assert_output --partial "Linear rejected LINEAR_API_KEY"

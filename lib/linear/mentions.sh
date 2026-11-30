@@ -3,6 +3,7 @@
 
 import \
   "$SHELLOPS_DIR/lib/structs/api.sh" \
+  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
@@ -179,4 +180,55 @@ PUB_FUN
 linear__key_options() {
   @obj __linear__key_options__out '.token' "${LINEAR_API_KEY:-}"
   println "$__linear__key_options__out"
+}
+
+:<<'PUB_FUN'
+Answers in the variable <result> with the teams whose identifiers a text can
+name, as the pattern linear__keys_pattern prints: every team Linear lists
+when LINEAR_API_KEY is present, and otherwise the one team the manifest
+names. The answer is empty when neither names a team, in which case no text
+can name an issue. Fails when Linear rejects the key.
+
+  linear__mention_keys keys  ->  keys="(OPS|KTLO|DOCS)"   with a key
+                             ->  keys="(OPS)"             without one
+
+Usage: linear__mention_keys <result>
+PUB_FUN
+linear__mention_keys() {
+  if @defined "${LINEAR_API_KEY:-}"; then
+    __linear__mentions__listed_keys "$1"
+    return
+  fi
+
+  __linear__mentions__manifest_keys "$1"
+}
+
+:<<'FUN'
+Answers in the variable $1 with the pattern for every team Linear lists.
+Fails, saying so, when Linear rejects the key.
+FUN
+__linear__mentions__listed_keys() {
+  __linear__mentions__listed_keys__options="$(linear__key_options)"
+  __linear__mentions__listed_keys__teams="$(linear__list_teams "$__linear__mentions__listed_keys__options")" || {
+    error "Linear rejected LINEAR_API_KEY (HTTP status above)."
+    return 1
+  }
+  __linear__mentions__listed_keys__keys="$(linear__team_keys "$__linear__mentions__listed_keys__teams")"
+
+  @copy "$1" "$(linear__keys_pattern "$__linear__mentions__listed_keys__keys")"
+}
+
+:<<'FUN'
+Answers in the variable $1 with the pattern for the one team the manifest
+names, and with nothing when it names none.
+FUN
+__linear__mentions__manifest_keys() {
+  @copy "$1" ''
+  __linear__mentions__manifest_keys__key="$(manifest__get linear_team)" || return 0
+  if ! @defined "$__linear__mentions__manifest_keys__key"; then
+    return 0
+  fi
+  @arr __linear__mentions__manifest_keys__keys "$__linear__mentions__manifest_keys__key"
+
+  @copy "$1" "$(linear__keys_pattern "$__linear__mentions__manifest_keys__keys")"
 }

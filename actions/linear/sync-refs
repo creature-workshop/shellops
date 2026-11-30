@@ -37,7 +37,6 @@ HELP
 )"
 
 import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/api.sh" \
   "$SHELLOPS_DIR/lib/linear/refs.sh" \
   "$SHELLOPS_DIR/lib/linear/mentions.sh" \
@@ -73,7 +72,7 @@ main() {
   @obj __main__forge_options \
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
-  __main__keys="$(team_keys)" || return 1
+  linear__mention_keys __main__keys || return 1
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
   __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
@@ -100,54 +99,6 @@ main() {
     "$__main__keys" \
     "$__main__mentioned" \
     "$__main__resolved"
-}
-
-:<<'FUN'
-Prints the teams whose identifiers a text can name, as the pattern the
-reference grammar takes: every team Linear lists when LINEAR_API_KEY is
-present, and otherwise the one team the manifest names, so the comment still
-lists bare identifiers without a key. Nothing when neither names a team, in
-which case no text can name an issue. A Linear request rejected with the key
-present fails the run.
-
-Usage: team_keys
-FUN
-team_keys() {
-  if @defined "${LINEAR_API_KEY:-}"; then
-    linear_team_keys
-    return
-  fi
-
-  manifest_team_keys
-}
-
-:<<'FUN'
-Prints the pattern for every team Linear lists, failing loudly when Linear
-rejects the key.
-FUN
-linear_team_keys() {
-  __linear_team_keys__options="$(linear__key_options)"
-  __linear_team_keys__teams="$(linear__list_teams "$__linear_team_keys__options")" || {
-    error "Linear rejected LINEAR_API_KEY (HTTP status above)."
-    return 1
-  }
-  __linear_team_keys__keys="$(linear__team_keys "$__linear_team_keys__teams")"
-
-  linear__keys_pattern "$__linear_team_keys__keys"
-}
-
-:<<'FUN'
-Prints the pattern for the one team the manifest names, and nothing when it
-names none.
-FUN
-manifest_team_keys() {
-  __manifest_team_keys__key="$(manifest__get linear_team)" || return 0
-  if ! @defined "$__manifest_team_keys__key"; then
-    return 0
-  fi
-  @arr __manifest_team_keys__keys "$__manifest_team_keys__key"
-
-  linear__keys_pattern "$__manifest_team_keys__keys"
 }
 
 :<<'FUN'
