@@ -6,7 +6,6 @@
     "lib/areas/api.sh",
     "lib/args/api.sh",
     "lib/args/lines.sh",
-    "lib/assert_exists.func.sh",
     "lib/time/api.sh",
     "lib/bump/api.sh",
     "lib/bump/dev_channel.sh",
