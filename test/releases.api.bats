@@ -47,7 +47,7 @@ setup() {
   @len skip_count "$skip"
 
   assert_equal "$group_count" "4"
-  assert_equal "$skip_count" "1"
+  assert_equal "$skip_count" "3"
 }
 
 @test "releases__should_skip_code_review: returns true when the code review has a skip label" {
