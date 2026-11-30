@@ -1,10 +1,10 @@
-# The reference, rendered after a landing (ADR 000047) and on a stable tag.
+# The reference, rendered after a landing (ADR 000047), on a stable tag, and
+# on every push to a merge request.
 #
-# Runs `ops docs lib` on the trunk, so the pages a stranger reads are the
-# trunk's and no merge request carries them, and keeps them as this job's
-# artifact: the README links the trunk's latest by ref. The dispatcher runs
-# shell-docs' cli/docs from the lock, which needs awk for the lowering and
-# the renderer.
+# Runs `ops docs lib` and keeps the pages as this job's artifact. The README
+# links the trunk's latest by ref. On a merge request the pages are the ones
+# docs--preview.yml hands to the docs site. The dispatcher runs shell-docs'
+# cli/docs from the lock, which needs awk for the lowering and the renderer.
 #
 # The artifact includes .ops/config, because the docs site reads the
 # project's name from it.
@@ -17,6 +17,7 @@
   allow_failure: true
   rules:
     - !reference [.rules--stable-tag, rules]
+    - !reference [.rules--docs-review, rules]
     - !reference [.rules--main-build, rules]
   before_script:
     - !reference [.memory-cap, before_script]

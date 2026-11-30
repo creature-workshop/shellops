@@ -1,0 +1,28 @@
+# Shows a merge request's reference on the docs site before it is published.
+#
+# Triggers the docs repository's pipeline with the pages the reference job
+# kept. The docs pipeline builds the site with them as the version mr-<iid>,
+# deploys it as a preview, publishes nothing, and posts the link on the
+# merge request. A failure there does not fail the merge request's pipeline.
+
+"shellops/docs/preview":
+  stage: publishing
+  needs:
+    - job: "shellops/docs/reference"
+      artifacts: false
+  allow_failure: true
+  rules:
+    - !reference [.rules--docs-review, rules]
+  inherit:
+    variables: false
+  variables:
+    DEPLOY_PREVIEW: "true"
+    DEPLOY_REVIEW_PROJECT: $CI_PROJECT_PATH
+    DEPLOY_REVIEW_IID: $CI_MERGE_REQUEST_IID
+    DOCS_VERSION: mr-$CI_MERGE_REQUEST_IID
+    DOCS_SOURCE_PROJECT_ID: $CI_PROJECT_ID
+    DOCS_SOURCE_PIPELINE: $CI_PIPELINE_ID
+    DOCS_SOURCE_JOB: shellops/docs/reference
+  trigger:
+    project: ksoft/docs
+    branch: main

@@ -89,6 +89,15 @@
   rules:
     - if: $CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/
 
+# Docs review: the pipeline a push to a merge request creates, where a
+# reviewer reads the docs before approving. The landing run takes no part:
+# the review is over by then.
+.rules--docs-review:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)scheduler\/next-merge(,|$)/
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
 .rules--site-forgejo:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)site\/forgejo(,|$)/
