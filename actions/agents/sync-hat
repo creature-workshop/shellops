@@ -19,7 +19,6 @@ HELP
 )"
 
 import \
-  "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/linear/mentions.sh" \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/hats/api.sh"
@@ -51,26 +50,18 @@ main() {
   @obj __main__forge_options \
     '.review_number' "$__main__review_number" \
     '.token' "$__main__token"
-  __main__team_key="$(team_key)"
+  linear__mention_keys __main__keys || return 1
 
   __main__review="$(read_review "$__main__forge_options")" || return 1
   __main__comments="$(forge__code_review_comments "$__main__forge_options" "$__main__review_number")"
   __main__mentioned="$(linear__review_mentions \
     "$__main__review" \
     "$__main__comments" \
-    "$__main__team_key"
+    "$__main__keys"
   )"
-  __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__team_key")"
+  __main__resolved="$(linear__resolve_mentions "$__main__mentioned" "$__main__keys")"
 
   sync_hat_label "$__main__forge_options" "$__main__resolved"
-}
-
-:<<'FUN'
-Prints the Linear team whose identifiers this repository uses, and nothing when
-the manifest names none, in which case no text can name an issue.
-FUN
-team_key() {
-  manifest__get linear_team || true
 }
 
 :<<'FUN'
