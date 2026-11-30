@@ -9,6 +9,8 @@ setup() {
   # each forge's); here it is GitLab's, standing in for the dispatch.
   # shellcheck disable=SC2317
   forge__review_ref() { printf '!%s\n' "$1"; }
+  # shellcheck disable=SC2317
+  forge__review_noun() { @copy "$1" 'merge request'; }
 }
 
 @test "releases__load_release_config: returns consumer config when file exists" {
@@ -48,32 +50,32 @@ setup() {
   assert_equal "$skip_count" "1"
 }
 
-@test "releases__should_skip_pr: returns true when PR has a skip label" {
+@test "releases__should_skip_code_review: returns true when the code review has a skip label" {
   local pr_labels='["fix", "ignore-me"]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" true
+  assert_equal "$(releases__should_skip_code_review "$pr_labels" "$skip_labels")" true
 }
 
-@test "releases__should_skip_pr: returns false when PR has no skip labels" {
+@test "releases__should_skip_code_review: returns false when the code review has no skip labels" {
   local pr_labels='["fix", "feature"]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_code_review "$pr_labels" "$skip_labels")" false
 }
 
-@test "releases__should_skip_pr: returns false when PR has empty labels" {
+@test "releases__should_skip_code_review: returns false when the code review has empty labels" {
   local pr_labels='[]'
   local skip_labels='["ignore-me"]'
 
-  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_code_review "$pr_labels" "$skip_labels")" false
 }
 
-@test "releases__should_skip_pr: returns false when skip_labels is empty" {
+@test "releases__should_skip_code_review: returns false when skip_labels is empty" {
   local pr_labels='["fix", "urgent"]'
   local skip_labels='[]'
 
-  assert_equal "$(releases__should_skip_pr "$pr_labels" "$skip_labels")" false
+  assert_equal "$(releases__should_skip_code_review "$pr_labels" "$skip_labels")" false
 }
 
 @test "releases__find_matching_group: matches first group by priority" {
@@ -118,6 +120,14 @@ setup() {
   local skip_labels='["ignore-me"]'
 
   run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  assert_success
+  assert_struct '["godot"]'
+}
+
+@test "releases__get_inline_labels: leaves out area labels and lane labels" {
+  local pr_labels='["godot", "area/lib.forge", "hat/platform", "role/ktlo"]'
+
+  run releases__get_inline_labels "$pr_labels" '[]' '[]'
   assert_success
   assert_struct '["godot"]'
 }
@@ -190,13 +200,13 @@ make_pr() {
   println "$__make_pr__out"
 }
 
-@test "releases__group_prs: PR with first-group label lands in Critical" {
+@test "releases__group_code_reviews: a code review with a first-group label lands in Critical" {
   local prs pr
   pr="$(make_pr 1 "Hotfix" "dev" "urgent")"
   @push prs "[]" "$pr"
 
   local result entries
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
   @get entries "$result" '.Critical'
 
   @len count "$entries"
@@ -205,13 +215,13 @@ make_pr() {
   assert_equal "$title" "Hotfix"
 }
 
-@test "releases__group_prs: PR with second-group label lands in Features" {
+@test "releases__group_code_reviews: a code review with a second-group label lands in Features" {
   local prs pr
   pr="$(make_pr 2 "Fix crash" "dev" "fix")"
   @push prs "[]" "$pr"
 
   local result entries
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
   @get entries "$result" '.Features'
 
   @len count "$entries"
@@ -220,13 +230,13 @@ make_pr() {
   assert_equal "$title" "Fix crash"
 }
 
-@test "releases__group_prs: PR with labels in two groups lands in higher-priority group" {
+@test "releases__group_code_reviews: a code review with labels in two groups lands in the higher-priority group" {
   local prs pr
   pr="$(make_pr 3 "Urgent fix" "dev" "urgent" "fix")"
   @push prs "[]" "$pr"
 
   local result
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
 
   @get critical "$result" '.Critical'
   @len count "$critical"
@@ -236,13 +246,13 @@ make_pr() {
   assert_equal "$count" "0"
 }
 
-@test "releases__group_prs: PR with skip label is excluded entirely" {
+@test "releases__group_code_reviews: a code review with a skip label is excluded entirely" {
   local prs pr
   pr="$(make_pr 4 "Hidden change" "dev" "ignore-me" "fix")"
   @push prs "[]" "$pr"
 
   local result
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
 
   @get critical "$result" '.Critical'
   @len count "$critical"
@@ -258,33 +268,33 @@ make_pr() {
   assert_equal "$count" "0"
 }
 
-@test "releases__group_prs: PR with no recognized labels lands in default group" {
+@test "releases__group_code_reviews: a code review with no recognized labels lands in the default group" {
   local prs pr
   pr="$(make_pr 5 "Random change" "dev" "unrecognized")"
   @push prs "[]" "$pr"
 
   local result
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
 
   @get uncategorized "$result" '.Uncategorized'
   @len count "$uncategorized"
   assert_equal "$count" "1"
 }
 
-@test "releases__group_prs: extra labels are preserved as inline labels" {
+@test "releases__group_code_reviews: extra labels are preserved as inline labels" {
   local prs pr
   pr="$(make_pr 6 "Godot fix" "dev" "fix" "godot")"
   @push prs "[]" "$pr"
 
   local result entry inline_labels
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
   entry="$(json_at "$result" '.Features[0]')"
   inline_labels="$(json_at "$entry" .inline_labels)"
 
   assert_equal "$(json_of "$inline_labels")" '["godot"]'
 }
 
-@test "releases__group_prs: multiple PRs distribute across groups correctly" {
+@test "releases__group_code_reviews: several code reviews distribute across groups correctly" {
   local prs
   prs="[]"
   @push prs "$prs" "$(make_pr 1 "Rollback"    "a" "rollback")"
@@ -294,7 +304,7 @@ make_pr() {
   @push prs "$prs" "$(make_pr 5 "Hidden"       "e" "ignore-me")"
 
   local result
-  result="$(releases__group_prs "$prs")"
+  result="$(releases__group_code_reviews "$prs")"
 
   @get critical "$result" '.Critical'
   @len count "$critical"
@@ -350,6 +360,44 @@ make_pr() {
 
   assert_line --index 0 "Released on 2025-01-15"
   refute_line --index 1 --regexp '##'
+}
+
+@test "releases__grouped_entries: prints the entries of every group as one array" {
+  run printing releases__grouped_entries '{"Critical":[{"title":"a"}],"Features":[],"Maintenance":[{"title":"b"},{"title":"c"}]}'
+  assert_success
+  assert_struct '[{"title":"a"},{"title":"b"},{"title":"c"}]'
+}
+
+@test "releases__build_release_doc: adds an Areas affected section with the count of reviews and the tree of their areas" {
+  local grouped
+  @set grouped "{}" \
+    '.Critical' '[]' \
+    '.Features' '[{"title":"New feature","review_number":"10","author":"dev","labels":["area/cli","area/lib.forge"],"inline_labels":[]}]' \
+    '.Maintenance' '[{"title":"Tidy","review_number":"11","author":"dev","labels":["area/lib.forge"],"inline_labels":[]}]'
+
+  local doc
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  run --keep-empty-lines markdown__render "$doc"
+
+  assert_line "## Areas affected"
+  assert_line "2 merge requests"
+  assert_line "cli      1  ██████████░░░░░░░░░░  !10"
+  assert_line "lib      2  ████████████████████"
+  assert_line "  forge  2  ████████████████████  !10 !11"
+}
+
+@test "releases__build_release_doc: has no Areas affected section when no entry has an area label" {
+  local grouped
+  @set grouped "{}" \
+    '.Critical' '[]' \
+    '.Features' '[{"title":"New feature","review_number":"10","author":"dev","labels":["type/feature"],"inline_labels":[]}]' \
+    '.Maintenance' '[]'
+
+  local doc
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  run markdown__render "$doc"
+
+  refute_output --partial "Areas affected"
 }
 
 @test "releases__build_release_doc: non-empty groups get h2 headers and bullet lists" {
