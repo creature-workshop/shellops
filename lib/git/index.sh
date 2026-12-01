@@ -58,11 +58,12 @@ git__index__entries() {
 }
 
 : <<'PUB_FUN'
-Prints the entries the index of the repository at <dir> holds under <path>,
-each after a letter that says how its file stands in the working tree. Every
-entry is printed once under H. An entry whose file differs from it, or is
-gone, is printed again under C, and one whose file is gone is printed again
-under R. Fails, printing nothing, where git cannot read the index.
+Prints the entries the index of the repository at <dir> holds under the
+directory <path>, each after a letter that says how its file stands in the
+working tree. Every entry is printed once under H. An entry whose file
+differs from it, or is gone, is printed again under C, and one whose file
+is gone is printed again under R. Looks at no file outside <path>. Fails,
+printing nothing, where git cannot read the index.
 
   git__index__states "$PROJ" lib  ->  H 100644 3f1c... 0	lib/git/api.sh
                                       C 100644 3f1c... 0	lib/git/api.sh
@@ -71,7 +72,7 @@ under R. Fails, printing nothing, where git cannot read the index.
 Usage: git__index__states <dir> <path>
 PUB_FUN
 git__index__states() {
-  git -C "$1" -c core.quotePath=false ls-files -s -t -c -m -d -- "$2" 2>/dev/null
+  git -C "$1" -c core.quotePath=false ls-files -s -t -c -m -d -- "${2%/}/" 2>/dev/null
 }
 
 : <<'PUB_FUN'

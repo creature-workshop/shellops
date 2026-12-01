@@ -60,6 +60,20 @@ lib/deep/b.sh"
   assert_output ""
 }
 
+@test "git__index__states: git looks at no file outside the path" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  mkdir -p "$REPO/docs"
+  printf 'c\n' > "$REPO/docs/c.md"
+  git -C "$REPO" add docs/c.md
+
+  # shellcheck disable=SC2016  # the inner shell expands them
+  strace -f -o "$BATS_TEST_TMPDIR/trace" sh -c '. "$1"; git__index__states "$2" lib' sh "$SHELLOPS_DIR/lib/git/index.sh" "$REPO"
+
+  run cat "$BATS_TEST_TMPDIR/trace"
+  assert_output --partial '"lib/a.sh"'
+  refute_output --partial '"docs/c.md"'
+}
+
 @test "git__index__blob_ids: the id git would record for each file's text as it stands, in the order asked, and nothing for no path" {
   __staged="$(git -C "$REPO" hash-object "$REPO/lib/a.sh")"
   printf 'edited\n' >> "$REPO/lib/a.sh"
