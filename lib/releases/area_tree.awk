@@ -13,11 +13,11 @@
 #
 #   745 area/cli area/lib.forge
 #   746 area/lib.forge type/fix
-#   ->  Area     MRs  Heatmap
+#   ->  Area       MRs    Heatmap
 #       (a rule of dashes as wide as the table)
-#       cli      1    ██████████░░░░░░░░░░
-#       lib      2    ████████████████████
-#         forge  2    ████████████████████
+#       cli        1      ██████████░░░░░░░░░░
+#       lib        2      ████████████████████
+#         forge    2      ████████████████████
 
 function main(line, __fields, __count, __i) {
   __count = split(line, __fields, " ")
@@ -185,7 +185,7 @@ BEGIN {
   BAR_WIDTH = 20
   FILLED = "█"
   EMPTY = "░"
-  GAP = "  "
+  GAP = "    "
   RULE = "-"
   HEADER_AREA = "Area"
   HEADER_HEATMAP = "Heatmap"

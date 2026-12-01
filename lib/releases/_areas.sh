@@ -21,11 +21,11 @@ area label.
   releases__areas__tree tree '[{"review_number":"745","labels":["area/cli","area/lib.forge"]},
                                {"review_number":"746","labels":["area/lib.forge","type/fix"]}]'
     ->  tree is:
-        Area     MRs  Heatmap
-        ----------------------------------
-        cli      1    ██████████░░░░░░░░░░
-        lib      2    ████████████████████
-          forge  2    ████████████████████
+        Area       MRs    Heatmap
+        --------------------------------------
+        cli        1      ██████████░░░░░░░░░░
+        lib        2      ████████████████████
+          forge    2      ████████████████████
 
 Usage: releases__areas__tree <result> <reviews>
 PUB_FUN

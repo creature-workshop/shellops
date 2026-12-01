@@ -14,11 +14,11 @@ setup() {
 @test "releases__areas__tree: a header row in Title Case, a rule, then each area under its parent with its count and bar" {
   run printing releases__areas__tree '[{"review_number":"745","labels":["area/cli","area/lib.forge"]},{"review_number":"746","labels":["area/lib.forge","type/fix"]}]'
   assert_success
-  assert_line --index 0 "Area     MRs  Heatmap"
-  assert_line --index 1 "----------------------------------"
-  assert_line --index 2 "cli      1    ██████████░░░░░░░░░░"
-  assert_line --index 3 "lib      2    ████████████████████"
-  assert_line --index 4 "  forge  2    ████████████████████"
+  assert_line --index 0 "Area       MRs    Heatmap"
+  assert_line --index 1 "--------------------------------------"
+  assert_line --index 2 "cli        1      ██████████░░░░░░░░░░"
+  assert_line --index 3 "lib        2      ████████████████████"
+  assert_line --index 4 "  forge    2      ████████████████████"
 }
 
 @test "releases__areas__tree: the header of the count column is made from what the forge calls a review" {
@@ -27,7 +27,7 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/docs"]}]'
   assert_success
-  assert_line --index 0 "Area  PRs  Heatmap"
+  assert_line --index 0 "Area    PRs    Heatmap"
 }
 
 @test "releases__areas__tree: lists the areas in alphabetical order, with the children of a node directly under it" {
@@ -43,20 +43,20 @@ setup() {
 @test "releases__areas__tree: counts a review once for an area, however many of its labels are under that area" {
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/lib.forge","area/lib.git","area/lib"]}]'
   assert_success
-  assert_line --index 2 "lib      1    ████████████████████"
+  assert_line --index 2 "lib        1      ████████████████████"
 }
 
 @test "releases__areas__tree: the bar is the share of all the reviews that touched the area" {
   run printing releases__areas__tree '[{"review_number":"4","labels":["area/cli","area/docs"]},{"review_number":"3","labels":["area/cli","area/docs"]},{"review_number":"2","labels":["area/cli","area/docs"]},{"review_number":"1","labels":["area/cli"]}]'
   assert_success
-  assert_line --index 2 "cli   4    ████████████████████"
-  assert_line --index 3 "docs  3    ███████████████░░░░░"
+  assert_line --index 2 "cli     4      ████████████████████"
+  assert_line --index 3 "docs    3      ███████████████░░░░░"
 }
 
 @test "releases__areas__tree: a review with no labels counts toward the total and touches no area" {
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli"]},{"review_number":"2"}]'
   assert_success
-  assert_line --index 2 "cli   1    ██████████░░░░░░░░░░"
+  assert_line --index 2 "cli     1      ██████████░░░░░░░░░░"
 }
 
 @test "releases__areas__tree: the answer is empty when no review has an area label" {
