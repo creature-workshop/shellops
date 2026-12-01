@@ -14,8 +14,8 @@
 # review touched, and a totals row between two rules. An area under another
 # is drawn with the branch characters of a tree. A row has the name of the
 # area, the number of reviews that touched it, the lines added and removed
-# in it, and a bar for its share of all the reviews. The totals row counts
-# every review and every changed file, whether in an area or not.
+# in it, and a bar for its share of all the changed lines. The totals row
+# counts every review and every changed file, whether in an area or not.
 # `review_noun` is what the forge calls a review, and the header of the
 # count column is made from it. The count and the changes are right-aligned
 # under right-aligned headers, so the digits are in line down each column.
@@ -27,9 +27,9 @@
 #   change 1 1
 #   ->  Area         MRs    Changes    Heatmap
 #       (a rule of dashes as wide as the table)
-#       cli            1     +4  -0    ██████████░░░░░░░░░░
-#       lib            2    +12  -3    ████████████████████
-#       └── forge      2    +12  -3    ████████████████████
+#       cli            1     +4  -0    ████░░░░░░░░░░░░░░░░
+#       lib            2    +12  -3    ██████████████░░░░░░
+#       └── forge      2    +12  -3    ██████████████░░░░░░
 #       (a rule)
 #       Total          2    +17  -4    ████████████████████
 #       (a rule)
@@ -226,11 +226,25 @@ function repeated(text, times, __out, __i) {
   return __out
 }
 
-# The bar for a count: the share of all the reviews, on BAR_WIDTH cells. A
-# node that a review touched has at least one cell filled.
-function bar_of(count, __filled) {
-  __filled = int(count * BAR_WIDTH / REVIEWS + 0.5)
-  if (count > 0 && __filled == 0) {
+# The lines added to and removed from a node, together.
+function node_lines(node) {
+  return ADDED[node] + REMOVED[node]
+}
+
+# The lines added and removed in every changed file, together.
+function total_lines() {
+  return ADDED_TOTAL + REMOVED_TOTAL
+}
+
+# The bar for a number of changed lines: their share of all the changed
+# lines, on BAR_WIDTH cells. Any changed line fills at least one cell, and
+# the bar is empty when the release changed no line.
+function bar_of(lines, __filled) {
+  __filled = 0
+  if (total_lines() > 0) {
+    __filled = int(lines * BAR_WIDTH / total_lines() + 0.5)
+  }
+  if (lines > 0 && __filled == 0) {
     __filled = 1
   }
   return repeated(FILLED, __filled) repeated(EMPTY, BAR_WIDTH - __filled)
@@ -334,7 +348,7 @@ function row_of(area, columns, count, changes, heatmap) {
 
 # The row of a node.
 function node_row(node) {
-  return row_of(label_of(node), label_width(node), COUNT[node], node_changes(node), bar_of(COUNT[node]))
+  return row_of(label_of(node), label_width(node), COUNT[node], node_changes(node), bar_of(node_lines(node)))
 }
 
 # A row whose first cell is plain text: the header or the totals.
@@ -348,10 +362,10 @@ function rule() {
 }
 
 # Prints the totals row between two rules: every review, every changed
-# file, and a full bar.
+# file, and the bar of all the changed lines.
 function print_total() {
   print rule()
-  print plain_row(TOTAL, REVIEWS, total_changes(), bar_of(REVIEWS))
+  print plain_row(TOTAL, REVIEWS, total_changes(), bar_of(total_lines()))
   print rule()
 }
 

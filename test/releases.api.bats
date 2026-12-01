@@ -393,9 +393,9 @@ make_pr() {
 
   assert_line "## Areas affected"
   assert_line "Area         MRs    Changes    Heatmap"
-  assert_line "cli            1     +4  -0    ██████████░░░░░░░░░░"
-  assert_line "lib            2    +12  -3    ████████████████████"
-  assert_line "└── forge      2    +12  -3    ████████████████████"
+  assert_line "cli            1     +4  -0    ████░░░░░░░░░░░░░░░░"
+  assert_line "lib            2    +12  -3    ██████████████░░░░░░"
+  assert_line "└── forge      2    +12  -3    ██████████████░░░░░░"
   assert_line "Total          2    +17  -4    ████████████████████"
 }
 
