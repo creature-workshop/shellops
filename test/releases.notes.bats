@@ -38,6 +38,11 @@ setup() {
     echo "releases__fetch_review_metadata $(json_of "$1") $2" >&2
     printf '[{"review_number":"7","title":"Fix the thing","author":"blizz","labels":["fix"]}]\n'
   }
+  git__changed_lines() {
+    echo "git__changed_lines $2 $3" >&2
+    @copy "$1" ''
+  }
+  areas__load_areas_config() { :; }
 
   run --separate-stderr releases__release_notes_between 0.65.0 origin/main t
   assert_success
@@ -45,8 +50,21 @@ setup() {
   assert_output --partial "## Features"
   assert_output --partial "Fix the thing (!7) @blizz"
   assert_stderr --partial "git__commit_text 0.65.0..origin/main"
+  assert_stderr --partial "git__changed_lines 0.65.0..origin/main ^Release-Record:"
   assert_stderr --partial "forge__code_review_refs Merge branch x into main"
   assert_stderr --partial 'releases__fetch_review_metadata ["7"] t'
+}
+
+@test "releases__release_notes_between: a span that names no review reads neither its changed lines nor the areas" {
+  git__commit_text() { printf 'chore: release 0.66.0-dev.91\nRelease-Record: 0.66.0-dev.91\n'; }
+  forge__code_review_refs() { :; }
+  git__changed_lines() { echo "git should not have been asked for the changed lines" >&2; return 1; }
+  areas__load_areas_config() { echo "the areas should not have been loaded" >&2; return 1; }
+
+  run releases__release_notes_between 0.65.0 origin/main t
+  assert_success
+  assert_line --index 0 --regexp '^Released on '
+  refute_output --partial "##"
 }
 
 @test "releases__reviews_named: each review once, in the order the text first names them" {

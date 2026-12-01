@@ -23,6 +23,12 @@ setup() {
   : > "$CALLS"
 
   versions__get_relevant_baseline_tag() { printf '0.66.0-dev.90\n'; }
+
+  # The lines a span changed are git's to read and the areas are the
+  # repository's to declare. This suite covers neither, so the span changed
+  # no lines and the repository declares no areas.
+  git__changed_lines() { @copy "$1" ''; }
+  areas__load_areas_config() { :; }
 }
 
 teardown() {

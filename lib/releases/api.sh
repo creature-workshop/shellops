@@ -1,5 +1,6 @@
 #!/bin/sh
 
+import "$SHELLOPS_DIR/lib/areas/api.sh"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 import "$SHELLOPS_DIR/lib/markdown/api.sh"
 import "$SHELLOPS_DIR/lib/releases/_areas.sh"
@@ -222,12 +223,13 @@ releases__should_skip_code_review() {
 :<<'PUB_FUN'
 Builds a markdown document (JSON array of lines) from grouped review entries:
 the date, each group that has entries, and an "Areas affected" section with
-the table releases__areas__tree prints for the entries.
+the table releases__areas__tree makes for the entries.
 
-Usage: releases__build_release_doc "\$grouped_json" "\$date_string"
+Usage: releases__build_release_doc "\$grouped_json" "\$date_string" "\$changed_lines"
 
   grouped_json: output of releases__group_code_reviews
   date_string: formatted release date
+  changed_lines: the lines the release changed, from git__changed_lines
 
   Returns a JSON array suitable for markdown__render.
 PUB_FUN
@@ -243,20 +245,31 @@ releases__build_release_doc() {
   __releases__build_release_doc__doc="$(markdown__nl "$__releases__build_release_doc__doc")"
 
   @reduce __releases__build_release_doc__out __releases__render_group "$__releases__build_release_doc__groups" "$__releases__build_release_doc__doc" "$__releases__build_release_doc__grouped"
-  __releases__with_areas __releases__build_release_doc__out "$__releases__build_release_doc__out" "$__releases__build_release_doc__grouped" || return 1
+  __releases__with_areas __releases__build_release_doc__out "$__releases__build_release_doc__out" "$__releases__build_release_doc__grouped" "$3" || return 1
   println "$__releases__build_release_doc__out"
 }
 
 : <<'FUN'
 Answers in the variable $1 with the document $2 and the "Areas affected"
 section added for the entries of $3, the struct releases__group_code_reviews
-prints: the table of their areas in a code block. The answer is the document
-as it is when no entry has an area label.
+prints: the table of their areas in a code block, with the changed lines $4
+counted for each area. The answer is the document as it is when no entry has
+an area label.
 FUN
 __releases__with_areas() {
   __releases__with_areas__doc="$2"
   releases__grouped_entries __releases__with_areas__entries "$3"
-  releases__areas__tree __releases__with_areas__tree "$__releases__with_areas__entries" || return 1
+  if @empty "$__releases__with_areas__entries"; then
+    @copy "$1" "$__releases__with_areas__doc"
+    return 0
+  fi
+
+  __releases__declared_areas __releases__with_areas__areas || return 1
+  releases__areas__tree __releases__with_areas__tree \
+    "$__releases__with_areas__entries" \
+    "$__releases__with_areas__areas" \
+    "$4" \
+    || return 1
 
   if ! @defined "$__releases__with_areas__tree"; then
     @copy "$1" "$__releases__with_areas__doc"
@@ -270,6 +283,21 @@ __releases__with_areas() {
   __releases__with_areas__doc="$(markdown__code_end "$__releases__with_areas__doc")"
   __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
   @copy "$1" "$__releases__with_areas__doc"
+}
+
+: <<'FUN'
+Writes into the variable $1 the areas the repository declares, as
+areas__compute_areas prints them, and an empty struct when it declares none.
+FUN
+__releases__declared_areas() {
+  __releases__declared_areas__config="$(areas__load_areas_config)" || return 1
+  if ! @defined "$__releases__declared_areas__config"; then
+    @obj "$1"
+    return 0
+  fi
+
+  __releases__declared_areas__areas="$(areas__compute_areas "$__releases__declared_areas__config")" || return 1
+  @copy "$1" "$__releases__declared_areas__areas"
 }
 
 :<<'PUB_FUN'

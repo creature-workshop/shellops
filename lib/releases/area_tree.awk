@@ -1,41 +1,68 @@
 # Prints a table of the areas a release touched, as a tree in alphabetical
 # order.
 #
-# Each input line is one review: its number, then its labels, separated by
-# spaces. A label that starts with the prefix in `area_prefix` is an area,
-# and its name is a path: area/lib.forge is forge under lib. A review counts
-# once for an area and once for each area above it.
+# An input line is one review or one changed file, with spaces between its
+# parts. A review is the word review, its number, then its labels. A label
+# that starts with the prefix in `area_prefix` is an area, and its name is a
+# path: area/lib.forge is forge under lib. A review counts once for an area
+# and once for each area above it. A changed file is the word change, the
+# lines added to it, the lines removed from it, then the names of the areas
+# it belongs to. Its lines count once for an area and once for each area
+# above it.
 #
-# The output is a header row, a rule under it, one row for each area, and a
-# totals row between two rules. An area under another is drawn with the
-# branch characters of a tree. A row has the name of the area, the number
-# of reviews that touched it, and a bar for their share of all the reviews.
-# The totals row counts every review, whether it touched an area or not.
+# The output is a header row, a rule under it, one row for each area that a
+# review touched, and a totals row between two rules. An area under another
+# is drawn with the branch characters of a tree. A row has the name of the
+# area, the number of reviews that touched it, the lines added and removed
+# in it, and a bar for its share of all the reviews. The totals row counts
+# every review and every changed file, whether in an area or not.
 # `review_noun` is what the forge calls a review, and the header of the
-# count column is made from it.
+# count column is made from it. The count and the changes are right-aligned
+# under right-aligned headers, so the digits are in line down each column.
 #
-#   745 area/cli area/lib.forge
-#   746 area/lib.forge type/fix
-#   ->  Area         MRs    Heatmap
+#   review 745 area/cli area/lib.forge
+#   review 746 area/lib.forge type/fix
+#   change 12 3 lib.forge
+#   change 4 0 cli
+#   change 1 1
+#   ->  Area         MRs    Changes    Heatmap
 #       (a rule of dashes as wide as the table)
-#       cli          1      ██████████░░░░░░░░░░
-#       lib          2      ████████████████████
-#       └── forge    2      ████████████████████
+#       cli            1     +4  -0    ██████████░░░░░░░░░░
+#       lib            2    +12  -3    ████████████████████
+#       └── forge      2    +12  -3    ████████████████████
 #       (a rule)
-#       Total        2      ████████████████████
+#       Total          2    +17  -4    ████████████████████
 #       (a rule)
 
-function main(line, __fields, __count, __i) {
+function main(line, __fields, __count) {
   __count = split(line, __fields, " ")
-  if (__count == 0) {
-    return
+  if (__fields[1] == REVIEW) {
+    read_review(__fields, __count)
+  } else if (__fields[1] == CHANGE) {
+    read_change(__fields, __count)
   }
+}
 
+# Counts one review for each area among its labels. The fields are the word
+# review, the number of the review, then its labels.
+function read_review(fields, count, __i) {
   REVIEWS++
-  for (__i = 2; __i <= __count; __i++) {
-    if (is_area(__fields[__i])) {
-      touch_area(area_path(__fields[__i]), __fields[1])
+  for (__i = 3; __i <= count; __i++) {
+    if (is_area(fields[__i])) {
+      touch_area(area_path(fields[__i]), fields[2])
     }
+  }
+}
+
+# Adds the lines of one changed file to each of its areas and to the totals.
+# The fields are the word change, the lines added, the lines removed, then
+# the areas.
+function read_change(fields, count, __i) {
+  CHANGES++
+  ADDED_TOTAL += fields[2]
+  REMOVED_TOTAL += fields[3]
+  for (__i = 4; __i <= count; __i++) {
+    change_area(fields[__i], CHANGES, fields[2], fields[3])
   }
 }
 
@@ -49,13 +76,21 @@ function area_path(label) {
   return substr(label, length(area_prefix) + 1)
 }
 
-# Counts the review for the area at path and for each area above it.
-function touch_area(path, review, __parts, __depth, __i, __node) {
+# Fills nodes with the area at path and each area above it, from the top
+# down, and returns how many there are: "lib.forge" -> "lib", "lib.forge".
+function nodes_of(path, nodes, __parts, __depth, __i) {
   __depth = split(path, __parts, SEPARATOR_PATTERN)
-  __node = ""
   for (__i = 1; __i <= __depth; __i++) {
-    __node = (__i == 1) ? __parts[__i] : __node SEPARATOR __parts[__i]
-    touch_node(__node, review)
+    nodes[__i] = (__i == 1) ? __parts[__i] : nodes[__i - 1] SEPARATOR __parts[__i]
+  }
+  return __depth
+}
+
+# Counts the review for the area at path and for each area above it.
+function touch_area(path, review, __nodes, __depth, __i) {
+  __depth = nodes_of(path, __nodes)
+  for (__i = 1; __i <= __depth; __i++) {
+    touch_node(__nodes[__i], review)
   }
 }
 
@@ -70,6 +105,26 @@ function touch_node(node, review) {
     TOUCHED[node, review] = 1
     COUNT[node]++
   }
+}
+
+# Adds the lines of a changed file to the area at path and to each area
+# above it. `change` is the number of the changed file among all of them.
+function change_area(path, change, added, removed, __nodes, __depth, __i) {
+  __depth = nodes_of(path, __nodes)
+  for (__i = 1; __i <= __depth; __i++) {
+    change_node(__nodes[__i], change, added, removed)
+  }
+}
+
+# Adds the lines of a changed file to one node, once however many of the
+# file's areas are under the node.
+function change_node(node, change, added, removed) {
+  if ((node, change) in CHANGED) {
+    return
+  }
+  CHANGED[node, change] = 1
+  ADDED[node] += added
+  REMOVED[node] += removed
 }
 
 # Puts the nodes in tree order in ORDERED[1..NODES], by insertion: a node
@@ -192,6 +247,33 @@ function count_header(__words, __count, __i, __out) {
   return __out "s"
 }
 
+# Lines added as the changes column shows them: 120 -> "+120".
+function added_of(lines) {
+  return "+" (lines + 0)
+}
+
+# Lines removed as the changes column shows them: 45 -> "-45".
+function removed_of(lines) {
+  return "-" (lines + 0)
+}
+
+# Lines added and lines removed as the changes column shows them, each
+# right-aligned in its part of the column: 4 and 0 under a total of 17 and
+# 4 -> " +4  -0".
+function changes_of(added, removed) {
+  return sprintf("%" ADDED_WIDTH "s", added_of(added)) CHANGES_GAP sprintf("%" REMOVED_WIDTH "s", removed_of(removed))
+}
+
+# The changes of a node.
+function node_changes(node) {
+  return changes_of(ADDED[node], REMOVED[node])
+}
+
+# The changes of every changed file together.
+function total_changes() {
+  return changes_of(ADDED_TOTAL, REMOVED_TOTAL)
+}
+
 # The longer of two lengths.
 function longer(a, b) {
   return a > b ? a : b
@@ -222,31 +304,54 @@ function count_width(__i, __width) {
   return __width
 }
 
-# One row of the table: the area and the count, each as wide as its column,
-# then the heatmap. The area takes the number of columns given.
-function row_of(area, columns, count, heatmap) {
-  return padded(area, columns, AREA_WIDTH) GAP sprintf("%-" COUNT_WIDTH "s", count) GAP heatmap
+# The width of the lines added in the changes column. No row has more
+# lines added than the totals row, so the total is the longest.
+function added_width() {
+  return length(added_of(ADDED_TOTAL))
+}
+
+# The width of the lines removed in the changes column, which the total is
+# the longest of in the same way.
+function removed_width() {
+  return length(removed_of(REMOVED_TOTAL))
+}
+
+# The width of the changes column: the longer of its header and the total,
+# which no row is longer than.
+function changes_width() {
+  return longer(length(HEADER_CHANGES), length(total_changes()))
+}
+
+# One row of the table: the area, then the count and the changes, each
+# right-aligned in its column, then the heatmap. The area takes the number
+# of columns given.
+function row_of(area, columns, count, changes, heatmap) {
+  return padded(area, columns, AREA_WIDTH) GAP \
+    sprintf("%" COUNT_WIDTH "s", count) GAP \
+    sprintf("%" CHANGES_WIDTH "s", changes) GAP \
+    heatmap
 }
 
 # The row of a node.
 function node_row(node) {
-  return row_of(label_of(node), label_width(node), COUNT[node], bar_of(COUNT[node]))
+  return row_of(label_of(node), label_width(node), COUNT[node], node_changes(node), bar_of(COUNT[node]))
 }
 
 # A row whose first cell is plain text: the header or the totals.
-function plain_row(text, count, heatmap) {
-  return row_of(text, length(text), count, heatmap)
+function plain_row(text, count, changes, heatmap) {
+  return row_of(text, length(text), count, changes, heatmap)
 }
 
 # A rule as wide as the table.
 function rule() {
-  return repeated(RULE, AREA_WIDTH + COUNT_WIDTH + BAR_WIDTH + 2 * length(GAP))
+  return repeated(RULE, AREA_WIDTH + COUNT_WIDTH + CHANGES_WIDTH + BAR_WIDTH + 3 * length(GAP))
 }
 
-# Prints the totals row between two rules: every review, and a full bar.
+# Prints the totals row between two rules: every review, every changed
+# file, and a full bar.
 function print_total() {
   print rule()
-  print plain_row(TOTAL, REVIEWS, bar_of(REVIEWS))
+  print plain_row(TOTAL, REVIEWS, total_changes(), bar_of(REVIEWS))
   print rule()
 }
 
@@ -261,8 +366,11 @@ function print_table(__i) {
   mark_last_children()
   AREA_WIDTH = area_width()
   COUNT_WIDTH = count_width()
+  ADDED_WIDTH = added_width()
+  REMOVED_WIDTH = removed_width()
+  CHANGES_WIDTH = changes_width()
 
-  print plain_row(HEADER_AREA, count_header(), HEADER_HEATMAP)
+  print plain_row(HEADER_AREA, count_header(), HEADER_CHANGES, HEADER_HEATMAP)
   print rule()
   for (__i = 1; __i <= NODES; __i++) {
     print node_row(ORDERED[__i])
@@ -277,8 +385,12 @@ BEGIN {
   FILLED = "█"
   EMPTY = "░"
   GAP = "    "
+  CHANGES_GAP = "  "
   RULE = "-"
+  REVIEW = "review"
+  CHANGE = "change"
   HEADER_AREA = "Area"
+  HEADER_CHANGES = "Changes"
   HEADER_HEATMAP = "Heatmap"
   TOTAL = "Total"
   TREE_BRANCH = "├── "
