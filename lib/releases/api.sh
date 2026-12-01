@@ -222,7 +222,7 @@ releases__should_skip_code_review() {
 :<<'PUB_FUN'
 Builds a markdown document (JSON array of lines) from grouped review entries:
 the date, each group that has entries, and an "Areas affected" section with
-the tree releases__areas__tree prints for the entries.
+the table releases__areas__tree prints for the entries.
 
 Usage: releases__build_release_doc "\$grouped_json" "\$date_string"
 
@@ -250,9 +250,8 @@ releases__build_release_doc() {
 : <<'FUN'
 Answers in the variable $1 with the document $2 and the "Areas affected"
 section added for the entries of $3, the struct releases__group_code_reviews
-prints: how many reviews the notes list, and the tree of their areas in a
-code block. The answer is the document as it is when no entry has an area
-label.
+prints: the table of their areas in a code block. The answer is the document
+as it is when no entry has an area label.
 FUN
 __releases__with_areas() {
   __releases__with_areas__doc="$2"
@@ -264,34 +263,13 @@ __releases__with_areas() {
     return 0
   fi
 
-  @len __releases__with_areas__count "$__releases__with_areas__entries"
-  __releases__review_count __releases__with_areas__total "$__releases__with_areas__count" || return 1
   __releases__with_areas__doc="$(markdown__h2 "$__releases__with_areas__doc" "Areas affected")"
-  __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
-  __releases__with_areas__doc="$(markdown__line "$__releases__with_areas__doc" "$__releases__with_areas__total")"
   __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
   __releases__with_areas__doc="$(markdown__code_start "$__releases__with_areas__doc" "")"
   __releases__with_areas__doc="$(markdown__line "$__releases__with_areas__doc" "$__releases__with_areas__tree")"
   __releases__with_areas__doc="$(markdown__code_end "$__releases__with_areas__doc")"
   __releases__with_areas__doc="$(markdown__nl "$__releases__with_areas__doc")"
   @copy "$1" "$__releases__with_areas__doc"
-}
-
-: <<'FUN'
-Answers in the variable $1 with the number of reviews $2 and what the forge
-on the run calls a review. Fails when the forge's adaptor does not say.
-
-  __releases__review_count total 218  ->  total="218 merge requests"   on GitLab
-  __releases__review_count total 1    ->  total="1 pull request"       on Forgejo or GitHub
-FUN
-__releases__review_count() {
-  forge__review_noun __releases__review_count__noun || return 1
-
-  if [ "$2" -eq 1 ]; then
-    @copy "$1" "$2 $__releases__review_count__noun"
-  else
-    @copy "$1" "$2 ${__releases__review_count__noun}s"
-  fi
 }
 
 :<<'PUB_FUN'

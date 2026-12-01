@@ -6,10 +6,12 @@
 # and its name is a path: area/lib.forge is forge under lib. A review counts
 # once for an area and once for each area above it.
 #
-# The output is a header row, a rule under it, and one row for each area:
-# its name, the number of reviews that touched it, and a bar for their share
-# of all the reviews. `review_noun` is what the forge calls a review, and the
-# header of the count column is made from it.
+# The output is a header row, a rule under it, one row for each area, and a
+# totals row between two rules. A row has the name of the area, the number
+# of reviews that touched it, and a bar for their share of all the reviews.
+# The totals row counts every review, whether it touched an area or not.
+# `review_noun` is what the forge calls a review, and the header of the
+# count column is made from it.
 #
 #   745 area/cli area/lib.forge
 #   746 area/lib.forge type/fix
@@ -18,6 +20,9 @@
 #       cli        1      ██████████░░░░░░░░░░
 #       lib        2      ████████████████████
 #         forge    2      ████████████████████
+#       (a rule)
+#       Total      2      ████████████████████
+#       (a rule)
 
 function main(line, __fields, __count, __i) {
   __count = split(line, __fields, " ")
@@ -126,10 +131,15 @@ function count_header(__words, __count, __i, __out) {
   return __out "s"
 }
 
-# The width of the area column: the longest of its header and the indented
-# names.
+# The longer of two lengths.
+function longer(a, b) {
+  return a > b ? a : b
+}
+
+# The width of the area column: the longest of its header, the label of the
+# totals row and the indented names.
 function area_width(__i, __width, __length) {
-  __width = length(HEADER_AREA)
+  __width = longer(length(HEADER_AREA), length(TOTAL))
   for (__i = 1; __i <= NODES; __i++) {
     __length = length(label_of(NODE[__i]))
     if (__length > __width) {
@@ -139,9 +149,10 @@ function area_width(__i, __width, __length) {
   return __width
 }
 
-# The width of the count column: the longest of its header and the counts.
+# The width of the count column: the longest of its header, the total and
+# the counts.
 function count_width(__i, __width) {
-  __width = length(count_header())
+  __width = longer(length(count_header()), length(REVIEWS ""))
   for (__i = 1; __i <= NODES; __i++) {
     if (length(COUNT[NODE[__i]] "") > __width) {
       __width = length(COUNT[NODE[__i]] "")
@@ -161,8 +172,15 @@ function rule() {
   return repeated(RULE, AREA_WIDTH + COUNT_WIDTH + BAR_WIDTH + 2 * length(GAP))
 }
 
-# Prints the table: the header, a rule, and every node in tree order. Prints
-# nothing when no review touched an area.
+# Prints the totals row between two rules: every review, and a full bar.
+function print_total() {
+  print rule()
+  print row_of(TOTAL, REVIEWS, bar_of(REVIEWS))
+  print rule()
+}
+
+# Prints the table: the header, a rule, every node in tree order, and the
+# totals row. Prints nothing when no review touched an area.
 function print_table(__i) {
   if (NODES == 0) {
     return
@@ -177,6 +195,7 @@ function print_table(__i) {
   for (__i = 1; __i <= NODES; __i++) {
     print row_of(label_of(ORDERED[__i]), COUNT[ORDERED[__i]], bar_of(COUNT[ORDERED[__i]]))
   }
+  print_total()
 }
 
 BEGIN {
@@ -189,6 +208,7 @@ BEGIN {
   RULE = "-"
   HEADER_AREA = "Area"
   HEADER_HEATMAP = "Heatmap"
+  TOTAL = "Total"
 }
 
 END {
