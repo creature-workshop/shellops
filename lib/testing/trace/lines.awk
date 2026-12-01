@@ -136,6 +136,11 @@ function is_clone(syscall) {
   return syscall ~ /^(clone|clone3|fork|vfork)$/
 }
 
+# Whether the syscall asks for a file's metadata without opening the file.
+function is_stat(syscall) {
+  return syscall ~ /^(stat|lstat|stat64|lstat64|newfstatat|fstatat64|statx)$/
+}
+
 # The child a successful clone returned, or nothing.
 function clone_child(result) {
   if (result ~ /^[0-9]+$/) {

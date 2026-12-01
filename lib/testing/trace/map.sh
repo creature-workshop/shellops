@@ -51,7 +51,7 @@ file traced, so a run cut short leaves the map it had, and a run on a
 budget stops between two files once it is spent. Fails when the host
 cannot trace; stops, keeping what it has, when a test's run ends by a
 signal, since what that test read is incomplete. A failing test still
-records what it read, with its status.
+records what it read, with its status. Refreshes the index first so comparisons against it are not recorded as reads.
 
   testing__trace__map "$suites" "$prior" "" "$SHELLOPS_DIR/cli/test" suite
   ->  {"commit": "9fa43442...", "recorded_at": "2026-09-18T20:00:00Z",
@@ -81,6 +81,7 @@ testing__trace__map() {
     return 1
   fi
 
+  git__index__refresh "$PROJ" || true
   __testing__trace__map__at="$(__testing__trace__map__commit)"
   @entries __testing__trace__map__entries "$__testing__trace__map__all"
   @obj __testing__trace__map__empty

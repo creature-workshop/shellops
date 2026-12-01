@@ -112,6 +112,31 @@ field() {
   refute_line --partial "wait4"
 }
 
+# The index fixture trace's facts: a git process that stats files, opens
+# one, and starts a child that goes on to run bash.
+index_facts() {
+  __testing__trace__facts \
+    "$FIXTURES/index.fixture.txt" \
+    /proj \
+    /proj \
+    "$FIXTURES/tracked.fixture.txt"
+}
+
+@test "facts: a stat that git makes is neither a read nor a probe, in git or in a child still running git, even one written before the clone that started it returned" {
+  run index_facts
+  assert_success
+  refute_line --partial "lib/a.sh"
+  refute_line --partial "lib/missing.sh"
+  refute_line --partial "rel.sh"
+}
+
+@test "facts: a file git opens is a read, and so is a file its child stats once the child runs another program" {
+  run index_facts
+  assert_success
+  assert_line "$(printf 'read\tlib/e.sh')"
+  assert_line "$(printf 'read\tlib/b/c.sh')"
+}
+
 # The hand-off fixture trace's facts for test/x.bats's runner.
 runner_facts() {
   __testing__trace__facts \
