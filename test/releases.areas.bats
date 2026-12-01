@@ -14,14 +14,14 @@ setup() {
 @test "releases__areas__tree: a header row in Title Case, a rule, each area under its parent with its count and bar, then a totals row between two rules" {
   run printing releases__areas__tree '[{"review_number":"745","labels":["area/cli","area/lib.forge"]},{"review_number":"746","labels":["area/lib.forge","type/fix"]}]'
   assert_success
-  assert_line --index 0 "Area       MRs    Heatmap"
-  assert_line --index 1 "--------------------------------------"
-  assert_line --index 2 "cli        1      ██████████░░░░░░░░░░"
-  assert_line --index 3 "lib        2      ████████████████████"
-  assert_line --index 4 "  forge    2      ████████████████████"
-  assert_line --index 5 "--------------------------------------"
-  assert_line --index 6 "Total      2      ████████████████████"
-  assert_line --index 7 "--------------------------------------"
+  assert_line --index 0 "Area         MRs    Heatmap"
+  assert_line --index 1 "----------------------------------------"
+  assert_line --index 2 "cli          1      ██████████░░░░░░░░░░"
+  assert_line --index 3 "lib          2      ████████████████████"
+  assert_line --index 4 "└── forge    2      ████████████████████"
+  assert_line --index 5 "----------------------------------------"
+  assert_line --index 6 "Total        2      ████████████████████"
+  assert_line --index 7 "----------------------------------------"
 }
 
 @test "releases__areas__tree: the header of the count column is made from what the forge calls a review" {
@@ -33,20 +33,20 @@ setup() {
   assert_line --index 0 "Area     PRs    Heatmap"
 }
 
-@test "releases__areas__tree: lists the areas in alphabetical order, with the children of a node directly under it" {
+@test "releases__areas__tree: lists the areas in alphabetical order, and draws the children of a node under it as a tree" {
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/lib-extra","area/lib.forge","area/cli","area/lib.areas"]}]'
   assert_success
   assert_line --index 2 --regexp '^cli '
   assert_line --index 3 --regexp '^lib '
-  assert_line --index 4 --regexp '^  areas '
-  assert_line --index 5 --regexp '^  forge '
+  assert_line --index 4 --regexp '^├── areas '
+  assert_line --index 5 --regexp '^└── forge '
   assert_line --index 6 --regexp '^lib-extra '
 }
 
 @test "releases__areas__tree: counts a review once for an area, however many of its labels are under that area" {
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/lib.forge","area/lib.git","area/lib"]}]'
   assert_success
-  assert_line --index 2 "lib        1      ████████████████████"
+  assert_line --index 2 "lib          1      ████████████████████"
 }
 
 @test "releases__areas__tree: the bar is the share of all the reviews that touched the area" {
