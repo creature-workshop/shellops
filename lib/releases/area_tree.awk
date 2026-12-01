@@ -1,19 +1,23 @@
-# Prints the areas a release touched as a tree, in alphabetical order.
+# Prints a table of the areas a release touched, as a tree in alphabetical
+# order.
 #
-# Each input line is one review: its reference, then its labels, separated
-# by spaces. A label that starts with the prefix in `area_prefix` is an
-# area, and its name is a path: area/lib.forge is forge under lib. A review
-# counts once for an area and once for each area above it.
+# Each input line is one review: its number, then its labels, separated by
+# spaces. A label that starts with the prefix in `area_prefix` is an area,
+# and its name is a path: area/lib.forge is forge under lib. A review counts
+# once for an area and once for each area above it.
 #
-# Each output line is one node: its name, the number of reviews that touched
-# it, and a bar for their share of all the reviews. A node with no children
-# also names its reviews when it has NAMED or fewer.
+# The output is a header row, a rule under it, and one row for each area:
+# its name, the number of reviews that touched it, and a bar for their share
+# of all the reviews. `review_noun` is what the forge calls a review, and the
+# header of the count column is made from it.
 #
-#   !745 area/cli area/lib.forge
-#   !746 area/lib.forge type/fix
-#   ->  cli      1  ██████████░░░░░░░░░░  !745
-#       lib      2  ████████████████████
-#         forge  2  ████████████████████  !745 !746
+#   745 area/cli area/lib.forge
+#   746 area/lib.forge type/fix
+#   ->  Area     MRs  Heatmap
+#       (a rule of dashes as wide as the table)
+#       cli      1    ██████████░░░░░░░░░░
+#       lib      2    ████████████████████
+#         forge  2    ████████████████████
 
 function main(line, __fields, __count, __i) {
   __count = split(line, __fields, " ")
@@ -44,9 +48,6 @@ function touch_area(path, review, __parts, __depth, __i, __node) {
   __depth = split(path, __parts, SEPARATOR_PATTERN)
   __node = ""
   for (__i = 1; __i <= __depth; __i++) {
-    if (__i > 1) {
-      HAS_CHILDREN[__node] = 1
-    }
     __node = (__i == 1) ? __parts[__i] : __node SEPARATOR __parts[__i]
     touch_node(__node, review)
   }
@@ -62,7 +63,6 @@ function touch_node(node, review) {
   if (!((node, review) in TOUCHED)) {
     TOUCHED[node, review] = 1
     COUNT[node]++
-    TOUCHED_BY[node, COUNT[node]] = review
   }
 }
 
@@ -115,40 +115,21 @@ function bar_of(count, __filled) {
   return repeated(FILLED, __filled) repeated(EMPTY, BAR_WIDTH - __filled)
 }
 
-# The number in a review reference: "!745" -> 745.
-function review_number(review, __digits) {
-  __digits = review
-  gsub(/[^0-9]/, "", __digits)
-  return __digits + 0
-}
-
-# The references of the reviews that touched the node, the lowest number
-# first, with a space between two of them.
-function reviews_of(node, __sorted, __i, __place, __out) {
-  for (__i = 1; __i <= COUNT[node]; __i++) {
-    __place = __i
-    while (__place > 1 && review_number(TOUCHED_BY[node, __i]) < review_number(__sorted[__place - 1])) {
-      __sorted[__place] = __sorted[__place - 1]
-      __place--
-    }
-    __sorted[__place] = TOUCHED_BY[node, __i]
+# The header of the count column: the first letter of each word of what the
+# forge calls a review, in upper case, and an s. "merge request" -> "MRs".
+function count_header(__words, __count, __i, __out) {
+  __count = split(review_noun, __words, " ")
+  __out = ""
+  for (__i = 1; __i <= __count; __i++) {
+    __out = __out toupper(substr(__words[__i], 1, 1))
   }
-
-  __out = __sorted[1]
-  for (__i = 2; __i <= COUNT[node]; __i++) {
-    __out = __out " " __sorted[__i]
-  }
-  return __out
+  return __out "s"
 }
 
-# Whether the node's line names its reviews.
-function names_reviews(node) {
-  return !(node in HAS_CHILDREN) && COUNT[node] <= NAMED
-}
-
-# The width of the name column: the longest indented name.
-function name_width(__i, __width, __length) {
-  __width = 0
+# The width of the area column: the longest of its header and the indented
+# names.
+function area_width(__i, __width, __length) {
+  __width = length(HEADER_AREA)
   for (__i = 1; __i <= NODES; __i++) {
     __length = length(label_of(NODE[__i]))
     if (__length > __width) {
@@ -158,9 +139,9 @@ function name_width(__i, __width, __length) {
   return __width
 }
 
-# The width of the count column: the digits of the largest count.
+# The width of the count column: the longest of its header and the counts.
 function count_width(__i, __width) {
-  __width = 1
+  __width = length(count_header())
   for (__i = 1; __i <= NODES; __i++) {
     if (length(COUNT[NODE[__i]] "") > __width) {
       __width = length(COUNT[NODE[__i]] "")
@@ -169,22 +150,32 @@ function count_width(__i, __width) {
   return __width
 }
 
-# Prints one node's line.
-function print_node(node, names, counts, __line) {
-  __line = sprintf("%-" names "s  %" counts "d  %s", label_of(node), COUNT[node], bar_of(COUNT[node]))
-  if (names_reviews(node)) {
-    __line = __line "  " reviews_of(node)
-  }
-  print __line
+# One row of the table: the area and the count, each as wide as its column,
+# then the heatmap.
+function row_of(area, count, heatmap) {
+  return sprintf("%-" AREA_WIDTH "s" GAP "%-" COUNT_WIDTH "s" GAP "%s", area, count, heatmap)
 }
 
-# Prints every node in tree order.
-function print_tree(__i, __names, __counts) {
+# A rule as wide as the table.
+function rule() {
+  return repeated(RULE, AREA_WIDTH + COUNT_WIDTH + BAR_WIDTH + 2 * length(GAP))
+}
+
+# Prints the table: the header, a rule, and every node in tree order. Prints
+# nothing when no review touched an area.
+function print_table(__i) {
+  if (NODES == 0) {
+    return
+  }
+
   sort_nodes()
-  __names = name_width()
-  __counts = count_width()
+  AREA_WIDTH = area_width()
+  COUNT_WIDTH = count_width()
+
+  print row_of(HEADER_AREA, count_header(), HEADER_HEATMAP)
+  print rule()
   for (__i = 1; __i <= NODES; __i++) {
-    print_node(ORDERED[__i], __names, __counts)
+    print row_of(label_of(ORDERED[__i]), COUNT[ORDERED[__i]], bar_of(COUNT[ORDERED[__i]]))
   }
 }
 
@@ -192,13 +183,16 @@ BEGIN {
   SEPARATOR = "."
   SEPARATOR_PATTERN = "[.]"
   BAR_WIDTH = 20
-  NAMED = 3
   FILLED = "█"
   EMPTY = "░"
+  GAP = "  "
+  RULE = "-"
+  HEADER_AREA = "Area"
+  HEADER_HEATMAP = "Heatmap"
 }
 
 END {
-  print_tree()
+  print_table()
 }
 
 { main($0) }
