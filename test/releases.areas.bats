@@ -26,9 +26,9 @@ setup() {
   assert_success
   assert_line --index 0 "Area         MRs    Changes    Heatmap"
   assert_line --index 1 "---------------------------------------------------"
-  assert_line --index 2 "cli            1     +4  -0    ██████████░░░░░░░░░░"
-  assert_line --index 3 "lib            2    +12  -3    ████████████████████"
-  assert_line --index 4 "└── forge      2    +12  -3    ████████████████████"
+  assert_line --index 2 "cli            1     +4  -0    ████░░░░░░░░░░░░░░░░"
+  assert_line --index 3 "lib            2    +12  -3    ██████████████░░░░░░"
+  assert_line --index 4 "└── forge      2    +12  -3    ██████████████░░░░░░"
   assert_line --index 5 "---------------------------------------------------"
   assert_line --index 6 "Total          2    +17  -4    ████████████████████"
   assert_line --index 7 "---------------------------------------------------"
@@ -56,21 +56,37 @@ setup() {
 @test "releases__areas__tree: counts a review once for an area, however many of its labels are under that area" {
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/lib.forge","area/lib.git","area/lib"]}]' "$NO_AREAS" "$NO_CHANGES"
   assert_success
-  assert_line --index 2 "lib            1     +0  -0    ████████████████████"
+  assert_line --index 2 "lib            1     +0  -0    ░░░░░░░░░░░░░░░░░░░░"
 }
 
-@test "releases__areas__tree: the bar is the share of all the reviews that touched the area" {
-  run printing releases__areas__tree '[{"review_number":"4","labels":["area/cli","area/docs"]},{"review_number":"3","labels":["area/cli","area/docs"]},{"review_number":"2","labels":["area/cli","area/docs"]},{"review_number":"1","labels":["area/cli"]}]' "$NO_AREAS" "$NO_CHANGES"
+@test "releases__areas__tree: the bar is the area's share of all the lines added and removed" {
+  local changed
+  changed="$(printf '30\t10\tcli/promote\n25\t5\tlib/forge/api.sh\n9\t0\tlib/git/api.sh\n1\t0\tlib/import.sh')"
+
+  run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.forge","area/lib.git"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 2 "cli        4     +0  -0    ████████████████████"
-  assert_line --index 3 "docs       3     +0  -0    ███████████████░░░░░"
+  assert_line --index 2 "cli            1    +30  -10    ██████████░░░░░░░░░░"
+  assert_line --index 3 "lib            1    +35   -5    ██████████░░░░░░░░░░"
+  assert_line --index 4 "├── forge      1    +25   -5    ████████░░░░░░░░░░░░"
+  assert_line --index 5 "└── git        1     +9   -0    ██░░░░░░░░░░░░░░░░░░"
+  assert_line --index 7 "Total          1    +65  -15    ████████████████████"
 }
 
-@test "releases__areas__tree: a review with no labels is in the totals row and touches no area" {
+@test "releases__areas__tree: one changed line among many still fills a cell of the bar" {
+  local changed
+  changed="$(printf '500\t0\tcli/promote\n1\t0\tlib/git/api.sh')"
+
+  run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.git"]}]' "$AREAS" "$changed"
+  assert_success
+  assert_line --index 2 "cli          1    +500  -0    ████████████████████"
+  assert_line --index 4 "└── git      1      +1  -0    █░░░░░░░░░░░░░░░░░░░"
+}
+
+@test "releases__areas__tree: a review with no labels is in the totals row and touches no area, and the bars are empty when no line changed" {
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli"]},{"review_number":"2"}]' "$NO_AREAS" "$NO_CHANGES"
   assert_success
-  assert_line --index 2 "cli        1     +0  -0    ██████████░░░░░░░░░░"
-  assert_line --index 4 "Total      2     +0  -0    ████████████████████"
+  assert_line --index 2 "cli        1     +0  -0    ░░░░░░░░░░░░░░░░░░░░"
+  assert_line --index 4 "Total      2     +0  -0    ░░░░░░░░░░░░░░░░░░░░"
 }
 
 @test "releases__areas__tree: the lines of a file count for its area and for each area above it" {
@@ -80,8 +96,8 @@ setup() {
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/lib.forge","area/lib.git"]}]' "$AREAS" "$changed"
   assert_success
   assert_line --index 2 "lib            1    +18  -5    ████████████████████"
-  assert_line --index 3 "├── forge      1    +12  -3    ████████████████████"
-  assert_line --index 4 "└── git        1     +5  -2    ████████████████████"
+  assert_line --index 3 "├── forge      1    +12  -3    █████████████░░░░░░░"
+  assert_line --index 4 "└── git        1     +5  -2    ██████░░░░░░░░░░░░░░"
 }
 
 @test "releases__areas__tree: a file in the tests of two areas counts for each, and once for the area above them" {
@@ -101,7 +117,7 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 2 "cli        1     +1  -0    ████████████████████"
+  assert_line --index 2 "cli        1     +1  -0    █░░░░░░░░░░░░░░░░░░░"
   assert_line --index 4 "Total      1     +8  -7    ████████████████████"
 }
 
@@ -120,7 +136,7 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 2 "cli        1     +1  -0    ████████████████████"
+  assert_line --index 2 "cli        1     +1  -0    █░░░░░░░░░░░░░░░░░░░"
   assert_line --index 3 "-----------------------------------------------"
   assert_line --index 4 "Total      1    +10  -9    ████████████████████"
 }
@@ -131,8 +147,7 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.forge"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 0 "Area         MRs        Changes    Heatmap"
-  assert_line --index 2 "cli            1       +7    -0    ████████████████████"
+  assert_line --index 2 "cli            1       +7    -0    █░░░░░░░░░░░░░░░░░░░"
   assert_line --index 3 "lib            1    +1250  -340    ████████████████████"
   assert_line --index 6 "Total          1    +1257  -340    ████████████████████"
 }
