@@ -1,7 +1,6 @@
 # Prints the areas that changed files belong to, as a list of names in
-# byte order, each once. A file belongs to the area whose source covers it
-# most specifically, and when no source covers it, to every area that lists
-# it among its tests. Loaded after testing.awk.
+# byte order, each once. Loaded after testing.awk, whose areas_for_file
+# says which areas a file belongs to.
 #
 # Input: the areas, and ahead of them, with --with, the changed files.
 
@@ -10,16 +9,10 @@ function main(line) {
 }
 
 # Adds the areas of one file to NAMES.
-function add_areas_of(file, __area) {
-  if (source_area(ROOT, file)) {
-    NAMES[++COUNT] = SOURCE_AREA
-    return
-  }
-
-  for (__area = NODE_FIRST[ROOT]; __area != 0; __area = NODE_NEXT[__area]) {
-    if (in_tests(__area, file)) {
-      NAMES[++COUNT] = name_of(__area)
-    }
+function add_areas_of(file, __names, __count, __i) {
+  __count = areas_for_file(ROOT, file, __names)
+  for (__i = 1; __i <= __count; __i++) {
+    NAMES[++COUNT] = __names[__i]
   }
 }
 

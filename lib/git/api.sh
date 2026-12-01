@@ -298,6 +298,35 @@ git__diff_name_status() {
   git -C "$(__git__repo)" diff --name-status --no-renames "$1" "$2"
 }
 
+: <<'PUB_FUN'
+Writes into the variable named first the lines that the commits of <range>
+added and removed: one "<added>TAB<removed>TAB<path>" line for each file
+that a commit changed. It follows the first parent, so a merge commit counts
+what it merged, and it leaves out every commit whose message matches the
+regular expression <skipped>. A binary file has - for both numbers.
+
+  git__changed_lines lines 0.67.0..main '^Release-Record: '
+    ->  lines is:
+        12	3	lib/git/api.sh
+        40	0	test/git.api.bats
+
+Usage: git__changed_lines <result> <range> <skipped>
+PUB_FUN
+git__changed_lines() {
+  __git__changed_lines__repo="$(__git__repo)"
+  __git__changed_lines__lines="$(git -C "$__git__changed_lines__repo" log \
+    -m \
+    --first-parent \
+    --no-renames \
+    --numstat \
+    --format= \
+    --invert-grep \
+    --grep="$3" \
+    "$2"
+  )" || return 1
+  @copy "$1" "$__git__changed_lines__lines"
+}
+
 :<<'PUB_FUN'
 List the paths git reports as added (status A) on the head side since base
 diverged. A rename or copy is not an addition, so it is excluded.

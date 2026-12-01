@@ -212,6 +212,24 @@ function source_area(areas, file, __area, __path, __longest, __found) {
   return __found
 }
 
+# Fills names with the areas a file belongs to and returns how many there
+# are: the area whose source covers the file most specifically, and when no
+# source covers it, every area that lists it among its tests.
+function areas_for_file(areas, file, names, __area, __count) {
+  if (source_area(areas, file)) {
+    names[1] = SOURCE_AREA
+    return 1
+  }
+
+  __count = 0
+  for (__area = NODE_FIRST[areas]; __area != 0; __area = NODE_NEXT[__area]) {
+    if (in_tests(__area, file)) {
+      names[++__count] = name_of(__area)
+    }
+  }
+  return __count
+}
+
 # The tests of an area as a map of suite to files, and no node when the
 # area has no tests block or one that is not a map.
 function normalized_tests(area, __tests) {

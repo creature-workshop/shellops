@@ -187,6 +187,53 @@ commit() {
   assert_output "$(printf 'M\tlib/a.sh\nD\tlib/b.sh\nD\tlib/d.sh\nA\tlib/moved.sh\nA\tlib/new.sh')"
 }
 
+@test "git__changed_lines: one added-removed-path line for each file a commit changed, a merge counted as what it merged" {
+  printf 'a\n' > "$REPO/a.txt"
+  git -C "$REPO" add -A
+  commit "base"
+  local base
+  base="$(git -C "$REPO" rev-parse HEAD)"
+  git -C "$REPO" checkout -q -b topic
+  printf 'a\nb\nc\n' > "$REPO/a.txt"
+  git -C "$REPO" add -A
+  commit "more lines"
+  git -C "$REPO" checkout -q main
+  git -C "$REPO" merge -q --no-ff -m "Merge branch 'topic'" topic
+  printf 'n\n' > "$REPO/new.txt"
+  git -C "$REPO" add -A
+  commit "a new file"
+
+  run printing git__changed_lines "$base..HEAD" '^Release-Record: '
+
+  assert_success
+  assert_output "$(printf '1\t0\tnew.txt\n2\t0\ta.txt')"
+}
+
+@test "git__changed_lines: leaves out a commit whose message matches the pattern" {
+  commit "base"
+  local base
+  base="$(git -C "$REPO" rev-parse HEAD)"
+  printf 'a\n' > "$REPO/a.txt"
+  git -C "$REPO" add -A
+  commit "a file"
+  printf '1\n' > "$REPO/version"
+  git -C "$REPO" add -A
+  commit "chore: release 1" "Release-Record: 1"
+
+  run printing git__changed_lines "$base..HEAD" '^Release-Record: '
+
+  assert_success
+  assert_output "$(printf '1\t0\ta.txt')"
+}
+
+@test "git__changed_lines: fails for a range that git cannot resolve" {
+  commit "base"
+
+  run printing git__changed_lines "no-such-ref..HEAD" '^Release-Record: '
+
+  assert_failure
+}
+
 @test "git__current_branch: reads the checked-out branch" {
   commit "initial"
   git -C "$REPO" switch -q -c feat/some-slug

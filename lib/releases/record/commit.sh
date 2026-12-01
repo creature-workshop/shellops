@@ -42,6 +42,18 @@ releases__record__trailer() {
 }
 
 : <<'PUB_FUN'
+Writes into the variable named first a regular expression that matches the
+trailer line of every record commit, whichever version the commit records.
+
+  releases__record__trailer_pattern pattern  ->  pattern='^Release-Record: '
+
+Usage: releases__record__trailer_pattern <result>
+PUB_FUN
+releases__record__trailer_pattern() {
+  @copy "$1" "^$__releases__record__TRAILER: "
+}
+
+: <<'PUB_FUN'
 Prints the version that the commit at <ref> records, read from its
 trailer. Prints nothing when the commit is not a record, that is, when its
 message has no such trailer. Fails when <ref> resolves to no commit.

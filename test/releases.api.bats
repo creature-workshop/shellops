@@ -11,6 +11,11 @@ setup() {
   forge__review_ref() { printf '!%s\n' "$1"; }
   # shellcheck disable=SC2317
   forge__review_noun() { @copy "$1" 'merge request'; }
+  # The repository of these tests declares no areas, unless a test says so.
+  # shellcheck disable=SC2317
+  areas__load_areas_config() { :; }
+
+  NO_CHANGES=''
 }
 
 @test "releases__load_release_config: returns consumer config when file exists" {
@@ -355,7 +360,7 @@ make_pr() {
     '.Maintenance' '[]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15" "$NO_CHANGES")"
   run markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-01-15"
@@ -368,7 +373,14 @@ make_pr() {
   assert_struct '[{"title":"a"},{"title":"b"},{"title":"c"}]'
 }
 
-@test "releases__build_release_doc: adds an Areas affected section with the table of the entries' areas" {
+@test "releases__build_release_doc: adds an Areas affected section with the table of the entries' areas, the changed lines counted by the areas the repository declares" {
+  # shellcheck disable=SC2317
+  areas__load_areas_config() {
+    printf '%s\n' '{"areas":{"cli":{"source":"cli"},"lib":{"source":"lib","areas":{"forge":{"source":"lib/forge"}}}}}'
+  }
+  local changed
+  changed="$(printf '4\t0\tcli/promote\n12\t3\tlib/forge/api.sh\n1\t1\tREADME.md')"
+
   local grouped
   @set grouped "{}" \
     '.Critical' '[]' \
@@ -376,15 +388,15 @@ make_pr() {
     '.Maintenance' '[{"title":"Tidy","review_number":"11","author":"dev","labels":["area/lib.forge"],"inline_labels":[]}]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15" "$changed")"
   run --keep-empty-lines markdown__render "$doc"
 
   assert_line "## Areas affected"
-  assert_line "Area         MRs    Heatmap"
-  assert_line "cli          1      ██████████░░░░░░░░░░"
-  assert_line "lib          2      ████████████████████"
-  assert_line "└── forge    2      ████████████████████"
-  assert_line "Total        2      ████████████████████"
+  assert_line "Area         MRs    Changes    Heatmap"
+  assert_line "cli            1     +4  -0    ██████████░░░░░░░░░░"
+  assert_line "lib            2    +12  -3    ████████████████████"
+  assert_line "└── forge      2    +12  -3    ████████████████████"
+  assert_line "Total          2    +17  -4    ████████████████████"
 }
 
 @test "releases__build_release_doc: has no Areas affected section when no entry has an area label" {
@@ -395,7 +407,7 @@ make_pr() {
     '.Maintenance' '[]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15" "$NO_CHANGES")"
   run markdown__render "$doc"
 
   refute_output --partial "Areas affected"
@@ -415,7 +427,7 @@ make_pr() {
     '.Maintenance' '[]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "2025-01-15")"
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15" "$NO_CHANGES")"
   run --keep-empty-lines markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-01-15"
@@ -444,7 +456,7 @@ make_pr() {
     '.Maintenance' '[]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "2025-06-01")"
+  doc="$(releases__build_release_doc "$grouped" "2025-06-01" "$NO_CHANGES")"
   run --keep-empty-lines markdown__render "$doc"
 
   assert_line --index 0 "Released on 2025-06-01"
@@ -462,7 +474,7 @@ make_pr() {
     '.Maintenance' '[]'
 
   local doc
-  doc="$(releases__build_release_doc "$grouped" "March 4, 2026")"
+  doc="$(releases__build_release_doc "$grouped" "March 4, 2026" "$NO_CHANGES")"
   run markdown__render "$doc"
 
   assert_line --index 0 "Released on March 4, 2026"

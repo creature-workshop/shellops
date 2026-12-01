@@ -64,6 +64,11 @@ origin_tag_commit() {
   assert_output "Release-Record: 1.2.0-rc.1"
 }
 
+@test "releases__record__trailer_pattern: a pattern that matches the trailer line of any version" {
+  run printing releases__record__trailer_pattern
+  assert_output "^Release-Record: "
+}
+
 @test "releases__record__at: the version the record at the tip carries, and nothing for a merge" {
   assert_equal "$(releases__record__at main)" "1.2.0-dev.7"
   assert_equal "$(releases__record__at "$MERGE")" ""

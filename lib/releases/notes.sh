@@ -5,6 +5,7 @@ import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/record/commit.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
 : <<'MODULE'
@@ -45,8 +46,33 @@ releases__release_notes_between() {
   __releases__release_notes_between__numbers="$(releases__reviews_named "$__releases__release_notes_between__text")"
   __releases__release_notes_between__reviews="$(releases__fetch_review_metadata "$__releases__release_notes_between__numbers" "$3")"
   __releases__release_notes_between__grouped="$(releases__group_code_reviews "$__releases__release_notes_between__reviews")"
-  __releases__release_notes_between__doc="$(releases__build_release_doc "$__releases__release_notes_between__grouped" "$(releases__release_notes_date)")"
+  __releases__changed_lines_of_reviewed __releases__release_notes_between__changed \
+    "$1..$2" \
+    "$__releases__release_notes_between__numbers" \
+    || return 1
+  __releases__release_notes_between__date="$(releases__release_notes_date)"
+  __releases__release_notes_between__doc="$(releases__build_release_doc \
+    "$__releases__release_notes_between__grouped" \
+    "$__releases__release_notes_between__date" \
+    "$__releases__release_notes_between__changed"
+  )"
   markdown__render "$__releases__release_notes_between__doc"
+}
+
+: <<'FUN'
+Writes into the variable $1 the lines that the commits of the range $2
+changed, without the commits that record a release. Writes nothing when $3,
+the reviews the range names, is empty: the notes then have no areas table
+to count the lines in.
+FUN
+__releases__changed_lines_of_reviewed() {
+  if @empty "$3"; then
+    @copy "$1" ''
+    return 0
+  fi
+
+  releases__record__trailer_pattern __releases__changed_lines_of_reviewed__records
+  git__changed_lines "$1" "$2" "$__releases__changed_lines_of_reviewed__records"
 }
 
 : <<'PUB_FUN'
