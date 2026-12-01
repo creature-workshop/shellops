@@ -3,6 +3,11 @@
 # it asked for and did not find; exec <program>, a program it started, by
 # basename; connect <address>, an internet address it connected to.
 #
+# A stat that git makes is neither a read nor a probe. git stats a file to
+# compare it with the index, and it does that for every file under a path,
+# so the stat says nothing about what the command depends on. A file git
+# opens is a read like any other.
+#
 # Input: the tracked file list, then the strace -f trace twice. -v root is the
 # repository's absolute path and -v cwd where the command started; a relative
 # path is placed by its process's working directory, chdir by chdir. With
@@ -81,13 +86,34 @@ function on_chdir(pid, args, result, __path) {
   }
 }
 
+# The program a process runs, by basename: the one it last started, else
+# the one the process that started it runs.
+function program_of(pid) {
+  if (pid in program) {
+    return program[pid]
+  }
+  if (pid in runner_parent) {
+    return program_of(runner_parent[pid])
+  }
+  return ""
+}
+
+# Whether a call is git asking for a file's metadata.
+function is_git_stat(pid, syscall) {
+  return is_stat(syscall) && program_of(pid) == "git"
+}
+
 # Names the program a successful execve started, and counts its file as
 # read when it is a tracked one.
 function on_exec(pid, args, result, __path) {
-  if (failed(result) || !counted(pid)) {
+  if (failed(result)) {
     return
   }
   __path = first_string(args)
+  program[pid] = basename(__path)
+  if (!counted(pid)) {
+    return
+  }
   if (__path != "") {
     note("exec", basename(__path))
   }
@@ -143,10 +169,11 @@ function read_line(line, __syscall, __pid) {
 function restart_read() {
   split("", pending)
   split("", calls)
+  split("", program)
 }
 
 # Hands one call to the handler its syscall names: a file call unless it
-# is a chdir, an exec, a fork or a connect.
+# is a chdir, an exec, a fork, a connect or a stat that git makes.
 function on_call(pid, syscall, args, result) {
   if (syscall == "chdir") {
     on_chdir(pid, args, result)
@@ -156,7 +183,7 @@ function on_call(pid, syscall, args, result) {
     on_clone(pid, result)
   } else if (syscall == "connect") {
     on_connect(pid, args)
-  } else {
+  } else if (!is_git_stat(pid, syscall)) {
     on_file(pid, args, result)
   }
 }

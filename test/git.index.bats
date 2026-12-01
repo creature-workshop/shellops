@@ -86,3 +86,19 @@ $(git -C "$REPO" hash-object "$REPO/lib/a.sh")"
 
   assert_equal "$(printf '' | git__index__blob_ids "$REPO")" ""
 }
+
+@test "git__index__refresh: git opens a file written in the same second as the index, and no file once the index is refreshed" {
+  command -v strace >/dev/null 2>&1 || skip "strace is not installed"
+  touch -r "$REPO/lib/a.sh" "$REPO/.git/index"
+  run strace -f -e trace=openat -o /dev/stdout git -C "$REPO" ls-files -m -- lib/
+  assert_output --partial '"lib/a.sh"'
+
+  sleep 1
+  run git__index__refresh "$REPO"
+  assert_success
+  run strace -f -e trace=openat -o /dev/stdout git -C "$REPO" ls-files -m -- lib/
+  refute_output --partial '"lib/a.sh"'
+
+  run git__index__refresh "$BATS_TEST_TMPDIR/plain"
+  assert_failure
+}

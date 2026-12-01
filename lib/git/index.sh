@@ -88,3 +88,16 @@ PUB_FUN
 git__index__blob_ids() {
   git -C "$1" hash-object --stdin-paths 2>/dev/null
 }
+
+: <<'PUB_FUN'
+Records in the index of the repository at <dir> how each file stands now,
+so that git tells an unchanged file by its metadata and opens none of them.
+Until then, git opens every file that was written in the same second as
+the index, which is every file of a fresh clone. Fails where git cannot
+read the index.
+
+Usage: git__index__refresh <dir>
+PUB_FUN
+git__index__refresh() {
+  git -C "$1" update-index -q --refresh >/dev/null 2>&1
+}
