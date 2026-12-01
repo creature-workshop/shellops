@@ -7,7 +7,8 @@
 # once for an area and once for each area above it.
 #
 # The output is a header row, a rule under it, one row for each area, and a
-# totals row between two rules. A row has the name of the area, the number
+# totals row between two rules. An area under another is drawn with the
+# branch characters of a tree. A row has the name of the area, the number
 # of reviews that touched it, and a bar for their share of all the reviews.
 # The totals row counts every review, whether it touched an area or not.
 # `review_noun` is what the forge calls a review, and the header of the
@@ -15,13 +16,13 @@
 #
 #   745 area/cli area/lib.forge
 #   746 area/lib.forge type/fix
-#   ->  Area       MRs    Heatmap
+#   ->  Area         MRs    Heatmap
 #       (a rule of dashes as wide as the table)
-#       cli        1      ██████████░░░░░░░░░░
-#       lib        2      ████████████████████
-#         forge    2      ████████████████████
+#       cli          1      ██████████░░░░░░░░░░
+#       lib          2      ████████████████████
+#       └── forge    2      ████████████████████
 #       (a rule)
-#       Total      2      ████████████████████
+#       Total        2      ████████████████████
 #       (a rule)
 
 function main(line, __fields, __count, __i) {
@@ -94,11 +95,71 @@ function tree_key(node, __key) {
   return __key ""
 }
 
-# The name of the node under its parent, indented two spaces for each area
-# above it.
-function label_of(node, __parts, __depth) {
+# The node above a node, and nothing for a node at the top.
+function parent_of(node, __parts, __depth, __i, __parent) {
   __depth = split(node, __parts, SEPARATOR_PATTERN)
-  return repeated("  ", __depth - 1) __parts[__depth]
+  __parent = ""
+  for (__i = 1; __i < __depth; __i++) {
+    __parent = (__i == 1) ? __parts[__i] : __parent SEPARATOR __parts[__i]
+  }
+  return __parent
+}
+
+# Records, for each node that has children, which child is drawn last. Reads
+# ORDERED, so the nodes are in tree order first.
+function mark_last_children(__i) {
+  for (__i = 1; __i <= NODES; __i++) {
+    LAST_CHILD[parent_of(ORDERED[__i])] = ORDERED[__i]
+  }
+}
+
+# Whether a node is the last one drawn under its parent.
+function is_last_child(node) {
+  return LAST_CHILD[parent_of(node)] == node
+}
+
+# What is drawn in front of a node for the node above it: a line going down
+# while that node has more children to come, and nothing after its last.
+function line_past(ancestor) {
+  return is_last_child(ancestor) ? TREE_BLANK : TREE_LINE
+}
+
+# The branch that joins a node to the node above it.
+function branch_to(node) {
+  return is_last_child(node) ? TREE_LAST : TREE_BRANCH
+}
+
+# The name of a node as the tree draws it: a node at the top is its name
+# alone, and a node under another has a branch in front of it.
+#
+#   lib            ->  lib
+#   lib.forge      ->  ├── forge
+#   lib.releases   ->  └── releases
+function label_of(node, __parts, __depth, __i, __ancestor, __label) {
+  __depth = split(node, __parts, SEPARATOR_PATTERN)
+  if (__depth == 1) {
+    return node
+  }
+
+  __ancestor = __parts[1]
+  __label = ""
+  for (__i = 2; __i < __depth; __i++) {
+    __ancestor = __ancestor SEPARATOR __parts[__i]
+    __label = __label line_past(__ancestor)
+  }
+  return __label branch_to(node) __parts[__depth]
+}
+
+# How many columns the label of a node takes. The tree characters are more
+# than one byte each, so the length of the label is not its width.
+function label_width(node, __parts, __depth) {
+  __depth = split(node, __parts, SEPARATOR_PATTERN)
+  return TREE_WIDTH * (__depth - 1) + length(__parts[__depth])
+}
+
+# A text followed by spaces up to a width, given the columns the text takes.
+function padded(text, columns, width) {
+  return text repeated(" ", width - columns)
 }
 
 # The text repeated a number of times.
@@ -141,7 +202,7 @@ function longer(a, b) {
 function area_width(__i, __width, __length) {
   __width = longer(length(HEADER_AREA), length(TOTAL))
   for (__i = 1; __i <= NODES; __i++) {
-    __length = length(label_of(NODE[__i]))
+    __length = label_width(NODE[__i])
     if (__length > __width) {
       __width = __length
     }
@@ -162,9 +223,19 @@ function count_width(__i, __width) {
 }
 
 # One row of the table: the area and the count, each as wide as its column,
-# then the heatmap.
-function row_of(area, count, heatmap) {
-  return sprintf("%-" AREA_WIDTH "s" GAP "%-" COUNT_WIDTH "s" GAP "%s", area, count, heatmap)
+# then the heatmap. The area takes the number of columns given.
+function row_of(area, columns, count, heatmap) {
+  return padded(area, columns, AREA_WIDTH) GAP sprintf("%-" COUNT_WIDTH "s", count) GAP heatmap
+}
+
+# The row of a node.
+function node_row(node) {
+  return row_of(label_of(node), label_width(node), COUNT[node], bar_of(COUNT[node]))
+}
+
+# A row whose first cell is plain text: the header or the totals.
+function plain_row(text, count, heatmap) {
+  return row_of(text, length(text), count, heatmap)
 }
 
 # A rule as wide as the table.
@@ -175,7 +246,7 @@ function rule() {
 # Prints the totals row between two rules: every review, and a full bar.
 function print_total() {
   print rule()
-  print row_of(TOTAL, REVIEWS, bar_of(REVIEWS))
+  print plain_row(TOTAL, REVIEWS, bar_of(REVIEWS))
   print rule()
 }
 
@@ -187,13 +258,14 @@ function print_table(__i) {
   }
 
   sort_nodes()
+  mark_last_children()
   AREA_WIDTH = area_width()
   COUNT_WIDTH = count_width()
 
-  print row_of(HEADER_AREA, count_header(), HEADER_HEATMAP)
+  print plain_row(HEADER_AREA, count_header(), HEADER_HEATMAP)
   print rule()
   for (__i = 1; __i <= NODES; __i++) {
-    print row_of(label_of(ORDERED[__i]), COUNT[ORDERED[__i]], bar_of(COUNT[ORDERED[__i]]))
+    print node_row(ORDERED[__i])
   }
   print_total()
 }
@@ -209,6 +281,11 @@ BEGIN {
   HEADER_AREA = "Area"
   HEADER_HEATMAP = "Heatmap"
   TOTAL = "Total"
+  TREE_BRANCH = "├── "
+  TREE_LAST = "└── "
+  TREE_LINE = "│   "
+  TREE_BLANK = "    "
+  TREE_WIDTH = 4
 }
 
 END {

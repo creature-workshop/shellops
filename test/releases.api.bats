@@ -380,11 +380,11 @@ make_pr() {
   run --keep-empty-lines markdown__render "$doc"
 
   assert_line "## Areas affected"
-  assert_line "Area       MRs    Heatmap"
-  assert_line "cli        1      ██████████░░░░░░░░░░"
-  assert_line "lib        2      ████████████████████"
-  assert_line "  forge    2      ████████████████████"
-  assert_line "Total      2      ████████████████████"
+  assert_line "Area         MRs    Heatmap"
+  assert_line "cli          1      ██████████░░░░░░░░░░"
+  assert_line "lib          2      ████████████████████"
+  assert_line "└── forge    2      ████████████████████"
+  assert_line "Total        2      ████████████████████"
 }
 
 @test "releases__build_release_doc: has no Areas affected section when no entry has an area label" {
