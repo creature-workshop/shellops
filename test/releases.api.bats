@@ -381,9 +381,10 @@ make_pr() {
 
   assert_line "## Areas affected"
   assert_line "2 merge requests"
-  assert_line "cli      1  ██████████░░░░░░░░░░  !10"
-  assert_line "lib      2  ████████████████████"
-  assert_line "  forge  2  ████████████████████  !10 !11"
+  assert_line "Area     MRs  Heatmap"
+  assert_line "cli      1    ██████████░░░░░░░░░░"
+  assert_line "lib      2    ████████████████████"
+  assert_line "  forge  2    ████████████████████"
 }
 
 @test "releases__build_release_doc: has no Areas affected section when no entry has an area label" {
