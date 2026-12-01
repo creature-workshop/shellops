@@ -16,7 +16,7 @@ Answers in the variable <result> with a table of the areas that the reviews
 in the struct array <reviews> touched, as a tree in alphabetical order. An
 area is a label that starts with area/, and its name is a path:
 area/lib.forge is forge under lib. The answer is empty when no review has an
-area label.
+area label. The table ends with a totals row that counts every review.
 
   releases__areas__tree tree '[{"review_number":"745","labels":["area/cli","area/lib.forge"]},
                                {"review_number":"746","labels":["area/lib.forge","type/fix"]}]'
@@ -26,6 +26,9 @@ area label.
         cli        1      ██████████░░░░░░░░░░
         lib        2      ████████████████████
           forge    2      ████████████████████
+        --------------------------------------
+        Total      2      ████████████████████
+        --------------------------------------
 
 Usage: releases__areas__tree <result> <reviews>
 PUB_FUN
