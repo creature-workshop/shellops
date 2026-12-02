@@ -56,23 +56,58 @@ FUN
 __github__release_assets__upload_one() {
   @unwrap __github__release_assets__upload_one__path "$1"
   __github__release_assets__upload_one__name="${__github__release_assets__upload_one__path##*/}"
-  if @any __github__release_assets__upload_one__already __github__release_assets__name_is "$4" "$__github__release_assets__upload_one__name"; @is_true "$__github__release_assets__upload_one__already"; then
-    info "$__github__release_assets__upload_one__name is already on the release"
-    __github__release_assets__PRESENT=$(( __github__release_assets__PRESENT + 1 ))
+
+  @any __github__release_assets__upload_one__already __github__release_assets__name_is "$4" "$__github__release_assets__upload_one__name"
+  if @is_true "$__github__release_assets__upload_one__already"; then
+    __github__release_assets__count_present "$__github__release_assets__upload_one__name"
     return 0
   fi
 
-  @get __github__release_assets__upload_one__owner "$2" '.owner'
-  @get __github__release_assets__upload_one__repo "$2" '.repo'
-  @get __github__release_assets__upload_one__token "$2" '.token'
-  @set __github__release_assets__upload_one__options "$(github__new_github_upload_options "$__github__release_assets__upload_one__owner" "$__github__release_assets__upload_one__repo")" \
-    '.release_id' "$3" \
-    '.filename'   "$__github__release_assets__upload_one__name" \
-    '.filepath'   "$__github__release_assets__upload_one__path" \
-    '.token'      "$__github__release_assets__upload_one__token"
+  __github__release_assets__upload_options \
+    __github__release_assets__upload_one__options \
+    "$2" \
+    "$3" \
+    "$__github__release_assets__upload_one__path"
+
   info "Uploading $__github__release_assets__upload_one__name to GitHub..."
   github_upload_artifact "$__github__release_assets__upload_one__options" > /dev/null || return 1
   __github__release_assets__UPLOADED=$(( __github__release_assets__UPLOADED + 1 ))
+}
+
+: <<'FUN'
+Counts the file named <name> as already on the release, and says so.
+FUN
+__github__release_assets__count_present() {
+  info "$1 is already on the release"
+  __github__release_assets__PRESENT=$(( __github__release_assets__PRESENT + 1 ))
+}
+
+: <<'FUN'
+Writes the github_upload_artifact options for the file at <path> into the
+variable named first: the repository and token of the publish options
+<options>, and the release <release_id>.
+
+args:
+  $1  The name of the variable that receives the options
+  $2  The publish options
+  $3  The id of the release
+  $4  The path of the file
+FUN
+__github__release_assets__upload_options() {
+  @get __github__release_assets__upload_options__owner "$2" '.owner'
+  @get __github__release_assets__upload_options__repo "$2" '.repo'
+  @get __github__release_assets__upload_options__token "$2" '.token'
+
+  __github__release_assets__upload_options__defaults="$(github__new_github_upload_options \
+    "$__github__release_assets__upload_options__owner" \
+    "$__github__release_assets__upload_options__repo"
+  )"
+
+  @set "$1" "$__github__release_assets__upload_options__defaults" \
+    '.release_id' "$3" \
+    '.filename'   "${4##*/}" \
+    '.filepath'   "$4" \
+    '.token'      "$__github__release_assets__upload_options__token"
 }
 
 : <<'FUN'

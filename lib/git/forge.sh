@@ -171,6 +171,23 @@ git__forge__ready() {
   println "$__git__forge__ready__remote"
 }
 
+: <<'PUB_FUN'
+Writes the token of <repository> into the variable named first: the value
+of the variable the repository names as its token_env. Fails, naming the
+variable, when the repository names none or the variable is unset.
+
+  git__forge__token token '{"forge": "github", "token_env": "GITHUB_PROMOTION_TOKEN"}'  ->  token=<the value of GITHUB_PROMOTION_TOKEN>
+
+args:
+  $1  The name of the variable that receives the token
+  $2  The repository
+PUB_FUN
+git__forge__token() {
+  __git__forge__token__env="$(__git__forge__token_env "$2")" || return 1
+  eval "__git__forge__token__value=\"\${${__git__forge__token__env}:-}\""
+  @copy "$1" "$__git__forge__token__value"
+}
+
 : <<'FUN'
 Prints the clone URL of <repository> on its host.
 

@@ -10,7 +10,8 @@ selected project. Unlike Forgejo's flat owner/repo, GitLab supports
 nested subgroups, so we resolve through a fallback chain rather than a
 single source:
 
-  1. explicit .owner/.repo in options (caller override)
+  1. explicit .owner/.repo in options (caller override), always when the
+     options also name a .host
   2. CI_PROJECT_PATH       (always set in GitLab CI; subgroup-correct)
   3. the origin git remote (works on and off CI; subgroup-correct)
   4. manifest org/repo     (flat fallback for the simple case)
@@ -35,6 +36,12 @@ __gitlab__project_path() {
   if @defined "$__gitlab__project_path__owner" && @defined "$__gitlab__project_path__repo" \
     && @is_false "$(__gitlab__is_manifest_identity "$__gitlab__project_path__owner" "$__gitlab__project_path__repo")"; then
     printf '%s/%s\n' "$__gitlab__project_path__owner" "$__gitlab__project_path__repo"
+    return 0
+  fi
+
+  __gitlab__project__path_on_host __gitlab__project_path__on_host "$1"  # file-segment-check: allow -- a variable of __gitlab__project_path, whose name has no segment for its file
+  if @defined "$__gitlab__project_path__on_host"; then  # file-segment-check: allow -- the same variable
+    println "$__gitlab__project_path__on_host"  # file-segment-check: allow -- the same variable
     return 0
   fi
 
@@ -129,6 +136,29 @@ __gitlab__project_path_from_remote() {
   esac
 
   println "$__gitlab__project_path_from_remote__path"
+}
+
+:<<'FUN'
+Writes the project path of <options> into the variable named first when the
+options name a host, an owner and a repo, and nothing otherwise. Options
+that name a host are for a project on another GitLab, where the project
+path of this run means nothing, so the owner and repo are taken as given.
+
+  __gitlab__project__path_on_host path '{"host":"https://gitlab.com","owner":"a","repo":"b"}'  ->  path=a/b
+  __gitlab__project__path_on_host path '{"owner":"a","repo":"b"}'                              ->  path=
+FUN
+__gitlab__project__path_on_host() {
+  @get __gitlab__project__path_on_host__host "$2" '.host' ''
+  @get __gitlab__project__path_on_host__owner "$2" '.owner' ''
+  @get __gitlab__project__path_on_host__repo "$2" '.repo' ''
+
+  if @defined "$__gitlab__project__path_on_host__host" \
+    && @defined "$__gitlab__project__path_on_host__owner" \
+    && @defined "$__gitlab__project__path_on_host__repo"; then
+    @copy "$1" "$__gitlab__project__path_on_host__owner/$__gitlab__project__path_on_host__repo"
+  else
+    @copy "$1" ''
+  fi
 }
 
 :<<'FUN'

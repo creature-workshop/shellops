@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Covers releases__mirror__pipeline_options: what a tag pipeline hands the
-# publish of its release on another forge.
+# Covers releases__mirror__pipeline_options, what a tag pipeline hands the
+# publish of its release on another forge, and releases__mirror__notes, the
+# release notes written for a reader on another forge.
 
 setup() {
   load helpers/json_setup.bash
@@ -14,6 +15,9 @@ setup() {
   forge__repository() { echo '{"owner":"ksoft","repo":"tool"}'; }
   forge__release_url() { @get __setup__tag "$2" '.tag'; @get __setup__repo "$2" '.repo'; @copy "$1" "https://forge.test/$__setup__repo/releases/$__setup__tag"; }
   DEFAULTS='{"forge":"github","owner":"acme","repo":"mirror","gate":"beta"}'
+
+  CALLS="$BATS_TEST_TMPDIR/calls"
+  : > "$CALLS"
 
   DIST="$BATS_TEST_TMPDIR/dist"
   mkdir -p "$DIST"
@@ -65,4 +69,45 @@ setup() {
   releases__release_recorded_tag() { error "no tag"; return 1; }
   run printing releases__mirror__pipeline_options "$DEFAULTS" ""
   assert_failure
+}
+
+@test "releases__mirror__notes: the notes since the tag before, with each review given a plain byline" {
+  versions__get_relevant_baseline_tag() { echo v1.2.2; }
+  releases__release_notes_between() { echo "notes $1 $2 $3 $4" >> "$CALLS"; echo "the notes"; }
+
+  releases__mirror__notes notes v1.2.3 forge-tok
+  assert_equal "$(cat "$CALLS")" "notes v1.2.2 v1.2.3 forge-tok __releases__mirror__with_plain_byline"
+  assert_equal "$notes" "the notes"
+}
+
+@test "releases__mirror__notes: a first tag has the notes since the first commit" {
+  versions__get_relevant_baseline_tag() { :; }
+  versions__initial_commit() { echo abc123; }
+  releases__release_notes_between() { echo "notes $1 $2" >> "$CALLS"; echo "No changes."; }
+
+  releases__mirror__notes notes v1.2.3 forge-tok
+  assert_equal "$(cat "$CALLS")" "notes abc123 v1.2.3"
+  assert_equal "$notes" "No changes."
+}
+
+@test "releases__mirror__notes: fails when the notes cannot be read" {
+  versions__get_relevant_baseline_tag() { echo v1.2.2; }
+  releases__release_notes_between() { return 1; }
+
+  run releases__mirror__notes notes v1.2.3 forge-tok
+  assert_failure
+}
+
+@test "__releases__mirror__with_plain_byline: a review gets its author as a plain name for its byline" {
+  __releases__mirror__with_plain_byline out '{"author":"dev","title":"Fix crash"}'
+  @get byline "$out" '.byline'
+  assert_equal "$byline" "by dev"
+  @get title "$out" '.title'
+  assert_equal "$title" "Fix crash"
+}
+
+@test "__releases__mirror__with_plain_byline: a review with no author is left as it is" {
+  __releases__mirror__with_plain_byline out '{"title":"Fix crash"}'
+  @get byline "$out" '.byline' ''
+  assert_equal "$byline" ""
 }
