@@ -2,7 +2,7 @@
 
 :<<'FRAGMENT'
 Prerelease planning: the prerelease a merge lands on, and the ladder it climbs.
-dev, alpha, beta and rc rank in that order; meta/promote moves a version one
+dev, alpha, beta and rc rank in that order; release/promote moves a version one
 rung up and off the ladder past rc, a label naming a level above the one the
 version targets retargets it to a fresh dev at the higher base, and an ops
 git-bump flag names its channel outright.
@@ -89,12 +89,12 @@ __bump__plan_prerelease() {
     __bump__plan_prerelease__retargeted=true
   fi
 
-  if @is_true "$(__bump__has_label "$__bump__plan_prerelease__labels" "meta/release")"; then
+  if @is_true "$(__bump__has_label "$__bump__plan_prerelease__labels" "release/stable")"; then
     __bump__clear_prerelease "$__bump__plan_prerelease__version"
     return
   fi
 
-  if @is_true "$(__bump__has_label "$__bump__plan_prerelease__labels" "meta/promote")"; then
+  if @is_true "$(__bump__has_label "$__bump__plan_prerelease__labels" "release/promote")"; then
     __bump__promote_channel "$__bump__plan_prerelease__version"
     return
   fi

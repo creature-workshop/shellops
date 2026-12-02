@@ -80,7 +80,7 @@ each about:
                       re-planned fresh. Nothing left to cut ends clean; else
                       retried up to RELEASE_PUSH_ATTEMPTS, then failed.
   planning failed     the merged reviews' labels contradict each other
-                      (two meta/ channels), or the version is not semver. Exits 1.
+                      (two release/ channels), or the version is not semver. Exits 1.
   off the branch      a web, api or trigger pipeline on any other ref, in CI:
                       refused before anything is touched. Exits 1.
   off the rc          the plan is a stable a promotion earned and the tip
@@ -149,7 +149,7 @@ releases__check_stable_earned_from_rc() {
 : <<'PUB_FUN'
 Prints true when version $1 is one a promotion earned: a clean version on a
 repository whose ordinary merge plans a dev prerelease instead (ADR 000029),
-so meta/release is the only label that plans it.
+so release/stable is the only label that plans it.
 
   <default-channel: dev>     releases__stable_is_promoted 0.66.0       ->  true
   <default-channel: dev>     releases__stable_is_promoted 0.66.0-rc.1  ->  false

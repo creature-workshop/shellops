@@ -277,6 +277,16 @@ write_manifest() {
   assert_equal "$(text_at "$out" '.create[0].name')" "release/stable"
 }
 
+@test "labels__with_renames: shellops' own renames turn meta/ labels into release/ labels" {
+  local diff='{"create":[{"name":"release/promote","color":"#555566","description":"P"},{"name":"release/stable","color":"#555566","description":"S"}],"update":[],"archive":[{"id":5,"name":"meta/promote"},{"id":6,"name":"meta/release"}]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(sorted_join "$(plucked "$(text_at "$out" '.rename')" .from)" ,)" "meta/promote,meta/release"
+  assert_equal "$(count_at "$out" '.create')" "0"
+  assert_equal "$(count_at "$out" '.archive')" "0"
+}
+
 @test "labels__with_renames: shellops' own renames file is read, and a diff with nothing renamed keeps its lists" {
   local diff='{"create":[{"name":"type/new","color":"#447755","description":"N"}],"update":[{"id":3,"name":"type/fix","color":"#447755","description":"F"}],"archive":[{"id":8,"name":"old/gone"}]}'
 

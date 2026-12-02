@@ -41,7 +41,7 @@ EOF
 }
 
 @test "sync-hat: clear_hat_labels takes every lane label off a promotion and sets none" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["meta/release","hat/unknown"]' \
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["release/stable","hat/unknown"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
 clear_hat_labels "\$options"
@@ -52,7 +52,7 @@ EOF
 }
 
 @test "sync-hat: clear_hat_labels sends nothing when a promotion has no lane label" {
-  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["meta/release"]' \
+  run env SHELLOPS_DIR="$SHELLOPS_DIR" LINEAR_API_KEY="lin-xxx" CURRENT_LABELS='["release/stable"]' \
     bash -euo pipefail <<EOF
 $(hat_step_script)
 clear_hat_labels "\$options"

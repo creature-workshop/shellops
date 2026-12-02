@@ -34,30 +34,30 @@ declare_format() {
   stub_manifest "$STUB_LATEST" "$STUB_CHANNEL" "$STUB_UNTIL"
 }
 
-@test "bump__validate_meta_labels: passes with no meta labels" {
-  run bump__validate_meta_labels '["type/feature","area/cli"]'
+@test "bump__validate_release_labels: passes with no release labels" {
+  run bump__validate_release_labels '["type/feature","area/cli"]'
   assert_success
 }
 
-@test "bump__validate_meta_labels: passes with single meta label" {
-  run bump__validate_meta_labels '["type/feature","meta/experimental"]'
+@test "bump__validate_release_labels: passes with single release label" {
+  run bump__validate_release_labels '["type/feature","release/experimental"]'
   assert_success
 }
 
-@test "bump__validate_meta_labels: rejects experimental + release" {
-  run bump__validate_meta_labels '["type/feature","meta/experimental","meta/release"]'
+@test "bump__validate_release_labels: rejects experimental + release" {
+  run bump__validate_release_labels '["type/feature","release/experimental","release/stable"]'
   assert_failure
   assert_output --partial "Contradictory"
 }
 
-@test "bump__validate_meta_labels: rejects promote + experimental" {
-  run bump__validate_meta_labels '["meta/promote","meta/experimental"]'
+@test "bump__validate_release_labels: rejects promote + experimental" {
+  run bump__validate_release_labels '["release/promote","release/experimental"]'
   assert_failure
   assert_output --partial "Contradictory"
 }
 
-@test "bump__validate_meta_labels: rejects all three meta labels" {
-  run bump__validate_meta_labels '["meta/experimental","meta/promote","meta/release"]'
+@test "bump__validate_release_labels: rejects all three release labels" {
+  run bump__validate_release_labels '["release/experimental","release/promote","release/stable"]'
   assert_failure
   assert_output --partial "Contradictory"
 }
@@ -158,20 +158,20 @@ declare_format() {
   assert_output "1.0.1-dev.1"
 }
 
-@test "bump__compute_next_version: dev channel, meta/release on a clean version plans the clean version" {
-  run bump__compute_next_version "0.63.3" '["type/feature","meta/release"]' dev
+@test "bump__compute_next_version: dev channel, release/stable on a clean version plans the clean version" {
+  run bump__compute_next_version "0.63.3" '["type/feature","release/stable"]' dev
   assert_success
   assert_output "0.64.0"
 }
 
-@test "bump__compute_next_version: dev channel, meta/promote on a clean version opens the dev series" {
-  run bump__compute_next_version "0.63.3" '["type/fix","meta/promote"]' dev
+@test "bump__compute_next_version: dev channel, release/promote on a clean version opens the dev series" {
+  run bump__compute_next_version "0.63.3" '["type/fix","release/promote"]' dev
   assert_success
   assert_output "0.63.4-dev.1"
 }
 
-@test "bump__compute_next_version: dev channel, meta/experimental plans the same dev series" {
-  run bump__compute_next_version "1.0.0" '["type/feature","meta/experimental"]' dev
+@test "bump__compute_next_version: dev channel, release/experimental plans the same dev series" {
+  run bump__compute_next_version "1.0.0" '["type/feature","release/experimental"]' dev
   assert_success
   assert_output "1.1.0-dev.1"
 }
@@ -181,11 +181,11 @@ declare_format() {
   assert_success
   assert_output "1.1.0-dev.2"
 
-  run bump__compute_next_version "1.1.0-dev.3" '["meta/promote"]' stable
+  run bump__compute_next_version "1.1.0-dev.3" '["release/promote"]' stable
   assert_success
   assert_output "1.1.0-alpha.1"
 
-  run bump__compute_next_version "1.1.0-rc.3" '["meta/release"]' dev
+  run bump__compute_next_version "1.1.0-rc.3" '["release/stable"]' dev
   assert_success
   assert_output "1.1.0"
 }
@@ -197,25 +197,25 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: stable channel, experimental starts dev.1 at inferred level" {
-  run bump__compute_next_version "1.0.0" '["type/feature","meta/experimental"]' stable
+  run bump__compute_next_version "1.0.0" '["type/feature","release/experimental"]' stable
   assert_success
   assert_output "1.1.0-dev.1"
 }
 
 @test "bump__compute_next_version: experimental starts dev.1 at inferred level" {
-  run bump__compute_next_version "1.0.0" '["type/feature","meta/experimental"]'
+  run bump__compute_next_version "1.0.0" '["type/feature","release/experimental"]'
   assert_success
   assert_output "1.1.0-dev.1"
 }
 
 @test "bump__compute_next_version: experimental with breaking starts major dev" {
-  run bump__compute_next_version "1.0.0" '["crit/breaking","meta/experimental"]'
+  run bump__compute_next_version "1.0.0" '["crit/breaking","release/experimental"]'
   assert_success
   assert_output "2.0.0-dev.1"
 }
 
 @test "bump__compute_next_version: experimental with fix starts patch dev" {
-  run bump__compute_next_version "1.0.0" '["type/fix","meta/experimental"]'
+  run bump__compute_next_version "1.0.0" '["type/fix","release/experimental"]'
   assert_success
   assert_output "1.0.1-dev.1"
 }
@@ -263,43 +263,43 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: promote dev to alpha" {
-  run bump__compute_next_version "1.1.0-dev.3" '["meta/promote"]'
+  run bump__compute_next_version "1.1.0-dev.3" '["release/promote"]'
   assert_success
   assert_output "1.1.0-alpha.1"
 }
 
 @test "bump__compute_next_version: promote alpha to beta" {
-  run bump__compute_next_version "1.1.0-alpha.2" '["meta/promote"]'
+  run bump__compute_next_version "1.1.0-alpha.2" '["release/promote"]'
   assert_success
   assert_output "1.1.0-beta.1"
 }
 
 @test "bump__compute_next_version: promote beta to rc" {
-  run bump__compute_next_version "1.1.0-beta.5" '["meta/promote"]'
+  run bump__compute_next_version "1.1.0-beta.5" '["release/promote"]'
   assert_success
   assert_output "1.1.0-rc.1"
 }
 
 @test "bump__compute_next_version: promote rc to stable" {
-  run bump__compute_next_version "1.1.0-rc.3" '["meta/promote"]'
+  run bump__compute_next_version "1.1.0-rc.3" '["release/promote"]'
   assert_success
   assert_output "1.1.0"
 }
 
 @test "bump__compute_next_version: release from dev goes to stable" {
-  run bump__compute_next_version "1.1.0-dev.5" '["meta/release"]'
+  run bump__compute_next_version "1.1.0-dev.5" '["release/stable"]'
   assert_success
   assert_output "1.1.0"
 }
 
 @test "bump__compute_next_version: release from alpha goes to stable" {
-  run bump__compute_next_version "2.0.0-alpha.1" '["meta/release"]'
+  run bump__compute_next_version "2.0.0-alpha.1" '["release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: release from rc goes to stable" {
-  run bump__compute_next_version "1.0.1-rc.2" '["meta/release"]'
+  run bump__compute_next_version "1.0.1-rc.2" '["release/stable"]'
   assert_success
   assert_output "1.0.1"
 }
@@ -335,61 +335,61 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: experimental respects pre-1.0.0 ceiling" {
-  run bump__compute_next_version "0.3.0" '["crit/breaking","meta/experimental"]'
+  run bump__compute_next_version "0.3.0" '["crit/breaking","release/experimental"]'
   assert_success
   assert_output "0.4.0-dev.1"
 }
 
 @test "bump__compute_next_version: release retargets before stripping suffix" {
-  run bump__compute_next_version "1.1.0-dev.1" '["crit/breaking","meta/release"]'
+  run bump__compute_next_version "1.1.0-dev.1" '["crit/breaking","release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: promote retargets before promoting channel" {
-  run bump__compute_next_version "2.1.0-alpha.1" '["meta/promote","crit/breaking"]'
+  run bump__compute_next_version "2.1.0-alpha.1" '["release/promote","crit/breaking"]'
   assert_success
   assert_output "3.0.0-alpha.1"
 }
 
 @test "bump__compute_next_version: release from rc with breaking retargets" {
-  run bump__compute_next_version "1.1.0-rc.2" '["crit/breaking","meta/release"]'
+  run bump__compute_next_version "1.1.0-rc.2" '["crit/breaking","release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: promote with feature on patch target retargets then promotes" {
-  run bump__compute_next_version "1.0.1-dev.3" '["type/feature","meta/promote"]'
+  run bump__compute_next_version "1.0.1-dev.3" '["type/feature","release/promote"]'
   assert_success
   assert_output "1.1.0-alpha.1"
 }
 
 @test "bump__compute_next_version: release with feature on patch target retargets then releases" {
-  run bump__compute_next_version "1.0.1-beta.2" '["type/feature","meta/release"]'
+  run bump__compute_next_version "1.0.1-beta.2" '["type/feature","release/stable"]'
   assert_success
   assert_output "1.1.0"
 }
 
 @test "bump__compute_next_version: promote without retarget still works normally" {
-  run bump__compute_next_version "2.0.0-dev.3" '["type/fix","meta/promote"]'
+  run bump__compute_next_version "2.0.0-dev.3" '["type/fix","release/promote"]'
   assert_success
   assert_output "2.0.0-alpha.1"
 }
 
 @test "bump__compute_next_version: release without retarget still works normally" {
-  run bump__compute_next_version "2.0.0-beta.1" '["type/fix","meta/release"]'
+  run bump__compute_next_version "2.0.0-beta.1" '["type/fix","release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: pre-1.0.0 retarget + release respects ceiling" {
-  run bump__compute_next_version "0.3.1-dev.2" '["crit/breaking","meta/release"]'
+  run bump__compute_next_version "0.3.1-dev.2" '["crit/breaking","release/stable"]'
   assert_success
   assert_output "0.4.0"
 }
 
-@test "bump__compute_next_version: rejects contradictory meta labels" {
-  run bump__compute_next_version "1.0.0" '["meta/experimental","meta/release"]'
+@test "bump__compute_next_version: rejects contradictory release labels" {
+  run bump__compute_next_version "1.0.0" '["release/experimental","release/stable"]'
   assert_failure
   assert_output --partial "Contradictory"
 }
@@ -741,8 +741,8 @@ declare_format() {
 }
 
 @test "full lifecycle: walk through example flow" {
-  # v1.0.0 -> v2.0.0-dev.1 (meta/experimental + breaking)
-  run bump__compute_next_version "1.0.0" '["crit/breaking","meta/experimental"]' stable
+  # v1.0.0 -> v2.0.0-dev.1 (release/experimental + breaking)
+  run bump__compute_next_version "1.0.0" '["crit/breaking","release/experimental"]' stable
   assert_success
   assert_output "2.0.0-dev.1"
 
@@ -840,26 +840,26 @@ declare_format() {
   assert_output "0.4.0"
 }
 
-@test "bump__aggregate_code_review_labels: repeated meta/promote across code reviews does not false-conflict" {
+@test "bump__aggregate_code_review_labels: repeated release/promote across code reviews does not false-conflict" {
   local mrs
-  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["meta/promote"]}]'
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["release/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["release/promote"]}]'
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
-  assert_equal "$(json_of "$labels")" '["meta/promote"]'
+  assert_equal "$(json_of "$labels")" '["release/promote"]'
 
-  run bump__validate_meta_labels "$labels"
+  run bump__validate_release_labels "$labels"
   assert_success
 }
 
-@test "bump__aggregate_code_review_labels: two distinct meta labels fail bump__validate_meta_labels" {
+@test "bump__aggregate_code_review_labels: two distinct release labels fail bump__validate_release_labels" {
   local mrs
-  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["meta/release"]}]'
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["release/promote"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["release/stable"]}]'
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
 
-  run bump__validate_meta_labels "$labels"
+  run bump__validate_release_labels "$labels"
   assert_failure
   assert_output --partial "Contradictory"
 }
@@ -931,24 +931,24 @@ tagged_repo() {
   assert_output "2.0.0-dev"
 }
 
-@test "bump__compute_next_version: meta/promote moves a counter name one tier up, as the tier alone" {
+@test "bump__compute_next_version: release/promote moves a counter name one tier up, as the tier alone" {
   declare_format counter
-  run bump__compute_next_version "0.67.0-dev" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-dev" '["release/promote"]' dev
   assert_output "0.67.0-alpha"
 
-  run bump__compute_next_version "0.67.0-3.alpha" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-3.alpha" '["release/promote"]' dev
   assert_output "0.67.0-beta"
 
-  run bump__compute_next_version "0.67.0-6.rc" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-6.rc" '["release/promote"]' dev
   assert_output "0.67.0"
 }
 
-@test "bump__compute_next_version: meta/release on a counter name plans the clean version" {
+@test "bump__compute_next_version: release/stable on a counter name plans the clean version" {
   declare_format counter
-  run bump__compute_next_version "0.67.0-dev" '["meta/release"]' dev
+  run bump__compute_next_version "0.67.0-dev" '["release/stable"]' dev
   assert_output "0.67.0"
 
-  run bump__compute_next_version "0.67.0-6.rc" '["meta/release"]' dev
+  run bump__compute_next_version "0.67.0-6.rc" '["release/stable"]' dev
   assert_output "0.67.0"
 }
 
@@ -962,10 +962,10 @@ tagged_repo() {
   run bump__compute_next_version "0.67.0-dev.3" '["type/fix"]' dev
   assert_output "0.67.0-dev.4"
 
-  run bump__compute_next_version "0.67.0-dev.3" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-dev.3" '["release/promote"]' dev
   assert_output "0.67.0-alpha.1"
 
-  run bump__compute_next_version "0.67.0-3.alpha" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-3.alpha" '["release/promote"]' dev
   assert_output "0.67.0-beta.1"
 }
 
@@ -974,7 +974,7 @@ tagged_repo() {
   run bump__compute_next_version "0.67.0-dev.3" '["type/fix"]' dev
   assert_output "0.67.0-dev"
 
-  run bump__compute_next_version "0.67.0-alpha.2" '["meta/promote"]' dev
+  run bump__compute_next_version "0.67.0-alpha.2" '["release/promote"]' dev
   assert_output "0.67.0-beta"
 }
 

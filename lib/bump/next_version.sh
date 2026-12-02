@@ -32,17 +32,17 @@ track:
   bump__compute_next_version 0.63.3 '["type/fix"]' dev         ->  0.63.4-dev.1
   bump__compute_next_version 0.63.3 '["type/feature"]' dev     ->  0.64.0-dev.1
   bump__compute_next_version 0.63.3 '["type/fix"]' stable      ->  0.63.4
-  bump__compute_next_version 0.63.3 '["meta/release"]' dev     ->  0.63.4
+  bump__compute_next_version 0.63.3 '["release/stable"]' dev     ->  0.63.4
 
 A prerelease plans the same on either channel: the next dev, a promotion up
-the ladder, or the clean version from meta/release. In the counter format
+the ladder, or the clean version from release/stable. In the counter format
 the plan names the version and the tier and never a count, which the tags
 hand out (ADR.17@global); with version-format: counter declared:
 
   bump__compute_next_version 0.67.0-dev '["type/fix"]' dev         ->  0.67.0-dev
   bump__compute_next_version 0.67.1-dev '["type/feature"]' dev     ->  0.68.0-dev
-  bump__compute_next_version 0.67.0-3.alpha '["meta/promote"]' dev ->  0.67.0-beta
-  bump__compute_next_version 0.67.0-6.rc '["meta/release"]' dev    ->  0.67.0
+  bump__compute_next_version 0.67.0-3.alpha '["release/promote"]' dev ->  0.67.0-beta
+  bump__compute_next_version 0.67.0-6.rc '["release/stable"]' dev    ->  0.67.0
 
 Outputs the next version string.
 PUB_FUN
@@ -51,7 +51,7 @@ bump__compute_next_version() {
   __bump__compute_next_version__labels="$2"
   __bump__compute_next_version__channel="$(__bump__check_channel "${3:-}")" || return 1
 
-  bump__validate_meta_labels "$__bump__compute_next_version__labels" || return 1
+  bump__validate_release_labels "$__bump__compute_next_version__labels" || return 1
 
   __bump__compute_next_version__version="$(versions__parse_version "$__bump__compute_next_version__latest")" || return 1
 

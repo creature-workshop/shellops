@@ -11,32 +11,32 @@ release planned from many merged reviews cannot false-trip the check.
 FRAGMENT
 
 : <<'PUB_FUN'
-Validates that no contradictory meta labels are present.
+Validates that no contradictory release labels are present.
 
 Returns 0 on success, 1 on conflict with a message describing the issue.
 
-Usage: bump__validate_meta_labels "$labels"
+Usage: bump__validate_release_labels "$labels"
 PUB_FUN
-bump__validate_meta_labels() {
-  __bump__validate_meta_labels__labels="$1"
-  __bump__validate_meta_labels__count=0
-  __bump__validate_meta_labels__found=""
+bump__validate_release_labels() {
+  __bump__validate_release_labels__labels="$1"
+  __bump__validate_release_labels__count=0
+  __bump__validate_release_labels__found=""
 
-  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/experimental")"; then
-    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/experimental"
-    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_release_labels__labels" "release/experimental")"; then
+    __bump__validate_release_labels__found="${__bump__validate_release_labels__found:+$__bump__validate_release_labels__found,}release/experimental"
+    __bump__validate_release_labels__count=$((__bump__validate_release_labels__count + 1))
   fi
-  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/promote")"; then
-    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/promote"
-    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_release_labels__labels" "release/promote")"; then
+    __bump__validate_release_labels__found="${__bump__validate_release_labels__found:+$__bump__validate_release_labels__found,}release/promote"
+    __bump__validate_release_labels__count=$((__bump__validate_release_labels__count + 1))
   fi
-  if @is_true "$(__bump__has_label "$__bump__validate_meta_labels__labels" "meta/release")"; then
-    __bump__validate_meta_labels__found="${__bump__validate_meta_labels__found:+$__bump__validate_meta_labels__found,}meta/release"
-    __bump__validate_meta_labels__count=$((__bump__validate_meta_labels__count + 1))
+  if @is_true "$(__bump__has_label "$__bump__validate_release_labels__labels" "release/stable")"; then
+    __bump__validate_release_labels__found="${__bump__validate_release_labels__found:+$__bump__validate_release_labels__found,}release/stable"
+    __bump__validate_release_labels__count=$((__bump__validate_release_labels__count + 1))
   fi
 
-  if [ "$__bump__validate_meta_labels__count" -gt 1 ]; then
-    error "Contradictory meta labels: $__bump__validate_meta_labels__found. Only one version-transition label is allowed per PR."
+  if [ "$__bump__validate_release_labels__count" -gt 1 ]; then
+    error "Contradictory release labels: $__bump__validate_release_labels__found. Only one version-transition label is allowed per PR."
     return 1
   fi
 }
@@ -53,8 +53,8 @@ removes duplicates, yielding one label array.
 The union + de-dup matches how the bump logic reads labels:
 __bump__infer_bump_level is presence-based (a single max bump), so N feature
 code reviews collapse to one minor, and a label repeated across code reviews
-(e.g. meta/promote on two) does not false-trip bump__validate_meta_labels, which
-counts distinct meta labels.
+(e.g. release/promote on two) does not false-trip bump__validate_release_labels, which
+counts distinct release labels.
 
 Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
 PUB_FUN
@@ -79,7 +79,7 @@ __bump__concat_labels() {
 Prints the struct boolean for whether the label name $2 is an element of the
 JSON label array $1.
 
-Usage: if @is_true "$(__bump__has_label "$labels" "meta/release")"; then ... fi
+Usage: if @is_true "$(__bump__has_label "$labels" "release/stable")"; then ... fi
 FUN
 __bump__has_label() {
   @find __bump__has_label__found __bump__label_eq "$1" "$2"

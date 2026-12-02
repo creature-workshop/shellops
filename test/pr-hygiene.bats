@@ -141,7 +141,7 @@ _write_manifest() {
 @test "check_derived_labels: a promotion passes with no area label and no lane label" {
   _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
 
-  run check_derived_labels '{"head": "promote/1.2.0", "changed_files": 0, "labels": [{"name": "meta/release"}]}'
+  run check_derived_labels '{"head": "promote/1.2.0", "changed_files": 0, "labels": [{"name": "release/stable"}]}'
   assert_success
   assert_output --partial "A promotion"
 }
@@ -149,7 +149,7 @@ _write_manifest() {
 @test "check_derived_labels: a code review that is not a promotion is asked for both labels" {
   _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
 
-  run check_derived_labels '{"head": "fix/a-bug", "changed_files": 0, "labels": [{"name": "meta/release"}]}'
+  run check_derived_labels '{"head": "fix/a-bug", "changed_files": 0, "labels": [{"name": "release/stable"}]}'
   assert_failure
   assert_output --partial "no area/* label"
   assert_output --partial "no lane label"
@@ -158,7 +158,7 @@ _write_manifest() {
 @test "check_derived_labels: a code review on a promotion branch that changes a file is asked for both labels" {
   _write_manifest '{"testing": {"areas": {"lib": {"source": "lib"}}}}'
 
-  run check_derived_labels '{"head": "promote/1.2.0", "changed_files": 2, "labels": [{"name": "meta/release"}]}'
+  run check_derived_labels '{"head": "promote/1.2.0", "changed_files": 2, "labels": [{"name": "release/stable"}]}'
   assert_failure
   assert_output --partial "no lane label"
 }

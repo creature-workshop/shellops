@@ -21,6 +21,6 @@
       "labels": ["ops/docs", "ops/chore", "lifecycle/refactor", "lifecycle/deprecation", "ops/deps", "ops/cicd"]
     }
   ],
-  "skip": ["meta/skip-changelog", "meta/release", "meta/promote"],
+  "skip": ["release/skip-changelog", "release/stable", "release/promote"],
   "default_group": "Support"
 }
