@@ -237,3 +237,54 @@ write_manifest() {
   update_id="$(json_at "$output" '.update[0].id')"
   assert_equal "$update_id" "42"
 }
+
+@test "labels__with_renames: a label to archive under an old name and to create under its new name is one rename" {
+  __labels__RENAMES_FILE="$BATS_TEST_TMPDIR/renames.json"
+  echo '{"meta/release":"release/stable"}' > "$__labels__RENAMES_FILE"
+  local diff='{"create":[{"name":"release/stable","color":"#555566","description":"D"},{"name":"type/new","color":"#447755","description":"N"}],"update":[],"archive":[{"id":7,"name":"meta/release"},{"id":8,"name":"old/gone"}]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(count_at "$out" '.rename')" "1"
+  assert_equal "$(text_at "$out" '.rename[0].id')" "7"
+  assert_equal "$(text_at "$out" '.rename[0].from')" "meta/release"
+  assert_equal "$(text_at "$out" '.rename[0].name')" "release/stable"
+  assert_equal "$(text_at "$out" '.rename[0].color')" "#555566"
+  assert_equal "$(text_at "$out" '.rename[0].description')" "D"
+  assert_equal "$(sorted_join "$(plucked "$(text_at "$out" '.create')" .name)" ,)" "type/new"
+  assert_equal "$(sorted_join "$(plucked "$(text_at "$out" '.archive')" .name)" ,)" "old/gone"
+}
+
+@test "labels__with_renames: a forge that already has the new name gets no rename, and the old label is still archived" {
+  __labels__RENAMES_FILE="$BATS_TEST_TMPDIR/renames.json"
+  echo '{"meta/release":"release/stable"}' > "$__labels__RENAMES_FILE"
+  local diff='{"create":[],"update":[],"archive":[{"id":7,"name":"meta/release"}]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(count_at "$out" '.rename')" "0"
+  assert_equal "$(text_at "$out" '.archive[0].name')" "meta/release"
+}
+
+@test "labels__with_renames: a forge without the old name creates the new label" {
+  __labels__RENAMES_FILE="$BATS_TEST_TMPDIR/renames.json"
+  echo '{"meta/release":"release/stable"}' > "$__labels__RENAMES_FILE"
+  local diff='{"create":[{"name":"release/stable","color":"#555566","description":"D"}],"update":[],"archive":[]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(count_at "$out" '.rename')" "0"
+  assert_equal "$(text_at "$out" '.create[0].name')" "release/stable"
+}
+
+@test "labels__with_renames: shellops' own renames file is read, and a diff with nothing renamed keeps its lists" {
+  local diff='{"create":[{"name":"type/new","color":"#447755","description":"N"}],"update":[{"id":3,"name":"type/fix","color":"#447755","description":"F"}],"archive":[{"id":8,"name":"old/gone"}]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(count_at "$out" '.rename')" "0"
+  assert_equal "$(text_at "$out" '.create[0].name')" "type/new"
+  assert_equal "$(text_at "$out" '.update[0].id')" "3"
+  assert_equal "$(text_at "$out" '.archive[0].id')" "8"
+}
+

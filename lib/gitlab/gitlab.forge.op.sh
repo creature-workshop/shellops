@@ -687,7 +687,8 @@ archive; we delete the label instead so the diff outcome matches.
 Usage: gitlab_edit_label "$label_options" "$edit_data"
 
   label_options must include .label_id (numeric label id from GitLab).
-  edit_data is a JSON object with any of: name, color, description.
+  edit_data is a JSON object with any of: name, color, description. A name
+  that is not the label's own renames the label.
 FUN
   @edit_label() {
     __gitlab_edit_label__token="$(__gitlab__validate_token "$1")" || return 1
@@ -700,7 +701,7 @@ FUN
       return $?
     fi
 
-    __gitlab_edit_label__body="$(__gitlab__normalize_label_body "$2")"
+    __gitlab_edit_label__body="$(__gitlab__normalize_label_body "$2" new_name)"
     http__put "$__gitlab_edit_label__endpoint" "$__gitlab_edit_label__body" "$__gitlab_edit_label__http_opts"
   }
 
