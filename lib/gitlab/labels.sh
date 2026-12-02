@@ -6,6 +6,7 @@ FRAGMENT
 
 __gitlab__normalize_label_body() {
   @let "$1" __gitlab__normalize_label_body__ name color description
+  __gitlab__normalize_label_body__name_key="${2:-name}"
 
   if @defined "$__gitlab__normalize_label_body__color"; then
     case "$__gitlab__normalize_label_body__color" in
@@ -15,7 +16,7 @@ __gitlab__normalize_label_body() {
   fi
 
   @obj __gitlab__normalize_label_body__payload \
-    '.name'        "$__gitlab__normalize_label_body__name" \
+    ".$__gitlab__normalize_label_body__name_key" "$__gitlab__normalize_label_body__name" \
     '.color'       "$__gitlab__normalize_label_body__color" \
     '.description' "$__gitlab__normalize_label_body__description"
 

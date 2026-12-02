@@ -24,12 +24,16 @@ Accessed via manifest__get("labels"), which delegates to labels__merged_labels()
 Sync support:
   labels__flatten_labels()  -- converts the merged tree into a flat [{name, color, description}] array
   labels__diff_labels()     -- compares desired (flat) vs actual (Forgejo) and produces create/update/archive lists
+  labels__with_renames()    -- moves the labels shellops has renamed out of create and archive, into a rename list
 MODULE
 
 import "$SHELLOPS_DIR/lib/areas/api.sh"
 import "$SHELLOPS_DIR/lib/self/config.sh"
 
 __labels__BASE_FILE="$SHELLOPS_DIR/schema/labels.base.json"
+
+# CONST: The labels shellops has renamed, as a map of an old name to its new name.
+__labels__RENAMES_FILE="$SHELLOPS_DIR/schema/labels.renames.json"
 
 :<<'PUB_FUN'
 Returns the fully merged label set as a JSON object.
@@ -220,4 +224,21 @@ PUB_FUN
 labels__diff_labels() {
   @run_awk __labels__diff_labels__out "$SHELLOPS_DIR/lib/labels/diff_labels.awk" "$1" --with "$2" || return 1
   println "$__labels__diff_labels__out"
+}
+
+:<<'PUB_FUN'
+Writes the label diff <diff> into the variable named first, with the labels
+that shellops has renamed moved into a rename list. A renamed label is one
+the diff would archive under its old name and create under its new name.
+
+  labels__with_renames diff '{"create":[{"name":"release/stable",...}],"update":[],"archive":[{"id":7,"name":"meta/release"}]}'
+    ->  diff={"create":[],"update":[],"archive":[],"rename":[{"id":7,"from":"meta/release","name":"release/stable",...}]}
+
+args:
+  $1  The name of the variable that receives the diff
+  $2  The diff, as labels__diff_labels prints it
+PUB_FUN
+labels__with_renames() {
+  __labels__with_renames__renames="$(cat "$__labels__RENAMES_FILE")" || return 1
+  @run_awk "$1" "$SHELLOPS_DIR/lib/labels/rename_labels.awk" "$2" --with "$__labels__with_renames__renames"
 }

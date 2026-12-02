@@ -13,6 +13,8 @@ Synchronizes labels with the label manifest on the active forge.
 Creates the labels the manifest names and the forge lacks, updates drifted
 colors and descriptions, and retires the ones the manifest dropped -- archiving
 them on Forgejo, deleting them on GitLab, which is as close as each forge gets.
+A label that shellops has renamed is renamed in place, so every review that
+has it keeps it under the new name.
 
 Usage: action forge sync-labels [-h,--help] [-n,--dry-run]
 
@@ -40,7 +42,8 @@ main() {
   @set __main__options "$(forge__new_label_options)" '.token' "${FORGE_ADMIN_TOKEN:-}"
   __main__desired="$(load_desired)"
   __main__actual="$(forge__list_labels "$__main__options")"
-  __main__diff="$(labels__diff_labels "$__main__desired" "$__main__actual")"
+  __main__changes="$(labels__diff_labels "$__main__desired" "$__main__actual")"
+  labels__with_renames __main__diff "$__main__changes"
 
   if is_in_sync "$__main__diff"; then
     log "Labels are in sync."
@@ -63,24 +66,27 @@ load_desired() {
 }
 
 is_in_sync() {
-  @let "$1" __is_in_sync__ create update archive
-  @len __is_in_sync__len_1 "$__is_in_sync__create"
-  @len __is_in_sync__len_2 "$__is_in_sync__update"
-  @len __is_in_sync__len_3 "$__is_in_sync__archive"
-  __is_in_sync__total=$(( __is_in_sync__len_1 \
-          + __is_in_sync__len_2 \
-          + __is_in_sync__len_3 ))
-  @unlet __is_in_sync__ create update archive
+  @let "$1" __is_in_sync__ create update archive rename
+  @len __is_in_sync__creates "$__is_in_sync__create"
+  @len __is_in_sync__updates "$__is_in_sync__update"
+  @len __is_in_sync__archives "$__is_in_sync__archive"
+  @len __is_in_sync__renames "$__is_in_sync__rename"
+  __is_in_sync__total=$(( __is_in_sync__creates \
+          + __is_in_sync__updates \
+          + __is_in_sync__archives \
+          + __is_in_sync__renames ))
+  @unlet __is_in_sync__ create update archive rename
 
   [ "$__is_in_sync__total" -eq 0 ]
 }
 
 print_summary() {
-  @let "$1" __print_summary__ create update archive
+  @let "$1" __print_summary__ create update archive rename
+  print_section "Rename" "$__print_summary__rename" '.from'
   print_section "Create" "$__print_summary__create" '.name'
   print_section "Update" "$__print_summary__update" '.name'
   print_section "Archive/Delete" "$__print_summary__archive" '.name'
-  @unlet __print_summary__ create update archive
+  @unlet __print_summary__ create update archive rename
 }
 
 print_section() {
@@ -100,11 +106,26 @@ __sync_labels__print_item() {
 }
 
 apply_changes() {
-  @let "$2" __apply_changes__ create update archive
+  @let "$2" __apply_changes__ create update archive rename
+  @foreach __sync_labels__apply_rename "$__apply_changes__rename" "$1"
   @foreach __sync_labels__apply_create "$__apply_changes__create" "$1"
   @foreach __sync_labels__apply_update "$__apply_changes__update" "$1"
   @foreach __sync_labels__apply_archive "$__apply_changes__archive" "$1"
-  @unlet __apply_changes__ create update archive
+  @unlet __apply_changes__ create update archive rename
+}
+
+: <<'FUN'
+@foreach callback: renames the label of one rename, {id, from, name, color,
+description}, on the forge, with the label options $2. The label gets its
+new name, color and description in one edit.
+FUN
+__sync_labels__apply_rename() {
+  @let "$1" __sync_labels__apply_rename__ id from name
+  @set __sync_labels__apply_rename__edit_options "$2" '.label_id' "$__sync_labels__apply_rename__id"
+
+  info "  Renaming $__sync_labels__apply_rename__from to $__sync_labels__apply_rename__name"
+  @unlet __sync_labels__apply_rename__ id from name
+  forge__edit_label "$__sync_labels__apply_rename__edit_options" "$1" > /dev/null
 }
 
 __sync_labels__apply_create() {

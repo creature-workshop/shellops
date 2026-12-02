@@ -668,6 +668,17 @@ setup() {
   assert_output --partial '"color":"#aabbcc"'
 }
 
+@test "gitlab_edit_label: sends the name as new_name, which is how GitLab renames a label" {
+  http_mock_enqueue '{"id":42,"name":"release/stable"}'
+
+  run gitlab_edit_label '{"owner":"a","repo":"b","label_id":42,"token":"x"}' '{"id":42,"from":"meta/release","name":"release/stable","color":"#555566","description":"d"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"new_name":"release/stable"'
+  refute_output --partial '"from"'
+}
+
 @test "__gitlab__project_path: explicit owner/repo takes precedence" {
   CI_PROJECT_PATH="should/not/win"
   run __gitlab__project_path '{"owner":"kernelle","repo":"shellops"}'
