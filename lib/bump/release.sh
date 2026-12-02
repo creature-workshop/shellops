@@ -31,7 +31,7 @@ PUB_FUN
 bump__check_release_safety() {
   __bump__check_release_safety__version="$1"
   __bump__check_release_safety__options="$2"
-  __bump__check_release_safety__gate="${SHELLOPS_CONFIDENCE_GATE:-beta}"
+  versions__confidence_gate __bump__check_release_safety__gate
 
   @let "$__bump__check_release_safety__options" __bump__check_release_safety__ confidence_gate strict_release
   @defined "$__bump__check_release_safety__confidence_gate" \

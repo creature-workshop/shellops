@@ -14,7 +14,7 @@ Flags:
   --artifacts <f> Load artifact paths from a JSON array file (e.g. artifacts.json).
   -d, --dry-run   Puts together a dry run of a release for review.
   -g, --github    Publish to GitHub instead of the selected forge: the release
-                  on the mirror, as lib/releases/github.sh describes it.
+                  on the mirror, as lib/github/_publish_release.sh describes it.
   -h, --help      Show this help text.
 
 Environment:
@@ -45,7 +45,6 @@ import \
   "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh" \
   "$SHELLOPS_DIR/lib/releases/api.sh" \
-  "$SHELLOPS_DIR/lib/releases/github.sh" \
   "$SHELLOPS_DIR/lib/releases/notes.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tarball/api.sh" \
@@ -187,12 +186,13 @@ build_github_body() {
 }
 
 publish_github() {
-  @patch __publish_github__options "$(releases__release_github_options)" \
+  github__publish_release_options __publish_github__defaults
+  @patch __publish_github__options "$__publish_github__defaults" \
     '.tag'       "$1" \
     '.body'      "$2" \
     '.artifacts' "$ARG_ARTIFACTS" \
     '.token'     "$GITHUB_TOKEN"
-  releases__release_publish_github "$__publish_github__options"
+  forge__publish_release "$__publish_github__options"
 }
 
 publish() {

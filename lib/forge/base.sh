@@ -26,6 +26,7 @@ to as forge_<op>:
 
   <forge>_api_base              <forge>_token_env
   <forge>_create_release        <forge>_upload_artifact
+  <forge>_publish_release       <forge>_release_url
   <forge>_get_review      <forge>_create_review
   <forge>_list_comments         <forge>_create_comment
   <forge>_list_review_comments      <forge>_create_review_comment

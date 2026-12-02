@@ -19,6 +19,10 @@ import \
   "$SHELLOPS_DIR/lib/github/actions.sh" \
   "$SHELLOPS_DIR/lib/github/tags.sh" \
   "$SHELLOPS_DIR/lib/github/releases.sh" \
+  "$SHELLOPS_DIR/lib/github/_release_assets.sh" \
+  "$SHELLOPS_DIR/lib/github/_publish_release.sh" \
+  "$SHELLOPS_DIR/lib/tarball/api.sh" \
+  "$SHELLOPS_DIR/lib/versions/api.sh" \
   "$SHELLOPS_DIR/lib/github/payloads.sh" \
   "$SHELLOPS_DIR/lib/github/run_status.sh" \
   "$SHELLOPS_DIR/lib/markdown/api.sh"
@@ -649,6 +653,21 @@ FUN
   }
 
   :<<'FUN'
+Writes the URL of the release of a tag on github.com into the variable
+named first, given an object {owner, repo, tag}.
+
+  github_release_url url '{"owner": "org", "repo": "tool", "tag": "1.2.0"}'
+    ->  url=https://github.com/org/tool/releases/tag/1.2.0
+FUN
+  @release_url() {
+    @get __github__release_url__owner "$2" '.owner'
+    @get __github__release_url__repo "$2" '.repo'
+    @get __github__release_url__tag "$2" '.tag'
+
+    @copy "$1" "$__github__WEB/$__github__release_url__owner/$__github__release_url__repo/releases/tag/$__github__release_url__tag"
+  }
+
+  :<<'FUN'
 Prints the repository this adaptor is working in, as {owner, repo}: the one
 GitHub Actions names in GITHUB_REPOSITORY, or the manifest's org and repo
 when that variable is unset.
@@ -729,6 +748,16 @@ FUN
     @set __github_upload_artifact__http_opts "$__github_upload_artifact__http_opts" '.upload_mode' 'binary'
 
     http__upload "$__github_upload_artifact__endpoint" "$__github_upload_artifact__filepath" "$__github_upload_artifact__http_opts"
+  }
+
+  :<<'FUN'
+Publishes the release of a tag on a GitHub repository, with the files of the
+build, as lib/github/_publish_release.sh describes.
+
+Usage: github_publish_release "$options"   # options: as github__publish_release_options writes them
+FUN
+  @publish_release() {
+    github__publish_release "$@"
   }
 
   :<<'FUN'

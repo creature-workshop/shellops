@@ -265,7 +265,8 @@
             "unit": [
               "test/github.api.bats",
               "test/github.releases.bats",
-              "test/releases.github.bats",
+              "test/github.publish-release.bats",
+              "test/releases.mirror.bats",
               "test/forge.wait-for-run.bats",
               "test/forge.registry.bats",
               "test/forge-review-links.bats"
@@ -701,7 +702,8 @@
               "test/releases.candidate.bats",
               "test/releases.certified.bats",
               "test/releases.files.bats",
-              "test/releases.github.bats",
+              "test/github.publish-release.bats",
+              "test/releases.mirror.bats",
               "test/releases.land.bats",
               "test/releases.notes.bats",
               "test/releases.orphans.bats",
@@ -1085,7 +1087,8 @@
               "test/linear-sync-refs.bats",
               "test/manifest.api.bats",
               "test/release-prepare.bats",
-              "test/releases.github.bats",
+              "test/github.publish-release.bats",
+              "test/releases.mirror.bats",
               "test/releases.prepare.bats",
               "test/stale-guard-cli.bats"
             ]
@@ -1109,7 +1112,8 @@
                   "test/linear-sync-refs.bats",
                   "test/manifest.api.bats",
                   "test/release-prepare.bats",
-                  "test/releases.github.bats",
+                  "test/github.publish-release.bats",
+                  "test/releases.mirror.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1133,7 +1137,8 @@
                   "test/linear-sync-refs.bats",
                   "test/manifest.api.bats",
                   "test/release-prepare.bats",
-                  "test/releases.github.bats",
+                  "test/github.publish-release.bats",
+                  "test/releases.mirror.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1157,7 +1162,8 @@
                   "test/linear-sync-refs.bats",
                   "test/manifest.api.bats",
                   "test/release-prepare.bats",
-                  "test/releases.github.bats",
+                  "test/github.publish-release.bats",
+                  "test/releases.mirror.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1182,7 +1188,8 @@
                   "test/linear-sync-refs.bats",
                   "test/manifest.api.bats",
                   "test/release-prepare.bats",
-                  "test/releases.github.bats",
+                  "test/github.publish-release.bats",
+                  "test/releases.mirror.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1339,7 +1346,8 @@
           "test/push-trace-notes.bats",
           "test/release-prepare.bats",
           "test/releases.api.bats",
-          "test/releases.github.bats",
+          "test/github.publish-release.bats",
+          "test/releases.mirror.bats",
           "test/releases.notes.bats",
           "test/releases.prepare.bats",
           "test/stale-guard-cli.bats",
@@ -1503,7 +1511,8 @@
               "test/linear-sync-refs.bats",
               "test/manifest.api.bats",
               "test/release-prepare.bats",
-              "test/releases.github.bats",
+              "test/github.publish-release.bats",
+              "test/releases.mirror.bats",
               "test/releases.prepare.bats",
               "test/stale-guard-cli.bats"
             ]

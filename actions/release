@@ -2,8 +2,10 @@
 set -euo pipefail
 . "$SHELLOPS_DIR/.envrc"
 import \
+  "$SHELLOPS_DIR/lib/forge/api.sh" \
+  "$SHELLOPS_DIR/lib/github/api.sh" \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
-  "$SHELLOPS_DIR/lib/releases/github.sh" \
+  "$SHELLOPS_DIR/lib/releases/mirror.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/releases/tap.sh" \
@@ -46,7 +48,7 @@ Subcommands:
             opening at --confidence-gate (beta) and flagged prerelease below
             stable. The repository is the manifest's org and repo unless
             --github-repo says otherwise; --timeout caps the wait for the tag
-            (420s, the mirror's own window). lib/releases/github.sh says what
+            (420s, the mirror's own window). lib/github/_publish_release.sh says what
             a second run of the same tag does. An artifacts file that does
             not exist publishes the release with no assets: a build with
             nothing to ship writes none. With --tap, write the tag's Homebrew
@@ -271,7 +273,7 @@ run_publish() {
   parse_publish_args "$@"
   if @is_true "$PUBLISH_GITHUB"; then
     require_github_token
-    releases__release_publish_github "$(publish_github_options)"
+    forge__publish_release "$(publish_github_options)"
     return
   fi
   if @defined "$PUBLISH_TAP"; then
@@ -284,17 +286,26 @@ run_publish() {
 }
 
 : <<'FUN'
-Prints the releases__release_publish_github options: what the tag pipeline describes,
+Prints the github__publish_release options: what the tag pipeline describes,
 patched with the repository, gate and wait the flags name.
 FUN
 publish_github_options() {
-  __publish_github_options__pipeline="$(releases__release_github_pipeline_options "$PUBLISH_ARTIFACTS")" || exit 1
+  github__publish_release_options __publish_github_options__defaults
+  if ! releases__mirror__pipeline_options \
+    __publish_github_options__pipeline \
+    "$__publish_github_options__defaults" \
+    "$PUBLISH_ARTIFACTS"
+  then
+    error "release publish: could not work out what this tag pipeline publishes on GitHub."
+    exit 1
+  fi
 
   @patch __publish_github_options__out "$__publish_github_options__pipeline" \
     '.owner'   "$PUBLISH_OWNER" \
     '.repo'    "$PUBLISH_REPO" \
     '.gate'    "$PUBLISH_GATE" \
-    '.timeout' "$PUBLISH_TIMEOUT"
+    '.timeout' "$PUBLISH_TIMEOUT" \
+    '.token'   "${GITHUB_TOKEN:-}"
   println "$__publish_github_options__out"
 }
 

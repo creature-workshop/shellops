@@ -315,3 +315,9 @@ forgejo_run() {
   assert_output --partial "/api/v1/user"
   refute_output --partial "repos"
 }
+
+@test "forgejo_release_url: the page of the release of a tag, under the owner and repo given" {
+  run printing forgejo_release_url '{"owner":"org/sub","repo":"tool","tag":"1.2.0"}'
+  assert_success
+  assert_output --partial "/org/sub/tool/releases/tag/1.2.0"
+}

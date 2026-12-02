@@ -435,3 +435,9 @@ page_of() {
   assert_failure
   assert_output --partial "Missing sha"
 }
+
+@test "github_release_url: the page of the release of a tag, under the owner and repo given" {
+  run printing github_release_url '{"owner":"org/sub","repo":"tool","tag":"1.2.0"}'
+  assert_success
+  assert_output --partial "https://github.com/org/sub/tool/releases/tag/1.2.0"
+}
