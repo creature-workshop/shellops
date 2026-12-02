@@ -1,6 +1,9 @@
 # Publish release (tag pipeline): create the forge release for the pushed tag.
 #
 # Runs only on tag pipelines; the tag pushed by create-release triggers it.
+# A tag that a certification run cut gets no release here: the certify job
+# publishes one release for the run, for the last tag the run earned. A
+# stable tag, and a tag on a tier that a person promotes to, get theirs here.
 # Needs full history + tags for release-note generation, plus the bot token.
 
 "shellops/govern/publish-release":

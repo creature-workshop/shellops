@@ -82,6 +82,33 @@ origin_tag_commit() {
   assert_equal "$joined" "alpha beta"
 }
 
+@test "releases__attempt__release_tag: the last tag the run earned, and the dev tag for a run that earned none" {
+  releases__attempt__release_tag tag 0.67.0-4.dev '{"earned":["0.67.0-1.alpha","0.67.0-1.rc"],"stopped":null}'
+  assert_equal "$tag" "0.67.0-1.rc"
+
+  releases__attempt__release_tag tag 0.67.0-4.dev '{"earned":[],"stopped":"alpha"}'
+  assert_equal "$tag" "0.67.0-4.dev"
+
+  releases__attempt__release_tag tag 0.67.0-4.dev ""
+  assert_equal "$tag" "0.67.0-4.dev"
+}
+
+@test "releases__attempt__publishes_for: a dev tag and a tag on a tier a run cuts, not a stable tag or a tier a person promotes to" {
+  releases__attempt__publishes_for answer 0.67.0-4.dev
+  assert_equal "$answer" true
+  releases__attempt__publishes_for answer 0.67.0-1.rc
+  assert_equal "$answer" true
+  releases__attempt__publishes_for answer 0.67.0
+  assert_equal "$answer" false
+  releases__attempt__publishes_for answer nightly
+  assert_equal "$answer" false
+
+  json_file_with "$WORK/manifest.json" "$WORK/m.json" '."auto-promote-until"' '"beta"' && mv "$WORK/m.json" "$WORK/manifest.json"
+  @obj __manifest__API_CACHE
+  releases__attempt__publishes_for answer 0.67.0-1.rc
+  assert_equal "$answer" false
+}
+
 @test "releases__attempt__version: the version of the lock's latest at the candidate, and a refusal for a commit with no lock" {
   run releases__attempt__version "$CANDIDATE"
   assert_output "0.67.0"

@@ -4,6 +4,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/git/api.sh" \
   "$SHELLOPS_DIR/lib/releases/_attempt.sh" \
+  "$SHELLOPS_DIR/lib/releases/prepare.sh" \
   "$SHELLOPS_DIR/lib/tags/api.sh"
 
 USAGE="$(cat <<HELP
@@ -15,11 +16,16 @@ the next tier starts. A tag above dev is a record's, and starts no
 attempt. Red when a tier is red, a promotion fails, or another attempt
 took a name on another candidate.
 
+When the attempt ends, the run publishes one release on the forge: for
+the last tag it earned, or for <tag> when it earned none. Red when the
+release cannot be published.
+
 Usage: action certify <tag>
        action certify -h|--help
 
 Environment:
-  FORGE_ADMIN_TOKEN  Required. Bot token for the pushes of the records.
+  FORGE_ADMIN_TOKEN  Required. Bot token for the pushes of the records and
+                     for the release.
   <token_env>        Required for each forge with a host at a forges site:
                      the variable that forge names on the ladder holds the
                      token the proofs and the pushes to that forge carry.
@@ -32,7 +38,25 @@ main() {
     log "certify: ${1} is a record's tag, not a dev tag, so it starts no attempt."
     return 0
   fi
-  releases__attempt__run "$(git__commit_of "$1")"
+  certify "$1"
+}
+
+: <<'FUN'
+Runs the attempt that the dev tag <tag> starts, prints its outcome, and
+publishes the one release of the run. Fails when the attempt fails or the
+release cannot be published.
+FUN
+certify() {
+  __certify__candidate="$(git__commit_of "$1")"
+  __certify__status=0
+  __certify__outcome="$(releases__attempt__run "$__certify__candidate")" || __certify__status=$?
+  if @defined "$__certify__outcome"; then
+    println "$__certify__outcome"
+  fi
+
+  releases__attempt__release_tag __certify__release "$1" "$__certify__outcome"
+  releases__release_publish_tag "$__certify__release" || return 1
+  return "$__certify__status"
 }
 
 : <<'FUN'

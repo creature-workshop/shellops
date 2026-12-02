@@ -192,6 +192,16 @@ releases__release_publish() {
 }
 
 : <<'PUB_FUN'
+Creates the forge release for <tag>. A tag that has a release already
+keeps it.
+
+Usage: releases__release_publish_tag <tag>
+PUB_FUN
+releases__release_publish_tag() {
+  "$SHELLOPS_DIR/cli/publish-release" --tag "$1"
+}
+
+: <<'PUB_FUN'
 Prints the tag this run releases, in whichever form the repository wrote it:
 the tag the pipeline runs for when it names a version, else the version tag
 on HEAD, else the tag recording the lock's latest version. Fails naming

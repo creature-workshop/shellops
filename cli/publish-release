@@ -5,13 +5,14 @@ set -euo pipefail
 USAGE="$(cat <<HELP
 Creates a release for the latest tag marked in the project manifest.
 
-Usage: ops publish-release [-h,--help] [-g,--github] [--artifacts <file>] [artifact...]
+Usage: ops publish-release [-h,--help] [-g,--github] [--tag <tag>] [--artifacts <file>] [artifact...]
 
 Arguments:
   artifact        Optional artifact files to attach to the release.
 
 Flags:
   --artifacts <f> Load artifact paths from a JSON array file (e.g. artifacts.json).
+  --tag <tag>     Release this tag, not the latest tag in the project manifest.
   -d, --dry-run   Puts together a dry run of a release for review.
   -g, --github    Publish to GitHub instead of the selected forge: the release
                   on the mirror, as lib/github/_publish_release.sh describes it.
@@ -38,6 +39,9 @@ HELP
 # CONST: The JSON file --artifacts names, which lists the artifacts to attach.
 FLAG_ARTIFACTS_FILE=""
 
+# CONST: The tag --tag names, which is released in place of the manifest's.
+FLAG_TAG=""
+
 import \
   "$SHELLOPS_DIR/lib/manifest/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh" \
@@ -54,7 +58,7 @@ main() {
   parse_args "$@"
   require_token
 
-  __main__tag="$(releases__release_recorded_tag)" || exit 1
+  tag_to_release __main__tag || exit 1
   __main__version="$(versions__parse_version "$__main__tag")"
 
   @get __main__pre_type "$__main__version" '.pre_type' ''
@@ -85,7 +89,7 @@ main() {
   generate_checksums
 
   case "$(forge__selected)" in
-    gitlab) publish_gitlab "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease" ;;
+    gitlab) publish_gitlab "$__main__tag" "$__main__title" "$__main__body" ;;
     *)      publish "$__main__tag" "$__main__title" "$__main__body" "$__main__prerelease" ;;
   esac
 }
@@ -94,6 +98,7 @@ parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --artifacts) FLAG_ARTIFACTS_FILE="$2"; shift ;;
+      --tag) FLAG_TAG="$2"; shift ;;
       -d|--dry-run) @true __parse_args__dry_run; FLAG_DRY_RUN="$__parse_args__dry_run" ;;
       -g|--github) @true __parse_args__github; FLAG_GITHUB="$__parse_args__github" ;;
       -h|--help) log "$USAGE" && exit 0 ;;
@@ -106,6 +111,20 @@ parse_args() {
   if [ -n "$FLAG_ARTIFACTS_FILE" ]; then
     load_artifacts_from_json "$FLAG_ARTIFACTS_FILE"
   fi
+}
+
+: <<'FUN'
+Writes the tag to release into the variable named first: the tag --tag
+names, or the latest tag in the project manifest.
+FUN
+tag_to_release() {
+  if @defined "$FLAG_TAG"; then
+    @copy "$1" "$FLAG_TAG"
+    return 0
+  fi
+
+  __tag_to_release__recorded="$(releases__release_recorded_tag)" || return 1
+  @copy "$1" "$__tag_to_release__recorded"
 }
 
 load_artifacts_from_json() {
@@ -234,28 +253,23 @@ __upload_one_artifact() {
   forge__upload_artifact "$__upload_one_artifact__upload_args"
 }
 
+: <<'FUN'
+Publishes the release for the tag <tag> on GitLab, called <title>, with
+<body> as its description, and attaches the artifacts. A tag that has a
+release already keeps it.
+FUN
 publish_gitlab() {
-  # GitLab does not natively support "prerelease". We still pass it
-  # through forge__new_release_options for shape parity, but the GitLab API
-  # client silently drops it. See lib/gitlab/api.sh gitlab_create_release.
-  @set __publish_gitlab__release_args "$(forge__new_release_options)" \
-    '.tag_name'   "$1" \
-    '.name'       "$2" \
-    '.body'       "$3" \
-    '.prerelease' "$4" \
-    '.token'      "$FORGE_ADMIN_TOKEN"
+  @obj __publish_gitlab__options \
+    '.tag'   "$1" \
+    '.name'  "$2" \
+    '.body'  "$3" \
+    '.token' "$FORGE_ADMIN_TOKEN"
 
-  __publish_gitlab__release_result="$(forge__create_release "$__publish_gitlab__release_args")"
-  @get __publish_gitlab__release_id "$__publish_gitlab__release_result" '.id'
-
-  if ! @defined "$__publish_gitlab__release_id"; then
-    error "Failed to create GitLab release. Response:"
-    @dump __publish_gitlab__response "$__publish_gitlab__release_result"
-    error "$__publish_gitlab__response"
+  if ! forge__publish_release "$__publish_gitlab__options"; then
+    error "Failed to publish the GitLab release for $1."
     exit 1
   fi
 
-  info "Created GitLab release $1 (id: $__publish_gitlab__release_id)"
   upload_artifacts_gitlab "$1"
 }
 

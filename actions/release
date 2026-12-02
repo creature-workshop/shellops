@@ -4,6 +4,7 @@ set -euo pipefail
 import \
   "$SHELLOPS_DIR/lib/forge/api.sh" \
   "$SHELLOPS_DIR/lib/github/api.sh" \
+  "$SHELLOPS_DIR/lib/releases/_attempt.sh" \
   "$SHELLOPS_DIR/lib/releases/candidate.sh" \
   "$SHELLOPS_DIR/lib/releases/mirror.sh" \
   "$SHELLOPS_DIR/lib/releases/prepare.sh" \
@@ -42,7 +43,9 @@ Subcommands:
             says what each outcome means and what brings it about.
   publish   Create the forge release for the tag recorded in the manifest,
             attaching the files --artifacts names, the artifacts.json a build
-            wrote beside its outputs. With --github, publish that tag to the
+            wrote beside its outputs. A tag that a certification run cut
+            gets no release here: the run publishes one release, for the
+            last tag it earned (action certify). With --github, publish that tag to the
             GitHub mirror instead: wait for the push mirror to carry the tag,
             then create the release with those files and their SHA256SUMS,
             opening at --confidence-gate (beta) and flagged prerelease below
@@ -299,7 +302,23 @@ run_publish() {
     return
   fi
 
+  run_publishes_release __run_publish__by_run || exit 1
+  if @is_true "$__run_publish__by_run"; then
+    info "release publish: a certification run publishes the release for this tag, so this pipeline publishes none."
+    return 0
+  fi
+
   releases__release_publish "$PUBLISH_ARTIFACTS"
+}
+
+: <<'FUN'
+Writes true into the variable named first when a certification run
+publishes the release for the tag this pipeline is for, and false
+otherwise.
+FUN
+run_publishes_release() {
+  __run_publishes_release__tag="$(releases__release_recorded_tag)" || return 1
+  releases__attempt__publishes_for "$1" "$__run_publishes_release__tag"
 }
 
 : <<'FUN'
@@ -323,9 +342,11 @@ publish_github_options() {
     '.gate'    "$PUBLISH_GATE" \
     '.timeout' "$PUBLISH_TIMEOUT" \
     '.token'   "${GITHUB_TOKEN:-}"
+
   if @is_true "$PUBLISH_NOTES"; then
     with_release_notes __publish_github_options__out "$__publish_github_options__out" || exit 1
   fi
+
   println "$__publish_github_options__out"
 }
 
