@@ -694,6 +694,17 @@ setup() {
   assert_output --partial '"description":"the notes"'
 }
 
+@test "gitlab_publish_release: the release is called the name the options give, and the tag when they give none" {
+  http_mock_enqueue_error 404 '{"message":"404 Not Found"}'
+  http_mock_enqueue '{"tag_name":"1.2.0"}'
+
+  run gitlab_publish_release '{"host":"https://gitlab.test","owner":"acme","repo":"tool","tag":"1.2.0","name":"1.2.0: Harbour","body":"the notes","token":"x"}'
+  assert_success
+
+  run http_mock_body_log
+  assert_output --partial '"name":"1.2.0: Harbour"'
+}
+
 @test "gitlab_publish_release: a tag that has a release already is left as it is" {
   http_mock_enqueue '{"tag_name":"1.2.0"}'
 

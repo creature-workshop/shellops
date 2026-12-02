@@ -10,6 +10,7 @@ import \
   "$SHELLOPS_DIR/lib/releases/reach.sh" \
   "$SHELLOPS_DIR/lib/releases/record/api.sh" \
   "$SHELLOPS_DIR/lib/releases/record/commit.sh" \
+  "$SHELLOPS_DIR/lib/tags/api.sh" \
   "$SHELLOPS_DIR/lib/versions/api.sh"
 
 : <<'MODULE'
@@ -28,6 +29,10 @@ A step that fails stops the attempt. No later tier is cut.
 
 A second run on the same candidate cuts no second tag for a tier that
 already has one. It promotes the existing tag and goes on from there.
+
+A run gets one release on the forge, for the last tag it earned
+(releases__attempt__release_tag). The pipelines of the run's tags publish
+none (releases__attempt__publishes_for).
 
   releases__attempt__run 9a02...
     ->  {"candidate": "9a02...", "version": "0.67.0",
@@ -428,4 +433,64 @@ __releases__attempt__is_record_of() {
   fi
   @true __releases__attempt__is_record_of__out
   println "$__releases__attempt__is_record_of__out"
+}
+
+: <<'PUB_FUN'
+Writes into the variable named first the tag that gets the release of the
+run <tag> started: the last tag <outcome> lists as earned, or <tag> when
+the run earned none.
+
+  releases__attempt__release_tag tag 0.69.0-dev.2 '{"earned": ["0.69.0-alpha.2", "0.69.0-rc.2"], ...}'
+    ->  tag=0.69.0-rc.2
+  releases__attempt__release_tag tag 0.69.0-dev.2 '{"earned": [], ...}'
+    ->  tag=0.69.0-dev.2
+
+Usage: releases__attempt__release_tag <result> <tag> <outcome>
+PUB_FUN
+releases__attempt__release_tag() {
+  if ! @defined "$3"; then
+    @copy "$1" "$2"
+    return 0
+  fi
+
+  @get __releases__attempt__release_tag__earned "$3" '.earned'
+  if @empty "$__releases__attempt__release_tag__earned"; then
+    @copy "$1" "$2"
+    return 0
+  fi
+
+  @last __releases__attempt__release_tag__last "$__releases__attempt__release_tag__earned"
+  @unwrap "$1" "$__releases__attempt__release_tag__last"
+}
+
+: <<'PUB_FUN'
+Writes true into the variable named first when a certification run
+publishes the release for <tag>: a dev tag, or a tag on a tier that a run
+cuts. Writes false for a stable tag, for a tier that a person promotes to,
+and for a name that is not a version.
+
+  <auto-promote-until: rc>    releases__attempt__publishes_for answer 0.69.0-rc.2    ->  answer=true
+  <auto-promote-until: beta>  releases__attempt__publishes_for answer 0.69.0-rc.2    ->  answer=false
+                              releases__attempt__publishes_for answer 0.69.0         ->  answer=false
+
+Usage: releases__attempt__publishes_for <result> <tag>
+PUB_FUN
+releases__attempt__publishes_for() {
+  if ! __releases__attempt__publishes_for__tag="$(@tag "$2" 2>/dev/null)"; then
+    @false "$1"
+    return 0
+  fi
+
+  __releases__attempt__publishes_for__tier="$(tags__tier "$__releases__attempt__publishes_for__tag")"
+  if ! @defined "$__releases__attempt__publishes_for__tier"; then
+    @false "$1"
+    return 0
+  fi
+  if [ "$(versions__tier_rank "$__releases__attempt__publishes_for__tier")" -eq 0 ]; then
+    @true "$1"
+    return 0
+  fi
+
+  __releases__attempt__publishes_for__automatic="$(bump__rung_is_automatic "$__releases__attempt__publishes_for__tier")" || return 1
+  @copy "$1" "$__releases__attempt__publishes_for__automatic"
 }

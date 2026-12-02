@@ -7,6 +7,9 @@
 # pipeline, so the trunk's job after a landing stays short. A tag above dev
 # is a record's, and the action says so and does nothing.
 #
+# When the attempt ends, the job publishes one release for the run, for the
+# last tag the attempt earned, or for the dev tag when it earned none.
+#
 # One attempt at a time per project, and never yanked mid-tier: the tags are
 # the fence between two runs, and a killed run resumes at the tier it had
 # not earned. Needs the full history for the stamp check and the provenance

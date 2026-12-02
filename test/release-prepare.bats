@@ -59,6 +59,15 @@ github_option() {
   assert_equal "$(cat "$CALLS")" "publish"
 }
 
+@test "publish: a tag that a certification run cut gets no release from its own pipeline" {
+  releases__release_recorded_tag() { echo 0.67.0-4.dev; }
+
+  run main publish
+  assert_success
+  assert_output --partial "a certification run publishes the release for this tag"
+  assert_equal "$(cat "$CALLS")" ""
+}
+
 @test "publish: forwards the artifacts file to the forge release" {
   run main publish --artifacts dist/artifacts.json
   assert_success

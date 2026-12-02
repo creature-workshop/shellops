@@ -11,7 +11,8 @@ __gitlab__RELEASE_ENDPOINT="/api/v4/projects/:project_id:/releases/:tag_name:"
 
 :<<'PUB_FUN'
 Publishes the release for .tag on the project the options name, with .body
-as its description, unless the tag has a release already. Fails when the
+as its description, unless the tag has a release already. The release is
+called .name, or the tag when the options give no name. Fails when the
 options name no tag or GitLab refuses a call.
 
   gitlab__publish_release '{"host": "https://gitlab.com", "owner": "g", "repo": "r", "tag": "1.2.0", "body": "...", "token": "..."}'
@@ -53,17 +54,18 @@ __gitlab__publish_release__existing() {
 }
 
 :<<'FUN'
-Creates the release for the options' tag, named after the tag, with the
-options' body as its description.
+Creates the release for the options' tag, with the options' name, or the
+tag when they give none, and the options' body as its description.
 FUN
 __gitlab__publish_release__create() {
   @get __gitlab__publish_release__create__tag "$1" '.tag'
   @get __gitlab__publish_release__create__body "$1" '.body' ''
+  @get __gitlab__publish_release__create__name "$1" '.name' "$__gitlab__publish_release__create__tag"
   __gitlab__publish_release__create__url="$(__gitlab__rest_url "$1" "$__gitlab__RELEASES_ENDPOINT")" || return 1
 
   @obj __gitlab__publish_release__create__release \
     '.tag_name'    "$__gitlab__publish_release__create__tag" \
-    '.name'        "$__gitlab__publish_release__create__tag" \
+    '.name'        "$__gitlab__publish_release__create__name" \
     '.description' "$__gitlab__publish_release__create__body"
   @dump __gitlab__publish_release__create__payload "$__gitlab__publish_release__create__release"
 
