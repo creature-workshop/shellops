@@ -119,40 +119,37 @@ setup() {
   assert_output "null"
 }
 
-@test "releases__get_inline_labels: strips matched group and skip labels" {
+@test "releases__get_inline_labels: keeps a label that puts the review in a group, and leaves out the skip labels" {
   local pr_labels='["urgent", "godot", "ignore-me"]'
-  local matched_labels='["urgent"]'
   local skip_labels='["ignore-me"]'
 
-  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$skip_labels"
   assert_success
-  assert_struct '["godot"]'
+  assert_struct '["urgent","godot"]'
 }
 
 @test "releases__get_inline_labels: leaves out area labels and lane labels" {
   local pr_labels='["godot", "area/lib.forge", "hat/platform", "role/ktlo"]'
 
-  run releases__get_inline_labels "$pr_labels" '[]' '[]'
+  run releases__get_inline_labels "$pr_labels" '[]'
   assert_success
   assert_struct '["godot"]'
 }
 
 @test "releases__get_inline_labels: returns empty when all labels are excluded" {
-  local pr_labels='["fix"]'
-  local matched_labels='["fix"]'
+  local pr_labels='["ignore-me", "area/cli"]'
   local skip_labels='["ignore-me"]'
 
-  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$skip_labels"
   assert_success
   assert_struct '[]'
 }
 
 @test "releases__get_inline_labels: preserves all labels when none are excluded" {
   local pr_labels='["godot", "parser"]'
-  local matched_labels='[]'
   local skip_labels='[]'
 
-  run releases__get_inline_labels "$pr_labels" "$matched_labels" "$skip_labels"
+  run releases__get_inline_labels "$pr_labels" "$skip_labels"
   assert_success
   assert_struct '["godot","parser"]'
 }
@@ -286,7 +283,7 @@ make_pr() {
   assert_equal "$count" "1"
 }
 
-@test "releases__group_code_reviews: extra labels are preserved as inline labels" {
+@test "releases__group_code_reviews: the label that groups a review and its extra labels are both inline labels" {
   local prs pr
   pr="$(make_pr 6 "Godot fix" "dev" "fix" "godot")"
   @push prs "[]" "$pr"
@@ -296,7 +293,7 @@ make_pr() {
   entry="$(json_at "$result" '.Features[0]')"
   inline_labels="$(json_at "$entry" .inline_labels)"
 
-  assert_equal "$(json_of "$inline_labels")" '["godot"]'
+  assert_equal "$(json_of "$inline_labels")" '["fix","godot"]'
 }
 
 @test "releases__group_code_reviews: several code reviews distribute across groups correctly" {
