@@ -88,7 +88,7 @@ Groups review entries by the priority-ordered groups defined in releases.json.
 Usage: releases__group_code_reviews "\$code_reviews"
 
   First matching group wins (top-to-bottom priority).
-  Labels that placed the review into a group are stripped from inline display.
+  The label that placed a review into its group stays on the review's line.
   Code reviews with skip labels are excluded entirely.
 
   Returns a JSON object keyed by group header, each value an array of entries:
@@ -128,18 +128,14 @@ __releases__classify_code_review() {
   fi
 
   __releases__classify_code_review__match="$(releases__find_matching_group "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__groups")"
-  @let "$__releases__classify_code_review__match" __releases__classify_code_review__ header labels
-  __releases__classify_code_review__matched_header="$__releases__classify_code_review__header"
-  __releases__classify_code_review__matched_labels="$__releases__classify_code_review__labels"
-  @unlet __releases__classify_code_review__ header labels
+  @get __releases__classify_code_review__matched_header "$__releases__classify_code_review__match" '.header' ''
 
   if ! @defined "$__releases__classify_code_review__matched_header"; then
     __releases__classify_code_review__matched_header="$__releases__classify_code_review__default_group"
-    @arr __releases__classify_code_review__matched_labels
   fi
 
   __releases__classify_code_review__inline_labels="$(
-    releases__get_inline_labels "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__matched_labels" "$__releases__classify_code_review__skip_labels"
+    releases__get_inline_labels "$__releases__classify_code_review__review_labels" "$__releases__classify_code_review__skip_labels"
   )"
 
   @set __releases__classify_code_review__review "$__releases__classify_code_review__review" '.inline_labels' "$__releases__classify_code_review__inline_labels"
@@ -175,18 +171,19 @@ __releases__has_matching_labels() {
 
 :<<'PUB_FUN'
 Returns the labels a release note bullet shows inline: the code review's
-labels minus those used for grouping or skipping, minus its area labels,
-which the notes show as a tree, and minus its lane labels (hat/ and role/).
+labels without the skip labels, without its area labels, which the notes
+show as a tree, and without its lane labels (hat/ and role/). A label that
+puts the review in a group is shown, so a line under Impact says whether it
+is a removal or a breaking change.
 
-Usage: releases__get_inline_labels "\$labels" "\$matched_labels" "\$skip_labels"
+Usage: releases__get_inline_labels "\$labels" "\$skip_labels"
 
-  Given labels=["breaking","godot","skip-changelog","area/lib.forge","hat/platform"],
-        matched_labels=["breaking"], skip_labels=["skip-changelog"]
-  Returns: ["godot"]
+  Given labels=["crit/removal","godot","skip-changelog","area/lib.forge","hat/platform"],
+        skip_labels=["skip-changelog"]
+  Returns: ["crit/removal","godot"]
 PUB_FUN
 releases__get_inline_labels() {
-  @concat __releases__get_inline_labels__exclude "$2" "$3"
-  @difference __releases__get_inline_labels__rest "$1" "$__releases__get_inline_labels__exclude"
+  @difference __releases__get_inline_labels__rest "$1" "$2"
   @filter __releases__get_inline_labels__out "$__releases__get_inline_labels__rest" __releases__label_is_shown
   println "$__releases__get_inline_labels__out"
 }
