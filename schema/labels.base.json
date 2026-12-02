@@ -37,6 +37,7 @@
       "chore": "Maintenance task",
       "cicd": "CI/CD pipeline changes",
       "deps": "Dependency update",
+      "design": "A design or a decision record",
       "docs": "Documentation"
     }
   },

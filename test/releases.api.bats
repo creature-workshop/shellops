@@ -51,7 +51,7 @@ setup() {
   @get skip "$output" '.skip'
   @len skip_count "$skip"
 
-  assert_equal "$group_count" "4"
+  assert_equal "$group_count" "5"
   assert_equal "$skip_count" "3"
 }
 
