@@ -9,6 +9,10 @@
       "labels": ["type/feature", "type/fix"]
     },
     {
+      "header": "Designs",
+      "labels": ["ops/design"]
+    },
+    {
       "header": "Quality",
       "labels": ["quality/security", "quality/perf", "quality/test"]
     },
