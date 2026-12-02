@@ -57,6 +57,7 @@ import \
   "$SHELLOPS_DIR/lib/gitlab/comments.sh" \
   "$SHELLOPS_DIR/lib/gitlab/assignees.sh" \
   "$SHELLOPS_DIR/lib/gitlab/_landing.sh" \
+  "$SHELLOPS_DIR/lib/gitlab/_publish_release.sh" \
   "$SHELLOPS_DIR/lib/time/api.sh"
 
 :<<'DOC'
@@ -678,6 +679,16 @@ FUN
   }
 
   :<<'FUN'
+Publishes the release of a tag on a GitLab project, as
+lib/gitlab/_publish_release.sh describes.
+
+Usage: gitlab_publish_release "$options"   # options: .tag, .body, .token; host, owner and repo optional
+FUN
+  @publish_release() {
+    gitlab__publish_release "$@"
+  }
+
+  :<<'FUN'
 Updates a label on the repository.
 
 GitLab uses PUT (not PATCH) for label updates. When edit_data carries
@@ -1098,15 +1109,6 @@ Usage: gitlab_review_url "$options"
 FUN
   @review_url() {
     forge__base__review_url "$1" "$__gitlab__BASE" "$__gitlab__MERGE_REQUEST_PAGE"
-  }
-
-  :<<'FUN'
-Publishes the release of a tag on a repository, with the files of its
-build. GitLab does not do it yet.
-FUN
-  @publish_release() {
-    error "gitlab_publish_release: not implemented on the GitLab backend."
-    return 1
   }
 
   :<<'FUN'

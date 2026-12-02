@@ -346,11 +346,14 @@ __releases__render_bullet() {
 :<<'PUB_FUN'
 Prints one review as its release-notes bullet: the inline labels, the title,
 the review reference spelled the way the forge on the run writes it, and the
-author.
+author. The author is a mention, unless the review has a byline, which is
+then written as it is.
 
   releases__format_bullet '{"title":"Fix crash","review_number":"42","author":"dev","inline_labels":["godot"]}'
     ->  `godot` Fix crash (!42) @dev      on GitLab
     ->  `godot` Fix crash (#42) @dev      on Forgejo or GitHub
+  releases__format_bullet '{"title":"Fix crash","review_number":"42","author":"dev","byline":"by dev","inline_labels":[]}'
+    ->  Fix crash (!42) by dev            on GitLab
 
 Usage: releases__format_bullet <entry>
 PUB_FUN
@@ -365,6 +368,7 @@ releases__format_bullet() {
   @join __releases__format_bullet__prefix "$__releases__format_bullet__inline_labels" '` `'
   __releases__format_bullet__prefix="${__releases__format_bullet__prefix:+\`$__releases__format_bullet__prefix\`}"
   __releases__format_bullet__ref="$(forge__review_ref "$__releases__format_bullet__review_number")"
-  echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (${__releases__format_bullet__ref}) @${__releases__format_bullet__author}"
+  @get __releases__format_bullet__byline "$__releases__format_bullet__entry" '.byline' "@${__releases__format_bullet__author}"
+  echo "${__releases__format_bullet__prefix:+$__releases__format_bullet__prefix }${__releases__format_bullet__title} (${__releases__format_bullet__ref}) ${__releases__format_bullet__byline}"
   @unlet __releases__format_bullet__ title review_number author inline_labels
 }

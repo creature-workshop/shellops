@@ -41,10 +41,18 @@ load_fixture_ladders() {
   assert_equal "$(json_of "$(promotion__targets shellops rc)")" '["origin-staging","origin-preview","staging-gitlab-main","staging-github-main","public-gitlab-preview","public-github-preview"]'
   targets="$(promotion__targets shellops stable)"
   count="$(count_at "$targets")"
-  assert_equal "$(json_at "$targets" ".[$((count - 2))]")" '"public-github-preview"'
-  assert_equal "$(json_at "$targets" ".[$((count - 1))]")" '"public-github-main"'
+  assert_equal "$(json_at "$targets" ".[$((count - 4))]")" '"public-github-preview"'
+  assert_equal "$(json_at "$targets" ".[$((count - 3))]")" '"public-github-main"'
+  assert_equal "$(json_at "$targets" ".[$((count - 2))]")" '"public-gitlab-release"'
+  assert_equal "$(json_at "$targets" ".[$((count - 1))]")" '"public-github-release"'
   @len first "$(promotion__targets shellops stable)"
-  assert_equal "$first" 9
+  assert_equal "$first" 11
+}
+
+@test "the shellops ladder: a stable tag gets a release on each public copy, and on no other" {
+  sites="$(promotion__sites shellops)"
+  assert_equal "$(shaped "$sites" kind '."public-gitlab-release".kind' forge '."public-gitlab-release".repository.forge' repo '."public-gitlab-release".repository.repo')" '{"kind":"release","forge":"gitlab","repo":"shellops"}'
+  assert_equal "$(shaped "$sites" kind '."public-github-release".kind' forge '."public-github-release".repository.forge' repo '."public-github-release".repository.repo')" '{"kind":"release","forge":"github","repo":"shellops"}'
 }
 
 @test "promotion__certifies: on the shellops ladder no rung asks for a certification while the proofs are rebuilt, and a rung it does not climb is refused" {
@@ -71,11 +79,14 @@ load_fixture_ladders() {
   assert_output --partial "not 'nightly'"
 }
 
-@test "promotion__sites: the shellops ladder's nine sites are branches of its copies, each knowing its forge" {
+@test "promotion__sites: the shellops ladder has nine branches of its copies, each knowing its forge, and a release on each public copy" {
   sites="$(promotion__sites shellops)"
   assert_equal "$(shaped "$sites" origin-staging '."origin-staging".repository.forge' origin-preview '."origin-preview".repository.forge' origin-released '."origin-released".repository.forge' staging-gitlab-main '."staging-gitlab-main".repository.forge' staging-github-main '."staging-github-main".repository.forge' public-gitlab-preview '."public-gitlab-preview".repository.forge' public-gitlab-main '."public-gitlab-main".repository.forge' public-github-preview '."public-github-preview".repository.forge' public-github-main '."public-github-main".repository.forge')" \
     '{"origin-staging":"gitlab","origin-preview":"gitlab","origin-released":"gitlab","staging-gitlab-main":"gitlab","staging-github-main":"github","public-gitlab-preview":"gitlab","public-gitlab-main":"gitlab","public-github-preview":"github","public-github-main":"github"}'
-  assert_equal "$(count_at "$sites")" 9
+  assert_equal "$(shaped "$sites" public-gitlab-release '."public-gitlab-release".kind' public-github-release '."public-github-release".kind')" \
+    '{"public-gitlab-release":"release","public-github-release":"release"}'
+  assert_equal "$(text_at "$sites" '."public-github-release".repository.forge')" github
+  assert_equal "$(count_at "$sites")" 11
   assert_equal "$(text_at "$(promotion__sites shellops)" '."staging-github-main".repository.host')" https://github.com
 }
 

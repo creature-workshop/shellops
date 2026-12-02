@@ -27,14 +27,16 @@ MODULE
 : <<'PUB_FUN'
 Prints the release notes for the commits after <from> up to <to>, dated
 today, or "No changes." when no commit lies between them. <token> reads the
-code reviews off the forge.
+code reviews off the forge. A caller that wants each review changed before
+the notes are written names a @map callback as <rewrite>, which is given
+each review as {review_number, title, author, labels}.
 
   releases__release_notes_between 0.65.0 origin/main "$token"
     ->  Released on September 16th, 2026 ...
         ## Impact
         - ...
 
-Usage: releases__release_notes_between <from> <to> <token>
+Usage: releases__release_notes_between <from> <to> <token> [rewrite]
 PUB_FUN
 releases__release_notes_between() {
   __releases__release_notes_between__text="$(git__commit_text "$1..$2")"
@@ -45,6 +47,9 @@ releases__release_notes_between() {
 
   __releases__release_notes_between__numbers="$(releases__reviews_named "$__releases__release_notes_between__text")"
   __releases__release_notes_between__reviews="$(releases__fetch_review_metadata "$__releases__release_notes_between__numbers" "$3")"
+  if @defined "${4:-}"; then
+    @map __releases__release_notes_between__reviews "$4" "$__releases__release_notes_between__reviews"
+  fi
   __releases__release_notes_between__grouped="$(releases__group_code_reviews "$__releases__release_notes_between__reviews")"
   __releases__changed_lines_of_reviewed __releases__release_notes_between__changed \
     "$1..$2" \

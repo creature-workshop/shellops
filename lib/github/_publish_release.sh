@@ -64,31 +64,54 @@ Usage: github__publish_release "$options"
 PUB_FUN
 github__publish_release() {
   @get __github__publish_release__tag "$1" '.tag' ''
-  versions__confidence_gate __github__publish_release__default_gate
-  @get __github__publish_release__gate "$1" '.gate' "$__github__publish_release__default_gate"
-
   if ! @defined "$__github__publish_release__tag"; then
     error "github__publish_release: no tag to publish"
     return 1
   fi
 
-  __github__publish_release__opens __github__publish_release__is_open "$__github__publish_release__tag" "$__github__publish_release__gate"
-  if @is_false "$__github__publish_release__is_open"; then
-    info "$__github__publish_release__tag is below the $__github__publish_release__gate gate: no GitHub release"
+  __github__publish_release__clears_gate __github__publish_release__clears "$1"
+  if @is_false "$__github__publish_release__clears"; then
     return 0
   fi
 
   github__wait_for_tag "$1" || return 1
   __github__publish_release__found_or_created __github__publish_release__release "$1" || return 1
-  __github__publish_release__artifacts_with_checksums __github__publish_release__artifacts "$1" || return 1
-  github__upload_missing_assets \
-    __github__publish_release__counts \
-    "$1" \
-    "$__github__publish_release__release" \
-    "$__github__publish_release__artifacts" \
-    || return 1
+  __github__publish_release__uploaded __github__publish_release__counts "$1" "$__github__publish_release__release" || return 1
 
   __github__publish_release__report "$__github__publish_release__tag" "$__github__publish_release__counts"
+}
+
+: <<'FUN'
+Writes true into the variable named first when the tag of <options> is at
+or above their gate, and false otherwise. Says so when the tag is below it.
+Options that name no gate have the project's confidence gate.
+FUN
+__github__publish_release__clears_gate() {
+  versions__confidence_gate __github__publish_release__clears_gate__default
+  @get __github__publish_release__clears_gate__gate "$2" '.gate' "$__github__publish_release__clears_gate__default"
+  @get __github__publish_release__clears_gate__tag "$2" '.tag'
+
+  __github__publish_release__opens \
+    __github__publish_release__clears_gate__is_open \
+    "$__github__publish_release__clears_gate__tag" \
+    "$__github__publish_release__clears_gate__gate"
+
+  if @is_false "$__github__publish_release__clears_gate__is_open"; then
+    info "$__github__publish_release__clears_gate__tag is below the $__github__publish_release__clears_gate__gate gate: no GitHub release"
+  fi
+
+  @copy "$1" "$__github__publish_release__clears_gate__is_open"
+}
+
+: <<'FUN'
+Uploads the files of <options> that the release <release> lacks, with
+their SHA256SUMS, and writes the counts {uploaded, present} into the
+variable named first.
+FUN
+__github__publish_release__uploaded() {
+  __github__publish_release__artifacts_with_checksums __github__publish_release__uploaded__artifacts "$2" || return 1
+
+  github__upload_missing_assets "$1" "$2" "$3" "$__github__publish_release__uploaded__artifacts"
 }
 
 : <<'FUN'

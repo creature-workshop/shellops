@@ -98,6 +98,24 @@ github_option() {
   assert_equal "$(github_option .timeout)" 30
 }
 
+@test "publish --github: --notes makes the release notes of the tag the body" {
+  export GITHUB_TOKEN=tok
+  export FORGE_ADMIN_TOKEN=forge-tok
+  releases__mirror__notes() { @copy "$1" "notes of $2 read with $3"; }
+  run main publish --github --notes
+  assert_success
+  assert_equal "$(github_option .body)" "notes of v1.2.3 read with forge-tok"
+}
+
+@test "publish --github: --notes needs FORGE_ADMIN_TOKEN" {
+  export GITHUB_TOKEN=tok
+  unset FORGE_ADMIN_TOKEN
+  run main publish --github --notes
+  assert_failure
+  assert_output --partial "FORGE_ADMIN_TOKEN is not set"
+  assert_equal "$(cat "$CALLS")" ""
+}
+
 @test "publish --github: a --github-repo that is not owner/repo is refused" {
   export GITHUB_TOKEN=tok
   run main publish --github --github-repo mirror

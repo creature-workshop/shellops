@@ -267,6 +267,7 @@
               "test/github.releases.bats",
               "test/github.publish-release.bats",
               "test/releases.mirror.bats",
+              "test/releases.release-site.bats",
               "test/forge.wait-for-run.bats",
               "test/forge.registry.bats",
               "test/forge-review-links.bats"
@@ -704,6 +705,7 @@
               "test/releases.files.bats",
               "test/github.publish-release.bats",
               "test/releases.mirror.bats",
+              "test/releases.release-site.bats",
               "test/releases.land.bats",
               "test/releases.notes.bats",
               "test/releases.orphans.bats",
@@ -1089,6 +1091,7 @@
               "test/release-prepare.bats",
               "test/github.publish-release.bats",
               "test/releases.mirror.bats",
+              "test/releases.release-site.bats",
               "test/releases.prepare.bats",
               "test/stale-guard-cli.bats"
             ]
@@ -1114,6 +1117,7 @@
                   "test/release-prepare.bats",
                   "test/github.publish-release.bats",
                   "test/releases.mirror.bats",
+                  "test/releases.release-site.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1139,6 +1143,7 @@
                   "test/release-prepare.bats",
                   "test/github.publish-release.bats",
                   "test/releases.mirror.bats",
+                  "test/releases.release-site.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1164,6 +1169,7 @@
                   "test/release-prepare.bats",
                   "test/github.publish-release.bats",
                   "test/releases.mirror.bats",
+                  "test/releases.release-site.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1190,6 +1196,7 @@
                   "test/release-prepare.bats",
                   "test/github.publish-release.bats",
                   "test/releases.mirror.bats",
+                  "test/releases.release-site.bats",
                   "test/releases.prepare.bats",
                   "test/stale-guard-cli.bats"
                 ]
@@ -1348,6 +1355,7 @@
           "test/releases.api.bats",
           "test/github.publish-release.bats",
           "test/releases.mirror.bats",
+          "test/releases.release-site.bats",
           "test/releases.notes.bats",
           "test/releases.prepare.bats",
           "test/stale-guard-cli.bats",
@@ -1513,6 +1521,7 @@
               "test/release-prepare.bats",
               "test/github.publish-release.bats",
               "test/releases.mirror.bats",
+              "test/releases.release-site.bats",
               "test/releases.prepare.bats",
               "test/stale-guard-cli.bats"
             ]

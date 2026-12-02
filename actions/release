@@ -20,7 +20,7 @@ to every deployment site its rung reaches.
 Usage: action release [prepare|publish] [-h,--help]
        action release publish [--artifacts <file>]
        action release publish --github [--artifacts <file>] [--github-repo <owner/repo>]
-                              [--confidence-gate <channel>] [--timeout <s>]
+                              [--confidence-gate <channel>] [--timeout <s>] [--notes]
        action release publish --tap <url> [--artifacts <file>] [--confidence-gate <channel>]
                               [--asset-url <url>] [--artifact-name <name>]
        action release candidate <sha> <version>
@@ -49,7 +49,10 @@ Subcommands:
             stable. The repository is the manifest's org and repo unless
             --github-repo says otherwise; --timeout caps the wait for the tag
             (420s, the mirror's own window). lib/github/_publish_release.sh says what
-            a second run of the same tag does. An artifacts file that does
+            a second run of the same tag does. With --notes the release
+            has the tag's release notes as its body, read off the forge of
+            the run with FORGE_ADMIN_TOKEN; without it the body links the
+            release on that forge. An artifacts file that does
             not exist publishes the release with no assets: a build with
             nothing to ship writes none. With --tap, write the tag's Homebrew
             formula to the tap at <url> instead: the formula at stable and
@@ -109,6 +112,7 @@ HELP
 )"
 
 @false PUBLISH_GITHUB
+@false PUBLISH_NOTES
 PUBLISH_TAP=""
 PUBLISH_ARTIFACTS=""
 PUBLISH_OWNER=""
@@ -154,6 +158,7 @@ parse_publish_args() {
     case "$1" in
       -h|--help) print_usage ;;
       --github) @true __parse_publish_args__github; PUBLISH_GITHUB="$__parse_publish_args__github" ;;
+      --notes) @true __parse_publish_args__notes; PUBLISH_NOTES="$__parse_publish_args__notes" ;;
       --tap) PUBLISH_TAP="${2:?--tap requires a value}"; shift ;;
       --artifacts) PUBLISH_ARTIFACTS="${2:?--artifacts requires a value}"; shift ;;
       --asset-url) PUBLISH_ASSET_URL="${2:?--asset-url requires a value}"; shift ;;
@@ -189,6 +194,17 @@ FUN
 require_github_token() {
   if ! @defined "${GITHUB_TOKEN:-}"; then
     error "GITHUB_TOKEN is not set. Cannot create the GitHub release."
+    exit 1
+  fi
+}
+
+: <<'FUN'
+Stops when --notes was asked for without the token that reads the code
+reviews.
+FUN
+require_notes_token() {
+  if @is_true "$PUBLISH_NOTES" && ! @defined "${FORGE_ADMIN_TOKEN:-}"; then
+    error "FORGE_ADMIN_TOKEN is not set. Cannot read the release notes."
     exit 1
   fi
 }
@@ -273,6 +289,7 @@ run_publish() {
   parse_publish_args "$@"
   if @is_true "$PUBLISH_GITHUB"; then
     require_github_token
+    require_notes_token
     forge__publish_release "$(publish_github_options)"
     return
   fi
@@ -306,7 +323,20 @@ publish_github_options() {
     '.gate'    "$PUBLISH_GATE" \
     '.timeout' "$PUBLISH_TIMEOUT" \
     '.token'   "${GITHUB_TOKEN:-}"
+  if @is_true "$PUBLISH_NOTES"; then
+    with_release_notes __publish_github_options__out "$__publish_github_options__out" || exit 1
+  fi
   println "$__publish_github_options__out"
+}
+
+: <<'FUN'
+Writes the publish options <options> into the variable named first, with
+the release notes of their tag as the body.
+FUN
+with_release_notes() {
+  @get __with_release_notes__tag "$2" '.tag'
+  releases__mirror__notes __with_release_notes__notes "$__with_release_notes__tag" "$FORGE_ADMIN_TOKEN" || return 1
+  @set "$1" "$2" '.body' "$__with_release_notes__notes"
 }
 
 : <<'FUN'

@@ -336,6 +336,14 @@ make_pr() {
   assert_output '`godot` `parser` Fix crash (!42) @dev'
 }
 
+@test "releases__format_bullet: a review with a byline has it in place of the mention" {
+  local entry='{"title":"Fix crash","review_number":"42","author":"dev","byline":"by dev","inline_labels":[]}'
+
+  run releases__format_bullet "$entry"
+  assert_success
+  assert_output "Fix crash (!42) by dev"
+}
+
 @test "releases__format_bullet: formats without inline labels" {
   local entry
   @set entry "{}" \

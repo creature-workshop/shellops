@@ -679,6 +679,46 @@ setup() {
   refute_output --partial '"from"'
 }
 
+@test "gitlab_publish_release: creates the release of a tag on another GitLab, at the owner and repo it was given" {
+  http_mock_enqueue_error 404 '{"message":"404 Not Found"}'
+  http_mock_enqueue '{"tag_name":"1.2.0"}'
+
+  run gitlab_publish_release '{"host":"https://gitlab.test","owner":"acme","repo":"tool","tag":"1.2.0","body":"the notes","token":"x"}'
+  assert_success
+
+  run http_mock_request_log
+  assert_output --partial "GET https://gitlab.test/api/v4/projects/acme%2Ftool/releases/1.2.0"
+  assert_output --partial "POST https://gitlab.test/api/v4/projects/acme%2Ftool/releases"
+  run http_mock_body_log
+  assert_output --partial '"tag_name":"1.2.0"'
+  assert_output --partial '"description":"the notes"'
+}
+
+@test "gitlab_publish_release: a tag that has a release already is left as it is" {
+  http_mock_enqueue '{"tag_name":"1.2.0"}'
+
+  run gitlab_publish_release '{"host":"https://gitlab.test","owner":"acme","repo":"tool","tag":"1.2.0","body":"the notes","token":"x"}'
+  assert_success
+
+  run http_mock_request_log
+  refute_output --partial "POST"
+}
+
+@test "gitlab_publish_release: without a tag it fails" {
+  run gitlab_publish_release '{"owner":"acme","repo":"tool","token":"x"}'
+  assert_failure
+  assert_output --partial "no tag to publish"
+}
+
+@test "__gitlab__project_path: options that name a host keep their owner and repo, even when they are the manifest's" {
+  manifest__get() { case "$1" in org) echo "creature-workshop" ;; repo) echo "shellops" ;; esac; }
+  CI_PROJECT_PATH="should/not/win"
+
+  run __gitlab__project_path '{"host":"https://gitlab.test","owner":"creature-workshop","repo":"shellops"}'
+  assert_success
+  assert_output "creature-workshop/shellops"
+}
+
 @test "__gitlab__project_path: explicit owner/repo takes precedence" {
   CI_PROJECT_PATH="should/not/win"
   run __gitlab__project_path '{"owner":"kernelle","repo":"shellops"}'

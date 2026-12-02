@@ -5,6 +5,7 @@
 # naming no kind taking nothing, a project with no ladder putting nothing;
 # a promotion walking every site the rung names, in the ladder's order; and
 # release files that cannot be named stopping a promotion before any site.
+# A release site's forge is recorded too.
 # The ladders are shellops' own and two fixtures. The git primitives are
 # recorded rather than run.
 # shellcheck disable=SC2317
@@ -12,6 +13,7 @@
 setup() {
   load helpers/setup.bash
   import "$SHELLOPS_DIR/lib/releases/reach.sh"
+  import "$SHELLOPS_DIR/lib/releases/_release_site.sh"
 
   TMPROOT="$(mktemp -d)"
   make_repo
@@ -27,6 +29,15 @@ setup() {
   git__push_tag() { printf '%s %s\n' "$1" "$2" >> "$PUSHES"; }
   git__remote_set() { :; }
   git__authorize_host() { :; }
+  # A release site's forge and notes are recorded and stubbed, not asked.
+  RELEASES="$BATS_TEST_TMPDIR/releases"
+  : > "$RELEASES"
+  releases__mirror__notes() { @copy "$1" "the notes"; }
+  forge__publish_release() {
+    @get published_forge "$1" '.forge'
+    @get published_tag "$1" '.tag'
+    printf '%s %s\n' "$published_forge" "$published_tag" >> "$RELEASES"
+  }
   # The release files the provenance check masks; the fixture repository
   # declares no ecosystem, so there are none to name.
   releases__release_files() {
@@ -197,7 +208,7 @@ staging-gitlab main $(head_sha)
 staging-github main $(head_sha)"
 }
 
-@test "releases__release_promote: a stable tag reaches every site, main on the public copies last" {
+@test "releases__release_promote: a stable tag reaches every site, main on the public copies and then a release on each" {
   LADDER=shellops
   tag_head 1.2.0
 
@@ -205,6 +216,8 @@ staging-github main $(head_sha)"
   assert_success
   assert_equal "$(tail -n1 "$MOVES")" "public-github main $(head_sha)"
   assert_equal "$(wc -l < "$MOVES")" "9"
+  assert_equal "$(cat "$RELEASES")" "gitlab 1.2.0
+github 1.2.0"
 }
 
 @test "releases__release_promote: a refused site stops the sites after it" {
