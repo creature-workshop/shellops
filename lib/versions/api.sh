@@ -55,6 +55,9 @@ __versions__CLEAN_ORDER="0.0000000000.0000000000"
 # CONST: The word for a clean version where a tier is asked for, above every tier.
 __versions__STABLE="stable"
 
+# CONST: The confidence gate of a project that sets none.
+__versions__DEFAULT_CONFIDENCE_GATE="beta"
+
 : <<'PUB_FUN'
 Parses a release name into a version struct on stdout.
 
@@ -352,6 +355,19 @@ versions__get_release_type() {
     println "$versions__LEVEL_MAJOR"
   fi
   @unlet __versions__get_release_type__ pre_type patch minor
+}
+
+: <<'PUB_FUN'
+Writes the confidence gate into the variable named first: the channel a
+version has to reach before it is released or published outside the
+project. It is SHELLOPS_CONFIDENCE_GATE when that is set, and beta
+otherwise.
+
+  versions__confidence_gate gate                                 ->  gate=beta
+  SHELLOPS_CONFIDENCE_GATE=rc versions__confidence_gate gate     ->  gate=rc
+PUB_FUN
+versions__confidence_gate() {
+  @copy "$1" "${SHELLOPS_CONFIDENCE_GATE:-$__versions__DEFAULT_CONFIDENCE_GATE}"
 }
 
 : <<'PUB_FUN'

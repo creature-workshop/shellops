@@ -284,6 +284,8 @@ forge__api_base()            { __forge__dispatch api_base "$@"; }
 forge__token_env()           { __forge__dispatch token_env "$@"; }
 forge__create_release()      { __forge__dispatch create_release "$@"; }
 forge__upload_artifact()     { __forge__dispatch upload_artifact "$@"; }
+forge__publish_release()     { __forge__dispatch publish_release "$@"; }
+forge__release_url()         { __forge__dispatch release_url "$@"; }
 forge__get_review()          { __forge__dispatch get_review "$@"; }
 forge__create_review()       { __forge__dispatch create_review "$@"; }
 forge__update_review()       { __forge__dispatch update_review "$@"; }

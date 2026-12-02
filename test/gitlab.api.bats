@@ -1417,3 +1417,9 @@ gitlab_merged_review() {
   run --separate-stderr gitlab_landing_at '{"owner":"g","repo":"r","sha":"mmm","token":"t"}'
   assert_failure
 }
+
+@test "gitlab_release_url: the page of the release of a tag, under the owner and repo given" {
+  run printing gitlab_release_url '{"owner":"org/sub","repo":"tool","tag":"1.2.0"}'
+  assert_success
+  assert_output --partial "/org/sub/tool/-/releases/1.2.0"
+}

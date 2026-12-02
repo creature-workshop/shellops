@@ -668,6 +668,30 @@ FUN
   }
 
   :<<'FUN'
+Publishes the release of a tag on a repository, with the files of its
+build. Forgejo does not do it yet.
+FUN
+  @publish_release() {
+    error "forgejo_publish_release: not implemented on the Forgejo backend."
+    return 1
+  }
+
+  :<<'FUN'
+Writes the URL of the release of a tag on this Forgejo into the variable
+named first, given an object {owner, repo, tag}.
+
+  forgejo_release_url url '{"owner": "org", "repo": "tool", "tag": "1.2.0"}'
+    ->  url=https://forge.example.com/org/tool/releases/tag/1.2.0
+FUN
+  @release_url() {
+    @get __forgejo__release_url__owner "$2" '.owner'
+    @get __forgejo__release_url__repo "$2" '.repo'
+    @get __forgejo__release_url__tag "$2" '.tag'
+
+    @copy "$1" "$__forgejo__BASE/$__forgejo__release_url__owner/$__forgejo__release_url__repo/releases/tag/$__forgejo__release_url__tag"
+  }
+
+  :<<'FUN'
 Prints the repository this adaptor is working in, as {owner, repo}: the one
 Forgejo Actions names in GITHUB_REPOSITORY, the variable it mirrors from
 GitHub, or the manifest's org and repo when that variable is unset.

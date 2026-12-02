@@ -19,12 +19,15 @@ setup() {
 
   # The options the GitHub pass was handed, for the publish --github cases.
   OPTS="$BATS_TEST_TMPDIR/github-options.json"
-  releases__release_publish_github() { printf '%s\n' "$1" > "$OPTS"; echo github >> "$CALLS"; }
+  forge__publish_release() { printf '%s\n' "$1" > "$OPTS"; echo github >> "$CALLS"; }
   releases__release_recorded_tag() { echo v1.2.3; }
 
   export PROJ="$BATS_TEST_TMPDIR"
   json_file_with "$SHELLOPS_DIR/lib/manifest/manifest.fixture.json" "$PROJ/manifest.json" .org '"ksoft"' .repo '"tool"'
   unset CI_PROJECT_URL
+  # The forge of the run is stubbed: where its release of a tag is.
+  forge__repository() { echo '{"owner":"ksoft","repo":"tool"}'; }
+  forge__release_url() { @copy "$1" "https://forge.test/release"; }
 }
 
 # Reads field $1 of the options the GitHub pass was handed.
@@ -82,7 +85,7 @@ github_option() {
   assert_equal "$(github_option .gate)" beta
   assert_equal "$(github_option .timeout)" 420
   assert_equal "$(json_of "$(github_option .artifacts)")" "[]"
-  assert_equal "$(github_option .body)" ""
+  assert_equal "$(github_option .body)" "See the full release notes at https://forge.test/release"
 }
 
 @test "publish --github: --github-repo names the repository, --confidence-gate and --timeout the gate and the wait" {

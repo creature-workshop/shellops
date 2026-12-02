@@ -1101,6 +1101,31 @@ FUN
   }
 
   :<<'FUN'
+Publishes the release of a tag on a repository, with the files of its
+build. GitLab does not do it yet.
+FUN
+  @publish_release() {
+    error "gitlab_publish_release: not implemented on the GitLab backend."
+    return 1
+  }
+
+  :<<'FUN'
+Writes the URL of the release of a tag on this GitLab into the variable
+named first, given an object {owner, repo, tag}. The owner is the group
+path.
+
+  gitlab_release_url url '{"owner": "org/sub", "repo": "tool", "tag": "1.2.0"}'
+    ->  url=https://gitlab.example.com/org/sub/tool/-/releases/1.2.0
+FUN
+  @release_url() {
+    @get __gitlab__release_url__owner "$2" '.owner'
+    @get __gitlab__release_url__repo "$2" '.repo'
+    @get __gitlab__release_url__tag "$2" '.tag'
+
+    @copy "$1" "$__gitlab__BASE/$__gitlab__release_url__owner/$__gitlab__release_url__repo/-/releases/$__gitlab__release_url__tag"
+  }
+
+  :<<'FUN'
 Prints the project this adaptor is working in, as {owner, repo}, with the
 group path as the owner: the project GitLab names in CI_PROJECT_PATH for its
 own pipeline, else the one the origin remote points at, else the manifest's

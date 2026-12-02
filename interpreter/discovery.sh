@@ -335,7 +335,7 @@ interpreter__load_forge() {
 }
 
 @arr __interpreter__forge_roles \
-  api_base token_env run_status create_release upload_artifact \
+  api_base token_env run_status create_release upload_artifact publish_release release_url \
   get_review create_review update_review \
   list_comments create_comment \
   list_review_comments create_review_comment update_review_comment delete_review_comment \
