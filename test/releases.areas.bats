@@ -26,9 +26,9 @@ setup() {
   assert_success
   assert_line --index 0 "Area         MRs    Changes    Heatmap"
   assert_line --index 1 "---------------------------------------------------"
-  assert_line --index 2 "cli            1     +4  -0    ████░░░░░░░░░░░░░░░░"
-  assert_line --index 3 "lib            2    +12  -3    ██████████████░░░░░░"
-  assert_line --index 4 "└── forge      2    +12  -3    ██████████████░░░░░░"
+  assert_line --index 2 "lib            2    +12  -3    ██████████████░░░░░░"
+  assert_line --index 3 "└── forge      2    +12  -3    ██████████████░░░░░░"
+  assert_line --index 4 "cli            1     +4  -0    ████░░░░░░░░░░░░░░░░"
   assert_line --index 5 "---------------------------------------------------"
   assert_line --index 6 "Total          2    +17  -4    ████████████████████"
   assert_line --index 7 "---------------------------------------------------"
@@ -43,7 +43,19 @@ setup() {
   assert_line --index 0 "Area     PRs    Changes    Heatmap"
 }
 
-@test "releases__areas__tree: lists the areas in alphabetical order, and draws the children of a node under it as a tree" {
+@test "releases__areas__tree: lists the area with the most changed lines first, among the areas under one parent" {
+  local changed
+  changed="$(printf '1\t0\tcli/promote\n2\t0\tlib/forge/api.sh\n6\t3\tlib/git/api.sh')"
+
+  run printing releases__areas__tree '[{"review_number":"9","labels":["area/cli","area/lib.forge","area/lib.git"]}]' "$AREAS" "$changed"
+  assert_success
+  assert_line --index 2 --regexp '^lib '
+  assert_line --index 3 --regexp '^├── git '
+  assert_line --index 4 --regexp '^└── forge '
+  assert_line --index 5 --regexp '^cli '
+}
+
+@test "releases__areas__tree: lists areas with the same number of changed lines in alphabetical order, and draws the children of a node under it as a tree" {
   run printing releases__areas__tree '[{"review_number":"9","labels":["area/lib-extra","area/lib.forge","area/cli","area/lib.areas"]}]' "$NO_AREAS" "$NO_CHANGES"
   assert_success
   assert_line --index 2 --regexp '^cli '
@@ -147,8 +159,8 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.forge"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 2 "cli            1       +7    -0    █░░░░░░░░░░░░░░░░░░░"
-  assert_line --index 3 "lib            1    +1250  -340    ████████████████████"
+  assert_line --index 2 "lib            1    +1250  -340    ████████████████████"
+  assert_line --index 4 "cli            1       +7    -0    █░░░░░░░░░░░░░░░░░░░"
   assert_line --index 6 "Total          1    +1257  -340    ████████████████████"
 }
 
