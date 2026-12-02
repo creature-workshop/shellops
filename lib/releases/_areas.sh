@@ -16,11 +16,11 @@ __releases__areas__RULES="$SHELLOPS_DIR/lib/testing/testing.awk"
 
 : <<'PUB_FUN'
 Writes into the variable <result> a table of the areas that the reviews in
-<reviews> touched, as a tree in alphabetical order, with the reviews that
-touched each area, the lines added and removed in it, and a bar for its
-share of all the changed lines. An area is a label that starts with area/,
-and its name is a path: area/lib.forge is forge under lib. The table is
-empty when no review has an area label.
+<reviews> touched, as a tree with the areas that changed most first. A row
+has the reviews that touched the area, the lines added and removed in it,
+and a bar for its share of all the changed lines. An area is a label that
+starts with area/, and its name is a path: area/lib.forge is forge under
+lib. The table is empty when no review has an area label.
 
   releases__areas__tree tree \
     '[{"review_number":"745","labels":["area/cli","area/lib.forge"]},
@@ -31,9 +31,9 @@ empty when no review has an area label.
         12 3 lib/forge/api.sh and 1 1 README.md:
         Area         MRs    Changes    Heatmap
         ---------------------------------------------------
-        cli            1     +4  -0    ████░░░░░░░░░░░░░░░░
         lib            2    +12  -3    ██████████████░░░░░░
         └── forge      2    +12  -3    ██████████████░░░░░░
+        cli            1     +4  -0    ████░░░░░░░░░░░░░░░░
         ---------------------------------------------------
         Total          2    +17  -4    ████████████████████
         ---------------------------------------------------

@@ -1,5 +1,5 @@
-# Prints a table of the areas a release touched, as a tree in alphabetical
-# order.
+# Prints a table of the areas a release touched, as a tree with the areas
+# that changed most first.
 #
 # An input line is one review or one changed file, with spaces between its
 # parts. A review is the word review, its number, then its labels. A label
@@ -16,6 +16,8 @@
 # area, the number of reviews that touched it, the lines added and removed
 # in it, and a bar for its share of all the changed lines. The totals row
 # counts every review and every changed file, whether in an area or not.
+# Of the areas under one parent, the one with the most lines added and
+# removed is first, and two with the same number are in alphabetical order.
 # `review_noun` is what the forge calls a review, and the header of the
 # count column is made from it. The count and the changes are right-aligned
 # under right-aligned headers, so the digits are in line down each column.
@@ -27,9 +29,9 @@
 #   change 1 1
 #   ->  Area         MRs    Changes    Heatmap
 #       (a rule of dashes as wide as the table)
-#       cli            1     +4  -0    ████░░░░░░░░░░░░░░░░
 #       lib            2    +12  -3    ██████████████░░░░░░
 #       └── forge      2    +12  -3    ██████████████░░░░░░
+#       cli            1     +4  -0    ████░░░░░░░░░░░░░░░░
 #       (a rule)
 #       Total          2    +17  -4    ████████████████████
 #       (a rule)
@@ -128,12 +130,12 @@ function change_node(node, change, added, removed) {
 }
 
 # Puts the nodes in tree order in ORDERED[1..NODES], by insertion: a node
-# comes before its children, and nodes under one parent are in alphabetical
-# order.
+# comes before its children, and of the nodes under one parent the one with
+# the most changed lines comes first.
 function sort_nodes(__i, __place) {
   for (__i = 1; __i <= NODES; __i++) {
     __place = __i
-    while (__place > 1 && tree_key(NODE[__i]) < tree_key(ORDERED[__place - 1])) {
+    while (__place > 1 && comes_before(NODE[__i], ORDERED[__place - 1])) {
       ORDERED[__place] = ORDERED[__place - 1]
       __place--
     }
@@ -141,13 +143,29 @@ function sort_nodes(__i, __place) {
   }
 }
 
-# The text a node is ordered by: its path with a space between the names.
-# A space orders before every character of a name, so "lib forge" comes
-# before "lib-extra", and a node's children follow it directly.
-function tree_key(node, __key) {
-  __key = node
-  gsub(/\./, " ", __key)
-  return __key ""
+# Whether node a is drawn above node b. A node is above every node under
+# it. Two other nodes are in the order of the two nodes that contain them
+# under the lowest parent they share: lib.forge and cli are in the order of
+# lib and cli.
+function comes_before(a, b, __a_nodes, __b_nodes, __a_depth, __b_depth, __i) {
+  __a_depth = nodes_of(a, __a_nodes)
+  __b_depth = nodes_of(b, __b_nodes)
+  for (__i = 1; __i <= __a_depth && __i <= __b_depth; __i++) {
+    if (__a_nodes[__i] != __b_nodes[__i]) {
+      return sibling_comes_before(__a_nodes[__i], __b_nodes[__i])
+    }
+  }
+  return __a_depth < __b_depth
+}
+
+# Whether node a is drawn above node b, for two nodes under one parent: the
+# node with more changed lines is first, and two nodes with the same number
+# are in alphabetical order.
+function sibling_comes_before(a, b) {
+  if (node_lines(a) != node_lines(b)) {
+    return node_lines(a) > node_lines(b)
+  }
+  return (a "") < (b "")
 }
 
 # The node above a node, and nothing for a node at the top.
