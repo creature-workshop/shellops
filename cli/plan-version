@@ -27,7 +27,7 @@ re-planning must neither lower it nor bump it a second time.
 
 The labels pick the level. On a clean version, manifest.json's default-channel
 picks the track: dev, the default, plans the next dev prerelease, so a clean
-version comes only from a merge carrying meta/release; stable plans the clean
+version comes only from a merge carrying release/stable; stable plans the clean
 version, a release per merge.
 
 manifest.json's auto-promote-until names the last rung the release pipeline
@@ -65,7 +65,7 @@ main() {
     exit 0
   fi
 
-  if ! bump__validate_meta_labels "$__main__labels"; then
+  if ! bump__validate_release_labels "$__main__labels"; then
     error "$(format_conflict_message "$__main__labels")"
     exit 1
   fi
@@ -113,9 +113,9 @@ format_conflict_message() {
 The labels in play carry multiple version-transition labels: \`${__format_conflict_message__labels}\`
 
 Only one of these is allowed across a release line:
-- \`meta/experimental\` — Start a prerelease dev series
-- \`meta/promote\` — Graduate one channel up (dev→alpha→beta→rc→stable)
-- \`meta/release\` — Promote any prerelease directly to stable
+- \`release/experimental\` — Start a prerelease dev series
+- \`release/promote\` — Graduate one channel up (dev→alpha→beta→rc→stable)
+- \`release/stable\` — Promote any prerelease directly to stable
 
 Resolve the conflicting labels on the contributing code reviews and re-run the release.
 MSG

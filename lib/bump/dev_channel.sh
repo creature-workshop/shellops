@@ -45,27 +45,27 @@ __bump__check_channel() {
 
 : <<'FUN'
 Prints true when a merge from a clean version opens a dev series rather than
-cutting a release: meta/experimental asks for one on either channel, and the
-dev channel gives one to every merge not carrying meta/release. Prints false
-otherwise: the stable channel with no meta/experimental, or meta/release on
+cutting a release: release/experimental asks for one on either channel, and the
+dev channel gives one to every merge not carrying release/stable. Prints false
+otherwise: the stable channel with no release/experimental, or release/stable on
 either.
 
   __bump__opens_dev_series '["type/fix"]' dev              ->  true
   __bump__opens_dev_series '["type/fix"]' stable           ->  false
-  __bump__opens_dev_series '["meta/experimental"]' stable  ->  true
-  __bump__opens_dev_series '["meta/release"]' dev          ->  false
+  __bump__opens_dev_series '["release/experimental"]' stable  ->  true
+  __bump__opens_dev_series '["release/stable"]' dev          ->  false
 FUN
 __bump__opens_dev_series() {
   __bump__opens_dev_series__labels="$1"
   __bump__opens_dev_series__channel="$2"
 
-  if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "meta/experimental")"; then
+  if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "release/experimental")"; then
     @true __bump__opens_dev_series__out
     println "$__bump__opens_dev_series__out"
     return
   fi
 
-  if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "meta/release")"; then
+  if @is_true "$(__bump__has_label "$__bump__opens_dev_series__labels" "release/stable")"; then
     @false __bump__opens_dev_series__out
     println "$__bump__opens_dev_series__out"
     return

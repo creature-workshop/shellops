@@ -78,13 +78,13 @@ CONST
 __promote__LINE=""
 
 @obj __promote__up \
-    '.label' meta/promote \
+    '.label' release/promote \
     '.verb'  promote \
     '.from'  version_on_line \
     '.check' check_climb_up \
     '.body'  climb_body
 @obj __promote__release \
-    '.label' meta/release \
+    '.label' release/stable \
     '.verb'  release \
     '.from'  rc_on_line \
     '.check' check_climb_to_stable \
@@ -215,7 +215,7 @@ check_climb_up() {
     return 0
   fi
 
-  error "$1 is a clean version, so a merge from it plans a dev series rather than a rung. Open the series with meta/experimental, then promote from it."
+  error "$1 is a clean version, so a merge from it plans a dev series rather than a rung. Open the series with release/experimental, then promote from it."
   return 1
 }
 
@@ -604,7 +604,7 @@ review_options() {
 : <<'FUN'
 What this run's mode asks for, read by field name.
 
-  mode_field label  # --up  ->  meta/promote
+  mode_field label  # --up  ->  release/promote
 FUN
 mode_field() {
   @get __mode_field__out "$__promote__MODES" ".$ARG_MODE.$1"

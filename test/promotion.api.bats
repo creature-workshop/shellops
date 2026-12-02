@@ -170,20 +170,20 @@ __named() {
 }
 
 @test "promotion__review__is_promotion: true on a promotion branch, with a label that plans a version and no changed file" {
-  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0,"labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0,"labels":[{"name":"release/stable"}]}'
   assert_output "true"
 
-  run printing promotion__review__is_promotion '{"head":"promote/1.2.0-alpha.1","changed_files":0,"labels":[{"name":"hat/unknown"},{"name":"meta/promote"}]}'
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0-alpha.1","changed_files":0,"labels":[{"name":"hat/unknown"},{"name":"release/promote"}]}'
   assert_output "true"
 }
 
 @test "promotion__review__is_promotion: reads the branch as GitHub and Forgejo give it" {
-  run printing promotion__review__is_promotion '{"head":{"ref":"promote/1.2.0"},"changed_files":0,"labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":{"ref":"promote/1.2.0"},"changed_files":0,"labels":[{"name":"release/stable"}]}'
   assert_output "true"
 }
 
 @test "promotion__review__is_promotion: false without the branch, and without the label" {
-  run printing promotion__review__is_promotion '{"head":"fix/a-bug","changed_files":0,"labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":"fix/a-bug","changed_files":0,"labels":[{"name":"release/stable"}]}'
   assert_output "false"
 
   run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":0,"labels":[{"name":"type/fix"}]}'
@@ -194,13 +194,13 @@ __named() {
 }
 
 @test "promotion__review__is_promotion: false when the forge counts a changed file, and when it gives no count" {
-  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":2,"labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":2,"labels":[{"name":"release/stable"}]}'
   assert_output "false"
 
-  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":null,"labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","changed_files":null,"labels":[{"name":"release/stable"}]}'
   assert_output "false"
 
-  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","labels":[{"name":"meta/release"}]}'
+  run printing promotion__review__is_promotion '{"head":"promote/1.2.0","labels":[{"name":"release/stable"}]}'
   assert_output "false"
 }
 

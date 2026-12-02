@@ -51,7 +51,7 @@ setup() {
 @test "gitlab_create_review: sends the labels with the mutation and assigns nobody on its own" {
   http_mock_enqueue '{"data":{"mergeRequestCreate":{"mergeRequest":{"iid":"214","title":"t","webUrl":"https://gl/mr/214"},"errors":[]}}}'
 
-  run gitlab_create_review '{"owner":"a","repo":"b","title":"promote: 1.0.0","head":"promote/1.0.0","base":"main","body":"B","labels":["meta/promote"],"assignees":[],"token":"gl-xxx"}'
+  run gitlab_create_review '{"owner":"a","repo":"b","title":"promote: 1.0.0","head":"promote/1.0.0","base":"main","body":"B","labels":["release/promote"],"assignees":[],"token":"gl-xxx"}'
   assert_success
   assert_equal "$(text_at "$output" .iid)" "214"
 
@@ -1013,11 +1013,11 @@ EOF
 }
 
 @test "gitlab_review_labels: de-duplicates repeated labels" {
-  export CI_MERGE_REQUEST_LABELS="meta/promote,type/fix,meta/promote"
+  export CI_MERGE_REQUEST_LABELS="release/promote,type/fix,release/promote"
 
   run gitlab_review_labels
   assert_success
-  assert_struct '["meta/promote","type/fix"]'
+  assert_struct '["release/promote","type/fix"]'
 }
 
 @test "gitlab_reconcile_review_labels: PUTs add_labels and remove_labels as comma lists" {

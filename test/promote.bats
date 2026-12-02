@@ -160,12 +160,12 @@ forbid_push() {
 }
 
 @test "mode_field: reads the label, verb and check the mode asks for" {
-  assert_equal "$(mode_field label)" "meta/promote"
+  assert_equal "$(mode_field label)" "release/promote"
   assert_equal "$(mode_field verb)" "promote"
   assert_equal "$(mode_field check)" "check_climb_up"
 
   ARG_MODE="release"
-  assert_equal "$(mode_field label)" "meta/release"
+  assert_equal "$(mode_field label)" "release/stable"
   assert_equal "$(mode_field verb)" "release"
   assert_equal "$(mode_field check)" "check_climb_to_stable"
 }
@@ -442,7 +442,7 @@ forbid_push() {
 
   assert_success
   assert_output "https://forge/mr/214"
-  assert_equal "$(printf '%s' "$stderr" | grep -c 'Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1, carrying meta/promote.')" "1"
+  assert_equal "$(printf '%s' "$stderr" | grep -c 'Plan: 0.66.0-dev.44 -> 0.66.0-alpha.1, carrying release/promote.')" "1"
 
   run cat "$CALLS"
   assert_output --partial "publish origin origin/main promote/0.66.0-alpha.1 promote: 0.66.0-alpha.1"
@@ -463,7 +463,7 @@ forbid_push() {
   @get base "$options" '.base'
   assert_equal "$base" "main"
   @get labels "$options" '.labels[0]'
-  assert_equal "$labels" "meta/promote"
+  assert_equal "$labels" "release/promote"
   @get assignees "$options" '.assignees[0]'
   assert_equal "$assignees" "blizz"
   @get token "$options" '.token'
@@ -523,7 +523,7 @@ forbid_push() {
   @get title "$options" '.title'
   assert_equal "$title" "release: 0.66.0"
   @get labels "$options" '.labels[0]'
-  assert_equal "$labels" "meta/release"
+  assert_equal "$labels" "release/stable"
   @get assignees "$options" '.assignees[0]'
   assert_equal "$assignees" "runner"
 

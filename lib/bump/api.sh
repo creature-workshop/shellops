@@ -19,7 +19,7 @@ import \
 : <<'DOC'
 API for planning the next semver version from PR labels, git tags, and the
 project manifest. A caller imports this file and reaches bump__plan_bump,
-bump__compute_next_version, bump__aggregate_code_review_labels, bump__validate_meta_labels,
+bump__compute_next_version, bump__aggregate_code_review_labels, bump__validate_release_labels,
 bump__default_channel, bump__auto_promote_until, bump__rung_is_automatic, bump__use_project_manifest and
 bump__check_release_safety without naming the module any one of them lives in; the modules beside this file reach each
 other the same way, so none of them imports another.

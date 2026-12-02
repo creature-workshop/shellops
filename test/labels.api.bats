@@ -51,15 +51,15 @@ write_manifest() {
   assert_equal "$(has_member "$labels" . blizz)" false
 }
 
-@test "labels__merged_labels: includes version transition meta labels by default" {
+@test "labels__merged_labels: includes the release labels by default" {
   write_manifest '{"org":"test","repo":"test"}'
 
   run labels__merged_labels
   assert_success
 
-  local meta_labels
-  meta_labels="$(key_names "$output" .meta.items)"
-  assert_equal "$meta_labels" "experimental,promote,release,skip-changelog"
+  local release_labels
+  release_labels="$(key_names "$output" .release.items)"
+  assert_equal "$release_labels" "experimental,promote,skip-changelog,stable"
 }
 
 @test "labels__merged_labels: flat form adds items to existing base category" {

@@ -1,1 +1,6 @@
-{}
+{
+  "meta/skip-changelog": "release/skip-changelog",
+  "meta/experimental": "release/experimental",
+  "meta/promote": "release/promote",
+  "meta/release": "release/stable"
+}

@@ -127,9 +127,9 @@ stub_one_feature_review() {
   assert_output ""
 }
 
-@test "main: contradictory meta labels across code reviews is a hard error" {
+@test "main: contradictory release labels across code reviews is a hard error" {
   forge__merged_reviews_since() {
-    echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["meta/promote"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["meta/release"]}]'
+    echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["release/promote"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["release/stable"]}]'
   }
 
   run main
@@ -137,9 +137,9 @@ stub_one_feature_review() {
   assert_output --partial "Contradictory"
 }
 
-@test "main: repeated meta/promote across code reviews does not false-conflict" {
+@test "main: repeated release/promote across code reviews does not false-conflict" {
   forge__merged_reviews_since() {
-    echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["meta/promote","type/feature"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["meta/promote"]}]'
+    echo '[{"iid":1,"merged_at":"2026-02-01T00:00:00Z","labels":["release/promote","type/feature"]},{"iid":2,"merged_at":"2026-02-02T00:00:00Z","labels":["release/promote"]}]'
   }
   versions__latest_version() { echo "1.0.0-dev.3"; }
 
@@ -168,7 +168,7 @@ refuse_merged_reviews() {
 @test "main: --labels takes a comma-separated set" {
   refuse_merged_reviews
 
-  run --separate-stderr main --labels "ops/chore,meta/experimental"
+  run --separate-stderr main --labels "ops/chore,release/experimental"
   assert_success
   assert_output "0.0.9-dev.1"
 }
@@ -176,7 +176,7 @@ refuse_merged_reviews() {
 @test "main: --labels still rejects contradictory channel labels" {
   refuse_merged_reviews
 
-  run main --labels "meta/promote,meta/release"
+  run main --labels "release/promote,release/stable"
   assert_failure 1
   assert_output --partial "Contradictory"
 }

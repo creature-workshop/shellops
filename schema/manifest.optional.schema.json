@@ -13,7 +13,7 @@
       "type": ["string", "null"],
       "enum": ["dev", "stable", null],
       "default": "dev",
-      "description": "The channel a merge into the default branch plans when its labels name none. dev plans the next dev prerelease at the level the labels infer, so a clean version comes only from a promotion carrying meta/release; stable plans the clean version at that level, a release per merge. Absent means dev."
+      "description": "The channel a merge into the default branch plans when its labels name none. dev plans the next dev prerelease at the level the labels infer, so a clean version comes only from a promotion carrying release/stable; stable plans the clean version at that level, a release per merge. Absent means dev."
     },
     "auto-promote-until": {
       "anyOf": [
