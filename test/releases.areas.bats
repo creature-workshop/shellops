@@ -159,9 +159,21 @@ setup() {
 
   run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.forge"]}]' "$AREAS" "$changed"
   assert_success
-  assert_line --index 2 "lib            1    +1250  -340    ████████████████████"
-  assert_line --index 4 "cli            1       +7    -0    █░░░░░░░░░░░░░░░░░░░"
-  assert_line --index 6 "Total          1    +1257  -340    ████████████████████"
+  assert_line --index 2 "lib            1    +1,250  -340    ████████████████████"
+  assert_line --index 4 "cli            1        +7    -0    █░░░░░░░░░░░░░░░░░░░"
+  assert_line --index 6 "Total          1    +1,257  -340    ████████████████████"
+}
+
+@test "releases__areas__tree: writes a number of changed lines with a comma between each group of three digits" {
+  local changed
+  changed="$(printf '12	1000000	cli/promote
+999	1000	lib/forge/api.sh')"
+
+  run printing releases__areas__tree '[{"review_number":"1","labels":["area/cli","area/lib.forge"]}]' "$AREAS" "$changed"
+  assert_success
+  assert_line --index 2 "cli            1       +12  -1,000,000    ████████████████████"
+  assert_line --index 3 "lib            1      +999      -1,000    █░░░░░░░░░░░░░░░░░░░"
+  assert_line --index 6 "Total          1    +1,011  -1,001,000    ████████████████████"
 }
 
 @test "releases__areas__tree: the table is empty when no review has an area label" {

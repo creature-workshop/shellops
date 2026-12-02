@@ -21,6 +21,7 @@
 # `review_noun` is what the forge calls a review, and the header of the
 # count column is made from it. The count and the changes are right-aligned
 # under right-aligned headers, so the digits are in line down each column.
+# A number of changed lines has a comma between each group of three digits.
 #
 #   review 745 area/cli area/lib.forge
 #   review 746 area/lib.forge type/fix
@@ -279,14 +280,26 @@ function count_header(__words, __count, __i, __out) {
   return __out "s"
 }
 
-# Lines added as the changes column shows them: 120 -> "+120".
+# A whole number with a comma between each group of three digits:
+# 1250 -> "1,250".
+function grouped(number, __digits, __groups) {
+  __digits = (number + 0) ""
+  __groups = ""
+  while (length(__digits) > 3) {
+    __groups = "," substr(__digits, length(__digits) - 2) __groups
+    __digits = substr(__digits, 1, length(__digits) - 3)
+  }
+  return __digits __groups
+}
+
+# Lines added as the changes column shows them: 1250 -> "+1,250".
 function added_of(lines) {
-  return "+" (lines + 0)
+  return "+" grouped(lines)
 }
 
 # Lines removed as the changes column shows them: 45 -> "-45".
 function removed_of(lines) {
-  return "-" (lines + 0)
+  return "-" grouped(lines)
 }
 
 # Lines added and lines removed as the changes column shows them, each
