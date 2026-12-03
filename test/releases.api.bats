@@ -27,32 +27,31 @@ setup() {
   assert_equal "$default_group" "Uncategorized"
 }
 
-@test "releases__load_release_config: falls back to default when consumer config is missing" {
+@test "releases__load_release_config: a repository without a config gets the default grouping, with no warning" {
   __releases__CONFIG_FILE="/nonexistent/releases.json"
 
   run --separate-stderr releases__load_release_config
   assert_success
-  assert_stderr -p "using default"
+  assert_equal "$stderr" ""
 
-  local default_group
+  local default_group skip_count
   @get default_group "$output" '.default_group'
-  assert_equal "$default_group" "Support"
-}
-
-@test "releases__load_release_config: fallback output is valid JSON with expected structure" {
-  __releases__CONFIG_FILE="/nonexistent/releases.json"
-
-  run --separate-stderr releases__load_release_config
-  assert_success
-
-  local group_count skip_count
-  @get groups "$output" '.groups'
-  @len group_count "$groups"
+  assert_equal "$default_group" "Other"
   @get skip "$output" '.skip'
   @len skip_count "$skip"
-
-  assert_equal "$group_count" "5"
   assert_equal "$skip_count" "3"
+}
+
+@test "releases__load_release_config: the default grouping has one header for each type/ label of the base labels" {
+  local base config groups types expected
+  base="$(cat "$SHELLOPS_DIR/schema/labels.base.json")"
+  config="$(cat "$SHELLOPS_DIR/schema/releases.default.json")"
+  groups="$(text_at "$config" .groups)"
+  types="$(key_names "$base" .type.items)"
+  expected="type/$(printf '%s' "$types" | sed 's|,|,type/|g')"
+
+  assert_equal "$(count_at "$groups")" "$(count_at "$base" .type.items)"
+  assert_equal "$(sorted_join "$(plucked "$groups" '.labels[0]')" ,)" "$expected"
 }
 
 @test "releases__should_skip_code_review: returns true when the code review has a skip label" {
@@ -370,6 +369,19 @@ make_pr() {
 
   assert_line --index 0 "Released on 2025-01-15"
   refute_line --index 1 --regexp '##'
+}
+
+@test "releases__build_release_doc: the default group has a section after the groups when no group has its header" {
+  local grouped='{"Critical":[],"Features":[{"title":"Add a flag","review_number":"7","author":"dev","inline_labels":[]}],"Maintenance":[],"Uncategorized":[{"title":"Tidy up","review_number":"8","author":"dev","inline_labels":[]}]}'
+
+  local doc
+  doc="$(releases__build_release_doc "$grouped" "2025-01-15" "$NO_CHANGES")"
+  run markdown__render "$doc"
+
+  assert_output --partial "## Features"
+  assert_output --partial "## Uncategorized"
+  assert_output --partial "Tidy up (!8) @dev"
+  [[ "$output" == *"## Features"*"## Uncategorized"* ]]
 }
 
 @test "releases__grouped_entries: prints the entries of every group as one array" {

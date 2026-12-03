@@ -1,26 +1,23 @@
 {
   "groups": [
-    {
-      "header": "Breaking Changes",
-      "labels": ["type/breaking", "type/removal"]
-    },
-    {
-      "header": "Additional Development",
-      "labels": ["type/feature", "type/fix"]
-    },
-    {
-      "header": "Designs",
-      "labels": ["type/design"]
-    },
-    {
-      "header": "Quality",
-      "labels": ["type/security", "type/perf", "type/test"]
-    },
-    {
-      "header": "Support",
-      "labels": ["type/docs", "type/chore", "type/refactor", "type/deprecation", "type/deps", "type/cicd"]
-    }
+    { "header": "Breaking Changes", "labels": ["type/breaking"] },
+    { "header": "Removals", "labels": ["type/removal"] },
+    { "header": "Features", "labels": ["type/feature"] },
+    { "header": "Fixes", "labels": ["type/fix"] },
+    { "header": "Performance", "labels": ["type/perf"] },
+    { "header": "Security", "labels": ["type/security"] },
+    { "header": "Tests", "labels": ["type/test"] },
+    { "header": "Hygiene", "labels": ["type/hygiene"] },
+    { "header": "Designs", "labels": ["type/design"] },
+    { "header": "Documentation", "labels": ["type/docs"] },
+    { "header": "Refactors", "labels": ["type/refactor"] },
+    { "header": "Stubs", "labels": ["type/stub"] },
+    { "header": "Deprecations", "labels": ["type/deprecation"] },
+    { "header": "Chores", "labels": ["type/chore"] },
+    { "header": "CI/CD", "labels": ["type/cicd"] },
+    { "header": "Dependencies", "labels": ["type/deps"] },
+    { "header": "Maintenance", "labels": ["type/ktlo"] }
   ],
   "skip": ["release/skip-changelog", "release/stable", "release/promote"],
-  "default_group": "Support"
+  "default_group": "Other"
 }

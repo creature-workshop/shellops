@@ -7,18 +7,25 @@ import "$SHELLOPS_DIR/lib/releases/_areas.sh"
 
 :<<'MODULE'
 API for generating release notes from git history and code-review metadata.
-Reads .forgejo/releases.json to determine grouping and formatting.
-Falls back to shellops's default config if the consumer doesn't provide one.
+A repository's .forgejo/releases.json says how the notes are grouped. A
+repository without one gets the default grouping, which has a header for
+each type/ label.
 MODULE
 
 __releases__CONFIG_FILE="$PROJ/.forgejo/releases.json"
 __releases__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"
 
+:<<'PUB_FUN'
+Prints the grouping of the release notes: the repository's config when it
+has one, and the default grouping otherwise.
+
+  releases__load_release_config
+    ->  {"groups": [{"header": "Features", "labels": ["type/feature"]}, ...], "skip": [...], "default_group": "Other"}
+PUB_FUN
 releases__load_release_config() {
   if [ -f "$__releases__CONFIG_FILE" ]; then
     cat "$__releases__CONFIG_FILE"
   else
-    warn "No releases.json found at $__releases__CONFIG_FILE — using default"
     cat "$__releases__DEFAULT_CONFIG"
   fi
 }
@@ -242,8 +249,41 @@ releases__build_release_doc() {
   __releases__build_release_doc__doc="$(markdown__nl "$__releases__build_release_doc__doc")"
 
   @reduce __releases__build_release_doc__out __releases__render_group "$__releases__build_release_doc__groups" "$__releases__build_release_doc__doc" "$__releases__build_release_doc__grouped"
+
+  @get __releases__build_release_doc__default_group "$__releases__build_release_doc__config" '.default_group' ''
+  __releases__with_default_group __releases__build_release_doc__out \
+    "$__releases__build_release_doc__out" \
+    "$__releases__build_release_doc__groups" \
+    "$__releases__build_release_doc__default_group" \
+    "$__releases__build_release_doc__grouped"
+
   __releases__with_areas __releases__build_release_doc__out "$__releases__build_release_doc__out" "$__releases__build_release_doc__grouped" "$3" || return 1
   println "$__releases__build_release_doc__out"
+}
+
+: <<'FUN'
+Writes into the variable $1 the document $2 with the section of the default
+group $4 added, when none of the groups $3 has that header. $5 is the struct
+releases__group_code_reviews prints.
+FUN
+__releases__with_default_group() {
+  @find __releases__with_default_group__listed __releases__has_header "$3" "$4"
+  @get __releases__with_default_group__header "$__releases__with_default_group__listed" '.header' ''
+  if @defined "$__releases__with_default_group__header"; then
+    @copy "$1" "$2"
+    return 0
+  fi
+
+  @obj __releases__with_default_group__group '.header' "$4"
+  __releases__render_group "$1" "$2" "$__releases__with_default_group__group" "$5"
+}
+
+: <<'FUN'
+A predicate for @find: succeeds when the group $1 has the header $2.
+FUN
+__releases__has_header() {
+  @get __releases__has_header__header "$1" '.header' ''
+  [ "$__releases__has_header__header" = "$2" ]
 }
 
 : <<'FUN'
