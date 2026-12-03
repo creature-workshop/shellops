@@ -17,5 +17,6 @@ added_only:
   - adr-page
   - boolean-tests
   - file-segment
+  - blank-after
 decisions:
   form: one-page

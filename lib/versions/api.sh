@@ -113,6 +113,7 @@ versions__parse_version() {
     '.pre_type' "$__versions__parse_version__pre_type" \
     '.pre_inc' "$__versions__parse_version__pre_inc" \
     '.format' "$__versions__parse_version__format"
+
   println "$__versions__parse_version__out"
 }
 
@@ -130,6 +131,7 @@ versions__prerelease_part() {
     versions__format__call "$__versions__prerelease_part__format" name \
       "$__versions__prerelease_part__pre_type" \
       "$__versions__prerelease_part__pre_inc"
+
   else
     printf '\n'
   fi
@@ -157,6 +159,7 @@ versions__with_prerelease() {
     '.pre_type' "$(versions__format__call "$__versions__with_prerelease__format" tier "$2")" \
     '.pre_inc' "$(versions__format__call "$__versions__with_prerelease__format" count "$2")" \
     '.format' "$__versions__with_prerelease__format"
+
   println "$__versions__with_prerelease__out"
 }
 
@@ -175,6 +178,7 @@ versions__format_version() {
     "$__versions__format_version__minor" \
     "$__versions__format_version__patch" \
     "${__versions__format_version__pre:+-$__versions__format_version__pre}"
+
   @unlet __versions__format_version__ major minor patch
 }
 
@@ -439,6 +443,7 @@ versions__compare_versions() {
   __versions__compare_versions__result="$(__versions__compare_components \
     "$__versions__compare_versions__left_major" \
     "$__versions__compare_versions__right_major")"
+
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
     println "$__versions__compare_versions__result"
     return
@@ -447,6 +452,7 @@ versions__compare_versions() {
   __versions__compare_versions__result="$(__versions__compare_components \
     "$__versions__compare_versions__left_minor" \
     "$__versions__compare_versions__right_minor")"
+
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
     println "$__versions__compare_versions__result"
     return
@@ -455,6 +461,7 @@ versions__compare_versions() {
   __versions__compare_versions__result="$(__versions__compare_components \
     "$__versions__compare_versions__left_patch" \
     "$__versions__compare_versions__right_patch")"
+
   if [ "$__versions__compare_versions__result" -ne 0 ]; then
     println "$__versions__compare_versions__result"
     return
@@ -502,6 +509,7 @@ __versions__compare_prerelease() {
   __versions__compare_prerelease__result="$(__versions__compare_components \
     "$(__versions__is_clean "$1")" \
     "$(__versions__is_clean "$2")")"
+
   if [ "$__versions__compare_prerelease__result" -ne 0 ] || [ "$(__versions__is_clean "$1")" -eq 1 ]; then
     println "$__versions__compare_prerelease__result"
     return
@@ -559,6 +567,7 @@ __versions__compare_keys() {
     __versions__compare_keys__result="$(__versions__compare_components \
       "${__versions__compare_keys__left%%.*}" \
       "${__versions__compare_keys__right%%.*}")"
+
     __versions__compare_keys__left="$(__versions__after_field "$__versions__compare_keys__left")"
     __versions__compare_keys__right="$(__versions__after_field "$__versions__compare_keys__right")"
   done
@@ -909,6 +918,7 @@ versions__previous_channel_tag() {
 
       __versions__previous_channel_tag__same_channel="$(__versions__is_same_channel \
         "${tag#v}" "$__versions__previous_channel_tag__parsed" "$__versions__previous_channel_tag__type")" || return 1
+
       if @is_true "$__versions__previous_channel_tag__same_channel"; then
         println "$tag"
         break
@@ -970,6 +980,7 @@ versions__get_relevant_baseline_tag() {
       done
     }
   )"
+
   if @defined "$__versions__get_relevant_baseline_tag__match"; then
     println "$__versions__get_relevant_baseline_tag__match"
     return
@@ -1052,6 +1063,7 @@ FUN
 __versions__same_prerelease_channel() {
   if @is_true "$(__versions__same_target_release "$1" "$2")" \
     && @is_true "$(__versions__same_field "$1" "$2" '.pre_type' '')"; then
+
     @true __versions__same_prerelease_channel__out
     println "$__versions__same_prerelease_channel__out"
   else
@@ -1067,6 +1079,7 @@ __versions__same_patch_channel() {
   if @is_true "$(__versions__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.minor')" \
     && @is_true "$(__versions__is_final_release "$1")"; then
+
     @true __versions__same_patch_channel__out
     println "$__versions__same_patch_channel__out"
   else
@@ -1082,6 +1095,7 @@ __versions__same_minor_channel() {
   if @get __versions__same_minor_channel__patch "$1" '.patch'; @is_true "$(__versions__same_field "$1" "$2" '.major')" \
     && [ "$__versions__same_minor_channel__patch" = "0" ] \
     && @is_true "$(__versions__is_final_release "$1")"; then
+
     @true __versions__same_minor_channel__out
     println "$__versions__same_minor_channel__out"
   else
@@ -1098,6 +1112,7 @@ __versions__same_major_channel() {
   if [ "$__versions__same_major_channel__minor" = "0" ] \
     && [ "$__versions__same_major_channel__patch" = "0" ] \
     && @is_true "$(__versions__is_final_release "$1")"; then
+
     @true __versions__same_major_channel__out
     println "$__versions__same_major_channel__out"
   else
@@ -1117,6 +1132,7 @@ __versions__same_target_release() {
   if @is_true "$(__versions__same_field "$1" "$2" '.major')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.minor')" \
     && @is_true "$(__versions__same_field "$1" "$2" '.patch')"; then
+
     @true __versions__same_target_release__out
     println "$__versions__same_target_release__out"
   else
