@@ -26,16 +26,6 @@ checkout_logs() {
   git -C "$SHELLOPS_DIR" submodule --quiet update --init -- shell/.logs
 }
 
-checkout_logs
-source "$SHELLOPS_DIR/.envrc"
-
-import \
-  "$SHELLOPS_DIR/lib/releases/record/api.sh" \
-  "$SHELLOPS_DIR/lib/self/config.sh" \
-  "$SHELLOPS_DIR/lib/self/lock/api.sh" \
-  "$SHELLOPS_DIR/lib/self/boot.sh" \
-  "$SHELLOPS_DIR/lib/opx/seed.sh"
-
 USAGE="$(cat <<'HELP'
 Initializes a consumer repository for shellops.
 
@@ -68,18 +58,6 @@ Flags:
 HELP
 )"
 
-# shellcheck disable=SC2016
-ENVRC_SOURCE='source "$PROJ/shell/.ops/.envrc"'
-
-ENVRC_TEMPLATE="$(cat <<'TMPL'
-#!/usr/bin/env bash
-
-export PROJ="$(git rev-parse --show-toplevel)"
-
-source "$PROJ/shell/.ops/.envrc"
-TMPL
-)"
-
 : <<'CONST'
 /.ops/cache is runner and local scratch — provisioned tools (SHELLOPS_TOOLS_HOME
 in the creatures shellops-base template) and the env.sh PATH fragment; it must
@@ -94,6 +72,16 @@ FLAG_NO_INSTALL=false
 FLAG_INSTALL_TOOLS=()
 
 function main() {
+  checkout_logs
+  source "$SHELLOPS_DIR/.envrc"
+  import \
+    "$SHELLOPS_DIR/lib/releases/record/api.sh" \
+    "$SHELLOPS_DIR/lib/self/config.sh" \
+    "$SHELLOPS_DIR/lib/self/lock/api.sh" \
+    "$SHELLOPS_DIR/lib/self/boot.sh" \
+    "$SHELLOPS_DIR/lib/self/envrc.sh" \
+    "$SHELLOPS_DIR/lib/opx/seed.sh"
+
   parse_args "$@"
 
   log "Initializing shellops in $PROJ..."
@@ -102,7 +90,7 @@ function main() {
   install_dispatcher "action"
   install_boot
   install_record
-  ensure_envrc
+  self__envrc__ensure "$PROJ"
   ensure_gitignore
   persist_env
 
@@ -166,35 +154,6 @@ function install_record() {
   if @is_true "$(releases__record__copy_from_manifest "$PROJ")"; then
     log "  Copied the release record into the lock"
   fi
-}
-
-function ensure_envrc() {
-  local envrc="$PROJ/.envrc"
-
-  if [[ ! -f "$envrc" ]]; then
-    create_envrc "$envrc"
-    return
-  fi
-
-  patch_envrc "$envrc"
-}
-
-function create_envrc() {
-  local envrc="$1"
-  println "$ENVRC_TEMPLATE" > "$envrc"
-  log "  Created .envrc"
-}
-
-function patch_envrc() {
-  local envrc="$1"
-
-  if grep -qF "$ENVRC_SOURCE" "$envrc"; then
-    log "  .envrc already sources shellops"
-    return
-  fi
-
-  printf '\n%s\n' "$ENVRC_SOURCE" >> "$envrc"
-  log "  Patched .envrc with shellops source"
 }
 
 function ensure_gitignore() {
