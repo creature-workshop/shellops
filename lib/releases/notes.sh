@@ -10,8 +10,8 @@ import \
 
 : <<'MODULE'
 The release notes for a span of history: every code review a commit in the
-span names, read off the forge, grouped as releases.json says, rendered as
-markdown. A tag's forge release carries them (cli/publish-release), and so
+span names, read off the forge, grouped as the release notes config says,
+rendered as markdown. A tag's forge release carries them (cli/publish-release), and so
 does the merge request that promotes a version (cli/promote), so a reviewer
 reads what ships before it does.
 

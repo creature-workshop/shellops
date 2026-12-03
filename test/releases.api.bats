@@ -18,6 +18,21 @@ setup() {
   NO_CHANGES=''
 }
 
+@test "releases__load_release_config: a repository's config is merged over the default grouping" {
+  __releases__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"
+
+  run releases__load_release_config
+  assert_success
+
+  local group_count default_group
+  assert_equal "$(text_at "$output" '.groups[0].header')" "Breaking Changes"
+  @get default_group "$output" '.default_group'
+  assert_equal "$default_group" "Uncategorized"
+  group_count="$(count_at "$output" '.groups')"
+  last="$(text_at "$output" ".groups[$((group_count - 1))].header")"
+  assert_equal "$last" "Critical"
+}
+
 @test "releases__load_release_config: returns consumer config when file exists" {
   run releases__load_release_config
   assert_success
@@ -28,7 +43,8 @@ setup() {
 }
 
 @test "releases__load_release_config: a repository without a config gets the default grouping, with no warning" {
-  __releases__CONFIG_FILE="/nonexistent/releases.json"
+  __releases__CONFIG_ROOT="/nonexistent"
+  __releases__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"
 
   run --separate-stderr releases__load_release_config
   assert_success
@@ -52,6 +68,45 @@ setup() {
 
   assert_equal "$(count_at "$groups")" "$(count_at "$base" .type.items)"
   assert_equal "$(sorted_join "$(plucked "$groups" '.labels[0]')" ,)" "$expected"
+}
+
+# Prints the config that merge_config.awk makes of the default config $1 and
+# the repository's config $2.
+merged_config() {
+  @run_awk __merged_config__out "$SHELLOPS_DIR/lib/releases/merge_config.awk" "$1" --with "$2"
+  println "$__merged_config__out"
+}
+
+MERGE_DEFAULT='{"groups":[{"header":"Features","labels":["type/feature"]},{"header":"Fixes","labels":["type/fix"]},{"header":"Chores","labels":["type/chore"]}],"skip":["release/stable"],"default_group":"Other"}'
+
+@test "merge_config.awk: a group that lists two types puts them under one header, where the first of them was" {
+  run merged_config "$MERGE_DEFAULT" '{"groups":[{"header":"Development","labels":["type/fix","type/feature"]}]}'
+  assert_success
+  assert_struct '{"groups":[{"header":"Development","labels":["type/fix","type/feature"]},{"header":"Chores","labels":["type/chore"]}],"skip":["release/stable"],"default_group":"Other"}'
+}
+
+@test "merge_config.awk: a group with one type and a new header changes the header in place" {
+  run merged_config "$MERGE_DEFAULT" '{"groups":[{"header":"Housekeeping","labels":["type/chore"]}]}'
+  assert_success
+  assert_struct '{"groups":[{"header":"Features","labels":["type/feature"]},{"header":"Fixes","labels":["type/fix"]},{"header":"Housekeeping","labels":["type/chore"]}],"skip":["release/stable"],"default_group":"Other"}'
+}
+
+@test "merge_config.awk: a group for the repository's own labels goes after the default groups" {
+  run merged_config "$MERGE_DEFAULT" '{"groups":[{"header":"Client work","labels":["client/acme"]}]}'
+  assert_success
+  assert_struct '{"groups":[{"header":"Features","labels":["type/feature"]},{"header":"Fixes","labels":["type/fix"]},{"header":"Chores","labels":["type/chore"]},{"header":"Client work","labels":["client/acme"]}],"skip":["release/stable"],"default_group":"Other"}'
+}
+
+@test "merge_config.awk: a group with a header the default has adds its labels to that group" {
+  run merged_config "$MERGE_DEFAULT" '{"groups":[{"header":"Fixes","labels":["type/chore","bug"]}]}'
+  assert_success
+  assert_struct '{"groups":[{"header":"Features","labels":["type/feature"]},{"header":"Fixes","labels":["type/fix","type/chore","bug"]}],"skip":["release/stable"],"default_group":"Other"}'
+}
+
+@test "merge_config.awk: the repository's skip labels are added once, and its default_group is used" {
+  run merged_config "$MERGE_DEFAULT" '{"skip":["release/stable","internal"],"default_group":"Misc"}'
+  assert_success
+  assert_struct '{"groups":[{"header":"Features","labels":["type/feature"]},{"header":"Fixes","labels":["type/fix"]},{"header":"Chores","labels":["type/chore"]}],"skip":["release/stable","internal"],"default_group":"Misc"}'
 }
 
 @test "releases__should_skip_code_review: returns true when the code review has a skip label" {

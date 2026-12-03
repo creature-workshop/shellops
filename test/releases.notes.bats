@@ -3,7 +3,7 @@
 # "No changes.", the reviews the span names are read the way the forge writes
 # them into history, each once, and become the grouped, rendered notes. The
 # git and forge reads are stubbed; the grouping and rendering are real, on the
-# fixture releases.json.
+# fixture releases.yaml.
 #
 # Those overrides look unreachable to the linter, hence the next directive.
 # shellcheck disable=SC2317

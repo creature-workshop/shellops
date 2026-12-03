@@ -706,6 +706,7 @@ list prints as its document either way. An empty value prints nothing.
 FUN
 __structs__silt__unwrap() {
   if [ -z "$1" ]; then
+    __structs__RESULT=''  # private-name-check: allow -- the backend answers in the register
     return 0
   fi
   __structs__silt__read "@unwrap" "$1" || return 1
