@@ -3,4 +3,3 @@
 
 include:
   - local: /.gitlab-ci/jobs/profile--forks.yml
-  - local: /.gitlab-ci/jobs/profile--forks-silt.yml
