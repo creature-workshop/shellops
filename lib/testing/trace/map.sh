@@ -76,6 +76,7 @@ testing__trace__map() {
     return 1
   fi
   __testing__trace__map__until="$(__testing__trace__map__deadline "$__testing__trace__map__budget")" || return 1
+  __testing__trace__load_commands || return 1
   if @is_false "$(__testing__trace__permitted)"; then
     error "testing/trace: this host cannot trace: strace is missing, or ptrace is not permitted here."
     return 1
