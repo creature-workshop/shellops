@@ -43,8 +43,8 @@ stays missing, so the plan falls back to area/new for it as before.
 Usage: labels__establish "$changed" "$established" "$base" "$project" "$token"
 PUB_FUN
 labels__establish() {
-  __labels__establish__missing="$(__labels__establish__missing "$1" "$2")"
-  if @len __labels__establish__count "$__labels__establish__missing"; [ "$__labels__establish__count" -eq 0 ]; then
+  __labels__establish__absent="$(__labels__establish__missing "$1" "$2")"
+  if @len __labels__establish__count "$__labels__establish__absent"; [ "$__labels__establish__count" -eq 0 ]; then
     println "$2"
     return 0
   fi
@@ -55,7 +55,7 @@ labels__establish() {
   }
 
   @reduce __labels__establish__out __labels__establish__create_one \
-    "$__labels__establish__missing" \
+    "$__labels__establish__absent" \
     "$2" \
     "$__labels__establish__records" \
     "$3" "$4" "$5"

@@ -97,11 +97,11 @@ FUN
 __shellops_interpreter__contract_object_json() {
   local defs="$1"
   local acc='{}'
-  local names=()
+  local role_names=()
   local name key
 
-  [[ -n "$defs" ]] && read -ra names <<< "$defs"
-  for name in ${names[@]+"${names[@]}"}; do
+  [[ -n "$defs" ]] && read -ra role_names <<< "$defs"
+  for name in ${role_names[@]+"${role_names[@]}"}; do
     key="${name//-/_}"
     @set acc "$acc" ".\"$key\"" true
   done

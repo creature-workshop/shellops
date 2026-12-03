@@ -5,8 +5,8 @@
   @out.string branch
 
   @do() {
-    branch=$(git rev-parse --abbrev-ref HEAD)
-    @out.string branch "$branch"
+    checked_out=$(git rev-parse --abbrev-ref HEAD)
+    @out.string branch "$checked_out"
     @return.out
   }
 }
