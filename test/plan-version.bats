@@ -168,7 +168,7 @@ refuse_merged_reviews() {
 @test "main: --labels takes a comma-separated set" {
   refuse_merged_reviews
 
-  run --separate-stderr main --labels "ops/chore,release/experimental"
+  run --separate-stderr main --labels "type/chore,release/experimental"
   assert_success
   assert_output "0.0.9-dev.1"
 }
@@ -226,7 +226,7 @@ stub_review_under_ci() {
 
 @test "main: --labels overrides the labels of the review under CI" {
   refuse_merged_reviews
-  stub_review_under_ci '["crit/breaking"]'
+  stub_review_under_ci '["type/breaking"]'
 
   run --separate-stderr main --labels "type/feature"
   assert_success

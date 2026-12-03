@@ -7,7 +7,7 @@ target its prerelease works toward. Ranking two levels tells a caller whether
 one outranks the other.
 
   __bump__infer_bump_level '["type/feature"]' <1.2.3>     ->  minor
-  __bump__infer_bump_level '["crit/breaking"]' <0.63.3>   ->  minor
+  __bump__infer_bump_level '["type/breaking"]' <0.63.3>   ->  minor
   __bump__current_target_level <0.64.0-dev.1>             ->  minor
 FRAGMENT
 
@@ -17,7 +17,7 @@ __bump__infer_bump_level() {
 
   __bump__infer_bump_level__raw_level="$versions__LEVEL_PATCH"
 
-  if @is_true "$(__bump__has_any_label "$__bump__infer_bump_level__labels" "crit/breaking" "crit/removal")"; then
+  if @is_true "$(__bump__has_any_label "$__bump__infer_bump_level__labels" "type/breaking" "type/removal")"; then
     __bump__infer_bump_level__raw_level="$versions__LEVEL_MAJOR"
   elif @is_true "$(__bump__has_any_label "$__bump__infer_bump_level__labels" "type/feature" "area/new")"; then
     __bump__infer_bump_level__raw_level="$versions__LEVEL_MINOR"
@@ -65,13 +65,14 @@ __bump__level_rank() {
 
 : <<'PUB_FUN'
 Prints the clean version <version> moves to at the level the labels
-<labels> declare: crit/* moves the major, type/feature or area/new the
-minor, anything else the patch, capped at minor while the major is 0.
+<labels> declare: type/breaking or type/removal moves the major,
+type/feature or area/new the minor, anything else the patch, capped at
+minor while the major is 0.
 A prerelease part on <version> is dropped first, so the answer is the
 version the labels earn over a stable.
 
   bump__version_at_level 0.65.0 '["type/feature"]'   ->  0.66.0
-  bump__version_at_level 0.65.0 '["crit/breaking"]'  ->  0.66.0
+  bump__version_at_level 0.65.0 '["type/breaking"]'  ->  0.66.0
   bump__version_at_level 0.65.0 '[]'                 ->  0.65.1
 PUB_FUN
 bump__version_at_level() {

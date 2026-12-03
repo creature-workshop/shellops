@@ -87,25 +87,25 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: stable channel, major bump from breaking label" {
-  run bump__compute_next_version "1.0.0" '["crit/breaking"]' stable
+  run bump__compute_next_version "1.0.0" '["type/breaking"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: stable channel, major bump from removal label" {
-  run bump__compute_next_version "1.0.0" '["crit/removal"]' stable
+  run bump__compute_next_version "1.0.0" '["type/removal"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: stable channel, breaking wins over feature" {
-  run bump__compute_next_version "1.0.0" '["type/feature","crit/breaking"]' stable
+  run bump__compute_next_version "1.0.0" '["type/feature","type/breaking"]' stable
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: stable channel, ops labels default to patch" {
-  run bump__compute_next_version "1.0.0" '["ops/chore"]' stable
+  run bump__compute_next_version "1.0.0" '["type/chore"]' stable
   assert_success
   assert_output "1.0.1"
 }
@@ -129,19 +129,19 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: dev channel, breaking opens the next major dev series" {
-  run bump__compute_next_version "1.2.3" '["crit/breaking"]' dev
+  run bump__compute_next_version "1.2.3" '["type/breaking"]' dev
   assert_success
   assert_output "2.0.0-dev.1"
 }
 
 @test "bump__compute_next_version: dev channel, labels naming no level open a patch dev series" {
-  run bump__compute_next_version "1.5.3" '["area/cli","ops/docs"]' dev
+  run bump__compute_next_version "1.5.3" '["area/cli","type/docs"]' dev
   assert_success
   assert_output "1.5.4-dev.1"
 }
 
 @test "bump__compute_next_version: dev channel, breaking respects the pre-1.0.0 ceiling" {
-  run bump__compute_next_version "0.3.0" '["crit/breaking"]' dev
+  run bump__compute_next_version "0.3.0" '["type/breaking"]' dev
   assert_success
   assert_output "0.4.0-dev.1"
 }
@@ -209,7 +209,7 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: experimental with breaking starts major dev" {
-  run bump__compute_next_version "1.0.0" '["crit/breaking","release/experimental"]'
+  run bump__compute_next_version "1.0.0" '["type/breaking","release/experimental"]'
   assert_success
   assert_output "2.0.0-dev.1"
 }
@@ -245,13 +245,13 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: retargets patch to major on breaking label" {
-  run bump__compute_next_version "1.0.1-beta.3" '["crit/breaking"]'
+  run bump__compute_next_version "1.0.1-beta.3" '["type/breaking"]'
   assert_success
   assert_output "2.0.0-dev.1"
 }
 
 @test "bump__compute_next_version: retargets minor to major on breaking label" {
-  run bump__compute_next_version "1.1.0-dev.2" '["crit/breaking"]'
+  run bump__compute_next_version "1.1.0-dev.2" '["type/breaking"]'
   assert_success
   assert_output "2.0.0-dev.1"
 }
@@ -305,13 +305,13 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: stable channel, breaking caps at minor pre-1.0.0" {
-  run bump__compute_next_version "0.3.0" '["crit/breaking"]' stable
+  run bump__compute_next_version "0.3.0" '["type/breaking"]' stable
   assert_success
   assert_output "0.4.0"
 }
 
 @test "bump__compute_next_version: stable channel, removal caps at minor pre-1.0.0" {
-  run bump__compute_next_version "0.1.2" '["crit/removal"]' stable
+  run bump__compute_next_version "0.1.2" '["type/removal"]' stable
   assert_success
   assert_output "0.2.0"
 }
@@ -329,31 +329,31 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: retarget respects pre-1.0.0 ceiling" {
-  run bump__compute_next_version "0.3.1-beta.2" '["crit/breaking"]'
+  run bump__compute_next_version "0.3.1-beta.2" '["type/breaking"]'
   assert_success
   assert_output "0.4.0-dev.1"
 }
 
 @test "bump__compute_next_version: experimental respects pre-1.0.0 ceiling" {
-  run bump__compute_next_version "0.3.0" '["crit/breaking","release/experimental"]'
+  run bump__compute_next_version "0.3.0" '["type/breaking","release/experimental"]'
   assert_success
   assert_output "0.4.0-dev.1"
 }
 
 @test "bump__compute_next_version: release retargets before stripping suffix" {
-  run bump__compute_next_version "1.1.0-dev.1" '["crit/breaking","release/stable"]'
+  run bump__compute_next_version "1.1.0-dev.1" '["type/breaking","release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
 
 @test "bump__compute_next_version: promote retargets before promoting channel" {
-  run bump__compute_next_version "2.1.0-alpha.1" '["release/promote","crit/breaking"]'
+  run bump__compute_next_version "2.1.0-alpha.1" '["release/promote","type/breaking"]'
   assert_success
   assert_output "3.0.0-alpha.1"
 }
 
 @test "bump__compute_next_version: release from rc with breaking retargets" {
-  run bump__compute_next_version "1.1.0-rc.2" '["crit/breaking","release/stable"]'
+  run bump__compute_next_version "1.1.0-rc.2" '["type/breaking","release/stable"]'
   assert_success
   assert_output "2.0.0"
 }
@@ -383,7 +383,7 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: pre-1.0.0 retarget + release respects ceiling" {
-  run bump__compute_next_version "0.3.1-dev.2" '["crit/breaking","release/stable"]'
+  run bump__compute_next_version "0.3.1-dev.2" '["type/breaking","release/stable"]'
   assert_success
   assert_output "0.4.0"
 }
@@ -395,7 +395,7 @@ declare_format() {
 }
 
 @test "bump__compute_next_version: stable channel, no version-relevant labels defaults to patch" {
-  run bump__compute_next_version "1.5.3" '["area/cli","ops/docs"]' stable
+  run bump__compute_next_version "1.5.3" '["area/cli","type/docs"]' stable
   assert_success
   assert_output "1.5.4"
 }
@@ -548,7 +548,7 @@ declare_format() {
 }
 
 @test "dev-gravity: rc auto-bump reverts to dev" {
-  run bump__compute_next_version "1.0.1-rc.1" '["ops/chore"]'
+  run bump__compute_next_version "1.0.1-rc.1" '["type/chore"]'
   assert_success
   assert_output "1.0.1-dev.1"
 }
@@ -680,7 +680,7 @@ declare_format() {
 }
 
 @test "retarget + dev gravity: breaking retargets beta to major dev" {
-  run bump__compute_next_version "2.0.1-beta.1" '["crit/breaking"]'
+  run bump__compute_next_version "2.0.1-beta.1" '["type/breaking"]'
   assert_success
   assert_output "3.0.0-dev.1"
 }
@@ -742,7 +742,7 @@ declare_format() {
 
 @test "full lifecycle: walk through example flow" {
   # v1.0.0 -> v2.0.0-dev.1 (release/experimental + breaking)
-  run bump__compute_next_version "1.0.0" '["crit/breaking","release/experimental"]' stable
+  run bump__compute_next_version "1.0.0" '["type/breaking","release/experimental"]' stable
   assert_success
   assert_output "2.0.0-dev.1"
 
@@ -814,9 +814,9 @@ declare_format() {
   assert_output "1.1.0"
 }
 
-@test "bump__aggregate_code_review_labels: crit/breaking across code reviews yields a major bump" {
+@test "bump__aggregate_code_review_labels: type/breaking across code reviews yields a major bump" {
   local mrs
-  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["crit/breaking"]}]'
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["type/breaking"]}]'
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
@@ -826,15 +826,15 @@ declare_format() {
   assert_output "2.0.0"
 }
 
-@test "bump__aggregate_code_review_labels: crit/breaking across code reviews caps at minor pre-1.0.0" {
+@test "bump__aggregate_code_review_labels: type/breaking across code reviews caps at minor pre-1.0.0" {
   local mrs
-  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["crit/breaking"]}]'
+  mrs='[{"iid":1,"merged_at":"2026-01-01T00:00:00Z","labels":["type/feature"]},{"iid":2,"merged_at":"2026-01-02T00:00:00Z","labels":["type/breaking"]}]'
 
   local labels
   labels="$(bump__aggregate_code_review_labels "$mrs")"
 
   # Pre-1.0.0 the 0ver ceiling caps a breaking change at a minor bump, so the
-  # aggregated crit/breaking advances 0.x by a minor -- not a major.
+  # aggregated type/breaking advances 0.x by a minor -- not a major.
   run bump__compute_next_version "0.3.0" "$labels" stable
   assert_success
   assert_output "0.4.0"
@@ -918,7 +918,7 @@ tagged_repo() {
   assert_success
   assert_output "0.67.0-dev"
 
-  run bump__compute_next_version "0.67.0-dev" '["ops/chore"]' stable
+  run bump__compute_next_version "0.67.0-dev" '["type/chore"]' stable
   assert_output "0.67.0-dev"
 }
 
@@ -927,7 +927,7 @@ tagged_repo() {
   run bump__compute_next_version "0.67.1-dev" '["type/feature"]' dev
   assert_output "0.68.0-dev"
 
-  run bump__compute_next_version "1.2.1-3.alpha" '["crit/breaking"]' dev
+  run bump__compute_next_version "1.2.1-3.alpha" '["type/breaking"]' dev
   assert_output "2.0.0-dev"
 }
 
@@ -1033,9 +1033,9 @@ tagged_repo() {
 @test "bump__version_at_level: the clean version the labels earn over a stable, capped at minor below 1.0.0" {
   run bump__version_at_level 0.65.0 '["type/feature","type/fix"]'
   assert_output "0.66.0"
-  run bump__version_at_level 0.65.0 '["crit/breaking"]'
+  run bump__version_at_level 0.65.0 '["type/breaking"]'
   assert_output "0.66.0"
-  run bump__version_at_level 1.2.3 '["crit/breaking"]'
+  run bump__version_at_level 1.2.3 '["type/breaking"]'
   assert_output "2.0.0"
   run bump__version_at_level 0.65.0 '[]'
   assert_output "0.65.1"

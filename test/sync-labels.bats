@@ -287,6 +287,16 @@ write_manifest() {
   assert_equal "$(count_at "$out" '.archive')" "0"
 }
 
+@test "labels__with_renames: shellops' own renames turn quality/, ops/ and lifecycle/refactor labels into type/ labels" {
+  local diff='{"create":[{"name":"type/test","color":"#447755","description":"T"},{"name":"type/cicd","color":"#447755","description":"C"},{"name":"type/refactor","color":"#447755","description":"R"}],"update":[],"archive":[{"id":5,"name":"quality/test"},{"id":6,"name":"ops/cicd"},{"id":7,"name":"lifecycle/refactor"}]}'
+
+  labels__with_renames out "$diff"
+
+  assert_equal "$(sorted_join "$(plucked "$(text_at "$out" '.rename')" .from)" ,)" "lifecycle/refactor,ops/cicd,quality/test"
+  assert_equal "$(count_at "$out" '.create')" "0"
+  assert_equal "$(count_at "$out" '.archive')" "0"
+}
+
 @test "labels__with_renames: shellops' own renames file is read, and a diff with nothing renamed keeps its lists" {
   local diff='{"create":[{"name":"type/new","color":"#447755","description":"N"}],"update":[{"id":3,"name":"type/fix","color":"#447755","description":"F"}],"archive":[{"id":8,"name":"old/gone"}]}'
 

@@ -112,7 +112,7 @@ __stub_suite_schema() {
 }
 
 @test "areas_from_labels: no area labels yields an empty array" {
-  run testing__areas_from_labels '["type/feature","quality/test"]'
+  run testing__areas_from_labels '["type/feature","type/test"]'
   assert_success
   assert_struct '[]'
 }

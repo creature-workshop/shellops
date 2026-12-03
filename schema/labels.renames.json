@@ -2,5 +2,19 @@
   "meta/skip-changelog": "release/skip-changelog",
   "meta/experimental": "release/experimental",
   "meta/promote": "release/promote",
-  "meta/release": "release/stable"
+  "meta/release": "release/stable",
+  "quality/perf": "type/perf",
+  "quality/security": "type/security",
+  "quality/test": "type/test",
+  "quality/hygiene": "type/hygiene",
+  "ops/chore": "type/chore",
+  "ops/cicd": "type/cicd",
+  "ops/deps": "type/deps",
+  "ops/design": "type/design",
+  "ops/docs": "type/docs",
+  "lifecycle/refactor": "type/refactor",
+  "lifecycle/stub": "type/stub",
+  "lifecycle/deprecate": "type/deprecation",
+  "crit/breaking": "type/breaking",
+  "crit/removal": "type/removal"
 }

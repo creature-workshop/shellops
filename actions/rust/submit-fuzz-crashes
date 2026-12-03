@@ -17,7 +17,7 @@ Arguments:
 Environment:
   FORGE_ADMIN_TOKEN   Required. API token for branch push and PR creation.
   FUZZ_CRASH_PR_ASSIGNEE  Optional. Defaults to jerrod.
-  FUZZ_CRASH_PR_LABELS    Optional comma-separated labels. Defaults to area/lexer,quality/test.
+  FUZZ_CRASH_PR_LABELS    Optional comma-separated labels. Defaults to area/lexer,type/test.
 
 Flags:
   -h, --help     Show this help text.
@@ -25,7 +25,7 @@ HELP
 )"
 
 DEFAULT_FUZZ_CRASH_PR_ASSIGNEE="jerrod"
-DEFAULT_FUZZ_CRASH_PR_LABELS="area/lexer,quality/test"
+DEFAULT_FUZZ_CRASH_PR_LABELS="area/lexer,type/test"
 
 # CONST: Newline-separated list of corpus paths added this run.
 COPIED_CRASHES=""
