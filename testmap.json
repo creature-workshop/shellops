@@ -764,6 +764,7 @@
               "test/self.config.bats",
               "test/self.lock.bats",
               "test/self.dependencies.bats",
+              "test/self.envrc.bats",
               "test/self.structs.bats",
               "test/self.cache.bats",
               "test/self.shellops.bats"
