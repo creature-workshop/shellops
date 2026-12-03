@@ -133,4 +133,4 @@ git:
   shell-goldens:
     version: 0bed61d8fa953740366e1418591d355e05f6e87a
   shell-lint:
-    version: 6629f7ea94b2967c4fd4650dfad235edebac8d89
+    version: a5dc3a038abc61d9057a75545e25cbfd4579ae95
