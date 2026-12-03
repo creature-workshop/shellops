@@ -75,7 +75,7 @@ testing__trace__map() {
     error "testing/trace: no command to run a test file with."
     return 1
   fi
-  __testing__trace__map__deadline="$(__testing__trace__map__deadline "$__testing__trace__map__budget")" || return 1
+  __testing__trace__map__until="$(__testing__trace__map__deadline "$__testing__trace__map__budget")" || return 1
   if @is_false "$(__testing__trace__permitted)"; then
     error "testing/trace: this host cannot trace: strace is missing, or ptrace is not permitted here."
     return 1
@@ -88,31 +88,31 @@ testing__trace__map() {
   @reduce __testing__trace__map__traceable __testing__trace__map__suite \
     "$__testing__trace__map__entries" \
     "$__testing__trace__map__empty" || return 1
-  __testing__trace__map__plan="$(__testing__trace__map__plan \
+  __testing__trace__map__planned="$(__testing__trace__map__plan \
     "$__testing__trace__map__traceable" \
     "$__testing__trace__map__prior" \
     "$__testing__trace__map__at"
   )" || return 1
-  @get __testing__trace__map__carried "$__testing__trace__map__plan" '.carried'
-  @get __testing__trace__map__work "$__testing__trace__map__plan" '.work'
+  @get __testing__trace__map__carried "$__testing__trace__map__planned" '.carried'
+  @get __testing__trace__map__work "$__testing__trace__map__planned" '.work'
   @len __testing__trace__map__count "$__testing__trace__map__work"
   log "testing/trace: $__testing__trace__map__carried entry(ies) carried forward, $__testing__trace__map__count file(s) to trace."
 
   @wrap __testing__trace__map__recorded_at "$(time__utc_timestamp)"
   @wrap __testing__trace__map__tracer strace
-  @get __testing__trace__map__suites "$__testing__trace__map__plan" '.suites'
+  @get __testing__trace__map__suites "$__testing__trace__map__planned" '.suites'
   @obj __testing__trace__map__start \
     '.commit' "$__testing__trace__map__at" \
     '.recorded_at' "$__testing__trace__map__recorded_at" \
     '.tracer' "$__testing__trace__map__tracer" \
     '.suites' "$__testing__trace__map__suites"
-  @get __testing__trace__map__work "$__testing__trace__map__plan" '.work'
+  @get __testing__trace__map__work "$__testing__trace__map__planned" '.work'
   @arr __testing__trace__map__command "$@"
   __testing__trace__map__trace_each \
     "$__testing__trace__map__start" \
     "$__testing__trace__map__work" \
     "$__testing__trace__map__command" \
-    "$__testing__trace__map__deadline"
+    "$__testing__trace__map__until"
 }
 
 : <<'FUN'

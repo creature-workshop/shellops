@@ -63,7 +63,7 @@ git__provenance() {
   fi
 
   @unwrap __git__provenance__sha "$__git__provenance__offender"
-  __git__provenance__reason="$(__git__provenance__reason \
+  __git__provenance__why="$(__git__provenance__reason \
     "$__git__provenance__sha" \
     "$__git__provenance__target" \
     "$__git__provenance__patches" \
@@ -73,7 +73,7 @@ git__provenance() {
   @obj __git__provenance__out \
     '.clean' false \
     '.commit' "$__git__provenance__sha" \
-    '.reason' "$__git__provenance__reason"
+    '.reason' "$__git__provenance__why"
   println "$__git__provenance__out"
 }
 

@@ -297,20 +297,20 @@ args:
 PUB_FUN
 tracker__scopes() {
   __tracker__scopes__root="${1:-$PROJ}"
-  __tracker__scopes__declared="$(__tracker__scopes__declared "$__tracker__scopes__root")" || return 1
-  if ! @empty "$__tracker__scopes__declared"; then
-    @map __tracker__scopes__out __tracker__scopes__declared_scope "$__tracker__scopes__declared"
+  __tracker__scopes__listed="$(__tracker__scopes__declared "$__tracker__scopes__root")" || return 1
+  if ! @empty "$__tracker__scopes__listed"; then
+    @map __tracker__scopes__out __tracker__scopes__declared_scope "$__tracker__scopes__listed"
     println "$__tracker__scopes__out"
     return 0
   fi
 
-  __tracker__scopes__fallback="$(__tracker__scopes__fallback "$__tracker__scopes__root")" || return 1
-  if @empty "$__tracker__scopes__fallback"; then
+  __tracker__scopes__inferred="$(__tracker__scopes__fallback "$__tracker__scopes__root")" || return 1
+  if @empty "$__tracker__scopes__inferred"; then
     error "$__tracker__scopes__root declares no tracker: add a trackers list to .ops/config/manifest.yaml, or keep a plan at $__tracker__PLAN_FILE"
     return 1
   fi
 
-  println "$__tracker__scopes__fallback"
+  println "$__tracker__scopes__inferred"
 }
 
 : <<'FUN'
