@@ -1,7 +1,8 @@
 #!/bin/sh
 
 :<<'FRAGMENT'
-Label payloads for GitLab: the body a label is created or edited with, and the add/remove body a review's labels change through.
+Label payloads for GitLab, and the create that treats a name already on the
+project as success.
 FRAGMENT
 
 __gitlab__normalize_label_body() {
@@ -63,4 +64,72 @@ FUN
 __gitlab__is_landing_label() {
   @unwrap __gitlab__is_landing_label__name "$1"
   [ "$__gitlab__is_landing_label__name" = "$__gitlab__LANDING_LABEL" ]
+}
+
+:<<'FUN'
+Writes true into the variable named $1 when HTTP status $2 is 409, the
+status GitLab uses when a label name is already on the project, and false
+for any other status.
+FUN
+__gitlab__label_name_taken() {
+  @succeeds "$1" [ "$2" = 409 ]
+}
+
+:<<'FUN'
+Posts label body $2 to endpoint $1 with HTTP options $3. Prints the created
+label when GitLab accepts the create. A name already on the project is
+success and prints nothing. Any other refusal is printed, and the call
+returns 1.
+FUN
+__gitlab__post_new_label() {
+  __gitlab__post_new_label__out="$(mktemp)"
+  __gitlab__post_new_label__err="$(mktemp)"
+
+  if __gitlab__post_new_label__send "$1" "$2" "$3"; then
+    __gitlab__post_new_label__created
+    __gitlab__post_new_label__clear
+    return 0
+  fi
+
+  __gitlab__post_new_label__status="$(http__last_status)"
+  __gitlab__label_name_taken __gitlab__post_new_label__taken "$__gitlab__post_new_label__status"
+  if @is_true "$__gitlab__post_new_label__taken"; then
+    __gitlab__post_new_label__clear
+    return 0
+  fi
+
+  __gitlab__post_new_label__refused
+  __gitlab__post_new_label__clear
+  return 1
+}
+
+:<<'FUN'
+Sends the label create. $1 is the endpoint, $2 the body and $3 the HTTP
+options. The response and the refusal go to the files this post opened.
+FUN
+__gitlab__post_new_label__send() {
+  http__post "$1" "$2" "$3" \
+    > "$__gitlab__post_new_label__out" \
+    2> "$__gitlab__post_new_label__err"
+}
+
+:<<'FUN'
+Prints the label GitLab created.
+FUN
+__gitlab__post_new_label__created() {
+  cat "$__gitlab__post_new_label__out"
+}
+
+:<<'FUN'
+Prints the refusal from the create.
+FUN
+__gitlab__post_new_label__refused() {
+  cat "$__gitlab__post_new_label__err" >&2
+}
+
+:<<'FUN'
+Removes the files this post opened for the response and the refusal.
+FUN
+__gitlab__post_new_label__clear() {
+  rm -f "$__gitlab__post_new_label__out" "$__gitlab__post_new_label__err"
 }
