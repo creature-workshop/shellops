@@ -663,6 +663,11 @@ FUN
   :<<'FUN'
 Creates a label on the repository.
 
+A 409 means that name is already on the project, and the call succeeds.
+The retry of a create that timed out gets a 409, because the first attempt
+created the label, and the sync then carries on. Any other refusal fails
+with the request's own message.
+
 Usage: gitlab_create_label "$label_options" "$label_data"
 
   label_data is a JSON object with: name, color, description
@@ -675,7 +680,10 @@ FUN
     __gitlab_create_label__http_opts="$(__gitlab__http_opts "$__gitlab_create_label__token")"
 
     __gitlab_create_label__body="$(__gitlab__normalize_label_body "$2")"
-    http__post "$__gitlab_create_label__endpoint" "$__gitlab_create_label__body" "$__gitlab_create_label__http_opts"
+    __gitlab__post_new_label \
+      "$__gitlab_create_label__endpoint" \
+      "$__gitlab_create_label__body" \
+      "$__gitlab_create_label__http_opts"
   }
 
   :<<'FUN'

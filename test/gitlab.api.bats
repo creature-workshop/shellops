@@ -632,6 +632,69 @@ setup() {
   assert_output --partial "/api/v4/projects/kernelle%2Fshellops/labels"
 }
 
+# The release job's label sync creates each missing label through
+# forge__create_label. A client timeout retries that POST, and GitLab
+# answers 409 because the first attempt already created the name.
+@test "gitlab_create_label: a timeout and then a 409 lets the label sync carry on" {
+  source "$SHELLOPS_DIR/lib/http/api.sh"
+  __http__COOLDOWN_SECS=0
+  __http__RETRIES=3
+
+  cat > "$BATS_TEST_TMPDIR/curl" << 'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "${CURL_LOG:?}"
+case "$*" in
+  *-X\ POST*)
+    printf 'x\n' >> "$CURL_LOG.posts"
+    __n=$(grep -c x "$CURL_LOG.posts")
+    if [ "$__n" -eq 1 ]; then
+      printf '%s\n' "curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received" >&2
+      printf '\n000'
+      exit 28
+    fi
+    printf '%s\n' '{"message":"Label already exists"}'
+    printf '409\n'
+    ;;
+  *)
+    printf '%s\n' '[]'
+    printf '200\n'
+    ;;
+esac
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/curl"
+  export CURL_LOG="$BATS_TEST_TMPDIR/curl.log"
+  : > "$CURL_LOG"
+  export PATH="$BATS_TEST_TMPDIR:$PATH"
+
+  run gitlab_create_label \
+    '{"owner":"ksoft","repo":"domains","token":"x"}' \
+    '{"name":"type/fix","color":"447755","description":"Bug fix"}'
+  assert_success
+  refute_output --partial "failed after retries"
+  [ "$(grep -c x "$CURL_LOG.posts")" -eq 2 ]
+}
+
+@test "gitlab_create_label: a refusal other than 409 still fails" {
+  source "$SHELLOPS_DIR/lib/http/api.sh"
+  __http__COOLDOWN_SECS=0
+  __http__RETRIES=1
+
+  cat > "$BATS_TEST_TMPDIR/curl" << 'EOF'
+#!/bin/sh
+printf '%s\n' '{"message":"no"}'
+printf '400\n'
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/curl"
+  export PATH="$BATS_TEST_TMPDIR:$PATH"
+
+  run gitlab_create_label \
+    '{"owner":"ksoft","repo":"domains","token":"x"}' \
+    '{"name":"type/fix","color":"447755","description":"Bug fix"}'
+  assert_failure
+  assert_output --partial "failed after retries"
+  assert_output --partial "last status 400"
+}
+
 @test "gitlab_edit_label: delete path when edit_data carries is_archived=true" {
   http_mock_enqueue '{}'
 
