@@ -725,6 +725,20 @@
               "test/releases.tap.bats",
               "test/releases.tested.bats"
             ]
+          },
+          "areas": {
+            "fixtures": {
+              "source": "test/fixtures/releases",
+              "full_suite": false,
+              "tests": {
+                "unit": [
+                  "test/publish-release.bats",
+                  "test/releases.api.bats",
+                  "test/releases.areas.bats",
+                  "test/releases.notes.bats"
+                ]
+              }
+            }
           }
         },
         "sites": {

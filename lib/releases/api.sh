@@ -4,30 +4,44 @@ import "$SHELLOPS_DIR/lib/areas/api.sh"
 import "$SHELLOPS_DIR/lib/forge/api.sh"
 import "$SHELLOPS_DIR/lib/markdown/api.sh"
 import "$SHELLOPS_DIR/lib/releases/_areas.sh"
+import "$SHELLOPS_DIR/lib/self/config.sh"
 
 :<<'MODULE'
 API for generating release notes from git history and code-review metadata.
-A repository's .forgejo/releases.json says how the notes are grouped. A
-repository without one gets the default grouping, which has a header for
-each type/ label.
+The notes have a header for each type/ label by default. A repository
+changes that in .ops/config/releases.yaml, where it merges types under one
+header, changes a header, or adds groups for its own labels.
 MODULE
 
-__releases__CONFIG_FILE="$PROJ/.forgejo/releases.json"
+# CONST: The root of the repository whose release notes config is read.
+__releases__CONFIG_ROOT="$PROJ"
+
+# CONST: The release notes config every repository starts from.
 __releases__DEFAULT_CONFIG="$SHELLOPS_DIR/schema/releases.default.json"
 
 :<<'PUB_FUN'
-Prints the grouping of the release notes: the repository's config when it
-has one, and the default grouping otherwise.
+Prints the grouping of the release notes: the default grouping, with the
+repository's config merged over it when the repository has one.
 
   releases__load_release_config
     ->  {"groups": [{"header": "Features", "labels": ["type/feature"]}, ...], "skip": [...], "default_group": "Other"}
 PUB_FUN
 releases__load_release_config() {
-  if [ -f "$__releases__CONFIG_FILE" ]; then
-    cat "$__releases__CONFIG_FILE"
-  else
-    cat "$__releases__DEFAULT_CONFIG"
+  __releases__load_release_config__default="$(cat "$__releases__DEFAULT_CONFIG")" || return 1
+  __releases__load_release_config__present="$(self__config__present releases "$__releases__CONFIG_ROOT")"
+  if ! @is_true "$__releases__load_release_config__present"; then
+    println "$__releases__load_release_config__default"
+    return 0
   fi
+
+  __releases__load_release_config__own="$(self__config__load releases "$__releases__CONFIG_ROOT")" || return 1
+  @run_awk __releases__load_release_config__out \
+    "$SHELLOPS_DIR/lib/releases/merge_config.awk" \
+    "$__releases__load_release_config__default" \
+    --with "$__releases__load_release_config__own" \
+    || return 1
+
+  println "$__releases__load_release_config__out"
 }
 
 :<<'PUB_FUN'
@@ -90,7 +104,7 @@ releases__fetch_review() {
 }
 
 :<<'PUB_FUN'
-Groups review entries by the priority-ordered groups defined in releases.json.
+Groups review entries by the priority-ordered groups of the release notes config.
 
 Usage: releases__group_code_reviews "\$code_reviews"
 

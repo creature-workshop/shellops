@@ -166,6 +166,13 @@ setup() {
   assert_output "$s"
 }
 
+@test "@unwrap: an empty value gives an empty result, whatever the verb before it gave" {
+  @obj earlier '.key' 'value'
+  @unwrap result ''
+
+  assert_equal "$result" ''
+}
+
 @test "@unwrap: default prints a structured value as a struct" {
   run printing @unwrap '{"k":1}'
   assert_success

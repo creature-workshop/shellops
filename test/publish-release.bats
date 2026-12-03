@@ -5,7 +5,7 @@
 # one line naming the review, and that review comes back off the forge as a
 # grouped bullet. The git read and the forge's review read are stubbed; the
 # forge's own reader of commit text, the grouping and the rendering are real,
-# on the fixture releases.json.
+# on the fixture releases.yaml.
 #
 # Those overrides look unreachable to the linter, hence the next directive.
 # shellcheck disable=SC2317,SC2030,SC2031
