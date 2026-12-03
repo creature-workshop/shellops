@@ -56,7 +56,7 @@ code reviews collapse to one minor, and a label repeated across code reviews
 (e.g. release/promote on two) does not false-trip bump__validate_release_labels, which
 counts distinct release labels.
 
-Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","crit/breaking"]
+Usage: bump__aggregate_code_review_labels "$merged_code_reviews_json"  # -> ["type/feature","type/breaking"]
 PUB_FUN
 bump__aggregate_code_review_labels() {
   @pluck __bump__aggregate_code_review_labels__label_lists "$1" '.labels'
@@ -101,7 +101,7 @@ __bump__label_eq() {
 Prints the struct boolean for whether any of the label names $2.. is an element
 of the JSON label array $1.
 
-Usage: if @is_true "$(__bump__has_any_label "$labels" "crit/breaking" "crit/removal")"; then ... fi
+Usage: if @is_true "$(__bump__has_any_label "$labels" "type/breaking" "type/removal")"; then ... fi
 FUN
 __bump__has_any_label() {
   __bump__has_any_label__labels="$1"

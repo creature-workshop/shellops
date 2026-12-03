@@ -1,11 +1,4 @@
 {
-  "crit": {
-    "color": "#aa2222",
-    "items": {
-      "breaking": "Introduces breaking API changes",
-      "removal": "Removes existing functionality"
-    }
-  },
   "priority": {
     "color": "#aa5522",
     "items": {
@@ -17,38 +10,23 @@
   "type": {
     "color": "#447755",
     "items": {
+      "breaking": "Introduces breaking API changes",
+      "removal": "Removes existing functionality",
       "feature": "New functionality",
       "fix": "Bug fix",
-      "ktlo": "Keep-the-lights-on maintenance"
-    }
-  },
-  "quality": {
-    "color": "#446655",
-    "items": {
       "perf": "Performance improvement",
       "security": "Security hardening",
       "test": "Test coverage or infrastructure",
-      "hygiene": "Improvements to repo hygiene such as linting"
-    }
-  },
-  "ops": {
-    "color": "#666688",
-    "items": {
+      "hygiene": "Improvements to repo hygiene such as linting",
+      "design": "A design or a decision record",
+      "docs": "Documentation",
+      "refactor": "Code restructuring without behavior change",
+      "stub": "Adds stubs to be implemented later",
+      "deprecation": "Marks functionality for future removal",
       "chore": "Maintenance task",
       "cicd": "CI/CD pipeline changes",
       "deps": "Dependency update",
-      "design": "A design or a decision record",
-      "docs": "Documentation"
-    }
-  },
-  "lifecycle": {
-    "color": "#554422",
-    "items": {
-      "stub": "Adds stubs to be implemented later",
-      "park": "Adds 'parked' code; implemented code that is not yet integrated into active behavior",
-      "integrate": "Wires previously stubbed or parked code into active behavior",
-      "deprecate": "Marks functionality for future removal",
-      "refactor": "Code restructuring without behavior change"
+      "ktlo": "Keep-the-lights-on maintenance"
     }
   },
   "release": {

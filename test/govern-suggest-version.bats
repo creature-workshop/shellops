@@ -66,7 +66,7 @@ stub_forge() {
 @test "main: a review that bumps nothing says so, and still gets the comment" {
   stub_forge
   stub_exec cli/plan-version 'exit 0'
-  export CI_MERGE_REQUEST_LABELS="ops/docs"
+  export CI_MERGE_REQUEST_LABELS="type/docs"
 
   SHELLOPS_DIR="$EXEC_STUBS" run main
 
@@ -99,7 +99,7 @@ stub_forge() {
 @test "main: a changed plan rewrites the comment in place" {
   stub_forge
   stub_exec cli/plan-version 'echo 2.0.0'
-  export CI_MERGE_REQUEST_LABELS="crit/breaking"
+  export CI_MERGE_REQUEST_LABELS="type/breaking"
   @arr paths 'type/feature'
   body="$(planned_version_comment "1.3.0" "1.2.3" "$paths")"
   @obj existing '.id' 'gid://gitlab/Note/1001' '.body' "$(printf '%s\n%s' "$__suggest_version__MARKER" "$body")"

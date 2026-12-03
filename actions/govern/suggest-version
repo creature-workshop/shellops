@@ -111,7 +111,7 @@ no_release_comment() {
   cat <<EOF
 **No release from this merge request**
 
-No version-affecting label is set, so the version stays at \`$1\`. Add a type/, crit/ or release/ label to plan one; this comment is refreshed on every pipeline.
+No version-affecting label is set, so the version stays at \`$1\`. Add a type/ or release/ label to plan one; this comment is refreshed on every pipeline.
 EOF
 }
 

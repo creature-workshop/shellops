@@ -132,9 +132,9 @@ JSON
   run manifest__get labels
   assert_success
 
-  local crit_color
-  crit_color="$(text_at "$output" .crit.color)"
-  assert_equal "$crit_color" "#aa2222"
+  local type_color
+  type_color="$(text_at "$output" .type.color)"
+  assert_equal "$type_color" "#447755"
 }
 
 @test "manifest__get: caches function result" {

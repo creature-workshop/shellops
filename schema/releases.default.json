@@ -2,7 +2,7 @@
   "groups": [
     {
       "header": "Breaking Changes",
-      "labels": ["crit/breaking", "crit/removal"]
+      "labels": ["type/breaking", "type/removal"]
     },
     {
       "header": "Additional Development",
@@ -10,15 +10,15 @@
     },
     {
       "header": "Designs",
-      "labels": ["ops/design"]
+      "labels": ["type/design"]
     },
     {
       "header": "Quality",
-      "labels": ["quality/security", "quality/perf", "quality/test"]
+      "labels": ["type/security", "type/perf", "type/test"]
     },
     {
       "header": "Support",
-      "labels": ["ops/docs", "ops/chore", "lifecycle/refactor", "lifecycle/deprecation", "ops/deps", "ops/cicd"]
+      "labels": ["type/docs", "type/chore", "type/refactor", "type/deprecation", "type/deps", "type/cicd"]
     }
   ],
   "skip": ["release/skip-changelog", "release/stable", "release/promote"],

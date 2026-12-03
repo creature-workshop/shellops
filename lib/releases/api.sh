@@ -178,9 +178,9 @@ is a removal or a breaking change.
 
 Usage: releases__get_inline_labels "\$labels" "\$skip_labels"
 
-  Given labels=["crit/removal","godot","skip-changelog","area/lib.forge","hat/platform"],
+  Given labels=["type/removal","godot","skip-changelog","area/lib.forge","hat/platform"],
         skip_labels=["skip-changelog"]
-  Returns: ["crit/removal","godot"]
+  Returns: ["type/removal","godot"]
 PUB_FUN
 releases__get_inline_labels() {
   @difference __releases__get_inline_labels__rest "$1" "$2"
@@ -193,7 +193,7 @@ A predicate for @filter: answers false in the variable $1 when the label $3
 names an area or a lane, and true otherwise.
 
   __releases__label_is_shown yes 0 '"area/lib.forge"'  ->  yes=false
-  __releases__label_is_shown yes 1 '"quality/perf"'    ->  yes=true
+  __releases__label_is_shown yes 1 '"type/perf"'       ->  yes=true
 FUN
 __releases__label_is_shown() {
   @get __releases__label_is_shown__label "$3" '.' ''

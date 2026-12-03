@@ -31,9 +31,9 @@ write_manifest() {
   has_new="$(has_member "$output" .area.items new)"
   assert_equal "$has_new" "true"
 
-  local crit_color
-  crit_color="$(text_at "$output" .crit.color)"
-  assert_equal "$crit_color" "#aa2222"
+  local type_color
+  type_color="$(text_at "$output" .type.color)"
+  assert_equal "$type_color" "#447755"
 }
 
 @test "labels__merged_labels: returns all base categories" {
@@ -45,7 +45,7 @@ write_manifest() {
   local labels="$output"
   local count
   count="$(count_at "$labels")"
-  assert_equal "$count" "11"
+  assert_equal "$count" "7"
 
   assert_equal "$(has_member "$labels" . testing)" true
   assert_equal "$(has_member "$labels" . blizz)" false
@@ -89,28 +89,28 @@ write_manifest() {
 }
 
 @test "labels__merged_labels: flat form repo description wins on conflict" {
-  write_manifest '{"labels":{"quality":{"test":"Repo-specific test description"}}}'
+  write_manifest '{"labels":{"type":{"test":"Repo-specific test description"}}}'
 
   run labels__merged_labels
   assert_success
 
   local desc
-  desc="$(text_at "$output" .quality.items.test)"
+  desc="$(text_at "$output" .type.items.test)"
   assert_equal "$desc" "Repo-specific test description"
 }
 
 @test "labels__merged_labels: flat form unions items with base" {
-  write_manifest '{"labels":{"quality":{"coverage":"Test coverage metrics"}}}'
+  write_manifest '{"labels":{"type":{"coverage":"Test coverage metrics"}}}'
 
   run labels__merged_labels
   assert_success
 
   local perf_desc
-  perf_desc="$(text_at "$output" .quality.items.perf)"
+  perf_desc="$(text_at "$output" .type.items.perf)"
   assert_equal "$perf_desc" "Performance improvement"
 
   local coverage_desc
-  coverage_desc="$(text_at "$output" .quality.items.coverage)"
+  coverage_desc="$(text_at "$output" .type.items.coverage)"
   assert_equal "$coverage_desc" "Test coverage metrics"
 }
 
@@ -130,18 +130,18 @@ write_manifest() {
 }
 
 @test "labels__merged_labels: full form on existing base category uses base color" {
-  write_manifest '{"labels":{"crit":{"color":"#000000","items":{"security":"Critical security issue"}}}}'
+  write_manifest '{"labels":{"type":{"color":"#000000","items":{"migration":"A data migration"}}}}'
 
   run labels__merged_labels
   assert_success
 
   local color
-  color="$(text_at "$output" .crit.color)"
-  assert_equal "$color" "#aa2222"
+  color="$(text_at "$output" .type.color)"
+  assert_equal "$color" "#447755"
 
-  local sec_desc
-  sec_desc="$(text_at "$output" .crit.items.security)"
-  assert_equal "$sec_desc" "Critical security issue"
+  local migration_desc
+  migration_desc="$(text_at "$output" .type.items.migration)"
+  assert_equal "$migration_desc" "A data migration"
 }
 
 @test "labels__merged_labels: handles flat and full form in same manifest" {
