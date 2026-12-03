@@ -15,6 +15,10 @@ setup() {
     "$SHELLOPS_DIR/lib/git/api.sh" \
     "$SHELLOPS_DIR/lib/testing/trace/api.sh"
 
+  # The tracer loads the command kind when it first traces. The cases that
+  # empty the PATH need it loaded before they do.
+  __testing__trace__load_commands
+
   FIXTURES="$SHELLOPS_DIR/lib/testing/trace"
 }
 

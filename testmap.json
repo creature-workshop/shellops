@@ -599,6 +599,15 @@
           "tests": {
             "unit": [
               "test/random.api.bats"
+              ]
+            }
+          },
+        "commands": {
+          "source": "lib/commands",
+          "full_suite": false,
+          "tests": {
+            "unit": [
+              "test/commands.api.bats"
             ]
           }
         },

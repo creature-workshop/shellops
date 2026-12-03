@@ -4,7 +4,7 @@
 The trace: which files a test touches, watched at the process level rather
 than read from its source, so the answer holds in any language.
 
-  _tracer.sh        runs a command under strace and records what it called
+  _tracer.sh        runs a command traced and records what it called
   _observation.sh   reads a trace back as the files, programs and addresses
                     the command touched
   location.sh       where the trace map lives, and the schema it is held to
