@@ -11,12 +11,12 @@
       "shell-goldens": {
         "commit": "5cbd5bcfdd1e9c3b08ae51ae0e36ffc6ac5debe7",
         "via": "strata",
-        "mount": "shell/.golden"
+        "symlink": "shell/.golden"
       },
       "shell-logs": {
         "commit": "7f3dd9d59cd09d237c70e50bb68e795ebf56dc57",
         "via": "strata",
-        "mount": "shell/.logs"
+        "symlink": "shell/.logs"
       }
     },
     "tools": {
@@ -241,7 +241,7 @@
   },
   "features": {},
   "release": {
-    "latest": "0.70.0-dev.7",
+    "latest": "0.70.0-dev.8",
     "stable": "0.69.0",
     "releases": 141
   }
