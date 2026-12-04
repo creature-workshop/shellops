@@ -18,6 +18,9 @@ Requirements:
   repository  optional, the URL of the repository; a path relative to
               this project's origin, as .gitmodules writes one, is joined
               to it; "../<tool>.git" when left out
+  symlink     optional, a path inside this project that the tree is
+              linked at, for a tool that reads files only from a fixed
+              place (ADR 000069)
   via         set by ops install, not declared: self__pins__SHELLOPS on a
               tree that shellops declares for a consumer, whose repository
               then resolves as it does for shellops' own checkout

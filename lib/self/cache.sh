@@ -9,8 +9,8 @@ entry under <cache>/<name>/<commit>/, holding that commit's files and no
 repository. Beside the entry, <commit>.gitlinks lists the submodules the
 commit pins, one "<path> <commit>" per line, so a caller can walk a
 dependency that pins its own dependencies that way. A tree a dependency
-pins as a submodule is mounted inside the dependency's tree by a link, so
-a dependency that reads it by a path of its own finds it there.
+pins as a submodule is linked inside the dependency's tree, so a
+dependency that reads it by a path of its own finds it there.
 
 The module is plain shell and calls no structs verb: a boot fills the
 cache before the structs library loads. It takes the cache directory from
@@ -104,18 +104,18 @@ commit <parent_commit> of <parent> at the path <path>, both under the
 cache <cache>, replacing whatever stands at that path. The link is
 relative, so the cache can move whole.
 
-  self__cache__mount /p/.ops/cache strata 73e6... shell/.logs shell-logs 7f3d...
+  self__cache__link /p/.ops/cache strata 73e6... shell/.logs shell-logs 7f3d...
     ->  /p/.ops/cache/strata/73e6.../shell/.logs -> ../../../shell-logs/7f3d...
 
-Usage: self__cache__mount <cache> <parent> <parent_commit> <path> <name> <commit>
+Usage: self__cache__link <cache> <parent> <parent_commit> <path> <name> <commit>
 PUB_FUN
-self__cache__mount() {
+self__cache__link() {
   self__cache__entry "$1" "$2" "$3"
-  __self__cache__mount__at="$__self__cache__entry__dir/$4"
-  __self__cache__mount__target="$(__self__cache__ups "$4")$5/$6"
-  rm -rf "$__self__cache__mount__at"
-  mkdir -p "$(dirname "$__self__cache__mount__at")"
-  ln -s "$__self__cache__mount__target" "$__self__cache__mount__at"
+  __self__cache__link__at="$__self__cache__entry__dir/$4"
+  __self__cache__link__target="$(__self__cache__ups "$4")$5/$6"
+  rm -rf "$__self__cache__link__at"
+  mkdir -p "$(dirname "$__self__cache__link__at")"
+  ln -s "$__self__cache__link__target" "$__self__cache__link__at"
 }
 
 : <<'PUB_FUN'

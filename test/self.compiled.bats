@@ -49,7 +49,7 @@ copy_boot_modules() {
   __copy_boot_modules__dir="$1"
   mkdir -p "$__copy_boot_modules__dir/lib"
   for __copy_boot_modules__module in \
-    stdout import.api.sh self compile git structs string kinds args; do
+    stdout import.api.sh self compile git structs string kinds args os; do
     cp -R "$SHELLOPS_DIR/lib/$__copy_boot_modules__module" \
       "$__copy_boot_modules__dir/lib/$__copy_boot_modules__module"
   done

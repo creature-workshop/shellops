@@ -124,7 +124,7 @@ project/
   .envrc                      # export PROJ; source shell/.ops/.envrc (written by init)
   .ops/config/manifest.yaml   # the project's declaration: identity, naming, labels, testing (ADR 000049)
   .ops/config/ecosystems.yaml # the ecosystems the adaptors read
-  .ops/config/imports.yaml    # what the project sources at run time: git repositories, each at a commit (ADR 000050)
+  .ops/config/imports.yaml    # what the project sources at run time: git repositories, each at a commit, and linked at a path inside the project when the entry names a symlink (ADR 000050, ADR 000069)
   .ops/config/tools.yaml      # the tools declaration: what the project runs, by channel; a git channel for dev-time trees
   .ops/config/lint.yaml       # the lint declaration
   .ops/lock                   # what the resolver derives from the declarations: the seeds, the release record, the git graph, the tools by channel; written by ops install and the release job, tracked (ADR 000049)

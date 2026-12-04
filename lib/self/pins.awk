@@ -5,14 +5,15 @@
 # keeps its trees under dependencies.git, which is read the same way. Each
 # line is the entry's fields separated by "|":
 #
-#   <name>|<commit>|<repository>|<via>|<mount>
+#   <name>|<commit>|<repository>|<via>|<link>
 #
-# A field the entry does not carry is empty. An import pins its commit
-# under commit, and a tool of the git channel under version, as every
-# channel does. The git channel's lines come first and the imports' last,
-# so that when one name is in both, the tool the repository pins itself is
-# pinned first and its variable stands. The boot reads the lock this way
-# before the structs library has loaded. The input is read to its end.
+# A field the entry does not carry is empty. A lock may record the path
+# under mount, which is read the same way. An import pins its commit under
+# commit, and a tool of the git channel under version, as every channel
+# does. The git channel's lines come first and the imports' last, so that
+# when one name is in both, the tool the repository pins itself is pinned
+# first and its variable stands. The boot reads the lock this way before
+# the structs library has loaded. The input is read to its end.
 #
 #   awk -f lines.awk -f pins.awk .ops/lock
 
@@ -26,7 +27,7 @@ function begin_entry(line) {
   commit = ""
   repository = ""
   via = ""
-  mount = ""
+  link = ""
 }
 
 function take_field(line, __k) {
@@ -37,13 +38,13 @@ function take_field(line, __k) {
     repository = value(line)
   } else if (__k == "via") {
     via = value(line)
-  } else if (__k == "mount") {
-    mount = value(line)
+  } else if (__k == "symlink" || __k == "mount") {
+    link = value(line)
   }
 }
 
 function keep_entry(p, __line) {
-  __line = name "|" commit "|" repository "|" via "|" mount
+  __line = name "|" commit "|" repository "|" via "|" link
   if (p == "dependencies.tools.git") {
     tools[++tools_n] = __line
   } else {
