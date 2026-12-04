@@ -5,7 +5,7 @@
 # a tree is there; a second commit sits beside the first,
 # and self__cache__prune removes the trees a caller no longer names; a
 # commit the forge does not hold fails, naming it, and leaves nothing
-# behind; and a mount links one tree into another by a relative path.
+# behind; and a link links one tree into another by a relative path.
 
 setup() {
   load helpers/setup.bash
@@ -90,15 +90,16 @@ sorted() {
   assert_equal "$(ls "$CACHE/strata" 2>/dev/null)" ""
 }
 
-@test "self__cache__mount: links one tree into another at the path it is pinned at, by a relative path the cache can move with" {
+@test "self__cache__link: links one tree into another at the path it is pinned at, by a relative path the cache can move with" {
   self__cache__ensure "$CACHE" strata "$FORGE/strata.git" "$COMMIT"
   __logs="$(git -C "$FORGE/shell-logs.git" rev-parse main)"
   self__cache__ensure "$CACHE" shell-logs "$FORGE/shell-logs.git" "$__logs"
 
-  self__cache__mount "$CACHE" strata "$COMMIT" shell/.logs shell-logs "$__logs"
+  self__cache__link "$CACHE" strata "$COMMIT" shell/.logs shell-logs "$__logs"
 
   assert_equal "$(readlink "$CACHE/strata/$COMMIT/shell/.logs")" "../../../shell-logs/$__logs"
   assert [ -f "$CACHE/strata/$COMMIT/shell/.logs/shell/log/api.sh" ]
   run sh -c '. "$1/shell/silt/api.sh" && silt__fixture_answer' sh "$CACHE/strata/$COMMIT"
   assert_output "silt"
 }
+

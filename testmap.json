@@ -790,6 +790,7 @@
               "test/self.envrc.bats",
               "test/self.structs.bats",
               "test/self.cache.bats",
+              "test/self.symlinks.bats",
               "test/self.shellops.bats"
             ]
           }

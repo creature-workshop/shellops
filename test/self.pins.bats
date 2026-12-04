@@ -3,12 +3,17 @@
 # lib/self/pins: the git entries of a lock read off its fixed shape with no
 # JSON reader; the lock the shell runs on, PROJ's when it names a git
 # dependency and shellops' own otherwise; and self__pins__ensure fetching
-# every tree the lock names, mounting the ones a dependency pins, writing
+# every tree the lock names, linking the ones a dependency pins, writing
 # the pins file with one exported variable per repository, sourcing it,
 # fetching nothing on a second shell, and fetching again a tree the cache
 # lost. A dependency the lock names twice, as a tool and through strata,
 # keeps both trees, the tool's takes the variable and the other is a
 # mounted line the boot checks, and a tree the lock stops naming goes. A
+# tree whose entry names a symlink with no parent, an import or a tool of
+# the git channel, gets a record in self__pins__SYMLINKS, which
+# self__symlinks__ensure links at that path of the host. A tree that
+# shellops declares for the host gets none, and a lock that records the
+# path under mount is read the same way. A
 # host that names a git dependency of its own still boots on the trees
 # shellops' lock names, and self__pins__own reads the tree shellops' own
 # lock names whatever the host pins. A dependency's repository resolves beside the one
@@ -23,6 +28,7 @@ setup() {
   import "$SHELLOPS_DIR/lib/self/fixtures.sh"
   import "$SHELLOPS_DIR/lib/self/dependencies/api.sh"
   import "$SHELLOPS_DIR/lib/self/lock/api.sh"
+  import "$SHELLOPS_DIR/lib/self/symlinks.sh"
 
   FORGE="$BATS_TEST_TMPDIR/forge"
   mkdir -p "$FORGE"
@@ -51,7 +57,7 @@ copy_host_without_git() {
 # The lock of a host that pins strata, and shell-logs through it.
 write_host_lock() {
   @obj __write_host_lock__strata '.commit' "$STRATA"
-  @obj __write_host_lock__shell_logs '.commit' "$LOGS" '.repository' ../shell-logs.git '.via' strata '.mount' shell/.logs
+  @obj __write_host_lock__shell_logs '.commit' "$LOGS" '.repository' ../shell-logs.git '.via' strata '.symlink' shell/.logs
   @obj __write_host_lock__first \
     '.strata' "$__write_host_lock__strata" \
     '."shell-logs"' "$__write_host_lock__shell_logs"
@@ -99,6 +105,13 @@ write_host_lock() {
   assert_line --index 1 "tool|abc123|../tool.git||"
 }
 
+# The lock of a host that pins strata and links it at the path $1.
+write_host_lock_linking_strata() {
+  @obj __write_host_lock_linking_strata__strata '.commit' "$STRATA" '.symlink' "$1"
+  @obj __write_host_lock_linking_strata__imports '.strata' "$__write_host_lock_linking_strata__strata"
+  self__dependencies__set_imports "$__write_host_lock_linking_strata__imports" "$HOST"
+}
+
 @test "self__pins__root: PROJ when its lock names a git dependency, and shellops' checkout otherwise" {
   export PROJ="$HOST"
   self__pins__root
@@ -109,7 +122,7 @@ write_host_lock() {
   assert_equal "$__self__pins__root__dir" "$HOST"
 }
 
-@test "self__pins__ensure: fetches every tree the lock names beside the host's origin, mounts the one strata pins, writes the pins file and exports a variable per repository" {
+@test "self__pins__ensure: fetches every tree the lock names beside the host's origin, links the one strata pins, writes the pins file and exports a variable per repository" {
   export PROJ="$HOST"
   write_host_lock
 
@@ -123,6 +136,77 @@ write_host_lock() {
   run cat "$CACHE/pins.sh"
   assert_line "export STRATA_DIR=\"\$__self__pins__TREES/strata/$STRATA\""
   assert_line "export SHELL_LOGS_DIR=\"\$__self__pins__TREES/shell-logs/$LOGS\""
+}
+
+@test "self__pins__ensure: records a tree the lock links with no parent in self__pins__SYMLINKS, and self__symlinks__ensure links it at that path of the host" {
+  export PROJ="$HOST"
+  write_host_lock_linking_strata vendor/strata
+
+  self__pins__ensure
+
+  assert_equal "$STRATA_DIR" "$CACHE/strata/$STRATA"
+  assert_equal "$self__pins__SYMLINKS" "$HOST|vendor/strata|$CACHE/strata/$STRATA
+"
+  self__symlinks__ensure "$self__pins__SYMLINKS"
+  assert_equal "$(readlink "$HOST/vendor/strata")" "../.ops/cache/strata/$STRATA"
+  assert [ -f "$HOST/vendor/strata/shell/silt/api.sh" ]
+}
+
+@test "self__pins__ensure: a second shell records the same link once and rewrites nothing, and self__symlinks__ensure makes a link again when it was removed" {
+  export PROJ="$HOST"
+  write_host_lock_linking_strata vendor/strata
+  self__pins__ensure
+  self__symlinks__ensure "$self__pins__SYMLINKS"
+  __written="$(stat -c %Y.%i "$CACHE/pins.sh")"
+  rm "$HOST/vendor/strata"
+
+  self__pins__ensure
+  self__symlinks__ensure "$self__pins__SYMLINKS"
+
+  assert_equal "$(stat -c %Y.%i "$CACHE/pins.sh")" "$__written"
+  assert_equal "$self__pins__SYMLINKS" "$HOST|vendor/strata|$CACHE/strata/$STRATA
+"
+  assert_equal "$(readlink "$HOST/vendor/strata")" "../.ops/cache/strata/$STRATA"
+}
+
+@test "self__pins__ensure: records a tool of the git channel at the path its entry names, as it records an import" {
+  export PROJ="$HOST"
+  @obj shell_logs '.version' "$LOGS" '.symlink' vendor/logs
+  @obj git '."shell-logs"' "$shell_logs"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
+
+  self__pins__ensure
+  self__symlinks__ensure "$self__pins__SYMLINKS"
+
+  assert_equal "$(readlink "$HOST/vendor/logs")" "../.ops/cache/shell-logs/$LOGS"
+  assert [ -f "$HOST/vendor/logs/shell/log/api.sh" ]
+}
+
+@test "self__pins__ensure: a tree that shellops declares for the host is fetched and gets no record in self__pins__SYMLINKS" {
+  export PROJ="$HOST"
+  export SHELL_LOGS_URL="$FORGE/shell-logs.git"
+  @obj shell_logs '.version' "$LOGS" '.via' "$self__pins__SHELLOPS" '.symlink' vendor/logs
+  @obj git '."shell-logs"' "$shell_logs"
+  @obj first '.git' "$git"
+  self__dependencies__set_tools "$first" "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$SHELL_LOGS_DIR" "$CACHE/shell-logs/$LOGS"
+  assert_equal "$self__pins__SYMLINKS" ""
+}
+
+@test "self__pins__ensure: a lock that records the path under mount links the tree as one that records it under symlink" {
+  export PROJ="$HOST"
+  @obj strata '.commit' "$STRATA"
+  @obj shell_logs '.commit' "$LOGS" '.via' strata '.mount' shell/.logs
+  @obj imports '.strata' "$strata" '."shell-logs"' "$shell_logs"
+  self__dependencies__set_imports "$imports" "$HOST"
+
+  self__pins__ensure
+
+  assert_equal "$(readlink "$CACHE/strata/$STRATA/shell/.logs")" "../../../shell-logs/$LOGS"
 }
 
 @test "self__pins__ensure: boots a cold cache for a caller with IFS unset under set -u" {

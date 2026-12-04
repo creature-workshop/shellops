@@ -32,19 +32,19 @@ __self__dependencies__TOOLS="$SHELLOPS_DIR/lib/self/dependencies/tools.awk"
 : <<'PUB_FUN'
 Prints the run-time trees that the lock of <root> records, the map under
 dependencies.imports, or the empty map when the lock records none. The
-map has one entry per repository the resolver reached, keyed by the
-repository's name. Each entry has commit, the commit the resolver chose.
-A direct entry also has repository, the repository it was declared as,
-when the declaration named one; a tree reached through another records
-none, since it is fetched from beside its parent. When the tree was pinned as a submodule of another
-dependency, the entry has via, the name of that dependency, and mount,
-the path it is mounted at (ADR 000050). A lock written before the imports
-map existed keeps its trees under dependencies.git with a scope on each;
-this prints its run-time entries, without the scope.
+map has one entry per repository the resolver reached, keyed by its
+name. Each entry has commit, the commit the resolver chose. A direct
+entry also has repository when its declaration named one, and symlink
+when its declaration named a path to link it at (ADR 000069). A tree
+pinned as a submodule of another dependency has via, the name of that
+dependency, and symlink, the path it is linked at (ADR 000050). A lock
+written before the imports map existed keeps its trees under
+dependencies.git with a scope on each; this prints its run-time
+entries, without the scope.
 
   self__dependencies__imports /repo
     ->  {"strata":{"commit":"73e6..."},
-         "shell-logs":{"commit":"7f3d...","repository":"../shell-logs.git","via":"strata","mount":"shell/.logs"}}
+         "shell-logs":{"commit":"7f3d...","repository":"../shell-logs.git","via":"strata","symlink":"shell/.logs"}}
 
 args:
   $1  The repository's root; $PROJ when omitted

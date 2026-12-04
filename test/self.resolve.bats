@@ -45,8 +45,8 @@ declare_tools_git() {
   assert_equal "$shell_commit" "$LOGS"
   @get via "$output" '."shell-logs".via'
   assert_equal "$via" "strata"
-  @get mount "$output" '."shell-logs".mount'
-  assert_equal "$mount" "shell/.logs"
+  @get link "$output" '."shell-logs".symlink'
+  assert_equal "$link" "shell/.logs"
   @get shell_repository "$output" '."shell-logs".repository' none
   assert_equal "$shell_repository" "none"
   @get shellops "$output" '.shellops' none
@@ -55,6 +55,17 @@ declare_tools_git() {
   assert_equal "$count" 2
   assert [ -f "$HOST/.ops/cache/strata/$STRATA/shell/silt/api.sh" ]
   assert [ -f "$HOST/.ops/cache/shell-logs/$LOGS/shell/log/api.sh" ]
+}
+
+@test "self__resolve__imports: a declared entry that names a link is recorded with it and with no parent" {
+  declare_imports "strata:" "  commit: $STRATA" "  symlink: vendor/strata"
+
+  run self__resolve__imports
+  assert_success
+  @get link "$output" '.strata.symlink'
+  assert_equal "$link" "vendor/strata"
+  @get via "$output" '.strata.via' none
+  assert_equal "$via" "none"
 }
 
 @test "self__resolve__imports: a dependency with a lock contributes the imports of its lock and not its git-channel tools" {
@@ -68,8 +79,8 @@ declare_tools_git() {
   assert_equal "$helper_commit" "$HELPER"
   @get via "$output" '.helper.via'
   assert_equal "$via" "tool"
-  @get mount "$output" '.helper.mount' none
-  assert_equal "$mount" "none"
+  @get link "$output" '.helper.symlink' none
+  assert_equal "$link" "none"
   @get shellops "$output" '.shellops' none
   assert_equal "$shellops" "none"
   @len count "$output"
@@ -88,8 +99,8 @@ declare_tools_git() {
   assert_equal "$shell_commit" "$LOGS"
   @get via "$output" '."shell-logs".via'
   assert_equal "$via" "strata"
-  @get mount "$output" '."shell-logs".mount'
-  assert_equal "$mount" "shell/.logs"
+  @get link "$output" '."shell-logs".symlink'
+  assert_equal "$link" "shell/.logs"
   @get shellops "$output" '.shellops' none
   assert_equal "$shellops" "none"
   @len count "$output"

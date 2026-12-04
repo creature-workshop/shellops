@@ -4,8 +4,8 @@
 The pins, .ops/cache/pins.sh: where each git dependency's tree is, derived
 from the lock and sourced by .envrc, one exported variable per repository
 (ADR 000049, ADR 000050). The boot reads the lock's git entries by walking
-the lock's nesting in awk, makes each tree present, mounts the ones a
-dependency pins as submodules, removes the trees the lock no longer
+the lock's nesting in awk, makes each tree present, links the ones a
+dependency pins as submodules inside that dependency's tree, removes the trees the lock no longer
 names, and writes the pins file, so a first boot fetches every tree before
 the structs library loads and a later shell pays one file test per tree.
 A dependency the lock names as a tool and through another keeps both
@@ -70,6 +70,17 @@ __self__pins__TREES_REFERENCE='$__self__pins__TREES'
 # shellcheck disable=SC2034  # read by the pins file when it is sourced
 # CONST: The directory the pins file being sourced is in, which the trees it records are under.
 __self__pins__TREES=""
+
+# shellcheck disable=SC2016  # the text is written into the pins file, and expanded when the file is sourced
+# CONST: The text a pins file writes for the repository it belongs to: the name of the variable below, which the shell expands when it sources the file.
+__self__pins__ROOT_REFERENCE='$__self__pins__ROOT'
+
+# shellcheck disable=SC2034  # read by the pins file when it is sourced
+# CONST: The repository that the pins file being sourced belongs to.
+__self__pins__ROOT=""
+
+# PUB_CONST: The symbolic links that the entries of the sourced pins files ask for inside their repositories, one per line as "<root>|<path>|<tree>" (ADR 000069). lib/self/symlinks.sh makes them.
+self__pins__SYMLINKS=""
 
 # CONST: How the lock names the repository of each dependency pinned so far in one run, as "<name>=<repository>|<via>" words, so a child that has to be fetched finds its parent's.
 __self__pins__SOURCES=""
@@ -138,7 +149,7 @@ self__pins__own() {
 
 : <<'PUB_FUN'
 Prints the git trees of the lock <lock>, one per line, as
-"<name>|<commit>|<repository>|<via>|<mount>": the git channel's trees
+"<name>|<commit>|<repository>|<via>|<link>": the git channel's trees
 first and the imports last. Prints nothing when the lock names none or
 does not exist.
 
@@ -160,6 +171,8 @@ lock. Fails, saying which, when a tree cannot be fetched.
 Usage: self__pins__ensure
 PUB_FUN
 self__pins__ensure() {
+  # shellcheck disable=SC2034  # read by .envrc, which passes it to lib/self/symlinks.sh
+  self__pins__SYMLINKS=""
   self__pins__root
   if [ "$__self__pins__root__dir" != "$SHELLOPS_DIR" ]; then
     __self__pins__ensure_lock "$SHELLOPS_DIR" || return 1
@@ -185,6 +198,8 @@ __self__pins__ensure_lock() {
   fi
   # shellcheck disable=SC2034  # read by the pins file when it is sourced
   __self__pins__TREES="${__self__pins__ensure_lock__file%/*}"
+  # shellcheck disable=SC2034  # read by the pins file when it is sourced
+  __self__pins__ROOT="$1"
   . "$__self__pins__ensure_lock__file"
 }
 
@@ -225,7 +240,7 @@ __self__pins__dirs_present() {
 }
 
 : <<'FUN'
-Fetches every tree the lock <lock> names into the cache of <root>, mounts
+Fetches every tree the lock <lock> names into the cache of <root>, links
 the ones a dependency pins, removes the trees of each named dependency at
 the commits the lock does not name, and writes the pins file <file>
 whole, beside the standing one and moved into place.
@@ -296,8 +311,10 @@ __self__pins__pin_each() {
 
 : <<'FUN'
 Makes the tree of the dependency <name> at <commit> present under the
-cache of <root>, mounts it at <mount> inside the tree of <via> when the
-entry has a parent, and prints the line the pins file carries for it: the
+cache of <root>, links it at <link> inside the tree of <via> when the
+entry has a parent, and prints the lines the pins file carries for it: a
+line that asks for a symbolic link inside <root>, when the entry names
+one and has no parent, and then the
 export that names it, or a mounted line when the entry is shadowed
 (__self__pins__shadowed). Fails, saying which, when the tree is absent and
 cannot be fetched. The fields are one lock entry as self__pins__entries
@@ -309,7 +326,7 @@ args:
   $3  The commit it is pinned at
   $4  The repository it is fetched from, when declared
   $5  The parent it is reached through, when it has one
-  $6  The path it is mounted at inside the parent, when it has one
+  $6  The path it is linked at, inside the parent or the root, when it has one
 FUN
 __self__pins__pin() {
   __self__pins__pin__root="$1"
@@ -317,7 +334,7 @@ __self__pins__pin() {
   __self__pins__pin__commit="${3:-}"
   __self__pins__pin__repository="${4:-}"
   __self__pins__pin__via="${5:-}"
-  __self__pins__pin__mount="${6:-}"
+  __self__pins__pin__link="${6:-}"
   __self__pins__pin__shadowed="$(__self__pins__shadowed "$__self__pins__pin__name" "$__self__pins__pin__via")"
 
   __self__pins__make_present \
@@ -330,12 +347,61 @@ __self__pins__pin() {
   __self__pins__pin__recorded="$(self__cache__dir "$__self__pins__TREES_REFERENCE" "$__self__pins__pin__name" "$__self__pins__pin__commit")"
   self__pins__remember "$__self__pins__pin__name" "$__self__pins__pin__commit" "$__self__pins__pin__repository" "$__self__pins__pin__via"
 
-  if [ -n "$__self__pins__pin__via" ] && [ -n "$__self__pins__pin__mount" ]; then
-    __self__pins__pin__parent_commit="$(__self__pins__commit_of "$__self__pins__pin__via")"
-    self__cache__mount "$(self__pins__cache "$__self__pins__pin__root")" "$__self__pins__pin__via" "$__self__pins__pin__parent_commit" "$__self__pins__pin__mount" "$__self__pins__pin__name" "$__self__pins__pin__commit"
+  if [ -n "$__self__pins__pin__link" ]; then
+    __self__pins__link \
+      "$__self__pins__pin__root" \
+      "$__self__pins__pin__name" \
+      "$__self__pins__pin__commit" \
+      "$__self__pins__pin__via" \
+      "$__self__pins__pin__link" \
+      "$__self__pins__pin__recorded"
   fi
 
   __self__pins__line "$__self__pins__pin__name" "$__self__pins__pin__recorded" "$__self__pins__pin__shadowed"
+}
+
+: <<'FUN'
+Handles the path <link> of the entry for the dependency <name> at
+<commit>. With a parent, links the tree inside the tree of <via>. With no
+parent, prints the line of the pins file that asks for a symbolic link to
+<tree> inside <root>. Does nothing for a tree that shellops declares for
+a consumer, because its path is inside shellops.
+
+Usage: __self__pins__link <root> <name> <commit> <via> <link> <tree>
+FUN
+__self__pins__link() {
+  case "$4" in
+    '') __self__pins__symlink_line "$5" "$6" ;;
+    "$self__pins__SHELLOPS") ;;
+    *) __self__pins__link_in_parent "$@" ;;
+  esac
+}
+
+: <<'FUN'
+Prints the line of a pins file that adds a record to
+self__pins__SYMLINKS: a symbolic link at <path>, inside the repository of
+the pins file, to the tree <tree> as the pins file records it.
+
+  __self__pins__symlink_line src/look '$__self__pins__TREES/look/61a6'
+    ->  self__pins__SYMLINKS="${self__pins__SYMLINKS}$__self__pins__ROOT|src/look|$__self__pins__TREES/look/61a6
+        "
+
+Usage: __self__pins__symlink_line <path> <tree>
+FUN
+__self__pins__symlink_line() {
+  # shellcheck disable=SC2016  # the text is written into the pins file, and expanded when the file is sourced
+  printf 'self__pins__SYMLINKS="${self__pins__SYMLINKS}%s|%s|%s\n"\n' "$__self__pins__ROOT_REFERENCE" "$1" "$2"
+}
+
+: <<'FUN'
+Links the tree of the dependency <name> at <commit> at the path <link>
+inside the tree of <via>, at the commit this run pinned <via> at.
+
+Usage: __self__pins__link_in_parent <root> <name> <commit> <via> <link>
+FUN
+__self__pins__link_in_parent() {
+  __self__pins__link_in_parent__commit="$(__self__pins__commit_of "$4")"
+  self__cache__link "$(self__pins__cache "$1")" "$4" "$__self__pins__link_in_parent__commit" "$5" "$2" "$3"
 }
 
 : <<'FUN'
@@ -497,7 +563,7 @@ __self__pins__override() {
 : <<'PUB_FUN'
 Records that the dependency <name> is pinned at <commit>, and that its
 lock entry names <repository> and is reached through <via>, so a
-dependency reached through it mounts against its tree and resolves its
+dependency reached through it links against its tree and resolves its
 own repository beside it. <repository> and <via> are empty when the entry
 names none.
 

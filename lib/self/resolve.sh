@@ -17,7 +17,9 @@ what ops install derives the lock's dependencies.imports from.
 
 A run-time dependency is an entry of imports.yaml. It names the commit it
 is pinned at, and may name the repository it is fetched from, as
-.gitmodules writes one, relative to the repository that declares it. A
+.gitmodules writes one, relative to the repository that declares it. It
+may also name a link, the path inside the declaring repository that its
+tree is linked at (ADR 000069). A
 dependency reached through another is fetched from beside its parent
 (lib/self/pins.sh), whatever the parent's own declaration names, so the
 lock records no repository for it. The
@@ -25,7 +27,7 @@ resolver fetches each tree and walks it: a dependency whose lock records
 imports contributes them, reached through it; one whose lock records
 none, or that has no lock, has not declared its run-time dependencies
 yet and contributes the submodules it pins, each recorded with the path
-it is mounted at, except a vendored shellops, which is this resolver. The git channel of tools.yaml is not the
+it is linked at, except a vendored shellops, which is this resolver. The git channel of tools.yaml is not the
 resolver's: the toolchain fetches a dev-time tree when it installs it,
 and the lock records it under dependencies.tools.git like every channel.
 
@@ -35,7 +37,7 @@ features and the newest certified commit can be chosen instead.
 
 An entry on its way through the resolver is one struct:
 
-  {name, commit, repository, via, mount, path}
+  {name, commit, repository, via, symlink, path}
 
 where path is the chain it was reached by, "strata > shell-logs", for a
 refusal to name, and repository is a direct entry's own. The lock keeps
@@ -43,7 +45,7 @@ the entry without its name and path.
 
   self__resolve__imports /repo
     ->  {"strata":{"commit":"73e6..."},
-         "shell-logs":{"commit":"7f3d...","via":"strata","mount":"shell/.logs"}}
+         "shell-logs":{"commit":"7f3d...","via":"strata","symlink":"shell/.logs"}}
 MODULE
 
 # CONST: The entries queued for the next round, as a struct array.
@@ -106,8 +108,8 @@ __self__resolve__queue_declared() {
 
 : <<'FUN'
 @foreach callback: queues the declared entry of the wrapped name <name>,
-pinned at the commit it names and fetched from the repository it names,
-reached directly.
+pinned at the commit it names, fetched from the repository it names and
+linked at the path it names, reached directly.
 
 args:
   $1  The entry's name, wrapped
@@ -117,12 +119,13 @@ __self__resolve__queue_one() {
   @get __self__resolve__queue_one__declared "$__self__resolve__DECLARED" ".\"$__self__resolve__queue_one__name\""
   @get __self__resolve__queue_one__commit "$__self__resolve__queue_one__declared" '.commit' ''
   @get __self__resolve__queue_one__repository "$__self__resolve__queue_one__declared" '.repository' ''
+  @get __self__resolve__queue_one__link "$__self__resolve__queue_one__declared" '.symlink' ''
   @obj __self__resolve__queue_one__entry \
     '.name' "$__self__resolve__queue_one__name" \
     '.commit' "$__self__resolve__queue_one__commit" \
     '.repository' "$__self__resolve__queue_one__repository" \
     '.via' '' \
-    '.mount' '' \
+    '.symlink' "$__self__resolve__queue_one__link" \
     '.path' "$__self__resolve__queue_one__name"
   __self__resolve__push "$__self__resolve__queue_one__entry"
 }
@@ -193,7 +196,7 @@ __self__resolve__agree() {
 : <<'FUN'
 Records the entry <entry> on the map the lock takes: its commit always,
 and its repository, the dependency it was reached through and its
-mount path when it has them. The path it was reached by is kept aside for
+link path when it has them. The path it was reached by is kept aside for
 a refusal to name.
 
 args:
@@ -203,7 +206,7 @@ __self__resolve__record() {
   @get __self__resolve__record__name "$1" '.name'
   @get __self__resolve__record__repository "$1" '.repository' ''
   @get __self__resolve__record__via "$1" '.via' ''
-  @get __self__resolve__record__mount "$1" '.mount' ''
+  @get __self__resolve__record__link "$1" '.symlink' ''
   @get __self__resolve__record__path "$1" '.path'
   @get __self__resolve__record__commit "$1" '.commit'
   @obj __self__resolve__record__entry '.commit' "$__self__resolve__record__commit"
@@ -213,8 +216,8 @@ __self__resolve__record() {
   if @defined "$__self__resolve__record__via"; then
     @set __self__resolve__record__entry "$__self__resolve__record__entry" '.via' "$__self__resolve__record__via"
   fi
-  if @defined "$__self__resolve__record__mount"; then
-    @set __self__resolve__record__entry "$__self__resolve__record__entry" '.mount' "$__self__resolve__record__mount"
+  if @defined "$__self__resolve__record__link"; then
+    @set __self__resolve__record__entry "$__self__resolve__record__entry" '.symlink' "$__self__resolve__record__link"
   fi
   @set __self__resolve__RESOLVED "$__self__resolve__RESOLVED" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__entry"
   @set __self__resolve__PATHS "$__self__resolve__PATHS" ".\"$__self__resolve__record__name\"" "$__self__resolve__record__path"
@@ -274,7 +277,8 @@ __self__resolve__queue_lock_of() {
 
 : <<'FUN'
 @foreach callback: queues the import of the wrapped name <name> of the
-parent being walked.
+parent being walked. A lock may record the path under mount, which is
+read the same way.
 
 args:
   $1  The entry's name, wrapped
@@ -283,18 +287,21 @@ __self__resolve__queue_lock_entry() {
   @unwrap __self__resolve__queue_lock_entry__name "$1"
   @get __self__resolve__queue_lock_entry__entry "$__self__resolve__queue_lock_of__imports" ".\"$__self__resolve__queue_lock_entry__name\""
   @get __self__resolve__queue_lock_entry__commit "$__self__resolve__queue_lock_entry__entry" '.commit' ''
-  @get __self__resolve__queue_lock_entry__mount "$__self__resolve__queue_lock_entry__entry" '.mount' ''
+  @get __self__resolve__queue_lock_entry__link "$__self__resolve__queue_lock_entry__entry" '.symlink' ''
+  if ! @defined "$__self__resolve__queue_lock_entry__link"; then
+    @get __self__resolve__queue_lock_entry__link "$__self__resolve__queue_lock_entry__entry" '.mount' ''
+  fi
   __self__resolve__push "$(__self__resolve__child \
     "$__self__resolve__queue_lock_entry__name" \
     "$__self__resolve__queue_lock_entry__commit" \
-    "$__self__resolve__queue_lock_entry__mount"
+    "$__self__resolve__queue_lock_entry__link"
   )"
 }
 
 : <<'FUN'
 Queues the submodules the parent being walked pins, read from the gitlinks
 beside its tree <tree> and named by its .gitmodules, each reached through
-it and mounted at its path. A vendored shellops is left out: it is this
+it and linked at its path. A vendored shellops is left out: it is this
 resolver, not a dependency.
 
 args:
@@ -358,17 +365,17 @@ __self__resolve__queue_gitlink() {
 
 : <<'FUN'
 Prints the entry for a dependency the parent being walked pins:
-<name> at <commit>, mounted at <mount> when the parent pins it as a
+<name> at <commit>, linked at <link> when the parent pins it as a
 submodule, reached through the parent. It names no repository: a
 dependency reached through another is fetched from beside its parent.
 
   __self__resolve__child shell-logs 7f3d... shell/.logs
-    ->  {"name":"shell-logs","commit":"7f3d...","repository":"","via":"strata","mount":"shell/.logs","path":"strata > shell-logs"}
+    ->  {"name":"shell-logs","commit":"7f3d...","repository":"","via":"strata","symlink":"shell/.logs","path":"strata > shell-logs"}
 
 args:
   $1  The name
   $2  The commit
-  $3  The mount path, or the empty string
+  $3  The link path, or the empty string
 FUN
 __self__resolve__child() {
   @get __self__resolve__child__parent "$__self__resolve__PARENT" '.name'
@@ -378,7 +385,7 @@ __self__resolve__child() {
     '.commit' "$2" \
     '.repository' "" \
     '.via' "$__self__resolve__child__parent" \
-    '.mount' "$3" \
+    '.symlink' "$3" \
     '.path' "$__self__resolve__child__path > $1"
   println "$__self__resolve__child__out"
 }
